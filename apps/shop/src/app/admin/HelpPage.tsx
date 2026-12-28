@@ -7,8 +7,9 @@ import { articlesFor } from "@help/articles.js";
 import { PrimaryButton, SecondaryButton } from "./riso/components";
 import { FilterTabs, ListCard } from "./riso/board";
 import { TileArt } from "./riso/tileArt";
-import { answersForPage, askWith, helpList, queryStems, relatedTo, scoreAnswer, topicsOf, wherePage, type HelpEntry } from "./helpAnswers";
+import { answersForPage, askWith, helpList, queryStems, relatedTo, scoreAnswer, topicsOf, type HelpEntry } from "./helpAnswers";
 import { GUIDES, guideForAnswer, guidesForPage, type Guide } from "./guides/guides";
+import { goesTo, sayHelped, sayLooked, useWrittenHelp, withWritten } from "./writtenHelp";
 import { HelperLogo } from "./helper/HelperLogo";
 import { useShopWords } from "./shopWords";
 import "./help.css";
@@ -24,7 +25,8 @@ export function HelpPage({ combined, sells, kind = null, askUrl, fromPage, fromL
   onOpen: (page: string) => void; onSetupGuide?: () => void; onAskHelper?: (words: string) => void;
 }) {
   const w = useShopWords();
-  const list = useMemo<HelpEntry[]>(() => articlesFor(combined ? "both" : "shop", sells, kind), [combined, sells, kind]);
+  const written = useWrittenHelp();
+  const list = useMemo<HelpEntry[]>(() => withWritten(articlesFor(combined ? "both" : "shop", sells, kind), written.pages), [combined, sells, kind, written.pages]);
   const [text, setText] = useState("");
   const [picked, setPicked] = useState(startAt);
   const [topic, setTopic] = useState("");
@@ -46,6 +48,17 @@ export function HelpPage({ combined, sells, kind = null, askUrl, fromPage, fromL
   const stems = queryStems(typed);
   const hits = typed ? helpList(list, { text, topic: "All" }).items : [];
   const found = hits.filter((a) => scoreAnswer(a, stems) >= scoreAnswer(hits[0], stems) * 0.55);
+  // What nobody has answered yet, told to Colophon once: a pause, Enter, or leaving it (writtenHelp.ts).
+  const missing = typed && !found.length && written.ready ? typed : "";
+  const miss = useRef("");
+  useEffect(() => {
+    miss.current = missing;
+    if (!missing) return;
+    const wait = setTimeout(() => sayLooked(missing), 4000);
+    return () => clearTimeout(wait);
+  }, [missing]);
+  useEffect(() => () => { if (miss.current) sayLooked(miss.current); }, []);
+  const tellMissing = () => { if (missing) sayLooked(missing); };
   const here = answersForPage(list, fromPage, { combined });
   const best = list.find((a) => a.id === picked);
   const askHref = askUrl ? askWith(askUrl, typed || best?.question || "") : null;
@@ -62,7 +75,8 @@ export function HelpPage({ combined, sells, kind = null, askUrl, fromPage, fromL
 
   if (best) {
     const guide = guideForAnswer(best.id);
-    const page = (best.where || []).map((p) => ({ path: p, page: wherePage(p, { combined }) })).find((p) => p.page);
+    const goes = goesTo(best, { combined });
+    const go = goes && { children: <>Open {w(goes.label)}</>, onClick: () => (goes.url ? void window.open(goes.url, "_blank", "noopener") : onOpen(goes.page!)) };
     const steps = best.steps?.length ? best.steps : guide?.stops.map((s) => `${s.title}. ${s.text}`);
     return (
       <div className="rp-help-page">
@@ -71,17 +85,17 @@ export function HelpPage({ combined, sells, kind = null, askUrl, fromPage, fromL
           <article className="rp-help-answer">
             <h2>{best.question}</h2>
             {(guide ? best.answer.slice(-1) : best.answer).map((line) => <p key={line}>{line}</p>)}
-            {steps?.length ? <ol>{steps.map((s, i) => { const [head, ...rest] = s.split(/(?<=\.) /); return <li key={s}><i aria-hidden="true">{i + 1}</i><span><b>{w(head.replace(/\.$/, ""))}</b>{rest.length ? <span>{w(rest.join(" "))}</span> : null}</span></li>; })}</ol> : null}
+            {steps?.length ? <Steps steps={steps} /> : null}
+            {best.more && <>{best.more.answer.map((line) => <p key={line}>{line}</p>)}{best.more.steps?.length ? <Steps steps={best.more.steps} /> : null}</>}
             <div className="rp-help-acts">
               {guide && <PrimaryButton onClick={() => onGuide(guide)}><Play size={15} fill="currentColor" aria-hidden /> Show me</PrimaryButton>}
-              {page?.page && (guide ? <SecondaryButton onClick={() => onOpen(page.page!)}>Open {w(page.path.split(" › ")[0] === "Settings" ? page.path.split(" › ")[1] : page.path.split(" › ")[0])}</SecondaryButton>
-                : <PrimaryButton onClick={() => onOpen(page.page!)}>Open {w(page.path.split(" › ")[0] === "Settings" ? page.path.split(" › ")[1] : page.path.split(" › ")[0])}</PrimaryButton>)}
+              {go && (guide ? <SecondaryButton {...go} /> : <PrimaryButton {...go} />)}
             </div>
           </article>
           <aside className="rp-help-side">
             <section className="rp-help-tile" data-tone={guide?.tone ?? "sky"}>
               <h3>Did this help?</h3>
-              {!vote[best.id] ? <div className="rp-help-acts"><button type="button" className="rp-btn" onClick={() => setVote({ ...vote, [best.id]: "yes" })}>Yes</button><button type="button" className="rp-btn" onClick={() => setVote({ ...vote, [best.id]: "no" })}>No</button></div>
+              {!vote[best.id] ? <div className="rp-help-acts"><button type="button" className="rp-btn" onClick={() => { setVote({ ...vote, [best.id]: "yes" }); sayHelped(best.id, true); }}>Yes</button><button type="button" className="rp-btn" onClick={() => { setVote({ ...vote, [best.id]: "no" }); sayHelped(best.id, false); }}>No</button></div>
                 : <p role="status">{vote[best.id] === "yes" ? "Good to hear." : askHref ? <><a href={askHref}>Ask a person</a> and we'll write back by email.</> : "Try asking it another way."}</p>}
               <TileArt name={guide?.art ?? "chat"} corner />
             </section>
@@ -103,16 +117,16 @@ export function HelpPage({ combined, sells, kind = null, askUrl, fromPage, fromL
           <label className="rp-help-box">
             <Search size={20} aria-hidden /><span className="rp-sr-only">Your question</span>
             <input ref={box} type="text" value={text} placeholder="How do I set shipping prices?" onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Escape" && text) { e.preventDefault(); setText(""); } if (e.key === "Enter" && found[0]) open(found[0].id); }} />
-            {text && <button type="button" className="rp-help-clear" onClick={() => { setText(""); box.current?.focus(); }}>Clear</button>}
+              onKeyDown={(e) => { if (e.key === "Escape" && text) { e.preventDefault(); setText(""); } if (e.key === "Enter") { if (found[0]) open(found[0].id); else tellMissing(); } }} />
+            {text && <button type="button" className="rp-help-clear" onClick={() => { tellMissing(); setText(""); box.current?.focus(); }}>Clear</button>}
           </label>
-          {onAskHelper && <button type="button" className="rp-help-helper" onClick={() => onAskHelper(typed)}><HelperLogo size={24} />{typed ? "Ask the helper this" : "Ask the helper"}</button>}
+          {onAskHelper && <button type="button" className="rp-help-helper" onClick={() => { tellMissing(); onAskHelper(typed); }}><HelperLogo size={24} />{typed ? "Ask the helper this" : "Ask the helper"}</button>}
         </section>
         {askHref && (
           <section className="rp-help-tile" data-tone="lilac">
             <h3>Ask a person</h3>
             <p>We write back by email.</p>
-            <a className="rp-btn" href={askHref}>Write to us</a>
+            <a className="rp-btn" href={askHref} onClick={tellMissing}>Write to us</a>
             <TileArt name="letter" corner />
           </section>
         )}
@@ -143,6 +157,11 @@ export function HelpPage({ combined, sells, kind = null, askUrl, fromPage, fromL
       </>}
     </div>
   );
+}
+
+function Steps({ steps }: { steps: string[] }) {
+  const w = useShopWords();
+  return <ol>{steps.map((s, i) => { const [head, ...rest] = s.split(/(?<=\.) /); return <li key={s}><i aria-hidden="true">{i + 1}</i><span><b>{w(head.replace(/\.$/, ""))}</b>{rest.length ? <span>{w(rest.join(" "))}</span> : null}</span></li>; })}</ol>;
 }
 
 function AnswerRows({ items, onPick }: { items: HelpEntry[]; onPick: (id: string) => void }) {

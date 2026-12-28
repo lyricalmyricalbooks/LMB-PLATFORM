@@ -48,6 +48,22 @@ describe("apps link", () => {
     expect(bad.statusCode).toBe(400);
   });
 
+  test("Help: what an owner looked for and whether an answer helped go to the platform, a support visit's never do", async () => {
+    const calls = [];
+    const fetch = async (_url, init) => { calls.push(JSON.parse(init.body)); return { ok: true, status: 200, json: async () => ({ kept: true }) }; };
+    const ask = async (body, who = admin) => { const r = res(); await appsLinkActions({ url: "https://p.example", shopId: "s", serviceKey: () => "k", requireAdmin: who, fetch }).handleApps({ body }, r); return r; };
+    await ask({ step: "helpPages" });
+    await ask({ step: "helpLooked", text: ` ${"gift wrap ".repeat(20)}` });
+    await ask({ step: "helpVoted", id: "own-address", helped: false, by: "x" });
+    expect(calls).toEqual([{ op: "help.pages", args: {} }, { op: "help.looked", args: { text: "gift wrap ".repeat(8) } }, { op: "help.voted", args: { id: "own-address", helped: false } }]);
+    for (const bad of [{ step: "helpLooked", text: " " }, { step: "helpVoted", id: "own-address" }, { step: "helpVoted", id: "../x", helped: true }]) expect((await ask(bad)).statusCode).toBe(400);
+    const visit = async () => ({ firebase: { sign_in_provider: "custom" }, support: { mode: "edit", until: Date.now() / 1000 + 600 } });
+    expect((await ask({ step: "helpLooked", text: "gift wrap" }, visit)).body).toEqual({ kept: false });
+    expect(calls).toHaveLength(3);
+    await ask({ step: "helpPages" }, visit);
+    expect(calls).toHaveLength(4);
+  });
+
   test("off without the door; bad steps refused; platform errors passed on plainly", async () => {
     const off = res();
     await appsLinkActions({ url: "", shopId: "s", serviceKey: () => "k", requireAdmin: admin }).handleApps({ body: { step: "installed" } }, off);

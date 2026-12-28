@@ -257,6 +257,7 @@ function btnS(s: any): Record<string, any> {
   } else {
     if (s.btnBg) r.backgroundColor = s.btnBg;
     if (s.btnText) r.color = s.btnText;
+    if (st === "solid") r["--own-solid"] = 1; // filled even where the whole website's buttons are outlined (buttonStyleEverywhere.ts)
   }
   // A starter's own corners are drawn with !important; `--own-corner` is where they give way (templateStyles.ts).
   if (s.btnRadius != null) r.borderRadius = r["--own-corner"] = `${s.btnRadius}px`;
@@ -1313,7 +1314,7 @@ const fitChars = (text: unknown) => ({ "--fit-chars": Math.max(1, ...String(text
 const placeClasses = (s: any) => (/^(top|center|bottom)-(left|center|right)$/.test(s.wordsAt || "") ? ` fm-po-at fm-po-at-${s.wordsAt.replace("-", " fm-po-at-x-")}` : "")
   + (s.height === "short" || s.height === "medium" || s.height === "full" ? ` fm-po-h-${s.height}` : "");
 /** A slideshow or video drawn like the photo opening: light words on a shaded picture (`wordsLook: "photo"`, 24 December 2026). */
-function LitOpening({ settings, media, shade, animate, words, names, edit, children, ...rest }: any) {
+function LitOpening({ settings, media, shade, animate, words, names, edit, children, go, ...rest }: any) {
   return (
     <section className={`fm-po fm-po-solid fm-po-bottom${placeClasses(settings)}`} style={bgStyle(settings)} {...rest}>
       {media && <div className="fm-po-img">{media}</div>}
@@ -1323,7 +1324,7 @@ function LitOpening({ settings, media, shade, animate, words, names, edit, child
           {words[names.eyebrow] && <p className="fm-po-eyebrow" data-theme-field={names.eyebrow}>{words[names.eyebrow]}</p>}
           {words[names.title] && <h1 className="fm-po-title" style={{ ...fitChars(words[names.title]), ...hStyle(settings) }} data-theme-field={names.title}>{lines(words[names.title])}</h1>}
           {words[names.body] && <p className="fm-po-body" style={bStyle(settings)} data-theme-field={names.body}>{words[names.body]}</p>}
-          {words.ctaText && <div className="fm-po-btns"><a href={siteHref(words[names.link])} className="fm-po-btn" {...btnP(settings)}><span data-theme-field="ctaText">{words.ctaText}</span></a></div>}
+          {words.ctaText && <div className="fm-po-btns"><a href={siteHref(words[names.link]) ?? (go ? "#" : undefined)} onClick={go && !words[names.link] ? (e) => { e.preventDefault(); go(); } : undefined} className="fm-po-btn" {...btnP(settings)}><span data-theme-field="ctaText">{words.ctaText}</span></a></div>}
         </AnimationContainer>
       </div>
       {children}
@@ -2540,7 +2541,7 @@ export function ProductCoverCarouselSection({ settings, books, onCtaClick }: any
         {settings.ctaText && (
           <MagneticButton
             magnetic={!!settings.btnMagnetic}
-            onClick={onCtaClick}
+            onClick={() => followBannerLink(settings.ctaUrl, onCtaClick)}
             className="mt-6 px-8 py-3.5 rounded-full text-[10px] tracking-[0.3em] font-bold uppercase"
             style={{ backgroundColor: settings.accentColor || "var(--btn-bg, #e8402a)", color: "var(--btn-text, #ffffff)", ...btnS(settings) }}
           >
@@ -4368,7 +4369,7 @@ export function VideoHeroSection({ settings, onCtaClick }: any) {
     </>
   );
   if (settings.wordsLook === "photo") return (
-    <LitOpening settings={settings} words={settings} names={{ eyebrow: "eyebrow", title: "headline", body: "subheadline", link: "ctaLink" }} shade={overlay + 0.25} media={media} />
+    <LitOpening settings={settings} words={settings} names={{ eyebrow: "eyebrow", title: "headline", body: "subheadline", link: "ctaLink" }} shade={overlay + 0.25} media={media} go={onCtaClick} />
   );
 
   return (

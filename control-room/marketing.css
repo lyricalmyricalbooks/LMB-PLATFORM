@@ -249,3 +249,20 @@
   .rp.cl .cr-mk-canvas figure[data-size="post"] { width: 100%; }
   .rp.cl .cr-marketing .cr-letter-acts .rp-btn { flex: 1; }
 }
+
+/* Marketing › Do shops stay? (ui/stayingPage.js): a month a row, deeper green where more of them are still here. */
+.rp.cl .cr-stays { width: 100%; border-collapse: separate; border-spacing: 6px; margin: 6px -6px 0; table-layout: fixed; font-size: 15px; }
+.rp.cl .cr-stays :is(th, td) { padding: 0; text-align: center; vertical-align: middle; border: 0; background: none; }
+.rp.cl .cr-stays thead th { padding: 6px 2px; font-size: 14px; font-weight: 500; line-height: 1.3; color: var(--rp-text-muted); }
+.rp.cl .cr-stays tr > th:first-child { width: 20%; text-align: start; }
+.rp.cl .cr-stays tbody th { font-size: 15px; font-weight: 600; color: var(--rp-text); }
+.rp.cl .cr-stay { display: grid; place-content: center; min-height: 52px; border-radius: 12px; line-height: 1.3; font-variant-numeric: tabular-nums; color: var(--cl-on-tile); background: color-mix(in srgb, var(--cl-mint) var(--stay), var(--rp-surface-sunken)); }
+.rp.cl .cr-stay b { font-size: 16px; font-weight: 600; }
+.rp.cl .cr-stay small { font-size: 13px; }
+.rp.cl .cr-stays .cr-stay-none { font-size: 14px; color: var(--rp-text-muted); }
+@media (max-width: 640px) {
+  .rp.cl .cr-stays { border-spacing: 4px; margin: 6px -4px 0; font-size: 14px; }
+  .rp.cl .cr-stays tr > th:first-child { width: 27%; }
+  .rp.cl .cr-stays [data-n="4"], .rp.cl .cr-stays [data-n="5"], .rp.cl .cr-stay small { display: none; }
+  .rp.cl .cr-stay { min-height: 46px; }
+}

@@ -33,6 +33,7 @@ import { watchForPhone } from "../ownerAlerts/watch.js";
 import { controlRoomAdmins } from "../../control-room/controlRoom.js";
 import { platformSettings } from "../settings.js";
 import { recordDay } from "../../control-room/thirtyDays.js";
+import { stuckNow } from "../../setup/openingDoctor.js";
 
 /** `projectId`: the platform project; the hosted jobs server passes its own (server/jobs.js). */
 export async function realHealth({ job, env = process.env, fetch = globalThis.fetch, token = gcloudToken, projectId = PLATFORM_PROJECT, waiting = {}, print = console.log }) {
@@ -76,7 +77,8 @@ export async function realHealth({ job, env = process.env, fetch = globalThis.fe
   await republishStatus({ registry, platform, state });
   // Today's square on Behind the scenes' 30-day strips (control-room/thirtyDays.js). Never fails the checks.
   const jobs = await createJobs({ store: firestoreJobRuns(platform), waiting, switches: jobSwitches(state) }).jobsStatus({ newestOnly: true }).catch(() => null);
-  await recordDay({ rows: await registry.listShops(), jobs, state }).catch((error) => print(`The day's record wasn't kept: ${error.message}`));
+  const stuck = await firestoreSignupStores(platform).signups.list().then((list) => stuckNow(list), () => null);
+  await recordDay({ rows: await registry.listShops(), jobs, stuck, state }).catch((error) => print(`The day's record wasn't kept: ${error.message}`));
   // An update that shops started failing right after stops by itself (releaseGuard.js).
   const guard = await guardRelease({ registry, state, notify, alertTo: env.HEALTH_ALERT_TO }).catch((error) => ({ error: error.message }));
   if (guard?.stopped) print(`Updates paused: ${guard.failing.length} of ${guard.onRelease} shops on ${guard.version} started failing after it.`);

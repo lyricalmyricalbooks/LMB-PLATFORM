@@ -48,13 +48,17 @@ export function optionsOf(item) {
 /** Whether an item with nothing but a note sent about it should rest for a week, so tomorrow isn't the same note again. */
 export const restsAfterNote = (item, stepsDone) => stepsDone === 0 && !item.off && item.parts.length > 0;
 
+/** The card for one question somebody asked. */
+export const questionCard = (item, ticket) => ({ key: `question:${ticket.id}`, itemKey: item.key, kind: "question", ticketId: ticket.id });
+
 function cardsOf(item) {
   const tickets = item.tickets ?? [];
-  const questions = (list) => list.map((ticket) => ({ key: `question:${ticket.id}`, itemKey: item.key, kind: "question", ticketId: ticket.id }));
+  const questions = (list) => list.map((ticket) => questionCard(item, ticket));
   if (item.key.startsWith("ticket:")) return questions([{ id: item.key.slice("ticket:".length) }]);
   if (!item.parts.length) return tickets.length ? questions(tickets) : [{ key: item.key, itemKey: item.key, kind: "open", href: item.action.href }];
   const written = noteOf(item);
-  // The note about their web address answers the question they asked about it. Any other question gets its own answer.
+  // The note about their web address answers the question they asked about it. Any other question gets its own answer,
+  // and so does this one when no note goes (ui/dayPage.js puts it back).
   const answered = item.about && written ? 1 : 0;
   const away = item.parts.flatMap((part) => part.steps).find((step) => ELSEWHERE.has(step.do)) ?? null;
   const first = optionsOf(item).length || written

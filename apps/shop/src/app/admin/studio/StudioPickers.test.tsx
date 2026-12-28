@@ -59,6 +59,13 @@ describe("Studio pickers in the section editor", () => {
     expect(host.querySelector<HTMLInputElement>("input[aria-label='Button goes to (address)']")!.value).toBe("/page/about");
   });
 
+  it("says where a button goes while nothing is picked, and only then", () => {
+    mount(() => h(SectionFieldEditor, { field: field("ProductCoverCarouselSection", "ctaUrl"), value: "", onChange: () => {} }));
+    expect(host.textContent).toContain("Nothing picked: your shop");
+    act(() => root.render(h(StudioPickerProvider, { value: DATA }, h(SectionFieldEditor, { field: field("ImageWithTextSection", "ctaUrl"), value: "", onChange: () => {} }))));
+    expect(host.textContent).toContain("No link yet");
+  });
+
   it("your own new link asks for its address straight away", () => {
     mount(() => h(LinkPicker, { label: "Where it goes", value: "", onChange: () => {}, ownLink: true }));
     expect(host.querySelector("input[aria-label='Where it goes (address)']")).not.toBeNull();

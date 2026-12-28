@@ -107,6 +107,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("payg", "Pay as you sell", "A share of each sale in place of the fee.", "chart", "A shop already on it keeps its terms.", own("payAsYouSell.on")),
     f("refer", "Refer a shop", "Both shops get a free month.", "gift", "Free months already earned are kept.", own("referrals.on")),
     f("trialbill", "Bill estimate in the trial email", "What a month would cost, before the trial ends.", "mail", "The email still goes, without the estimate.", own("trialEstimate")),
+    f("helppages", "Help pages you write", "Your answers, in every shop’s Help.", "text", "Every page you wrote is kept. Shops see only the help that comes with Colophon.", own("helpPages")),
   ] },
 ].map((g) => Object.freeze({ ...g, features: Object.freeze(g.features.map((x) => Object.freeze({ ...x, group: g.name, tint: g.tint }))) })));
 

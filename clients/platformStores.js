@@ -19,6 +19,7 @@
 //   firestoreShopReports        shopReports/<id>                         control-room/lettersFakes.js
 //   firestoreOwnCosts           ownCosts/<id>                            control-room/lettersFakes.js
 //   firestoreShopIdeas          shopIdeas/<id>                           control-room/lettersFakes.js
+//   firestoreHelpPages          helpPages/, helpLooks/, helpVotes/<id>   control-room/lettersFakes.js
 //   firestoreBankDisputes       bankDisputes/<shopId>_<dispute>          control-room/lettersFakes.js
 //   firestoreErrors             platformErrors/<id>, platformErrorCodes/<code>   control-room/fakes.js fakeErrorStore
 //   firestoreAutopilot          autopilotActions/<id>                    control-room/fakes.js fakeAutopilotStore
@@ -302,6 +303,8 @@ export const firestoreShopReports = (firestore) => rowStore(firestore, "shopRepo
 export const firestoreOwnCosts = (firestore) => rowStore(firestore, "ownCosts");
 /** What shops ask for (control-room/ideas.js). */
 export const firestoreShopIdeas = (firestore) => rowStore(firestore, "shopIdeas");
+/** Help pages written in the control room, what owners looked for, and what helped (control-room/helpPages.js). */
+export const firestoreHelpPages = (firestore) => ({ pages: rowStore(firestore, "helpPages"), looks: rowStore(firestore, "helpLooks"), votes: rowStore(firestore, "helpVotes") });
 export const firestoreBankDisputes = (firestore) => rowStore(firestore, "bankDisputes");
 /** What went wrong on the platform's own server (services/errors/errorBook.js). */
 export function firestoreErrors(firestore) {

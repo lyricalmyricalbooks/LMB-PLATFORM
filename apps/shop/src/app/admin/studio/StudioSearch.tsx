@@ -2,7 +2,7 @@ import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useShopWords } from "../shopWords";
 import { ChevronRight, Plus, Search, X } from "lucide-react";
 import { Dialog } from "../riso/components";
-import { paletteGroups, pushRecent, suggestSearches, warmSearchIndex, type SearchEntry } from "./studioSearch";
+import { normalizeSearchText, paletteGroups, planQuery, pushRecent, suggestSearches, warmSearchIndex, type SearchEntry } from "./studioSearch";
 import { oneSmallPiece, plainName, PLACE_ENTRIES, placesFor, shortTrail, SHOP_ONLY_PLACES } from "./studioPlaces";
 import { knownAnswers, partsToAdd } from "./studioAnswers";
 import { filterPlace, type StudioFeatures } from "./studioFeatures";
@@ -16,10 +16,12 @@ const writeRecent = (list: string[]) => { try { localStorage.setItem(RECENT_KEY,
 
 /** Results shown before "Show more". */
 const FIRST = 8;
+/** A page of the shop admin outside the designer. `named`: what was typed is its own name or everyday word. */
+export type Elsewhere = { place: string; label: string; where: string; named: boolean };
 type Group = { title: string; entries: SearchEntry[]; note?: string };
 
 /** What a query finds, in the order an owner needs it: places, then settings and words, then single small pieces. */
-export function findGroups(index: SearchEntry[], query: string, options: { context: SearchEntry[]; recent: string[]; all?: boolean; beforeShop?: boolean; features?: StudioFeatures; parts?: { type: string; label: string }[] }): { groups: Group[]; more: number } {
+export function findGroups(index: SearchEntry[], query: string, options: { context: SearchEntry[]; recent: string[]; all?: boolean; beforeShop?: boolean; features?: StudioFeatures; parts?: { type: string; label: string }[]; elsewhere?: (words: string) => Elsewhere[] }): { groups: Group[]; more: number } {
   const placeEntries = PLACE_ENTRIES.flatMap(e => {
     if (e.target.type !== "place") return [e];
     if (options.beforeShop && SHOP_ONLY_PLACES.has(e.target.go)) return [];
@@ -44,12 +46,23 @@ export function findGroups(index: SearchEntry[], query: string, options: { conte
   });
   const main = rest.filter(e => !oneSmallPiece(e)), small = rest.filter(oneSmallPiece);
   const ordered = [...main, ...small], shown = options.all ? ordered : ordered.slice(0, FIRST);
+  // Some of what owners look for isn't in the designer at all (a phone number, the policies, a sale price). Say where it is.
+  const words = planQuery([], query).words.join(" "), typed = query.trim();
+  const outside = (options.elsewhere ? [typed, ...(words && words !== typed.toLowerCase() ? [words] : [])].map(options.elsewhere).find(l => l.length) || [] : [])
+    .filter(e => e.named || main.length < 3 || note).slice(0, 2);
+  const away: Group = { title: "In the rest of your shop", entries: outside.map(e => ({ id: `admin:${e.place}`, kind: "area", title: e.label, where: e.where, keywords: "", target: { type: "admin", place: e.place } })) };
+  const own = normalizeSearchText(typed), ownName = main.some(e => normalizeSearchText(plainName(e.title)).startsWith(own));
+  const awayFirst = outside.some(e => e.named) && !ownName;
+  // A guess at another word ("location" for "vacation") is only noise beside a sure answer.
+  if (awayFirst && note && !answers.length && !places.length && !adds.length) return { groups: [away], more: 0 };
   const out: Group[] = [
     { title: "Most likely", entries: answers },
     { title: "Places", entries: places.filter(e => !answered.has(e.id)) },
     { title: "Add to this page", entries: places.length ? adds.filter(e => e.bias) : adds }, // beside a place, only a part that is really called that
+    ...(awayFirst ? [away] : []),
     { title: "Settings and words", entries: shown.filter(e => !oneSmallPiece(e)), note },
     { title: "One small piece only", entries: shown.filter(oneSmallPiece), note: main.length ? undefined : note },
+    ...(awayFirst ? [] : [away]),
   ];
   return { groups: out.filter(g => g.entries.length), more: ordered.length - shown.length };
 }
@@ -58,8 +71,8 @@ export function findGroups(index: SearchEntry[], query: string, options: { conte
  * Find: every place of the designer in one list, and one box that looks through all of it (settings, words, pages,
  * products, parts and actions). Typing ">" lists what the designer can do; the button under the places does the same.
  */
-export function StudioSearch({ open, onClose, index, context = [], beforeShop = false, features, parts, onPick }: {
-  open: boolean; onClose: () => void; index: SearchEntry[]; context?: SearchEntry[]; beforeShop?: boolean; features?: StudioFeatures; parts?: { type: string; label: string }[]; onPick: (entry: SearchEntry, query: string) => void;
+export function StudioSearch({ open, onClose, index, context = [], beforeShop = false, features, parts, elsewhere, onPick }: {
+  open: boolean; onClose: () => void; index: SearchEntry[]; context?: SearchEntry[]; beforeShop?: boolean; features?: StudioFeatures; parts?: { type: string; label: string }[]; elsewhere?: (words: string) => Elsewhere[]; onPick: (entry: SearchEntry, query: string) => void;
 }) {
   const w = useShopWords();
   const [q, setQ] = useState("");
@@ -68,7 +81,7 @@ export function StudioSearch({ open, onClose, index, context = [], beforeShop = 
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
   const [all, setAll] = useState(false);
-  const { groups, more } = useMemo(() => findGroups(index, q, { context, recent, all, beforeShop, features, parts }), [index, q, context, recent, all, beforeShop, features, parts]);
+  const { groups, more } = useMemo(() => findGroups(index, q, { context, recent, all, beforeShop, features, parts, elsewhere }), [index, q, context, recent, all, beforeShop, features, parts, elsewhere]);
   const placeGroups = useMemo(() => placesFor(beforeShop, features), [beforeShop, features]);
   const results = useMemo(() => groups.flatMap(g => g.entries), [groups]);
   useEffect(() => { if (open) { setQ(""); setAll(false); setActive(0); setRecent(readRecent()); setTimeout(() => inputRef.current?.focus(), 30); } }, [open]);
@@ -84,7 +97,7 @@ export function StudioSearch({ open, onClose, index, context = [], beforeShop = 
   const pick = (entry?: SearchEntry) => {
     if (!entry) return;
     // Selection commands only make sense for the current selection, so they aren't remembered.
-    if (entry.target.type !== "context") { const next = pushRecent(recent, entry.id); setRecent(next); writeRecent(next); }
+    if (entry.target.type !== "context" && entry.target.type !== "admin") { const next = pushRecent(recent, entry.id); setRecent(next); writeRecent(next); }
     onClose(); onPick(entry, q);
   };
   const onKeyDown = (e: React.KeyboardEvent) => {

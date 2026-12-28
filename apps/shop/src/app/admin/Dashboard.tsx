@@ -7,7 +7,7 @@ import { forgetLastDraft } from "./lastDraft";
 import "../../styles/adminCompat.css";
 import { jumpWhenShown } from "./settingsLayout";
 import { NEW_DISCOUNT_KEY, type SearchJob } from "./searchActions";
-import { searchPlaces } from "./searchEverywhere";
+import { outsideDesigner, searchPlaces } from "./searchEverywhere";
 import { buildAdminTrail } from "./adminTrail";
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
 import { isShopOwner, markOwnerDeviceOnSignIn } from "../lib/ownerDevice";
@@ -95,6 +95,7 @@ import { handOver } from "./helper/handOver";
 import { pagesIn, pointAt, SPOTS, SWITCHED_ON, WAYS } from "./helper/goTo";
 import { firstGuides, GUIDES, guidesForPage, TOUR, type Guide } from "./guides/guides";
 import { GUIDE_ASKED_EVENT } from "./guides/startGuides";
+import { useWrittenHelp, withWritten } from "./writtenHelp";
 import { PageHelpPanel } from "./pageHelp/PageHelpPanel";
 import { pageHelpFor, pageHelpKey } from "./pageHelp/pageHelp";
 import { announceShopOpened, askToOpen, HOME_ASKED_EVENT, isTourSuppressedForVisit, useRunLeft, useSetupBusy, useSetupShowing } from "./overview/firstStep";
@@ -623,6 +624,7 @@ export function Dashboard() {
   const [helpAnswer, setHelpAnswer] = useState("");
   // The "?" by the page title: its panel, or its tour of the page from one part (pageHelp/PageHelpPanel.tsx).
   const [pageHelp, setPageHelp] = useState<{ mode: "panel" } | { mode: "tour"; start: number } | null>(null);
+  const writtenHelp = useWrittenHelp(pageHelp?.mode === "panel");
   useEffect(() => { setPageHelp(null); }, [activeTab, settingsTab, subTab]);
   const endTour = () => { markTourSeen(); void markTourSeenOnAccount(); };
   // On Home the welcome waits only while a setup page is open or still loading: a new owner is offered the tour and the
@@ -1168,9 +1170,10 @@ export function Dashboard() {
   };
 
   const accountHref = storesPage(platformPlan);
+  const places = searchPlaces(helperPages.pages, { combined: COMBINED, services: menuKind === "services", hidden: features.hidden, w,
+    off: helperPages.off.filter((id) => (WAYS.includes(id) ? (waysAllowed as string[]).includes(id) : id !== "ads" || adsOn)) });
   const destinations = [
-    ...searchPlaces(helperPages.pages, { combined: COMBINED, services: menuKind === "services", hidden: features.hidden, w,
-      off: helperPages.off.filter((id) => (WAYS.includes(id) ? (waysAllowed as string[]).includes(id) : id !== "ads" || adsOn)) })
+    ...places
       .map((p) => ({ id: `${p.place}-${p.label}`, label: p.label, where: p.where, keywords: p.keywords, run: () => openFromHelper(p.place) })),
     ...(accountHref ? [{ id: "account", label: "Switch shop or manage your account", where: "Account", keywords: ["account", "switch shop", "your shops", "stores", "profile"], run: () => { window.location.href = accountHref; } }] : []),
   ];
@@ -1576,7 +1579,7 @@ export function Dashboard() {
         }} />}
 
       {helpForPage && <PageHelpPanel open={pageHelp?.mode === "panel"} onClose={() => setPageHelp(null)} title={helpTitle} help={helpForPage} appearance={appearance}
-        guides={guidesForPage(helpPageKey)} answers={answersForPage(articlesFor(COMBINED ? "both" : "shop", sellsAnswer, shopType), helpPageKey, { combined: COMBINED })}
+        guides={guidesForPage(helpPageKey)} answers={answersForPage(withWritten(articlesFor(COMBINED ? "both" : "shop", sellsAnswer, shopType), writtenHelp.pages), helpPageKey, { combined: COMBINED })}
         onGuide={(g) => { setPageHelp(null); setGuide(g); }} onAnswer={(id) => { setHelpAnswer(id); setPageHelp(null); void goTo("help"); }}
         onMoreHelp={() => { setPageHelp(null); void goTo("help"); }} />}
 
@@ -1607,6 +1610,7 @@ export function Dashboard() {
                 settings={settings}
                 helper={helperOn ? { help: helperHelp, onOpenDraft: (card) => startProduct(card.prefill, card.review), onOpenTab: openFromHelper } : undefined}
                 onOpenAdmin={openAdminFromDesigner}
+                findElsewhere={(typed) => outsideDesigner(places, typed)}
                 onExit={() => { setActiveTab("design"); setSettingsTab("general"); }}
                 onPersisted={(design: any, published: boolean) =>
                   setSettings((prev: any) => ({ ...prev, draftDesign: design, ...(published ? { design } : {}) }))

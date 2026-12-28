@@ -19,7 +19,7 @@ import { TEMPLATE_STYLES } from "../../features/site/templateStyles";
 
 // `defaultValue` is what the storefront itself uses when the key is unset, so an untouched slider or
 // toggle shows the real setting instead of its minimum / "off".
-export type StyleField = { /** What it is called inside its topic (settingTopics.ts). */ short?: string; /** The words the shop shows while a words box is empty. */ placeholder?: string } & (
+export type StyleField = { /** What it is called inside its topic (settingTopics.ts). */ short?: string; /** The words the shop shows while a words box is empty. */ placeholder?: string; /** Where a link goes while nothing is picked. */ empty?: string } & (
   | { key: string; label: string; defaultValue?: any; kind: "text" | "textarea" | "color" | "toggle" | "image" | "html" | "link" }
   | { key: string; label: string; defaultValue?: any; kind: "range" | "number"; min: number; max: number; step?: number; suffix?: string }
   | { key: string; label: string; defaultValue?: any; kind: "select"; options: { value: string; label: string }[] });
@@ -443,7 +443,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "headerActionsAsWords", label: "Search and bag as plain words (“Search”, “Bag (2)”) instead of an icon and a button; words: Text & labels › Header", kind: "toggle", defaultValue: false },
       { key: "headerSearch", label: "Search in the header (computers; phones keep the small icon)", kind: "select", defaultValue: "", options: [{ value: "", label: "As the header layout draws it" }, { value: "word", label: "A word" }, { value: "icon", label: "An icon" }, { value: "box", label: "A box to type in" }] },
       { key: "showHeaderButton", label: "Button in the header (words: Text & labels › Header; phones have it in the menu)", kind: "toggle", defaultValue: false },
-      { key: "headerButtonLink", label: "Where the header button goes (empty = every product)", kind: "link" },
+      { key: "headerButtonLink", label: "Where the header button goes (empty = every product)", kind: "link", empty: "Nothing picked: all your products" },
       { key: "showSocialInHeader", label: "Social media icons in the header (computers; your accounts from Settings › Your shop › Social media)", kind: "toggle", defaultValue: false },
       { key: "hideMenuLinks", label: "Hide the menu links (pages, categories and your own links; the logo, search and bag stay)", kind: "toggle", defaultValue: false },
       { key: "hideHeaderSearch", label: "Hide search icon", kind: "toggle" },
@@ -736,7 +736,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "showSpecs", label: "Specifications", kind: "toggle", defaultValue: true },
       { key: "pdpQtyBesideCta", label: "On phones, the quantity beside a full-width Add to bag button (off = on the line above it)", kind: "toggle", defaultValue: false },
       { key: "pdpDeliveryLine", label: "A delivery line under every product's details, with a link (words: Text & labels › Product page)", kind: "toggle", defaultValue: false },
-      { key: "pdpDeliveryLink", label: "Where the delivery line's link goes (empty = your shipping policy)", kind: "link" },
+      { key: "pdpDeliveryLink", label: "Where the delivery line's link goes (empty = your shipping policy)", kind: "link", empty: "Nothing picked: your shipping policy" },
       { key: "pdpShowDetailIcons", label: "Show icons next to product detail headings", kind: "toggle", defaultValue: false },
       { key: "showSocialShare", label: "Share button", kind: "toggle", defaultValue: true },
       { key: "showPdpWishlist", label: "Heart (save to wishlist) button next to Add to bag", kind: "toggle", defaultValue: true },
@@ -1062,7 +1062,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       // Empty bag
       { key: "cartDrawerShowEmptyIcon", label: "Bag icon when the bag is empty", kind: "toggle", defaultValue: false },
       { key: "cartDrawerShowEmptyButton", label: "“Continue shopping” button when the bag is empty", kind: "toggle", defaultValue: true },
-      { key: "cartDrawerEmptyLink", label: "“Continue shopping” goes to (blank = Home)", kind: "link" },
+      { key: "cartDrawerEmptyLink", label: "“Continue shopping” goes to (blank = Home)", kind: "link", empty: "Nothing picked: your home page" },
       { key: "cartDrawerEmptyPicks", label: "Suggest books in an empty bag (featured books first, then the newest; only books that can be bought now; words: Text & labels › Cart)", kind: "toggle", defaultValue: true },
       { key: "cartDrawerEmptyPicksCount", label: "How many books an empty bag suggests", kind: "range", defaultValue: 4, min: 1, max: 4, step: 1 },
     ],

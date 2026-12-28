@@ -2120,6 +2120,13 @@ if (/page=stockroom(\/|%2F)backups/.test(window.location.search)) {
   appsApi.phrase = async () => "made-up-phrase-3f9a1c7e";
   let installed = none ? [] : [{ ...store[0], installedAt: "2026-11-02T10:00:00Z", installedBy: "owner@example.com" }, { ...store[1], installedAt: "2026-11-03T10:00:00Z", installedBy: "owner@example.com", testing: true }, { ...store.at(-1)!, installedAt: "2026-11-03T10:00:00Z", installedBy: "owner@example.com" }];
   const categories = [["orders-shipping", "Orders and shipping"], ["marketing", "Marketing and email"], ["accounting", "Accounting and taxes"], ["other", "Something else"]].map(([id, name]) => ({ id, name }));
+  // Two pages Colophon wrote since: one of its own, one added under an answer that was already there (writtenHelp.ts).
+  appsApi.helpPages = async () => [
+    { id: "page-gift", about: null, question: "Can I offer gift wrapping?", answer: ["Yes. Add it as a product with its price, and shoppers put it in the bag with the rest."], steps: ["Open Products and press Add.", "Name it Gift wrapping. Give it a price and a photo.", "Press Publish."], also: "gift wrap wrapping paper", open: { page: "catalog", words: "Products" } },
+    { id: "page-domain", about: "own-address", question: "Can my shop use my own web address?", answer: ["A new address can take up to a day before it works everywhere. Your free address keeps working while you wait."] },
+  ];
+  appsApi.helpLooked = async (text) => { ((window as any).__helpSaid ??= []).push(["looked", text]); };
+  appsApi.helpVoted = async (id, helped) => { ((window as any).__helpSaid ??= []).push(["voted", id, helped]); };
   appsApi.installed = async () => installed as any;
   appsApi.store = async () => ({ apps: store, categories });
   appsApi.remove = async (appId: string) => { installed = installed.filter((a) => a.appId !== appId); };

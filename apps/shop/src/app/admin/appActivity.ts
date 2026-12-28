@@ -1,6 +1,7 @@
 // Settings › Apps (platform plan 26.5): what installed apps changed in this shop. Each change an app asks for is an
 // `appRequests/<id>` document, written by the platform and answered by the shop's own checks
 // (functions/appRequests.js); admins can read them (firestore.rules), nobody can write them from the browser.
+import type { WrittenPage } from "./writtenHelp";
 import { collection, getDocs, limit, orderBy, query } from "firebase/firestore";
 import { auth, db } from "../../lib/firebase";
 import { functionFetch } from "../lib/functionsBase";
@@ -102,6 +103,10 @@ export const appsApi = {
   test: async (app: string): Promise<void> => { await door({ step: "test", app }); },
   disconnect: async (app: string): Promise<void> => { await door({ step: "disconnect", app }); },
   phrase: async (app: string): Promise<string> => (await door({ step: "phrase", app })).phrase ?? "",
+  /** Help pages Colophon wrote since this version, and what owners say about Help (writtenHelp.ts). */
+  helpPages: async (): Promise<WrittenPage[]> => (await door({ step: "helpPages" })).pages ?? [],
+  helpLooked: async (text: string): Promise<void> => { await door({ step: "helpLooked", text }); },
+  helpVoted: async (id: string, helped: boolean): Promise<void> => { await door({ step: "helpVoted", id, helped }); },
   activity: () => appActivityApi.recent(),
 };
 export type AppsApi = typeof appsApi;
