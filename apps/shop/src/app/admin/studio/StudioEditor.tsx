@@ -2973,6 +2973,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (page && page !== template.id) { setTemplateId(page); placeTimerRef.current = setTimeout(act, kind === "bag" ? 1800 : 60); }
     else act();
   };
+  /** Turns the preview to a page that shows these settings or words: a change nobody can see feels broken. */
+  const turnToShow = (kind: "style" | "copy", group: string, key?: string) => {
+    const shows = kind === "style" ? styleShowsOn(group) : wordShowsOn(group, key);
+    const page = pageToTurnTo(shows, template.id, templates.map(x => x.id), group);
+    if (page) { setShowGlobal(false); setTemplateId(page); }
+    setWordOverlay(kind === "copy" && shows.overlay ? { group, overlay: shows.overlay } : null);
+  };
   const goToResult = (entry: SearchEntry, query = "") => {
     if (placeTimerRef.current) { clearTimeout(placeTimerRef.current); placeTimerRef.current = null; }
     const t = entry.target;
@@ -2993,11 +3000,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       return;
     }
     if (t.type === "style" || t.type === "copy") {
-      // Turn to a page that shows it: a change nobody can see feels broken.
-      const group = t.type === "style" ? t.groupId : t.group, shows = t.type === "style" ? styleShowsOn(group) : wordShowsOn(group, t.key);
-      const page = pageToTurnTo(shows, template.id, templates.map(x => x.id), group);
-      if (page) { setShowGlobal(false); setTemplateId(page); }
-      setWordOverlay(t.type === "copy" && shows.overlay ? { group, overlay: shows.overlay } : null);
+      turnToShow(t.type, t.type === "style" ? t.groupId : t.group, t.key);
       if (t.key) turnCheckout(t.key.replace(/^regions\./, ""));
     }
     if (t.type === "element") {
@@ -3303,7 +3306,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 onMakeAll={(key, value) => change(d => writeDesignValue(d, key, value, "all"))} />
             )}
             {leftTab === "style" && !styleSearch.trim() && !styleCategory && !styleFocus && (
-              <SettingsHome headings={themeHome} map={SHOP_MAP} onOpen={(id) => setStyleCategory(id)} onShowOnPage={showOnPage}
+              <SettingsHome headings={themeHome} map={SHOP_MAP} onOpen={(id) => { turnToShow("style", id); setStyleCategory(id); }} onShowOnPage={showOnPage}
                 changedTotal={changed.total} onOpenChanged={() => setStyleCategory(CHANGED_CATEGORY)} />
             )}
             {leftTab === "style" && !styleSearch.trim() && styleCategory && !styleFocus && (() => {
@@ -3424,7 +3427,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                     {copyFilter && <button type="button" className="studio-search-clear" aria-label="Clear search" onClick={() => setCopyFilter("")}><X size={14} aria-hidden="true" /></button>}
                   </div>
                 </div>
-                {!q && !textCategory && <SettingsHome headings={textHome} onOpen={(id) => setTextCategory(id)}
+                {!q && !textCategory && <SettingsHome headings={textHome} onOpen={(id) => { turnToShow("copy", id); setTextCategory(id); }}
                   changedTotal={textChangedTotal} changedNoun="label" onOpenChanged={() => setTextCategory(CHANGED_CATEGORY)} />}
                 {!q && !textCategory && (
                   <section className="studio-words-language" data-studio-panel="copy:Shop language">
