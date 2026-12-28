@@ -198,3 +198,22 @@ test("a stockroom that isn't there, has no books of theirs, or can't be read is 
   await w.make({ stockroomData: fakeStockroomData({ isReady: () => false }) })(w.ask);
   await assertMoved(w);
 });
+
+test("a shop whose stockroom still uses the older store has its books moved there too", async () => {
+  const w = await world();
+  const kept = { "moth bookOwners": { m1: OLD, authorEmails: { "ada@moth,example": true } }, "moth catalog": { data: JSON.stringify({ m1: { title: "Moths", authorEmail: OLD } }), ts: 1 } };
+  const liveSettings = { change: async (shopId, key, fn) => { const next = fn(kept[`${shopId} ${key}`] ?? null); if (next) kept[`${shopId} ${key}`] = next; } };
+  // Its Firestore is there and has no catalogue in it yet, as a new shop's is.
+  await w.make({ stockroomData: fakeStockroomData(), storesOf: (row) => (row.shared ? { ...w.stores, liveSettings } : null) })(w.ask);
+  assert.deepEqual(kept["moth bookOwners"], { m1: NEW, authorEmails: { "ada,new@moth,example": true } });
+  assert.equal(JSON.parse(kept["moth catalog"].data).m1.authorEmail, NEW);
+});
+
+test("somebody who already helped in the shop they get back becomes its owner, not still its helper", async () => {
+  const w = await world();
+  await w.memberships.set("moth", NEW, { shopId: "moth", email: NEW, role: "author" });
+  await w.shopData.set("moth", `members/${NEW}`, { role: "author" });
+  await w.make()(w.ask);
+  await assertMoved(w);
+  assert.equal(await w.memberships.get("moth", NEW), null);
+});

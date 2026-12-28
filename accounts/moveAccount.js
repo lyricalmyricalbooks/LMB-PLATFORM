@@ -88,7 +88,9 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
       if (record) await moveRecord(row, record, stores, fresh);
       await moveHolder(shopId, await signups.get(shopId));
       await registry.updateShop(shopId, { ownerEmail: fresh });
-      if (started(row)) await moveBooks({ stockroomData, shopId, from: old, to: fresh, now });
+      // They may have helped in this shop: that place would make them less than its owner (accounts.js roleIn).
+      if (await memberships.get(shopId, fresh)) await memberships.remove(shopId, fresh);
+      if (started(row)) await moveBooks({ stockroomData, live: storesOf(row)?.liveSettings ?? null, shopId, from: old, to: fresh, now });
       if (started(row)) await shopData.remove(shopId, `members/${old}`);
     }
     if (fromAccountId) {
@@ -118,7 +120,7 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
         } else if (there && !has) await memberships.set(shopId, fresh, { ...member, email: fresh, role: there.role });
       }
       // An author's books name them by address, whatever else they are on this team.
-      if (alive) await moveBooks({ stockroomData, shopId, from: old, to: fresh, now });
+      if (alive) await moveBooks({ stockroomData, live: storesOf(row)?.liveSettings ?? null, shopId, from: old, to: fresh, now });
       if (alive) await shopData.remove(shopId, `members/${old}`);
       if (!rows.some((mine) => mine.shopId === shopId)) teams.push(shopId);
       await memberships.remove(shopId, old);
