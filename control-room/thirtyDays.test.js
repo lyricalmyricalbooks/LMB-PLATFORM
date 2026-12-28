@@ -92,3 +92,11 @@ test("a day a sign-up got stuck stays red after it's fixed, and errors sit on th
   const late = runningView({ rows: [shop("moth")], errors, now: new Date("2026-12-29T02:00:00Z") }).strips.find((s) => s.id === "errors");
   assert.deepEqual(late.days.slice(-3).map((d) => [d.day, d.state]), [["2026-12-26", "good"], ["2026-12-27", "good"], ["2026-12-28", "bad"]]);
 });
+
+test("emails are never green while sending isn't switched on, and the tile leads to the step that switches it on", () => {
+  const emailsOf = (more) => runningView({ rows: [shop("moth")], jobs: [job("a")], emails: { sent: 0 }, now: NOW, ...more }).strips.find((s) => s.id === "emails");
+  const off = emailsOf({ sending: false });
+  assert.deepEqual([off.words, off.level, off.go, off.days.at(-1).state], ["Not switched on yet", "warn", "launch", "none"]);
+  assert.deepEqual([emailsOf({}).words, emailsOf({}).level], ["0 sent this week", "good"]);
+  assert.equal(runningView({ rows: [shop("moth")], jobs: [job("a")], sending: false, now: NOW }).line, "Everything is running, but emails aren’t switched on yet.");
+});
