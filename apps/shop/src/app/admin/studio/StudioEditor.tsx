@@ -1343,7 +1343,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   useEffect(() => { if (mode === "browse") browsed.current = true; iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); }, [mode]);
   // A product shown sold out, on sale… while that is being styled (settingSamples.tsx). It goes only to the page being
   // edited, never into the draft or the View website tab, and stops while the owner tries the page as a shopper.
-  const [askedSample, setAskedSample] = useState<ProductSample | null>(null), [samplesHidden, setSamplesHidden] = useState(false);
+  const [askedSample, setAskedSample] = useState<ProductSample | null>(null), [offeredSample, setOfferedSample] = useState<ProductSample | null>(null), [samplesHidden, setSamplesHidden] = useState(false);
   const sampleNow = mode === "edit" && !historyPreview && !themePreview ? askedSample : null, sampleRef = useRef(sampleNow);
   sampleRef.current = sampleNow;
   useEffect(() => {
@@ -1359,7 +1359,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   }, [sampleNow]); // eslint-disable-line react-hooks/exhaustive-deps
   /** The product a click on the page meant, while the part it sits in is still the one open. */
   const [clicked, setClicked] = useState<{ of: string; id?: string | null; slug?: string | null } | null>(null);
-  const samplePage = useMemo(() => ({ show: setAskedSample, hidden: samplesHidden, onHidden: setSamplesHidden,
+  const samplePage = useMemo(() => ({ show: setAskedSample, offer: setOfferedSample, hidden: samplesHidden, onHidden: setSamplesHidden,
     fits: (name: ProductSample) => {
       const b: any = stageBooks.find(x => x.slug === productSlug || x.id === productSlug), many = (b?.variants?.length ?? 0) > 1;
       return name === "choiceGone" ? many : name === "choices" ? !many : name === "addOns" ? !bookAddOns(b).length : name === "giftCard" ? !isGiftCardProduct(b) : name === "boxSet" ? !isBundle(b) && stageBooks.length > 1 : true;
@@ -1675,7 +1675,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // so its controls change something the owner can see; leaving the category closes it again.
   const [wordOverlay, setWordOverlay] = useState<{ group: string; overlay: ShowsOn["overlay"] } | null>(null); // a word picked in Find that is inside the bag, the search or the cookie notice
   const categoryOverlay = leftTab === "style" && styleCategory ? CATEGORY_PAGES[styleCategory]?.overlay
-    : leftTab !== "text" ? undefined : wordOverlay?.group === textCategory ? wordOverlay.overlay : askedSample === "emptyBag" ? "cart" : undefined;
+    : leftTab !== "text" ? undefined : wordOverlay?.group === textCategory ? wordOverlay.overlay : offeredSample === "emptyBag" ? "cart" : undefined;
   useEffect(() => {
     if (previewStatus !== "ready") return;
     if (editingPopup) { postPreview({ type: "OPEN_OVERLAY", overlay: "popup" }); return; }

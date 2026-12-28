@@ -35,9 +35,18 @@ describe("shopping bag style", () => {
     expect(cartDrawerCss({ cartDrawerDesign: "soft" })).not.toContain(".fm-bag-empty-link");
   });
 
-  it("keeps a wide product photo wide in the bag", () => {
-    expect(cartDrawerCss({ imageAspectRatio: "4/3" })).toMatch(/aspect-ratio:4 ?\/ ?3/);
-    expect(cartDrawerCss({ imageAspectRatio: "2/3" })).toContain("aspect-ratio:3/4");
+  it("keeps the photo shape the shop picked, and the tall frame where it picked none", () => {
+    for (const shape of ["4/3", "1/1", "2/3"]) expect(cartDrawerCss({ imageAspectRatio: shape }).replace(/ /g, "")).toContain(`aspect-ratio:${shape};align-self`);
+    expect(cartDrawerCss({})).toContain("aspect-ratio:3/4;flex-shrink:0");
+  });
+
+  it("has one filled button: a suggestion's is an outline", () => {
+    expect(cartDrawerCss({})).toContain(".fm-bag-upsell .fm-bag-upsell-btn{background:transparent;color:inherit;border:1px solid currentColor;}");
+  });
+
+  it("spaces out a button's letters only in capitals", () => {
+    expect(cartDrawerCss({})).toContain("text-transform:uppercase;letter-spacing:.14em");
+    expect(cartDrawerCss({ buttonUppercase: false })).toContain("text-transform:none;letter-spacing:.01em");
   });
 
   it("strips characters that could break out of the style block", () => {

@@ -4047,6 +4047,11 @@ await check("Empty bag settings and words show the bag empty, and the products c
   await page.locator('[data-words-list="Empty bag"]').click();
   await empty.waitFor({ timeout: 8000 });
   if (shots) await page.screenshot({ path: `${shots}/bag-empty-words.png` });
+  // Hiding the example there shows the products again, in a bag that stays open.
+  await page.locator("[data-studio-sample=emptyBag]").getByRole("button", { name: "Hide", exact: true }).click();
+  await empty.waitFor({ state: "detached", timeout: 6000 });
+  await page.waitForTimeout(700);
+  if (!await bag.isVisible()) throw new Error("hiding the empty example closed the bag");
   if ((await calls(page)).some(c => c.method === "saveDesign")) throw new Error("showing the empty bag saved something");
 });
 

@@ -158,8 +158,8 @@ export function cartDrawerCss(design: any): string {
   const metaPlain = d.cartDrawerMetaCase === "none";
   const thumbW = num(d, "cartDrawerThumbWidth", 72, 48, 128);
   const thumbOutline = d.cartDrawerThumbOutline ?? true;
-  // A shop with wide photos (sofas) keeps their shape: the tall frame cut them off at both ends.
-  const [shapeW, shapeH] = pickShape(d).split("/").map(Number), thumbShape = shapeW > shapeH ? `${shapeW}/${shapeH};align-self:flex-start` : "3/4";
+  // Photos keep the shape the shop picked for its products: one tall frame for all cut off sofas, round loaves and framed prints.
+  const thumbShape = d.storefront?.imageAspectRatio || d.imageAspectRatio ? `${pickShape(d)};align-self:flex-start` : "3/4";
   const itemSize = num(d, "cartDrawerItemTitleSize", 14, 10, 20);
   const track = tint("cartDrawerProgressTrack", "rgba(var(--fg-rgb), 0.12)");
   const fill = tint("cartDrawerProgressColor", "var(--accent)");
@@ -209,10 +209,12 @@ export function cartDrawerCss(design: any): string {
     `${S} .fm-bag-remove:hover{color:var(--danger, ${fg});}`,
     `${S} .fm-bag-warn{color:var(--low-inventory-color, var(--danger, currentColor));}`,
     `${S} .fm-bag-upsell{background:var(--bag-surface);border:var(--bag-edge-w) solid var(--bag-edge);${upsellShadow ? `box-shadow:var(--rp-shadow-x, 4px) var(--rp-shadow-x, 4px) 0 ${shadow};` : ""}}`,
-    `${S} .fm-bag-upsell-btn,${S} .fm-bag-cta{font-family:${metaFont};text-transform:${upper};letter-spacing:.14em;border-radius:${radius};${solid ? `background:${ctaBg};color:${ctaText};border:var(--bag-edge-w) solid var(--bag-edge);` : `background:transparent;color:${ctaBg};border:var(--bag-edge-w) solid ${ctaBg};`}}`,
+    `${S} .fm-bag-upsell-btn,${S} .fm-bag-cta{font-family:${metaFont};text-transform:${upper};letter-spacing:${upper === "none" ? ".01em" : ".14em"};border-radius:${radius};${solid ? `background:${ctaBg};color:${ctaText};border:var(--bag-edge-w) solid var(--bag-edge);` : `background:transparent;color:${ctaBg};border:var(--bag-edge-w) solid ${ctaBg};`}}`,
     `${S} .fm-bag-cta{min-height:${ctaH}px;font-size:${metaSize + 2}px;font-weight:700;${ctaShadow ? `box-shadow:var(--rp-shadow-x, 4px) var(--rp-shadow-x, 4px) 0 var(--bag-edge);` : ""}transition:transform .15s, box-shadow .15s;}`,
     `${S} .fm-bag-cta:not(:disabled):hover{transform:translate(-2px,-2px);}`,
     `${S} .fm-bag-upsell-btn{font-size:${Math.max(9, metaSize - 1)}px;font-weight:700;}`,
+    // Checkout is the one filled button in the bag; a suggestion's is an outline.
+    `${S} .fm-bag-upsell .fm-bag-upsell-btn{background:transparent;color:inherit;border:1px solid currentColor;}`,
     // Suggestion card: a long title (often one word, like SISTEMA_NON_AUTORIZZATO) breaks onto new lines inside
     // its own column and stops at three lines, so it never runs under the Add button.
     `${S} .fm-bag-upsell-name{overflow-wrap:anywhere;word-break:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;}`,
