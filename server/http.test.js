@@ -104,6 +104,15 @@ test("a door that throws answers 500 in plain words and the error goes only to t
   assert.match(logged.join("\n"), /secret detail/);
 });
 
+test("an address nothing could be at is answered, and the server stays up", async () => {
+  await withServer(async (request) => ({ status: 200, body: { path: request.path } }), async (base) => {
+    const { hostname, port } = new URL(base);
+    const raw = (path) => new Promise((resolve, reject) => { httpRequest({ hostname, port, path }, (res) => { res.resume(); res.on("end", () => resolve(res.statusCode)); }).on("error", reject).end(); });
+    assert.equal(await raw("//"), 200);
+    assert.equal((await (await fetch(`${base}/api/x`)).json()).path, "/api/x");
+  });
+});
+
 test("a door that throws is kept for the control room under the code the person is shown", async () => {
   const kept = [];
   await withServer(async () => { throw new Error("broke"); }, async (base) => {

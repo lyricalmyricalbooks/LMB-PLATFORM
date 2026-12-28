@@ -62,7 +62,9 @@ export function readRequest(req, { maxBytes = MAX_BODY_BYTES } = {}) {
     req.on("end", () => {
       if (refused) return;
       const rawBody = Buffer.concat(chunks).toString("utf8");
-      const url = new URL(req.url ?? "/", "http://platform.invalid");
+      let url;
+      // An address no browser would send ("//") is one nothing is at. It must never take the server down with it.
+      try { url = new URL(req.url ?? "/", "http://platform.invalid"); } catch { url = new URL("http://platform.invalid/not-an-address"); }
       let body = null;
       if (rawBody && /json/i.test(String(req.headers["content-type"] ?? ""))) {
         try {

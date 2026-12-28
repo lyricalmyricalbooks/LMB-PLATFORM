@@ -28,7 +28,8 @@ important first. Each round is its own pull request.
   eight-letter code and told to quote it, but only Google's logs knew what it meant. Now the code goes in the find bar, or
   the box on this page, and says what happened, when and to which shop.
   - One record per distinct error, counted by day. A number, a name or a line that moved doesn't make a new one.
-  - Nothing personal is saved: addresses, phone numbers, keys, passes and long numbers are taken out first. Kept 30 days.
+  - Email and home addresses, phone numbers, keys, passes and long numbers are taken out before anything is saved. A name
+    on its own can't be told from any other word, so only the owner can read the page and records go after 30 days.
   - "Copy for Claude" gives the message, the place in the code and how often, ready to paste. Nothing is sent by itself.
   - Marked fixed, it opens again by itself when it returns, and that is on Today the same day. Otherwise Today hears of
     one only when people met it three times in a day.

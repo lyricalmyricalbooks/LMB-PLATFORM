@@ -7,6 +7,7 @@
 //   POST /api/control/errors/shops       {} -> { items, looked, unread }: what broke on shops' websites and stockrooms this week
 //
 // A shop's records are read only when asked for: that is a read of every open shop.
+import { missingDatabase } from "../clients/firestore.js";
 import { CODE, scrub } from "../services/errors/errorBook.js";
 import { activityEntry } from "./activity.js";
 import { ControlError, adminOf } from "./controlRoom.js";
@@ -19,7 +20,7 @@ const AT_ONCE = 8;
 /** An error comes to Today once it was hit this often in a day, or as soon as one marked fixed is back. */
 export const TODAY_HITS = 3;
 
-const isoOf = (value) => { const t = typeof value === "number" ? value : Date.parse(value?.toDate?.() ?? value ?? ""); return Number.isFinite(t) ? new Date(t).toISOString() : null; };
+const isoOf = (value) => { const t = typeof value === "number" ? value : Date.parse(value?.toDate?.() ?? value ?? ""); return Math.abs(t) <= 8.64e15 ? new Date(t).toISOString() : null; };
 const sum = (days = {}, since) => Object.entries(days).reduce((n, [day, count]) => n + (day >= since ? Number(count) || 0 : 0), 0);
 const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 
@@ -35,7 +36,7 @@ export function errorView(row, { shops = new Map(), now = new Date() }) {
   };
 }
 
-const said = (message) => scrub(message).replace(/\s+/g, " ").trim().slice(0, 300);
+const said = (message) => scrub(typeof message === "string" ? message : "").replace(/\s+/g, " ").trim().slice(0, 300);
 
 /** Shops' own records, the same error in several shops as one line. All shops wear one version, so it is one thing to fix. */
 export function acrossShops(found) {
@@ -45,8 +46,9 @@ export function acrossShops(found) {
     const lastAt = isoOf(row.lastSeenAt ?? row.ts);
     if (!message || !lastAt) continue;
     const place = said(row.lastPath ?? row.tab ?? "");
-    const key = [app, row.kind ?? "", row.section ?? "", message.replace(/\d+/g, "#")].join("|");
-    const line = all.get(key) ?? { id: key, app, kind: row.kind ?? null, message, count: 0, lastAt, places: [], shops: [], where: String(row.stack ?? "").split("\n").slice(0, 5).map(said).filter(Boolean), build: String(row.build ?? "").slice(0, 40) || null };
+    const kind = said(row.kind).slice(0, 30);
+    const key = [app, kind, said(row.section).slice(0, 60), message.replace(/\d+/g, "#")].join("|");
+    const line = all.get(key) ?? { id: key, app, kind: kind || null, message, count: 0, lastAt, places: [], shops: [], where: String(typeof row.stack === "string" ? row.stack : "").slice(0, 2000).split("\n").slice(0, 5).map(said).filter(Boolean), build: said(row.build).slice(0, 40) || null };
     line.count += Number(row.count) || 1;
     if (lastAt > line.lastAt) line.lastAt = lastAt;
     if (place && !line.places.includes(place)) line.places = [...line.places, place].slice(0, 4);
@@ -73,7 +75,7 @@ export function createErrorsDesk({ admins, store, registry, readShop, activity =
       if (!CODE.test(clean)) throw new ControlError(400, "A code is eight letters and numbers, like 4f1c9a2b.");
       const hit = await store.code(clean);
       const row = hit ? await store.get(hit.id) : null;
-      if (!row) throw new ControlError(404, "Nothing is kept under that code. Codes are kept for 30 days.");
+      if (!row) throw new ControlError(404, "Nothing is kept under that code. It may be older than 30 days, or one of very many at the same moment. Look at the list below.");
       const shops = await shopMap();
       return { item: errorView(row, { shops, now: now() }), code: clean, at: hit.at, shop: hit.shopId ? { shopId: hit.shopId, name: shops.get(hit.shopId)?.pressName ?? hit.shopId } : null };
     },
@@ -94,7 +96,8 @@ export function createErrorsDesk({ admins, store, registry, readShop, activity =
     },
     async inShops(claims) {
       adminOf(claims, admins, now().getTime());
-      const shops = (await registry.listShops()).filter((row) => row.status === "live" && !row.closure).slice(0, MOST_SHOPS);
+      const all = (await registry.listShops()).filter((row) => row.status === "live" && !row.closure);
+      const shops = all.slice(0, MOST_SHOPS);
       const from = new Date(now().getTime() - 7 * DAY);
       const found = [];
       const unread = [];
@@ -105,7 +108,7 @@ export function createErrorsDesk({ admins, store, registry, readShop, activity =
           try { for (const part of await readShop(shop.shopId, from)) found.push({ shop, ...part }); } catch { unread.push(shop.pressName ?? shop.shopId); }
         }
       }));
-      return { items: acrossShops(found), looked: shops.length - unread.length, unread };
+      return { items: acrossShops(found), looked: shops.length - unread.length, unread, left: all.length - shops.length };
     },
     /** For Today: errors still open that several people hit today, or that came back after being marked fixed. Never throws. */
     async needs() {
@@ -125,10 +128,12 @@ export function createErrorsDesk({ admins, store, registry, readShop, activity =
 /** What a shop's website and stockroom wrote down since `from`. `shopDb` and `stockroomDb` give one shop's database. */
 export const shopErrorsReader = ({ shopDb, stockroomDb }) => async (shopId, from) => {
   const [website, stockroom] = await Promise.allSettled([
-    shopDb(shopId).query("clientErrors", { where: [["lastSeenAt", ">=", from.toISOString()]], orderBy: [["lastSeenAt", "desc"]], limit: 50 }),
+    shopDb(shopId).query("clientErrors", { where: [["lastSeenAt", ">=", from]], orderBy: [["lastSeenAt", "desc"]], limit: 50 }),
     stockroomDb(shopId).query("clientErrors", { where: [["ts", ">=", from.getTime()]], orderBy: [["ts", "desc"]], limit: 50 }),
   ]);
-  if (website.status === "rejected" && stockroom.status === "rejected") throw website.reason;
+  // A shop without a stockroom has no such database. Anything else that couldn't be read is said, never shown as "nothing".
+  const failed = [website, stockroom].find((one) => one.status === "rejected" && !missingDatabase(one.reason));
+  if (failed) throw failed.reason;
   return [["website", website], ["stockroom", stockroom]].flatMap(([app, one]) => (one.status === "fulfilled" ? [{ app, rows: one.value.map((row) => row.data) }] : []));
 };
 

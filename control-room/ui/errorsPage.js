@@ -27,7 +27,7 @@ export function whoWords(item) {
   return first ? `${first.name}${rest.length ? ` and ${plural(rest.length, "more shop", "more shops")}` : ""}` : "";
 }
 
-/** Everything about one error, ready to paste into Claude. Nothing personal is in it: it was taken out before it was kept. */
+/** Everything about one error, ready to paste into Claude. Addresses, numbers and keys were taken out before it was kept. */
 export function forClaude(item) {
   const lines = ["Fix this error in Colophon (LMB-PLATFORM). Find the cause first, then fix it with a test that fails without the fix.", "", `What it said: ${item.message}`];
   if (item.route) lines.push(`Where it was asked for: ${item.route}`);
@@ -103,7 +103,8 @@ export function createErrorsPage({ el, api, host, unread, waiting, say, openDraw
           picture: count(item.count, item.shops.length > 1 ? "warn" : "none"), title: APPS[item.app], sub: [item.message, whoWords(item)].filter(Boolean).join(" · "),
           level: item.shops.length > 1 ? "warn" : "none", words: item.shops.length > 1 ? `In ${plural(item.shops.length, "shop")}` : agoWords(item.lastAt), open: () => detail(item),
         })), { label: "Errors in shops", shown: 12 }) : nothing({ el }, "Nothing broke in shops this week", `Looked in ${plural(found.looked, "shop")}.`),
-        found.unread.length ? el("p", { className: "cr-foot-note", textContent: `${found.unread.slice(0, 5).join(", ")}${found.unread.length > 5 ? ` and ${found.unread.length - 5} more` : ""} couldn’t be read, so this list may be missing some.` }) : null].filter(Boolean));
+        found.unread.length ? el("p", { className: "cr-foot-note", textContent: `${found.unread.slice(0, 5).join(", ")}${found.unread.length > 5 ? ` and ${found.unread.length - 5} more` : ""} couldn’t be read, so this list may be missing some.` }) : null,
+        found.left ? el("p", { className: "cr-foot-note", textContent: `Only the first ${found.looked + found.unread.length} shops were looked at.` }) : null].filter(Boolean));
       } catch (failure) { body.replaceChildren(el("p", { className: "cr-fix-said", role: "alert", textContent: failure.message })); }
       b.disabled = false; b.textContent = "Look again";
     });

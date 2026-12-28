@@ -11,7 +11,7 @@ to keep personal data longer than it needs it. This is the list the code follows
 | Shopper-side error reports (no names, emails or addresses) | 30 days | deleted by Firestore's TTL | `apps/shop/functions/clientErrors.js` |
 | A shop's admin history (who changed what) | two years | deleted | the shop's hourly sweep (`apps/shop/functions/retention.js`) |
 | Control room activity (what platform staff did) | one year | deleted | `services/retention/` (nightly) |
-| Server error reports and error codes (no names, emails or addresses) | 30 days after the last time | deleted | `services/retention/` (nightly) |
+| Server error reports and error codes (email and home addresses, phone numbers and keys are taken out) | 30 days after the last time | deleted | `services/retention/` (nightly) |
 | Account recovery requests | two years | deleted | `services/retention/` (nightly) |
 | Shop history on the platform (events recorded about a shop) | two years | deleted | `services/retention/` (nightly) |
 | Setup step history (what the shop maker did, step by step) | two years | deleted | `services/retention/` (nightly) |

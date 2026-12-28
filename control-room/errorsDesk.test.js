@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { firestoreClient, missingDatabase } from "../clients/firestore.js";
+import { GoogleError } from "../clients/http.js";
 import { createErrorBook } from "../services/errors/errorBook.js";
 import { AREAS, areaOf, forClaude, whoWords } from "./ui/errorsPage.js";
 import { createErrorsDesk, errorsRoutes, shopErrorsReader } from "./errorsDesk.js";
@@ -69,10 +71,29 @@ test("the same thing in two shops is one line; a shop that can't be read is name
   assert.doesNotMatch(JSON.stringify(found), /kit@/);
 });
 
-test("a shop with no stockroom is still read, and one with neither is said", async () => {
-  const db = (rows) => () => ({ query: async () => { if (!rows) throw new Error("none"); return rows.map((data) => ({ data })); } });
-  assert.deepEqual(await shopErrorsReader({ shopDb: db([{ message: "x" }]), stockroomDb: db(null) })("kestrel", NOW), [{ app: "website", rows: [{ message: "x" }] }]);
-  await assert.rejects(shopErrorsReader({ shopDb: db(null), stockroomDb: db(null) })("kestrel", NOW));
+test("a shop with no stockroom is still read; a stockroom that couldn't be read is said, never shown as nothing", async () => {
+  const gone = new GoogleError("The database stockroom does not exist for project lmb-test-shop", { status: 404 });
+  const db = (rows, failure) => () => ({ query: async () => { if (failure) throw failure; return rows.map((data) => ({ data })); } });
+  assert.ok(missingDatabase(gone));
+  assert.deepEqual(await shopErrorsReader({ shopDb: db([{ message: "x" }]), stockroomDb: db(null, gone) })("kestrel", NOW), [{ app: "website", rows: [{ message: "x" }] }]);
+  await assert.rejects(shopErrorsReader({ shopDb: db([]), stockroomDb: db(null, new Error("denied")) })("kestrel", NOW), /denied/);
+});
+
+test("the shop's times are asked for as times, the way each app writes them", async () => {
+  const asked = [];
+  const fetch = async (url, init) => { asked.push(JSON.parse(init.body)); return { ok: true, status: 200, json: async () => [], text: async () => "[]", headers: { get: () => "application/json" } }; };
+  const db = () => firestoreClient({ fetch, token: async () => "t", projectId: "lmb-test-shop" });
+  await shopErrorsReader({ shopDb: db, stockroomDb: db })("kestrel", NOW);
+  assert.match(JSON.stringify(asked[0]), /"timestampValue":"2026-12-28T15:00:00/);
+  assert.match(JSON.stringify(asked[1]), /"integerValue":"\d{13}"/);
+});
+
+test("a record somebody made up in their shop never breaks or slows the look", async () => {
+  const { made } = desk({ readShop: async () => [{ app: "stockroom", rows: [{ message: "ok", ts: 1e17 }, { message: "x".repeat(400_000), tab: "a.".repeat(400_000), kind: { a: 1 }, ts: NOW.getTime() }, { message: { a: 1 }, ts: 1 }] }] });
+  const before = Date.now();
+  const found = await made.inShops(ADMIN);
+  assert.equal(found.items.length, 1);
+  assert.ok(Date.now() - before < 500);
 });
 
 test("the words: where it broke, who met it, what to paste, and the find bar", () => {
