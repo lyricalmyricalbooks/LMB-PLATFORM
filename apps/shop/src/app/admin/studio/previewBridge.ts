@@ -20,8 +20,14 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   function showsSample(a){return !!samples[slugOf(a)]&&!closest(a,'header,footer,[role=dialog],.fm-tiles-wrap')&&!a.querySelector('[data-theme-field]')&&!closest(a,'[data-theme-field]');}
   function markSamples(){var on=new Map();if(Object.keys(samples).length)Array.from(document.querySelectorAll('main a[href],[data-section-id] a[href]')).forEach(function(a){if(!showsSample(a))return;
       var card=sampleCard(a),img=card.querySelector('img');if(img&&img.parentElement&&img.parentElement!==document.body)on.set(img.parentElement,getComputedStyle(img.parentElement).position==='static'?'photo-still':'photo');else if(!img&&a.textContent.trim())on.set(a.firstElementChild||a,'name');});
+    bookingCards().forEach(function(n){var img=n.querySelector('img'),wide=img&&img.getBoundingClientRect().width>150;if(wide)on.set(img.parentElement,getComputedStyle(img.parentElement).position==='static'?'photo-still':'photo');else{var name=n.querySelector('h3,[class*="-name"]');if(name)on.set(name,'name');}});
     Array.from(document.querySelectorAll('['+SM+']')).forEach(function(n){if(!on.has(n))n.removeAttribute(SM);});on.forEach(function(v,n){if(!n.hasAttribute(SM))n.setAttribute(SM,v);});}
   function sampleAt(n,slug){if(!slug||!samples[slug])return null;var a=Array.from(document.querySelectorAll('a[href]')).filter(function(x){return slugOf(x)===slug&&showsSample(x)&&sampleCard(x).contains(n);})[0];if(!a)return null;var b=sampleCard(a).getBoundingClientRect();return {left:b.left,top:b.top,width:b.width,height:b.height};}
+  // A sample service on a price list, a list of classes or the booking page, and a sample person of the team (designerBookings.ts).
+  var bookings={};
+  function bookingCards(){return Object.keys(bookings).length?Array.from(document.querySelectorAll('[data-service-id],[data-person-id]')).filter(function(n){return bookings[n.getAttribute('data-service-id')]||bookings[n.getAttribute('data-person-id')];}):[];}
+  // A click on the button's own words edits them, as on every other button.
+  function serviceSample(n){var card=closest(n,'[data-service-id]'),id=card&&card.getAttribute('data-service-id');if(!id||!bookings[id]||closest(n,'[data-theme-field]'))return {};var b=card.getBoundingClientRect();return {sampleService:id,sampleAt:{left:b.left,top:b.top,width:b.width,height:b.height}};}
   // The product a click landed on: the nearest box around it that links to one product and no other.
   function productAt(n){for(var i=0;n&&n.querySelectorAll&&n!==document.body&&i<8;n=n.parentElement,i++){var slugs={},links=Array.from(n.querySelectorAll('a[href]'));if(n.matches('a[href]'))links.push(n);
     links.forEach(function(a){var m=/\/(?:books|products)\/([^/?#]+)/.exec(a.getAttribute('href')||'');if(m)slugs[decodeURIComponent(m[1])]=1;});var all=Object.keys(slugs);if(all.length)return all.length===1?all[0]:null;}return null;}
@@ -72,7 +78,8 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
       requestAnimationFrame(function(){draw();var n=selectedNode();if(n&&d.scroll)reveal(boxOf(n));});}
     if(d.type==='SET_CANVAS_MAP'&&Array.isArray(d.items)){canvasMap=d.items;canvasDevice=d.device||'desktop';draw();}
     if(d.type==='SAMPLE_PRODUCTS'&&Array.isArray(d.slugs)){samples={};d.slugs.forEach(function(x){samples[x]=1;});markSamples();}
-    if(d.type==='SAMPLE_FIND'){var first=document.querySelector('['+SM+']');if(first)first.scrollIntoView({block:'center',behavior:'instant'});var near=first&&first.getBoundingClientRect();send({type:'SAMPLE_FOUND',at:near?{left:near.left,top:near.top,width:near.width,height:near.height}:null});}
+    if(d.type==='SAMPLE_BOOKINGS'&&Array.isArray(d.ids)){bookings={};d.ids.forEach(function(x){bookings[x]=1;});markSamples();}
+    if(d.type==='SAMPLE_FIND'){var first=document.querySelector(d.service?'[data-service-id]:has(['+SM+'])':'['+SM+']');if(first)first.scrollIntoView({block:'center',behavior:'instant'});var near=first&&first.getBoundingClientRect();send({type:'SAMPLE_FOUND',service:d.service?first&&first.getAttribute('data-service-id')||'':null,at:near?{left:near.left,top:near.top,width:near.width,height:near.height}:null});}
     if(d.type==='SET_COPY_MAP'&&Array.isArray(d.items)){copyMap=d.items;refreshTextHints();}
     if(d.type==='SET_EDIT_MAP'&&Array.isArray(d.items)){editMap=d.items;refreshTextHints();}
     if(d.type==='SET_STYLE_TEXT_MAP'&&Array.isArray(d.items)){styleTextMap=d.items;refreshTextHints();}
@@ -160,15 +167,15 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
     if(editing&&editingNode&&e.detail===0&&e.target.contains&&e.target.contains(editingNode)){e.preventDefault();e.stopPropagation();return;}
     if(closest(e.target,'[data-studio-overlay]'))return;
     var section=closest(e.target,SEC),textTarget=textAtPoint(e),types=textTarget&&textTarget.editable;
-    if(link&&!linkTold&&!types&&!sampleAt(e.target,productAt(e.target))){linkTold=true;send({type:'LINK_BLOCKED'});}
+    if(link&&!linkTold&&!types&&!sampleAt(e.target,productAt(e.target))&&!serviceSample(e.target).sampleService){linkTold=true;send({type:'LINK_BLOCKED'});}
     // One click on words types in them, where the click landed. Their part is picked too, so its settings are at hand.
     if(types){e.preventDefault();e.stopPropagation();
       if(section){selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));send({type:'SECTION_SELECT',instanceId:selected,blockId:block,field:textTarget.kind==='section'?textTarget.key:null,typing:true});}
       else{var region=closest(e.target,NODE);if(region){selected=null;block=null;selectedKey=nodeKey(region);pickedEl=region;send(Object.assign(elementInfo(region,'STUDIO_ELEMENT'),{typing:true,said:saidAt(e.target)}));}}
       startTextEdit(textTarget,{x:e.clientX,y:e.clientY});return;}
     if(!section){var t=closest(e.target,NODE);if(!t)return;e.preventDefault();e.stopPropagation();
-      selected=null;block=null;selectedKey=nodeKey(t);pickedEl=t;draw();send(Object.assign(elementInfo(t,'STUDIO_ELEMENT'),{product:productAt(e.target),sampleAt:sampleAt(e.target,productAt(e.target)),said:saidAt(e.target)}));
-      return;}e.preventDefault();e.stopPropagation();selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));draw();send({type:'SECTION_SELECT',instanceId:selected,blockId:block,product:productAt(e.target),sampleAt:sampleAt(e.target,productAt(e.target))});
+      selected=null;block=null;selectedKey=nodeKey(t);pickedEl=t;draw();send(Object.assign(elementInfo(t,'STUDIO_ELEMENT'),{product:productAt(e.target),sampleAt:sampleAt(e.target,productAt(e.target)),said:saidAt(e.target)},serviceSample(e.target)));
+      return;}e.preventDefault();e.stopPropagation();selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));draw();send(Object.assign({type:'SECTION_SELECT',instanceId:selected,blockId:block,product:productAt(e.target),sampleAt:sampleAt(e.target,productAt(e.target))},serviceSample(e.target)));
   },true);
   // A right click opens Studio's own menu for that spot. Words being typed in keep the browser's (spelling, paste), and so does a
   // finger held on the page.

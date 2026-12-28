@@ -8,7 +8,7 @@
 // Studio (designFirst/beforeShop.ts). The shop is new, so there is nothing of the owner's to replace. A later switch in
 // Studio › Designs still changes only the look, then offers the layouts as a separate, undoable step (StudioEditor
 // `applyLibraryTheme`), because by then the sections are the owner's own work.
-import { applyPresetSections, presetPagesToAdd, presetSections, presetStarterPages, type StarterPhotos } from "./presetContent";
+import { applyPresetSections, presetPagesToAdd, presetSections, presetStarterPages, starterSampleBooks, type StarterPhotos } from "./presetContent";
 import { applyLook } from "./themeSwitch";
 import { shopKind } from "../../../shared/shopSells";
 import { starterShopWords } from "./starterPages";
@@ -26,12 +26,24 @@ export type SectionMetaLookup = (type: string) => any;
  * shop's own town (`sellerPlace`), for the map and the opening hours.
  */
 export function applyStarter(design: any, theme: any, meta: SectionMetaLookup, w: (text: string) => string = (t) => t, samples?: StarterPhotos, opts: { sample?: boolean; place?: string } = {}): any {
-  const applied = applyPresetSections(applyLook(design || {}, theme), theme, meta, w, samples, { general: !opts.sample, place: opts.place });
+  const applied = applyPresetSections(applyLook(design || {}, theme), opts.sample ? theme : withoutSampleLinks(theme), meta, w, samples, { general: !opts.sample, place: opts.place });
   // The made-up brand's own words go only into its sample shop (demo, picker preview); a real shop keeps general words
   // and gets the starter's lines as ideas in Studio (plan "Starters on a real shop", part 1, 1 December 2026).
   return opts.sample ? withStarterShopWords({ ...applied, ...sampleShopKeys(theme), ...(theme?.content?.sampleMenus || {}) }, theme) : applied;
 }
 
+
+/**
+ * A real shop doesn't have the starter's sample products, so a picture that leads to one ("Wooden ruler") leads to its
+ * shop page instead of a page that isn't there. Only the sample shop keeps the links as drawn.
+ */
+export function withoutSampleLinks(theme: any): any {
+  const content = theme?.content;
+  if (!content?.sections || !content.sampleProducts?.length) return theme;
+  const samples = new Set(starterSampleBooks(theme).flatMap((book) => [`/books/${book.slug}`, `/products/${book.slug}`]));
+  const sections = JSON.parse(JSON.stringify(content.sections), (_, value) => (typeof value === "string" && samples.has(value) ? "/collections/all" : value));
+  return { ...theme, content: { ...content, sections } };
+}
 
 /**
  * The starter's own Text & labels words (`content.shopWords`) under the shop's own: a word the owner typed always wins.

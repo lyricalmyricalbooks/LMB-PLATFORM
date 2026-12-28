@@ -294,14 +294,15 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
     }).catch(() => setLoadFailed(true));
   };
   useEffect(load, []);
-  // In a preview, services that change while the page is open (the setup guide shows the one being typed) are read again.
+  // In a preview, services (or the people, or whether the shop takes bookings) that change while the page is open (the setup guide shows the one being typed) are read again.
   const previewServices = useRef("");
+  const previewShows = (state: any) => JSON.stringify([state?.starterServices ?? null, previewBookings(state)]);
   useEffect(() => {
     if (!isBookingPreview()) return;
-    previewServices.current = JSON.stringify(latestPreview()?.starterServices ?? previewBookings(latestPreview())?.services ?? null);
+    previewServices.current = previewShows(latestPreview());
     return subscribePreview((message) => {
       if (message.type !== "STUDIO_PREVIEW_STATE") return;
-      const next = JSON.stringify(message.starterServices ?? previewBookings(message)?.services ?? null);
+      const next = previewShows(message);
       if (next === previewServices.current) return;
       previewServices.current = next;
       setListed(null); setStep("service"); load();
@@ -519,7 +520,7 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
             const taxed = !!s.taxMinor && shown.minor > 0 && !shown.varies;
             const notes = serviceNotes(s, currency, c);
             if (menu) return (
-            <Link key={s.id} {...regionProps("bookingsService")} to={pageHref(s.id)} className="fm-book-row" data-photo={s.photo ? "true" : undefined}>
+            <Link key={s.id} data-service-id={s.id} {...regionProps("bookingsService")} to={pageHref(s.id)} className="fm-book-row" data-photo={s.photo ? "true" : undefined}>
               <span className="fm-book-row-text">
                 <h3>{s.name}</h3>
                 {s.description && <p>{s.description}</p>}
@@ -533,7 +534,7 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
             </Link>
             );
             return (
-            <Link key={s.id} {...regionProps("bookingsService")} to={pageHref(s.id)} className="fm-book-service" data-photo={s.photo ? "true" : undefined}>
+            <Link key={s.id} data-service-id={s.id} {...regionProps("bookingsService")} to={pageHref(s.id)} className="fm-book-service" data-photo={s.photo ? "true" : undefined}>
               {s.photo && <img className="fm-book-service-photo" src={s.photo} alt="" loading="lazy" decoding="async" />}
               <h3>{s.name}</h3>
               <span className="fm-book-price" translate="no">{price}{taxed && <small> {c("bookTimePlusTax")}</small>}</span>

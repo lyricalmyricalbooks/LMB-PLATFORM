@@ -2594,6 +2594,19 @@ function PhotoSlot({ field, words = "Add a photo", more }: { field: string; word
   return <button type="button" className={`fm-photo-slot${more ? " fm-photo-slot-more" : ""}`} data-photo-slot={field}><span aria-hidden="true">+</span>{words}</button>;
 }
 
+/** A price list, a list of classes or a team with nobody in it yet: shoppers never see it, and the designer says what it waits for. */
+function NoServicesYet({ settings, people }: { settings: any; people?: boolean }) {
+  if (!useDesigning()) return null;
+  return (
+    <section style={bgStyle(settings)}>
+      <div className={`py-16 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
+        {settings.title && <h2 className="text-2xl tracking-tight" style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
+        <p className="mt-3 text-sm fm-muted">{people ? "Nobody is on your team list yet. Shoppers see this part once you add someone in Bookings." : "No services here yet. Shoppers see this part once you add one."}</p>
+      </div>
+    </section>
+  );
+}
+
 /** A product row with nothing in it: shoppers never see its bare heading, and Studio says what it is waiting for. */
 function EmptyProductRow({ settings }: any) {
   if (!useDesigning()) return null;
@@ -3537,6 +3550,9 @@ function PlainBookingHead({ settings, type }: { settings: any; type: string }) {
   );
 }
 
+/** One service or one group alone keeps the width of a column, instead of a price at the far side of the page. */
+const aloneStyle = (count: number, settings: any) => (count === 1 ? { maxWidth: 620, ...(settings.align === "left" ? {} : settings.align === "right" ? { marginLeft: "auto" } : { marginInline: "auto" }) } : {});
+
 /** What a service costs, in the shop's words: "From $150", "$95" or Free. */
 function ServicePrice({ service, info, currency }: { service: any; info: any; currency: string }) {
   const c = useSectionCopy();
@@ -3552,13 +3568,13 @@ function ServiceMenuColumns({ settings, services, info, currency, book }: any) {
     <section className="fm-bk fm-bk-menu" style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
       <div className="fm-bk-in" data-studio-spacing="" style={spacingStyle(settings)}>
         <PlainBookingHead settings={settings} type="ServiceMenuSection" />
-        <div className="fm-bk-groups" style={{ "--fm-bk-cols": Math.min(4, groups.length) } as any}>
+        <div className="fm-bk-groups" style={{ "--fm-bk-cols": Math.min(4, groups.length), ...aloneStyle(groups.length, settings) } as any}>
           {groups.map(({ group, services: inGroup }) => (
             <div key={group || "-"} className="fm-bk-group">
               {(groups.length > 1 || group) && <h3 className="fm-bk-group-name" style={hStyle(settings)}>{group || c("bookTimeGroupOther")}</h3>}
               <ul className="fm-bk-lines">
                 {inGroup.map((s: any) => (
-                  <li key={s.id}>
+                  <li key={s.id} data-service-id={s.id}>
                     <a className="fm-bk-line" href={siteHref(`/book?service=${encodeURIComponent(s.id)}`)}>
                       <span className="fm-bk-line-name" style={bStyle(settings)}>{s.name}</span>
                       <span className="fm-bk-line-price" translate="no" style={bStyle(settings)}><ServicePrice service={s} info={info} currency={currency} /></span>
@@ -3585,9 +3601,9 @@ function BookTimePhotos({ settings, services, info, currency, more }: any) {
     <section className={`fm-bk fm-bk-photos${services.some((s: any) => s.photo) ? "" : " fm-bk-plain"}`} style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
       <div className="fm-bk-in" data-studio-spacing="" style={spacingStyle(settings)}>
         <PlainBookingHead settings={settings} type="BookTimeSection" />
-        <ul className="fm-bk-cards" style={{ "--fm-bk-cols": services.length > 4 ? 3 : services.length } as any}>
+        <ul className="fm-bk-cards" style={{ "--fm-bk-cols": services.length > 4 ? 3 : services.length, ...aloneStyle(services.length, settings) } as any}>
           {services.map((s: any) => (
-            <li key={s.id}>
+            <li key={s.id} data-service-id={s.id}>
               <a className="fm-bk-card" href={siteHref(`/book?service=${encodeURIComponent(s.id)}`)}>
                 {s.photo && <span className="fm-bk-photo"><img src={s.photo} alt="" loading="lazy" decoding="async" /></span>}
                 <span className="fm-bk-card-top">
@@ -3614,9 +3630,9 @@ function BookingTeamPortraits({ settings, people, words }: any) {
     <section className="fm-bk fm-bk-team" style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
       <div className="fm-bk-in" data-studio-spacing="" style={spacingStyle(settings)}>
         <PlainBookingHead settings={settings} type="BookingTeamSection" />
-        <ul className="fm-bk-cards" style={{ "--fm-bk-cols": Math.min(4, people.length) } as any}>
+        <ul className="fm-bk-cards" style={{ "--fm-bk-cols": Math.min(4, people.length), ...aloneStyle(people.length, settings) } as any}>
           {people.map((p: any) => (
-            <li key={p.id}>
+            <li key={p.id} data-person-id={p.id}>
               <a className="fm-bk-card" href={siteHref(bookWithHref(p.id))}>
                 <span className="fm-bk-photo">{p.photo ? <img src={p.photo} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true" className="fm-bk-initial" style={hStyle(settings)}>{p.name.trim().charAt(0).toUpperCase()}</span>}</span>
                 <span className="fm-bk-card-name" style={hStyle(settings)}>{p.name}</span>
@@ -3636,7 +3652,7 @@ export function BookTimeSection({ settings, enableAnimations }: any) {
   const c = useSectionCopy();
   const info = useBookingInfo();
   const services = sectionServices(info, settings.maxServices);
-  if (!services.length) return null;
+  if (!services.length) return <NoServicesYet settings={settings} />;
 
   const currency = info?.currency || "CAD";
   const textAlign = aClass(settings);
@@ -3657,7 +3673,7 @@ export function BookTimeSection({ settings, enableAnimations }: any) {
         <style>{`.fm-booktime-grid{display:grid;gap:20px;grid-template-columns:1fr;}@media ${UP_TO.mobile}{.fm-booktime-grid{grid-template-columns:1fr !important;}}`}</style>
         <ul className="fm-booktime-grid list-none m-0 p-0" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
           {services.map((s) => (
-            <li key={s.id} className="flex flex-col gap-3.5 p-6 border text-left transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transform-none"
+            <li key={s.id} data-service-id={s.id} className="flex flex-col gap-3.5 p-6 border text-left transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transform-none"
               style={{ borderRadius: "var(--rp-card-radius, 0px)", borderColor: "rgba(var(--border-rgb), 0.35)", backgroundColor: "var(--surface, transparent)" }}>
               {s.photo && (
                 <div className="overflow-hidden" style={{ borderRadius: "var(--rp-card-radius, 0px)" }}>
@@ -3716,7 +3732,7 @@ export function ServiceMenuSection({ settings, enableAnimations }: any) {
   const c = useSectionCopy();
   const info = useBookingInfo();
   const services = menuServices(info);
-  if (!services.length) return null;
+  if (!services.length) return <NoServicesYet settings={settings} />;
   const currency = info?.currency || "CAD";
   const book = settings.buttonLabel ?? fb("ServiceMenuSection.buttonLabel");
   if (settings.design === "columns") return <ServiceMenuColumns settings={settings} services={services} info={info} currency={currency} book={book} />;
@@ -3730,7 +3746,7 @@ export function ServiceMenuSection({ settings, enableAnimations }: any) {
         {(all.length > 1 || group) && <p className="fm-svc-menu-group mb-3 text-[11px] tracking-[0.2em] font-bold uppercase" style={{ color: "var(--muted, rgb(var(--fg-rgb)))", ...bStyle(settings) }}>{group || c("bookTimeGroupOther")}</p>}
         <ul className="list-none m-0 p-0 border-t" style={{ borderColor: "rgba(var(--border-rgb), 0.35)" }}>
           {inGroup.map((s) => { const shown = cardPrice(s, peopleFor(info, s.id)); return (
-            <li key={s.id} className="grid items-start gap-x-6 gap-y-3 py-6 border-b text-left transition-colors" style={{ gridTemplateColumns: "minmax(0, 1fr) auto", borderColor: "rgba(var(--border-rgb), 0.35)" }}>
+            <li key={s.id} data-service-id={s.id} className="grid items-start gap-x-6 gap-y-3 py-6 border-b text-left transition-colors" style={{ gridTemplateColumns: "minmax(0, 1fr) auto", borderColor: "rgba(var(--border-rgb), 0.35)" }}>
               <div className="min-w-0 flex items-start gap-4">
                 {s.photo && (
                   <img src={s.photo} alt="" loading="lazy" decoding="async" className="hidden sm:block w-14 h-14 object-cover shrink-0 mt-0.5" style={{ borderRadius: "var(--rp-card-radius, 4px)" }} />
@@ -3808,7 +3824,7 @@ function ServiceMenuTabs({ settings, services, info, currency, book }: any) {
           )}
           <ul className="fm-svc-tabs-list" id={`${tabsId}-p`} role={groups.length > 1 ? "tabpanel" : undefined} aria-labelledby={groups.length > 1 ? `${tabsId}-t${groups.indexOf(active)}` : undefined}>
             {active.services.map((s: any) => (
-              <li key={s.id} className="fm-svc-card">
+              <li key={s.id} data-service-id={s.id} className="fm-svc-card">
                 <a className="fm-svc-card-link" href={siteHref(`/book?service=${encodeURIComponent(s.id)}`)} aria-label={`${book}: ${s.name}`}>
                   {s.photo && <img className="fm-svc-card-photo" src={s.photo} alt="" loading="lazy" decoding="async" />}
                   <span className="fm-svc-card-words">
@@ -3836,7 +3852,7 @@ function ServiceMenuTabs({ settings, services, info, currency, book }: any) {
 export function BookingTeamSection({ settings, enableAnimations }: any) {
   const c = useSectionCopy();
   const people = teamRows(useBookingInfo());
-  if (!people.length) return null;
+  if (!people.length) return <NoServicesYet settings={settings} people />;
   const words = settings.buttonLabel ?? fb("BookingTeamSection.buttonLabel");
   if (settings.design === "portraits") return <BookingTeamPortraits settings={settings} people={people} words={words} />;
   const cols = Math.min(3, people.length);
@@ -3849,7 +3865,7 @@ export function BookingTeamSection({ settings, enableAnimations }: any) {
           {people.map((p) => {
             const label = personWords(words, p.name);
             return (
-              <li key={p.id} className="flex flex-col items-start gap-4 p-6 border text-left" style={{ borderRadius: "var(--rp-card-radius, 0px)", borderColor: "rgba(var(--border-rgb), 0.35)", backgroundColor: "var(--surface, transparent)" }}>
+              <li key={p.id} data-person-id={p.id} className="flex flex-col items-start gap-4 p-6 border text-left" style={{ borderRadius: "var(--rp-card-radius, 0px)", borderColor: "rgba(var(--border-rgb), 0.35)", backgroundColor: "var(--surface, transparent)" }}>
                 {p.photo ? (
                   <img src={p.photo} alt="" loading="lazy" decoding="async" className="w-20 h-20 object-cover border" style={{ borderRadius: "9999px", borderColor: "rgba(var(--border-rgb), 0.35)" }} />
                 ) : (

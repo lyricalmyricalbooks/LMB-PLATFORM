@@ -81,7 +81,7 @@ export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; o
   const [counts, setCounts] = useState<LinkCounts | "failed" | null>(null);
   const [orders, setOrders] = useState<any[] | null>(null);
   const last = useRef("");
-  const sampled = useDesignerBookings(sells, settings?.bookingsLive === true);
+  const { stage: sampled } = useDesignerBookings({ sells, live: settings?.bookingsLive === true, standIn: false, hidden: false });
 
   const load = async () => {
     setFailed(false);
