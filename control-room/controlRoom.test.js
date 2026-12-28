@@ -662,6 +662,21 @@ test("the per-order fee: the press is emailed and the change starts 30 days late
   assert.deepEqual(w.events().map((e) => e.what).filter((what) => what.startsWith("fee")), ["fee-change-scheduled", "fee-change-cancelled"]);
 });
 
+test("the per-order fee: when the email fails, pressing again tells the press, once", async () => {
+  const w = await world();
+  const ask = { shopId: ID, basisPoints: 150, refunded: true, reason: "founding press agreed to 1.5%" };
+  const send = w.email.sendPlatform;
+  w.email.sendPlatform = async () => { throw new Error("the mailbox is away"); };
+  await assert.rejects(w.room.setFee(ADMIN, ask), /mailbox is away/);
+  w.email.sendPlatform = send;
+  const from = (await w.registry.getShop(ID)).platformFee.next.from;
+  const told = () => [...w.email.sent.values()].filter((m) => m.kind === "platform-fee-changing");
+  assert.equal((await w.room.setFee(ADMIN, ask)).next.from, from, "the day it starts hasn't moved");
+  assert.equal(told().length, 1);
+  await w.room.setFee(ADMIN, ask);
+  assert.equal(told().length, 1);
+});
+
 test("your test shop: the card finds it, and Reset the sample books is admin only, logged and only for the test shop (plan 9.10)", async () => {
   const w = await world();
   await w.registry.recordReleaseCheck(ID, { ok: true, finishedAt: "2026-10-28T11:00:00Z", version: "0.0.0-test" });

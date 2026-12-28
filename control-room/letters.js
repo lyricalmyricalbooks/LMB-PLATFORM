@@ -29,6 +29,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { ControlError, EASTERN_TIME, adminOf } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
+import { shopEnded } from "./closure.js";
 import { artFile } from "./artwork.js";
 import { SHOP_PLACES } from "./newsArt.js";
 import { NOTICE_DAYS, NOTICE_KINDS, reachable } from "./messages.js";
@@ -307,7 +308,7 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
   async function asNow(shop) {
     if (shop.person) return people.personAgain(shop);
     const row = await registry.getShop(shop.shopId);
-    return row ? { ...shop, email: row.ownerEmail ?? null, stopped: row.newsStoppedAt ?? null, asked: shop.test || newsChoice(row) === "yes" } : null;
+    return row ? { ...shop, email: row.ownerEmail ?? null, ended: shopEnded(row), stopped: row.newsStoppedAt ?? null, asked: shop.test || newsChoice(row) === "yes" } : null;
   }
 
   /** Adds the shops whose day has come to one that sends itself. Each is added once, ever. */

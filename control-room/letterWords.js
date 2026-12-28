@@ -29,11 +29,13 @@ export const HOME_DAYS = Object.freeze([1, 3, 7, 14, 30]);
 export function leftOut(letter, shop) {
   if (letter.byEmail === false) return null;
   if (!shop.email) return "noemail";
+  // A shop that closed hears what it must know, never news, unless you picked it by name.
+  if (shop.ended && (letter.auto || !isService(letter)) && !letter.who?.shopIds?.includes(shop.shopId)) return "ended";
   if (isService(letter)) return null;
   return shop.stopped ? "stopped" : shop.asked ? null : "notasked";
 }
 /** [one, many], after a number: "3 haven’t asked for news by email". */
-export const LEFT_OUT_WORDS = Object.freeze({ noemail: ["has no email address", "have no email address"], stopped: ["stopped the news", "stopped the news"], notasked: ["hasn’t asked for news by email", "haven’t asked for news by email"], gone: ["has left", "have left"], passed: ["no longer fits", "no longer fit"] });
+export const LEFT_OUT_WORDS = Object.freeze({ noemail: ["has no email address", "have no email address"], stopped: ["stopped the news", "stopped the news"], notasked: ["hasn’t asked for news by email", "haven’t asked for news by email"], gone: ["has left", "have left"], passed: ["no longer fits", "no longer fit"], ended: ["has closed", "have closed"] });
 
 /**
  * When an email sends itself (letters.js autos): so many days after something in a shop. `most` is the furthest it can be,

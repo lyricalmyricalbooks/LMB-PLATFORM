@@ -10,6 +10,12 @@ import { PLANS } from "../setup/steps.js";
 
 export const SETTINGS_DOC = "settings/website";
 
+/**
+ * True when a shop isn't open to anybody any more: its plan ended, or the platform closed it. Its row still says "live"
+ * for as long as it can come back, so news, stories and problem emails ask this too.
+ */
+export const shopEnded = (row) => Boolean(row?.closure) || row?.billing?.access === "closed";
+
 /** True when the shop's pause page is on. */
 export const isPaused = (settings) => settings?.maintenance?.enabled === true;
 

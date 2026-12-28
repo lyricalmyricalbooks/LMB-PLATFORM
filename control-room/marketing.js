@@ -21,6 +21,7 @@ import { activityEntry } from "./activity.js";
 import { drawCampaignPage } from "./campaignPage.js";
 import { ControlError, adminOf } from "./controlRoom.js";
 import { DEFAULT_LINE, FALLBACK, FOR, REACH_KINDS, REACH_STEPS, RUNS_ON, TRIALS, dayOf, withDays, trialAt, isRunning, linkName, settled, spentCents } from "./marketingWords.js";
+import { shopEnded } from "./closure.js";
 import { reachable } from "./messages.js";
 import { STARTERS, STARTERS_RECORD, starterRows } from "./starterSites.js";
 import { GO_NAME } from "../waitlist/cameBy.js";
@@ -52,8 +53,10 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
   const record = (by, what, detail) => (activity ? activity.record(activityEntry({ at: at(), by, what, detail })) : null);
   /** The free trial everybody gets, as Money › Prices has it now. */
   const usualDays = async () => { const days = await quietly(usualTrial); return Number.isInteger(days) && days >= 0 ? days : settings.trialDays ?? 0; };
+  /** One whose last day has passed, with its daily spend up to that day written down: the days it was over cost nothing. */
+  const pastSettled = (row) => (row.perDayCents && row.until && row.until < dayOf(nowMs()) ? { ...settled(row, Date.parse(row.until), newId()), perDaySince: dayOf(nowMs()) } : row);
   /** Running once more: a last day that has passed is gone. */
-  const startedAgain = (row) => { const until = row.until && row.until < dayOf(nowMs()) ? null : row.until; return { ...row, state: "running", until, trialLog: logged(row, row.trialDays ?? 0, until ?? null) }; };
+  const startedAgain = (was) => { const row = pastSettled(was), until = row.until && row.until < dayOf(nowMs()) ? null : row.until; return { ...row, state: "running", until, trialLog: logged(row, row.trialDays ?? 0, until ?? null) }; };
   /** What a campaign's longer trial was, and from when: someone keeps what was promised the day they came (`trialAt`). */
   const logged = (row, days, until) => {
     const log = row?.trialLog ?? [], last = log.at(-1);
@@ -82,7 +85,7 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
 
   /** The shops doing well that haven't been asked yet, the ones with the most orders first. */
   function worthAsking(rows, asked, owners) {
-    return rows.filter((row) => reachable(row) && !row.testShop && row.status === "live" && row.ownerEmail && !asked.has(row.shopId))
+    return rows.filter((row) => reachable(row) && !shopEnded(row) && !row.testShop && row.status === "live" && row.ownerEmail && !asked.has(row.shopId))
       .map((row) => ({ shopId: row.shopId, name: row.pressName ?? row.shopId, website: row.website ?? null, owner: owners.get(row.shopId) ?? null, orders: ordersOf(row), first: row.sales?.firstOrderOn ?? null }))
       .filter((shop) => shop.orders > 0).sort((a, b) => b.orders - a.orders).slice(0, 12);
   }
@@ -160,7 +163,7 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
         headline: oneLine(asked.headline ?? was?.headline, 70) || audience.headline, line: oneLine(asked.line ?? was?.line, 160) || DEFAULT_LINE,
       };
       if (was) {
-        const next = await campaigns.update(was.id, (row) => (row ? { ...row, ...fields, toldAt: limitCents > spentCents(row, nowMs()) ? null : row.toldAt ?? null, trialLog: logged(row, row.state === "stopped" ? 0 : fields.trialDays, until) } : null));
+        const next = await campaigns.update(was.id, (row) => (row ? { ...(until === row.until ? row : pastSettled(row)), ...fields, toldAt: limitCents > spentCents(row, nowMs()) ? null : row.toldAt ?? null, trialLog: logged(row, row.state === "stopped" ? 0 : fields.trialDays, until) } : null));
         await record(by, "campaign-changed", { id: was.id, title });
         return { id: next.id };
       }
@@ -267,14 +270,16 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
     async askShop(claims, { shopId } = {}) {
       const by = adminOf(claims, admins, nowMs());
       const row = /^[a-z0-9-]{1,64}$/.test(String(shopId ?? "")) ? await registry.getShop(shopId) : null;
-      if (!row || !reachable(row) || !row.ownerEmail) throw new ControlError(404, "That shop can’t be emailed.");
+      if (!row || !reachable(row) || shopEnded(row) || !row.ownerEmail) throw new ControlError(404, "That shop can’t be emailed.");
       if (!email) throw new ControlError(503, "Emails can’t be sent from here.");
       const was = await stories.get(shopId);
       if (was?.state === "yes") throw new ControlError(409, "They already said yes.");
       if (was && nowMs() - Date.parse(was.askedAt) < 30 * DAY) throw new ControlError(409, "You asked them less than a month ago.");
       const next = { ...(was ?? { id: shopId, key: random(16).toString("hex"), words: "", person: "", place: "" }), state: "asked", askedAt: at(), answeredAt: null, onSite: false };
       if (!was) await stories.create(shopId, next);
-      await email.sendPlatform({ kind: "story-ask", to: row.ownerEmail, shopId, language: shopMailLanguage(row), idempotencyKey: `story-ask/${shopId}/${next.askedAt.slice(0, 10)}`, data: { pressName: row.pressName ?? shopId, orders: ordersOf(row), link: `${site}/n/story?s=${shopId}&k=${next.key}` } });
+      const ask = email.sendPlatform({ kind: "story-ask", to: row.ownerEmail, shopId, language: shopMailLanguage(row), idempotencyKey: `story-ask/${shopId}/${next.askedAt.slice(0, 10)}`, data: { pressName: row.pressName ?? shopId, orders: ordersOf(row), link: `${site}/n/story?s=${shopId}&k=${next.key}` } });
+      // Not sent is not asked: they can be asked again straight away.
+      await Promise.resolve(ask).catch(async (failure) => { if (!was) await quietly(() => stories.remove(shopId)); throw failure; });
       if (was) await stories.update(shopId, (now) => ({ ...now, ...next }));
       await record(by, "story-asked", { shopId, name: row.pressName ?? shopId });
       return { shopId };
@@ -309,7 +314,7 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
       const out = [];
       for (const story of all.sort((a, b) => String(b.answeredAt).localeCompare(String(a.answeredAt))).slice(0, 6)) {
         const row = await quietly(() => registry.getShop(story.id));
-        if (!row || row.closure || row.status !== "live") continue;
+        if (!row || shopEnded(row) || row.status !== "live") continue;
         const url = String((await quietly(() => registry.getProfile(story.id)))?.siteUrl ?? "").replace(/\/+$/, "");
         const { picture, name } = storyFor(row, story);
         out.push({ name, words: story.words, person: story.person, place: story.place, picture: picture ?? (row.website?.starter && starterOf(row.website.starter) ? `/control/pictures/${row.website.starter}-${row.website.style ?? starterOf(row.website.starter).styles[0].id}.jpg` : null), ...(HTTPS.test(url) ? { url } : {}) });

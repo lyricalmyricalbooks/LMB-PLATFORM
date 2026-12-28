@@ -661,3 +661,32 @@ test("one that sends itself: a shop that left the group before its email goes do
   await w.letters.run();
   assert.equal(w.sent.length, 0);
 });
+
+test("a shop that closed gets no news and nothing that sends itself, but still hears what it must know", async () => {
+  for (const closed of [{ billing: { status: "canceled", access: "closed" } }, { closure: { at: "2027-01-01" } }]) {
+    const w = await world();
+    await w.registry.updateShop("harbor", closed);
+    const news = await w.write();
+    await w.ask("/send", { id: news.id });
+    assert.deepEqual(w.sent.map((m) => m.shopId).sort(), ["moth", "northline"]);
+    assert.equal(w.store.rows.get(news.id).to.harbor.why, "ended");
+    // Picked by name, it is written to: a word to somebody who left is yours to send.
+    const back = await w.write({ who: { groups: [], shopIds: ["harbor"] } });
+    await w.ask("/send", { id: back.id });
+    assert.equal(w.sent.at(-1).shopId, "harbor");
+    const must = await w.write({}, "must");
+    await w.ask("/save", { ...must, notice: "terms", takesEffect: "2027-03-01" });
+    await w.ask("/send", { id: must.id });
+    assert.equal(w.sent.filter((m) => m.kind === "shop-notice" && m.shopId === "harbor").length, 1);
+  }
+  const w = await world();
+  const { letter } = (await w.ask("/start", { auto: "joined" })).body;
+  await w.ask("/save", { ...letter, subject: "Welcome", blocks: [WORDS] });
+  await w.ask("/auto", { id: letter.id, on: true });
+  w.pass(3_600_000);
+  await w.registry.createShop("brief", { shopId: "brief", pressName: "Brief", ownerEmail: "brief@example.com", plan: "both", status: "live", createdAt: w.now().toISOString(), newsAskedAt: "x", newsAskedBy: "brief@example.com" });
+  await w.registry.updateShop("brief", { billing: { status: "canceled", access: "closed" } });
+  w.pass(DAY + 3_600_000);
+  await w.letters.run();
+  assert.equal(w.sent.length, 0);
+});
