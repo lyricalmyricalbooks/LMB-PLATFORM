@@ -6,7 +6,8 @@ import { shopMatches } from "./shopSearch.js";
 /**
  * The menu's eight places. Every page of the room belongs to exactly one. `tabs` are the tabs under the page title, each
  * { words, pages }: a tab that holds more than one page shows them as a row of pills, [page id, words]. In a `hub` tab
- * the first page leads to the others by itself, so they show a way back to it instead of pills.
+ * the first page leads to the others by itself, so they show a way back to it instead of pills. A third word names the
+ * page of the row that leads to it: it has no pill, and shows a way back there.
  */
 export const GROUPS = [
   { id: "today", name: "Today", tabs: [
@@ -60,14 +61,10 @@ export const GROUPS = [
     { words: "Search", pages: [["search"]] },
   ] },
   { id: "run", name: "Behind the scenes", tabs: [
-    { words: "Right now", hub: true, pages: [["jobs", "Right now"], ["repairs", "To repair"], ["deliverability", "Emails"], ["automatic", "Runs by itself"], ["phone-alerts", "On your phone"]] },
-    { words: "Autopilot", pages: [["autopilot"]] },
+    { words: "Right now", hub: true, pages: [["jobs", "Right now"], ["repairs", "To repair"], ["deliverability", "Emails"], ["phone-alerts", "On your phone"]] },
+    { words: "By itself", pages: [["autopilot", "Autopilot"], ["automatic", "Daily jobs"]] },
     { words: "Updates", pages: [["updates"]] },
-    { words: "Errors", pages: [["errors"]] },
-    { words: "Web addresses", pages: [["domains-watch"]] },
-    { words: "Backups", pages: [["backups"]] },
-    { words: "Emergency", pages: [["runbook", "Switches"], ["payments", "Move card payments"], ["breaches", "Privacy breaches"]] },
-    { words: "History", pages: [["activity"]] },
+    { words: "Safety", pages: [["backups", "Backups"], ["domains-watch", "Web addresses"], ["errors", "Errors"], ["runbook", "Emergency"], ["payments", "Move card payments", "runbook"], ["breaches", "Privacy breaches", "runbook"], ["activity", "History"]] },
     { words: "Launch", pages: [["launch"]] },
   ] },
 ].map((group) => ({ ...group, pages: group.tabs.flatMap((tab) => tab.pages.map(([id]) => id)) }));
@@ -129,7 +126,7 @@ export const PLACES = Object.freeze([
   { words: "Emails from Colophon", go: "emails", group: "What shops get", keywords: "automatic emails templates welcome trial bill receipt sign-in code preview test send pause tips weekly summary french" },
   { words: "Emails from shops", go: "shop-emails", group: "What shops get", keywords: "shop emails order confirmed shipped refund booking reminder notifications own words turned off retry outbox" },
   { words: "What Google sees", go: "search", group: "What shops get", keywords: "seo search robots sitemap noindex indexed found ready for google products search console" },
-  { words: "How it’s running", go: "jobs", group: "Behind the scenes", keywords: "platform health last 30 days strips down websites checkout right now" },
+  { words: "How it’s running", go: "jobs", group: "Behind the scenes", keywords: "platform health last 30 days down websites checkout right now is it us or them stripe google github outage status" },
   { words: "Updates for shops", go: "updates", group: "Behind the scenes", keywords: "send the next update release version pause resume rings behind past updates start github deploy put live test shops go back repair" },
   { words: "What Colophon does by itself", go: "autopilot", group: "Behind the scenes", keywords: "autopilot automatic automation automate by itself switch pause remind retry again" },
   { words: "What went wrong", go: "errors", group: "Behind the scenes", keywords: "errors bugs crash broken code reference something went wrong on our side fix copy for claude logs exceptions" },

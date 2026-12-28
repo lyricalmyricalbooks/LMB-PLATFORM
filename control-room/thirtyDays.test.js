@@ -15,7 +15,7 @@ test("trouble is a page that's down, a checkout, a stopped newsletter, a stale c
     shop("tester", { pages: { ok: false } }, { testShop: true }), shop("shut", { pages: { ok: false } }, { closure: { at: "x" } }),
   ];
   assert.deepEqual(troubleNow({ rows, jobs: [job("a"), job("b", { late: true }), job("c", { never: true, lastRun: null, late: true })] }), {
-    websites: ["moth", "own"], checkout: ["wasp"], emails: ["fern"], backups: ["kestrel"], jobs: ["b"],
+    websites: ["moth", "own"], checkout: ["wasp"], emails: ["fern"], backups: ["kestrel"], addresses: ["own"], jobs: ["b"],
   });
   assert.equal("jobs" in troubleNow({ rows }), false, "jobs that couldn't be read are not called fine");
 });
@@ -50,7 +50,7 @@ test("the strips: thirty squares each, a missing day is 'not looked at', and tod
 test("before the first check nothing is called fine, and all well says so in one line", () => {
   const fresh = runningView({ rows: [{ shopId: "moth", status: "live" }], now: NOW });
   assert.equal(fresh.line, "The first check hasn’t run yet.");
-  assert.deepEqual(fresh.strips.filter((s) => s.id !== "emails").map((s) => s.level), ["none", "none", "none", "none"]);
+  assert.deepEqual(fresh.strips.filter((s) => s.id !== "emails").map((s) => s.level), ["none", "none", "none", "none", "none", "none", "none"]);
   assert.equal(runningView({ rows: [shop("moth")], jobs: [job("a")], now: NOW }).line, "Everything is running.");
 });
 
@@ -59,5 +59,23 @@ test("only a platform admin reads it, and jobs or emails that can't be read neve
     jobs: { jobsStatus: async () => { throw new Error("offline"); } }, delivery: async () => { throw new Error("offline"); } });
   await assert.rejects(desk.view({ uid: "x", email: "someone@example.com", email_verified: true }), { status: 403 });
   const view = await desk.view({ uid: "a", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(NOW.getTime() / 1000) });
-  assert.equal(view.strips.at(-1).words, "Couldn’t be read");
+  assert.deepEqual(["jobs", "errors", "making"].map((id) => view.strips.find((s) => s.id === id).words), ["Couldn’t be read", "Couldn’t be read", "Couldn’t be read"]);
+});
+
+test("web addresses, errors and new shops: one broken address is one thing to look at, not two", () => {
+  const saved = { "2026-12-19": { websites: [], jobs: ["shop-maker"] }, "2026-12-20": { websites: [], jobs: ["search-watch"], addresses: ["own"] } };
+  const own = (id, more = {}) => shop(id, {}, { domains: [{ name: `${id}.example`, ...more }], mainDomain: `${id}.example` });
+  const errors = [{ id: "e1", days: { "2026-12-20": 5, "2026-12-22": 1 } }, { id: "e2", days: { "2026-12-22": 1 } }];
+  const view = runningView({ rows: [own("own", { brokeAt: "x" }), own("moth")], jobs: [job("a")], errors, opening: { healthy: true, stuckSignups: [] }, saved, now: NOW });
+  const tile = Object.fromEntries(view.strips.map((s) => [s.id, s]));
+  assert.deepEqual([tile.websites.words, tile.websites.go, tile.websites.level], ["own is down", "shop/own", "bad"]);
+  assert.deepEqual([tile.addresses.words, tile.addresses.level, tile.addresses.days.slice(-4).map((d) => d.state)], ["All but one open", "warn", ["none", "bad", "none", "bad"]]);
+  assert.deepEqual([tile.errors.words, tile.errors.level, tile.errors.days.slice(-4).map((d) => d.state)], ["2 today, all small", "good", ["none", "bad", "good", "good"]]);
+  assert.deepEqual([tile.making.words, tile.making.level, tile.making.days.slice(-4).map((d) => d.state)], ["Can be made right now", "good", ["bad", "good", "none", "good"]]);
+  assert.equal(view.line, "One web address is down. The rest is running.");
+  const bad = runningView({ rows: [shop("moth")], jobs: [job("a")], errors: [{ id: "e1", days: { "2026-12-22": 4 } }], opening: { healthy: false, stuckSignups: [{ shopId: "x" }] }, now: NOW });
+  assert.deepEqual(bad.strips.filter((s) => s.level === "bad").map((s) => s.words), ["1 keeps happening today", "1 sign-up is stuck"]);
+  assert.equal(bad.line, "2 things need a look. The rest is running.");
+  const off = runningView({ rows: [shop("moth")], opening: { healthy: false, stuckSignups: [] }, now: NOW }).strips.at(-1);
+  assert.deepEqual([off.words, off.level, off.days.at(-1).state], ["Not switched on yet", "none", "none"], "switched off is a choice, not trouble");
 });
