@@ -256,17 +256,30 @@ describe('stampLedgerInvoiceLink', () => {
     // Stamping invoice with percent discount
     stampLedgerInvoiceLink(s, 1, invoice({ discount: 10, discountType: 'percent', discountRate: 10 }));
     expect(e.notes).toBe('Rooneys · Invoice Discount: 10%');
-    expect(h.notes).toBe('Rooneys · Invoice Discount: 10%');
+    // The mirror keeps the store's name: History and the tax ledger name the store from it.
+    expect(h.notes).toBe('Rooneys');
 
     // Stamping again with different discount (cleans up previous note)
     stampLedgerInvoiceLink(s, 1, invoice({ discount: 5, discountType: 'percent', discountRate: 5 }));
     expect(e.notes).toBe('Rooneys · Invoice Discount: 5%');
-    expect(h.notes).toBe('Rooneys · Invoice Discount: 5%');
+    expect(h.notes).toBe('Rooneys');
 
     // Unlinking (clears discount note)
     stampLedgerInvoiceLink(s, 1, null);
     expect(e.notes).toBe('Rooneys');
     expect(h.notes).toBe('Rooneys');
+  });
+});
+
+describe('invoicing a store sale keeps the store on its History row', () => {
+  it('an invoice, with or without a sale note, leaves the store name', () => {
+    for (const notes of ['', 'two signed copies']) {
+      const e = ledgerSale({ sheetsId: 'evt-aaa', notes });
+      const h = histMirror({ sheetsId: 'evt-aaa', notes: 'Rooneys' });
+      stampLedgerInvoiceLink({ ledger: [e], hist: [h] }, 1, invoice());
+      expect(h.notes).toBe('Rooneys');
+      expect(e.notes).toBe(notes);
+    }
   });
 });
 

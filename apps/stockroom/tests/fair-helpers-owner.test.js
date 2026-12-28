@@ -15,7 +15,7 @@ vi.mock('../src/core/store.js', () => ({
 vi.mock('../src/features/sales-ledger.js', () => ({
   writeOrderToLedger: (bookId, opts) => {
     app.written.push({ bookId, ...opts });
-    app.states[bookId].hist.unshift({ num: opts.num, chan: opts.chan, qty: opts.qty });
+    app.states[bookId].hist.unshift({ num: opts.num, chan: opts.chan, qty: opts.qty, sheetsId: opts.sheetsId });
   },
 }));
 
@@ -104,6 +104,48 @@ describe("bringing helpers' sales in", () => {
     expect(app.written.map((w) => w.bookId)).toEqual(['b3']);
     // Only the two problem sales from the test before are still listed.
     expect(fairHelperTodo().stuck).toBe(2);
+  });
+});
+
+describe('a sale is never claimed and then lost', () => {
+  const two = (id, extra) => sale(id, { lines: [{ bookId: 'b1', qty: 2, price: 24 }, { bookId: 'b2', qty: 1, price: 18 }], ...extra });
+  const claimed = (id, minutesAgo, extra) => two(id, { imported: { at: new Date(Date.now() - minutesAgo * 60000).toISOString(), device: 'fixed-row-ids' }, ...extra });
+
+  test('it waits, unclaimed, while one of its books is missing, failed to load or is only a preview', async () => {
+    const claim = vi.fn(async () => true);
+    const real = app.states.b2;
+    for (const state of [undefined, { hist: [], _loadFailed: true }, { hist: [], _preview: true }]) {
+      app.states.b2 = state;
+      expect(await bringInSales([two('fs-wait-1234567')], { claim })).toBe(0);
+    }
+    expect(claim).not.toHaveBeenCalled();
+    expect(app.written).toHaveLength(0);
+    app.states.b2 = real;
+    expect(await bringInSales([two('fs-wait-1234567')], { claim })).toBe(1);
+    expect(app.written.map((w) => w.sheetsId)).toEqual(['fair-fs-wait-1234567-b1', 'fair-fs-wait-1234567-b2']);
+  });
+
+  test('a claimed sale that never reached the books is added once, only the missing part', async () => {
+    const claim = vi.fn(async () => true);
+    const lost = claimed('fs-lost-1234567', 30);
+    app.states.b1.hist.push({ num: 'fs-lost-1234567', chan: 'Book Fair', sheetsId: 'fair-fs-lost-1234567-b1' });
+    expect(await bringInSales([lost], { claim })).toBe(1);
+    expect(app.written.map((w) => w.bookId)).toEqual(['b2']);
+    expect(await bringInSales([lost], { claim })).toBe(0);
+    expect(app.written).toHaveLength(1);
+    expect(claim).not.toHaveBeenCalled();
+  });
+
+  test('never a second time: too soon, voided or renumbered here, claimed by an older version, or undone', async () => {
+    await bringInSales([claimed('fs-soon-1234567', 2)]);
+    app.states.b1.hist.push({ num: 'FAIR 12', chan: 'In Person', sheetsId: 'fair-fs-edit-1234567-b1' });
+    app.states.b2.hist.push({ num: 'fs-edit-1234567', chan: 'Book Fair', voided: true, sheetsId: 'fair-fs-edit-1234567-b2' });
+    await bringInSales([claimed('fs-edit-1234567', 30)]);
+    await bringInSales([claimed('fs-old-12345678', 30, { imported: { at: '2026-01-01T00:00:00Z', device: '' } })]);
+    await bringInSales([claimed('fs-gone-1234567', 30, { cancelled: true })]);
+    app.states.b2 = { hist: [], _loadFailed: true };
+    await bringInSales([claimed('fs-load-1234567', 30)]);
+    expect(app.written).toHaveLength(0);
   });
 });
 
