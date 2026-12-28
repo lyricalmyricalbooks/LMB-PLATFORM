@@ -783,7 +783,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...ideaRoutes(ideas),
     ...bookRoutes(books),
     ...plannedWorkRoutes(plannedWork),
-    ...billCareRoutes(createBillCare({ admins, registry, billing, subscriptions: billingStores.subscriptions, activity, now })),
+    ...billCareRoutes(createBillCare({ admins, registry, billing, subscriptions: billingStores.subscriptions, closing, activity, now })),
     ...referralDeskRoutes(createReferralDesk({ admins, referrals: { pairs: () => billing.referralPairs(), offer: () => billing.referralOffer() }, now })),
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now })),
     ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, delivery: deliveryReader({ deliveryStats, sentLog, now }), now })),

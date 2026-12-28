@@ -1522,7 +1522,7 @@ function reminderControl(item) {
 }
 
 // The kinds of line Today lets the owner put aside (today.js SNOOZABLE).
-const TODAY_SNOOZABLE = new Set(["shop", "payment", "move", "newsletter", "domain", "switch", "parcels", "payouts", "google"]);
+const TODAY_SNOOZABLE = new Set(["shop", "payment", "billed", "move", "newsletter", "domain", "switch", "parcels", "payouts", "google"]);
 const myName = () => auth.currentUser?.displayName?.trim().split(/\s+/)[0] ?? "";
 
 /** The "…" on a line: a note to yourself, the shop's page, and putting it aside. */
@@ -1552,6 +1552,7 @@ const FIXES = {
     const { outcome } = await api("POST", "/control/google-run-again", { shopId, step });
     return outcome.state === "done" ? { done: true, words: "That worked." } : { done: false, words: outcome.state === "waiting" ? "Google is still working on it." : `It didn’t work this time.${outcome.detail ? ` ${outcome.detail}` : ""}` };
   },
+  "end-plan": async (shopId, args, step) => { await api("POST", "/control/bill-care/end", { shopId, when: "today" }); return { done: true, words: step.done }; },
   "finish-switch": async (shopId, args, step) => { await api("POST", "/control/payments/finish-switch", { shopId }); return { done: true, words: step.done }; },
   "newsletter-on": async (shopId, { repairId } = {}) => {
     await api("POST", "/control/newsletter/resume", { shopId });
@@ -3040,7 +3041,7 @@ const ACTIVITY_WORDS = {
   "test-shop-open": "opened a test shop's admin", "bookings-set": "switched Bookings on or off", "ways-set": "switched a way to sell on or off",
   "newsletter-paused": "paused the newsletter", "payments-moved": "moved card payments", "roll-back": "rolled a shop back to an earlier version", "plan-changed": "changed a shop's plan", "trial-started": "started a free trial", "address-live": "put a web address live", "member-deleted-account": "deleted their account", "repair-opened": "opened a repair",
   "address-checked": "checked a web address", "free-address-used": "switched the shop to its free address for now",
-  "today-snoozed": "put a line on Today aside", "today-woken": "put a line back on Today", "reminder-set": "set a reminder", "cost-kept": "added a cost to the books", "cost-stopped": "stopped a cost", "cost-removed": "took a cost out of the books", "idea-kept": "kept an idea", "idea-moved": "moved an idea along", "idea-told": "told shops an idea is here", "idea-removed": "took an idea off", "work-planned": "told shops about planned work", "work-longer": "gave planned work more time", "work-done": "finished planned work", "work-off": "called planned work off", "report-asked": "asked a shop about a report", "report-closed": "closed a report", "report-opened": "opened a report again", "trial-longer": "made a shop’s free trial longer", "free-months-given": "gave a shop free months", "money-back": "sent money back on a bill", "plan-kept": "kept a shop’s plan going", "reminder-cleared": "took a reminder off",
+  "today-snoozed": "put a line on Today aside", "today-woken": "put a line back on Today", "reminder-set": "set a reminder", "cost-kept": "added a cost to the books", "cost-stopped": "stopped a cost", "cost-removed": "took a cost out of the books", "idea-kept": "kept an idea", "idea-moved": "moved an idea along", "idea-told": "told shops an idea is here", "idea-removed": "took an idea off", "work-planned": "told shops about planned work", "work-longer": "gave planned work more time", "work-done": "finished planned work", "work-off": "called planned work off", "report-asked": "asked a shop about a report", "report-closed": "closed a report", "report-opened": "opened a report again", "trial-longer": "made a shop’s free trial longer", "free-months-given": "gave a shop free months", "money-back": "sent money back on a bill", "plan-kept": "kept a shop’s plan going", "plan-ended": "ended a shop’s plan", "card-tried-again": "tried a shop’s card again", "bill-let-go": "cancelled a bill a shop hadn’t paid", "reminder-cleared": "took a reminder off",
   "error-fixed": "marked an error as fixed", "error-open": "opened an error again",
   "run-asked": "started one of Colophon’s own runs", "run-back-asked": "took the test shops back a version", "run-cancelled": "took back a run before it started",
   "update-send-asked": "sent the next update to every shop", "update-back-asked": "took every shop back one update", "update-send-cancelled": "took back an update before it left",
@@ -5088,7 +5089,7 @@ function emailCopy(m) {
     el("div", { className: "cr-email-actions" }, copy));
 }
 /** Your notes from Today's lines about this shop ("called them, waiting"), so they show where you look at the shop too. */
-const NOTE_KIND_WORDS = { payment: "Plan payment", drift: "Drifting", shop: "Health", google: "Google setup", move: "Moving over", newsletter: "Newsletter", domain: "Web address", search: "Google search" };
+const NOTE_KIND_WORDS = { payment: "Plan payment", billed: "Closed, still billed", drift: "Drifting", shop: "Health", google: "Google setup", move: "Moving over", newsletter: "Newsletter", domain: "Web address", search: "Google search" };
 function shopTodayNotes(shop) {
   const slot = el("div", { className: "cr-shop-notes" });
   const paint = () => {

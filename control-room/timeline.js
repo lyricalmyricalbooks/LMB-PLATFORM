@@ -64,6 +64,9 @@ function controlAction(what, d = {}) {
     case "trial-longer": return { kind: "billing", words: `Free trial made ${d.days ?? "some"} days longer` };
     case "free-month-given": return { kind: "billing", words: d.kind === "gift" ? `Given ${d.months === 1 || !d.months ? "a free month" : `${d.months} free months`}` : `Earned a free month${d.name ? `, ${d.name}` : ""}` };
     case "money-back": return { kind: "billing", words: `${d.currency === "USD" ? "US$" : "CA$"}${((d.cents ?? 0) / 100).toFixed(2)} sent back on a bill` };
+    case "card-tried-again": return { kind: "billing", words: d.paid ? "Tried the card again, and the bill was paid" : "Tried the card again, and it was declined" };
+    case "bill-let-go": return { kind: "billing", words: "Cancelled a bill it hadn’t paid" };
+    case "plan-ended-by-us": return { kind: "billing", words: "Ended its plan, and closed the shop" };
     case "reminder-set": return { kind: "other", words: `Set a reminder for ${d.on ?? "a day"}` };
     case "reminder-cleared": return { kind: "other", words: "Took a reminder off" };
     case "drift-snoozed": return { kind: "other", words: `Snoozed the drift warning for ${d.days ?? "?"} days${why(d.reason)}` };

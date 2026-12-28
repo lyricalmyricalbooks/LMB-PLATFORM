@@ -53,6 +53,7 @@
 import { createHash } from "node:crypto";
 import { verifySignature } from "../payments/stripeSignature.js";
 import { createShopReferrals } from "./shopReferrals.js";
+import { createShopEndings } from "./shopEndings.js";
 import { createShopFavours, refundable } from "./shopFavours.js";
 import { isPlan, planPrice, PLAN, PLAN_APPS, PLAN_IDS, OLD_PLANS } from "./plans.js";
 import { billingCurrencyFor, currencyOf, homeCurrency, moneyWords } from "./currencies.js";
@@ -708,7 +709,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
    * start, when they haven't yet), the shop stays open until then, and the daily sweep closes it after (sweepOne). No
    * subscription runs, so Stripe only makes sure a plan still waiting to end (the switch) does end.
    */
-  async function cancelPayAsYouSell(shopId, row, leaving) {
+  async function cancelPayAsYouSell(shopId, row, leaving, byUs = false) {
     if (payAsYouSellEnds(row)) return row;
     const until = cancelEndsAt(row, now());
     let fields = {};
@@ -719,8 +720,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     const terms = { ...row.payAsYouSell, until };
     if (await registry.getShop(shopId)) await registry.updateShop(shopId, { payAsYouSell: terms });
     const saved = await save(shopId, { ...fields, payAsYouSell: terms, leaving }, null);
-    await logChange(shopId, "cancel-requested", { status: saved.status, plan: saved.plan, access: saved.access, paymentWay: "payAsYouSell", until, ...(leaving ? { reason: leaving.reason, words: leaving.words } : {}) });
-    await notify(shopId, "subscription-cancelled", { date: dateText(until) }, `${shopId}/cancel/pays/${until}/${at()}`);
+    await logChange(shopId, "cancel-requested", { status: saved.status, plan: saved.plan, access: saved.access, paymentWay: "payAsYouSell", until, ...(byUs ? { byUs } : {}), ...(leaving ? { reason: leaving.reason, words: leaving.words } : {}) });
+    await notify(shopId, "subscription-cancelled", { date: dateText(until), byUs }, `${shopId}/cancel/pays/${until}/${at()}`);
     return saved;
   }
 
@@ -765,9 +766,13 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     ended: (row) => ENDED.has(row.status), paysAsTheySell: (row) => currentPaymentWay(row, now()) === "payAsYouSell",
   });
 
+  // Ending a plan, trying a card again and letting a bill go, each pressed in the control room (shopEndings.js).
+  const endings = createShopEndings({ call, rowFor, sync, save, logChange, notify, cur, money: moneyText, dateText, BillingError, now, ended: (row) => ENDED.has(row.status), cancel: (ask) => api.cancel(ask) });
+
   // Named, so a call can use another (keepClosingApps goes through changePlan).
   const api = {
     ...favours,
+    ...endings,
     ensurePrice,
     ensureCustomer,
     ...hub,
@@ -887,12 +892,12 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     /**
      * Cancels at the end of the paid period (or the trial). The shop stays open until then. `reason` and `words` are the
      * press's optional answer to "why are you leaving?" (19.8, leaving.js), kept on the row as `leaving` and logged;
-     * cancelling with no answer works the same.
+     * cancelling with no answer works the same. `byUs`: Colophon ends it (shopEndings.js), so the email says so.
      */
-    async cancel({ shopId, reason, words }) {
+    async cancel({ shopId, reason, words, byUs = false }) {
       const leaving = leavingAnswer({ reason, words, at: at() });
       const row = await rowFor(shopId);
-      if (row.paymentWay === "payAsYouSell" && row.payAsYouSell) return cancelPayAsYouSell(shopId, row, leaving);
+      if (row.paymentWay === "payAsYouSell" && row.payAsYouSell) return cancelPayAsYouSell(shopId, row, leaving, byUs);
       if (ENDED.has(row.status)) return row;
       if (row.cancelAtPeriodEnd) return row;
       // A paused shop that cancels goes back to its plan's price first, so the month it leaves in is its own plan.
@@ -901,9 +906,9 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       const fields = fromSubscription(sub);
       if (!fields.plan) delete fields.plan;
       const saved = await save(shopId, { ...fields, leaving }, null);
-      await logChange(shopId, "cancel-requested", { status: saved.status, plan: saved.plan, access: saved.access, ...(leaving ? { reason: leaving.reason, words: leaving.words } : {}) });
+      await logChange(shopId, "cancel-requested", { status: saved.status, plan: saved.plan, access: saved.access, ...(byUs ? { byUs } : {}), ...(leaving ? { reason: leaving.reason, words: leaving.words } : {}) });
       const until = saved.status === "trialing" ? saved.trialEnd : saved.currentPeriodEnd;
-      await notify(shopId, "subscription-cancelled", { date: dateText(until) }, `${shopId}/cancel/${saved.subscriptionId}/${at()}`);
+      await notify(shopId, "subscription-cancelled", { date: dateText(until), byUs }, `${shopId}/cancel/${saved.subscriptionId}/${at()}`);
       return saved;
     },
 
@@ -1176,6 +1181,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
           // What went back to the card, and what still could (shopFavours.js).
           backCents: invoice.post_payment_credit_notes_amount ?? 0,
           canGoBackCents: refundable(invoice),
+          // Still waiting to be paid: what can be done about it (shopEndings.js).
+          owedCents: ["open", "uncollectible"].includes(invoice.status) ? invoice.amount_remaining ?? invoice.amount_due ?? 0 : 0,
           back: invoice.post_payment_credit_notes_amount ? moneyText(invoice.post_payment_credit_notes_amount, invoice.currency ?? cur(row)) : "",
           amount: moneyText(invoice.total ?? invoice.amount_due ?? 0, invoice.currency ?? cur(row)),
           tax: invoiceTax(invoice) ? moneyText(invoiceTax(invoice), invoice.currency ?? cur(row)) : "",

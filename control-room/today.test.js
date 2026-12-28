@@ -45,10 +45,11 @@ test("needs you: broken shops, failed payments, the queues and stuck sign-ups, e
     support: [{ id: "t1" }, { id: "t2" }], recoveries: [{ id: "r1" }],
     making: [{ shopId: "new-a", status: "failed", canRetry: true }, { shopId: "new-b", status: "making" }],
   });
-  assert.deepEqual(needs.map((n) => n.kind), ["shop", "shop", "payment", "repairs", "support", "recovery", "signup"]);
+  assert.deepEqual(needs.map((n) => n.kind), ["shop", "shop", "payment", "billed", "repairs", "support", "recovery", "signup"]);
   assert.match(needs.find((n) => n.shopId === "broken").words, /checkout check is failing/);
   assert.equal(needs.find((n) => n.kind === "support").words, "2 support requests waiting");
   assert.equal(needs.find((n) => n.kind === "signup").go, "#making");
+  assert.equal(needs.find((n) => n.kind === "billed").shopId, "abuse", "closed from here, and its card is still charged");
   // The queues carry their count, for the badges in the side menu.
   assert.equal(needs.find((n) => n.kind === "support").count, 2);
   assert.deepEqual(todaySummary({ rows: [], settings, now: NOW }).needs, []);

@@ -117,6 +117,10 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
   for (const row of shops.filter((r) => PAYMENT_PROBLEM.has(r.billing?.status))) {
     needs.push({ kind: "payment", shopId: row.shopId, words: `${row.pressName ?? row.shopId}: their plan payment failed`, go: "#shops", ...paymentReminder(row.billing), since: row.billing.troubleSince ?? null, access: row.billing.access ?? null });
   }
+  // Closing a shop from here stops its sales and never its plan (closure.js), so its card would be charged for nothing.
+  for (const row of shops.filter((r) => r.closure && ["trialing", "active", "past_due"].includes(r.billing?.status) && !r.billing.cancelAtPeriodEnd)) {
+    needs.push({ kind: "billed", shopId: row.shopId, words: `${row.pressName ?? row.shopId} is closed and still being billed`, go: "#shops", since: row.closure.at ?? null, trial: row.billing.status === "trialing" });
+  }
   // A day the owner picked to come back to a shop (reminders.js).
   for (const row of shops.filter((r) => r.reminder && reminderDue(r, now.getTime()))) {
     needs.push({ kind: "reminder", shopId: row.shopId, words: `${row.pressName ?? row.shopId}: you asked to be reminded${row.reminder.words ? ` (${row.reminder.words})` : ""}`, go: "#shops", on: row.reminder.on, note: row.reminder.words ?? "" });

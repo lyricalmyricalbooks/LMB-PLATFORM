@@ -91,6 +91,7 @@ const SAMPLES = {
   "cancel-undone": [{ ...BILLING }],
   "trial-longer": [{ ...BILLING, days: 14, date: "November 14, 2026", hasCard: false }, { ...BILLING, days: 1, date: "November 14, 2026", hasCard: true }],
   "free-months": [{ ...BILLING, months: 1, worth: "$5.00", trialing: false }, { ...BILLING, months: 3, worth: "$15.00", trialing: true }],
+  "bill-let-go": [{ ...BILLING, amount: "$7.40", billDate: "November 1, 2026", number: "COL-0043" }, { ...BILLING, amount: "$7.40", billDate: "November 1, 2026", number: "" }],
   "money-back": [{ ...BILLING, amount: "$5.65", whole: true, billDate: "November 1, 2026", number: "COL-0042" }, { ...BILLING, amount: "$2.00", whole: false, billDate: "November 1, 2026", number: "" }],
   "season-pause-started": [{ ...BILLING, date: "1 March 2027", fee: "$1.48" }],
   "season-pause-ended": [{ ...BILLING }],

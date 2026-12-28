@@ -513,6 +513,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
 
   // The platform's one web door: sign-up, the shop maker's Try again, accounts, billing and the control room. The hosted
   // door (server/world.js) has the same routes; server/world.test.js checks none is missing there.
+  const practiceClosing = createClosingSweep({ registry, auditLog, billing, email, eraser: practiceEraser, projects: { deleteProject: async () => {} }, settings, now: clock.ms });
   const routes = {
     "POST /api/signup/retry": (claims, request) => shopMaker.retry(claims, request.body?.shopId),
     ...frontDoorRoutes(frontDoor),
@@ -549,8 +550,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...flagRoutes(flagDesk),
     ...featureUseRoutes(featureUse),
     // Delete for good, on a pretend shared project: the real sweep and desk, with nothing real behind the deleting.
-    ...closedShopsRoutes(createClosedShops({ admins, registry, eraser: practiceEraser, now: clock.date,
-      closing: createClosingSweep({ registry, auditLog, billing, email, eraser: practiceEraser, projects: { deleteProject: async () => {} }, settings, now: clock.ms }) })),
+    ...closedShopsRoutes(createClosedShops({ admins, registry, eraser: practiceEraser, now: clock.date, closing: practiceClosing })),
     ...shopTypesRoutes(createShopTypes({ admins, registry, shopData, now: clock.date })),
     ...shopLooksRoutes(shopLooks),
     ...gettingStartedRoutes(createGettingStarted({ admins, registry, shopData, presses: frontDoorStores.presses, signups: stores.signups, now: clock.date })),
@@ -560,7 +560,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...ideaRoutes(ideas),
     ...bookRoutes(books),
     ...plannedWorkRoutes(plannedWork),
-    ...billCareRoutes(createBillCare({ admins, registry, billing, subscriptions: billingDeps.subscriptions, activity, now: clock.date })),
+    ...billCareRoutes(createBillCare({ admins, registry, billing, subscriptions: billingDeps.subscriptions, closing: practiceClosing, activity, now: clock.date })),
     ...referralDeskRoutes(createReferralDesk({ admins, referrals: { pairs: () => billing.referralPairs(), offer: () => billing.referralOffer() }, now: clock.date })),
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now: clock.date })),
     ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, delivery: deliveryReader({ deliveryStats, ...weekEmails, now: clock.date }), now: clock.date })),

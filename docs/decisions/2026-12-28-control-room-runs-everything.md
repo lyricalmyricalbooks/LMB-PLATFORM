@@ -55,3 +55,16 @@ important first. Each round is its own pull request.
   - Cut short anywhere, the request can only be finished, never stopped, and the same press finishes it. The test stops it
     after each write in turn.
   - The old account lets go of the card, so whoever gets into the old address later can't charge it.
+
+## Round four: a shop's plan and bills, without opening Stripe
+
+- **End its plan** (`services/billing/shopEndings.js`, Look after its bill on a shop's Money tab): at the end of what it has
+  paid for, or today. Today goes through the closing sweep's own door, so the shop closes exactly as when its owner closes
+  it: an email, 90 days to download or come back, then deletion. No money goes back by itself; Send money back is beside it.
+- **Closed, and still billed.** Closing a shop for abuse (`closure.js`) stops its sales and never touched its plan, so its
+  card went on being charged. Today and the shop's page now say so, with the button that ends it.
+- **Try the card again** charges the card on file for one open bill. Stripe refuses a bill that is already paid, and a
+  double press is one try, so nothing is ever charged twice. A decline is said in plain words.
+- **Cancel this bill**: the owner owes nothing on it and gets a short email (`bill-let-go`).
+- Each one asks first, is for the owner and people with the money role, and is written in the shop's log and the room's
+  history. Tests use the pretend Stripe only.

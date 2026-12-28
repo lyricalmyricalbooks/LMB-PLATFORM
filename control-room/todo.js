@@ -131,6 +131,10 @@ const PARTS = {
       note: need.noBillingEmail || paused ? (owner, me) => ({ subject: "Your Colophon payment", body: `${hello(owner)}\n\nYour last payment didn’t go through${paused ? ", so your shop is paused" : ""}. Add a card that works in Settings, Billing, and everything carries on as before.\n\n${me}` }) : null }];
   },
 
+  billed: (need, { name, now }) => [{ id: "billed", rank: 9, need, title: `${name} is closed, and still billed`, short: "Closed, still billed", why: `You closed it${space(sinceWhen(need.since, now))}. Its plan still runs.`,
+    happened: `You closed ${name}${space(sinceWhen(need.since, now))}. That stops its sales, not its plan, so ${need.trial ? "its card would be charged when the free trial ends" : "its card is still charged each month"}.`,
+    steps: [{ do: "end-plan", title: "End its plan", words: "Nothing is charged again. Its owner has 90 days to download everything, then it can be deleted.", label: "End it", main: true, ask: `End ${ownerOf(name)} plan today? Its card isn’t charged again, and its owner gets an email.`, done: "Its plan has ended." }] }],
+
   payouts: (need, { name, now }) => [{ id: "payouts", rank: 8, need, title: `Stripe stopped paying ${name}`, short: "Payouts stopped", why: need.pastDue ? "Stripe is waiting for details from them." : "Their sales aren’t reaching their bank.",
     happened: `Stripe stopped sending ${ownerOf(name)} money to their bank${space(sinceWhen(need.since, now))}.${need.pastDue ? " It needs details they haven’t given yet." : ""} Only they can fix it, in Stripe.`,
     steps: [], note: (owner, me) => ({ subject: "Stripe has paused your payouts", body: `${hello(owner)}\n\nStripe has stopped sending your sales to your bank${need.pastDue ? " because it’s waiting for some details from you" : ""}. Your shop still takes orders. Open Settings, Payments in your shop and follow Stripe’s link to finish it.\n\n${me}` }) }],

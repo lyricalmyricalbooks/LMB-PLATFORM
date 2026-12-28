@@ -1,13 +1,16 @@
 // Looking after one shop's bill (control room, 26 December 2026): a longer free trial, free months, money back on a bill,
-// and keeping a plan its owner had cancelled. Only the owner and people with the money role; each asks once on the page,
+// keeping a plan its owner had cancelled, ending a plan, trying a card again and cancelling a bill nobody will pay. Only the owner and people with the money role; each asks once on the page,
 // is written in the shop's own log by billing, and in the room's history here. The work itself is billing's
-// (services/billing/shopFavours.js).
+// (services/billing/shopFavours.js and shopEndings.js).
 //
 //   POST /api/control/bill-care             { shopId }                    -> what can be done now
 //   POST /api/control/bill-care/trial       { shopId, days }
 //   POST /api/control/bill-care/free-months { shopId, months }
 //   POST /api/control/bill-care/money-back  { shopId, invoiceId, cents? } (left out: all that is left of the bill)
 //   POST /api/control/bill-care/keep        { shopId }
+//   POST /api/control/bill-care/end         { shopId, when }              "period" (the time it has paid for) or "today"
+//   POST /api/control/bill-care/try-card    { shopId, invoiceId }
+//   POST /api/control/bill-care/let-go      { shopId, invoiceId }
 import { ControlError, adminOf, requireRole } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
 import { BillingError } from "../services/billing/billing.js";
@@ -16,7 +19,7 @@ import { creditLeft } from "../services/billing/shopReferrals.js";
 const MONEY_ROLES = ["super-admin", "billing"];
 const DAY = 86_400_000;
 
-export function createBillCare({ admins, registry, billing, subscriptions, activity = null, now = () => new Date() }) {
+export function createBillCare({ admins, registry, billing, subscriptions, closing = null, activity = null, now = () => new Date() }) {
   async function shopOr404(shopId) {
     const row = typeof shopId === "string" && shopId ? await registry.getShop(shopId) : null;
     if (!row) throw new ControlError(404, "There's no shop with that id.");
@@ -42,10 +45,11 @@ export function createBillCare({ admins, registry, billing, subscriptions, activ
     /** What this shop's plan allows right now, so the page only shows what would work. */
     async read(claims, { shopId } = {}) {
       adminOf(claims, admins, now().getTime());
-      await shopOr404(shopId);
+      const shop = await shopOr404(shopId);
       const row = await subscriptions.get(shopId);
       if (!row?.subscriptionId) return { shopId, plan: false };
       const open = ["trialing", "active", "past_due"].includes(row.status);
+      const running = !["canceled", "incomplete_expired"].includes(row.status);
       const pays = row.paymentWay !== "payAsYouSell";
       const daysLeft = row.status === "trialing" && row.trialEnd ? Math.max(0, Math.ceil((Date.parse(row.trialEnd) - now().getTime()) / DAY)) : null;
       const given = (row.feeCredits ?? []).filter((credit) => credit.kind === "gift").reduce((sum, credit) => sum + (credit.months ?? 0), 0);
@@ -53,6 +57,9 @@ export function createBillCare({ admins, registry, billing, subscriptions, activ
         shopId, plan: true, trialEnd: row.status === "trialing" ? row.trialEnd : null, daysLeft,
         canTrial: row.status === "trialing" && !row.cancelAtPeriodEnd, canMonths: open && pays && !row.cancelAtPeriodEnd, canKeep: open && pays && row.cancelAtPeriodEnd === true,
         leavesOn: row.cancelAtPeriodEnd ? row.endsAt ?? (row.status === "trialing" ? row.trialEnd : row.currentPeriodEnd) ?? null : null,
+        // `closedByUs`: closed from this room (closure.js), which stops its sales and never its plan.
+        canEnd: running && !row.cancelAtPeriodEnd, canEndToday: running && Boolean(closing), closedByUs: Boolean(shop.closure),
+        paidUntil: (row.status === "trialing" ? row.trialEnd : row.currentPeriodEnd) ?? null,
         freeCents: creditLeft(row), currency: row.currency ?? "CAD", given,
       };
     },
@@ -60,10 +67,13 @@ export function createBillCare({ admins, registry, billing, subscriptions, activ
     freeMonths: (claims, { shopId, months } = {}) => press(claims, shopId, "free-months-given", () => billing.giveMonths(shopId, months)),
     moneyBack: (claims, { shopId, invoiceId, cents = null } = {}) => press(claims, shopId, "money-back", () => billing.refundBill(shopId, { invoiceId, cents })),
     keep: (claims, { shopId } = {}) => press(claims, shopId, "plan-kept", async () => { await billing.keep({ shopId }); return { kept: true }; }),
+    end: (claims, { shopId, when = "period" } = {}) => press(claims, shopId, "plan-ended", () => billing.endPlanForShop(shopId, { when, closeNow: closing ? (id) => closing.closeNow(id) : null })),
+    tryCard: (claims, { shopId, invoiceId } = {}) => press(claims, shopId, "card-tried-again", () => billing.tryCardAgain(shopId, { invoiceId })),
+    letGo: (claims, { shopId, invoiceId } = {}) => press(claims, shopId, "bill-let-go", () => billing.letBillGo(shopId, { invoiceId })),
   };
 }
 
 export function billCareRoutes(care) {
   const post = (path, name) => [`POST /api/control/bill-care${path}`, (claims, request) => care[name](claims, request.body && typeof request.body === "object" ? request.body : {})];
-  return Object.fromEntries([post("", "read"), post("/trial", "trial"), post("/free-months", "freeMonths"), post("/money-back", "moneyBack"), post("/keep", "keep")]);
+  return Object.fromEntries([post("", "read"), post("/trial", "trial"), post("/free-months", "freeMonths"), post("/money-back", "moneyBack"), post("/keep", "keep"), post("/end", "end"), post("/try-card", "tryCard"), post("/let-go", "letGo")]);
 }
