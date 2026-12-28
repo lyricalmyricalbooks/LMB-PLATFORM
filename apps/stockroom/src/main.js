@@ -1150,7 +1150,7 @@ import { deriveOnHand, buildOrderTimeline, inventoryBreakdown, recalculateBookSt
 import { fairForAdmin, fairSyncPill, readCurrentFair } from './lib/fair-mode.js';
 import { recomputeAfters as recomputeAftersPure } from './lib/recompute-afters.js';
 import { ledgerById, settleLedgerSalePaid } from './lib/invoice-settle.js';
-import { reconcileConsignmentChannel, reconcileStores, histMirrorForLedger, reconcileConsignmentMirrors, syncHistMirrorFromLedger, ledgerSaleIndexForHistMirror, consignmentSyncPayload, collectUniqueConsignmentStores, consignmentLedgerTotals, storeBalanceSlug, storeBalanceComparison } from './lib/consignment.js';
+import { reconcileConsignmentChannel, reconcileStores, histMirrorForLedger, reconcileConsignmentMirrors, syncHistMirrorFromLedger, ledgerSaleIndexForHistMirror, consignmentSyncPayload, collectUniqueConsignmentStores, consignmentLedgerTotals, storeBalanceSlug, storeBalanceComparison, typedAmount, consignSaleUnitPrice } from './lib/consignment.js';
 import { reminderSettings, reminderBlockReason, invoiceReminderState, dueForReminder, dueForReminderTomorrow, buildReminderEmail, canSendNow, daysLate, describeReminderSweep, describeReminderNotice, sampleReminderInvoice } from './lib/payment-reminders.js';
 import { LEDGER_TYPE_FILTERS, emptyLedgerFilter, ledgerFilterIsActive, ledgerStoreOptions, filterLedgerEntries, ledgerTypeCounts, describeLedgerFilter, ledgerTotalsScope } from './lib/consignment-ledger-filter.js';
 import { filterHistoryRows, historySearchIsActive, describeHistorySearch } from './lib/order-history-search.js';
@@ -13201,6 +13201,15 @@ async function convertKeptAllToReceived() {
   showToast(`✓ Full transfer recorded — ${fmt(payout.amount, book.currency)} payout reversed`);
 }
 
+// A store's sale is recorded under that store, in Consignment, so the order window doesn't offer it as a channel: typed
+// in here it had no store and never came off the copies on hand. A row that already has it keeps the choice.
+function showConsignmentChannel(on) {
+  const select = $('edit-chan');
+  const option = [...select.options].find(o => o.value === 'Consignment');
+  if (on && !option) select.add(new Option('Consignment'), [...select.options].find(o => o.value === 'Other') || null);
+  else if (!on && option) option.remove();
+}
+
 export function openEditHist(idx) {
   const s = getState(), book = getBook(), h = s.hist[idx];
   if (!h) return;
@@ -13224,6 +13233,7 @@ export function openEditHist(idx) {
   $('edit-date').value = h.date;
   $('edit-qty').value = h.qty;
   $('edit-price').value = h.price.toFixed(2);
+  showConsignmentChannel(h.chan === 'Consignment');
   $('edit-chan').value = h.chan;
   $('edit-notes').value = h.notes || '';
   $('edit-diff-preview').style.display = 'none';
@@ -13302,7 +13312,7 @@ export function openEditLedger(idx) {
   // what was actually charged, then let the user correct a mistaken price.
   const priceRow = $('edit-l-price-row');
   if (e.type === 'Sale') {
-    const derivedPrice = (e.amountDue > 0 && e.qty) ? (e.amountDue / (e.qty * (1 - e.rate / 100))) : book.listPrice;
+    const derivedPrice = consignSaleUnitPrice(e, book.listPrice);
     $('edit-l-price').value = (derivedPrice || 0).toFixed(2);
     if ($('edit-l-price-sym')) $('edit-l-price-sym').textContent = book.currency;
     if (priceRow) priceRow.style.display = '';
@@ -13327,7 +13337,7 @@ function saveHistEntryEdit(s, book) {
   // dialog shows them read-only); only price, date and notes are the owner's.
   const fromWebsite = !!h.webOrderId;
   const newQty = fromWebsite ? old.qty : (parseInt($('edit-qty').value) || old.qty);
-  const newPrice = parseFloat($('edit-price').value) || old.price;
+  const newPrice = typedAmount($('edit-price').value, old.price);
   const newChan = fromWebsite ? old.chan : $('edit-chan').value;
   const newNum = fromWebsite ? old.num : ($('edit-num').value.trim() || old.num);
   const newDate = $('edit-date').value || old.date;
@@ -13423,7 +13433,7 @@ function saveLedgerEntryEdit(s, book) {
   e.notes = $('edit-l-notes').value.trim();
   // qty and rate — update display only, reverse/reapply amountDue if sale
   const newQty = parseInt($('edit-l-qty').value) || e.qty;
-  const newRate = parseFloat($('edit-l-rate').value) || e.rate;
+  const newRate = Math.min(100, typedAmount($('edit-l-rate').value, e.rate));
   if (e.type === 'Shipment' && !e.voided) {
     // A shipment removed e.qty from on-hand. Re-shipping more (or fewer)
     // books must move on-hand the same way the original Send did — without
@@ -13447,13 +13457,13 @@ function saveLedgerEntryEdit(s, book) {
       const oldDue = e.amountDue;
       // Prefer the price the user typed in the edit modal; otherwise estimate
       // it from the old amountDue so quantity/rate-only edits behave as before.
-      const derivedPrice = oldDue > 0 ? (oldDue / (e.qty * (1 - e.rate / 100))) : book.listPrice;
-      const typedPrice = parseFloat($('edit-l-price') ? $('edit-l-price').value : '');
+      const derivedPrice = consignSaleUnitPrice(e, book.listPrice);
+      const typedPrice = typedAmount($('edit-l-price') ? $('edit-l-price').value : '', derivedPrice);
       // The field is pre-filled with the 2-decimal rounding of derivedPrice. If it still
       // shows that, the user didn't touch the price: keep the exact derived one so a
       // notes/date/qty-only edit doesn't drift the amount by a cent.
-      const priceUntouched = !isNaN(typedPrice) && typedPrice === Number((derivedPrice || 0).toFixed(2));
-      const salePrice = (!isNaN(typedPrice) && typedPrice > 0 && !priceUntouched) ? typedPrice : derivedPrice;
+      const priceUntouched = typedPrice === Number((derivedPrice || 0).toFixed(2));
+      const salePrice = priceUntouched ? derivedPrice : typedPrice;
       const newDue = roundCents(newQty * salePrice * (1 - newRate / 100));
       if (e.paid === 'pending' && st) {
         st.amountOwed = roundCents(Math.max(0, st.amountOwed - oldDue + newDue));
@@ -13468,8 +13478,8 @@ function saveLedgerEntryEdit(s, book) {
       // A sale recorded in the shop's own currency keeps that side in step,
       // at the rate the row already carries (derived, so it survives a book
       // currency change).
-      if (e.sale && Number(e.sale.due) > 0 && oldDue > 0 && newDue !== oldDue) {
-        const fx = oldDue / e.sale.due;
+      const fx = e.sale && Number(e.sale.due) > 0 && oldDue > 0 ? oldDue / e.sale.due : Number(e.sale?.rate) || 0;
+      if (e.sale && fx > 0 && newDue !== oldDue) {
         e.sale.unitPrice = roundCents(salePrice / fx);
         e.sale.gross = roundCents(newQty * e.sale.unitPrice);
         e.sale.due = roundCents(e.sale.gross * (1 - newRate / 100));

@@ -8,6 +8,11 @@ declare module "@stockroom/merge-state.js" {
   export function mergePart(
     part: string, base: unknown, remote: unknown, local: unknown, opts?: { baseKnown?: boolean },
   ): { value: unknown; conflicts: Array<{ part: string; key?: string; local?: unknown; remote?: unknown }> };
+  /** Works out what each store owes after a merge; changes `merged.stores` and the store entries in `conflicts`. */
+  export function mergeStoresOwed(input: {
+    base: Record<string, unknown>; remote: Record<string, unknown>; local: Record<string, unknown>;
+    merged: Record<string, unknown>; conflicts?: Array<{ part: string; key?: string; local?: unknown; remote?: unknown }>;
+  }): void;
   export function mergeSettingDoc(
     baseJson: string | null, remoteJson: string | null, local: unknown,
   ): { value: unknown; merged: boolean; conflicts: Array<{ part: string; key?: string; local?: unknown; remote?: unknown }> };

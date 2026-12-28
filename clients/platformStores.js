@@ -186,6 +186,8 @@ export function firestoreBillingStores(firestore) {
     subscriptions: {
       get: (shopId) => firestore.get(`billingSubscriptions/${safe(shopId)}`),
       set: (shopId, row) => firestore.set(`billingSubscriptions/${safe(shopId)}`, row),
+      // Every change to a row goes through here: two events for one shop can be handled at the same moment.
+      update: updateIn(firestore, (shopId) => `billingSubscriptions/${safe(shopId)}`),
       async findBySubscriptionId(id) {
         const found = await firestore.query("billingSubscriptions", { where: [["subscriptionId", "==", id]], limit: 1 });
         return found[0]?.data ?? null;
