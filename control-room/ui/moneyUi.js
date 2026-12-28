@@ -133,6 +133,12 @@ const USE_TINTS = ["sky", "apricot", "lilac", "ink"];
 const usedCents = (r) => r.costCents ?? r.soFarCents ?? 0;
 const byUse = (shops) => [...shops].sort((a, b) => (b.costCents ?? b.soFarCents ?? -1) - (a.costCents ?? a.soFarCents ?? -1));
 /** The month in one figure, split between the shops: the four dearest by name, the rest together. */
+/** What fairs took in a month, each currency on its own: "CA$40.00 and US$12.50" (salesChannels.js fairMonths, whole units). */
+export function fairTook({ amount, others = {} }, money) {
+  const rest = Object.entries(others).map(([code, sum]) => money(Math.round(sum * 100), code));
+  return [...(amount || !rest.length ? [money(Math.round(amount * 100), "CAD")] : []), ...rest].join(" and ");
+}
+
 export function renderUseTotal({ el, money, report, picker }) {
   const name = monthName(report.month);
   const list = byUse(report.shops).filter((r) => usedCents(r) > 0);
