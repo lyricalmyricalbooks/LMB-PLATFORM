@@ -86,6 +86,7 @@ import { StatusBar } from "./riso/FormKit";
 import { OrderHistory } from "./OrderHistory";
 import { paymentWord } from "./orderHistoryRules";
 import { CustomerBrief, useOrdersOf } from "./customers/CustomerBrief";
+import { orderContents, type NextUp } from "./orderBoard";
 import { orderNextStep, type OrderNextAct } from "./orderNextStep";
 import { amountText, MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
 import { HowTo } from "./settingsLayout";
@@ -107,12 +108,15 @@ export function OrderDetail({
   onClose,
   queueIds = [],
   onNavigate,
+  nextToSend,
   onChanged,
 }: {
   orderId: string;
   onClose: () => void;
   queueIds?: string[];
   onNavigate?: (id: string) => void;
+  /** The order waiting longest to be packed or sent, other than this one: offered once this one is on its way. */
+  nextToSend?: NextUp | null;
   /** Called after an action (or a Stripe sync) changed the order — not on the first load — so a list beside it can refresh. */
   onChanged?: (order: any) => void;
 }) {
@@ -122,12 +126,8 @@ export function OrderDetail({
   const queueIndex = queueIds.indexOf(orderId);
   const prevId = queueIndex > 0 ? queueIds[queueIndex - 1] : "";
   const nextId = queueIndex >= 0 && queueIndex < queueIds.length - 1 ? queueIds[queueIndex + 1] : "";
-  // After finishing an order, move straight to the next one in the same queue.
-  const goToNext = () => {
-    if (!nextId || !onNavigate) return false;
-    onNavigate(nextId);
-    return true;
-  };
+  // Sent just now, from this page: the bar offers the next order waiting, instead of a delivery that is days away.
+  const [justSent, setJustSent] = useState(false);
   const [order, setOrder] = useState<any>(null);
   // Parcel, rates and Buy label: shared with Stockroom › Shipping (useLabelPurchase.ts).
   const label = useLabelPurchase(orderId, order, () => loadOrder());
@@ -387,7 +387,8 @@ export function OrderDetail({
             ? `Shipped — tracking emailed to ${order?.customer?.email || "the customer"}`
             : "Marked shipped (shipping email is switched off)",
       );
-      if (editing || !goToNext()) loadOrder();
+      if (!editing) setJustSent(true);
+      await loadOrder();
     } catch (err: any) {
       toast.error(err?.message || "Error updating order.");
     } finally {
@@ -684,6 +685,9 @@ export function OrderDetail({
     else if (act === "correct") setEditAddress({ ...addr });
     else goToStep("ship");
   };
+
+  const sent = justSent && queue === "In transit";
+  const upNext = sent && onNavigate ? nextToSend : null;
 
   if (changing) return <ChangeOrder order={order} books={books} onClose={() => setChanging(false)} onSaved={() => { setChanging(false); void loadOrder(); }} />;
   return (
@@ -1241,9 +1245,16 @@ export function OrderDetail({
       <OrderHistory order={order} emails={emailLog} emailsFailed={emailLogFailed} onRetryEmails={loadEmailLog}
         noEmails={elsewhere ? `${elsewhere} writes to its buyers itself.` : "No emails recorded for this order yet (emails sent before October 2026 aren't linked to orders)."}
         note={note} onNote={setNote} onAddNote={handleAddNote} busy={working} />
-      {next && (
+      {upNext ? (
+        <div data-print="hide" className="fw-nextbar" data-sent>
+          <StatusBar status={{ tone: "good", short: `Next: ${upNext.order.customer?.name || "No name"}`,
+            text: `Sent. ${upNext.title}: ${[upNext.order.customer?.name || "No name", orderContents(upNext.order)].filter(Boolean).join(", ")}` }}
+            primaryLabel="Open next order" onPrimary={() => onNavigate?.(upNext.order.id)} busy={working || isShipping || loadFailed}
+            secondary={next?.act === "deliver" ? { label: next.label, onClick: () => doNext("deliver") } : undefined} />
+        </div>
+      ) : next && (
         <div data-print="hide" className="fw-nextbar">
-          <StatusBar status={{ tone: next.blocked ? "warn" : "good", text: next.text }} primaryLabel={next.label}
+          <StatusBar status={{ tone: next.blocked ? "warn" : "good", text: sent ? "Sent. That was the last one waiting" : next.text }} primaryLabel={next.label}
             busy={working || isShipping || label.buying || isVoiding || loadFailed} blocked={next.blocked}
             onBlocked={() => goToStep(next.step)} onPrimary={() => doNext(next.act)} />
         </div>

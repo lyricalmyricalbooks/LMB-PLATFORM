@@ -7,6 +7,7 @@ import { adminApi } from "./api";
 import { buyRow, cheapestForRest, labelTotals, needingService, priceRow, rateOf, readyRows, type BoxSize, type LabelRow } from "./batchLabels";
 import { suggestedParcelWeightGrams } from "./fulfillment";
 import { price, type ParcelPreset } from "./LabelBuyer";
+import { presetsInShopUnit, SIZE_UNIT, startingBox } from "./parcelUnits";
 import { parcelWeightFor } from "./useLabelPurchase";
 import { Dialog, PrimaryButton, SecondaryButton, TextField } from "./riso/components";
 
@@ -22,7 +23,7 @@ export function BatchLabelsDialog({ orders, skipped, onClose }: {
   /** `bought` = at least one label was bought, so the list should be read again. */
   onClose: (bought: boolean) => void;
 }) {
-  const [box, setBox] = useState<BoxSize>({ length: "10", width: "8", height: "2" });
+  const [box, setBox] = useState<BoxSize>(() => { const { length, width, height } = startingBox(); return { length, width, height }; });
   const [presets, setPresets] = useState<ParcelPreset[]>([]);
   const [rows, setRows] = useState<LabelRow[]>([]);
   const [busy, setBusy] = useState<"" | "pricing" | "buying">("");
@@ -32,7 +33,7 @@ export function BatchLabelsDialog({ orders, skipped, onClose }: {
 
   useEffect(() => {
     let alive = true;
-    adminApi.getParcelPresets().then((p) => { if (alive) setPresets(p || []); }).catch(() => {});
+    adminApi.getParcelPresets().then((p) => { if (alive) setPresets(presetsInShopUnit(p)); }).catch(() => {});
     return () => { alive = false; };
   }, []);
 
@@ -120,7 +121,7 @@ export function BatchLabelsDialog({ orders, skipped, onClose }: {
             )}
             <div className="bl-dims">
               {(["length", "width", "height"] as const).map((k) => (
-                <TextField key={k} label={`${k[0].toUpperCase() + k.slice(1)} (in)`} type="number" inputMode="decimal" min="0.01" step="0.01"
+                <TextField key={k} label={`${k[0].toUpperCase() + k.slice(1)} (${SIZE_UNIT})`} type="number" inputMode="decimal" min="0.01" step="0.01"
                   value={box[k]} disabled={!!busy} onChange={(e) => changeBox({ [k]: e.target.value })} />
               ))}
             </div>
