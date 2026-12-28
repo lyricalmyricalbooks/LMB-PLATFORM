@@ -34,6 +34,13 @@ export const FOR = Object.freeze([
   { id: "other", words: "Anyone, or something else", starter: "juniper-slow-season", style: "sage", headline: "Your own online shop, open today", ad: "Your own shop, open today." },
 ]);
 export const FALLBACK = FOR[FOR.length - 1];
+/** A longer free trial for the people a campaign brings: [days, words]. 0 is the usual one. */
+export const TRIALS = Object.freeze([[0, "The usual free trial"], [30, "30 days free"], [60, "60 days free"], [90, "90 days free"]]);
+const FREE_DAYS = /\bfree for \d+ days\b/i;
+export const saysDays = (line) => FREE_DAYS.test(line);
+/** The line with the free days somebody coming now really gets, wherever it says "Free for 14 days". */
+export const withDays = (line, days) => (days > 0 ? line.replace(FREE_DAYS, (said) => said.replace(/\d+/, String(days))) : line);
+
 export const DEFAULT_LINE = "Pick a website, add what you sell and open. Free for 14 days, no card needed.";
 
 /**

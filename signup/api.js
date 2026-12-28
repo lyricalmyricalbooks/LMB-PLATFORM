@@ -75,7 +75,7 @@ const header = (headers, name) => {
 };
 
 // `plusTax`: whether plan prices are shown "plus tax" (billing's BILLING_TAX), so the plan choices say so only when it is true.
-export function createApi({ openingAvailable = true, signup, verifyIdToken, settings, routes = {}, publicRoutes = {}, onSignedIn, limits = null, live = () => liveSettings(), plusTax = false, newStart = async () => false, onError = null, log = console.error }) {
+export function createApi({ openingAvailable = true, signup, verifyIdToken, settings, routes = {}, publicRoutes = {}, onSignedIn, limits = null, live = () => liveSettings(), plusTax = false, newStart = async () => false, trialOf = async () => 0, onError = null, log = console.error }) {
   const pathOf = (request) => String(request?.path ?? "").split("?")[0].replace(/\/+$/, "");
   const queryOf = (request) => String(request?.path ?? "").split("?")[1] ?? "";
   const routeOf = (request) => `${request?.method} ${pathOf(request)}`;
@@ -100,11 +100,14 @@ export function createApi({ openingAvailable = true, signup, verifyIdToken, sett
   };
 
   const table = {
-    "GET /api/plans": async () => {
+    "GET /api/plans": async (request) => {
       // The live settings decide what the waitlist page shows (plan 6.1). If they can't be read, sign-up reads as
       // closed and the page stays the waitlist.
       const now = await Promise.resolve().then(live).catch(() => LIVE_DEFAULTS);
       const basisPoints = payAsYouSellShare(now);
+      const usualDays = Number.isInteger(now.trialDays) && now.trialDays >= 0 ? now.trialDays : settings.trialDays;
+      // Come from a campaign that gives a longer trial (`?go=potters`): the pages say the days that person will get.
+      const campaignDays = request?.query?.go ? await Promise.resolve().then(() => trialOf(request.query.go)).catch(() => 0) : 0;
       // The fee as the control room last set it (Settings > Platform fee), the same one billing charges.
       const priced = { ...settings, prices: { ...settings.prices, ...(now.prices ?? {}) }, usdPrices: { ...settings.usdPrices, ...(now.usdPrices ?? {}) } };
       return {
@@ -120,7 +123,7 @@ export function createApi({ openingAvailable = true, signup, verifyIdToken, sett
         // running cost at cost; three example shops priced the same way, so the page never promises a made-up number.
         usage: usageWords(priced),
         // Free trial days as the control room last set them, the same length billing gives the next plan.
-        trialDays: Number.isInteger(now.trialDays) && now.trialDays >= 0 ? now.trialDays : settings.trialDays,
+        trialDays: Math.max(usualDays, campaignDays),
         plusTax: plusTax === true,
         currency: settings.currency,
         productName: settings.platformName,

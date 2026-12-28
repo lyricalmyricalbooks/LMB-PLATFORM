@@ -344,7 +344,7 @@ function startFresh() {
 }
 // Looking at it before it is on, in a preview that makes no shop.
 if (PREVIEW_SHOP && query.get("start") === "new") startFresh();
-const plansRead = api("GET", "/plans").then((answer) => {
+const plansRead = api("GET", `/plans${CAMPAIGN ? `?go=${CAMPAIGN}` : ""}`).then((answer) => {
   plans = answer;
   if (plans.newStart === true) startFresh();
   kept?.words({ trialDays: Number.isInteger(plans.trialDays) ? plans.trialDays : 14, opening: plans.openingAvailable !== false });

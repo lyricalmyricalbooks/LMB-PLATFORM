@@ -8,7 +8,7 @@
 //   sampleRoom({ load, real }) -> async (method, path, body) -> answer, in place of the platform's
 
 /** Pages about Colophon itself, the same with or without shops: read from the platform as always. */
-export const FROM_THE_PLATFORM = Object.freeze(["/control/starters", "/control/emails", "/control/emails/shops", "/control/emergency"]);
+export const FROM_THE_PLATFORM = Object.freeze(["/control/starters", "/control/emails", "/control/emails/shops", "/control/emergency", "/control/site-line"]);
 export const REFUSED = "These are sample shops, so nothing is saved or sent. Go back to your shops to do this for real.";
 
 const DAY = 86_400_000;

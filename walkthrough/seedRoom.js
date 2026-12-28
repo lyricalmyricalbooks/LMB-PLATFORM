@@ -488,7 +488,7 @@ async function seedMarketing(world, { daysAgo, dayOf }) {
     for (const [day, n] of Object.entries(days)) for (let i = 0; i < n; i += 1) await world.siteVisits.add(day, "campaign");
   };
   await put("potters", 18, [4, 9, 14, 11, 8, 12, 16, 10, 7, 9, 13, 11, 8, 6, 9, 12, 10, 7, 5], { title: "Potters on Instagram", place: "instagram", audience: "makers", starter: "juniper-slow-season", style: "sage", headline: "A shop for what you make, open today", limitCents: 15000, perDayCents: 500, perDaySince: dayOf(18) });
-  await put("market", 26, [21, 13, 4, 2, 0, 1, 6, 9, 3], { title: "The makers’ market flyer", place: "flyer", audience: "home", starter: "starter-commission", style: "walnut", headline: "Sell between markets, too", spent: [{ id: "flyers", cents: 3800, on: dayOf(27) }] });
+  await put("market", 26, [21, 13, 4, 2, 0, 1, 6, 9, 3], { title: "The makers’ market flyer", place: "flyer", audience: "home", starter: "starter-commission", style: "walnut", headline: "Sell between markets, too", trialDays: 60, spent: [{ id: "flyers", cents: 3800, on: dayOf(27) }] });
   await put("newsletter", 9, [31, 12, 5, 2, 1], { title: "The Tuesday craft newsletter", place: "newsletter", audience: "art", starter: "starter-gallery", style: "linen", headline: "A shop for your prints, open today", spent: [{ id: "letter", cents: 6000, on: dayOf(9) }] });
   await put("summer-fair", 78, [8, 5, 2], { title: "Summer fair cards", place: "market", audience: "clothes", starter: "aurel-editorial", style: "sand", headline: "A shop for your clothes, open today", state: "stopped", spent: [{ id: "cards", cents: 2400, on: dayOf(78) }] });
   // Who came by them. Their sign-ups say which one, as the join page writes it.

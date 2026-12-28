@@ -17,7 +17,7 @@ const ADA = { uid: "uid-ada", email: "owner@example.com", email_verified: true }
 const BEN = { uid: "uid-ben", email: "ben@example.com", email_verified: true };
 const SETTINGS = { platformUrl: "https://platform.example", platformName: "Colophon", trialDays: 14, currency: "CAD" };
 
-function world({ servicesShops = false, billing = null, readOldShop, domainLookup, startMaking, makingOn } = {}) {
+function world({ servicesShops = false, billing = null, readOldShop, domainLookup, startMaking, makingOn, trialOf } = {}) {
   const stores = fakeFrontDoorStores();
   // Open my shop (18.8) goes through sign-up's own start, with a pretend plan maker.
   const trials = [];
@@ -50,6 +50,7 @@ function world({ servicesShops = false, billing = null, readOldShop, domainLooku
     ...(domainLookup ? { domainLookup } : {}),
     ...(startMaking ? { startMaking } : {}),
     ...(makingOn !== undefined ? { makingOn } : {}),
+    ...(trialOf ? { trialOf } : {}),
   });
   const api = createApi({
     signup: {}, verifyIdToken: fakeVerifyIdToken, settings: SETTINGS,
@@ -932,4 +933,24 @@ test("a stale tab cannot attach its catalogue details to another upload", async 
   const retry = await keep(last.uploadId, "changed.csv");
   assert.deepEqual(retry.body.press.stagedImport, saved.body.press.stagedImport);
   assert.equal(retry.body.press.keptUploadId, undefined);
+});
+
+test("a campaign's longer trial is theirs from the day they came, and never taken from what the page sends", async () => {
+  const gives = { potters: 60 };
+  const w = world({ trialOf: async (go) => { if (go === "broken") throw new Error("no answer"); return gives[go] ?? 0; } });
+  const pressId = await readyPress(w);
+  await w.ask("POST", "/api/press/setup", { pressId, cameBy: "campaign", go: "potters", goTrial: 90, trialDays: 90 }, ADA);
+  gives.potters = 0; // The campaign ends before they open.
+  await w.ask("POST", "/api/press/setup", { pressId, go: "potters" }, ADA);
+  const opened = await w.ask("POST", "/api/press/open", { pressId, ...OPEN, trialDays: 90 }, ADA);
+  assert.equal(opened.status, 200, JSON.stringify(opened.body));
+  assert.deepEqual(w.trials.map((t) => t.trialDays), [60]);
+
+  for (const go of ["broken", "nothing-here", ""]) {
+    const x = world({ trialOf: async () => { if (go === "broken") throw new Error("no answer"); return 0; } });
+    const id = await readyPress(x);
+    await x.ask("POST", "/api/press/setup", { pressId: id, go }, ADA);
+    assert.equal((await x.ask("POST", "/api/press/open", { pressId: id, ...OPEN }, ADA)).status, 200, go);
+    assert.equal(x.trials[0].trialDays, undefined, "the usual trial");
+  }
 });

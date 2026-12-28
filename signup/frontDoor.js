@@ -148,7 +148,7 @@ const UPLOAD_MINUTES = 15;
 export const SOON_WORDS = "Shop creation is paused. Return to this page to finish opening your shop when setup resumes.";
 export const SOON_SAVED_WORDS = "Shop creation is paused. Your request is already in the queue. You can close this page and return to check progress.";
 
-export function createFrontDoor({ presses, codes, email, auth, settings, stagedFiles, signup = null, making = null, now = () => new Date(), suffix = randomSuffix, random = null, readOldShop = readPublicShop, domainLookup = null, freeNameTaken = null, live = null, startMaking = null, makingOn = true }) {
+export function createFrontDoor({ presses, codes, email, auth, settings, stagedFiles, signup = null, making = null, now = () => new Date(), suffix = randomSuffix, random = null, readOldShop = readPublicShop, domainLookup = null, freeNameTaken = null, live = null, startMaking = null, makingOn = true, trialOf = null }) {
   const isMakingOn = () => (typeof makingOn === "function" ? Boolean(makingOn()) : makingOn !== false);
   const shown = (record) => {
     const info = shownRecord(record, settings?.shopAddressDomain ?? "");
@@ -301,6 +301,9 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
       if (typeof change.freeName === "string" && change.freeName && await freeNameHeld(record.pressId, cleanHandle(change.freeName))) {
         throw new SignupError(409, "Another shop already has that name. Try another one.", { freeName: "Another shop already has that name. Try another one." });
       }
+      // The longer trial of the campaign that brought them, written down the day they came, so it is still theirs if the
+      // campaign ends or changes before they open. Never taken from what the page sends.
+      const goTrial = change.go && change.go !== record.go && trialOf ? await Promise.resolve().then(() => trialOf(change.go)).catch(() => null) : null;
       // Read and written in one step, so a save can never put back a status the platform has just moved on.
       const saved = await presses.update(record.pressId, (current) => {
         if (!current || current.ownerUid !== claims.uid) return { row: null, result: { ok: false, status: 404, message: "We couldn't find that press." } };
@@ -311,7 +314,7 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
         }
         const checked = setupChange(current, change);
         if (!checked.ok) return { row: null, result: { ...checked, status: 409 } };
-        const updated = { ...current, ...checked.fields, lastSeenAt: now().toISOString() };
+        const updated = { ...current, ...checked.fields, ...(goTrial !== null ? { goTrial } : {}), lastSeenAt: now().toISOString() };
         if ("draftVersion" in body || ["pressName", "country", "sells", "sellsProducts", "kinds", "timeZone", "language"].some(key => key in change)) {
           updated.setupDraft = null;
           updated.draftVersion = (current.draftVersion ?? 0) + 1;
@@ -513,7 +516,7 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
           // The shop whose invite was opened (Refer a shop).
           ...(record.from ? { from: record.from } : {}),
           termsAccepted: body.termsAccepted === true, termsVersion: body.termsVersion,
-        }, { pressId: record.pressId, network });
+        }, { pressId: record.pressId, network, trialDays: record.goTrial || 0 });
       } catch (error) {
         // Nothing was opened: the press can fix what was wrong and press again.
         await release();

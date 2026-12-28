@@ -86,6 +86,7 @@ import { fakeIncomeHistory } from "../control-room/fakes.js";
 import { runBusinessNightly } from "../control-room/nightly.js";
 import { createLive, liveRoutes } from "../control-room/live.js";
 import { createGrowth } from "../control-room/growth.js";
+import { createSiteLine, siteLinePublicRoutes, siteLineRoutes } from "../control-room/siteLine.js";
 import { createMarketing, marketingPublicRoutes, marketingRoutes } from "../control-room/marketing.js";
 import { fakeLiveSales, fakeSiteVisits } from "../control-room/liveFakes.js";
 import { createVisits, visitPublicRoutes } from "../signup/visits.js";
@@ -229,8 +230,10 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
 
   // Billing, on a pretend Stripe.
   const stripe = fakeBillingStripe({ clock: () => Math.floor(clock.ms() / 1000) });
-  // The platform's emails, written from their real templates into a practice inbox (practiceEmail.js).
-  const email = practicePlatformEmail({ env: settingsEnv, registry, now: clock.date });
+  // The platform's emails, written from their real templates into a practice inbox (practiceEmail.js), with the owner's
+  // own words from the Emails page (made further down).
+  let ownWordsOf = null;
+  const email = practicePlatformEmail({ env: settingsEnv, registry, ownWords: (kind) => ownWordsOf?.(kind) ?? null, now: clock.date });
   // Receipts by email (services/receipts), on a pretend mailbox.
   const receiptMail = createReceiptMail({ env: { ...settingsEnv, RECEIPT_MAIL: "on", GMAIL_ACCOUNT: "platform-mail@lmb-platform-prod.iam.gserviceaccount.com" }, fetch: fakeReceiptGmail().fetch, token: async () => "practice", registry, auditLog, now: clock.date });
   // The bank feed add-on (services/bankfeed), on a pretend Plaid.
@@ -269,7 +272,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     "mothpress.example": { registrar: { name: "GoDaddy.com, LLC" }, domainConnect: fakeDomainConnectSeller() },
     "inkpress.example": { registrar: { name: "Hover" } },
   });
-  const frontDoor = createFrontDoor({ ...frontDoorStores, email, auth: fakeAuth(), settings, stagedFiles, signup, making: (shopId) => shopMaker.progress(shopId), now: clock.date, readOldShop: (address) => readOldShop(address, { readProducts: practiceShopReads.readProducts }), domainLookup, freeNameTaken: freeAddressTaken(registry), live, ...(suffix ? { suffix } : {}),
+  const frontDoor = createFrontDoor({ ...frontDoorStores, email, auth: fakeAuth(), settings, stagedFiles, signup, making: (shopId) => shopMaker.progress(shopId), now: clock.date, readOldShop: (address) => readOldShop(address, { readProducts: practiceShopReads.readProducts }), domainLookup, freeNameTaken: freeAddressTaken(registry), live, trialOf: (go) => marketing.trialOf(go), ...(suffix ? { suffix } : {}),
     // Open my shop starts the making at once, as the hosted server does (sign-up plan, move 3); the sweep is the safety net.
     startMaking: (shopId) => { shopMaker.make(shopId).catch(() => {}); } });
   const repairStore = fakeRepairStore();
@@ -417,6 +420,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const starterSites = createStarterSites({ admins, settingsStore: platformState, registry, auditLog, shopData, activity, now: clock.date });
   // The Emails page: the practice inbox stands in for the mailbox, so "Send a test to me" lands there.
   const emailsDesk = createEmailsDesk({ admins, sentLog: email.emailLog, email, sending: () => true, state: platformState, registry, auditLog, shopData, activity, now: clock.date });
+  ownWordsOf = (kind) => emailsDesk.ownWords(kind);
   // No Google here: the walkthrough seeds a week's scores (seedRoom.js) instead of testing the sample shops.
   const starterScores = createStarterScores({ admins, settingsStore: platformState, fetch: async () => { throw new Error("Google isn't reached in the walkthrough."); }, now: clock.date });
   // No shop websites here either: the walkthrough seeds a night's findings (seedRoom.js); Check again finds nothing to read.
@@ -460,7 +464,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const signupFunnel = createSignupFunnel({ admins, registry, shopData, now: clock.date });
   const marketingStores = { campaigns: fakeLetters(), stories: fakeLetters(), reach: fakeLetters() };
   const growth = createGrowth({ admins, registry, funnel: signupFunnel, visits: siteVisits, signups: stores.signups, presses: frontDoorStores.presses, waitlist, live, settings, now: clock.date });
-  const marketing = createMarketing({ admins, ...marketingStores, growth, registry, visits: siteVisits, signups: stores.signups, state: platformState, auditLog, activity, email, settings, now: clock.date });
+  const marketing = createMarketing({ admins, ...marketingStores, growth, registry, visits: siteVisits, signups: stores.signups, state: platformState, auditLog, activity, email, settings, usualTrial: async () => (await live()).trialDays, now: clock.date });
+  const siteLine = createSiteLine({ admins, state: platformState, activity, now: clock.date });
   const reportStore = fakeLetters();
   const disputeStore = fakeLetters();
   const reports = createReports({ admins, registry, store: reportStore, email, activity, now: clock.date });
@@ -601,6 +606,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...signupFunnelRoutes(signupFunnel),
     ...liveRoutes(createLive({ admins, registry, store: liveSales, now: clock.date })),
     ...marketingRoutes(marketing),
+    ...siteLineRoutes(siteLine),
     ...starterSitesRoutes(starterSites),
     ...emailsDeskRoutes(emailsDesk),
     ...starterScoresRoutes(starterScores),
@@ -630,7 +636,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...secretsRoutes(createSecretsDesk({ admins })),
   };
   const door = createApi({
-    signup, verifyIdToken: fakeVerifyIdToken, settings, live, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...marketingPublicRoutes(marketing), ...reportPublicRoutes(reports), ...visitPublicRoutes(createVisits({ store: siteVisits, now: clock.date })), ...shopLookPublicRoutes(createShopLook(practiceShopReads)), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
+    signup, verifyIdToken: fakeVerifyIdToken, settings, live, trialOf: (go) => marketing.trialOf(go), routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...marketingPublicRoutes(marketing), ...siteLinePublicRoutes(siteLine), ...reportPublicRoutes(reports), ...visitPublicRoutes(createVisits({ store: siteVisits, now: clock.date })), ...shopLookPublicRoutes(createShopLook(practiceShopReads)), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
     // Fair-use limits (19.5) on an in-memory counter, a hundred times the real ones so a person clicking never meets them.
     limits: createLimits({ throttle: fakeThrottle(), admins, limits: generousLimits(), now: clock.date, log: () => {} }),
     onError: errorBook.record,

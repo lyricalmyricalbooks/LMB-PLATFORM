@@ -4,7 +4,7 @@
 // goes); From shops counts each shop's own log, what it turned off or rewrote and what waits to retry, counts only.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DAYS, PAUSES_RECORD, createEmailsDesk, emailsDeskRoutes, summarizePlatformEmails, summarizeShopEmails } from "./emailsDesk.js";
+import { DAYS, PAUSES_RECORD, WORDS_RECORD, createEmailsDesk, emailsDeskRoutes, summarizePlatformEmails, summarizeShopEmails } from "./emailsDesk.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { PAUSABLE_KINDS, PLATFORM_EMAILS } from "../services/email/catalog.js";
 import { SHOP_EMAILS } from "../services/email/shopCatalog.js";
@@ -49,7 +49,7 @@ async function world({ sending = true, broken = [] } = {}) {
 test("only admins open the Emails page, its previews, tests and pauses", async () => {
   const { get, ask } = await world();
   for (const path of ["/api/control/emails", "/api/control/emails/shops"]) assert.equal((await get(OWNER, path)).status, 403, path);
-  for (const path of ["/api/control/emails/preview", "/api/control/emails/test", "/api/control/emails/pause", "/api/control/emails/shop-preview"]) {
+  for (const path of ["/api/control/emails/preview", "/api/control/emails/test", "/api/control/emails/pause", "/api/control/emails/words", "/api/control/emails/shop-preview"]) {
     assert.equal((await ask(OWNER, path, { kind: "trial-tip", id: "order-confirmed" })).status, 403, path);
   }
 });
@@ -174,4 +174,39 @@ test("emails have stopped when one failed in the last day and nothing went out s
 test("the summaries never fail on empty input", () => {
   assert.equal(summarizePlatformEmails({}).totals.sent, 0);
   assert.equal(summarizeShopEmails().totals.sent, 0);
+});
+
+test("the owner's own words are drawn while typed, kept, shown on the list, and put back to the usual ones", async () => {
+  const { desk, ask, get, records, activity } = await world();
+  const words = { subject: "{shop} is yours", line: "Write back any time." };
+  const typed = await ask(ADMIN, "/api/control/emails/preview", { kind: "owner-welcome", words });
+  assert.equal(typed.body.subject, "Moth Press is yours");
+  assert.match(typed.body.html, /Write back any time\./);
+  assert.equal(await desk.ownWords("owner-welcome"), null, "drawing keeps nothing");
+  assert.equal((await ask(ADMIN, "/api/control/emails/preview", { kind: "owner-welcome", words: { line: "www.x.example" } })).status, 400);
+
+  for (const kind of ["sign-in-code", "terms-changed", "morning-note"]) assert.equal((await ask(ADMIN, "/api/control/emails/words", { kind, words })).status, 400, kind);
+  assert.equal((await ask(ADMIN, "/api/control/emails/words", { kind: "owner-welcome", words })).body.words.by, "admin@example.com");
+  await ask(ADMIN, "/api/control/emails/words", { kind: "bill-paid", words: { line: "Thank you." } });
+  assert.equal((await desk.ownWords("owner-welcome")).line, "Write back any time.");
+  const row = (await get(ADMIN, "/api/control/emails")).body.emails.find((e) => e.kind === "owner-welcome");
+  assert.equal(row.subject, "Moth Press is yours");
+  assert.equal(row.own.words.line, "Write back any time.");
+  assert.equal((await get(ADMIN, "/api/control/emails")).body.emails.find((e) => e.kind === "sign-in-code").own, null);
+
+  const back = await ask(ADMIN, "/api/control/emails/words", { kind: "owner-welcome", words: { subject: "", line: " " } });
+  assert.equal(back.body.words, null);
+  await ask(ADMIN, "/api/control/emails/words", { kind: "owner-welcome", words: {} });
+  assert.deepEqual(Object.keys(records.get(WORDS_RECORD).kinds), ["bill-paid"]);
+  assert.deepEqual(activity.rows.map((r) => [r.what, r.detail.name]), [["email-words", "Your shop is ready"], ["email-words", "Receipt for a paid bill"], ["email-words-usual", "Your shop is ready"]]);
+});
+
+test("a record that can't be read is never written over with one email's words", async () => {
+  const { desk, records } = await world();
+  records.set(WORDS_RECORD, { kinds: { "bill-paid": { line: "Kept" } } });
+  const broken = createEmailsDesk({ admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" }), sentLog: fakeSentLog(), email: { settings: platformSettings({}) }, registry: fakeRegistry(), now: () => new Date(NOW),
+    state: { get: async () => { throw new Error("no answer"); }, set: async (name, value) => void records.set(name, value) } });
+  await assert.rejects(broken.saveWords(ADMIN, { kind: "owner-welcome", words: { line: "Hi" } }), /no answer/);
+  assert.equal(await broken.ownWords("bill-paid"), null, "an email goes as usual");
+  assert.equal((await desk.ownWords("bill-paid")).line, "Kept");
 });

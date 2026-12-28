@@ -57,6 +57,8 @@ export function layout({ subject, greeting, paragraphs, buttons = [], footer, co
     greeting ? para(greeting) : "",
     ...paragraphs.map((p, i) => (i === 0 ? para(p) + codeBox : para(p))),
     buttons.length ? `<div style="padding:10px 0 8px">${buttons.map(pillButton).join("")}</div>` : "",
+    // Where the owner's own line goes (ownWords.js); ":foot" says a small last line follows it.
+    footer ? "<!--own-line:foot-->" : "<!--own-line-->",
     footer ? `<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid ${BENTO.line};font-family:${FONT};font-size:13px;line-height:1.5;color:${BENTO.muted}">${escapeHtml(footer)}</p>` : "",
     `</td></tr>`,
     `<tr><td style="padding:16px 4px 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${BENTO.faint}">${FOOT}</td></tr>`,

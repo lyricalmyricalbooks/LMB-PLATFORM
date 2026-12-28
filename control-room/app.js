@@ -69,6 +69,8 @@ import {
 } from "./ui/runUi.js";
 import { renderPlatformRuns } from "./ui/platformRunsUi.js";
 import { boxesOf, changedBoxes, typeAgain } from "./ui/saveBar.js";
+import { ownWordsBox } from "./ui/ownWordsUi.js";
+import { createSiteLinePage } from "./ui/siteLineUi.js";
 import { BUILTIN_VIEWS, deleteCustomView, openShortcutsModal, readSavedViews, renderSavedViewsBar, saveCustomView } from "./ui/savedViews.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
@@ -3078,6 +3080,8 @@ const ACTIVITY_WORDS = {
   "error-fixed": "marked an error as fixed", "error-open": "opened an error again",
   "run-asked": "started one of Colophon’s own runs", "run-back-asked": "took the test shops back a version", "run-cancelled": "took back a run before it started",
   "update-send-asked": "sent the next update to every shop", "update-back-asked": "took every shop back one update", "update-send-cancelled": "took back an update before it left",
+  "email-paused": "paused one of Colophon’s emails", "email-resumed": "started one of Colophon’s emails again", "email-words": "put their own words in one of Colophon’s emails", "email-words-usual": "went back to an email’s usual words",
+  "site-line-on": "put a line on Colophon’s website", "site-line-off": "took the line off Colophon’s website",
   "opening-force-resume": "started a stuck shop opening again", "opening-resend-welcome": "resent a shop's welcome email",
 };
 
@@ -3089,7 +3093,7 @@ function sayEntry(entry) {
   const shown = (path, value) => { const field = settingsFields.find((f) => f.path === path); return typeof value === "boolean" ? (value ? "on" : "off") : field && typeof value === "number" ? toShown(field, value) : String(value ?? "nothing"); };
   // What Autopilot did is said by the job itself: "Autopilot: fix shops that need a repair". One pressed by hand says who.
   if (entry.what === "autopilot" && d.title) return { words: autopilotSaid(entry.by === "autopilot" || !entry.by ? null : who, d.title), detail: [d.thing && d.thing !== nameOf(entry.shopId) ? d.thing : null, d.words].filter(Boolean).join(". ") };
-  const detail = [d.reason, ...(d.changes ?? []).map((c) => `${settingWords(c.path)}: from ${shown(c.path, c.from)} to ${shown(c.path, c.to)}`), d.email, ...(entry.what.startsWith("autopilot") ? [d.title, d.thing, d.words, Number.isInteger(d.to) ? `From ${d.from} to ${d.to}` : null] : []), entry.what === "job-run" ? JOB_NAMES[d.name] ?? d.name : null, /^update-/.test(entry.what) && d.version ? `Version ${shortVersion(d.version)}` : null];
+  const detail = [d.reason, ...(d.changes ?? []).map((c) => `${settingWords(c.path)}: from ${shown(c.path, c.from)} to ${shown(c.path, c.to)}`), d.email, /^(email|site-line)-/.test(entry.what) ? d.name ?? d.words : null, ...(entry.what.startsWith("autopilot") ? [d.title, d.thing, d.words, Number.isInteger(d.to) ? `From ${d.from} to ${d.to}` : null] : []), entry.what === "job-run" ? JOB_NAMES[d.name] ?? d.name : null, /^update-/.test(entry.what) && d.version ? `Version ${shortVersion(d.version)}` : null];
   return { words: `${who} ${ACTIVITY_WORDS[entry.what] ?? String(entry.what).replace(/-/g, " ")}`, detail: detail.filter(Boolean).join(". ") };
 }
 
@@ -3307,7 +3311,7 @@ function route() {
   }
 }
 window.addEventListener("hashchange", route);
-const ON_OPEN = { "messages-auto": () => messagesDesk.openAutos(), "messages-readers": () => messagesDesk.openReaders(), flags: () => openFeatures(), live: () => openLive(), ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
+const ON_OPEN = { "messages-auto": () => messagesDesk.openAutos(), "messages-readers": () => messagesDesk.openReaders(), "messages-site": () => siteLinePage.open(), flags: () => openFeatures(), live: () => openLive(), ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 
@@ -4358,6 +4362,7 @@ const lettersPage = createLettersPage({
 });
 $("#letters-new").addEventListener("click", (event) => lettersPage.begin("new", event.currentTarget));
 const messagesDesk = createMessagesDesk({ ...deskTools, autosHost: $("#letters-auto"), readersHost: $("#letters-readers"), begin: (...args) => lettersPage.begin(...args) });
+const siteLinePage = createSiteLinePage({ ...deskTools, host: $("#site-line"), stateWords });
 Object.assign(ACTIVITY_WORDS, { "letter-approved": "sent an email to shops", "letter-held": "held an email to shops", "letter-thrown-away": "threw away an unfinished email", "letter-auto-on": "switched on an email that sends itself", "letter-auto-off": "switched off an email that sends itself", "letters-paused": "stopped every message", "letters-resumed": "let messages go again", "letters-pace": "changed how much news a week", "letter-tried-again": "tried emails that didn’t arrive again", "letter-taken-down": "took a message down from shops’ admins", "mailing-address-saved": "saved the mailing address" });
 Object.assign(ACTIVITY_WORDS, {
   "campaign-made": "made a campaign", "campaign-changed": "changed a campaign", "campaign-spend": "wrote down what a campaign cost", "campaign-stopped": "stopped a campaign", "campaign-started": "started a campaign again", "campaign-removed": "threw away a campaign",
@@ -4596,7 +4601,10 @@ $("#starters-more").append(moreMenu("starter websites", [{ words: "Change the or
 
 // ── Emails › From Colophon and From shops (control-room/emailsDesk.js; control room Emails plan, 8 December 2026): every
 // automatic email, with when it goes, who gets it, how many went out in 30 days, and the real email drawn with sample
-// words. Only the friendly extras can pause; the words change through code. Shops' emails are counts only. ──
+// words. Only the friendly extras can pause. A line, and for a few a subject, can be the owner's own (ownWordsUi.js); the
+// rest changes through code. Shops' emails are counts only. ──
+/** Words typed into an email's boxes and not kept, so closing the panel doesn't lose them. */
+const ownTyped = new Map();
 /** Filter chips: one per section, then Other for anything not listed (shown only when something is). */
 const EMAIL_CHIPS = { colophon: [["signing-up", "Signing up"], ["bills", "Trial & bills"], ["address", "Web address"], ["safety", "Account safety"], ["notices", "Notices"], ["tips", "Tips"], ["you", "To you"]],
   shops: [["orders", "Orders"], ["payments", "Payments & gift cards"], ["bookings", "Bookings"], ["ways", "Ways to sell"], ["customers", "Customers & news"], ["team", "To the shop's team"]] };
@@ -4645,18 +4653,38 @@ function openColophonEmail(row, page) {
   let width = "desktop";
   const view = el("div", { className: "cr-email-preview" }, el("p", { className: "rp-hint", textContent: "Drawing the email…" }));
   const subject = el("span", { textContent: row.subject ?? "" });
+  let own = null;
+  let drawing = 0;
   const drawPreview = async () => {
+    const mine = ++drawing;
     try {
-      const mail = await api("POST", "/control/emails/preview", { kind: row.kind, language });
+      const mail = await api("POST", "/control/emails/preview", { kind: row.kind, language, ...(own ? { words: own.words() } : {}) });
+      if (mine !== drawing) return; // Typed on since: a newer one is on its way.
       subject.textContent = mail.subject;
       fill(view, emailFrame(mail.html, width));
     } catch (failure) {
-      fill(view, emptyState("Couldn't draw this email.", failure.message));
+      if (mine === drawing) fill(view, emptyState("Couldn't draw this email.", failure.message));
     }
   };
+  const reopen = async () => {
+    const fresh = await loadEmails();
+    const again = fresh?.emails.find((e) => e.kind === row.kind);
+    if (again) openColophonEmail(again, fresh);
+  };
+  if (row.own) own = ownWordsBox({
+    el, row, typed: ownTyped.get(row.kind),
+    onType: (words) => { if (own.unkept()) ownTyped.set(row.kind, words); else ownTyped.delete(row.kind); drawPreview(); },
+    save: async (words) => {
+      const { words: kept } = await api("POST", "/control/emails/words", { kind: row.kind, words });
+      ownTyped.delete(row.kind);
+      status.textContent = kept ? "Kept. The next one goes out with your words." : "Back to the usual words.";
+      await reopen();
+    },
+  });
   const note = el("p", { className: "rp-hint", role: "status" });
   const test = button("Send a test to me", "primary", { disabled: !page.sending });
   test.addEventListener("click", async () => {
+    if (own?.unkept()) { note.textContent = "Keep your words first, so the test has them in it."; return; }
     test.disabled = true;
     note.textContent = "Sending…";
     try {
@@ -4674,9 +4702,7 @@ function openColophonEmail(row, page) {
     pause.disabled = true;
     try {
       await api("POST", "/control/emails/pause", { kind: row.kind, paused: !row.paused });
-      const fresh = await loadEmails();
-      const again = fresh?.emails.find((e) => e.kind === row.kind);
-      if (again) openColophonEmail(again, fresh);
+      await reopen();
     } catch (failure) {
       pause.disabled = false;
       note.textContent = failure.message;
@@ -4690,11 +4716,12 @@ function openColophonEmail(row, page) {
       emailFact("Subject", subject),
       emailFact(`Sent in ${page.days} days`, `${row.sent}${row.failed ? `, ${row.failed} didn't go out` : ""}`),
       emailFact("Last sent", row.lastAt ? when(row.lastAt) : "Never")),
+    own?.node,
     el("div", { className: "cr-email-controls" },
       emailToggle("Width", [["desktop", "Desktop"], ["phone", "Phone"]], width, (value) => { width = value; const frame = view.querySelector("iframe"); if (frame) frame.dataset.width = value; }),
-      row.french ? emailToggle("Language", [["en", "English"], ["fr", "French"]], language, (value) => { language = value; drawPreview(); }) : el("span", { className: "rp-hint", textContent: "English only" })),
+      row.french ? emailToggle("Language", [["en", "English"], ["fr", "French"]], language, (value) => { language = value; own?.speak(value); drawPreview(); }) : el("span", { className: "rp-hint", textContent: "English only" })),
     view,
-    el("p", { className: "rp-hint", textContent: "Filled with sample words for a made-up shop, Moth Press. The words change through the code, French too." }),
+    el("p", { className: "rp-hint", textContent: row.own ? "Filled with sample words for a made-up shop, Moth Press. Dates, amounts and buttons always stay in." : "Filled with sample words for a made-up shop, Moth Press. This one always goes in its usual words." }),
     el("div", { className: "cr-mail-test" },
       el("div", { className: "cr-actions" }, test, pause),
       el("p", { className: "rp-hint", textContent: page.sending ? `Goes to ${me}, marked [Test].` : "Tests go out once the notifications mailbox is switched on." }),
@@ -4732,7 +4759,7 @@ async function loadEmails() {
       rowOf: (r) => {
         const [level, words] = colophonEmailState(r, page.sending);
         // "Going out" on every line says nothing: only what is different gets a word.
-        return { sub: r.when, end: r.sent ? `${r.sent.toLocaleString()} sent` : "None yet", ...(level === "good" || !page.sending ? {} : { level, words }) };
+        return { sub: r.when, end: r.sent ? `${r.sent.toLocaleString()} sent` : "None yet", ...(level === "good" || !page.sending ? (r.own?.words ? { level: "none", words: "Your own words" } : {}) : { level, words }) };
       },
     }));
     return page;

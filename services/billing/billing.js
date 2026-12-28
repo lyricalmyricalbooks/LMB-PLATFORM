@@ -246,6 +246,9 @@ export class BillingError extends Error {
   }
 }
 
+/** The longest free trial a campaign can give. */
+export const MOST_TRIAL_DAYS = 90;
+
 export function createBilling({ stripe, mode = "test", settings, customers, subscriptions, events, registry, auditLog, email, webhookSecrets = [], tax = false, closeApp, deleteApp = null, shopPlan = null, presses = null, live = null, exchange = null, meters = null, sleep, now = () => Date.now() }) {
   if (mode !== "test" && mode !== "live") throw new Error('billing mode must be "test" or "live"');
   // Money in words: "$5.00" in Canadian dollars, "US$5.00" in US dollars (currencies.js).
@@ -831,7 +834,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
      * Safe to repeat: a shop with a plan that hasn't ended gets that plan back. `from` is the shop whose invite the press
      * came through (shopReferrals.js); it counts only for someone new here.
      */
-    async startTrial({ account, shopId, pressName, plan = PLAN, language = null, country = null, from = null }) {
+    async startTrial({ account, shopId, pressName, plan = PLAN, language = null, country = null, from = null, trialDays = 0 }) {
       await freshFees();
       if (!isPlan(plan)) throw new BillingError(400, "Choose a plan: shop, stockroom or both.");
       if (!account?.accountId || !account?.email) throw new BillingError(400, "The account is missing.");
@@ -849,7 +852,9 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         customer = { ...customer, currency };
         await customers.set(account.accountId, customer);
       }
-      const trial = fees.trialDays > 0 && !customer.trialUsedAt;
+      // A campaign may give a longer trial than the usual one (control-room/marketing.js), never a shorter one.
+      const days = Number.isInteger(trialDays) && trialDays > 0 && trialDays <= MOST_TRIAL_DAYS ? Math.max(trialDays, fees.trialDays) : fees.trialDays;
+      const trial = days > 0 && !customer.trialUsedAt;
       const starts = (existing?.starts ?? 0) + 1;
       const sub = await call("POST", "/v1/subscriptions", {
         params: {
@@ -858,7 +863,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
           metadata: { lmb_shop_id: shopId, lmb_plan: plan, lmb_account_id: account.accountId },
           payment_settings: { save_default_payment_method: "on_subscription" },
           ...(trial
-            ? { trial_period_days: fees.trialDays, trial_settings: { end_behavior: { missing_payment_method: "pause" } } }
+            ? { trial_period_days: days, trial_settings: { end_behavior: { missing_payment_method: "pause" } } }
             : { payment_behavior: "default_incomplete" }),
         },
         idempotencyKey: `subscription-${shopId}-${starts}`,
