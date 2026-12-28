@@ -1,0 +1,320 @@
+// Money paths of label buying, run against faked carrier answers: a label is
+// never paid for twice, never bought for details other than the ones priced,
+// and never refunded in another label's place.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildHarness, extractDecl } from './helpers/extract-decl.js';
+import { normalizeShippingOrderNumber } from '../src/lib/shipping-reconciliation.js';
+import { findOrderInAnyBook } from '../src/lib/ship-queue.js';
+import { findExistingLabel } from '../src/lib/carriers/label-duplicate-guard.js';
+import * as pending from '../src/lib/carriers/pending-purchases.js';
+
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
+const SOLD = { status: 'SUCCESS', object_id: 'tx1', rate: { object_id: 'rate1' }, tracking_number: 'TRK1', label_url: 'https://labels.example.com/1.pdf' };
+const RATE = { object_id: 'rate1', provider: 'Canada Post', servicelevel: { name: 'Expedited' }, amount: '12.00', currency: 'CAD', estimated_days: 3 };
+
+const FIELDS = {
+  'sf-name': 'Test Press', 'sf-company': '', 'sf-phone': '4165550100', 'sf-street1': '9 Sender St', 'sf-street2': '', 'sf-city': 'Toronto',
+  'sf-state': 'ON', 'sf-zip': 'M5V 2T6', 'sf-country': 'CA',
+  'st-name': 'First Buyer', 'st-company': '', 'st-phone': '', 'st-street1': '1 First St', 'st-street2': '', 'st-city': 'Ottawa',
+  'st-state': 'ON', 'st-zip': 'K1A 0B1', 'st-country': 'CA',
+  'sp-length': '20', 'sp-width': '15', 'sp-height': '2', 'sp-dim-unit': 'cm', 'sp-weight': '0.5', 'sp-weight-unit': 'kg', 'sp-qty': '1',
+};
+
+function form() {
+  document.body.innerHTML = Object.keys(FIELDS).map(id => `<input id="${id}">`).join('')
+    + '<select id="ship-prefill-dest"></select><input type="checkbox" id="ship-save-origin">'
+    + '<div id="ship-results-placeholder"></div><div id="ship-results-loading"></div><div id="ship-results-list"></div>'
+    + '<div id="canadapost-rates-card"></div>';
+  Object.entries(FIELDS).forEach(([id, v]) => { $(id).value = v; });
+  $('ship-prefill-dest').dataset.orderNumber = '#WEB-1';
+}
+const $ = id => document.getElementById(id);
+
+beforeEach(() => { localStorage.clear(); form(); vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 500 }); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); document.body.innerHTML = ''; });
+
+function shippo({ confirm = async () => true, names = [] } = {}) {
+  const states = { a: { hist: [{ num: '#WEB-1', shipName: 'First Buyer' }, { num: '#WEB-2', shipName: 'Second Buyer' }] } };
+  const TAX_CENTER = { settings: { shippoKey: 'shippo_live_made_up' }, businessExpenses: [] };
+  const toasts = [];
+  const noop = () => {};
+  const fns = buildHarness({
+    names: [
+      'purchaseShippoRate', 'sendShippoPurchase', 'settleEarlierShippoPurchase', 'recordShippoPurchase', 'SHIPPO_RECHECK_MS',
+      'SHIPPO_NEVER_ARRIVED_MS', 'fetchShippoTransactionsPageAPI', 'findOrderAcrossBooks', 'buyShippoLabel', 'buyShippoLabelOnce',
+      'readShippoShipment', 'shippoQuoteKey', 'clearShippingQuotes', 'calculateShippoRates', 'readShippoDestinationAddress',
+      'isInternationalShipment', ...names,
+    ],
+    deps: {
+      $, TAX_CENTER, states, ...pending, normalizeShippingOrderNumber, findOrderInAnyBook,
+      isShippoTestKey: () => false, today: () => '2026-12-28', saveState: noop, renderHist: noop, checkNewPostageLosses: noop,
+      saveShippoLabelLocally: async () => null, roundCents: n => n, enrichShippoExpense: e => e, getShippingReconciliationOrders: () => [],
+      saveTaxCenter: async () => {}, renderTaxCenter: noop, renderShippingAnalysisHub: noop, renderExpenses: noop,
+      showToast: m => toasts.push(m), currentDestinationVerification: () => null, confirmNoExistingLabel: async () => true,
+      confirmDialog: confirm, normalizeCountryCode: c => c, clearFieldErrors: noop, shippoRateFormState: () => ({ rules: [], missing: [] }),
+      renderShippoRateReadiness: noop, shippingFormFingerprint: () => '', renderShippingChargePrediction: noop, setCarrierTilePrice: noop,
+      selectedOrderShippingPaid: () => 0, rateCoverageNoteHtml: () => '', rateCoverageTagHtml: () => '', isCanadaPostRate: () => false,
+      renderShippoDiagnostics: () => 'No rates', calculateZonosDutiesHandler: async () => {},
+      escapeHtml: v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'),
+      fetchLiveRate: async () => ({ rate: 1.4 }), _fxRateCache: {},
+    },
+    moduleState: 'let _shippoPurchaseInFlight = false; let _shippoQuotedFor = ""; let _shippoQuoteRequest = 0; let _cpQuotedFor = ""; let _cpQuoteRequest = 0;',
+    returns: '{ purchaseShippoRate, buyShippoLabel, calculateShippoRates, clearShippingQuotes, findOrderAcrossBooks }',
+  });
+  vi.stubGlobal('open', vi.fn());
+  return { ...fns, states, TAX_CENTER, toasts };
+}
+
+/** Shippo with made-up answers: counts what it was asked to sell. */
+function fakeShippo({ sell, list = () => json({ results: [] }), quote = () => json({ rates: [RATE] }) }) {
+  const calls = { sold: 0, bodies: [] };
+  vi.stubGlobal('fetch', vi.fn(async (url, opts = {}) => {
+    if (String(url).includes('/shipments/')) return quote(JSON.parse(opts.body));
+    if (opts.method === 'POST') { calls.sold++; return sell(JSON.parse(opts.body)); }
+    return list();
+  }));
+  return calls;
+}
+const dropped = () => { throw new TypeError('Failed to fetch'); };
+const buy = { rateId: 'rate1', provider: 'Canada Post', serviceName: 'Expedited', amount: 12, currency: 'CAD', orderNumber: '#WEB-1' };
+
+describe('a Shippo purchase whose answer is lost', () => {
+  it('finds the label Shippo sold, and books it instead of calling it a failure', async () => {
+    const s = shippo();
+    const calls = fakeShippo({ sell: dropped, list: () => json({ results: [SOLD] }) });
+    await expect(s.purchaseShippoRate(buy)).resolves.toMatchObject({ trackingNumber: 'TRK1' });
+    expect(calls.sold).toBe(1);
+    expect(s.states.a.hist[0]).toMatchObject({ shipped: true, trackingNumber: 'TRK1' });
+    expect(s.TAX_CENTER.businessExpenses).toHaveLength(1);
+  });
+
+  it('treats "still working on it" as unanswered, not as refused', async () => {
+    const s = shippo();
+    fakeShippo({ sell: () => json({ status: 'QUEUED', object_id: 'tx1', messages: [] }), list: () => json({ results: [SOLD] }) });
+    await expect(s.purchaseShippoRate(buy)).resolves.toMatchObject({ transactionId: 'tx1' });
+  });
+
+  it('checks the first try before paying again, even with a new price', async () => {
+    const s = shippo();
+    let online = false;
+    const calls = fakeShippo({ sell: dropped, list: () => (online ? json({ results: [SOLD] }) : dropped()) });
+    await expect(s.purchaseShippoRate(buy)).rejects.toMatchObject({ outcomeUnknown: true });
+    await expect(s.purchaseShippoRate({ ...buy, rateId: 'rate2' })).rejects.toMatchObject({ outcomeUnknown: true });
+    online = true;
+    await expect(s.purchaseShippoRate({ ...buy, rateId: 'rate2' })).resolves.toMatchObject({ trackingNumber: 'TRK1', recovered: true });
+    expect(calls.sold).toBe(1);
+  });
+
+  it('lets another order buy, and this one too once Shippo clearly never got it', async () => {
+    const s = shippo();
+    let answer = dropped;
+    const calls = fakeShippo({ sell: b => answer(b) });
+    await expect(s.purchaseShippoRate(buy)).rejects.toMatchObject({ outcomeUnknown: true });
+    answer = b => json({ ...SOLD, object_id: `tx-${b.rate}`, rate: b.rate });
+    await expect(s.purchaseShippoRate({ ...buy, rateId: 'rate2', orderNumber: '#WEB-2' })).resolves.toBeTruthy();
+    vi.setSystemTime(Date.now() + 6 * 60 * 1000);
+    await expect(s.purchaseShippoRate({ ...buy, rateId: 'rate3' })).resolves.toMatchObject({ transactionId: 'tx-rate3' });
+    expect(calls.sold).toBe(3);
+  });
+
+  it('a plain refusal is still a refusal, and can be tried again at once', async () => {
+    const s = shippo();
+    const calls = fakeShippo({ sell: () => json({ detail: 'No funds' }, 400) });
+    await expect(s.purchaseShippoRate(buy)).rejects.toThrow(/No funds/);
+    await expect(s.purchaseShippoRate(buy)).rejects.toThrow(/No funds/);
+    expect(calls.sold).toBe(2);
+  });
+});
+
+describe('Shippo prices belong to the parcel they were quoted for', () => {
+  const press = s => s.buyShippoLabel('rate1', 'Canada Post', 'Expedited', 12, 'CAD');
+
+  it('buys when nothing changed', async () => {
+    const s = shippo(); const calls = fakeShippo({ sell: () => json(SOLD) });
+    await s.calculateShippoRates(); await press(s);
+    expect(calls.sold).toBe(1);
+  });
+
+  it.each([['the address', 'st-street1', '99 Other St'], ['the weight', 'sp-weight', '3']])('refuses after %s changed', async (_, id, value) => {
+    const s = shippo(); const calls = fakeShippo({ sell: () => json(SOLD) });
+    await s.calculateShippoRates();
+    $(id).value = value;
+    await press(s);
+    expect(calls.sold).toBe(0);
+    expect(s.toasts.at(-1)).toMatch(/Get rates again/);
+  });
+
+  it('refuses when another order was picked', async () => {
+    const s = shippo(); const calls = fakeShippo({ sell: () => json(SOLD) });
+    await s.calculateShippoRates();
+    $('ship-prefill-dest').dataset.orderNumber = '#WEB-2';
+    await press(s);
+    expect(calls.sold).toBe(0);
+    expect(s.states.a.hist[1].shipped).toBeUndefined();
+  });
+
+  it('drops a slow answer that lands after a newer one', async () => {
+    const s = shippo();
+    const waiting = [];
+    fakeShippo({ sell: () => json(SOLD), quote: () => new Promise(r => waiting.push(r)) });
+    const first = s.calculateShippoRates();
+    $('st-name').value = 'Second Buyer';
+    const second = s.calculateShippoRates();
+    waiting[1](json({ rates: [{ ...RATE, amount: '20.00' }] })); await second;
+    waiting[0](json({ rates: [{ ...RATE, amount: '7.00' }] })); await first;
+    expect($('ship-results-list').textContent).toContain('20.00');
+    expect($('ship-results-list').textContent).not.toContain('7.00');
+  });
+
+  it('drops an answer that lands after the order was changed', async () => {
+    const s = shippo();
+    let answer;
+    fakeShippo({ sell: () => json(SOLD), quote: () => new Promise(r => { answer = r; }) });
+    const quoting = s.calculateShippoRates();
+    s.clearShippingQuotes();
+    answer(json({ rates: [RATE] })); await quoting;
+    expect($('ship-results-list').style.display).toBe('none');
+  });
+
+  it('loading another order takes the old prices away', () => {
+    for (const name of ['onShippoPreFillDestChange', 'clearShippoDestSelection']) {
+      expect(extractDecl(name)).toContain('clearShippingQuotes();');
+    }
+  });
+
+  it('shows Shippo’s own words as text, never as page code', async () => {
+    const s = shippo();
+    fakeShippo({ sell: () => json(SOLD), quote: () => json({ address_to: ['<img src=x onerror=alert(1)>'] }, 400) });
+    await s.calculateShippoRates();
+    expect($('ship-results-list').querySelector('img')).toBeNull();
+    expect($('ship-results-list').textContent).toContain('<img src=x');
+  });
+});
+
+describe('orders with more than one row', () => {
+  it('sees a label on any title of the order', () => {
+    const hist = [{ num: '#WEB-9' }, { num: '#WEB-9', trackingNumber: 'TRK9' }];
+    expect(findExistingLabel('#WEB-9', { hist })).toMatchObject({ tracking: 'TRK9' });
+  });
+
+  it('marks the live row sent, not a cancelled copy of it', () => {
+    const s = shippo();
+    s.states.a.hist = [{ num: '#WEB-1', voided: true }];
+    s.states.b = { hist: [{ num: '#WEB-1' }] };
+    expect(s.findOrderAcrossBooks('#WEB-1').bookId).toBe('b');
+  });
+});
+
+function canadaPost({ confirm = async () => true, buyLabel, settings = {} } = {}) {
+  const states = { a: { hist: [{ num: '#WEB-1' }, { num: '#WEB-2' }] } };
+  const TAX_CENTER = { settings, businessExpenses: [] };
+  const toasts = []; const dialogs = [];
+  const noop = () => {};
+  const refund = vi.fn(async () => ({}));
+  const quotes = vi.fn(async () => [{ totalPrice: 15, serviceCode: 'DOM.EP' }]);
+  const fns = buildHarness({
+    names: ['buyCanadaPostLabelHandler', 'setCanadaPostPurchaseBusy', 'readCanadaPostParcel', 'canadaPostQuoteKey', 'calculateCanadaPostRatesHandler', 'voidCanadaPostLabelAction'],
+    deps: {
+      $, TAX_CENTER, states, ...pending, normalizeShippingOrderNumber, findOrderInAnyBook,
+      showToast: m => toasts.push(m), normalizeCountryCode: c => c,
+      resolveCanadaPostCredentials: () => ({ apiKey: 'k', apiSecret: 's', customerNumber: '0007654321', contractId: '' }),
+      validateCanadaPostAccount: () => ({ ok: true, errors: [], customerNumber: '0007654321' }),
+      currentLiveReadiness: () => ({ blockers: [] }), renderLiveReadinessChecklist: noop, currentDutyPrepaymentRoute: () => ({}),
+      formatDeclarationId: v => v, validateDeclarationId: () => true, confirmNoExistingLabel: async () => true,
+      confirmDialog: async (...args) => { dialogs.push(args); return confirm(...args); },
+      buyCanadaPostLabel: buyLabel, getZonosAccountKey: () => '', today: () => '2026-12-28', saveState: noop, renderHist: noop,
+      checkNewPostageLosses: noop, roundCents: n => n, websiteLedgerRows: () => states.a.hist.map(entry => ({ entry })),
+      writeShippingLink: (e, n) => { e.shippingOrderNumber = n; }, saveTaxCenter: async () => {}, renderTaxCenter: noop,
+      renderShippingAnalysisHub: noop, showCanadaPostLabelModal: async () => {}, nextOrderCardHtml: () => '', escapeHtml: String,
+      shippingFormFingerprint: () => '', getCanadaPostRates: quotes, estimateOfflineCanadaPostRates: () => [], setCarrierTilePrice: noop,
+      renderCanadaPostRatesCard: noop, getArchivedShipmentContext: () => null, refundCanadaPostShipment: refund,
+      recordLabelRefundRequest: async () => {}, closeCanadaPostLabelModal: noop, showArchivedCanadaPostLabels: noop,
+    },
+    moduleState: 'let _cpPurchaseInFlight = false; let _cpQuotedFor = ""; let _cpQuoteRequest = 0; let _cpLabelContext = { trackingPin: "OTHER", shipmentId: "other-shipment" };',
+    returns: '{ buyCanadaPostLabelHandler, calculateCanadaPostRatesHandler, voidCanadaPostLabelAction }',
+  });
+  return { ...fns, press: () => fns.buyCanadaPostLabelHandler('DOM.EP', 'Expedited', 15), states, TAX_CENTER, toasts, dialogs, refund, quotes };
+}
+const PIN = { trackingPin: '1111222233334444', shipmentId: 'ship1' };
+
+describe('buying from Canada Post', () => {
+  it('two presses waiting on their questions buy one label', async () => {
+    const buyLabel = vi.fn(async () => { await new Promise(r => setTimeout(r, 50)); return PIN; });
+    const s = canadaPost({ buyLabel });
+    await s.calculateCanadaPostRatesHandler();
+    await Promise.all([s.press(), s.press()]);
+    expect(buyLabel).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a price quoted for another parcel', async () => {
+    const buyLabel = vi.fn(async () => PIN);
+    const s = canadaPost({ buyLabel });
+    await s.calculateCanadaPostRatesHandler();
+    $('sp-weight').value = '4';
+    await s.press();
+    expect(buyLabel).not.toHaveBeenCalled();
+    expect(s.toasts.at(-1)).toMatch(/new price before buying/);
+  });
+
+  it.each(['', '0'])('asks for the weight when it is %j instead of pricing half a kilo', async weight => {
+    const s = canadaPost({ buyLabel: vi.fn() });
+    $('sp-weight').value = weight;
+    await s.calculateCanadaPostRatesHandler();
+    expect(s.quotes).not.toHaveBeenCalled();
+    expect(s.toasts.at(-1)).toMatch(/weight/);
+  });
+
+  it('books the label on the order it was bought for, even if another is opened meanwhile', async () => {
+    const buyLabel = async () => { $('ship-prefill-dest').dataset.orderNumber = '#WEB-2'; return PIN; };
+    const s = canadaPost({ buyLabel });
+    await s.calculateCanadaPostRatesHandler();
+    await s.press();
+    expect(s.states.a.hist[0].trackingNumber).toBe(PIN.trackingPin);
+    expect(s.states.a.hist[1].trackingNumber).toBeUndefined();
+    expect(s.TAX_CENTER.businessExpenses[0].shippingOrderNumber).toBe('#WEB-1');
+  });
+
+  it('never calls an unanswered purchase "failed", and warns before the next one', async () => {
+    const lost = Object.assign(new Error('We could not confirm whether Canada Post created this label.'), { outcomeUnknown: true });
+    const buyLabel = vi.fn(async () => { throw lost; });
+    let agree = true;
+    const s = canadaPost({ buyLabel, confirm: async () => agree });
+    await s.calculateCanadaPostRatesHandler();
+    await s.press();
+    expect(s.toasts.at(-1)).not.toMatch(/failed/i);
+    agree = false;
+    await s.press();
+    expect(s.dialogs.at(-1)[1].title).toBe('You may already have this label');
+    expect(buyLabel).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends no made-up company name', async () => {
+    const buyLabel = vi.fn(async () => PIN);
+    const s = canadaPost({ buyLabel });
+    await s.calculateCanadaPostRatesHandler();
+    await s.press();
+    expect(buyLabel.mock.calls[0][0].sender.company).toBe('');
+  });
+
+  it('names the shop’s own account when its card is missing', async () => {
+    const s = canadaPost({ buyLabel: async () => { throw new Error('9174 payment card'); } });
+    await s.calculateCanadaPostRatesHandler();
+    await s.press();
+    expect(s.dialogs.at(-1)[0]).toContain('0007654321');
+    expect(s.dialogs.at(-1)[0]).not.toContain('0001298882');
+  });
+});
+
+describe('refunding a Canada Post label', () => {
+  it('never refunds the label that happens to be open instead', async () => {
+    const s = canadaPost({ buyLabel: vi.fn() });
+    await s.voidCanadaPostLabelAction('1234');
+    expect(s.refund.mock.calls[0][0]).toMatchObject({ trackingPin: '1234', shipmentId: '1234' });
+  });
+
+  it('a real label is refunded for real, even with practice mode on', async () => {
+    const s = canadaPost({ buyLabel: vi.fn(), settings: { cpTestMode: true } });
+    await s.voidCanadaPostLabelAction('1234');
+    expect(s.refund.mock.calls[0][0].isTest).toBe(false);
+  });
+});

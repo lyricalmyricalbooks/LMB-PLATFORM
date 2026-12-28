@@ -61,6 +61,9 @@ import { BOOKS, BOOK_LIST, states, activeBook, getState, getBook } from '../core
 import { renderExpenses, saveReceiptToLocalFile, readShippingFieldsFromReceipt } from './receipts.js';
 import { openReviewInbox } from './review-inbox.js';
 import { findExistingLabel, describeExistingLabel, websiteLabelWords } from '../lib/carriers/label-duplicate-guard.js';
+import {
+  findRatePurchase, forgetPurchase, parcelKey, pendingPurchasesFor, rememberPurchase, unknownShippoOutcome,
+} from '../lib/carriers/pending-purchases.js';
 import { isShippoTestKey, isWebsiteFulfilled } from '../lib/website-link.js';
 import { websiteShipmentNote } from './website-link.js';
 import {
@@ -3827,6 +3830,7 @@ function clearShippoDestSelection(e) {
   }
   if (icon) icon.textContent = '🔍';
   if (clearBtn) clearBtn.style.display = 'none';
+  clearShippingQuotes();
 
   // Clear inputs
   $('st-name').value = '';
@@ -4093,6 +4097,7 @@ async function onShippoPreFillDestChange() {
 
   try {
     const addr = JSON.parse(select.value);
+    clearShippingQuotes();
     select.dataset.orderNumber = normalizeShippingOrderNumber(addr.orderNumber);
     $('st-name').value = addr.name || '';
     $('st-company').value = addr.company || '';
@@ -5864,34 +5869,53 @@ async function requestChitChatsRefundHandler(expense) {
   } finally { _ccBusy = false; }
 }
 
+// What the Canada Post prices on screen were quoted for ('' when there are none).
+let _cpQuotedFor = '';
+let _cpQuoteRequest = 0;
+
+/** The route and parcel on the form, in cm and kg. One reading for the price and the label. */
+function readCanadaPostParcel() {
+  const size = {};
+  for (const [id, label] of [['sp-length', 'length'], ['sp-width', 'width'], ['sp-height', 'height'], ['sp-weight', 'weight']]) {
+    const value = parseFloat($(id)?.value);
+    // A guess here would price and print a parcel nobody measured.
+    if (!(value > 0)) return { missing: `Add the parcel’s ${label} first. It has to be more than zero.` };
+    size[label] = value;
+  }
+  const inches = ($('sp-dim-unit')?.value || 'cm') === 'in';
+  const cm = value => Math.max(0.1, inches ? value * 2.54 : value);
+  const weightUnit = $('sp-weight-unit')?.value || 'kg';
+  let weightKg = size.weight;
+  if (weightUnit === 'lb') weightKg = size.weight * 0.45359237;
+  else if (weightUnit === 'oz') weightKg = size.weight * 0.0283495;
+  // If entered as e.g. 0.367 g, it was typed in kilograms (0.367 kg = 367 g)
+  else if (weightUnit === 'g') weightKg = size.weight < 1.0 ? size.weight : size.weight / 1000;
+  return {
+    sfZip: $('sf-zip')?.value?.trim() || '',
+    stCountryCode: normalizeCountryCode($('st-country')?.value) || 'CA',
+    stZip: $('st-zip')?.value?.trim() || '',
+    lengthCm: cm(size.length),
+    widthCm: cm(size.width),
+    heightCm: cm(size.height),
+    // Enforce parcel floor of 0.1 kg (100g) for parcel rating
+    weightKg: Math.max(0.1, weightKg),
+  };
+}
+
+function canadaPostQuoteKey(parcel = readCanadaPostParcel()) {
+  return JSON.stringify([parcel, !!TAX_CENTER.settings?.cpTestMode]);
+}
+
 async function calculateCanadaPostRatesHandler() {
   const card = $('canadapost-rates-card');
   if (!card) return;
 
-  const sfZip = $('sf-zip')?.value?.trim() || '';
-  const stCountryCode = normalizeCountryCode($('st-country')?.value) || 'CA';
-  const stZip = $('st-zip')?.value || '';
-
-  const length = Math.max(0.1, parseFloat($('sp-length')?.value) || 20);
-  const width = Math.max(0.1, parseFloat($('sp-width')?.value) || 15);
-  const height = Math.max(0.1, parseFloat($('sp-height')?.value) || 2);
-  const dimUnit = $('sp-dim-unit')?.value || 'cm';
-  const rawWeight = parseFloat($('sp-weight')?.value) || 0.5;
-  const weightUnit = $('sp-weight-unit')?.value || 'kg';
-
-  // Normalize dimensions to cm and weight to kg
-  const lengthCm = dimUnit === 'in' ? length * 2.54 : length;
-  const widthCm = dimUnit === 'in' ? width * 2.54 : width;
-  const heightCm = dimUnit === 'in' ? height * 2.54 : height;
-  let weightKg = rawWeight;
-  if (weightUnit === 'lb') weightKg = rawWeight * 0.45359237;
-  else if (weightUnit === 'oz') weightKg = rawWeight * 0.0283495;
-  else if (weightUnit === 'g') {
-    // If entered as e.g. 0.367 g, it was typed in kilograms (0.367 kg = 367 g)
-    weightKg = rawWeight < 1.0 ? rawWeight : rawWeight / 1000;
-  }
-  // Enforce parcel floor of 0.1 kg (100g) for parcel rating
-  weightKg = Math.max(0.1, weightKg);
+  const parcel = readCanadaPostParcel();
+  if (parcel.missing) { showToast(`⚠ ${parcel.missing}`, 'warn'); return; }
+  const { sfZip, stCountryCode, stZip, lengthCm, widthCm, heightCm, weightKg } = parcel;
+  const quoteKey = canadaPostQuoteKey(parcel);
+  const request = ++_cpQuoteRequest;
+  _cpQuotedFor = '';
 
   const { apiKey, apiSecret, customerNumber, contractId } = resolveCanadaPostCredentials(TAX_CENTER.settings || {});
   const isTest = !!TAX_CENTER.settings?.cpTestMode;
@@ -5947,6 +5971,9 @@ async function calculateCanadaPostRatesHandler() {
       });
     }
 
+    if (request !== _cpQuoteRequest) return;
+    _cpQuotedFor = quoteKey;
+
     // isEnabled belongs in this test: with the integration switched off the
     // quotes above came from the offline estimate table, and leaving it out
     // stamped guessed prices with a "Live Direct Rates" badge and offered a
@@ -5962,6 +5989,7 @@ async function calculateCanadaPostRatesHandler() {
     });
   } catch (err) {
     console.warn('Canada Post direct rates fallback:', err);
+    if (request !== _cpQuoteRequest) return;
     const offlineQuotes = estimateOfflineCanadaPostRates({
       destCountry: stCountryCode,
       weightKg,
@@ -6478,8 +6506,8 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
     showToast('A label purchase is already running — give it a moment', 'warn');
     return;
   }
-  const sfName = $('sf-name')?.value?.trim() || 'Your Press';
-  const sfCompany = $('sf-company')?.value?.trim() || 'Your Press';
+  const sfName = $('sf-name')?.value?.trim() || '';
+  const sfCompany = $('sf-company')?.value?.trim() || '';
   // Left blank when they are blank: a live label is refused by name for each missing one (buyCanadaPostLabel), and a
   // practice label gets the worked example there. Filling them here once hid that check.
   const sfPhone = $('sf-phone')?.value?.trim() || '';
@@ -6507,24 +6535,14 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
     return;
   }
 
-  const length = Math.max(0.1, parseFloat($('sp-length')?.value) || 20);
-  const width = Math.max(0.1, parseFloat($('sp-width')?.value) || 15);
-  const height = Math.max(0.1, parseFloat($('sp-height')?.value) || 2);
-  const dimUnit = $('sp-dim-unit')?.value || 'cm';
-  const rawWeight = parseFloat($('sp-weight')?.value) || 0.5;
-  const weightUnit = $('sp-weight-unit')?.value || 'kg';
-
-  // Normalize dimensions to cm and weight to kg
-  const lengthCm = dimUnit === 'in' ? length * 2.54 : length;
-  const widthCm = dimUnit === 'in' ? width * 2.54 : width;
-  const heightCm = dimUnit === 'in' ? height * 2.54 : height;
-  let weightKg = rawWeight;
-  if (weightUnit === 'lb') weightKg = rawWeight * 0.45359237;
-  else if (weightUnit === 'oz') weightKg = rawWeight * 0.0283495;
-  else if (weightUnit === 'g') {
-    weightKg = rawWeight < 1.0 ? rawWeight : rawWeight / 1000;
+  const parcel = readCanadaPostParcel();
+  if (parcel.missing) { showToast(`⚠ ${parcel.missing}`, 'warn'); return; }
+  const { lengthCm, widthCm, heightCm, weightKg } = parcel;
+  // The label is made from the form as it is now, so the price has to be for the same parcel.
+  if (canadaPostQuoteKey(parcel) !== _cpQuotedFor) {
+    showToast('⚠ The address or parcel changed after these prices. Press Refresh for the new price before buying.', 'warn', 7000);
+    return;
   }
-  weightKg = Math.max(0.1, weightKg);
 
   const { apiKey, apiSecret, customerNumber, contractId } = resolveCanadaPostCredentials(TAX_CENTER.settings || {});
   const isTest = !!TAX_CENTER.settings?.cpTestMode;
@@ -6667,6 +6685,17 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
 
   const prefilledOrder = $('ship-prefill-dest')?.dataset.orderNumber || $('sp-order-num')?.value;
   if (!isTest && prefilledOrder && !(await confirmNoExistingLabel(prefilledOrder))) return;
+  const pendingFor = {
+    carrier: 'canadapost',
+    orderNumber: normalizeShippingOrderNumber(prefilledOrder),
+    shipTo: parcelKey({ name: stName, street: stAddr, zip: stZip, country: stCountryCode }),
+  };
+  const unanswered = isTest ? [] : pendingPurchasesFor(pendingFor);
+  if (unanswered.length && !(await confirmDialog(
+    'Your last try for this parcel never got an answer from Canada Post, so a label may already be paid for. '
+      + 'Look for it on your Canada Post account first. Buying again may charge you twice.',
+    { title: 'You may already have this label', okLabel: 'I checked, buy a label', cancelLabel: 'Go back', danger: true },
+  ))) return;
 
   const billingWarning = isTest
     ? 'Sandbox Test Mode is on, but Canada Post serves test and live from the same address. '
@@ -6682,6 +6711,8 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
   });
 
   if (!confirmed) return;
+  // Another press may have started buying while this one waited on its questions.
+  if (_cpPurchaseInFlight) return;
 
   showToast('⏳ Creating shipment and generating Canada Post label...', 'ok');
 
@@ -6699,6 +6730,9 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
   // Locked immediately before the try, so the matching finally always unlocks
   // it — a stranded button would leave the publisher unable to ship at all.
   setCanadaPostPurchaseBusy(true, buttonEl);
+  unanswered.forEach(p => forgetPurchase(p.id));
+  const pendingId = `canadapost:${Date.now()}`;
+  if (!isTest) rememberPurchase({ id: pendingId, ...pendingFor });
 
   try {
     const result = await buyCanadaPostLabel({
@@ -6741,6 +6775,7 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
       zonosAccountKey: getZonosAccountKey(),
       isTest
     });
+    forgetPurchase(pendingId);
 
     // A test run walks the same path a real purchase does — order, ledger,
     // archive, label modal — so the sandbox actually rehearses the thing it is
@@ -6777,7 +6812,8 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
         }
       }
 
-      const selectedOrderNumber = normalizeShippingOrderNumber($('ship-prefill-dest')?.dataset.orderNumber || orderNum);
+      // The order chosen when Buy was pressed, not whichever is on the form now.
+      const selectedOrderNumber = normalizeShippingOrderNumber(prefilledOrder || orderNum);
       if (selectedOrderNumber) {
         try {
           // Every book, not just the open one: an order for another book used
@@ -6855,7 +6891,7 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
           });
           // Bought for a known order, so it belongs to that order now rather
           // than waiting in the match-a-receipt list.
-          const orderForLabel = normalizeShippingOrderNumber($('ship-prefill-dest')?.dataset.orderNumber || orderNum);
+          const orderForLabel = selectedOrderNumber;
           // Only an order that is really in the ledger: a blank order box
           // gets a made-up number, and a link to it would hide the postage.
           const orderExists = orderForLabel && websiteLedgerRows()
@@ -7010,11 +7046,16 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
     }
   } catch (err) {
     console.error('Canada Post label purchase error:', err);
+    if (err?.outcomeUnknown) {
+      showToast(`⚠ ${err.message}`, 'err', 12000);
+      return;
+    }
+    forgetPurchase(pendingId);
     const msg = String(err?.message || '');
     if (msg.includes('9174') || /payment card|payment method/i.test(msg)) {
       if (typeof confirmDialog === 'function') {
         confirmDialog(
-          'Canada Post could not bill this label because no default payment card is saved on your Canada Post online profile (Account #0001298882).\n\n'
+          `Canada Post could not bill this label because no default payment card is saved on your Canada Post online profile (Account ${audit.customerNumber || '—'}).\n\n`
           + 'How to fix:\n'
           + '1. Log into your Canada Post account at canadapost.ca\n'
           + '2. Go to Profile / Business Profile → Manage Payment Methods\n'
@@ -7042,7 +7083,8 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
  * Void and request a refund for a Canada Post label.
  */
 async function voidCanadaPostLabelAction(pin) {
-  const context = getArchivedShipmentContext(pin) || _cpLabelContext || { trackingPin: pin };
+  // Only this label's own details: another label left open must never be refunded in its place.
+  const context = getArchivedShipmentContext(pin) || { trackingPin: pin };
   const targetPin = context.trackingPin || pin;
   const shipmentId = context.shipmentId || targetPin;
 
@@ -7065,7 +7107,9 @@ async function voidCanadaPostLabelAction(pin) {
       customerNumber: context.customerNumber || customerNumber,
       apiKey,
       apiSecret,
-      isTest: !!TAX_CENTER.settings?.cpTestMode
+      // By how the label was bought, not today's setting: with practice mode on,
+      // a refused refund of a real label would read as granted.
+      isTest: !!context.isSimulated
     });
     const cpExpense = (TAX_CENTER.businessExpenses || []).find(e => e && e.ref === `canadapost:${targetPin}`);
     if (cpExpense) await recordLabelRefundRequest(cpExpense, { status: 'REQUESTED', tracking: targetPin });
@@ -7290,6 +7334,14 @@ async function buyShippoLabelOnce(rateId, provider, serviceName, amount, currenc
     if (!overridden) return;
   }
 
+  // The prices belong to one address, parcel and order: this rate would print
+  // the old details even if the form now says something else.
+  const quoted = _shippoQuotedFor;
+  const quoteIsCurrent = () => !!quoted && quoted === shippoQuoteKey();
+  if (!quoteIsCurrent()) {
+    showToast('⚠️ The address or parcel changed after these prices. Get rates again before buying.', 'warn', 7000);
+    return;
+  }
   const prefilledOrder = $('ship-prefill-dest')?.dataset.orderNumber;
   if (prefilledOrder && !(await confirmNoExistingLabel(prefilledOrder))) return;
 
@@ -7299,19 +7351,27 @@ async function buyShippoLabelOnce(rateId, provider, serviceName, amount, currenc
     cancelLabel: 'Cancel'
   });
   if (!confirmed) return;
+  if (!quoteIsCurrent()) {
+    showToast('⚠️ The address or parcel changed after these prices. Get rates again before buying.', 'warn', 7000);
+    return;
+  }
 
   showToast('⚡ Purchasing label from Shippo...');
 
   try {
-    const { labelUrl, trackingNumber } = await purchaseShippoRate({
+    const to = readShippoDestinationAddress();
+    const { labelUrl, trackingNumber, recovered } = await purchaseShippoRate({
       rateId, provider, serviceName, amount, currency,
-      orderNumber: $('ship-prefill-dest')?.dataset.orderNumber,
+      orderNumber: prefilledOrder,
+      shipTo: parcelKey({ name: to.name, street: to.street1, zip: to.zip, country: to.country }),
     });
     if (labelUrl) window.open(labelUrl, '_blank');
-    showToast(`✓ Label purchased! Tracking: ${trackingNumber || 'N/A'}`, 'ok', 6000);
+    showToast(recovered
+      ? `✓ Your earlier try had already bought this label, so nothing more was charged. Tracking: ${trackingNumber || 'N/A'}`
+      : `✓ Label purchased! Tracking: ${trackingNumber || 'N/A'}`, 'ok', recovered ? 9000 : 6000);
   } catch (err) {
     console.error('Failed to buy Shippo label:', err);
-    showToast(`❌ Purchase failed: ${err.message}`, 'err');
+    showToast(err.outcomeUnknown ? `⚠️ ${err.message}` : `❌ Purchase failed: ${err.message}`, 'err', err.outcomeUnknown ? 12000 : undefined);
   }
 }
 
@@ -7319,6 +7379,9 @@ async function buyShippoLabelOnce(rateId, provider, serviceName, amount, currenc
 function findOrderAcrossBooks(orderNumber) {
   const wanted = normalizeShippingOrderNumber(orderNumber);
   if (!wanted) return null;
+  // The live sale first: a cancelled copy of the row is not the one to mark sent.
+  const live = findOrderInAnyBook(states, orderNumber, normalizeShippingOrderNumber);
+  if (live) return live;
   for (const [bookId, state] of Object.entries(states)) {
     const entry = (state?.hist || []).find(h => normalizeShippingOrderNumber(h?.num) === wanted);
     if (entry) return { bookId, entry };
@@ -7329,32 +7392,98 @@ function findOrderAcrossBooks(orderNumber) {
 /**
  * Buys one Shippo rate and records it: marks the order shipped, logs the
  * postage expense, links it to the order. No prompts — every caller confirms
- * with the publisher first. Throws when Shippo does not sell the label.
+ * with the publisher first. Throws when Shippo does not sell the label, or when
+ * nobody can say whether it did (`outcomeUnknown`).
  */
-async function purchaseShippoRate({ rateId, provider, serviceName, amount, currency, orderNumber = '', labelFileType = '' }) {
+async function purchaseShippoRate({ rateId, provider, serviceName, amount, currency, orderNumber = '', shipTo = '', labelFileType = '' }) {
   const shippoKey = TAX_CENTER.settings?.shippoKey || '';
   if (!shippoKey) throw new Error('No Shippo API key saved.');
 
-  const resp = await fetch('https://api.goshippo.com/transactions/', {
-    method: 'POST',
-    headers: {
-      'Authorization': `ShippoToken ${shippoKey}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ rate: rateId, async: false, ...(labelFileType ? { label_file_type: labelFileType } : {}) })
-  });
+  const wantedOrder = normalizeShippingOrderNumber(orderNumber);
+  const earlier = await settleEarlierShippoPurchase(shippoKey, { rateId, orderNumber: wantedOrder, shipTo });
+  if (earlier) return { ...earlier, recovered: true };
 
-  if (!resp.ok) {
+  rememberPurchase({ id: rateId, carrier: 'shippo', orderNumber: wantedOrder, shipTo, provider, serviceName, amount, currency });
+  let data;
+  try {
+    data = await sendShippoPurchase(shippoKey, rateId, labelFileType);
+  } catch (err) {
+    if (!err.outcomeUnknown) forgetPurchase(rateId);
+    throw err;
+  }
+  const bought = await recordShippoPurchase(shippoKey, data, { provider, serviceName, amount, currency, orderNumber: wantedOrder });
+  forgetPurchase(rateId);
+  return bought;
+}
+
+/**
+ * Sends one purchase and returns the sold transaction. Throws a plain error
+ * when Shippo refused it (nothing charged), and one marked `outcomeUnknown`
+ * when the label may have been sold but no answer says so.
+ */
+async function sendShippoPurchase(shippoKey, rateId, labelFileType = '') {
+  let resp = null;
+  try {
+    resp = await fetch('https://api.goshippo.com/transactions/', {
+      method: 'POST',
+      headers: {
+        'Authorization': `ShippoToken ${shippoKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ rate: rateId, async: false, ...(labelFileType ? { label_file_type: labelFileType } : {}) })
+    });
+  } catch (err) {
+    console.warn('Shippo purchase answer was lost', err);
+  }
+  if (resp && !resp.ok && resp.status < 500 && resp.status !== 408) {
     const err = await resp.json().catch(() => null);
     throw new Error(err ? JSON.stringify(err) : `API Error ${resp.status}`);
   }
-
-  const data = await resp.json();
-  if (data.status !== 'SUCCESS') {
+  let data = resp && resp.ok ? await resp.json().catch(() => null) : null;
+  // No answer, or "still working on it": ask Shippo what became of it.
+  for (const wait of SHIPPO_RECHECK_MS) {
+    if (data?.status === 'SUCCESS' || data?.status === 'ERROR') break;
+    await new Promise(resolve => setTimeout(resolve, wait));
+    try { data = findRatePurchase((await fetchShippoTransactionsPageAPI(shippoKey, 1))?.results, rateId) || data; } catch (_) { /* still out of reach */ }
+  }
+  if (data?.status === 'ERROR') {
     const msgs = (data.messages || []).map(m => m.text).join('; ') || 'Transaction failed.';
     throw new Error(`Shippo returned status ${data.status}: ${msgs}`);
   }
+  if (data?.status !== 'SUCCESS') throw unknownShippoOutcome();
+  return data;
+}
 
+const SHIPPO_RECHECK_MS = [1500, 4000];
+// Long enough that a purchase Shippo still has no record of never arrived.
+const SHIPPO_NEVER_ARRIVED_MS = 5 * 60 * 1000;
+
+/**
+ * Before paying: was an earlier, unanswered purchase for this parcel sold after
+ * all? Returns that label, now recorded, or null when it is safe to buy.
+ */
+async function settleEarlierShippoPurchase(shippoKey, { rateId, orderNumber, shipTo }) {
+  const pending = pendingPurchasesFor({ carrier: 'shippo', id: rateId, orderNumber, shipTo });
+  if (!pending.length) return null;
+  let transactions;
+  try { transactions = (await fetchShippoTransactionsPageAPI(shippoKey, 1))?.results; } catch (_) { throw unknownShippoOutcome(); }
+  for (const p of pending) {
+    const tx = findRatePurchase(transactions, p.id);
+    if (tx?.status === 'SUCCESS') {
+      const bought = await recordShippoPurchase(shippoKey, tx, p);
+      forgetPurchase(p.id);
+      return bought;
+    } else if (tx?.status === 'ERROR' || (!tx && Date.now() - p.at > SHIPPO_NEVER_ARRIVED_MS)) {
+      forgetPurchase(p.id);
+    } else {
+      throw unknownShippoOutcome();
+    }
+  }
+  return null;
+}
+
+/** Books a sold Shippo label: the order, the postage expense and the link between them. */
+async function recordShippoPurchase(shippoKey, data, { provider, serviceName, amount, currency, orderNumber = '' }) {
   const labelUrl = data.label_url;
   const trackingNumber = data.tracking_number;
   const transactionId = data.object_id;
@@ -7520,6 +7649,7 @@ const BATCH_STATUS_PILLS = {
   buying: '<span class="pill blue">● Buying…</span>',
   bought: '<span class="pill green">✓ Label bought</span>',
   failed: '<span class="pill red">✕ Not bought</span>',
+  unsure: '<span class="pill amber">● Needs checking</span>',
 };
 
 function renderBatchShipping() {
@@ -7543,7 +7673,7 @@ function renderBatchShipping() {
       ? `${escapeHtml(row.rate.provider)} ${escapeHtml(row.rate.servicelevel?.name || '')}<br><strong>$${parseFloat(row.rate.amount).toFixed(2)} ${escapeHtml(row.rate.currency || '')}</strong>`
       : '<span style="color:var(--text3);">—</span>';
     let action = '';
-    if (row.status === 'held' || row.status === 'failed') {
+    if (row.status === 'held' || row.status === 'failed' || row.status === 'unsure') {
       action = `<button class="btn sm ink" type="button" onclick="openBatchRowInForm(${i})">Open in form</button>`;
     } else if (row.status === 'bought' && row.labelUrl) {
       action = `<a class="btn sm gold" href="${escapeHtml(row.labelUrl)}" target="_blank" rel="noopener">Print label</a>`
@@ -7763,15 +7893,15 @@ async function buyBatchLabels() {
       bought++;
     } catch (err) {
       console.error('Batch label purchase failed', row.orderNumber, err);
-      row.status = 'failed';
-      row.reason = `Shippo didn’t sell this label: ${err.message}`;
+      row.status = err.outcomeUnknown ? 'unsure' : 'failed';
+      row.reason = err.outcomeUnknown ? err.message : `Shippo didn’t sell this label: ${err.message}`;
       failed++;
     }
   }
   _batch.phase = 'done';
   renderBatchShipping();
   showToast(
-    `✓ ${bought} label${bought === 1 ? '' : 's'} bought${failed ? ` · ${failed} not bought — see the list` : ''}`,
+    `✓ ${bought} label${bought === 1 ? '' : 's'} bought${failed ? ` · ${failed} not confirmed — see the list` : ''}`,
     failed ? 'warn' : 'ok',
     8000,
   );
@@ -8136,42 +8266,77 @@ function bindRateReadinessWatchers() {
   scope.addEventListener('change', renderShippoRateReadiness);
 }
 
+// What the Shippo prices on screen were quoted for ('' when there are none).
+let _shippoQuotedFor = '';
+let _shippoQuoteRequest = 0;
+
+/** The form as the shipment Shippo prices, and the order it is for. */
+function readShippoShipment() {
+  const text = id => $(id).value.trim();
+  const number = id => parseFloat($(id).value) || 0;
+  const address = side => ({
+    name: text(`${side}-name`),
+    company: text(`${side}-company`),
+    phone: text(`${side}-phone`),
+    street1: text(`${side}-street1`),
+    street2: text(`${side}-street2`),
+    city: text(`${side}-city`),
+    state: text(`${side}-state`),
+    zip: text(`${side}-zip`),
+    country: normalizeCountryCode($(`${side}-country`).value),
+  });
+  const payload = {
+    address_from: address('sf'),
+    address_to: address('st'),
+    parcels: [{
+      length: number('sp-length'),
+      width: number('sp-width'),
+      height: number('sp-height'),
+      distance_unit: $('sp-dim-unit').value,
+      weight: number('sp-weight'),
+      mass_unit: $('sp-weight-unit').value,
+    }],
+    async: false,
+  };
+  const orderNumber = String($('ship-prefill-dest')?.dataset.orderNumber || '');
+  const selectedOrderNumber = normalizeShippingOrderNumber(orderNumber);
+  if (selectedOrderNumber) payload.metadata = `order_number:${selectedOrderNumber.slice(0, 100)}`;
+  if (isInternationalShipment(payload.address_from.country, payload.address_to.country)) {
+    payload.customs_declaration = buildShippoCustomsDeclaration({
+      sfName: payload.address_from.name,
+      sfCountryCode: payload.address_from.country,
+      stCountryCode: payload.address_to.country,
+      spWeight: payload.parcels[0].weight,
+      spWeightUnit: payload.parcels[0].mass_unit,
+    });
+  }
+  return { payload, orderNumber };
+}
+
+function shippoQuoteKey(shipment = readShippoShipment()) {
+  return JSON.stringify(shipment);
+}
+
+/** Takes the last order's prices off the screen when another one is loaded. */
+function clearShippingQuotes() {
+  _shippoQuoteRequest++;
+  _shippoQuotedFor = '';
+  _cpQuoteRequest++;
+  _cpQuotedFor = '';
+  const show = (id, value) => { const el = $(id); if (el) el.style.display = value; };
+  show('ship-results-loading', 'none');
+  show('ship-results-list', 'none');
+  show('ship-results-placeholder', 'flex');
+  show('canadapost-rates-card', 'none');
+  renderShippingChargePrediction([]);
+}
+
 async function calculateShippoRates() {
   const shippoKey = TAX_CENTER.settings?.shippoKey || '';
   if (!shippoKey) {
     showToast('⚠️ Please configure your Shippo API Key first', 'warn');
     return;
   }
-
-  // Gather values
-  const sfName = $('sf-name').value.trim();
-  const sfCompany = $('sf-company').value.trim();
-  const sfPhone = $('sf-phone').value.trim();
-  const sfStreet1 = $('sf-street1').value.trim();
-  const sfStreet2 = $('sf-street2').value.trim();
-  const sfCity = $('sf-city').value.trim();
-  const sfState = $('sf-state').value.trim();
-  const sfZip = $('sf-zip').value.trim();
-  const sfCountry = $('sf-country').value;
-  const sfCountryCode = normalizeCountryCode(sfCountry);
-
-  const stName = $('st-name').value.trim();
-  const stCompany = $('st-company').value.trim();
-  const stPhone = $('st-phone').value.trim();
-  const stStreet1 = $('st-street1').value.trim();
-  const stStreet2 = $('st-street2').value.trim();
-  const stCity = $('st-city').value.trim();
-  const stState = $('st-state').value.trim();
-  const stZip = $('st-zip').value.trim();
-  const stCountry = $('st-country').value;
-  const stCountryCode = normalizeCountryCode(stCountry);
-
-  const spLength = parseFloat($('sp-length').value) || 0;
-  const spWidth = parseFloat($('sp-width').value) || 0;
-  const spHeight = parseFloat($('sp-height').value) || 0;
-  const spDimUnit = $('sp-dim-unit').value;
-  const spWeight = parseFloat($('sp-weight').value) || 0;
-  const spWeightUnit = $('sp-weight-unit').value;
 
   // Validation — mark the exact boxes that are empty rather than naming a whole
   // card and leaving the publisher to find them. Errors are cleared across the
@@ -8199,20 +8364,26 @@ async function calculateShippoRates() {
   renderShippoRateReadiness();
   // The tile price belongs to the form as it was when the quote was asked for.
   const quotedFor = shippingFormFingerprint();
-
-  const isInternational = isInternationalShipment(sfCountryCode, stCountryCode);
+  const { payload, orderNumber } = readShippoShipment();
+  const from = payload.address_from;
+  const isInternational = !!payload.customs_declaration;
+  const quoteKey = shippoQuoteKey({ payload, orderNumber });
+  // Only the newest request may fill the list: a slow answer for the order
+  // before this one must not land under it.
+  const request = ++_shippoQuoteRequest;
+  _shippoQuotedFor = '';
 
   // Save Origin default if checked
   if ($('ship-save-origin').checked) {
-    localStorage.setItem('lm-shippo-origin-name', sfName);
-    localStorage.setItem('lm-shippo-origin-company', sfCompany);
-    localStorage.setItem('lm-shippo-origin-phone', sfPhone);
-    localStorage.setItem('lm-shippo-origin-street1', sfStreet1);
-    localStorage.setItem('lm-shippo-origin-street2', sfStreet2);
-    localStorage.setItem('lm-shippo-origin-city', sfCity);
-    localStorage.setItem('lm-shippo-origin-state', sfState);
-    localStorage.setItem('lm-shippo-origin-zip', sfZip);
-    localStorage.setItem('lm-shippo-origin-country', sfCountryCode);
+    localStorage.setItem('lm-shippo-origin-name', from.name);
+    localStorage.setItem('lm-shippo-origin-company', from.company);
+    localStorage.setItem('lm-shippo-origin-phone', from.phone);
+    localStorage.setItem('lm-shippo-origin-street1', from.street1);
+    localStorage.setItem('lm-shippo-origin-street2', from.street2);
+    localStorage.setItem('lm-shippo-origin-city', from.city);
+    localStorage.setItem('lm-shippo-origin-state', from.state);
+    localStorage.setItem('lm-shippo-origin-zip', from.zip);
+    localStorage.setItem('lm-shippo-origin-country', from.country);
   }
 
   const placeholder = $('ship-results-placeholder');
@@ -8225,47 +8396,6 @@ async function calculateShippoRates() {
   renderShippingChargePrediction([]);
 
   try {
-    const payload = {
-      address_from: {
-        name: sfName,
-        company: sfCompany,
-        phone: sfPhone,
-        street1: sfStreet1,
-        street2: sfStreet2,
-        city: sfCity,
-        state: sfState,
-        zip: sfZip,
-        country: sfCountryCode
-      },
-      address_to: {
-        name: stName,
-        company: stCompany,
-        phone: stPhone,
-        street1: stStreet1,
-        street2: stStreet2,
-        city: stCity,
-        state: stState,
-        zip: stZip,
-        country: stCountryCode
-      },
-      parcels: [{
-        length: spLength,
-        width: spWidth,
-        height: spHeight,
-        distance_unit: spDimUnit,
-        weight: spWeight,
-        mass_unit: spWeightUnit
-      }],
-      async: false
-    };
-
-    const selectedOrderNumber = normalizeShippingOrderNumber($('ship-prefill-dest')?.dataset.orderNumber);
-    if (selectedOrderNumber) payload.metadata = `order_number:${selectedOrderNumber.slice(0, 100)}`;
-
-    if (isInternational) {
-      payload.customs_declaration = buildShippoCustomsDeclaration({ sfName, sfCountryCode, stCountryCode, spWeight, spWeightUnit });
-    }
-
     const resp = await fetch('https://api.goshippo.com/shipments/', {
       method: 'POST',
       headers: {
@@ -8274,21 +8404,23 @@ async function calculateShippoRates() {
       },
       body: JSON.stringify(payload)
     });
+    const answer = await resp.json().catch(() => null);
+    if (request !== _shippoQuoteRequest) return;
 
     if (loading) loading.style.display = 'none';
 
     if (!resp.ok) {
-      const errData = await resp.json().catch(() => null);
+      const errData = answer;
       let errMsg = `Shippo API Error ${resp.status}`;
       if (errData) {
         if (typeof errData === 'string') {
-          errMsg += `: ${errData}`;
+          errMsg += `: ${escapeHtml(errData)}`;
         } else if (Array.isArray(errData)) {
-          errMsg += `: ${errData.join(', ')}`;
+          errMsg += `: ${escapeHtml(errData.join(', '))}`;
         } else {
           const errors = [];
           for (const [key, val] of Object.entries(errData)) {
-            errors.push(`${key}: ${Array.isArray(val) ? val.join(', ') : JSON.stringify(val)}`);
+            errors.push(escapeHtml(`${key}: ${Array.isArray(val) ? val.join(', ') : JSON.stringify(val)}`));
           }
           errMsg += `<br><span style="font-size:var(--text-sm); font-weight:normal; display:block; margin-top:8px;">${errors.join('<br>')}</span>`;
         }
@@ -8300,7 +8432,7 @@ async function calculateShippoRates() {
       return;
     }
 
-    const data = await resp.json();
+    const data = answer || {};
     const rates = data.rates || [];
 
     if (rates.length === 0) {
@@ -8311,6 +8443,7 @@ async function calculateShippoRates() {
       return;
     }
 
+    _shippoQuotedFor = quoteKey;
     renderShippingChargePrediction(rates);
 
     // ⚡ Bolt Optimization: Use a single O(N) imperative loop to find cheapest and fastest rates instead of O(N log N) multiple sorts
@@ -8396,6 +8529,7 @@ async function calculateShippoRates() {
 
   } catch (err) {
     console.error(err);
+    if (request !== _shippoQuoteRequest) return;
     if (loading) loading.style.display = 'none';
     if (list) {
       list.innerHTML = `<div class="card" style="border-color:var(--red); background:var(--red-bg); padding:1rem; color:var(--red); font-weight:600; font-size:var(--text-base);">❌ Error fetching rates: ${escapeHtml(err.message)}</div>`;
