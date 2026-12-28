@@ -95,7 +95,8 @@ function journeys({ el, launch, coverage, onDownload, sign }) {
 function purchase({ el, testShops, sign }) {
   const noKey = testShops.filter((shop) => shop.cardKey === false).map((shop) => shop.pressName ?? shop.shopId);
   if (noKey.length) return [sign.cardKey(noKey)];
-  return [el("div", { className: "cr-sign" }, el("p", { textContent: "The check buys something with a practice card, then sends the money back. It runs on every test shop each time they’re updated." }), el("a", { href: "#updates", className: "cr-how-link", textContent: "Go to Updates" }))];
+  return [el("div", { className: "cr-sign" }, el("p", { textContent: "The check buys something with a practice card, then sends the money back. It runs on every test shop each time they’re updated." }), el("a", { href: "#updates", className: "cr-how-link", textContent: "Go to Updates" }),
+    el("details", { className: "cr-fold-plain" }, el("summary", { textContent: "Use a different Stripe test key" }), sign.cardKey([])))];
 }
 
 /** The test shops and the extras, side by side. `openButtons(shop)` gives a shop's two buttons. */

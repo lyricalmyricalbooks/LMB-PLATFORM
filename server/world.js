@@ -112,6 +112,7 @@ import { shopFiles } from "../clients/shopFiles.js";
 import { googleClients } from "../clients/google.js";
 import { hostedDrawing } from "../services/release-runner/drawing.js";
 import { REGION } from "./schedules.js";
+import { platformTestAccount } from "../services/payments/config.js";
 import { createPaymentsFromEnv, handlePayments, liveKeysMissing, platformBillingStripe, refuseLiveKeys, setupClient } from "../services/payments/index.js";
 import { createEmailService, hasEmailSending, mailAccount } from "../services/email/index.js";
 import { handleShopEmail } from "../services/email/http.js";
@@ -784,7 +785,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...ideaRoutes(ideas),
     ...bookRoutes(books),
     ...plannedWorkRoutes(plannedWork),
-    ...launchDeskRoutes(createLaunchDesk({ admins, state: platformState, registry, recordsFor, activity, env, project: projectId, now })),
+    ...launchDeskRoutes(createLaunchDesk({ admins, state: platformState, registry, recordsFor, activity, env, testAccount: platformTestAccount(env), project: projectId, now })),
     ...billCareRoutes(createBillCare({ admins, registry, billing, subscriptions: billingStores.subscriptions, closing, activity, now })),
     ...referralDeskRoutes(createReferralDesk({ admins, referrals: { pairs: () => billing.referralPairs(), offer: () => billing.referralOffer() }, now })),
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now })),

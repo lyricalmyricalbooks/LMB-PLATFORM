@@ -5,6 +5,7 @@ import { createLaunchDesk, launchDeskRoutes } from "./launchDesk.js";
 import { EVIDENCE, SIGN_OFFS, TEST_CARD, evidenceFor, referenceOf } from "./launchEvidence.js";
 import { JOURNEYS, launchChecks } from "./launch.js";
 import { createPlatformControls } from "./platformControls.js";
+import { accountInKey } from "../services/payments/config.js";
 import { fakeActivity, fakePlatformState } from "./fakes.js";
 
 const NOW = Date.parse("2027-01-20T15:00:00Z");
@@ -12,17 +13,20 @@ const OWNER = "owner@colophon.example";
 const claimsOf = (email, at = NOW) => ({ uid: `u-${email}`, email, email_verified: true, auth_time: Math.floor(at / 1000), firebase: { sign_in_provider: "google.com" } });
 const LIVE = { BILLING_MODE: "live", K_REVISION: "platform-00042-abc" };
 
-function setUp({ env = LIVE, shops = [], records = {}, keyEnv = {}, admins = [OWNER] } = {}) {
+/** The desk as the page uses it: every press carries the version the page showed. */
+const onVersion = (desk, revision) => ({ ...desk, ...Object.fromEntries(["signOff", "journey", "takeBack"].map((name) => [name, (who, body) => desk[name](who, { revision, ...body })])) });
+
+function setUp({ env = LIVE, shops = [], records = {}, testAccount = null, admins = [OWNER], failSets = 0 } = {}) {
   const clock = { at: NOW };
   const state = fakePlatformState();
   const activity = fakeActivity();
   const profiles = new Map(shops.map((shop) => [shop.shopId, shop.profile ?? null]));
   const registry = { listShops: async () => shops, getProfile: async (id) => structuredClone(profiles.get(id)), saveProfile: async (id, profile) => void profiles.set(id, structuredClone(profile)) };
   const sets = [];
-  const recordsFor = async (id) => (records[id] ? { get: async () => structuredClone(records[id]), set: async (_id, data, options) => { sets.push([id, options]); Object.assign(records[id], structuredClone(data)); } } : null);
-  const deps = { admins, state, registry, recordsFor, activity, env, keyEnv, project: "lmb-platform-prod", now: () => new Date(clock.at) };
+  const recordsFor = async (id) => (records[id] ? { get: async () => structuredClone(records[id]), set: async (_id, data, options) => { if (failSets-- > 0) throw new Error("down"); sets.push([id, options]); Object.assign(records[id], structuredClone(data)); } } : null);
+  const deps = { admins, state, registry, recordsFor, activity, env, testAccount, project: "lmb-platform-prod", now: () => new Date(clock.at) };
   const controls = createPlatformControls({ admins: [OWNER], settingsStore: state, env, activity, project: "lmb-platform-prod", now: deps.now });
-  return { desk: createLaunchDesk(deps), controls, state, activity, profiles, records, sets, clock, me: claimsOf(OWNER) };
+  return { desk: onVersion(createLaunchDesk(deps), env.K_REVISION), controls, state, activity, profiles, records, sets, clock, me: claimsOf(OWNER) };
 }
 const refuses = (promise, status, words) => assert.rejects(promise, (error) => error.status === status && words.test(error.message), String(words));
 async function tryAll(desk, me, numbers = { testers: 1, independent: 1, withinHour: 1 }) {
@@ -109,7 +113,7 @@ test("a new version starts again and keeps the last one's sign-offs beside it", 
   const first = setUp();
   await first.desk.signOff(first.me, { id: "recovery", reference: "Drill" });
   const deps = { admins: [OWNER], state: first.state, registry: null, env: { ...LIVE, K_REVISION: "platform-00043-def" }, project: "lmb-platform-prod", now: () => new Date(NOW) };
-  const next = createLaunchDesk(deps);
+  const next = onVersion(createLaunchDesk(deps), deps.env.K_REVISION);
   const page = createPlatformControls({ admins: [OWNER], settingsStore: first.state, env: deps.env, project: deps.project, now: deps.now });
   const before = await page.launch(first.me);
   assert.deepEqual([before.reviews, before.signedBefore], [{}, true]);
@@ -119,7 +123,9 @@ test("a new version starts again and keeps the last one's sign-offs beside it", 
   assert.equal(kept.revision, "platform-00043-def");
   assert.equal(kept.recovery, undefined);
   assert.equal(kept.previous.recovery.reference, "Drill");
-  const third = createLaunchDesk({ ...deps, env: { ...LIVE, K_REVISION: "platform-00044-ghi" } });
+  await refuses(next.signOff(first.me, { id: "recovery", reference: "Drill", revision: LIVE.K_REVISION }), 409, /updated since you opened/);
+  assert.equal((await first.state.get(EVIDENCE)).recovery, undefined, "a page left open signs nothing");
+  const third = onVersion(createLaunchDesk({ ...deps, env: { ...LIVE, K_REVISION: "platform-00044-ghi" } }), "platform-00044-ghi");
   await third.signOff(first.me, { id: "reviews", reference: "Again" });
   assert.equal((await first.state.get(EVIDENCE)).previous.previous, undefined, "only the last version is kept");
 });
@@ -144,7 +150,7 @@ test("the test card key goes on every test shop that can use it, in both copies,
     { ...shopRow("real", { testShop: false }), profile: base },
   ];
   const records = { one: { tenant: "t", profile: structuredClone(base), server: { A: "1" } } };
-  const { desk, profiles, state, activity, sets, me } = setUp({ env: {}, shops, records, keyEnv: { STRIPE_PLATFORM_TEST_KEY: `${"sk"}_test_5${account}zzzzzzzz` } });
+  const { desk, profiles, state, activity, sets, me } = setUp({ env: {}, shops, records, testAccount: accountInKey(`${"sk"}_test_5${account}zzzzzzzz`) });
   assert.deepEqual(await desk.testCard(me, { key: ` ${testKey} ` }), { done: ["Shop one"], later: ["Shop two"] });
   assert.equal(profiles.get("one").payments.stripe.testPublishableKey, testKey);
   assert.equal(records.one.profile.payments.stripe.testPublishableKey, testKey);
@@ -155,13 +161,23 @@ test("the test card key goes on every test shop that can use it, in both copies,
   assert.equal((await state.get(TEST_CARD)).key, testKey);
   await desk.testCard(me, { key: testKey });
   assert.equal(sets.length, 1, "pressing again writes nothing new");
+  await refuses(desk.testCard(me, { key: `${"pk"}_test_under_score_12345` }), 400, /starts with pk_test_/);
   const [entry] = await activity.list();
   assert.equal(entry.what, "test-card-key");
   assert.equal(JSON.stringify(entry).includes(testKey), false);
 });
 
+test("a press cut short between a shop's two copies is still asked for, and the next one finishes", async () => {
+  const records = { one: { profile: structuredClone(base) } };
+  const { desk, profiles, me } = setUp({ env: {}, shops: [{ ...shopRow("one"), profile: base }], records, failSets: 1 });
+  await assert.rejects(desk.testCard(me, { key: testKey }), /down/);
+  assert.equal(profiles.get("one").payments.stripe.testPublishableKey, undefined, "the page goes by this copy");
+  await desk.testCard(me, { key: testKey });
+  assert.deepEqual([profiles.get("one"), records.one.profile].map((p) => p.payments.stripe.testPublishableKey), [testKey, testKey]);
+});
+
 test("a secret, a live, a made-up or another account's key is refused, and nothing is kept", async () => {
-  const { desk, state, me } = setUp({ env: {}, keyEnv: { STRIPE_PLATFORM_TEST_KEY: `${"sk"}_test_5${account}zzzzzzzz` } });
+  const { desk, state, me } = setUp({ env: {}, testAccount: accountInKey(`${"sk"}_test_5${account}zzzzzzzz`) });
   await refuses(desk.testCard(me, { key: `${"sk"}_test_5${account}0123456789` }), 400, /secret key/);
   await refuses(desk.testCard(me, { key: `${"pk"}_live_5${account}0123456789` }), 400, /real payments/);
   await refuses(desk.testCard(me, { key: "hello" }), 400, /starts with pk_test_/);

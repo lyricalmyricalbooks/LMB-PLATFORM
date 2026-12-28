@@ -398,7 +398,7 @@ export function platformServices({ env, fetch, token, platform = firestoreClient
  */
 export function testPublishableKeys(env = process.env, saved = null) {
   const test = String(env.STRIPE_TEST_PUBLISHABLE_KEY ?? "").trim() || String(saved?.key ?? "").trim();
-  if (test && !/^pk_test_\w{10,}$/.test(test)) throw new Error("STRIPE_TEST_PUBLISHABLE_KEY must be a Stripe test publishable key (pk_test_…)");
+  if (test && !/^pk_test_[A-Za-z0-9]{10,}$/.test(test)) throw new Error("STRIPE_TEST_PUBLISHABLE_KEY must be a Stripe test publishable key (pk_test_…)");
   return { live: "", test };
 }
 

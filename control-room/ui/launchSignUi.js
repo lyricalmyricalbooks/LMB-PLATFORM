@@ -28,7 +28,7 @@ export function createLaunchSignUi({ el, api, day, openDrawer, closeDrawer, askY
   const shows = (value = "", placeholder = "Session with a new shop") => input({ type: "text", maxLength: 60, value, placeholder });
   const SHOWS = ["What shows it was done", "A few words, so you can find it again. No names and no card details."];
 
-  function signForm(id) {
+  function signForm(id, revision) {
     const what = shows("", EXAMPLES[id]);
     const week = new Date(now().getTime() - 7 * 86_400_000);
     const from = input({ type: "date", max: dayOf(week), value: dayOf(week) });
@@ -42,13 +42,13 @@ export function createLaunchSignUi({ el, api, day, openDrawer, closeDrawer, askY
         id === "owner" ? field("In a few words", what, "Like Ready to open.") : field(SHOWS[0], what, SHOWS[1]),
       ],
       send: async () => {
-        await api("POST", "/control/launch/sign-off", { id, reference: what.value, ...(id === "monitoring" ? { startedOn: from.value, calm: calm.checked } : {}) });
+        await api("POST", "/control/launch/sign-off", { revision, id, reference: what.value, ...(id === "monitoring" ? { startedOn: from.value, calm: calm.checked } : {}) });
         return `${TITLES[id]}: signed off.`;
       },
     });
   }
 
-  function journeyForm({ id, name, evidence }) {
+  function journeyForm({ id, name, evidence }, revision) {
     const today = dayOf(now());
     const what = shows(evidence?.reference?.replaceAll("-", " ") ?? "");
     const on = input({ type: "date", max: today, value: evidence ? dayOf(new Date(evidence.verifiedAt)) : today });
@@ -67,7 +67,7 @@ export function createLaunchSignUi({ el, api, day, openDrawer, closeDrawer, askY
       send: async () => {
         const count = (box) => (box.value.trim() === "" ? NaN : Number(box.value));
         if ([testers, independent, withinHour].some((box) => !Number.isInteger(count(box)))) throw new Error("Fill in all three numbers. Write 0 when it’s nobody.");
-        await api("POST", "/control/launch/journey", { id, reference: what.value, on: on.value, testers: count(testers), independent: count(independent), withinHour: count(withinHour) });
+        await api("POST", "/control/launch/journey", { revision, id, reference: what.value, on: on.value, testers: count(testers), independent: count(independent), withinHour: count(withinHour) });
         return `${name}: written down.`;
       },
     });
@@ -88,7 +88,7 @@ export function createLaunchSignUi({ el, api, day, openDrawer, closeDrawer, askY
       ...between,
       signed ? el("p", { className: "rp-hint", textContent: `Signed ${day(signed.verifiedAt)}. ${signed.reference.replaceAll("-", " ")}.` }) : null,
       launch.mode !== "live" ? el("p", { className: "rp-hint", textContent: "You can sign it once Colophon takes real payments. It counts for that version." })
-        : el("div", { className: "cr-actions" }, signed ? back({ id }, TITLES[id], goAhead) : act(id === "owner" ? "Give your go-ahead" : "Sign it off", () => signForm(id))),
+        : el("div", { className: "cr-actions" }, signed ? back({ revision: launch.revision, id }, TITLES[id], goAhead) : act(id === "owner" ? "Give your go-ahead" : "Sign it off", () => signForm(id, launch.revision))),
     ].filter(Boolean);
   }
 
@@ -96,17 +96,17 @@ export function createLaunchSignUi({ el, api, day, openDrawer, closeDrawer, askY
   function journeyButtons({ id, name, evidence }, launch) {
     if (launch.mode !== "live") return null;
     return el("span", { className: "cr-walk-tools" },
-      act(evidence ? "Change" : "Write it down", () => journeyForm({ id, name, evidence })),
-      evidence ? back({ journey: id }, name, Boolean(launch.reviews?.owner)) : "");
+      act(evidence ? "Change" : "Write it down", () => journeyForm({ id, name, evidence }, launch.revision)),
+      evidence ? back({ revision: launch.revision, journey: id }, name, Boolean(launch.reviews?.owner)) : "");
   }
 
-  /** Stripe's public test key, for the test shops that can't take a practice card yet. */
+  /** Stripe's public test key: for the test shops that can't take a practice card yet, or in place of the one they have. */
   function cardKey(waiting) {
     const box = input({ type: "text", maxLength: 220, spellcheck: false, placeholder: "pk_test_…", ariaLabel: "Stripe’s test key" });
     const said = el("p", { className: "cr-fix-said", role: "alert" });
     const go = el("button", { type: "submit", className: "rp-btn rp-btn-primary", textContent: "Add it" });
     const node = el("form", { className: "cr-sign cr-key-form", noValidate: true },
-      el("p", { textContent: `${waiting.length === 1 ? `${waiting[0]} can’t` : `${plural(waiting.length, "test shop")} can’t`} take a practice card yet. Paste Stripe’s publishable test key here once. Every checkout page shows it, and it can’t move money.` }),
+      el("p", { textContent: !waiting.length ? "Paste another of Stripe’s publishable test keys here, and every test shop uses it from then on." : `${waiting.length === 1 ? `${waiting[0]} can’t` : `${plural(waiting.length, "test shop")} can’t`} take a practice card yet. Paste Stripe’s publishable test key here once. Every checkout page shows it, and it can’t move money.` }),
       el("ol", { className: "cr-how" },
         el("li", {}, el("span", { textContent: "In Stripe, turn on test mode and copy the Publishable key." }), el("a", { href: "https://dashboard.stripe.com/test/apikeys", target: "_blank", rel: "noopener", className: "cr-how-link", textContent: "Open Stripe ↗" })),
         el("li", {}, el("span", { textContent: "Paste it here:" }), el("span", { className: "cr-error-line" }, box, go))),
@@ -114,6 +114,8 @@ export function createLaunchSignUi({ el, api, day, openDrawer, closeDrawer, askY
     node.addEventListener("submit", async (event) => {
       event.preventDefault();
       said.textContent = "";
+      // A secret key never leaves this page, or stays on it.
+      if (/^\s*(sk|rk|whsec)_/.test(box.value)) { box.value = ""; said.textContent = "That was a secret key, so it wasn’t sent. Copy the Publishable key instead. It starts with pk_test_."; return; }
       go.disabled = true;
       try {
         const { done, later } = await api("POST", "/control/launch/test-card", { key: box.value });

@@ -2,9 +2,9 @@
 // one meant opening the database. Now the owner records each review here: what shows it was done, and (for a tried
 // journey) how the testers got on. Every rule for what counts is launchEvidence.js, the same one the page reads with.
 //
-//   POST /api/control/launch/sign-off   { id, reference, startedOn?, calm? }      one of SIGN_OFFS; signed at this moment
-//   POST /api/control/launch/journey    { id, reference, on, testers, independent, withinHour }
-//   POST /api/control/launch/take-back  { id }  or  { journey }
+//   POST /api/control/launch/sign-off   { revision, id, reference, startedOn?, calm? }   one of SIGN_OFFS; signed at this moment
+//   POST /api/control/launch/journey    { revision, id, reference, on, testers, independent, withinHour }
+//   POST /api/control/launch/take-back  { revision, id }  or  { revision, journey }
 //   POST /api/control/launch/test-card  { key }        the public test card key, put on every test shop
 //
 // A sign-off is a person's word that a review happened: nothing here does the review, and nothing here opens sign-up.
@@ -16,6 +16,7 @@ import { ControlError, requireRole } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
 import { JOURNEYS, journeyReport } from "./launch.js";
 import { CALM_DAYS, EVIDENCE, SIGN_OFFS, TEST_CARD, evidenceFor, referenceOf } from "./launchEvidence.js";
+import { accountInKey } from "../services/payments/config.js";
 import { profileProblems } from "../profile/profile.js";
 
 const DAY = 86_400_000;
@@ -23,25 +24,29 @@ const whole = (n) => Number.isSafeInteger(n) && n >= 0 && n <= 1000;
 
 /**
  * `state` is the platform's small records (get, change), `env` the server's own settings (which version, which payments),
- * `project` this platform's project, `keyEnv` where its keys are, `recordsFor(shopId)` a shop's record in the shared
+ * `project` this platform's project, `testAccount` the Stripe account its own test key is for (services/payments platformTestAccount), `recordsFor(shopId)` a shop's record in the shared
  * system (null without one).
  */
-export function createLaunchDesk({ admins, state, registry, recordsFor = async () => null, activity, env = {}, keyEnv = env, project = null, now = () => new Date() }) {
+export function createLaunchDesk({ admins, state, registry, recordsFor = async () => null, activity, env = {}, testAccount = null, project = null, now = () => new Date() }) {
   const record = async (entry) => (activity ? activity.record(activityEntry({ at: now().toISOString(), ...entry })) : null);
 
   // Only the owner's own role: a helper let in with a smaller one can read this page and sign nothing.
   const owner = (claims) => requireRole(claims, admins, ["super-admin"], now().getTime()).email;
 
-  /** The version being signed, or plain words for why nothing can be signed yet. */
-  function version() {
+  /**
+   * The version being signed, or plain words for why nothing can be signed yet. `seen` is the version the page showed: every
+   * deploy is a new one, so a page left open must not sign for a version nobody has looked at.
+   */
+  function version(seen) {
     if (env.BILLING_MODE !== "live") throw new ControlError(409, "Colophon still takes practice payments. Sign this off once it takes real ones, because it counts for that version.");
     if (!project || !env.K_REVISION) throw new ControlError(409, "This version of Colophon can’t be told apart from the last one, so nothing was signed.");
+    if (seen !== env.K_REVISION) throw new ControlError(409, "Colophon was updated since you opened this page. Refresh it and look again before you sign.");
     return { project, revision: env.K_REVISION };
   }
 
   /** Changes this version's sign-offs. The first one on a new version starts a clean page and keeps the last version's. */
-  async function change(fn) {
-    const at = version();
+  async function change(seen, fn) {
+    const at = version(seen);
     const nowMs = now().getTime();
     let refused = null;
     await state.change(EVIDENCE, (kept) => {
@@ -63,14 +68,14 @@ export function createLaunchDesk({ admins, state, registry, recordsFor = async (
 
   return {
     /** Writes down that one review is done. */
-    async signOff(claims, { id, reference, startedOn, calm } = {}) {
+    async signOff(claims, { id, reference, startedOn, calm, revision } = {}) {
       const by = owner(claims);
       if (!SIGN_OFFS.includes(id)) throw new ControlError(400, "Choose something on the list to sign off.");
       const shows = shown(reference);
-      const at = await change((page, counts, nowMs) => {
+      const at = await change(revision, (page, counts, nowMs) => {
         const entry = { reference: shows, verifiedAt: new Date(nowMs).toISOString(), by };
         if (id === "monitoring") {
-          const from = /^\d{4}-\d{2}-\d{2}$/.test(startedOn ?? "") ? Date.parse(`${startedOn}T12:00:00Z`) : NaN;
+          const from = /^\d{4}-\d{2}-\d{2}$/.test(startedOn ?? "") ? Date.parse(`${startedOn}T00:00:00Z`) : NaN;
           if (!Number.isFinite(from)) throw new ControlError(400, "Choose the day the calm week started.");
           if (nowMs - from < CALM_DAYS * DAY) throw new ControlError(400, "That isn’t seven full days yet.");
           if (calm !== true) throw new ControlError(400, "This one is for a week with no serious trouble. Tick that there was none.");
@@ -95,13 +100,13 @@ export function createLaunchDesk({ admins, state, registry, recordsFor = async (
     },
 
     /** Writes down one kind of shop that was tried start to finish, and how its testers got on. */
-    async journey(claims, { id, reference, on, testers, independent, withinHour } = {}) {
+    async journey(claims, { id, reference, on, testers, independent, withinHour, revision } = {}) {
       const by = owner(claims);
       if (!JOURNEYS.some((row) => row.id === id)) throw new ControlError(400, "Choose which kind of shop was tried.");
       const shows = shown(reference);
       if (![testers, independent, withinHour].every(whole) || testers < 1) throw new ControlError(400, "Say how many people tried it: at least one.");
       if (independent > testers || withinHour > testers) throw new ControlError(400, "No more people can finish than tried it.");
-      const at = await change((page, _counts, nowMs) => {
+      const at = await change(revision, (page, _counts, nowMs) => {
         const day = /^\d{4}-\d{2}-\d{2}$/.test(on ?? "") ? Date.parse(`${on}T12:00:00Z`) : NaN;
         if (!Number.isFinite(day) || day > nowMs + DAY) throw new ControlError(400, "Choose the day it was tried, today or earlier.");
         const entry = { passed: true, reference: shows, verifiedAt: new Date(Math.min(day, nowMs)).toISOString(), testers, independent, withinHour, by };
@@ -115,11 +120,11 @@ export function createLaunchDesk({ admins, state, registry, recordsFor = async (
     },
 
     /** Takes one sign-off or tried journey back. Your go-ahead goes with it, because it rested on it. */
-    async takeBack(claims, { id, journey } = {}) {
+    async takeBack(claims, { id, journey, revision } = {}) {
       const by = owner(claims);
       const one = JOURNEYS.some((row) => row.id === journey) ? journey : null;
       if (!one && !SIGN_OFFS.includes(id)) throw new ControlError(400, "Choose something on the list to take back.");
-      const at = await change((page) => {
+      const at = await change(revision, (page) => {
         const there = one ? page.journeys?.cases?.[one] : page[id]?.verifiedAt;
         if (!there) throw new ControlError(409, "That isn’t signed off, so there’s nothing to take back.");
         const next = structuredClone(page);
@@ -143,11 +148,9 @@ export function createLaunchDesk({ admins, state, registry, recordsFor = async (
       const given = String(key ?? "").trim();
       if (/^(sk|rk|whsec)_/.test(given)) throw new ControlError(400, "That’s a secret key. Don’t paste it anywhere but the secret store. The one for here starts with pk_test_.");
       if (/^pk_live_/.test(given)) throw new ControlError(400, "That’s the key for real payments. The test shops need the one that starts with pk_test_.");
-      if (!/^pk_test_\w{10,200}$/.test(given)) throw new ControlError(400, "That doesn’t look like Stripe’s test key. It starts with pk_test_.");
+      if (!/^pk_test_[A-Za-z0-9]{10,200}$/.test(given)) throw new ControlError(400, "That doesn’t look like Stripe’s test key. It starts with pk_test_.");
       // Stripe writes the account into both of its keys, so a key from another Stripe account shows before a card fails.
-      const accountIn = (text) => /^(?:pk|sk|rk)_test_5\d(\w{14})/.exec(text)?.[1] ?? null;
-      const ours = accountIn(String(keyEnv.STRIPE_PLATFORM_TEST_KEY ?? "").trim());
-      if (ours && accountIn(given) && ours !== accountIn(given)) throw new ControlError(400, "That key belongs to another Stripe account. Copy the one from the account Colophon uses, in test mode.");
+      if (testAccount && accountInKey(given) && testAccount !== accountInKey(given)) throw new ControlError(400, "That key belongs to another Stripe account. Copy the one from the account Colophon uses, in test mode.");
       await state.change(TEST_CARD, () => ({ key: given, by, at: now().toISOString() }));
       const done = [];
       const later = [];
@@ -162,8 +165,9 @@ export function createLaunchDesk({ admins, state, registry, recordsFor = async (
         if (profileProblems(next).length) { later.push(name); continue; }
         const records = await recordsFor(row.shopId);
         const shared = records ? await records.get(row.shopId) : null;
-        if (!isDeepStrictEqual(profile, next)) await registry.saveProfile(row.shopId, next);
         if (shared?.profile && !isDeepStrictEqual(shared.profile, withKey(shared.profile))) await records.set(row.shopId, { profile: withKey(shared.profile) }, { fields: ["profile"] });
+        // Last: this copy is the one that says the key is in (controlRoom.js cardKey), so a press cut short is asked for again.
+        if (!isDeepStrictEqual(profile, next)) await registry.saveProfile(row.shopId, next);
         done.push(name);
       }
       await record({ by, what: "test-card-key", detail: { shops: done.length, waiting: later.length } });

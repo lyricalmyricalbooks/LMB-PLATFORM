@@ -81,7 +81,8 @@ important first. Each round is its own pull request.
   each one is dated and in the room's history, and it can be taken back. The go-ahead comes last: signing, trying or taking
   back anything else asks for it again.
 - **It counts for one version.** A new deploy starts the list again, as before (docs/launch-readiness.md). The last
-  version's sign-offs are kept beside the new ones, and the page says they start again.
+  version's sign-offs are kept beside the new ones, and the page says they start again. Every press carries the version the
+  page showed, so one left open across an update signs nothing.
 - While Colophon takes practice payments nothing can be signed; the page shows what each covers and says why.
 - **Stripe's test key** can be pasted on Launch. It is Stripe's public key (every checkout shows it), so it isn't a secret; a
   secret, live or another account's key is refused. It goes on every test shop at once, and "Make the test shop" uses it when
