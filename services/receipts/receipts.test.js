@@ -162,3 +162,37 @@ test("the control room's rollout: a shop outside it sees Receipts by email as no
   covered.delete("moth-press");
   assert.equal((await call("moth-press", "receipts.status")).on, true);
 });
+
+test("a PDF or photo sent as a plain download still arrives as the receipt's file", async () => {
+  const world = await build();
+  const moth = (await world.call("moth-press", "receipts.start")).address;
+  world.google.add(gmailMessage({ id: "msg-moth-000090", to: moth, text: "Attached.", files: [{ ...PDF, type: "application/octet-stream", name: "Invoice 118.PDF" }] }));
+  const [email] = (await world.call("moth-press", "receipts.pull", { have: [] })).emails;
+  assert.deepEqual(email.file, { name: "Invoice 118.PDF", type: "application/pdf", data: PDF.bytes.toString("base64") });
+  const kinds = parseMessage(gmailMessage({ id: "m", to: moth, files: [
+    { name: "till.jpeg", type: "application/octet-stream", bytes: Buffer.from("x") }, { name: "scan.jpg", type: "image/jpg", bytes: Buffer.from("x") },
+    { name: "setup.exe", type: "application/octet-stream", bytes: Buffer.from("x") }, { name: "page.pdf", type: "text/html", bytes: Buffer.from("x") },
+  ] })).files.map((f) => f.type);
+  assert.deepEqual(kinds, ["image/jpeg", "image/jpeg"]);
+});
+
+test("a stop or a new address made while receipts are being fetched stands", async () => {
+  // The owner presses a button on another device while the first fetch has an email open.
+  for (const [op, check] of [["receipts.newAddress", (before, after) => after.on && after.address !== before], ["receipts.stop", (_before, after) => !after.on]]) {
+    const google = fakeReceiptGmail([]);
+    let world, pressed = null;
+    const fetch = async (url, init) => { if (String(url).includes("format=full")) pressed ??= await world.call("moth-press", op); return google.fetch(url, init); };
+    world = await build({ extra: { fetch } });
+    const before = (await world.call("moth-press", "receipts.start")).address;
+    google.add(gmailMessage({ id: "msg-moth-000091", to: before }));
+    assert.equal((await world.call("moth-press", "receipts.pull", { have: [] })).emails.length, 1);
+    const after = await world.call("moth-press", "receipts.status");
+    assert.deepEqual(after, pressed);
+    assert.ok(check(before, after), op);
+    assert.equal((await world.registry.getShop("moth-press")).receiptMail.handed, 1);
+  }
+});
+
+test("a web email keeps its currency signs", () => {
+  assert.equal(plainFromHtml("<p>Total &euro;45,00 or &pound;38 or &#x20AC;9 &yen;700 caf&eacute;</p>"), "Total €45,00 or £38 or €9 ¥700 caf&eacute;");
+});
