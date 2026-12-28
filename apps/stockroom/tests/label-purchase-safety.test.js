@@ -10,6 +10,7 @@ import { batchCustomsDeclaration, comparableRatePrice, scaledParcel } from '../s
 import { orderParcelPlan, parcelLinesFromLedgerEntry } from '../src/lib/order-parcel-prefill.js';
 import { hasNoPostalCodes } from '../src/lib/countries.js';
 import { refundState } from '../src/lib/carriers/label-refunds.js';
+import { localDay } from '../src/lib/calendar-day.js';
 import * as pending from '../src/lib/carriers/pending-purchases.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
@@ -52,7 +53,7 @@ function shippo({ confirm = async () => true, names = [], save = async () => tru
       'isInternationalShipment', 'cadRatesFor', 'shopCurrency', 'valueInShopMoney', ...names,
     ],
     deps: {
-      $, TAX_CENTER, states, ...pending, refundState, normalizeShippingOrderNumber, findOrderInAnyBook, comparableRatePrice,
+      $, TAX_CENTER, states, ...pending, refundState, localDay, normalizeShippingOrderNumber, findOrderInAnyBook, comparableRatePrice,
       isShippoTestKey: () => false, today: () => '2026-12-28', saveState: noop, renderHist: noop, checkNewPostageLosses: noop,
       saveShippoLabelLocally: async () => null, roundCents: n => n, enrichShippoExpense: e => e, getShippingReconciliationOrders: () => [],
       saveTaxCenter: () => save(), COST_NOT_SAVED: 'Don’t buy it again', renderTaxCenter: noop, renderShippingAnalysisHub: noop, renderExpenses: noop,
@@ -137,6 +138,16 @@ describe('a Shippo purchase whose answer is lost', () => {
     list = url => json(pageOf(url) < 3 ? { results: [], next: 'more' } : { results: [SOLD], next: null });
     await expect(s.purchaseShippoRate({ ...buy, rateId: 'rate2' })).resolves.toMatchObject({ transactionId: 'tx1', recovered: true });
     expect(calls.sold).toBe(1);
+  });
+
+  it('books a label found later on the day it was paid for', async () => {
+    const s = shippo();
+    let list = dropped;
+    fakeShippo({ sell: dropped, list: () => list() });
+    await expect(s.purchaseShippoRate(buy)).rejects.toMatchObject({ outcomeUnknown: true });
+    list = () => json({ results: [{ ...SOLD, object_created: '2025-12-31T17:00:00Z' }] });
+    await expect(s.purchaseShippoRate(buy)).resolves.toMatchObject({ recovered: true });
+    expect(s.TAX_CENTER.businessExpenses[0].date).toBe('2025-12-31');
   });
 
   it('buys a new label when the earlier one was imported and refunded since', async () => {

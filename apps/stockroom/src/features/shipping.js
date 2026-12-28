@@ -7568,7 +7568,7 @@ async function settleEarlierShippoPurchase(shippoKey, { rateId, orderNumber, shi
     if (booked && refundState(booked, TAX_CENTER.businessExpenses) !== 'none') {
       forgetPurchase(p.id);
     } else if (tx?.status === 'SUCCESS') {
-      return recordShippoPurchase(shippoKey, tx, { ...p, rateId: p.id });
+      return recordShippoPurchase(shippoKey, tx, { ...p, rateId: p.id, date: localDay(tx.object_created || p.at) || today() }); // the day it was paid for
     } else if (tx?.status === 'ERROR' || (!tx && Date.now() - p.at > SHIPPO_NEVER_ARRIVED_MS)) {
       forgetPurchase(p.id);
     } else {
@@ -7579,7 +7579,7 @@ async function settleEarlierShippoPurchase(shippoKey, { rateId, orderNumber, shi
 }
 
 /** Books a sold Shippo label: the order, the postage expense and the link between them. */
-async function recordShippoPurchase(shippoKey, data, { rateId, shipTo = '', provider, serviceName, amount, currency, orderNumber = '' }) {
+async function recordShippoPurchase(shippoKey, data, { rateId, shipTo = '', provider, serviceName, amount, currency, orderNumber = '', date = today() }) {
   const labelUrl = data.label_url;
   const trackingNumber = data.tracking_number;
   const transactionId = data.object_id;
@@ -7616,7 +7616,6 @@ async function recordShippoPurchase(shippoKey, data, { rateId, shipTo = '', prov
   if (!alreadyLogged) {
     const purchaseCurrency = String(currency || 'CAD').toUpperCase();
     const purchaseAmount = Number(amount);
-    const date = today();
 
     const worth = await valueInShopMoney(purchaseCurrency, purchaseAmount, date);
 
