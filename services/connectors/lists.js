@@ -39,6 +39,19 @@ export async function syncReaders({ row, client, call, items, now, sleep }) {
     }
   };
 
+  /** Tells the shop someone left there. False when it has to wait for the next run. */
+  let calls = 0;
+  async function tellShop(email, key, known) {
+    // The shop takes 120 calls a minute from an app; the rest are read again next time.
+    if (calls >= OUT_CALLS) return false;
+    calls += 1;
+    const answer = await call("POST", `${V1}/subscribers/unsubscribe`, { email }, `${row.name}-out-${key}`);
+    if (answer.status === 401) throw new Removed();
+    if (answer.status !== 200 && answer.status !== 202) return false;
+    await items.put(key, { ...known, status: "reader", out: "app", at: at() });
+    return true;
+  }
+
   async function join() {
     const since = cursors.readers ?? "";
     let budget = client.perRun;
@@ -46,7 +59,12 @@ export async function syncReaders({ row, client, call, items, now, sleep }) {
       const page = await shopRead(call, `subscribers?${new URLSearchParams({ limit: "250", ...(since ? { since } : {}), ...(after ? { after } : {}) })}`);
       for (const reader of page.subscribers ?? []) {
         const key = optOutId(reader.email);
-        if (!(await items.get(key))) {
+        const known = await items.get(key);
+        // They left there after the shop connected, before we ever reached them here. A later yes in the shop wins.
+        const away = known?.out === "away";
+        if (away && !(Date.parse(reader.subscribedAt ?? "") > Date.parse(known.at))) {
+          if (!(await tellShop(reader.email, key, known))) { result.more = true; return; }
+        } else if (!known || away) {
           // Only new people count, so a big import that all joined at the same moment still gets through.
           if (budget <= 0) { result.more = true; return; }
           budget -= 1;
@@ -83,18 +101,13 @@ export async function syncReaders({ row, client, call, items, now, sleep }) {
   async function leftThere() {
     const since = cursors.appOut ?? row.connectedAt;
     let missed = false;
-    let calls = 0;
     for (const email of await client.goneSince(row.choice.id, since)) {
       const key = optOutId(email);
       const known = await items.get(key);
-      if (!known || known.out) continue;
-      // The shop takes 120 calls a minute from an app; the rest are read again next time.
-      if (calls >= OUT_CALLS) { missed = true; break; }
-      calls += 1;
-      const answer = await call("POST", `${V1}/subscribers/unsubscribe`, { email }, `${row.name}-out-${key}`);
-      if (answer.status === 401) throw new Removed();
-      if (answer.status === 200 || answer.status === 202) await items.put(key, { ...known, out: "app", at: at() });
-      else missed = true;
+      if (known?.out) continue;
+      // Not someone this shop sent yet. Remembered by fingerprint, in case they're on the shop's list and still to be read.
+      if (!known) { await items.put(key, { status: "away", remote: null, out: "away", at: at() }); continue; }
+      if (!(await tellShop(email, key, known))) { missed = true; if (calls >= OUT_CALLS) break; }
     }
     // A minute's overlap, so a change landing while we read is seen twice, never missed.
     cursors.appOut = missed ? since : overlap;

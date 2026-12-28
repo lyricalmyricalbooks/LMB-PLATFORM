@@ -427,6 +427,28 @@ test("Mailchimp: readers go in tagged, buyers get what they bought, and leaving 
   assert.doesNotMatch(JSON.stringify([...w.stores.rows.items, ...w.stores.rows.links]), /ann@|bea@|-us21/, "no addresses, and the code is sealed");
 });
 
+test("Mailchimp: someone who leaves there before the first run reaches them leaves the shop too, unless they said yes again", async () => {
+  const w = world();
+  const mc = mailchimp(w);
+  for (const who of ["ann", "bea"]) w.reader("alpha", `${who}@example.com`);
+  w.pass(5);
+  await w.connectors.connect("alpha", "mailchimp", { key: MC_KEY }, "o");
+  w.pass(2);
+  for (const who of ["ann", "stranger", "zoe"]) mc.members.set(`list1/${memberHash(`${who}@example.com`)}`, { email: `${who}@example.com`, status: "unsubscribed", at: w.now().toISOString(), tags: [] });
+  w.pass(1);
+  await w.connectors.sweep();
+  const told = () => Object.values(w.docs("alpha", "appRequests")).map((r) => r.input.email);
+  assert.deepEqual(told(), ["ann@example.com"]);
+  assert.deepEqual([mc.of("ann@example.com").status, mc.of("bea@example.com").status], ["unsubscribed", "subscribed"]);
+  // Zoe says yes in the shop afterwards: her newer yes stands in the shop, and Mailchimp keeps her out.
+  w.pass(5);
+  w.reader("alpha", "zoe@example.com");
+  await w.connectors.sweep();
+  await w.connectors.sweep();
+  assert.deepEqual(told(), ["ann@example.com"]);
+  assert.equal(mc.of("zoe@example.com").status, "unsubscribed");
+});
+
 test("Mailchimp: two audiences ask, none says to make one, and a wrong code says so", async () => {
   const w = world();
   mailchimp(w, [{ id: "a", name: "One" }, { id: "b", name: "Two" }]);
