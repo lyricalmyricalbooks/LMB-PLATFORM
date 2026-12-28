@@ -84,7 +84,7 @@ import { WebsiteColoursProvider } from "./StudioColour";
 import { inSiteStyle, matchTheRest } from "./siteStyle";
 import { ownFonts, ownFontsCss } from "../../features/site/ownFonts";
 import { websiteColours } from "./colourMath";
-import { StudioSearch } from "./StudioSearch.tsx";
+import { StudioSearch, type Elsewhere } from "./StudioSearch.tsx";
 import { HOW_TO_NEXT, buildStudioIndex, contextCommands, searchedDevice, searchStudio, suggestSearches, type SearchEntry, type StudioActionId } from "./studioSearch";
 import { SHOP_ONLY_ACTIONS } from "./studioPlaces";
 import { resolveProductRoutes } from "../../features/site/productRoutes";
@@ -353,7 +353,7 @@ const switchFor = (field: { kind?: string; label?: string }, query: string) => f
 
 const NO_SAMPLES: any[] = [];
 
-export function StudioEditor({ settings, onExit, onPersisted, appearance = "light", workspace: openedWorkspace, initialLocation, beforeShop = false, helper, onOpenAdmin }: {
+export function StudioEditor({ settings, onExit, onPersisted, appearance = "light", workspace: openedWorkspace, initialLocation, beforeShop = false, helper, onOpenAdmin, findElsewhere }: {
   /** The shop helper's chat, where the shop has it switched on: "Ask the Helper" beside the page. */
   helper?: HelperHost;
   appearance?: "light" | "dark";
@@ -370,6 +370,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   onExit: () => void;
   /** Opens another admin page ("products/<id>", "settings/details", "catalog"). The address bar can't: the dashboard holds it while the designer is open. */
   onOpenAdmin?: (place: string, from?: StudioReturn) => void;
+  /** What the shop keeps outside the designer, for Find. */
+  findElsewhere?: (words: string) => Elsewhere[];
   /** Called after a successful save so the dashboard's copy of settings stays fresh. */
   onPersisted?: (design: any, published: boolean) => void;
 }) {
@@ -3016,6 +3018,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (t.type === "context") { runContext(t.id); return; }
     if (t.type === "part") { openAdd(t.find); return; }
     if (t.type === "place") { goPlace(t.go, entry.title, t.page); return; }
+    if (t.type === "admin") { openAdmin(t.place); return; }
     if (t.type === "settings") {
       if (t.featureId && features.states[t.featureId as StudioFeatureKey] === "turnOn") {
         void turnOnFeature(t.featureId as StudioFeatureKey);
@@ -4115,7 +4118,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           </section>)}
         </div>}
       </Dialog>
-      <StudioSearch open={findOpen} onClose={() => setFindOpen(false)} index={searchIndex} context={paletteContext} beforeShop={beforeShop} features={features} parts={SECTION_REGISTRY} onPick={goToResult} />
+      <StudioSearch open={findOpen} onClose={() => setFindOpen(false)} index={searchIndex} context={paletteContext} beforeShop={beforeShop} features={features} parts={SECTION_REGISTRY} elsewhere={beforeShop ? undefined : findElsewhere} onPick={goToResult} />
       <StudioShareLink share={shareDraft} onClose={() => setShareDraft(null)}
         links={{ create: (d, name, days) => adminApi.createPreviewLink(d, name, days), list: () => adminApi.listPreviewLinks(), revoke: token => adminApi.revokePreviewLink(token) }}
         askConfirm={askConfirm} say={(kind, text) => say(kind, text)} />

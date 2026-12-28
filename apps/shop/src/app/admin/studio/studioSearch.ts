@@ -41,6 +41,8 @@ export type SearchTarget =
   /** Add a part, turned to the ones with this name. */
   | { type: "part"; find: string }
   | { type: "context"; id: ContextCommandId }
+  /** Another page of the shop admin, for what isn't kept in the designer. */
+  | { type: "admin"; place: string }
   /** A place from the list Find opens with (studioPlaces). */
   | { type: "place"; go: string; page?: string }
   /** Quiet discovery shortcut to turn on an owner-toggleable feature in Settings. */

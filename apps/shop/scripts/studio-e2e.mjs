@@ -4022,6 +4022,23 @@ await check("the bag: opens from the list of parts, moves to the left and takes 
   if (shots) await page.screenshot({ path: `${shots}/bag-panel.png` });
 });
 
+await check("Find says where a thing is when it isn't in the designer, and opens it", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.keyboard.press("Control+k");
+  const box = page.getByRole("combobox", { name: /^Find a setting/ }), list = page.getByRole("listbox", { name: "Results" });
+  await box.fill("vacation");
+  await list.getByText("In the rest of your shop").waitFor({ timeout: 6000 });
+  if (shots) await page.screenshot({ path: `${shots}/find-outside.png` });
+  await box.fill("sort products");
+  await list.getByText("Most likely").waitFor({ timeout: 6000 });
+  if (!/Order of products/.test(await list.getByRole("option").first().textContent())) throw new Error("sorting products isn't answered first");
+  await box.fill("change my phone number");
+  const row = list.getByRole("option").first();
+  await row.getByText("Your phone number").waitFor({ timeout: 6000 });
+  await row.click();
+  await page.waitForFunction(() => window.__studioOpened === "spot/phone", null, { timeout: 6000 });
+});
+
 await check("Empty bag settings and words show the bag empty, and the products come back after", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await showList(page);
