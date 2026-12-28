@@ -19,7 +19,7 @@
 // file is the wiring and the "From your website" card on the Orders tab.
 //
 // Nothing here runs at import time (see tests/features-boundary.test.js).
-import { hasWebsite } from '../lib/shop-profile.js';
+import { HOME_CURRENCY, hasWebsite } from '../lib/shop-profile.js';
 import '../styles/website-link.css';
 import { escapeHtml } from '../lib/html.js';
 import { promptDialog } from '../lib/modal.js';
@@ -254,7 +254,7 @@ function chargeIntentLookup() {
 }
 
 function cadRateFor(cur, day) {
-  const rate = Number(_fxRateCache[datedRateKey(normalizeCurrencyCode(cur, ''), 'CAD', day)]);
+  const rate = Number(_fxRateCache[datedRateKey(normalizeCurrencyCode(cur, ''), HOME_CURRENCY, day)]);
   return rate > 0 ? rate : null;
 }
 
@@ -445,11 +445,11 @@ async function prefetchRates(docs) {
     Object.keys(web.books || {}).forEach(id => {
       if (!BOOKS[id]) return;
       const cur = bookCurrencyCode(BOOKS[id]);
-      if (cur !== 'CAD' && day && !cadRateFor(cur, day)) wanted.set(`${cur}@${day}`, { cur, day });
+      if (cur !== HOME_CURRENCY && day && !cadRateFor(cur, day)) wanted.set(`${cur}@${day}`, { cur, day });
     });
   });
   for (const { cur, day } of [...wanted.values()].slice(0, RATE_LOOKUPS_PER_RUN)) {
-    try { await fetchHistoricalRate(cur, 'CAD', day); } catch (_) { /* reported as "needs a rate" */ }
+    try { await fetchHistoricalRate(cur, HOME_CURRENCY, day); } catch (_) { /* reported as "needs a rate" */ }
   }
 }
 
@@ -948,7 +948,7 @@ function chip(tone, glyph, word) {
 function rowSummary(row, bookId) {
   if (!row) return '';
   const book = BOOKS[bookId];
-  const cur = book ? book.currency : getSym('CAD');
+  const cur = book ? book.currency : getSym(HOME_CURRENCY);
   const qty = Number(row.qty) || 0;
   const bits = [
     fmtD(row.date),
@@ -1136,7 +1136,7 @@ function tradeInvoicesHtml() {
   if (!list.length) return '';
   const items = list.map(o => `<li class="wl-item">
         <div class="wl-item-head"><strong class="wl-num">${escapeHtml(o.number)}</strong><span class="wl-sub">${escapeHtml(o.name)}</span></div>
-        <p class="wl-why">${escapeHtml(`${fmt(o.total, getSym('CAD'))} on net ${o.days} terms${o.dueDay ? `, due ${fmtD(o.dueDay)}` : ''}. Already counted as a sale.`)}</p>
+        <p class="wl-why">${escapeHtml(`${fmt(o.total, getSym(HOME_CURRENCY))} on net ${o.days} terms${o.dueDay ? `, due ${fmtD(o.dueDay)}` : ''}. Already counted as a sale.`)}</p>
         <div class="wl-actions"><button class="btn gold sm" type="button" data-wl-action="trade-invoice" data-order="${escapeHtml(o.orderId)}">Prepare the invoice</button></div>
       </li>`).join('');
   return `<div class="wl-section">
@@ -1422,7 +1422,7 @@ function shopBookItemHtml(b) {
     ? `<img class="wl-shop-cover" src="${escapeHtml(b.cover)}" alt="" width="40" height="56" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
     : '<span class="wl-shop-cover is-empty" aria-hidden="true">📖</span>';
   const meta = [b.author, b.isbn ? `ISBN ${b.isbn}` : ''].filter(Boolean).join(' · ');
-  const price = b.price == null ? 'No price yet' : fmt(b.price, getSym('CAD'));
+  const price = b.price == null ? 'No price yet' : fmt(b.price, getSym(HOME_CURRENCY));
   const state = SHOP_STATE_WORDS[b.status] ? chip('neutral', '◌', SHOP_STATE_WORDS[b.status]) : '';
   return `<li class="wl-item wl-shop-item">
       ${cover}
