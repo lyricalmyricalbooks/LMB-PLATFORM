@@ -13,7 +13,7 @@ import { shippingTerms } from "./features/site/shippingSelection";
 import { liveCheckoutRates } from "./features/site/canadaPostRates";
 import { resolveSurfaceDesign } from "./features/site/surfaceDesign";
 import { applyFavicon } from "./features/site/favicon";
-import React, { useState, useEffect, useMemo, useReducer, useRef } from "react";
+import React, { Suspense, lazy, useState, useEffect, useMemo, useReducer, useRef } from "react";
 import { Link } from "react-router";
 import { useCart, catalogUnitPrice, repriceCart, type CartChange } from "./CartContext";
 import { sameOrderLines } from "./features/site/orderLines";
@@ -22,7 +22,7 @@ import { cardAttemptKey, intentIdOf, mayHaveGoneThrough, paymentSettled, reusabl
 import { SALE_POLICY_KEYS, policySlug, policyTitle } from "./features/site/policyPages";
 import { DIGITAL_CONSENT_NOTE, needsDigitalConsent } from "./features/site/digitalConsent";
 import { subscribeNewsletter } from "./features/site/newsletterSignup";
-import { ChevronLeft, Tag, X, AlertCircle, CreditCard, Package, CheckCircle2, Loader2, Lock, Building } from "lucide-react";
+import { ChevronLeft, Tag, X, AlertCircle, CreditCard, CheckCircle2, Loader2, Lock, Building } from "lucide-react";
 import { m } from "motion/react";
 import { adminApi } from "./admin/api";
 import { publicApi } from "./lib/publicApi";
@@ -123,6 +123,7 @@ import { ThanksOffer } from "./features/site/ThanksOffer";
 import { FriendShare } from "./features/site/FriendShare";
 import { lineAmountText } from "../shared/soldByAmount";
 import { carrierRatesFor, profileRatesFor, shipLimits } from "../shared/shippingLimits";
+const EmptyCheckout = lazy(() => import("./features/site/extras/empty-checkout-picks/EmptyCheckout"));
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
@@ -2180,23 +2181,7 @@ export function Checkout() {
 
   // ── Empty cart ──────────────────────────────────────────────────────────────
   if (cart.length === 0 || trouble?.empty) {
-    return (
-      <div data-fm-store data-studio-target="copy:Checkout|style:checkout" data-studio-label="Checkout" data-fm-checkout className="h-screen fm-surface text-white flex flex-col items-center justify-center p-8 text-center relative overflow-hidden">
-        <StorefrontThemeStyle design={checkoutDesign} />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(var(--accent-rgb,232,64,42),0.08)_0%,transparent_70%)] pointer-events-none" />
-        <div {...regionProps("checkoutEmpty")} className="relative z-10 flex flex-col items-center">
-          <div className="w-20 h-20 rounded-[1.5rem] bg-white/5 border border-white/10 flex items-center justify-center mb-8">
-            <Package size={36} className="text-white/20" strokeWidth={1} />
-          </div>
-          <p className="text-[9px] font-black tracking-[0.5em] text-white/20 uppercase mb-4">{c("coEmptyEyebrow")}</p>
-          <h2 className="text-4xl font-black tracking-tighter uppercase italic text-white mb-12">{c("coEmptyTitle")}</h2>
-          <Link to="/"
-            className="fm-active px-10 py-4 rounded-2xl text-[10px] font-black tracking-[0.3em] uppercase hover:bg-white/90 transition-all active:scale-95">
-            {c("coEmptyButton")}
-          </Link>
-        </div>
-      </div>
-    );
+    return <Suspense fallback={<div data-fm-store className="min-h-screen fm-surface"><StorefrontThemeStyle design={checkoutDesign} /></div>}><EmptyCheckout design={checkoutDesign} /></Suspense>;
   }
 
   // ── Main checkout ───────────────────────────────────────────────────────────

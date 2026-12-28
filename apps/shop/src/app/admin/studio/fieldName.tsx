@@ -14,7 +14,7 @@ export const SHORT_NAMES: Record<string, string> = {
   pageGridGap: "Space between products", pageGridSpace: "Space between parts", sectionSpacing: "Space between rows", lazySections: "Faster first load",
   footerDrawing: "In the footer", notFoundDrawing: "On the missing page", phoneMenuDrawing: "In the phone menu",
   typeScaleFluid: "Smaller headings on phones", utilityPagesDesign: "Pop-ups and small pages",
-  showNotFoundProducts: "Products on the missing page",
+  showNotFoundProducts: "Products on the missing page", checkoutEmptyProducts: "Products when the bag is empty",
   showCardHoverPhoto: "Second photo on hover", showCardSwatches: "Colour swatches", showCardCreator: "Author or artist", showCardRating: "Star ratings", showCardFormats: "Formats",
   placeholderImageUrl: "When there is no photo", photoOutline: "Photo outline", imageAspectRatio: "Photo shape",
   cardTitlePhoneMin: "Smallest text on phones", cardPriceStackPhone: "Price under the title on phones",

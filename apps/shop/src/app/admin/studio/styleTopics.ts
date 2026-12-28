@@ -203,7 +203,7 @@ export const STYLE_TOPICS: Record<string, TopicSpec[]> = {
     topic("sections", "Section titles", "order", set("", "checkoutSectionTitleSize=Size", "checkoutSectionMarker=Mark beside it", "checkoutMarkerColor=Colour of the mark")),
     topic("fields", "Boxes to fill in", "box", set("Look", "checkoutLabelStyle=Names of the boxes", "checkoutFieldHeight=Height", "checkoutInputRadius=Round corners"), set("Colours", "checkoutFieldBg=Background", "checkoutFieldText=Words", "checkoutFieldBorder=Outline"),
       set("Address", "checkoutPinnedCountries=Countries shown first", "hideCheckoutAddressUnit=Hide the apartment box", "hideAddressSuggestions=No address suggestions", "hideCountryFlags=Hide flags")),
-    topic("choices", "Notes, gifts and terms", "words", set("", "showOrderNote=Order note", "showGiftOption=“This is a gift”", "requireCheckoutTerms=“I agree” before paying", "showThanksOffer=One more thing, after paying")),
+    topic("choices", "Notes, gifts and terms", "words", set("", "showOrderNote=Order note", "showGiftOption=“This is a gift”", "requireCheckoutTerms=“I agree” before paying", "showThanksOffer=One more thing, after paying", "checkoutEmptyProducts=Products when the bag is empty")),
     topic("codes", "Discounts and gift cards", "tag", sw("showCheckoutDiscountBox=Discount box", "alwaysShowDiscountBox=Always open"), set("", "showCheckoutGiftCardBox=Gift card box", "showCheckoutAutoDiscountHint=Say when an offer is better")),
     topic("pay", "Pay button", "button",
       set("", "checkoutPayBg=Background", "checkoutPayText=Words", "checkoutPayHeight=Height", "hidePayButtonTotal=No total on it", "checkoutPhonePayBar=Stays in sight on phones"), sw("checkoutPayShadow=Shadow", "checkoutPayShadowColor=Colour")),
