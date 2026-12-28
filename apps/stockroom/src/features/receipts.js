@@ -77,6 +77,7 @@ import {
   startWatch,
 } from '../lib/watch-schedule.js';
 import { PICKER_CURRENCIES, fmt, fmtD, getBookCurrencyCode, normalizeCurrencyCode, putCurrencyFirst, roundCents, setSelectCurrency } from '../lib/money.js';
+import { HOME_CURRENCY } from '../lib/shop-profile.js';
 import { allCanonicalExpenses } from '../lib/expense-categories.js';
 import {
   checkReceiptMath,
@@ -2025,7 +2026,7 @@ function cloudReceiptQueue(now = new Date()) {
       cat: exp.cat || 'Uncategorised',
       date: exp.date || '',
       amount: exp.origAmount ?? exp.amount ?? 0,
-      currency: exp.origCurrency || exp.currency || 'CAD',
+      currency: exp.origCurrency || exp.currency || HOME_CURRENCY,
       book: scope === 'book' ? subfolder : '',
       urls: refs,
       waitingDays: receiptWaitingDays(exp, now),
@@ -3491,7 +3492,7 @@ const RECEIPT_SCAN_SCHEMA = {
 // answers signature (which calls this with no arguments), or every answer
 // would be forgotten at midnight. `home` is the currency of the ledger being
 // filled, used only when nothing on the receipt says otherwise.
-function _buildReceiptScanPrompt({ asOf = '', home = 'CAD', pages = 1 } = {}) {
+function _buildReceiptScanPrompt({ asOf = '', home = HOME_CURRENCY, pages = 1 } = {}) {
   const intro = pages > 1
     ? `These ${pages} images are parts of ONE purchase (e.g. an invoice and its payment receipt, or the pages of one bill) for a small business's bookkeeping. Read them together and answer once for the purchase; the total may be on any of them. Never add up the same total printed on two of them.`
     : 'Read this ONE receipt or invoice for a small business\'s bookkeeping.';
@@ -3565,7 +3566,7 @@ function _applyScanCategory(el, category, vendor, description) {
 // its payment slip, a two-page bill): they are read together in one request
 // and answered with one combined reading.
 async function _extractReceiptFromFile(apiKey, file, opts = {}) {
-  const { signal, asOf = '', home = 'CAD' } = opts;
+  const { signal, asOf = '', home = HOME_CURRENCY } = opts;
   const files = (Array.isArray(file) ? file : [file]).filter(Boolean);
   const prints = await Promise.all(files.map(_receiptScanFingerprint));
   // A remembered answer is only good for the same set of files: one missing
@@ -3682,7 +3683,7 @@ function _receiptScanHome(dest) {
     const book = getBook();
     if (book) return getBookCurrencyCode(book);
   }
-  return String(TAX_CENTER.settings?.baseCurrency || 'CAD').toUpperCase();
+  return String(TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY).toUpperCase();
 }
 
 // Every past expense by who it was paid to, across the business ledger and
@@ -4129,7 +4130,7 @@ function _batchExpenseDefaultCurrency() {
     const book = getBook();
     if (book) return getBookCurrencyCode(book);
   }
-  return (TAX_CENTER.settings?.baseCurrency || 'CAD').toUpperCase();
+  return (TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY).toUpperCase();
 }
 
 /**
@@ -4822,7 +4823,7 @@ async function rescanBatchExpenseRow(uid) {
 
 /** Warm every rate the batch will need in one go, instead of one await per row. */
 async function _warmBatchExpenseRates(currencies, target) {
-  const to = String(target || 'CAD').toUpperCase();
+  const to = String(target || HOME_CURRENCY).toUpperCase();
   const needed = Array.from(new Set(currencies.map(c => String(c || to).toUpperCase())))
     .filter(c => c !== to && !_fxRateCache[`${c}_${to}`]);
   if (!needed.length) return;
@@ -4905,7 +4906,7 @@ async function submitBatchExpenses() {
 
 /** Post the batch into the Tax Centre's operating ledger. Publisher only. */
 async function _postBatchToBusinessLedger(rows) {
-  const base = (TAX_CENTER.settings?.baseCurrency || 'CAD').toUpperCase();
+  const base = (TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY).toUpperCase();
   await _warmBatchExpenseRates(rows.map(r => r.currency), base);
 
   if (!TAX_CENTER.businessExpenses) TAX_CENTER.businessExpenses = [];
@@ -4974,7 +4975,7 @@ async function _postBatchToProjectLedger(rows) {
   const book = getBook();
   const native = getBookCurrencyCode(book);
   await _warmBatchExpenseRates(rows.map(r => r.currency), native);
-  const baseCurrency = (TAX_CENTER.settings?.baseCurrency || 'CAD').toUpperCase();
+  const baseCurrency = (TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY).toUpperCase();
 
   const author = isAuthor();
 
@@ -5493,7 +5494,7 @@ function _subscriptionAnswer(item, match, amount) {
 function _keepReceiptWithSubscription(item, match, { currency, amount, receiptFiles, choice }) {
   const sub = (TAX_CENTER.recurring || []).find(s => s.id === match.subId);
   if (!sub || !choice) return '';
-  const baseCur = (TAX_CENTER.settings?.baseCurrency || 'CAD').toUpperCase();
+  const baseCur = (TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY).toUpperCase();
   const useReceipt = choice === 'receipt' || choice === 'price';
   const value = roundCents(amount);
 
@@ -5559,7 +5560,7 @@ function _subscriptionPickHtml(r, i) {
   const result = _subscriptionMatch({ ...r, notSubscription: false });
   const m = result?.match;
   if (!m || m.paused) return '';
-  const money = (amount, currency) => `${String(currency || 'CAD').toUpperCase()} ${(Number(amount) || 0).toFixed(2)}`;
+  const money = (amount, currency) => `${String(currency || HOME_CURRENCY).toUpperCase()} ${(Number(amount) || 0).toFixed(2)}`;
   const receiptAmount = !r.amountUnknown && Number(r.amount) > 0;
   // One value carries both answers — which subscription, and what the receipt
   // is against its charge — as "sub:<id>:<answer>".
@@ -5900,7 +5901,7 @@ async function importEmailReceiptDrafts() {
  */
 async function _fileReceiptDrafts(drafts, { fallbackCat = 'Other', attachedFiles = [] } = {}) {
   if (!TAX_CENTER.businessExpenses) TAX_CENTER.businessExpenses = [];
-  const baseCur = TAX_CENTER.settings?.baseCurrency || 'CAD';
+  const baseCur = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
 
   // Save attached files best-effort (folder, else cloud). One slot per attached
   // file, left blank when a save fails, so a slot number always means the same
@@ -5917,7 +5918,7 @@ async function _fileReceiptDrafts(drafts, { fallbackCat = 'Other', attachedFiles
   // Look up each foreign draft's rate for ITS OWN date up front (in parallel,
   // once per distinct currency+date) — an emailed invoice is usually weeks old,
   // and the CAD value belongs to the day it was spent, as on the manual form.
-  const baseCurUp = (TAX_CENTER.settings?.baseCurrency || 'CAD').toUpperCase();
+  const baseCurUp = (TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY).toUpperCase();
   const datedRates = new Map();
   const rateKeyOf = (cur, date) => `${cur}|${date}`;
   const ratePairs = new Map();
@@ -6598,7 +6599,7 @@ async function _logExpense() {
   const origAmount = rawAmount;
   const origCurrency = cur;
 
-  const baseCurrency = (TAX_CENTER.settings?.baseCurrency || 'CAD').toUpperCase();
+  const baseCurrency = (TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY).toUpperCase();
   const reportRate = await resolveExpenseRate(currency, date, baseCurrency);
   const baseAmount = reportRate ? roundCents(amount * reportRate) : null;
   const newExpense = { id: Date.now(), desc: finalDesc, cat, amount, currency, origAmount, origCurrency, date, ref, fxRate: cur !== native ? expenseFxRate : null, baseCurrency, baseAmount };
@@ -7003,7 +7004,7 @@ function renderExpenses() {
   // moves these totals.
   const expTotals = expenseLedgerTotals(combined, getBookCurrencyCode(book));
 
-  const reporting = normalizeCurrencyCode(TAX_CENTER.settings?.baseCurrency || 'CAD');
+  const reporting = normalizeCurrencyCode(TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY);
   $('exp-head-row').innerHTML = `<tr>${showSelectCol ? '<th></th>' : ''}<th>Date</th><th>Description</th><th>Category</th><th>Ref</th><th>Receipt</th><th class="r">Amount</th>${window.IS_PUBLISHER ? `<th class="r">Amount (${reporting})</th>` : ''}<th>Reimbursement</th><th></th></tr>`;
 
   body.innerHTML = visible.map(e => {

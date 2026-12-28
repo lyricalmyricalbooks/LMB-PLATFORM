@@ -13,6 +13,7 @@
 // what to do about it. Pure, so every rule can be tested without a browser.
 
 import { fmt, getSym } from './money.js';
+import { HOME_CURRENCY } from './shop-profile.js';
 
 const str = (v) => (v == null ? '' : String(v)).trim();
 
@@ -266,7 +267,7 @@ export function scanUncertainFields(reading) {
 export function scanMoney(n, cur) {
   const code = str(cur).toUpperCase();
   const value = Number(n) || 0;
-  return code && getSym(code) === code ? `${code} ${value.toFixed(2)}` : fmt(value, code || 'CAD');
+  return code && getSym(code) === code ? `${code} ${value.toFixed(2)}` : fmt(value, code || HOME_CURRENCY);
 }
 
 /**
@@ -293,7 +294,7 @@ export function scanMoney(n, cur) {
  */
 export function scanReadChecks(f = {}) {
   const checks = [];
-  const cur = f.currency || 'CAD';
+  const cur = f.currency || HOME_CURRENCY;
   const formatDate = f.formatDate || ((d) => d);
   const money = (n) => scanMoney(n, cur);
   const readDate = f.date ? formatDate(f.date) : 'that';

@@ -9,6 +9,7 @@
 // decision, just not a chore.
 //
 // Pure: no DOM, no ledger, no network.
+import { HOME_CURRENCY } from './shop-profile.js';
 
 /** How sure the reader has to be of what it read before a receipt counts as easy. */
 export const READY_CONFIDENCE = 0.8;
@@ -32,7 +33,7 @@ export function isReadyToFile(draft = {}, { duplicate = false } = {}) {
 
 function money(draft) {
   const amount = Number(draft.amount) || 0;
-  return `${String(draft.currency || 'CAD').toUpperCase()} ${amount.toFixed(2)}`;
+  return `${String(draft.currency || HOME_CURRENCY).toUpperCase()} ${amount.toFixed(2)}`;
 }
 
 function receiptLabel(draft) {

@@ -13,3 +13,7 @@
 - **Days** come from `localDay`, never `toISOString().slice(0, 10)`.
 - **Receipts by email** (`services/receipts`): a PDF sent as a plain download is recognised by its file ending, and the
   address is read again before the day's count is saved, so a "stop" pressed meanwhile stands.
+- **Costs waiting for a rate** (`src/lib/expense-rates.js`, used by `healExpenseRates`): refunds, ordinary book costs and
+  postage are filled in at their own day's rate once online. On a book's cost, `fxRate` is the rate to the book's own
+  currency, so the filler leaves it alone. A label in another currency is saved `baseAmount: null, fxMissing: true`.
+  Canada Post and Chit Chats always charge Canadian dollars, in every shop.

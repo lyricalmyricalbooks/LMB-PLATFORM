@@ -15,6 +15,7 @@ import '../styles/review-inbox.css';
 import { escapeHtml } from '../lib/html.js';
 import { closeM, confirmDialog, openM } from '../lib/modal.js';
 import { PICKER_CURRENCIES } from '../lib/money.js';
+import { HOME_CURRENCY } from '../lib/shop-profile.js';
 import {
   REVIEW_STATE,
   buildReviewQueue,
@@ -150,7 +151,7 @@ function guideHtml(item) {
 function receiptFormHtml(item, draft) {
   const key = escapeHtml(item.key);
   const cats = [...new Set([...(EXPENSE_CATEGORIES || []), draft.category].filter(Boolean))];
-  const curs = [...new Set([...PICKER_CURRENCIES, String(draft.currency || 'CAD').toUpperCase()])];
+  const curs = [...new Set([...PICKER_CURRENCIES, String(draft.currency || HOME_CURRENCY).toUpperCase()])];
   const missingAmount = draft.amountUnknown || !(Number(draft.amount) > 0);
   const opt = (value, chosen) => `<option${value === chosen ? ' selected' : ''}>${escapeHtml(value)}</option>`;
   return `<section class="ri-section" data-autosave>
@@ -164,7 +165,7 @@ function receiptFormHtml(item, draft) {
         </label>
         <label class="ri-field">Amount paid
           <span class="ri-money">
-            <select data-ri-field="currency" data-ri-key="${key}" aria-label="Currency">${curs.map(c => opt(c, String(draft.currency || 'CAD').toUpperCase())).join('')}</select>
+            <select data-ri-field="currency" data-ri-key="${key}" aria-label="Currency">${curs.map(c => opt(c, String(draft.currency || HOME_CURRENCY).toUpperCase())).join('')}</select>
             <input type="number" inputmode="decimal" step="0.01" min="0" data-ri-field="amount" data-ri-key="${key}"
               value="${missingAmount ? '' : Number(draft.amount).toFixed(2)}" placeholder="0.00"${missingAmount ? ' aria-invalid="true"' : ''}>
           </span>

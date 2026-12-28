@@ -118,6 +118,37 @@ describe('healExpenseRates', () => {
     expect(other.baseAmount).toBe(15);
   });
 
+  it('fills in foreign refunds, and postage an older build booked at 1:1', async () => {
+    const tc = app.main.TAX_CENTER;
+    tc.businessExpenses = [
+      { id: 31, currency: 'USD', amount: -100, fxRate: null, baseAmount: null, fxMissing: true, date: '2025-03-03' },
+      { id: 32, currency: 'USD', amount: 10, baseAmount: 10, postageSource: 'email', date: '2025-03-03' },
+      { id: 33, currency: 'USD', amount: 0, baseAmount: 0, amountUnknown: true, postageSource: 'email', date: '2025-03-03' },
+      { id: 34, currency: 'USD', amount: 10, baseAmount: 10, date: '2025-03-03' },
+    ];
+    fakeRates({ byDate: { 'USD@2025-03-03': 1.4 } });
+    expect(await app.main.healExpenseRates()).toBe(2);
+    expect(tc.businessExpenses.map(e => e.baseAmount)).toEqual([-140, 14, 0, 10]);
+  });
+
+  it('values a book cost logged offline at its own day\'s rate, on the copy that is open now', async () => {
+    app.main.TAX_CENTER.businessExpenses = [];
+    const cost = () => ({ id: 41, currency: 'EUR', amount: 20, origCurrency: 'USD', origAmount: 25, fxRate: 0.8, baseCurrency: 'CAD', baseAmount: null, date: '2025-06-09' });
+    app.main.states[EUR_BOOK].expenses = [cost(), { ...cost(), id: 42, voided: true }];
+    fakeRates({ byDate: { 'EUR@2025-06-09': 1.5 } });
+    const inner = globalThis.fetch;
+    // Another device's copy arrives while the rate is being fetched.
+    vi.stubGlobal('fetch', async (...a) => {
+      app.main.states[EUR_BOOK] = { ...app.main.states[EUR_BOOK], expenses: [cost(), { ...cost(), id: 42, voided: true }] };
+      return inner(...a);
+    });
+    expect(await app.main.healExpenseRates()).toBe(1);
+    const [e, voided] = app.main.states[EUR_BOOK].expenses;
+    expect(e).toMatchObject({ baseAmount: 30, fxRate: 0.8, amount: 20 });
+    expect(voided.baseAmount).toBe(null);
+    expect(app.cloud.lastSave(EUR_BOOK).state.expenses[0].baseAmount).toBe(30);
+  });
+
   it('leaves an expense flagged when still offline', async () => {
     const tc = app.main.TAX_CENTER;
     tc.businessExpenses = [{ id: 9, currency: 'GBP', amount: 10, fxRate: null, baseAmount: null, fxMissing: true, date: '2025-05-05' }];

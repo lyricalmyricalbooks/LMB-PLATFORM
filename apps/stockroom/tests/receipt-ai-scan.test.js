@@ -67,6 +67,7 @@ function scanHarness({ reply, prepare, apiKey = 'k-test', businessExpenses = [],
       deps: {
         $: id => document.getElementById(id),
         showToast: (msg, type) => toasts.push({ msg, type }),
+        HOME_CURRENCY: 'CAD',
         TAX_CENTER: { settings: { geminiKey: apiKey }, businessExpenses },
         states: { bk1: { expenses: bookExpenses } },
         getState: () => ({ expenses: bookExpenses }),
