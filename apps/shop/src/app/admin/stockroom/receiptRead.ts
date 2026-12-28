@@ -3,7 +3,8 @@
 import { askAi } from "../aiWriter";
 import type { ExpenseForm } from "./taxExpense";
 
-export type ReceiptFacts = { vendor: string; what: string; date: string; total: string; tax: string; currency: string; number: string };
+export type ReceiptFacts = { vendor: string; what: string; date: string; total: string; tax: string; currency: string; number: string;
+  /** From an email only: the seller's tax number ("" when it was looked for and isn't there), and the kind of cost. */ taxNumber?: string; kind?: string };
 
 /** The form fields a receipt fills; a field the receipt didn't show keeps what was typed. Pure. */
 export function receiptPatch(facts: Partial<ReceiptFacts>, currencies: string[]): Partial<ExpenseForm> {

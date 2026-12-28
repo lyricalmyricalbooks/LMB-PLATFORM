@@ -83,6 +83,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("insights", "Fuller analytics", "Sales, customers and why sales moved.", "chart", "The figures keep being counted. The simpler page shows instead."),
     f("shares", "Shares and royalties", "What each maker earned.", "people", "What makers are owed is kept.", { needs: "tax" }),
     f("receiptmail", "Receipts by email", "Forward a receipt, and it is filed.", "mail", "Receipts already filed stay. A shop with its address already open keeps it.", { ...ask("receipt-mail"), needs: "tax" }),
+    f("receiptfinder", "Receipt finder", "A year of emailed receipts, read and sorted.", "search", "Owners go back to forwarding receipts one at a time. Costs already added, and receipts still waiting, stay.", { starts: "test", asked: true, needs: "receiptmail", gone: "Expenses shows the smaller Receipts by email window again." }),
     f("bank", "Bank feed", "Bank lines arrive by themselves.", "card", "A shop already paying for it keeps it. Nobody new can add it.", { ...ask("bank-feed"), needs: "tax" }),
     f("sheet", "Sales spreadsheet", "A copy in their own Google Drive.", "grid"),
   ] },

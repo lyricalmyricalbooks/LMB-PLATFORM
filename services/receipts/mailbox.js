@@ -8,11 +8,17 @@
 //   GET  gmail/v1/users/me/messages?q=...                      -> { messages: [{ id }] }
 //   GET  gmail/v1/users/me/messages/{id}?format=full           -> headers, parts, internalDate
 //   GET  gmail/v1/users/me/messages/{id}/attachments/{attId}   -> { data (base64url), size }
+//   GET  gmail/v1/users/me/messages/{id}?format=raw            -> { raw (base64url) }: the whole email file
 //   POST gmail/v1/users/me/messages/{id}/trash                 -> binned (Google deletes it for good after 30 days)
 //
 // The search only narrows; `addressedTo` (the message's own headers) is the wall the caller checks before any message
 // is handed to a shop.
+//
+// One email can carry many: Gmail's "Forward as attachment" sends each chosen email as a file inside one. `readAll`
+// hands each back as its own, named `<message id>_<n>`; the wall is still the outer email's headers, never a child's.
 import { delegatedMailToken, googleRefused, jsonOf } from "../email/gmail.js";
+import { parseEmailFile } from "./mime.js";
+import { orderFacts, receiptLink, sentThroughDrive } from "./signals.js";
 
 export const GMAIL_MODIFY_SCOPE = "https://www.googleapis.com/auth/gmail.modify";
 const BASE = "https://gmail.googleapis.com/gmail/v1/users/me/messages";
@@ -20,6 +26,10 @@ const BASE = "https://gmail.googleapis.com/gmail/v1/users/me/messages";
 export const FILE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf"]);
 export const FILE_MAX_BYTES = 5 * 1024 * 1024;
 export const TEXT_MAX = 12_000;
+/** Emails taken from inside one, and the largest whole email opened (Gmail sends 25 MB at most; more goes to Drive). */
+export const CHILDREN_MAX = 200;
+export const RAW_MAX_BYTES = 40 * 1024 * 1024;
+const RAW_KEPT_MS = 2 * 60_000;
 const ADDRESS_HEADERS = new Set(["to", "cc", "delivered-to", "x-forwarded-to", "x-original-to", "envelope-to", "x-delivered-to", "received"]);
 const ADDRESS = /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi;
 
@@ -41,11 +51,29 @@ export function plainFromHtml(html) {
     .trim();
 }
 
+const isEmailFile = (part) => String(part?.mimeType ?? "").toLowerCase() === "message/rfc822" || /\.eml$/i.test(String(part?.filename ?? ""));
+
+/** The emails attached to an email, outermost only: what each holds stays with it. Pure. */
+export function attachedEmails(payload) {
+  const found = [];
+  const walk = (part, depth) => {
+    if (!part || depth > 12 || found.length >= CHILDREN_MAX) return;
+    if (depth > 0 && isEmailFile(part)) { found.push(part); return; }
+    for (const child of part.parts ?? []) walk(child, depth + 1);
+  };
+  walk(payload, 0);
+  return found;
+}
+
+/** An attached email's own top part, when it came with its headers and words; null when the whole file is needed. */
+const opened = (part) => { const inner = part.parts?.[0]; return inner?.headers?.some((h) => /^(from|subject)$/i.test(h.name)) ? inner : null; };
+
 /**
  * One Gmail message (format=full) as what a receipt needs: who sent it, its subject and day, its words and its
- * photo or PDF files. `addressedTo` is every address the message's own headers say it was sent or forwarded to. Pure.
+ * photo or PDF files, plus what its web page says of itself (signals.js). `skipNested` leaves out the emails attached
+ * to it. `addressedTo` is every address the message's own headers say it was sent or forwarded to. Pure.
  */
-export function parseMessage(message) {
+export function parseMessage(message, { skipNested = false } = {}) {
   const headers = message?.payload?.headers ?? [];
   const first = (name) => String(headers.find((h) => String(h.name).toLowerCase() === name)?.value ?? "").replace(/\s+/g, " ").trim();
   const addressedTo = new Set();
@@ -55,22 +83,23 @@ export function parseMessage(message) {
   }
   let plain = "", html = "";
   const files = [];
-  const walk = (part) => {
-    if (!part) return;
+  const walk = (part, top) => {
+    if (!part || (skipNested && !top && isEmailFile(part))) return;
     const type = String(part.mimeType ?? "").toLowerCase();
     const name = String(part.filename ?? "");
     if (name || part.body?.attachmentId) {
       if (FILE_TYPES.has(type)) files.push({ attachmentId: part.body?.attachmentId ?? "", data: part.body?.data ?? "", name: name || "receipt", type, size: Number(part.body?.size) || 0 });
     } else if (type === "text/plain" && part.body?.data) plain += `${fromB64url(part.body.data).toString("utf8")}\n`;
     else if (type === "text/html" && part.body?.data) html += fromB64url(part.body.data).toString("utf8");
-    for (const child of part.parts ?? []) walk(child);
+    for (const child of part.parts ?? []) walk(child, false);
   };
-  walk(message?.payload);
+  walk(message?.payload, true);
   const text = (plain.trim() || plainFromHtml(html)).slice(0, TEXT_MAX);
   const at = Number(message?.internalDate);
   return {
     id: String(message?.id ?? ""), from: first("from").slice(0, 200), subject: first("subject").slice(0, 200),
     receivedAt: Number.isFinite(at) && at > 0 ? new Date(at).toISOString() : "", text, files, addressedTo: [...addressedTo],
+    order: orderFacts(html), link: receiptLink(html), drive: sentThroughDrive({ html, text }),
   };
 }
 
@@ -96,6 +125,15 @@ export function receiptMailbox({ fetch, token, account, mailbox, now = () => Dat
     if (!response.ok) throw googleRefused(what, response.status, answer);
     return answer;
   }
+  // The last whole email opened: a big forward is asked for three receipts at a time, and shouldn't be fetched each time.
+  let kept = null;
+  async function wholeEmail(id) {
+    if (kept?.id === id && now() - kept.at < RAW_KEPT_MS) return kept.payload;
+    kept = null;
+    const { raw } = await call("to open a receipt", `${BASE}/${encodeURIComponent(id)}?format=raw`);
+    kept = { id, at: now(), payload: parseEmailFile(fromB64url(raw)) };
+    return kept.payload;
+  }
   return {
     /** Ids of the messages Gmail finds for `address`, in the inbox and in spam (a forwarded receipt often lands there). */
     async find(address, max = 20) {
@@ -107,6 +145,29 @@ export function receiptMailbox({ fetch, token, account, mailbox, now = () => Dat
     /** One message, parsed. */
     async read(id) {
       return parseMessage(await call("to open a receipt", `${BASE}/${encodeURIComponent(id)}?format=full`));
+    },
+    /**
+     * One message and the emails inside it: { message, emails }. `emails` is the message itself unless others are
+     * attached; then it is those, in order, with the message too when it brought a photo or PDF of its own (`_0`).
+     */
+    async readAll(id) {
+      const full = await call("to open a receipt", `${BASE}/${encodeURIComponent(id)}?format=full`);
+      const message = parseMessage(full);
+      let attached = attachedEmails(full.payload);
+      if (!attached.length) return { message, emails: [message] };
+      if (attached.some((part) => !opened(part))) {
+        if (Number(full.sizeEstimate) > RAW_MAX_BYTES) return { message, emails: [message] };
+        attached = attachedEmails(await wholeEmail(id));
+      }
+      const own = parseMessage(full, { skipNested: true });
+      const emails = attached.flatMap((part, i) => {
+        const payload = opened(part);
+        if (!payload) return [];
+        const sent = Date.parse(payload.headers.find((h) => /^date$/i.test(h.name))?.value ?? "");
+        return [{ ...parseMessage({ id: `${id}_${i + 1}`, payload, internalDate: Number.isFinite(sent) ? sent : full.internalDate }), addressedTo: [] }];
+      });
+      if (own.files.some((f) => f.type === "application/pdf" || f.size >= 20_000)) emails.unshift({ ...own, id: `${id}_0`, addressedTo: [] });
+      return { message, emails: emails.length ? emails : [message] };
     },
     /** A file of a parsed message as base64 (not base64url), or null when it is over the size a shop keeps. */
     async file(id, file) {

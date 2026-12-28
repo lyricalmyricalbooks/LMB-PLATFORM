@@ -26,6 +26,7 @@ import { sheetsStore } from "../app/admin/stockroom/sheetsStore";
 import { customerGroupsStore } from "../app/admin/customerGroupsStore";
 import { nightlyBackupApi } from "../app/admin/BackupsExportCard";
 import { copiesIO, readManifest, snapshotOf } from "../app/admin/stockroom/stockroomCopies";
+import { showReceiptBatch } from "./receiptBatch";
 import { receiptInboxApi, type InboxView, type WaitingReceipt } from "../app/admin/stockroom/receiptInboxApi";
 import { bankFeedApi } from "../app/admin/stockroom/bankFeedApi";
 import { installBank } from "./bank";
@@ -563,7 +564,7 @@ if (/page=stockroom(\/|%2F)qrcodes/.test(window.location.search) && !EMPTY_STOCK
   qrCodesStore.save = async (codes) => { own = codes; };
 }
 
-// ── Bookkeeping › Receipts › Receipts by email (beta): `?receipts=soon|off|code` (default: on, three waiting). In memory. ──
+// ── Bookkeeping › Receipts › Receipts by email (beta): `?receipts=soon|off|code|batch|reading|none` (default: on, three waiting; receiptBatch.ts). In memory. ──
 {
   const mode = new URLSearchParams(window.location.search).get("receipts") || "on";
   const address = "receipts+yourpress.kqmtrwzd@colophon.example";
@@ -573,7 +574,7 @@ if (/page=stockroom(\/|%2F)qrcodes/.test(window.location.search) && !EMPTY_STOCK
     { id: "msg-news-3", from: "Paper Fair News <hello@fair.example>", subject: "Table bookings open next week", receivedAt: "2026-11-12T11:15:00.000Z", facts: {}, looksLike: false, hasFile: false, fileName: "", snippet: "Bookings for the spring fair open on Monday" },
   ];
   let view: InboxView = {
-    available: mode !== "soon", on: mode === "on" || mode === "code", address: mode === "soon" || mode === "off" ? "" : address,
+    available: mode !== "soon", on: mode === "on" || mode === "code" || mode === "none", address: mode === "soon" || mode === "off" ? "" : address,
     checkedAt: new Date(Date.now() - 4 * 60000).toISOString(), gmailCode: mode === "code" ? { code: "482913076", from: "owner@example.com" } : null,
     waiting: mode === "on" ? waiting : [],
   };
@@ -586,6 +587,7 @@ if (/page=stockroom(\/|%2F)qrcodes/.test(window.location.search) && !EMPTY_STOCK
   receiptInboxApi.codeSeen = async () => set({ gmailCode: null });
   receiptInboxApi.done = async (id) => { set({ waiting: view.waiting.filter((w) => w.id !== id) }); };
   receiptInboxApi.file = async () => new File(["%PDF-1.4"], "receipt.pdf", { type: "application/pdf" });
+  if (mode === "batch" || mode === "reading") showReceiptBatch(receiptInboxApi, address, mode === "reading");
 }
 
 // ── Orders › Bookings (beta): on, with three services and a week of sample bookings (`?bookings=off`: the platform hasn't

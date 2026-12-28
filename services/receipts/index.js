@@ -22,9 +22,14 @@
 //   receipts.start    { by }           { available, on: true, address }     makes the address the first time
 //   receipts.stop     { by }           { available, on: false, address }    the address is kept for a later start
 //   receipts.newAddress { by }         { available, on, address }           the old address stops
-//   receipts.pull     { have: [id] }   { emails: [{ id, from, subject, receivedAt, text, file?, confirm? }], more }
+//   receipts.pull     { have: [id], split }  { emails: [{ id, from, subject, receivedAt, text, file?, confirm?, batch?,
+//                                                     skip?, order?, link?, drive? }], more, limited }
 //   receipts.file     { id }           { file: { name, type, data } | null }
 //   receipts.done     { ids: [id] }    { done: n }                          each message is binned
+//
+// One email can hold many receipts (mailbox.js `readAll`). Each is handed over as its own, with an id of
+// `<message id>_<n>` and `batch: { id, of }`. The shop says in `have` which it holds, and the message's own id once it
+// holds them all. `done` takes the message's own id: a message is binned whole, when the shop is through with it. Only a shop that asks with `split: true` gets them apart.
 import { randomInt } from "node:crypto";
 import { serviceKeyMatches } from "../email/http.js";
 import { mailAccount } from "../email/index.js";
@@ -32,6 +37,7 @@ import { metadataToken } from "../../server/metadata.js";
 import { platformSettings } from "../settings.js";
 import { SignupError } from "../../signup/signup.js";
 import { forwardingConfirmation, receiptMailbox } from "./mailbox.js";
+import { skipReason } from "./signals.js";
 
 /** Letters and digits that can't be mistaken for each other when read aloud or typed. */
 const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -40,6 +46,9 @@ const ID = /^[A-Za-z0-9_-]{6,64}$/;
 /** Emails handed over in one call (each may carry a file), and a shop's most in one day. */
 export const PULL_BATCH = 3;
 export const DAILY_LIMIT = 150;
+const HAVE_MAX = 2000;
+/** The message a receipt came in: Gmail's own ids never hold a "_<number>" ending. */
+const messageOf = (id) => String(id ?? "").replace(/_\d{1,3}$/, "");
 
 /** The Launch page's line (control-room/platformControls.js): a setting, not a secret. */
 export const RECEIPT_MAIL_SETTING = Object.freeze({ env: "RECEIPT_MAIL", value: "on" });
@@ -79,13 +88,13 @@ export function createReceiptMail({ env = process.env, fetch = globalThis.fetch,
   }
   const needOn = () => { if (!available) throw new SignupError(409, "Receipts by email isn't open yet."); };
   const stateOf = async (shopId) => (await registry.getShop(shopId))?.receiptMail ?? null;
-  /** The message, only when its own headers name this shop's current address. */
+  /** The message a receipt came in and every email inside it, only when the message's own headers name this shop's current address. */
   async function mine(shopId, state, id) {
     const address = addressOf(shopId, state);
     if (!address || !ID.test(String(id ?? ""))) return null;
-    let message;
-    try { message = await box().read(id); } catch (error) { if (error.status === 404) return null; throw error; }
-    return message.addressedTo.includes(address) ? message : null;
+    let found;
+    try { found = await box().readAll(messageOf(id)); } catch (error) { if (error.status === 404) return null; throw error; }
+    return found.message.addressedTo.includes(address) ? found : null;
   }
 
   const OPS = {
@@ -119,39 +128,54 @@ export function createReceiptMail({ env = process.env, fetch = globalThis.fetch,
     "receipts.pull": async (shopId, args) => {
       needOn();
       const state = await stateOf(shopId);
-      if (state?.on !== true) return { emails: [], more: false };
-      const have = new Set(Array.isArray(args.have) ? args.have.filter((id) => typeof id === "string").slice(0, 500) : []);
+      if (state?.on !== true) return { emails: [], more: false, limited: false };
+      const have = new Set(Array.isArray(args.have) ? args.have.filter((id) => typeof id === "string").slice(0, HAVE_MAX) : []);
       const day = now().toISOString().slice(0, 10);
       let handed = state.day === day ? Number(state.handed) || 0 : 0;
-      const fresh = (await box().find(addressOf(shopId, state), 40)).filter((id) => !have.has(id));
+      const fresh = (await box().find(addressOf(shopId, state), 400)).filter((id) => !have.has(id));
       const emails = [];
-      let looked = 0;
+      let more = false;
       for (const id of fresh) {
-        if (emails.length >= PULL_BATCH || handed >= DAILY_LIMIT) break;
-        looked += 1;
-        const message = await mine(shopId, state, id);
-        if (!message) continue;
-        const confirm = forwardingConfirmation(message);
-        const chosen = confirm ? null : bestFile(message.files);
-        const file = chosen ? await box().file(id, chosen) : null;
-        emails.push({ id, from: message.from, subject: message.subject, receivedAt: message.receivedAt, text: message.text, ...(file ? { file } : {}), ...(confirm ? { confirm } : {}) });
-        handed += 1;
+        if (more || emails.length >= PULL_BATCH || handed >= DAILY_LIMIT) { more = true; break; }
+        const found = await mine(shopId, state, id);
+        if (!found) continue;
+        // A shop not updated yet doesn't say it can take a message apart, so it still gets each message as one.
+        const parts = args.split === true ? found.emails : [found.message];
+        const batch = parts[0]?.id === id ? null : { id, of: parts.length };
+        for (const email of parts) {
+          if (have.has(email.id)) continue;
+          if (emails.length >= PULL_BATCH || handed >= DAILY_LIMIT) { more = true; break; }
+          const confirm = batch ? null : forwardingConfirmation(email);
+          const chosen = confirm ? null : bestFile(email.files);
+          const file = chosen ? await box().file(id, chosen) : null;
+          const skip = confirm ? "" : skipReason({ subject: email.subject, text: email.text, hasFile: Boolean(file) });
+          emails.push({
+            id: email.id, from: email.from, subject: email.subject, receivedAt: email.receivedAt, text: email.text, ...(batch ? { batch } : {}),
+            ...(file ? { file } : {}), ...(confirm ? { confirm } : {}), ...(skip ? { skip } : {}),
+            ...(email.order ? { order: email.order } : {}), ...(email.link && !file ? { link: email.link } : {}), ...(email.drive && !file ? { drive: true } : {}),
+          });
+          handed += 1;
+        }
       }
       if (emails.length) await registry.updateShop(shopId, { receiptMail: { ...state, day, handed } });
-      return { emails, more: handed < DAILY_LIMIT && looked < fresh.length };
+      const limited = more && handed >= DAILY_LIMIT;
+      return { emails, more: more && !limited, limited };
     },
     "receipts.file": async (shopId, args) => {
       needOn();
-      const message = await mine(shopId, await stateOf(shopId), args.id);
-      if (!message) throw new SignupError(404, "That email is no longer in the receipts mailbox.");
-      const chosen = bestFile(message.files);
-      return { file: chosen ? await box().file(message.id, chosen) : null };
+      const found = await mine(shopId, await stateOf(shopId), args.id);
+      const email = [found?.message, ...(found?.emails ?? [])].find((e) => e?.id === args.id);
+      if (!email) throw new SignupError(404, "That email is no longer in the receipts mailbox.");
+      const chosen = bestFile(email.files);
+      return { file: chosen ? await box().file(messageOf(email.id), chosen) : null };
     },
     "receipts.done": async (shopId, args) => {
       needOn();
       const state = await stateOf(shopId);
       let done = 0;
       for (const id of Array.isArray(args.ids) ? args.ids.slice(0, 50) : []) {
+        // A receipt from inside a message never bins the others that came with it.
+        if (messageOf(id) !== id) continue;
         if (!(await mine(shopId, state, id))) continue;
         await box().bin(id);
         done += 1;

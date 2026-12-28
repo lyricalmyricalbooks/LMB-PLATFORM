@@ -10,6 +10,8 @@ vi.mock("../../../lib/firebase", () => ({ auth: { currentUser: null }, app: {}, 
 let kept: Record<string, any> = {};
 vi.mock("./stockroomWrite", async (real) => ({ ...(await real<object>()), stockroomWriteApi: { updateSetting: async (_k: string, change: (v: any) => any) => { kept = change(kept); return { status: "saved", value: kept, conflicts: [], merged: false }; } } }));
 vi.mock("./shopSettingsHook", () => ({ usePublicSettings: () => ({ taxes: { setup: { country: "CA", registered: true } } }) }));
+let finder = false;
+vi.mock("../featuresApi", async (real) => ({ ...(await real<object>()), useReceiptFinder: () => finder }));
 import { ExpensesView } from "./ExpensesView";
 import { taxCenterModel } from "./moneyReports";
 import type { StockroomRecords } from "./stockroomData";
@@ -25,7 +27,8 @@ const START = () => ({
   bills: [{ id: "b1", supplier: "Clay House", amount: 640, currency: "CAD", dueDate: "2020-01-02", cat: "Office", status: "open" }],
   recurring: [{ id: "s1", desc: "Studio rent", amount: 250, currency: "CAD", frequency: "monthly", startDate: "2099-01-01", cat: "Office" }],
 });
-const inbox = { status: async () => ({ available: false, on: false, address: "", waiting: [] }), check: async () => ({ available: false, on: false, address: "", waiting: [] }), done: async () => {} };
+const box0 = () => ({ available: finder, on: finder, address: finder ? "receipts+x@colophon.example" : "", checkedAt: "", gmailCode: null, waiting: [] });
+const inbox = { status: async () => box0(), check: async () => box0(), done: async () => {} };
 
 function Page({ owner }: { owner: boolean }) {
   const [tc, setTc] = useState<Record<string, any>>(kept);
@@ -57,6 +60,17 @@ describe("Expenses and receipts", () => {
     expect(box.textContent).not.toContain("Logged twice?");
     await click(button("Undo"));
     expect(kept.businessExpenses.map((e: any) => e.id).sort()).toEqual([1, 2, 3]);
+  });
+  it("opens the receipt finder only where it is switched on", async () => {
+    await show();
+    expect(button("Find receipts in my email")).toBeFalsy();
+    finder = true;
+    try {
+      const box = await show();
+      await click(button("Find receipts in my email"));
+      expect(box.textContent).not.toContain("Where the money goes");
+      expect(document.body.textContent).toContain("Receipt finder");
+    } finally { finder = false; }
   });
   it("goes through the missing receipts one at a time", async () => {
     await show();
