@@ -6,7 +6,8 @@ import { buildHarness, extractDecl } from './helpers/extract-decl.js';
 import { normalizeShippingOrderNumber, persistManualShippingLink } from '../src/lib/shipping-reconciliation.js';
 import { findOrderInAnyBook } from '../src/lib/ship-queue.js';
 import { findExistingLabel } from '../src/lib/carriers/label-duplicate-guard.js';
-import { comparableRatePrice } from '../src/lib/batch-shipping.js';
+import { batchCustomsDeclaration, comparableRatePrice, scaledParcel } from '../src/lib/batch-shipping.js';
+import { orderParcelPlan, parcelLinesFromLedgerEntry } from '../src/lib/order-parcel-prefill.js';
 import { hasNoPostalCodes } from '../src/lib/countries.js';
 import * as pending from '../src/lib/carriers/pending-purchases.js';
 
@@ -477,4 +478,52 @@ describe('the books could not be saved', () => {
     expect(await saveSweptPostage(false)).toBe(true);
     expect(save).toHaveBeenCalledTimes(2);
   });
+});
+
+describe('customs value', () => {
+  const convert = rate => buildHarness({
+    names: ['planCustomsInCad'],
+    deps: { fetchLiveRate: async () => (rate ? { rate } : { error: 'network' }), roundCents: n => Math.round(n * 100) / 100 },
+    returns: 'planCustomsInCad',
+  });
+  const plan = (entry, book) => {
+    const books = { b: { id: 'b', title: 'Book', ...book } };
+    return orderParcelPlan(parcelLinesFromLedgerEntry({ qty: 1, ...entry }, 'b', books), books);
+  };
+
+  it('turns a sale in US dollars into the CAD the form declares', async () => {
+    expect(await convert(1.4)(plan({ price: 25 }, { currency: 'USD' }))).toMatchObject({ customsUnitValue: 35, customsCurrency: 'CAD' });
+    expect(await convert(1.4)(plan({ price: 25, cur: 'CAD' }, { currency: 'USD' }))).toMatchObject({ customsUnitValue: 25, customsCurrency: 'CAD' });
+  });
+  it('keeps a saved customs value, which is typed in CAD', async () => {
+    expect(await convert(1.4)(plan({}, { currency: 'USD', shipCustomsVal: 20 }))).toMatchObject({ customsUnitValue: 20, customsCurrency: 'CAD' });
+  });
+  it('says so when no exchange rate is known, so the batch can hold the order', async () => {
+    expect(await convert(0)(plan({ price: 25 }, { currency: 'USD' }))).toMatchObject({ customsCurrency: 'USD' });
+  });
+});
+
+it('a batch parcel uses the tariff code saved on the item', async () => {
+  let sent;
+  vi.stubGlobal('fetch', vi.fn(async (_, o) => { sent = JSON.parse(o.body); return new Response('{"rates":[]}'); }));
+  const fetchBatchRates = buildHarness({
+    names: ['fetchBatchRates'],
+    deps: {
+      BOOKS: { mug: { shipHsCode: '691200' } }, scaledParcel, batchCustomsDeclaration, normalizeCountryCode: c => c, getFallbackShippingPhone: v => v,
+      resolveBookPresetSpecs: () => ({ specs: { length: 1, width: 1, height: 1, weight: 1 } }),
+    },
+    returns: 'fetchBatchRates',
+  });
+  await fetchBatchRates('k', { name: 'Test Goods', country: 'CA' }, { orderNumber: '#WEB-1', entry: {}, plan: { presetBookId: 'mug', totalQty: 1, customsUnitValue: 5 } }, { country: 'US' });
+  expect(sent.customs_declaration.items[0].tariff_number).toBe('691200');
+});
+
+it('a US shop’s orders and sender with no country saved are in the US, not Canada', () => {
+  const { savedShippingOrigin, recentOrderShippingAddress } = buildHarness({
+    names: ['savedShippingOrigin', 'recentOrderShippingAddress'],
+    deps: { HOME_COUNTRY: 'US', resolveCountryCode: c => c, getFallbackShippingPhone: v => v },
+    returns: '{ savedShippingOrigin, recentOrderShippingAddress }',
+  });
+  expect(savedShippingOrigin().country).toBe('US');
+  expect(recentOrderShippingAddress({ num: '#WEB-1', shipName: 'Buyer', shipPostal: '10001' }, []).country).toBe('US');
 });
