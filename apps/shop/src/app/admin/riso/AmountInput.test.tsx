@@ -84,6 +84,14 @@ it("leaves whole-number boxes to the browser", async () => {
   expect(AmountInput).toBeTruthy();
 });
 
+it("leaves no browser number box for an amount in the admin", () => {
+  const pages = import.meta.glob(["../**/*.tsx", "!../studio/**", "!../**/*.test.tsx", "!./AmountInput.tsx"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  expect(Object.keys(pages).length).toBeGreaterThan(100);
+  const raw = Object.entries(pages).flatMap(([file, code]) => (code.match(/<input\b[^\n]*/g) || [])
+    .filter((tag) => /type="number"/.test(tag) && /inputMode="decimal"|step="(any|\d*\.\d+)"/.test(tag)).map(() => file));
+  expect(raw).toEqual([]);
+});
+
 it("reads typed amounts the same way wherever the admin turns words into money", () => {
   expect(["$12,50", "1,250", "2 500,50", "12.", "-4,5", "", "-", "1.2.3"].map((t) => plainNumber(t))).toEqual(["12.50", "1250", "2500.50", "12", "-4.5", null, null, null]);
   expect(["12,50", "1,250", "", "-3", "abc"].map(parseCost)).toEqual([12.5, 1250, null, undefined, undefined]);
