@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { collectionSlugs, auditDocument, contrastRatio, ownerOf, parseColor, summarise } from "./healthAudit";
+import { publishFindings } from "./publishCheck";
 
 // jsdom has no layout: every element gets a box from data-w / data-h (default 120×40).
 const realRect = Element.prototype.getBoundingClientRect;
@@ -69,6 +70,15 @@ describe("Studio Health page audit", () => {
     expect(ids(findings)).toEqual(expect.arrayContaining(["alt", "broken", "nowhere", "noname"]));
     expect(findings.find(f => f.id.startsWith("broken"))!.detail).toContain("/books/missing-book");
     expect(findings.filter(f => f.id.startsWith("broken"))).toHaveLength(1);
+  });
+
+  it("says a link to a category the shop doesn't have opens the whole shop, which is no reason to hold back publishing", () => {
+    document.body.innerHTML = `<main><h1>Shop</h1><a href="/collections/jeans">Shop jeans</a><a href="/collections/shirts">Shop shirts</a></main>`;
+    const known = { collections: new Set(["all", "shirts"]) };
+    const found = auditDocument(document, window, { known }).filter(f => /^(broken|wholeshop)/.test(f.id));
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ severity: "tip", title: "“Shop jeans” opens your whole shop" });
+    expect(publishFindings(document, window, { known }).filter(f => /^(broken|wholeshop)/.test(f.id))).toEqual([]);
   });
 
   it("names form fields from their label, placeholder or wrapping label", () => {
