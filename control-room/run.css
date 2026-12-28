@@ -125,3 +125,11 @@
 
 /* An answer that is only words and a button (Lost access, a move to finish). */
 .rp.cl .cr-answer-only.cr-answer-only { padding: 14px 14px 14px 18px; }
+
+/* Behind the scenes › Launch: what a sign-off covers, its button, and the box for the test key */
+.rp.cl .cr-sign { display: grid; gap: 12px; justify-items: start; }
+.rp.cl .cr-sign > * { margin: 0; max-width: 100%; }
+.rp.cl .cr-sign > .cr-rows { justify-self: stretch; }
+.rp.cl .cr-key-form .cr-error-line { margin-top: 8px; }
+.rp.cl .cr-key-form .cr-error-line .rp-input { flex: 1 1 380px; background: var(--rp-canvas); }
+.rp.cl .cr-key-form .cr-how { justify-self: stretch; }

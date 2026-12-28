@@ -58,8 +58,8 @@ export function renderLaunchList({ el, launch, checks, steps, coverage, testShop
   const first = next ? null : left[0] ?? null;
   const rest = left.filter((row) => row.id !== (next?.id ?? first?.id));
   const more = (row) => {
-    if (row.id === "journeys") return [...sign.under("journeys", launch), ...journeys({ el, launch, coverage, onDownload, sign })];
-    if (Object.hasOwn(SIGN_WORDS, row.id)) return sign.under(row.id, launch);
+    if (row.id === "journeys") return [el("div", { className: "cr-sign" }, ...sign.under("journeys", launch, journeys({ el, launch, coverage, onDownload, sign })))];
+    if (Object.hasOwn(SIGN_WORDS, row.id)) return [el("div", { className: "cr-sign" }, ...sign.under(row.id, launch))];
     if (row.id === "test-purchase" && !row.done) return purchase({ el, testShops, sign });
     const step = byStep.get(row.id);
     return step && !step.done ? [step.id === "signup" ? null : el("p", { textContent: step.why }), stepBody(step, false)].filter(Boolean) : null;
@@ -70,7 +70,7 @@ export function renderLaunchList({ el, launch, checks, steps, coverage, testShop
     el("section", { className: "cr-tile cr-board-tile cr-launch-next", dataset: { tint: "good" }, ariaLabel: "Your next step" },
       el("h2", { id: "launch-next-title", textContent: next ? next.title : first ? first.title : "Everything is ready" }),
       el("p", { className: "cr-board-lead", textContent: next ? next.why : first ? first.sub : "Real shops can join." }),
-      next ? stepBody(next, true) : first ? el("div", { className: "cr-step-inner" }, ...(more(first) ?? [])) : null),
+      next ? stepBody(next, true) : first && more(first) ? el("div", { className: "cr-step-inner" }, ...more(first)) : null),
     launch.signedBefore ? el("p", { className: "cr-foot-note", textContent: "Colophon changed since the last sign-offs, so they start again for this version." }) : null,
     rest.length ? board({ el }, { title: "After that" }, rows({ el }, rest.map(line), { label: "Left to do" })) : null,
     all.length > left.length ? board({ el }, {}, el("details", { className: "cr-fold-plain cr-fold-only" },
@@ -95,7 +95,7 @@ function journeys({ el, launch, coverage, onDownload, sign }) {
 function purchase({ el, testShops, sign }) {
   const noKey = testShops.filter((shop) => shop.cardKey === false).map((shop) => shop.pressName ?? shop.shopId);
   if (noKey.length) return [sign.cardKey(noKey)];
-  return [el("p", { textContent: "The check buys something with a practice card, then sends the money back. It runs on every test shop each time they’re updated." }), el("a", { href: "#updates", className: "cr-how-link", textContent: "Go to Updates" })];
+  return [el("div", { className: "cr-sign" }, el("p", { textContent: "The check buys something with a practice card, then sends the money back. It runs on every test shop each time they’re updated." }), el("a", { href: "#updates", className: "cr-how-link", textContent: "Go to Updates" }))];
 }
 
 /** The test shops and the extras, side by side. `openButtons(shop)` gives a shop's two buttons. */

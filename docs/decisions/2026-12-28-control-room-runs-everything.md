@@ -71,3 +71,18 @@ important first. Each round is its own pull request.
 - **Cancel this bill**: the owner owes nothing on it and gets a short email (`bill-let-go`).
 - Each one asks first, is for the owner and people with the money role, and is written in the shop's log and the room's
   history. Tests use the pretend Stripe only.
+
+## Round five: signing off the launch, and the test card key
+
+- **Sign it off** (`control-room/launchDesk.js`, Behind the scenes › Launch): the Launch page always read the sign-offs in
+  `platformState/launchEvidence`; writing one meant opening the database. Now each check folds out to what it covers and a
+  short form. The rules for what counts are one file, `launchEvidence.js`, that reads and writes both.
+- **A sign-off is the owner's word.** Nothing here does a review, and nothing here opens sign-up. Only the owner can sign,
+  each one is dated and in the room's history, and it can be taken back. The go-ahead comes last: signing, trying or taking
+  back anything else asks for it again.
+- **It counts for one version.** A new deploy starts the list again, as before (docs/launch-readiness.md). The last
+  version's sign-offs are kept beside the new ones, and the page says they start again.
+- While Colophon takes practice payments nothing can be signed; the page shows what each covers and says why.
+- **Stripe's test key** can be pasted on Launch. It is Stripe's public key (every checkout shows it), so it isn't a secret; a
+  secret, live or another account's key is refused. It goes on every test shop at once, and "Make the test shop" uses it when
+  the repository variable is empty. Real shops are never touched.

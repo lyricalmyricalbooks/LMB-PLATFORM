@@ -14,6 +14,8 @@ export const SIGN_WORDS = Object.freeze({
   monitoring: "Seven days in a row on this version with no serious trouble.",
   owner: "You’ve been through the list, and you’re ready for anyone to sign up with this version.",
 });
+/** For example: what somebody might write to find it again. */
+const EXAMPLES = { transactions: "Refund check 3 January", journeys: "All twelve sessions", recovery: "Restore practice 3 January", reviews: "Outside look, January", monitoring: "Errors page, 1 to 8 January", owner: "Ready to open" };
 const TITLES = { transactions: "Real money, tried in both currencies", journeys: "Every kind of shop was tried", recovery: "Getting a shop back was practised", reviews: "Someone else has checked it", monitoring: "Seven calm days", owner: "Your go-ahead" };
 const dayOf = (at) => `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
 
@@ -23,11 +25,11 @@ export function createLaunchSignUi({ el, api, day, openDrawer, closeDrawer, askY
   const act = (words, onPress, kind = "rp-btn-secondary") => { const b = el("button", { type: "button", className: `rp-btn ${kind} cr-row-btn`, textContent: words }); b.addEventListener("click", () => onPress(b)); return b; };
   const field = (words, input, hint = null) => el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: words }), input, hint ? el("span", { className: "rp-hint", textContent: hint }) : "");
   const input = (more) => el("input", { className: "rp-input", autocomplete: "off", ...more });
-  const shows = (value = "", placeholder = "Refund check 3 January") => input({ type: "text", maxLength: 60, value, placeholder });
+  const shows = (value = "", placeholder = "Session with a new shop") => input({ type: "text", maxLength: 60, value, placeholder });
   const SHOWS = ["What shows it was done", "A few words, so you can find it again. No names and no card details."];
 
   function signForm(id) {
-    const what = shows("", id === "owner" ? "Ready to open" : undefined);
+    const what = shows("", EXAMPLES[id]);
     const week = new Date(now().getTime() - 7 * 86_400_000);
     const from = input({ type: "date", max: dayOf(week), value: dayOf(week) });
     const calm = el("input", { type: "checkbox" });
@@ -77,12 +79,13 @@ export function createLaunchSignUi({ el, api, day, openDrawer, closeDrawer, askY
     try { await api("POST", "/control/launch/take-back", body); say(`${words}: taken back.`); again(); } catch (failure) { say(failure.message); b.disabled = false; }
   }, "rp-btn-ghost");
 
-  /** Under a sign-off: what it covers, and the button that signs it or takes it back. `launch` is GET /control/launch. */
-  function under(id, launch) {
+  /** Under a sign-off: what it covers, and the button that signs it or takes it back. `launch` is GET /control/launch; `between` goes above the button. */
+  function under(id, launch, between = []) {
     const signed = launch.reviews?.[id];
     const goAhead = id !== "owner" && Boolean(launch.reviews?.owner);
     return [
       el("p", { textContent: SIGN_WORDS[id] }),
+      ...between,
       signed ? el("p", { className: "rp-hint", textContent: `Signed ${day(signed.verifiedAt)}. ${signed.reference.replaceAll("-", " ")}.` }) : null,
       launch.mode !== "live" ? el("p", { className: "rp-hint", textContent: "You can sign it once Colophon takes real payments. It counts for that version." })
         : el("div", { className: "cr-actions" }, signed ? back({ id }, TITLES[id], goAhead) : act(id === "owner" ? "Give your go-ahead" : "Sign it off", () => signForm(id))),
@@ -102,7 +105,7 @@ export function createLaunchSignUi({ el, api, day, openDrawer, closeDrawer, askY
     const box = input({ type: "text", maxLength: 220, spellcheck: false, placeholder: "pk_test_…", ariaLabel: "Stripe’s test key" });
     const said = el("p", { className: "cr-fix-said", role: "alert" });
     const go = el("button", { type: "submit", className: "rp-btn rp-btn-primary", textContent: "Add it" });
-    const node = el("form", { className: "cr-key-form", noValidate: true },
+    const node = el("form", { className: "cr-sign cr-key-form", noValidate: true },
       el("p", { textContent: `${waiting.length === 1 ? `${waiting[0]} can’t` : `${plural(waiting.length, "test shop")} can’t`} take a practice card yet. Paste Stripe’s publishable test key here once. Every checkout page shows it, and it can’t move money.` }),
       el("ol", { className: "cr-how" },
         el("li", {}, el("span", { textContent: "In Stripe, turn on test mode and copy the Publishable key." }), el("a", { href: "https://dashboard.stripe.com/test/apikeys", target: "_blank", rel: "noopener", className: "cr-how-link", textContent: "Open Stripe ↗" })),
