@@ -4854,7 +4854,7 @@ await check("a button for something kept in Settings goes there", desktop, async
   await barButton(page, "Find").click();
   await page.locator("[data-place]", { hasText: "Social" }).first().click();
   await page.locator("[data-settings-link]").first().click();
-  await openedPlace(page, "settings/general");
+  await openedPlace(page, "settings/general#gs-social");
 }, "?starter=starter-denim&goods=starter-denim&sells=clothing#designer");
 
 await check("the website check calls no working link and no filled part broken", desktop, async page => {
