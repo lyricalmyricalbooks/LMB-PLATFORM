@@ -73,9 +73,9 @@ let expanded = false;
 
 /**
  * The to-do list. `menu(item)` gives a row's "…" menu (or null), `notes(item)` the notes you left on it, `onFix(item)`
- * opens the Fix it panel.
+ * opens the Fix it panel. With `walk` the page's one main button is "Go through them", so the first line's is a plain one.
  */
-export function renderTodo({ el, items, menu, notes, onFix }) {
+export function renderTodo({ el, items, menu, notes, onFix, walk = false }) {
   if (!items.length) {
     return [el("div", { className: "cr-todo-clear" }, el("span", { className: "cr-mark", dataset: { tint: "mint" } }, icon("check", 26)),
       el("div", {}, el("p", { className: "cr-todo-title", textContent: "All done" }), el("p", { className: "cr-todo-why", textContent: "Anything that needs you shows up here." })))];
@@ -84,8 +84,8 @@ export function renderTodo({ el, items, menu, notes, onFix }) {
     const words = el("span", { textContent: item.action.label });
     const lead = i === 0 && item.urgent;
     const go = item.action.open === "fix"
-      ? el("button", { type: "button", className: `rp-btn cr-todo-go ${lead ? "rp-btn-primary" : "cr-outline"}` }, words, icon("chevron"))
-      : el("a", { className: `rp-btn cr-todo-go ${lead ? "rp-btn-primary" : "cr-outline"}`, href: item.action.href }, words, icon("chevron"));
+      ? el("button", { type: "button", className: `rp-btn cr-todo-go ${lead && !walk ? "rp-btn-primary" : "cr-outline"}` }, words, icon("chevron"))
+      : el("a", { className: `rp-btn cr-todo-go ${lead && !walk ? "rp-btn-primary" : "cr-outline"}`, href: item.action.href }, words, icon("chevron"));
     go.setAttribute("aria-label", `${item.action.label}: ${item.title}`);
     if (item.action.open === "fix") go.addEventListener("click", () => onFix(item));
     const more = menu(item);

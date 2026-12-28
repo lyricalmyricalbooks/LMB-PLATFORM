@@ -192,7 +192,7 @@ const PLATFORM = {
   error: (n) => ({ rank: n.back ? 7 : 12, title: n.count === 1 ? n.back ? "Something you fixed broke again" : "Something keeps going wrong" : `${n.count} things keep going wrong`, why: !n.hits ? "It was marked as fixed, and people met it again yesterday." : `People met ${n.count === 1 ? "it" : "them"} ${n.hits === 1 ? "once" : `${n.hits} times`} today.`, action: "See what", mark: "flag" }),
   autopilot: (n) => ({ rank: n.what === "left" ? 13 : 8, action: "Look", mark: "run",
     title: n.what === "left" ? `Autopilot left ${n.count === 1 ? "something" : plural(n.count, "thing")} for you` : n.what === "blind" ? "Autopilot can’t look at something" : "Autopilot stopped one of its jobs",
-    why: n.what === "left" ? sentence(n.title) : n.what === "blind" ? `“${n.title}” couldn’t read what it needs, three times in a row.` : `“${n.title}” ${n.why === "many" ? "found far more than usual, so it did nothing." : "failed three times in a row."}` }),
+    why: n.what === "left" ? `It couldn’t finish ${n.count === 1 ? "a job" : `${n.count} jobs, the newest one`} for ${n.title}, and won’t try again by itself.` : n.what === "blind" ? `“${n.title}” couldn’t read what it needs, three times in a row.` : `“${n.title}” ${n.why === "many" ? "found far more than usual, so it did nothing." : "failed three times in a row."}` }),
   letter: (n) => ({ rank: n.what === "lost" ? 10 : 16, action: n.what === "look" ? "Look" : "Open", mark: "inbox",
     title: n.what === "look" ? "The first few have your message" : n.what === "lost" ? "Some of your message didn’t arrive" : "Every message is stopped",
     why: n.what === "look" ? `“${n.title}” waits for your yes to go to the other ${n.count}.` : n.what === "lost" ? `${plural(n.count, "email")} of “${n.title}” couldn’t be delivered.` : `${plural(n.count, "message")} ${n.count === 1 ? "is" : "are"} held back until you let them go.` }),
@@ -279,8 +279,10 @@ function listTodo({ needs = [], shops = [], owners = {}, now = new Date() }) {
     }
     // A web-address repair and the web address itself are one problem: fixing one settles the other.
     const who = item.owner || "They";
-    const extra = [others.length ? `${plural(others.length, "more thing")} to look at.` : "", tickets.length ? `${who} wrote to you${/address|website|site|down|domain|link/i.test(tickets[0].subject) && worst.rank === 0 ? " about it" : ""}.` : ""].filter(Boolean).join(" ");
-    lines.push({ ...item, rank: worst.rank, title: worst.title, short: worst.short ?? worst.title, off: worst.off === true || worst.id.startsWith("pages"), panelTitle: worst.panelTitle ?? worst.title, why: [worst.why, extra].filter(Boolean).join(" "), urgent: worst.rank < URGENT - 3, action: worst.action ?? { label: "Fix it", open: "fix" } });
+    // Whether what they wrote is about the worst problem: only then is the note about it the answer to their question.
+    const about = tickets.length > 0 && worst.rank === 0 && /address|website|site|down|domain|link/i.test(tickets[0].subject);
+    const extra = [others.length ? `${plural(others.length, "more thing")} to look at.` : "", tickets.length ? `${who} wrote to you${about ? " about it" : ""}.` : ""].filter(Boolean).join(" ");
+    lines.push({ ...item, about, rank: worst.rank, title: worst.title, short: worst.short ?? worst.title, off: worst.off === true || worst.id.startsWith("pages"), panelTitle: worst.panelTitle ?? worst.title, why: [worst.why, extra].filter(Boolean).join(" "), urgent: worst.rank < URGENT - 3, action: worst.action ?? { label: "Fix it", open: "fix" } });
   }
   for (const line of loose) lines.push({ urgent: line.rank < URGENT - 3, short: line.title, ...line });
   return lines.sort((a, b) => a.rank - b.rank || a.title.localeCompare(b.title));
