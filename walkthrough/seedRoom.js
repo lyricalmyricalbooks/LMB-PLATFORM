@@ -376,8 +376,8 @@ export async function seedRoom(world) {
   // Behind the scenes: the last 30 days as the health checks would have written them (control-room/thirtyDays.js), and
   // the updates that went out (services/release-runner/shared.js): the newest is on the test shops, one step ahead.
   const dayOf = (days) => dayKey(new Date(world.clock.ms() - days * 86_400_000));
-  const troubled = { 0: { websites: ["lantern-zines"] }, 1: { emails: ["kestrel"] }, 6: { checkout: ["kestrel"] }, 13: { websites: ["fieldnote"] }, 19: { backups: ["driftwood"], jobs: ["nightly-backups"] }, 24: { jobs: ["search-watch"] } };
-  await world.platformState.set("thirtyDays", { days: Object.fromEntries(Array.from({ length: 28 }, (_, i) => [dayOf(27 - i), { websites: [], checkout: [], emails: [], backups: [], jobs: [], ...troubled[27 - i] }])) });
+  const troubled = { 0: { websites: ["lantern-zines"] }, 1: { emails: ["kestrel"] }, 6: { checkout: ["kestrel"] }, 13: { websites: ["fieldnote"], addresses: ["fieldnote"] }, 19: { backups: ["driftwood"], jobs: ["nightly-backups"] }, 24: { jobs: ["search-watch"] } };
+  await world.platformState.set("thirtyDays", { days: Object.fromEntries(Array.from({ length: 28 }, (_, i) => [dayOf(27 - i), { websites: [], checkout: [], emails: [], backups: [], jobs: [], addresses: [], ...troubled[27 - i] }])) });
   // Speed on phones and This morning: Kestrel's home page is slow because of three big photos, Driftwood has emails that
   // wouldn't go, and Lantern sold every day or two until nine days ago. The look itself is the job's own (morning.js).
   const photo = (title, bytes, tint) => ({ title, bytes, url: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 62"><rect width="44" height="62" fill="${tint}"/></svg>`)}` });

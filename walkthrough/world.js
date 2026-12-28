@@ -118,6 +118,7 @@ import { createErrorsDesk, errorsRoutes } from "../control-room/errorsDesk.js";
 import { fakeErrorStore } from "../control-room/fakes.js";
 import { pretendGithub } from "./pretendGithub.js";
 import { createThirtyDays, thirtyDaysRoutes } from "../control-room/thirtyDays.js";
+import { createNeighbours, neighbourRoutes } from "../control-room/neighbours.js";
 import { createPhoneAlerts, phoneAlertRoutes } from "../control-room/phoneAlerts.js";
 import { createOwnerAlerts } from "../services/ownerAlerts/index.js";
 import { createSharedSystemDesk, sharedSystemRoutes } from "../control-room/sharedSystem.js";
@@ -294,6 +295,11 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const people = controlRoomPeople({ PLATFORM_ADMIN_EMAIL: ADMIN_EMAIL });
   const platformState = fakePlatformState();
   const activity = fakeActivity();
+  // What Stripe, Google and GitHub say about themselves (control-room/neighbours.js): Stripe has a slow evening.
+  const neighbourPages = async (url) => ({ ok: true, json: async () => (url.includes("google") ? [] : {
+    components: [{ name: "Stripe API", status: "operational" }],
+    incidents: url.includes("stripe") ? [{ name: "Slow card payments in North America", status: "investigating", impact: "minor", started_at: new Date(clock.ms() - 48 * 60_000).toISOString(), components: [{ name: "Global payments" }] }] : [],
+  }) });
   const platformRuns = createPlatformRuns({ admins, registry, state: platformState, activity, github: pretendGithub(clock.date), now: clock.date });
   // What went wrong, on the platform and in shops (seedRoom.js fills it): shopErrors is shopId -> [{ app, rows }].
   const errorStore = fakeErrorStore();
@@ -592,7 +598,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...billCareRoutes(billCare),
     ...referralDeskRoutes(createReferralDesk({ admins, referrals: { pairs: () => billing.referralPairs(), offer: () => billing.referralOffer() }, now: clock.date })),
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now: clock.date })),
-    ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, delivery: deliveryReader({ deliveryStats, ...weekEmails, now: clock.date }), now: clock.date })),
+    ...neighbourRoutes(createNeighbours({ admins, fetch: neighbourPages, now: clock.date })),
+    ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, errors: errorStore, opening: (claims) => room.openingDoctor(claims), delivery: deliveryReader({ deliveryStats, ...weekEmails, now: clock.date }), now: clock.date })),
     ...phoneAlertRoutes(createPhoneAlerts({ admins, now: clock.date, alerts: createOwnerAlerts({ state: platformState, admins, fetch: async () => new Response(null, { status: 201 }), subject: "mailto:help@example.com", now: clock.date }) })),
     ...sendUpdateRoutes(sendUpdate),
     ...autopilotRoutes(autopilot),

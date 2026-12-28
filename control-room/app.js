@@ -65,7 +65,7 @@ import { renderBreaches, renderLaunchList, renderLaunchSides, renderWalk, shopId
 import { keepLine, monthBars, PRICE_TILES, renderBills, renderCeiling, renderGoogle, renderMonth, renderOwnFees, renderTax, renderUse, renderUseTotal } from "./ui/moneyUi.js";
 import {
   addressLine, backupLine, JOB_NAMES, renderAddresses, renderAutomatic, renderBackups, renderEmailHealth, renderHistory, renderIfWrong, renderNextUpdate, renderPastUpdates, renderPeople,
-  addressSaid, renderProblems, renderRepairs, renderStrips, renderHelper, renderSwitches, renderUpdateRules, renderVersions, renderWatch, shortVersion,
+  addressSaid, renderProblems, renderRepairs, renderRunBoard, renderHelper, renderNeighbours, renderUpdateTile, renderSwitches, renderUpdateRules, renderVersions, renderWatch, shortVersion,
   autopilotSaid,
 } from "./ui/runUi.js";
 import { renderPlatformRuns } from "./ui/platformRunsUi.js";
@@ -3222,10 +3222,12 @@ for (const page of PAGES) {
   const tabs = el("nav", { className: "cr-tabs", ariaLabel: group.name, ...only },
     ...group.tabs.map((t) => el("a", { href: `#${t.pages[0][0]}`, ...(t === tab ? { ariaCurrent: "page" } : {}) }, t.words, el("span", { className: "cr-tab-count", dataset: { tabTotal: t.pages[0][0] } }))));
   const [first] = tab.pages;
-  // Under a hub (Getting started), the pages it leads to show the way back to it.
-  const back = tab.hub && id !== first[0] ? el("a", { className: "cr-back-link", href: `#${first[0]}` }, icon("back", 18), first[1]) : null;
-  const pills = tab.pages.length > 1 && !tab.hub ? el("nav", { className: "cr-subtabs", ariaLabel: tab.words, ...only },
-    ...tab.pages.map(([to, words]) => el("a", { href: `#${to}`, ...(to === id ? { ariaCurrent: "page" } : {}) }, words, el("span", { className: "cr-tab-count", dataset: { tabCount: to } })))) : null;
+  // Under a hub (Getting started), or under a page of the row (Emergency), a page shows the way back.
+  const under = tab.pages.find(([to]) => to === id)?.[2];
+  const over = under ? tab.pages.find(([to]) => to === under) : tab.hub && id !== first[0] ? first : null;
+  const back = over ? el("a", { className: "cr-back-link", href: `#${over[0]}` }, icon("back", 18), over[1]) : null;
+  const pills = tab.pages.length > 1 && !tab.hub && !under ? el("nav", { className: "cr-subtabs", ariaLabel: tab.words, ...only },
+    ...tab.pages.filter(([, , over]) => !over).map(([to, words]) => el("a", { href: `#${to}`, ...(to === id ? { ariaCurrent: "page" } : {}) }, words, el("span", { className: "cr-tab-count", dataset: { tabCount: to } })))) : null;
   page.querySelector(".rp-page-header").after(...[tabs, back, pills].filter(Boolean));
 }
 // On a phone the menu also opens each place's pages: the tabs under a title run off a narrow screen (room.css hides these
@@ -4202,10 +4204,22 @@ document.addEventListener("keydown", (event) => {
 let updateView = null;
 async function loadRunning() {
   void loadHelperHealth();
+  void loadNeighbours();
   const [strips] = await Promise.allSettled([api("GET", "/control/running"), loadNextUpdate()]);
   if (strips.status === "rejected") return unread($("#running"), "The last 30 days couldn’t be read", strips.reason, loadRunning);
   $("#running-line").textContent = strips.value.line;
-  fill($("#running"), renderStrips({ el, view: strips.value }));
+  fill($("#running"), renderRunBoard({ el, view: strips.value }));
+}
+/** What Stripe, Google and GitHub say about themselves. "Tell shops" only starts the note: you read it, then send it. */
+async function loadNeighbours() {
+  const host = $("#neighbours");
+  try {
+    fill(host, renderNeighbours({ el, view: await api("GET", "/control/neighbours"), onTell: (title, area) => {
+      openProblems();
+      const form = $("#incidents-box form");
+      if (form) { form.elements.title.value = title; form.elements.area.value = area; }
+    } }));
+  } catch (failure) { unread(host, "Stripe’s, Google’s and GitHub’s pages couldn’t be read", failure, loadNeighbours); }
 }
 
 /** How well the shop helper answers, and the wrong answers owners told us about. */
@@ -4223,7 +4237,7 @@ async function loadHelperHealth() {
   } catch (failure) { unread(host, "How the shop helper is doing couldn’t be read", failure, loadHelperHealth); }
 }
 
-/** The next update, drawn on both pages that show it. */
+/** The next update: in short on Right now, in full on Updates. */
 async function loadNextUpdate() {
   const hosts = [$("#next-update"), $("[data-next-update]")];
   try {
@@ -4233,10 +4247,16 @@ async function loadNextUpdate() {
     fill($("#if-wrong"), renderIfWrong({ el, view: null, onNote: openProblems }));
     return;
   }
-  for (const host of hosts) fill(host, renderNextUpdate({ el, view: updateView, runs: UPDATE_RUNS, onSend: () => sendUpdate(false), onCancel: cancelUpdate }));
+  fill(hosts[0], renderUpdateTile({ el, view: updateView, onSend: () => sendUpdate(false) }));
+  fill(hosts[1], renderNextUpdate({ el, view: updateView, runs: UPDATE_RUNS, onSend: () => sendUpdate(false), onCancel: cancelUpdate }));
   fill($("#if-wrong"), renderIfWrong({ el, view: updateView, onBack: () => sendUpdate(true), onNote: openProblems }));
 }
-const openProblems = () => { location.hash = "#incidents-box"; $("#incidents-box input[name=title]")?.focus(); };
+const openProblems = () => {
+  const focus = () => $("#incidents-box input[name=title]")?.focus();
+  if (location.hash === "#incidents-box") return focus();
+  window.addEventListener("hashchange", focus, { once: true }); // the page shows first
+  location.hash = "#incidents-box";
+};
 
 /** Sends the update on the test shops to every shop, or takes every shop back to the one before. One yes first. */
 async function sendUpdate(back) {
