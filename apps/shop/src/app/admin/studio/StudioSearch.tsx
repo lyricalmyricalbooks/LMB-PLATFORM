@@ -71,20 +71,20 @@ export function findGroups(index: SearchEntry[], query: string, options: { conte
  * Find: every place of the designer in one list, and one box that looks through all of it (settings, words, pages,
  * products, parts and actions). Typing ">" lists what the designer can do; the button under the places does the same.
  */
-export function StudioSearch({ open, onClose, index, context = [], beforeShop = false, features, parts, elsewhere, onPick }: {
-  open: boolean; onClose: () => void; index: SearchEntry[]; context?: SearchEntry[]; beforeShop?: boolean; features?: StudioFeatures; parts?: { type: string; label: string }[]; elsewhere?: (words: string) => Elsewhere[]; onPick: (entry: SearchEntry, query: string) => void;
+export function StudioSearch({ open, onClose, index, context = [], beforeShop = false, features, parts, elsewhere, start, onPick }: {
+  open: boolean; /** Words to open with the first time (the admin's search sent them). */ start?: string; onClose: () => void; index: SearchEntry[]; context?: SearchEntry[]; beforeShop?: boolean; features?: StudioFeatures; parts?: { type: string; label: string }[]; elsewhere?: (words: string) => Elsewhere[]; onPick: (entry: SearchEntry, query: string) => void;
 }) {
   const w = useShopWords();
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const [recent, setRecent] = useState<string[]>(readRecent);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null), startRef = useRef(start);
   const listId = useId();
   const [all, setAll] = useState(false);
   const { groups, more } = useMemo(() => findGroups(index, q, { context, recent, all, beforeShop, features, parts, elsewhere }), [index, q, context, recent, all, beforeShop, features, parts, elsewhere]);
   const placeGroups = useMemo(() => placesFor(beforeShop, features), [beforeShop, features]);
   const results = useMemo(() => groups.flatMap(g => g.entries), [groups]);
-  useEffect(() => { if (open) { setQ(""); setAll(false); setActive(0); setRecent(readRecent()); setTimeout(() => inputRef.current?.focus(), 30); } }, [open]);
+  useEffect(() => { if (open) { setQ(startRef.current || ""); startRef.current = ""; setAll(false); setActive(0); setRecent(readRecent()); setTimeout(() => inputRef.current?.focus(), 30); } }, [open]);
   useEffect(() => { setActive(0); setAll(false); }, [q]);
   // The first keystroke shouldn't wait for the index to be read: do that once the box has appeared.
   useEffect(() => {

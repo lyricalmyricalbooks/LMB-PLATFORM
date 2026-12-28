@@ -238,6 +238,9 @@ export type DrawnTopic = { id: string; title: string; icon: TopicIcon; sets: Dra
 
 const LIST_OF = new Map(Object.entries(STYLE_TOPICS).flatMap(([group, specs]) => specs.flatMap(spec => keysOf(spec).map(key => [`${group}:${key}`, spec] as const))));
 
+/** The page of settings a setting is on, as links write it: `checkout/ways` (lib/studioLocation.ts). */
+export const settingPage = (group: string, key: string): string | undefined => { const spec = LIST_OF.get(`${group}:${key}`); return spec && `${group}/${spec.id}`; };
+
 /** A part's settings as topics, in order. Every field given comes back exactly once. */
 export const topicsFor = (id: string, fields: PickedField[]): DrawnTopic[] => draw(TOPICS[id] || [], fields);
 

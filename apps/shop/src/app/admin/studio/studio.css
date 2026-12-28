@@ -885,6 +885,9 @@ ul.studio-update-notes { padding-left: 18px; }
 
 /* Photos, Words and what lives in Settings (26 December 2026). */
 .studio-settings-link { justify-self: start; min-height: 40px; margin: 0 0 14px; padding: 6px 16px; border: 1px solid var(--rp-border); border-radius: 999px !important; background: var(--rp-surface); color: var(--rp-text); font-size: 14px; font-weight: 600; cursor: pointer; }
+.studio-kept-in { display: grid; gap: 10px; margin: 20px 0 4px; padding: 16px 0 0; border-top: 1px solid var(--rp-border); }
+.studio-kept-in p { margin: 0; color: var(--rp-text-muted); font-size: 14px; line-height: 1.45; }
+.studio-kept-in .studio-settings-link { margin: 0; }
 .studio-settings-link:hover { background: var(--rp-surface-sunken); }
 .studio-settings-link:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 /* "Hidden on your website. Show it" already says it: the same switch asked for again under it is noise. */

@@ -22,7 +22,7 @@ export function StudioWorkspace(props: Omit<Props, "workspace">) {
   const shell = (child: any) => (
     <div className="rp" data-rp-appearance={props.appearance || "light"} style={{ height: "100%", display: "grid", placeItems: "center" }}>{child}</div>
   );
-  if (failed) return shell(<ErrorState title="Couldn't open your design draft" description={`${failed} Nothing was changed.`} onRetry={load} />);
+  if (failed) return shell(<ErrorState title="Couldn't open your design draft" description={`${failed} Nothing was changed.`} onRetry={load} onLeave={props.onExit} />);
   if (!opened) return shell(<LoadingState label="Opening your design draft…" />);
   const { workspace, Editor } = opened;
   return <Editor {...props} settings={{ ...props.settings, draftDesign: workspace.draft, savedThemes: workspace.savedThemes }} workspace={workspace} />;

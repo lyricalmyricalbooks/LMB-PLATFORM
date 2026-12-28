@@ -33,6 +33,14 @@ describe("Studio links", () => {
     expect(parseStudioLocation("#designer?tab=shared")?.leftTab).toBe("sections");
   });
 
+  it("opens one page of settings, one exact setting, or Find with the words", () => {
+    expect(parseStudioLocation(studioHash({ setting: "checkout/ways" }))).toEqual({ setting: "checkout/ways", leftTab: "style" });
+    expect(parseStudioLocation(studioHash({ setting: "footer/hide/hideFooterPolicies" }))?.setting).toBe("footer/hide/hideFooterPolicies");
+    expect(parseStudioLocation("#designer?o=checkout")).toEqual({});
+    expect(parseStudioLocation("#designer?o=a/b/%22%5D")).toEqual({});
+    expect(parseStudioLocation(studioHash({ find: "gift card & more" }))).toEqual({ find: "gift card & more" });
+  });
+
   it("links straight to the Media library", () => {
     expect(parseStudioLocation(studioHash({ leftTab: "media" }))?.leftTab).toBe("media");
   });
