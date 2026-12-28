@@ -19,6 +19,9 @@ export const pair = ({ el }, shape, ...tiles) => el("div", { className: "cr-boar
 /** How something is: a dot and a word or two. `level` good, warn, bad or none. */
 export const stateWords = ({ el }, level, words) => el("span", { className: "cr-state" }, el("span", { className: "cr-dot", dataset: { tone: level }, ariaHidden: "true" }), words);
 
+/** A line longer than this needs the whole width of a phone, so what stands beside it goes under it there (room.css). */
+const LONG = 44;
+
 /**
  * Rows. Each is { shop: { name, website, off } | picture: a ready-made one | mark: icon name, tint, dot, tag, title, open, sub, level, words, end, action,
  * more, unfolded, below }: `open` makes the name a button, `dot` puts a colour before it, `tag` is a chip (tiles.js), `end` sits at the right as a figure,
@@ -41,7 +44,7 @@ export function rows({ el }, list, { label, shown = 0 } = {}) {
     const cell = row.more?.length
       ? el("details", { className: "cr-row-fold", open: Boolean(row.unfolded) }, el("summary", { className: "cr-row-line" }, ...line, icon("down", 18)), el("div", { className: "cr-row-more" }, ...row.more))
       : el("div", { className: "cr-row-line" }, ...line);
-    return el("li", { hidden: Boolean(shown && i >= shown), dataset: row.data ?? {} }, cell, row.below ?? null);
+    return el("li", { hidden: Boolean(shown && i >= shown), dataset: { ...(row.data ?? {}), ...(String(row.sub ?? "").length > LONG ? { long: "" } : {}) } }, cell, row.below ?? null);
   });
   const ul = el("ul", { className: "cr-rows", ...(label ? { ariaLabel: label } : {}) }, ...items);
   if (!shown || items.length <= shown) return ul;

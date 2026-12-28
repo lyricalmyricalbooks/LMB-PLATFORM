@@ -470,7 +470,6 @@
             <section data-page="support" aria-labelledby="h-support" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-support">Inbox</h1><p class="rp-page-desc" id="support-line" data-inbox-line>&nbsp;</p></div>
-                <div class="rp-page-actions"><a class="rp-btn rp-btn-primary" href="#messages/new">Write to shops</a></div>
               </div>
               <div id="tickets"></div>
             </section>
@@ -525,7 +524,6 @@
             <section data-page="recovery" aria-labelledby="h-recovery" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-recovery">Inbox</h1><p class="rp-page-desc" data-inbox-line>&nbsp;</p></div>
-                <div class="rp-page-actions"><a class="rp-btn rp-btn-primary" href="#messages/new">Write to shops</a></div>
               </div>
               <div id="recoveries"></div>
             </section>
@@ -536,7 +534,7 @@
               </div>
               <form id="settings-form" class="cr-boards-stack">
                 <div id="settings-fields" class="cr-boards-stack"></div>
-                <div class="cr-save-row"><button type="submit" class="rp-btn rp-btn-primary">Save changes</button><p id="settings-updated"></p></div>
+                <div class="cr-save-row" id="settings-save"><p id="settings-updated"></p><button type="button" class="rp-btn rp-btn-secondary cr-outline" id="settings-undo" hidden>Undo</button><button type="submit" class="rp-btn rp-btn-primary" hidden>Save changes</button></div>
               </form>
               <div id="pricing-audit"></div>
               <div id="apps-closing"></div>

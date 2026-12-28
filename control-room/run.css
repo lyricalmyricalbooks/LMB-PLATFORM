@@ -141,3 +141,4 @@
 .rp.cl .cr-auto-number { display: flex; align-items: center; gap: 10px; }
 .rp.cl .cr-auto-number .rp-input { flex: 0 0 76px; height: 44px; font-size: 16px; font-variant-numeric: tabular-nums; }
 .rp.cl .cr-auto-number label { flex: 1; font-size: 15px; }
+.rp.cl .cr-cal-day[data-next] b { color: var(--rp-text-muted); }

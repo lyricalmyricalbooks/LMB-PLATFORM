@@ -131,7 +131,7 @@ export function createFeaturesPage({ el, api, host, room, websiteOf, extra = asy
   const top = el("div", { className: "fx-top" }), behind = el("div"), groups = el("div", { className: "fx-groups" }), pauses = el("div", { className: "fx-pauses" });
   const search = el("input", { type: "search", placeholder: "Find a feature", ariaLabel: "Find a feature", autocomplete: "off" });
   search.addEventListener("input", () => { typed = search.value.trim().toLowerCase(); drawGroups(); });
-  const chooser = el("select", {});
+  const chooser = el("select", { className: "rp-select" });
   chooser.addEventListener("change", () => pickShop(chooser.value));
   const narrow = el("div");
   const bar = el("div", { className: "fx-bar" }, search, narrow, el("label", {}, "Switches for", chooser));
@@ -216,11 +216,9 @@ export function createFeaturesPage({ el, api, host, room, websiteOf, extra = asy
             return phone ? el("i", { ariaHidden: "true", dataset }) : btn("", "", () => openPanel(x.id), { title: x.name, ariaLabel: `${x.name}, ${said[state(x)]}`, dataset });
           })),
           el("span", { textContent: g.name }))))),
-      el("section", { className: "fx-last" }, el("h2", { textContent: "Last change" }),
-        ...(last ? [
+      last ? el("section", { className: "fx-last" }, el("h2", { textContent: "Last change" }),
           el("div", { className: "fx-lastrow" }, markOf(last), el("div", {}, el("p", { className: "fx-lastname", textContent: last.name }), el("p", { textContent: changeSaid(view.last.change) }))),
-          el("div", { className: "fx-lastfoot" }, el("span", { textContent: whenSaid(view.last.at, now()) }), btn("Open", "rp-btn cr-outline cr-row-btn", () => openPanel(last.id), { ariaLabel: `Open ${last.name}` }), view.last.change?.undo ? null : btn("Undo", "rp-btn rp-btn-primary cr-row-btn", () => change({ undo: true }))),
-        ] : [el("p", { textContent: "Nothing has been changed yet. Every switch is as things were." })])));
+          el("div", { className: "fx-lastfoot" }, el("span", { textContent: whenSaid(view.last.at, now()) }), btn("Open", "rp-btn cr-outline cr-row-btn", () => openPanel(last.id), { ariaLabel: `Open ${last.name}` }), view.last.change?.undo ? null : btn("Undo", "rp-btn rp-btn-primary cr-row-btn", () => change({ undo: true })))) : null);
   }
 
   function drawBar() {
