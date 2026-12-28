@@ -1,4 +1,5 @@
 import { SHOP_TZ, shopInstant, isoToTorontoLocal, isNonexistentTorontoTime } from "../../features/site/shopTime";
+import { MenuPicture } from "../pickers/MenuRows";
 import { sectionTransitions, scheduleIssue, useSectionSchedule } from "../../features/site/sectionSchedule";
 import { displayValue } from "../../features/site/dynamicSources";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
@@ -304,25 +305,25 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
                   {!searching && !fixed && <>
                     <button type="button" role="menuitem" disabled={index === 0} onClick={() => {
                       const next = [...sections]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; onReorder(next);
-                    }}>Move up</button>
+                    }}><MenuPicture of="Move up" />Move up</button>
                     <button type="button" role="menuitem" disabled={index === sections.length - 1} onClick={() => {
                       const next = [...sections]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; onReorder(next);
-                    }}>Move down</button>
+                    }}><MenuPicture of="Move down" />Move down</button>
                   </>}
                   {!searching && <button type="button" role="menuitem" onClick={() => onAdd(index + 1)}><Plus size={13} /> Add a part below</button>}
-                  {!part && onRename && <button type="button" role="menuitem" onClick={() => onRename(section.id)}>Rename</button>}
-                  {part && actions?.canPaste && <button type="button" role="menuitem" onClick={() => actions.paste(section.id)}>Paste copied section below</button>}
+                  {!part && onRename && <button type="button" role="menuitem" onClick={() => onRename(section.id)}><MenuPicture of="Rename" />Rename</button>}
+                  {part && actions?.canPaste && <button type="button" role="menuitem" onClick={() => actions.paste(section.id)}><MenuPicture of="Paste copied section below" />Paste copied section below</button>}
                   {!part && <button type="button" role="menuitem" onClick={() => onDuplicate(section.id)}><Copy size={13} /> Duplicate</button>}
                   {!part && actions && <>
-                    <button type="button" role="menuitem" onClick={() => actions.copy(section.id)}>Copy section</button>
-                    {actions.canPaste && <button type="button" role="menuitem" onClick={() => actions.paste(section.id)}>Paste copied section below</button>}
-                    <button type="button" role="menuitem" onClick={() => actions.copyStyle(section.id)}>Copy style</button>
-                    {actions.canPasteStyle && <button type="button" role="menuitem" onClick={() => actions.pasteStyle([section.id])}>Paste style</button>}
+                    <button type="button" role="menuitem" onClick={() => actions.copy(section.id)}><MenuPicture of="Copy section" />Copy section</button>
+                    {actions.canPaste && <button type="button" role="menuitem" onClick={() => actions.paste(section.id)}><MenuPicture of="Paste copied section below" />Paste copied section below</button>}
+                    <button type="button" role="menuitem" onClick={() => actions.copyStyle(section.id)}><MenuPicture of="Copy style" />Copy style</button>
+                    {actions.canPasteStyle && <button type="button" role="menuitem" onClick={() => actions.pasteStyle([section.id])}><MenuPicture of="Paste style" />Paste style</button>}
                     <button type="button" role="menuitem" onClick={() => actions.moveToPage([section.id])}><ArrowRightLeft size={13} /> Move to another page…</button>
-                    <button type="button" role="menuitem" onClick={() => actions.saveForReuse(section.id)}>Save for reuse</button>
-                    <button type="button" role="menuitem" onClick={() => pick(section.id, false)}>{picked.includes(section.id) ? "Unselect" : "Select for bulk actions"}</button>
+                    <button type="button" role="menuitem" onClick={() => actions.saveForReuse(section.id)}><MenuPicture of="Save for reuse" />Save for reuse</button>
+                    <button type="button" role="menuitem" onClick={() => pick(section.id, false)}><MenuPicture of="Pick several" />{picked.includes(section.id) ? "Unselect" : "Select for bulk actions"}</button>
                   </>}
-                  {!part && <button type="button" role="menuitem" onClick={() => onDelete(section.id)}><Trash2 size={13} /> Remove</button>}
+                  {!part && <button type="button" role="menuitem" data-removes onClick={() => onDelete(section.id)}><Trash2 size={13} /> Remove</button>}
                 </div></details>
                 <ChevronRight className="studio-row-go" size={16} aria-hidden="true" />
               </div>

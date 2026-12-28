@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { newMenus } from "./ui/newMenus.js";
+import { newMenus, pictureOf } from "./ui/newMenus.js";
 
 function room(kept = {}) {
   const heard = {}, made = [];
@@ -42,8 +42,12 @@ test("Filters goes away on Escape or a press elsewhere, only with the new look",
   assert.deepEqual([r.panel.hidden, stopped, r.button.focused], [true, true, true]);
 });
 
+test("every choice in a menu gets a picture that suits its words", () => {
+  assert.deepEqual(["Download the list", "Check new shops can be made", "Remind me on a day…", "Open the shop’s page", "Add a note", "Sign out", "Where is my payout?"].map(pictureOf), ["file", "check", "bell", "shop", "pencil", "back", "chat"]);
+});
+
 test("its styles only apply with the switch, and name no colour of their own", () => {
   const css = readFileSync(new URL("./newMenus.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  for (const rule of css.match(/[^{}]+(?=\{)/g)) if (!rule.trim().startsWith("@")) for (const part of rule.split(/,(?![^(]*\))/)) assert.match(part, /\[data-new-menus\]/);
+  for (const rule of css.replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, "").match(/[^{}]+(?=\{)/g)) if (!rule.trim().startsWith("@")) for (const part of rule.split(/,(?![^(]*\))/)) assert.match(part, /\[data-new-menus\]/);
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b(?![^{]*\{)|rgba?\(/i);
 });
