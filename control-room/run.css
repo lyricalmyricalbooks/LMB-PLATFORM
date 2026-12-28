@@ -122,3 +122,6 @@
 .rp.cl .cr-error-days span { flex: 1; min-height: 3px; height: calc(var(--h) * 100%); border-radius: 4px; background: var(--rp-text); }
 .rp.cl .cr-error-days span[data-none] { background: var(--rp-divider); }
 .rp.cl .cr-error-where ul { margin: 8px 0 0; font-size: 14px; padding: 0; list-style: none; display: grid; gap: 6px; color: var(--rp-text-muted); overflow-wrap: anywhere; }
+
+/* An answer that is only words and a button (Lost access, a move to finish). */
+.rp.cl .cr-answer-only.cr-answer-only { padding: 14px 14px 14px 18px; }

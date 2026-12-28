@@ -2716,7 +2716,7 @@ function recoveryTalk(request) {
     finish.addEventListener("click", async () => {
       if (await askYes(`Finish moving ${(request.shops ?? []).map(nameOf).join(", ") || "the account"} to ${request.requesterEmail}? It goes on from where it stopped.`, { yes: "Finish it" })) decide(finish, "/control/recovery/apply", {}, "Moved. Both addresses are told.");
     });
-    foot = el("div", { className: "cr-answer" }, el("p", { className: "cr-answer-hint", textContent: "This move stopped part of the way. Press Finish and it goes on from there. Until then it can’t be stopped." }), el("div", { className: "cr-answer-actions" }, finish));
+    foot = el("div", { className: "cr-answer" }, el("div", { className: "cr-answer-foot cr-answer-only" }, el("p", { className: "cr-answer-hint", textContent: "This move stopped part of the way. It goes on from there, and can’t be stopped any more." }), el("div", { className: "cr-answer-actions" }, finish)));
   }
   if (at === "waiting" || at === "approved") {
     const words = answerBox({ el }, { label: "How you checked it’s them, or why not", placeholder: at === "waiting" ? "How you checked it’s them. If you say no, this is emailed to them." : "Changed your mind? Say why. It is emailed to them.", hint: at === "waiting" ? "The move waits three days, so the old address can stop it." : "", actions: [] });
