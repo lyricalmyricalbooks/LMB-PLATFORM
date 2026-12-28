@@ -2738,7 +2738,7 @@ function recoveryTalk(request) {
       const moved = button("Move the account", "primary", { disabled: early });
       moved.addEventListener("click", async () => {
         const shops = (request.shops ?? []).map(nameOf);
-        if (await askYes(`Move ${shops.length ? shops.join(", ") : "the account"} from ${request.oldEmail} to ${request.requesterEmail}? The old address can’t get in any more, and both are told.`, { yes: "Move it", danger: true })) decide(moved, "/control/recovery/apply", {}, "Moved. Both addresses are told.");
+        if (await askYes(`Move ${shops.length ? shops.join(", ") : "the account"} from ${request.oldEmail} to ${request.requesterEmail}? The old address can’t get in any more, and both are told. Invites still waiting there are sent to the new one, and its calendar is unlinked.`, { yes: "Move it", danger: true })) decide(moved, "/control/recovery/apply", {}, "Moved. Both addresses are told.");
       });
       words.hint.replaceChildren(early ? `Can move after ${when(request.holdUntil)}.` : "Three days have passed and nobody stopped it.");
       actions.append(moved);

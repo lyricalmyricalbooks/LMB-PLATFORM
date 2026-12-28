@@ -181,8 +181,12 @@ the old account is left with nothing in it.
   both the places a stockroom can keep them. A stockroom left open on somebody's screen shows it after a reload.
 - Their own things: conversations with support, which are answered by email, and any apps they registered
   (`movePapers.js`).
-- Left as they were: invites the old address sent that nobody has answered, and a Gmail or Google Calendar connected with the old address (the
-  email about the move says to connect them again).
+- Invites to a team that were waiting at the old address (`moveInvites.js`): cancelled, and offered again at the new one for
+  the days they had left. Invites the old address sent stop working by themselves, because it owns nothing any more.
+- The calendars linked with the old address, where a shop that takes bookings reads busy times: forgotten
+  (`google/service.js` `forgetAccount`). They link their calendar again from the shop.
+- Left as they were: a shop's own Gmail or Google connected with the old address, so nothing the shop relies on stops
+  (the email about the move says to connect them again).
 
 ## Support asks before making changes (`accessRequestRoutes.js`, plan 19.6)
 

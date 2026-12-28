@@ -4,7 +4,7 @@
 // The person asking signed in with the new address, so it already has its own account: the shops move to that one, and the
 // old account is left as it is, with nothing in it.
 //
-//   createAccountMove(clients)({ from, to, toAccountId, fromAccountId, shops }) -> { moved: [shopId], teams: [shopId] }
+//   createAccountMove(clients)({ from, to, toAccountId, fromAccountId, shops }) -> { moved: [shopId], teams: [shopId], invited: { again, cancelled } }
 //
 // Safe to run again after stopping anywhere: the new address is let in everywhere first, then each record names it, then
 // the old one is taken off. `shops` must still name the shops of an earlier try, so a shop already in the new name is
@@ -17,6 +17,8 @@
 //   teams         other people's shops the old address helps in: the same role, never a smaller one than the new had, and
 //                 the books it looks after (moveBooks.js) and its place at the front desk there (moveDesk.js)
 //   its own       conversations with support and apps it registered (movePapers.js)
+//   left behind   invites waiting at the old address (moveInvites.js), and the busy times of its Google Calendar, which a
+//                 shop that takes bookings may be reading (google/service.js forgetAccount)
 import { moveBooks } from "./moveBooks.js";
 import { moveDesk } from "./moveDesk.js";
 import { movePapers } from "./movePapers.js";
@@ -45,7 +47,7 @@ export class MoveError extends Error {
   constructor(message) { super(message); this.status = 409; this.nothingMoved = true; }
 }
 
-export function createAccountMove({ registry, shopData, accounts, memberships, signups, presses = null, billing = null, stockroomData = null, support = null, apps = null, storesOf = () => null, needsRecord = false, now = () => new Date() }) {
+export function createAccountMove({ registry, shopData, accounts, memberships, signups, presses = null, billing = null, stockroomData = null, support = null, apps = null, invites = null, calendars = null, storesOf = () => null, needsRecord = false, now = () => new Date() }) {
   const at = () => now().toISOString();
   const nameOf = (row) => row.pressName ?? row.shopId;
   /** Deleted shops keep a row with nothing behind it; one still being made has no record until the maker writes it. */
@@ -113,6 +115,7 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
       if (await memberships.get(shopId, fresh)) await memberships.remove(shopId, fresh);
       if (started(row)) await moveDesk({ shopData, shopId, from: old, to: fresh });
       if (started(row)) await moveBooks({ stockroomData, live: storesOf(row)?.liveSettings ?? null, shopId, from: old, to: fresh, now });
+      if (started(row)) await calendars?.forgetAccount(shopId, old);
       if (started(row)) await shopData.remove(shopId, `members/${old}`);
     }
     if (fromAccountId) {
@@ -144,11 +147,14 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
       // Bookings and an author's books name them by address, whatever else they are on this team.
       if (alive) await moveDesk({ shopData, shopId, from: old, to: fresh });
       if (alive) await moveBooks({ stockroomData, live: storesOf(row)?.liveSettings ?? null, shopId, from: old, to: fresh, now });
+      if (alive) await calendars?.forgetAccount(shopId, old);
       if (alive) await shopData.remove(shopId, `members/${old}`);
       if (!rows.some((mine) => mine.shopId === shopId)) teams.push(shopId);
       await memberships.remove(shopId, old);
     }
     await movePapers({ support, apps, from: old, to: fresh, toAccountId });
-    return { moved: rows.map((row) => row.shopId), teams };
+    // Last: by now the new address is on every team it should be, so none of those is offered to it again.
+    const invited = await invites?.({ from: old, to: fresh, at: at() });
+    return { moved: rows.map((row) => row.shopId), teams, ...(invited ? { invited } : {}) };
   };
 }
