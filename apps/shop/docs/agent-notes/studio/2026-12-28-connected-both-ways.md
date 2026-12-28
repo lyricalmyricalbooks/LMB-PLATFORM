@@ -16,3 +16,5 @@ Julian: "continue cross connecting the main app and the shop designer".
 
 The page budget (`scripts/page-budget-check.mjs`) leaves the "On your website" card out: it is always the foot of the page, and
 a page with no list of its own (Settings > Shipping's overview) would otherwise count it as rows above the list.
+
+The round trip is checked by `scripts/designer-links-check.mjs` (an admin check: it loads the whole admin, which the list of files for `studio-e2e.mjs` leaves out).
