@@ -137,7 +137,7 @@ describe('many receipts at once', () => {
     const TC = app.main.TAX_CENTER;
     TC.businessExpenses = [];
     const save = win._fbSaveSettings;
-    win._fbSaveSettings = async () => { throw new Error('refused'); };
+    win._fbSaveSettings = async () => false; // how firebase.js reports a failed save
     await stage('business', [{ description: 'Ink', amount: '5', date: '2026-03-02' }]);
     await win.submitBatchExpenses();
     win._fbSaveSettings = save;

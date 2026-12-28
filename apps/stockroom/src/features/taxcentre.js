@@ -107,10 +107,21 @@ import {
   upcomingCharges,
 } from '../lib/recurring.js';
 
+/**
+ * Save the business books. true once they are in the cloud, false when they could not be saved (or throws, with
+ * `rethrow`): _fbSaveSettings reports a failure by answering false, it doesn't throw. 'kept' while the app is still
+ * opening: the change stays on this device and uploads once the cloud copy is in, so it stands, but nothing may be
+ * deleted on the strength of it yet.
+ */
 async function saveTaxCenter({ rethrow = false } = {}) {
   if (isAuthor()) return;
   try {
-    await window._fbSaveSettings('taxCenter', TAX_CENTER);
+    const keptForNow = !!TAX_CENTER._preview;
+    const saved = await window._fbSaveSettings('taxCenter', TAX_CENTER);
+    if (saved === false) {
+      if (keptForNow) return 'kept';
+      throw new Error('The business books could not be saved');
+    }
     return true;
   } catch (e) {
     console.error(e);

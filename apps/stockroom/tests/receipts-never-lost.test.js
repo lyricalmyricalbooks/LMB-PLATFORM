@@ -74,7 +74,7 @@ describe('two shops, same day, same price', () => {
 describe('a save that fails', () => {
   it('leaves the books and the waiting list as they were, so it can be tried again', async () => {
     await load({ drafts: [receipt({ msgId: 'a' })] });
-    win._fbSaveSettings = async () => { throw new Error('refused'); };
+    win._fbSaveSettings = async () => false; // how firebase.js reports a failed save
     expect((await win.fileReviewedReceipts(waiting())).saved).toBe(false);
     expect(TC().businessExpenses).toHaveLength(0);
     expect(waiting()).toHaveLength(1);
@@ -86,7 +86,7 @@ describe('a save that fails', () => {
   it('is not reported as filed in the review inbox', async () => {
     await load({ drafts: [receipt({ msgId: 'a' })] });
     win.openReviewInbox({ filter: 'receipt' });
-    win._fbSaveSettings = async () => { throw new Error('refused'); };
+    win._fbSaveSettings = async () => false; // how firebase.js reports a failed save
     document.querySelector('#ri-detail [data-ri-action="file"]').click();
     await app.settle(15);
     expect(app.toast()).not.toContain('Filed');

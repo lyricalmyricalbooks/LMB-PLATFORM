@@ -1430,7 +1430,7 @@ async function reclaimCloudReceipts({ interactive = false } = {}) {
     // cloud file that is already gone.
     let saved = true;
     try {
-      if (scope === 'tax') saved = (await saveTaxCenter()) !== false;
+      if (scope === 'tax') saved = (await saveTaxCenter()) === true; // the cloud copies go next
       else await saveState(bid);
     } catch (e) {
       console.error('Receipt reclaim: could not save new links', e);
@@ -6084,7 +6084,7 @@ async function _fileReceiptDrafts(drafts, { fallbackCat = 'Other', attachedFiles
     if (item.amountUnknown) importedNeedsAmount++;
   }
 
-  const saved = (await saveTaxCenter()) !== false;
+  const saved = (await saveTaxCenter()) === true; // the staged files and inbox items go next
   if (!saved) undo.reverse().forEach(put => put());
   // A held receipt is still waiting, so everything below leaves it alone.
   const done = drafts.filter(d => !held.includes(d));

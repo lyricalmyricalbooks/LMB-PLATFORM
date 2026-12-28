@@ -194,8 +194,8 @@ describe('Gmail add-on receipts keep every staged file', () => {
 
   it('only deletes the staging copies after the expenses are saved', () => {
     const fn = receiptsSrc.slice(receiptsSrc.indexOf('async function _fileReceiptDrafts'), receiptsSrc.indexOf('// ── The receipt inbox scans itself'));
-    expect(fn.indexOf('const saved = (await saveTaxCenter()) !== false;')).toBeGreaterThan(-1);
-    expect(fn.indexOf('const saved = (await saveTaxCenter()) !== false;')).toBeLessThan(fn.indexOf('_fbDeleteReceipt(url)'));
+    expect(fn.indexOf('const saved = (await saveTaxCenter()) === true;')).toBeGreaterThan(-1);
+    expect(fn.indexOf('const saved = (await saveTaxCenter()) === true;')).toBeLessThan(fn.indexOf('_fbDeleteReceipt(url)'));
     expect(fn).toContain('const inboxIds = saved ?');
   });
 });
