@@ -9,6 +9,9 @@ const FILLED = [".fm-split-btn:not(.fm-split-btn-ghost)", ".fm-mc-lead-btn", ".f
 const CLASSES = FILLED.map(c => `${IN_SECTIONS} ${c}:not([style*="background"])`).join(",");
 /** The filled ones, a part's own colour included, but not one the part drew as an outline or a link. */
 const SHADED = FILLED.map(c => `${IN_SECTIONS} ${c}:not([style*="background-color: transparent"])`).join(",");
+/** A part whose own Style is Solid stays filled on an outlined or soft website: SectionComponents' `btnS` marks its button. */
+const OWN_SOLID = '[style*="--own-solid"]';
+const each = (list: string, more: string) => list.split(/,(?=\[data-fm-store)/).map(s => s + more).join(",");
 const SOFT = "color-mix(in srgb,currentColor 14%,transparent)";
 
 export function buttonStyleEverywhereCss(d: any): string {
@@ -16,8 +19,8 @@ export function buttonStyleEverywhereCss(d: any): string {
   if (d?.buttonStyleEverywhere !== true || (style !== "outline" && style !== "soft")) return "";
   const soft = style === "soft", face = soft ? SOFT : "transparent";
   // The words follow the section they stand in, so an outline on a dark photo or a coloured band can always be read.
-  return `${TINTED}{--btn-bg:${face};--btn-text:currentColor;border:1px solid ${soft ? "transparent" : "currentColor"};}`
-    + `${CLASSES}{background:${face};color:inherit;border:1px solid ${soft ? "transparent" : "currentColor"};}`;
+  return `${each(TINTED, `:not(${OWN_SOLID})`)}{--btn-bg:${face};--btn-text:currentColor;border:1px solid ${soft ? "transparent" : "currentColor"};}`
+    + `${each(CLASSES, `:not(${OWN_SOLID})`)}{background:${face};color:inherit;border:1px solid ${soft ? "transparent" : "currentColor"};}`;
 }
 
 /** Every button a section draws by its own class, the second ones beside them included. */
@@ -32,8 +35,9 @@ export function buttonDetailsEverywhereCss(d: any): string {
   const caps = d?.buttonUppercase, shadow = d?.buttonShadow;
   const letters = d?.buttonUppercaseEverywhere === true && typeof caps === "boolean" ? `${TINTED},${ALL}{text-transform:var(--own-case,${caps ? "uppercase" : "none"});}` : "";
   const filled = (d?.buttonStyle || "solid") === "solid" || d?.buttonStyleEverywhere !== true;
+  const drop = (on: boolean) => `{box-shadow:var(--template-btn-shadow,${on ? "0 10px 22px -8px rgba(0,0,0,.45)" : "none"});}`, all = `${TINTED},${SHADED}`;
   const depth = d?.buttonShadowEverywhere === true && typeof shadow === "boolean"
-    ? `${TINTED},${SHADED}{box-shadow:var(--template-btn-shadow,${shadow && filled ? "0 10px 22px -8px rgba(0,0,0,.45)" : "none"});}` : "";
+    ? all + drop(shadow && filled) + (shadow && !filled ? each(all, OWN_SOLID) + drop(true) : "") : "";
   return letters + depth;
 }
 

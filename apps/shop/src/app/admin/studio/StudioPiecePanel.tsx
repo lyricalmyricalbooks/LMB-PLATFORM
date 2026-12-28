@@ -23,7 +23,7 @@ export function StudioPiecePanel({ piece, says, goesTo, words, rich, style, colo
   /** Buttons with a free place beside them. */
   onAdd?: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), [phones, setPhones] = useState(false), onPhone = phones || !!style.phoneSize;
   // Another piece starts at the top of the panel, where its words are, however far down the last one was read.
   const top = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => { for (let n = top.current?.parentElement; n?.closest(".studio-left-col, .studio-panel"); n = n.parentElement) if (n.scrollTop) n.scrollTop = 0; }, []);
@@ -60,10 +60,14 @@ export function StudioPiecePanel({ piece, says, goesTo, words, rich, style, colo
           {WORD_SIZES.map(s => <button key={s.id} type="button" aria-pressed={(style.size || "M") === s.id} onClick={() => onStyle({ size: s.id }, { label: `Size: ${s.label}` })}>{s.label}</button>)}
         </div>
         <h4>On phones</h4>
-        <div className="studio-segments" data-three role="group" aria-label="Size on phones" data-phone-size>
-          <button type="button" aria-pressed={!style.phoneSize} data-wide onClick={() => onStyle({ phoneSize: null }, { label: "Size on phones: the same" })}>Same as on computers</button>
-          {WORD_SIZES.map(s => <button key={s.id} type="button" aria-pressed={style.phoneSize === s.id} onClick={() => { onStyle({ phoneSize: s.id }, { label: `Size on phones: ${s.label}` }); onPhones(); }}>{s.label}</button>)}
+        <div className="studio-segments" role="group" aria-label="On phones">
+          <button type="button" aria-pressed={!onPhone} onClick={() => { setPhones(false); if (style.phoneSize) onStyle({ phoneSize: null }, { label: "Size on phones: the same" }); }}>The same</button>
+          <button type="button" aria-pressed={onPhone} onClick={() => { setPhones(true); onPhones(); }}>Another size</button>
         </div>
+        {/* The six sizes only once they are wanted: most words are the same on both. */}
+        {onPhone && <div className="studio-segments" data-three role="group" aria-label="Size on phones" data-phone-size>
+          {WORD_SIZES.map(s => <button key={s.id} type="button" aria-pressed={style.phoneSize === s.id} onClick={() => { onStyle({ phoneSize: s.id }, { label: `Size on phones: ${s.label}` }); onPhones(); }}>{s.label}</button>)}
+        </div>}
       </section>
       {!button && !rich && <section className="studio-choice" data-piece-letters>
         <h3>Letters</h3>
