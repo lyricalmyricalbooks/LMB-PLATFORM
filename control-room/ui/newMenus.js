@@ -20,15 +20,18 @@ export function dressMenu(menu, phone) {
     // A choice whose words were changed since has lost its picture with them.
     if (!item.querySelector(".cr-menu-pic")) { const pic = icon(pictureOf(item.textContent), 18); pic.setAttribute("class", "cr-menu-pic"); item.prepend(pic); }
   }
-  if (!phone || !list.showPopover) return;
-  if (!list.dataset.sheet) {
-    list.dataset.sheet = "";
-    // The dark behind the sheet counts as the sheet itself, so a press there is told by where it lands.
-    list.addEventListener("click", (e) => { if (e.target === list && list.popover && e.clientY < list.getBoundingClientRect().top) menu.open = false; });
-  }
-  list.popover = "manual";
-  list.showPopover();
+  if (!phone || !list.showPopover || list.parentNode.className === "cr-menu-sheet") return;
+  // The dark part around it is ours, not the browser's own backdrop, which lets a press through to the page.
+  const sheet = list.ownerDocument.createElement("div");
+  sheet.className = "cr-menu-sheet";
+  sheet.addEventListener("click", (e) => { if (e.target === sheet) { e.stopPropagation(); menu.open = false; } });
+  list.replaceWith(sheet);
+  sheet.append(list);
+  sheet.popover = "manual";
+  sheet.showPopover();
 }
+/** Put away again: the menu is as it was before it rose. */
+const undress = (menu) => { const sheet = menu.querySelector(".cr-menu-sheet"); sheet?.replaceWith(...sheet.childNodes); };
 
 const KEPT = "cr-new-menus";
 /** `root` is the room, `filters` its Filters button and panel. Answers a function to call with every flags view read. */
@@ -45,7 +48,7 @@ export function newMenus({ root, button, panel, onClear, start = startPickers, k
     const menu = e.target;
     if (!menu.matches?.("details.cr-menu")) return;
     if (stop && menu.open) dressMenu(menu, globalThis.matchMedia?.("(max-width: 767px)").matches);
-    else menu.querySelector(".cr-menu-list[popover]")?.removeAttribute("popover");
+    else undress(menu);
   }, true);
   const clear = doc.createElement("button");
   clear.type = "button"; clear.className = "cr-menu-item cr-clear-filters"; clear.textContent = "Clear filters"; clear.hidden = true;

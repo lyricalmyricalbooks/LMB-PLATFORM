@@ -157,10 +157,15 @@ const adminPage = async (kit) => {
 };
 
 /** Every menu that shows on a real page (More, Filter, the periods, three dots): opened, looked at, put away. */
-const menuPages = ["analytics", "products", "customers", "orders", "stockroom/expenses"];
+const menuPages = ["analytics", "catalog", "customers", "orders", "stockroom/expenses"];
 let menus = 0, tall = 0;
 const menusOn = async ({ page, check, shot, press, phone }) => {
-  const all = page.locator("main .rp-menu-wrap > button"), n = Math.min(await all.count(), 24), seen = new Set(), bad = [];
+  const all = page.locator("main .rp-menu-wrap > button");
+  // Some pages read their samples for a few seconds first.
+  await all.first().waitFor({ timeout: 12000 }).catch(() => {});
+  await page.waitForTimeout(800);
+  const n = Math.min(await all.count(), 24), seen = new Set(), bad = [];
+  check(n > 0, "it has menus");
   for (let i = 0; i < n && seen.size < 6; i++) {
     const button = all.nth(i);
     if (!(await button.isVisible()) || (await button.isDisabled())) continue;

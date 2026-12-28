@@ -66,6 +66,13 @@ describe("the top menus", () => {
     act(() => document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })));
     expect(document.activeElement!.textContent).toBe("Unsold2");
   });
+  it("one row to tick among things to do keeps More tall, and a long hint goes under its name", () => {
+    show(<ActionMenu label="More" text="More" actions={[{ label: "Only costs missing a receipt", checked: true, onSelect: () => {} }, { label: "Sorting rules", onSelect: () => {} }, { label: "It’s a big purchase", hint: "Something you keep for years", onSelect: () => {} }]} />, true);
+    expect(document.querySelector(".rp-menu")!.hasAttribute("data-tall")).toBe(true);
+    expect(document.querySelectorAll(".rp-menu-lead svg")).toHaveLength(3);
+    expect(document.querySelector(".rp-menu-hint")).toBeNull();
+    expect(document.querySelectorAll(".rp-menu small")[2].textContent).toBe("Something you keep for years");
+  });
   it("a menu in named parts keeps its order", () => {
     expect(dangerLast([{ label: "Remove", tone: "danger", group: "A" }, { label: "Edit", group: "B" }]).map((a) => a.label)).toEqual(["Remove", "Edit"]);
   });
