@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("../../../lib/firebase", () => ({ auth: { currentUser: null }, db: {} }));
-const { ago, appStates, connectionWords, googleState, needsOwner } = await import("./states");
+const { ago, appStates, asListed, otherApps, connectionWords, googleState, needsOwner } = await import("./states");
 const { APP_IDS } = await import("./appIds");
 const { CATALOG, SUGGEST_ORDER } = await import("./catalog");
 
@@ -26,6 +26,24 @@ describe("how each app is doing", () => {
     expect(appStates({ ...base, platform: platform({}) }).klaviyo).toBeUndefined();
     expect(appStates({ ...base, platform: platform({ klaviyo: { state: "off" } }) }).klaviyo?.status).toBe("off");
     expect(appStates({ ...base, parcels: false, platform: platform({}) }).chitchats).toBeUndefined();
+  });
+  it("keeps Zapier by address and Colophon's own app inside Zapier apart", () => {
+    const zap = (over: any) => appStates({ ...base, platform: ready({ store: [], installed: [], connections: { zapier: { state: "off" } } as any, ...over }) }).zapier;
+    const entry = CATALOG.find((a) => a.id === "zapier")!;
+    expect(asListed(entry, zap({})).connect).toBe("paste");
+    expect(asListed(entry, zap({ store: [own("zapier")] }))).toMatchObject({ connect: "page", steps: entry.listed });
+    expect(zap({ installed: [own("zapier")] })).toMatchObject({ status: "working", words: "Your Zaps can use your shop" });
+    const byAddress = zap({ store: [own("zapier")], connections: { zapier: { state: "working", counts: "orders", count: 2 } } });
+    expect(asListed(entry, byAddress).connect).toBe("paste");
+    expect(otherApps([own("zaps"), own("slack"), { appId: "app_x" }]).map((a: any) => a.appId)).toEqual(["app_x"]);
+  });
+  it("reads Shippo from the shop's own record, only for shops that send parcels", () => {
+    const platform = { state: "failed" as const, off: true };
+    const s = (value: any, parcels = true) => appStates({ ...base, parcels, platform, shippo: ready(value) }).shippo;
+    expect(s({ connected: false })).toMatchObject({ status: "off" });
+    expect(s({ connected: true, practice: true })?.words).toMatch(/no real postage/);
+    expect(s({ connected: true, available: true })?.connection?.signIn).toBe(true);
+    expect(s({ connected: true }, false)).toBeUndefined();
   });
   it("reads Google: off, on, and needing a new sign-in", () => {
     expect(googleState("ready", { enabled: true, connected: false } as any).google?.status).toBe("off");

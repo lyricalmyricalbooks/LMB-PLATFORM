@@ -14,6 +14,7 @@ vi.mock("./googleConnect", async (real) => ({ ...(await real<any>()), useGoogleC
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const { AppsSettings } = await import("./AppsSettings");
 const { addAddress } = await import("./appActivity");
+const { adminApi } = await import("./api");
 
 const PAL = { appId: "app_0000000000a1", name: "Parcel Pal", tagline: "Cheaper labels", description: "", category: "orders-shipping", categoryName: "Orders and shipping", supportEmail: "help@pal.example", website: "https://pal.example", installAddress: "https://pal.example/start", permissions: [{ scope: "write_orders", words: "Add tracking and mark orders as sent", personal: true }] };
 const MAIL = { ...PAL, appId: "app_0000000000b2", own: "mailchimp", name: "Mailchimp", category: "marketing", categoryName: "Marketing and email" };
@@ -253,6 +254,27 @@ describe("Settings › Apps", () => {
     await show(apiWith().api, { quickbooks: quickbooks({ enabled: false }) });
     expect(card("quickbooks")).toBeNull();
     expect(document.querySelector(".ap-soon")!.textContent).toContain("QuickBooks");
+  });
+
+  it("connects Shippo with a pasted code, says so when it's only a practice one, and shows nothing as opening soon", async () => {
+    const calls: any[] = [];
+    let now: any = { connected: false, available: false };
+    const link = vi.spyOn(adminApi, "shippoLink").mockImplementation(async (step: any, args: any) => {
+      if (step !== "status") calls.push([step, args]);
+      if (step === "paste") now = { connected: true, practice: args.token.includes("_test_") };
+      return now;
+    });
+    await show(apiWith().api);
+    expect(document.querySelector(".ap-soon")).toBeNull();
+    await click(card("shippo"));
+    const code = ["shippo", "test", "a1".repeat(12)].join("_");
+    await type(code);
+    await click(byText(".ap-form button", "Connect"));
+    expect(calls).toEqual([["paste", { token: code }]]);
+    expect(page()).toContain("no real postage");
+    await click(byText("button", "Prices at checkout"));
+    expect(window.location.hash).toBe("#settings/shipping/carrier");
+    link.mockRestore();
   });
 
   it("opens Google in its own settings", async () => {

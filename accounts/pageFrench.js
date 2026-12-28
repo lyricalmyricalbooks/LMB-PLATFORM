@@ -1,5 +1,5 @@
 // French for the small account pages a shop owner lands on from an email or their admin: Keep your app, Chit Chats,
-// Mailchimp and the app permission page. French when the address says ?lang=fr, the person chose French on their account
+// and the app permission page. French when the address says ?lang=fr, the person chose French on their account
 // page, or their browser is in French; a link at the top switches back and the choice is remembered. Only the interface
 // copy listed here is translated, never anything a shop or an app wrote. Messages the server sends stay as written.
 
@@ -144,48 +144,6 @@ export const CHITCHATS_FR = Object.freeze({
   "No more emails about waiting orders.": "Plus de courriels sur les commandes en attente.",
   "Disconnect Chit Chats?": "Déconnecter Chit Chats ?",
   "New orders stop going there. Orders already there stay.": "Les nouvelles commandes n’y seront plus envoyées. Celles qui y sont déjà restent.",
-});
-
-export const MAILCHIMP_FR = Object.freeze({
-  "Mailchimp · Colophon": "Mailchimp · Colophon",
-  "Email marketing app": "Application de marketing par courriel",
-  "Your newsletter readers in your Mailchimp audience. Unsubscribes stay in step both ways.": "Les abonnés à votre infolettre dans votre audience Mailchimp. Les désabonnements sont synchronisés dans les deux sens.",
-  "Mailchimp isn't ready on Colophon yet. Check back soon.": "Mailchimp n’est pas encore offert dans Colophon. Revenez bientôt.",
-  "Off to Mailchimp": "Direction Mailchimp",
-  "Sign in to Mailchimp and press Allow. You'll come straight back here.": "Connectez-vous à Mailchimp et appuyez sur Allow. Vous reviendrez directement ici.",
-  "One more step": "Encore une étape",
-  "Sign in to Mailchimp and press Allow, so Colophon can add your readers to your audience.": "Connectez-vous à Mailchimp et appuyez sur Allow pour que Colophon ajoute vos abonnés à votre audience.",
-  "No Mailchimp account yet?": "Pas encore de compte Mailchimp ?",
-  "It's free to start.": "C’est gratuit pour commencer.",
-  "Connect Mailchimp": "Connecter Mailchimp",
-  "Which audience?": "Quelle audience ?",
-  "Your Mailchimp audiences": "Vos audiences Mailchimp",
-  "Readers are added here from now on.": "Les abonnés y seront désormais ajoutés.",
-  "Use this audience": "Utiliser cette audience",
-  "Readers added": "Abonnés ajoutés",
-  "Last updated": "Dernière mise à jour",
-  "Soon": "Bientôt",
-  "New readers are added every 15 minutes, tagged \"Shop newsletter\".": "Les nouveaux abonnés sont ajoutés toutes les 15 minutes avec l’étiquette « Shop newsletter ».",
-  "Buyers on your list are tagged \"Customer\" and with what they bought.": "Les acheteurs de votre liste reçoivent l’étiquette « Customer » et une étiquette selon leurs achats.",
-  "Unsubscribe in either place and it counts in both.": "Un désabonnement d’un côté compte des deux côtés.",
-  "Connect Mailchimp again": "Reconnecter Mailchimp",
-  "Open Mailchimp": "Ouvrir Mailchimp",
-  "Change audience": "Changer d’audience",
-  "New readers no longer go to Mailchimp. Everyone already there stays.": "Les nouveaux abonnés ne sont plus envoyés à Mailchimp. Ceux qui y sont déjà restent.",
-  "Only people who said yes to your newsletter are sent. Remove it any time in Settings › Apps.": "Seules les personnes qui ont accepté de recevoir votre infolettre sont envoyées. Retirez l’application à tout moment dans Paramètres › Applications.",
-  "Untitled audience": "Audience sans nom",
-  "1 person": "1 personne",
-  "{n} people": "{n} personnes",
-  "Switching starts the new audience with everyone on your list.": "En changeant, la nouvelle audience commence avec toutes les personnes de votre liste.",
-  "Just now": "À l’instant",
-  "Within 15 minutes": "D’ici 15 minutes",
-  "Open Mailchimp from Settings › Apps in your shop.": "Ouvrez Mailchimp à partir de Paramètres › Applications dans votre boutique.",
-  "Mailchimp didn't connect. Press Connect Mailchimp to try again.": "La connexion à Mailchimp a échoué. Appuyez sur Connecter Mailchimp pour réessayer.",
-  "Pick an audience.": "Choisissez une audience.",
-  "Saving…": "Enregistrement…",
-  "Saved. Your readers are on their way.": "Enregistré. Vos abonnés sont en route.",
-  "Disconnect Mailchimp?": "Déconnecter Mailchimp ?",
-  "New readers stop going there. Everyone already there stays.": "Les nouveaux abonnés n’y seront plus envoyés. Ceux qui y sont déjà restent.",
 });
 
 /** accounts/connect-ai.html, and what services/helper/ownAi.js answers there. */

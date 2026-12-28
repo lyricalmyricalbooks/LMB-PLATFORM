@@ -27,6 +27,26 @@ const RULES: Partial<Record<AppId, Rule>> = {
     mix: [[/^eyJ/, "Part of the token is missing. Copy it again with MailerLite's copy button."]],
     wrong: "That isn't a MailerLite token. It's very long and starts with eyJ.",
   },
+  mailchimp: {
+    find: (t) => first(t, /[0-9a-f]{32}-[a-z]{2,4}\d{1,3}/),
+    mix: [[/^[0-9a-f]{20,}/, "Part of the code is missing. It ends in something like -us21."], [/^https?:/i, "That's a link to a page in Mailchimp. You need the code it makes for you there."], [/[•*]{4,}/, "Mailchimp hides most of an older code. Make a new one and copy it while it's showing."]],
+    wrong: "That isn't a Mailchimp code. It's long and ends in something like -us21.",
+  },
+  slack: {
+    find: (t) => first(t, /https:\/\/hooks\.slack\.com\/services\/T[A-Z0-9]{5,20}\/B[A-Z0-9]{5,20}\/[A-Za-z0-9]{16,80}/),
+    mix: [[/^https:\/\/(?:app|[a-z0-9-]+)\.slack\.com\/(?:client|archives|apps)/, "That's a link to a page in Slack. You need the address Slack makes for your channel."], [/^xox[a-z]-/, "That's a different Slack code. You need the address that starts with https://hooks.slack.com/."]],
+    wrong: "That isn't a Slack channel address. It starts with https://hooks.slack.com/services/.",
+  },
+  shippo: {
+    find: (t) => first(t, /shippo_(?:live|test)_[A-Za-z0-9]{10,200}/),
+    mix: [[/^shippo_/, "Part of the code is missing. Copy all of it."]],
+    wrong: "That isn't a Shippo code. It starts with shippo_live_.",
+  },
+  zapier: {
+    find: (t) => link(t, /https:\/\/hooks\.zapier\.com\/hooks\/(?:catch|standard)\/[^\s"'<>]+/),
+    mix: [[/^https:\/\/(?:www\.)?zapier\.com/, "That's a link to a page in Zapier. You need the address it shows under Catch Hook."]],
+    wrong: "That isn't a Zapier address. It starts with https://hooks.zapier.com/hooks/.",
+  },
   discord: {
     find: (t) => first(t, /https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api(?:\/v\d+)?\/webhooks\/\d{5,25}\/[A-Za-z0-9_-]{20,200}/),
     mix: [[/discord\.gg\/|discord\.com\/invite\//i, "That's an invite to your server. You need the address from the channel's Integrations page."], [/discord\.com\/channels\//i, "That's a link to the channel itself. You need the address from its Integrations page."]],

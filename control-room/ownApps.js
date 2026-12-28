@@ -10,6 +10,7 @@
 //   registry    getShop(shopId) for the shop's name
 import { adminOf } from "./controlRoom.js";
 import { ownAppId } from "../services/apps/ownApps.js";
+import { CONNECTORS, ownOf } from "../services/connectors/connectors.js";
 
 const NEEDS = new Set(["secret", "company", "zapier"]);
 
@@ -48,7 +49,7 @@ export function createOwnAppsDesk({ admins, ownApps, apps, connectors, registry,
       for (const name of ownApps?.names ?? []) rows.push(ownAppRow(name, ownApps, await apps.get(ownAppId(name)).catch(() => null)));
       const connected = {};
       for (const row of connectors?.list ? await connectors.list() : []) {
-        (connected[row.name] ??= []).push(connectedShop(row, await registry?.getShop(row.shopId).catch(() => null)));
+        (connected[Object.hasOwn(CONNECTORS, row.name) ? ownOf(row.name) : row.name] ??= []).push(connectedShop(row, await registry?.getShop(row.shopId).catch(() => null)));
       }
       for (const shops of Object.values(connected)) shops.sort((a, b) => RANK[a.state] - RANK[b.state] || a.pressName.localeCompare(b.pressName));
       return { apps: rows, connected };

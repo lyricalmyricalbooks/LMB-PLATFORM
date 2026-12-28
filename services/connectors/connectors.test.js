@@ -9,9 +9,14 @@ import { createOwnApps, ownAppId } from "../apps/ownApps.js";
 import { fakeAppAlertStores, fakeAppInstallStores, fakeAppStore, fakeConnectorStores } from "../apps/fakes.js";
 import { createConnectors } from "./connectors.js";
 import { signatureOf } from "./addresses.js";
+import { memberHash } from "./mailchimp.js";
 
 const PK = `pk_${"a1".repeat(17)}`;
 const HOOK = "https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz_ABC-123456";
+// Put together here so it never looks like a real one to the secret scan.
+const MC_KEY = ["ab".repeat(16), "us21"].join("-");
+const SLACK = `https://hooks.slack.com/services/${["T00000000", "B00000000", "abcdefghijklmnopqrstuvwx"].join("/")}`;
+const ZAP = "https://hooks.zapier.com/hooks/catch/123456/abc12de/";
 const json = (status, body) => new Response(body === undefined ? null : JSON.stringify(body), { status });
 
 function world() {
@@ -358,6 +363,115 @@ test("Stallion: no answer while an order goes in never makes it twice", async ()
   w.pass(6); await w.connectors.sweep();
   assert.equal(orders.length, 1);
   assert.equal((await w.connectors.statesFor("alpha")).stallion.count, 1);
+});
+
+/** Mailchimp as its docs describe it: one account on server us21, two audiences unless told otherwise. */
+function mailchimp(w, lists = [{ id: "list1", name: "Moth readers" }]) {
+  const members = new Map();
+  w.company.answer = (call) => {
+    const u = new URL(call.url);
+    assert.equal(u.host, "us21.api.mailchimp.com");
+    if (call.headers.Authorization !== `Bearer ${MC_KEY}`) return json(401, { title: "API Key Invalid" });
+    const path = u.pathname.replace("/3.0", "");
+    if (path === "/") return json(200, { account_name: "Moth Press" });
+    if (path === "/lists") return json(200, { lists });
+    const one = /^\/lists\/(\w+)\/members\/([a-f0-9]{32})(\/tags)?$/.exec(path);
+    if (!one) {
+      const left = [...members].filter(([k, m]) => k.startsWith(path.split("/")[2]) && m.status === u.searchParams.get("status") && m.at >= u.searchParams.get("since_last_changed"));
+      const offset = Number(u.searchParams.get("offset"));
+      return json(200, { members: left.slice(offset, offset + 1).map(([, m]) => ({ email_address: m.email })), total_items: left.length });
+    }
+    const key = `${one[1]}/${one[2]}`;
+    const had = members.get(key);
+    if (call.method === "PUT") {
+      members.set(key, { email: call.body.email_address, status: had?.status ?? call.body.status_if_new, at: had?.at ?? w.now().toISOString(), tags: [...new Set([...(had?.tags ?? []), ...call.body.tags])] });
+      return json(200, { id: one[2], status: members.get(key).status });
+    }
+    if (!had) return json(404, { title: "Resource Not Found" });
+    if (one[3]) { had.tags = [...new Set([...had.tags, ...call.body.tags.map((t) => t.name)])]; return json(204); }
+    Object.assign(had, call.body, { at: w.now().toISOString() });
+    return json(200, {});
+  };
+  return { members, of: (email, list = "list1") => members.get(`${list}/${memberHash(email)}`) ?? null };
+}
+
+test("Mailchimp: readers go in tagged, buyers get what they bought, and leaving goes both ways", async () => {
+  const w = world();
+  const mc = mailchimp(w);
+  // She left in Mailchimp long ago, so the shop's list never brings her back.
+  mc.members.set(`list1/${memberHash("gone@example.com")}`, { email: "gone@example.com", status: "unsubscribed", at: "2026-01-01", tags: [] });
+  for (const who of ["ann", "bea", "gone"]) w.reader("alpha", `${who}@example.com`);
+  w.reader("alpha", "cal@example.com", { status: "pending" });
+  w.pass(5);
+  const state = await w.connectors.connect("alpha", "mailchimp", { key: MC_KEY }, "o");
+  assert.deepEqual([state.state, state.account, state.choice.name], ["working", "Moth Press", "Moth readers"]);
+  await w.connectors.sweep();
+  await w.connectors.sweep();
+  assert.deepEqual(mc.of("ann@example.com").tags, ["Shop newsletter"]);
+  assert.equal(mc.of("gone@example.com").status, "unsubscribed");
+  assert.equal(mc.of("cal@example.com"), null);
+  assert.equal(w.calls.filter((c) => c.method === "PUT").length, 3, "nobody is sent twice");
+
+  w.pass(5);
+  w.order("alpha", "o1", { customer: { name: "Bea", email: "bea@example.com" } });
+  w.order("alpha", "o2", { customer: { name: "Zed", email: "zed@example.com" } });
+  await w.alerts.sweep();
+  assert.deepEqual(mc.of("bea@example.com").tags, ["Shop newsletter", "Customer", "Bought: Field *Notes*"]);
+  assert.ok(!w.calls.some((c) => c.url.includes(memberHash("zed@example.com"))), "a buyer who isn't a reader is never looked up");
+
+  w.pass(5);
+  for (const who of ["ann@example.com", "bea@example.com"]) Object.assign(mc.of(who), { status: "unsubscribed", at: w.now().toISOString() });
+  w.leave("alpha", "gone@example.com");
+  await w.connectors.sweep();
+  assert.deepEqual(Object.values(w.docs("alpha", "appRequests")).map((r) => r.input.email).filter((e) => e !== "gone@example.com").sort(), ["ann@example.com", "bea@example.com"], "every page of leavers is read");
+  assert.doesNotMatch(JSON.stringify([...w.stores.rows.items, ...w.stores.rows.links]), /ann@|bea@|-us21/, "no addresses, and the code is sealed");
+});
+
+test("Mailchimp: two audiences ask, none says to make one, and a wrong code says so", async () => {
+  const w = world();
+  mailchimp(w, [{ id: "a", name: "One" }, { id: "b", name: "Two" }]);
+  assert.equal((await w.connectors.connect("alpha", "mailchimp", { key: MC_KEY }, "o")).state, "choose");
+  assert.equal((await w.connectors.choose("alpha", "mailchimp", "b")).choice.name, "Two");
+  mailchimp(w, []);
+  await assert.rejects(w.connectors.connect("beta", "mailchimp", { key: MC_KEY }, "o"), /no audience yet/);
+  await assert.rejects(w.connectors.connect("beta", "mailchimp", { key: MC_KEY.replace("ab", "cd") }, "o"), /Connect it again/);
+  await assert.rejects(w.connectors.connect("beta", "mailchimp", { key: "ab".repeat(16) }, "o"), /isn't a Mailchimp code/);
+});
+
+test("Slack: a hello on connecting, then each order with nothing about the buyer and no marks of its own", async () => {
+  const w = world();
+  w.company.answer = () => new Response("ok");
+  await w.connectors.connect("alpha", "slack", { address: SLACK }, "o");
+  assert.match(w.calls[0].body.text, /Hello from your shop/);
+  w.order("alpha", "o1", { orderId: "A<!channel>&1" });
+  await w.alerts.sweep();
+  const sent = w.calls.at(-1);
+  assert.equal(sent.url, SLACK);
+  assert.equal(sent.body.text, "New order A&lt;!channel&gt;&amp;1, $42.00 CAD");
+  assert.ok(sent.body.blocks.every((b) => (b.text ?? b.elements[0]).type === "plain_text"));
+  assert.match(sent.raw, /2 × Field \*Notes\*/);
+  assert.doesNotMatch(sent.raw, /Sam|sam@|King St/);
+  for (const bad of ["https://hooks.slack.com.evil.example/services/T00000000/B00000000/abcdefghijklmnopqrstuvwx", "https://hooks.slack.com/workflows/T1/A1/1/x"]) await assert.rejects(w.connectors.connect("beta", "slack", { address: bad }, "o"), /isn't a Slack channel address/);
+  // Slack answers 404 once the channel's address is removed there.
+  w.company.answer = () => json(404);
+  w.order("alpha", "o2");
+  await w.alerts.sweep();
+  assert.equal((await w.connectors.statesFor("alpha")).slack.state, "fix");
+});
+
+test("Zapier: a made-up order checks the Zap's address, real ones follow, and Colophon's own Zapier app is left alone", async () => {
+  const w = world();
+  w.company.answer = () => json(200, { status: "success" });
+  await w.connectors.connect("alpha", "zapier", { address: ZAP }, "o");
+  assert.equal(w.calls[0].url, ZAP);
+  w.order("alpha", "o1");
+  await w.alerts.sweep();
+  assert.match(w.calls.at(-1).raw, /NO-o1.*sam@example\.com|sam@example\.com.*NO-o1/);
+  const mine = [...w.installStores.installs.rows.values()].map((i) => i.appId);
+  assert.deepEqual(mine, [ownAppId("zaps")]);
+  await w.connectors.disconnect("alpha", "zapier", "o");
+  assert.equal((await w.connectors.statesFor("alpha")).zapier.state, "off");
+  await assert.rejects(w.connectors.connect("alpha", "zapier", { address: "https://zapier.com/app/zaps" }, "o"), /isn't a Zapier address/);
 });
 
 test("disconnecting forgets everything, a late goodbye doesn't undo a new connection, and shops never mix", async () => {

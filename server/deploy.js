@@ -30,15 +30,6 @@ import { TEXTS_SECRETS } from "../services/texts/config.js";
 import { GITHUB_START_SECRETS } from "../services/release-runner/githubRuns.js";
 
 /**
- * Colophon's Mailchimp app (services/mailchimp): its registration on Mailchimp's Registered Apps page. Optional: until
- * both are there, the app stays off the store (services/apps/ownApps.js).
- */
-export const MAILCHIMP_SECRETS = Object.freeze([
-  { env: "MAILCHIMP_CLIENT_ID", secret: "mailchimp-client-id", api: true, jobs: true },
-  { env: "MAILCHIMP_CLIENT_SECRET", secret: "mailchimp-client-secret", api: true, jobs: true },
-]);
-
-/**
  * Connect Shippo (services/shippo/link.js): Colophon's Shippo partner registration. Optional: until both are there,
  * every shop's Live rates and labels card says it opens soon. SHIPPO_UTM_SOURCE (Shippo's tracking word) is plain settings.
  */
@@ -48,13 +39,17 @@ export const SHIPPO_SECRETS = Object.freeze([
 ]);
 
 /**
- * Colophon's own registrations with Klaviyo and Discord, for "Continue with Klaviyo" and "Continue with Discord"
+ * Colophon's own registrations with Klaviyo, Mailchimp, Discord and Slack, for "Continue with Klaviyo" and the like
  * (services/connectors/signIn.js). Optional: until they're there, those apps are connected by pasting. The nightly and
  * ten-minute jobs renew Klaviyo's pass, so they need its two as well.
  */
 export const SIGN_IN_SECRETS = Object.freeze([
   { env: "KLAVIYO_CLIENT_ID", secret: "klaviyo-client-id", api: true, jobs: true },
   { env: "KLAVIYO_CLIENT_SECRET", secret: "klaviyo-client-secret", api: true, jobs: true },
+  { env: "MAILCHIMP_CLIENT_ID", secret: "mailchimp-client-id", api: true, jobs: false },
+  { env: "MAILCHIMP_CLIENT_SECRET", secret: "mailchimp-client-secret", api: true, jobs: false },
+  { env: "SLACK_CLIENT_ID", secret: "slack-client-id", api: true, jobs: false },
+  { env: "SLACK_CLIENT_SECRET", secret: "slack-client-secret", api: true, jobs: false },
   { env: "DISCORD_CLIENT_ID", secret: "discord-client-id", api: true, jobs: false },
 ]);
 
@@ -74,7 +69,6 @@ export const SECRETS = Object.freeze([
   ...GOOGLE_SECRETS,
   { env: "TRIAL_TIPS_SECRET", secret: "trial-tips-secret", api: true, jobs: true },
   { env: "CHECKUP_SECRET", secret: "checkup-secret", api: true, jobs: true },
-  ...MAILCHIMP_SECRETS,
   ...SIGN_IN_SECRETS,
   ...SHIPPO_SECRETS,
   ...ACCOUNTING_SECRETS,
@@ -91,7 +85,7 @@ export const SECRETS = Object.freeze([
  * connected). Without them sign-in by Google, the control room and every page work; email and Stripe answer "not
  * connected" until their secret is added and the deploy runs again, and Connect Google says "coming soon". The two link phrases are always needed.
  */
-export const OPTIONAL_SECRETS = Object.freeze(new Set([...PAYMENTS_SECRETS, ...BILLING_SECRETS, ...GOOGLE_SECRETS, ...MAILCHIMP_SECRETS, ...SIGN_IN_SECRETS, ...SHIPPO_SECRETS, ...ACCOUNTING_SECRETS, ...SOCIAL_SECRETS, ...MARKETPLACE_SECRETS, ...BANK_FEED_SECRETS, ...TEXTS_SECRETS, ...GITHUB_START_SECRETS].map((s) => s.secret)));
+export const OPTIONAL_SECRETS = Object.freeze(new Set([...PAYMENTS_SECRETS, ...BILLING_SECRETS, ...GOOGLE_SECRETS, ...SIGN_IN_SECRETS, ...SHIPPO_SECRETS, ...ACCOUNTING_SECRETS, ...SOCIAL_SECRETS, ...MARKETPLACE_SECRETS, ...BANK_FEED_SECRETS, ...TEXTS_SECRETS, ...GITHUB_START_SECRETS].map((s) => s.secret)));
 
 /** The services' own accounts and the roles each holds in the platform project. */
 export const ACCOUNTS = Object.freeze([

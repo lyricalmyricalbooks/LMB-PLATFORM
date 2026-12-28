@@ -18,7 +18,7 @@ import { shopProfile } from "../../lib/shopProfile";
 import { adminApi } from "./api";
 import { AppLogo, lookOf } from "./apps/AppBits";
 import { CATALOG, appEntry, type AppEntry } from "./apps/catalog";
-import { isConnected, readIds, useAppStates, type PublicIds, type QuickBooksStatus } from "./apps/states";
+import { asListed, isConnected, readIds, useAppStates, type PublicIds, type QuickBooksStatus } from "./apps/states";
 import { AD_APPS, AD_APP_IDS, type AdAppId } from "./apps/appIds";
 import { StoreTab } from "./apps/StoreTab";
 import { ConnectedTab } from "./apps/ConnectedTab";
@@ -29,6 +29,7 @@ import { shopMoment } from "./shopMoments";
 
 /** The QuickBooks link, built into the store: its status (platform's bookkeeping link) and its steps. */
 export type BuiltInQuickBooks = { status: () => Promise<QuickBooksStatus>; panel: ReactNode };
+const shippoStatus = () => adminApi.shippoLink("status");
 type Tab = "apps" | "connected" | "activity";
 
 const ACTIVITY_COLUMNS: Column<ActivityRow>[] = [
@@ -93,7 +94,7 @@ export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quick
     if (id === "apps" || id === "connected" || id === "activity" || appEntry(id)) onOpen?.(id);
     window.scrollTo?.({ top: 0 });
   };
-  const { states, platform, ids, setIds, reloadPlatform, others, checking } = useAppStates({ api, quickbooks: quickbooks?.status, servicesOnly });
+  const { states, platform, ids, setIds, reloadPlatform, reloadShippo, others, checking } = useAppStates({ api, quickbooks: quickbooks?.status, shippo: shippoStatus, servicesOnly });
   const photo = useProductPhoto();
   const [confirm, confirmDialog] = useConfirm();
 
@@ -149,6 +150,22 @@ export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quick
       const ready = isConnected(state) && state?.status !== "fix";
       return { open: { label: ready ? "Open your sheet" : "Open Google settings", onClick: () => { if (ready) window.location.hash = "#stockroom/sheets"; else onOpenSettingsTab?.("google"); } } };
     }
+    if (entry.id === "shippo") {
+      return {
+        connect: async (values) => {
+          const now = await adminApi.shippoLink("paste", { token: values.token });
+          toast.success(now.practice ? "Shippo is connected for practice" : "Shippo is connected");
+          await reloadShippo();
+        },
+        // Shippo's own sign-in finishes on the Carrier page (shipping/ShippoConnectCard.tsx).
+        ...(state?.connection?.signIn ? { signIn: async () => {
+          const { url } = await adminApi.shippoLink("connect", { returnUrl: `${window.location.origin}${window.location.pathname}#settings/shipping/carrier` });
+          if (url) openSignIn(url);
+        } } : {}),
+        ...(isConnected(state) ? { open: { label: "Prices at checkout", onClick: () => { window.location.hash = "#settings/shipping/carrier"; } } } : {}),
+        disconnect: () => off(entry.name, async () => { await adminApi.shippoLink("disconnect"); await reloadShippo(); }),
+      };
+    }
     if (entry.connect === "page") {
       const app = state?.storeApp;
       const installed = state?.installed;
@@ -175,7 +192,8 @@ export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quick
     return {};
   };
 
-  const entry = appEntry(here);
+  const found = appEntry(here);
+  const entry = found && asListed(found, states[found.id]);
   if (entry) {
     // A link to an app this shop isn't offered opens the store, never a half-empty page.
     if (states[entry.id] || (entry.id === "quickbooks" && quickbooks)) {

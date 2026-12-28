@@ -16,9 +16,9 @@ const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: tr
 const PRESS = { uid: "uid-owner", email: "owner@example.com", email_verified: true };
 const ROOT = "a-made-up-root-secret-for-tests";
 
-function world({ root = ROOT, available = { mailchimp: false }, zapier = {} } = {}) {
+function world({ root = ROOT, zapier = {} } = {}) {
   const apps = fakeAppStore();
-  const ownApps = createOwnApps({ store: apps, root, platformUrl: "https://platform.example", supportEmail: "support@platform.example", available, zapier, now: () => new Date(NOW) });
+  const ownApps = createOwnApps({ store: apps, root, platformUrl: "https://platform.example", supportEmail: "support@platform.example", zapier, now: () => new Date(NOW) });
   const desk = createOwnAppsDesk({ admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" }), ownApps, apps, now: () => new Date(NOW) });
   const api = createApi({ signup: {}, verifyIdToken: fakeVerifyIdToken, settings: platformSettings({}), routes: ownAppsDeskRoutes(desk), log: () => {} });
   const ask = (claims) => api({ method: "POST", path: "/api/control/own-apps", body: {}, headers: { Authorization: `Bearer ${JSON.stringify(claims)}` } });
@@ -38,7 +38,6 @@ test("each app on the store, or what it waits for", async () => {
   const apps = byName((await w.desk.list(ADMIN)).apps);
   assert.deepEqual([apps.chitchats.title, apps.chitchats.onStore, apps.chitchats.needs], ["Chit Chats", true, null]);
   assert.equal(apps.chitchats.appId, ownAppId("chitchats"));
-  assert.deepEqual([apps.mailchimp.onStore, apps.mailchimp.needs], [false, "company"]);
   assert.deepEqual([apps.zapier.onStore, apps.zapier.needs], [false, "zapier"]);
 });
 

@@ -46,7 +46,7 @@ test("a job that charges, writes to people, closes or changes a shop starts swit
 });
 
 test("every scheduled job is either safe to do again, careful, or named here as neither", () => {
-  const neither = new Set(["health-checks", "shop-maker", "shop-pages", "web-addresses", "keep-times", "app-alerts", "chitchats-tracking", "mailchimp-sync", "ads", "connectors", "press-messages", "letters", "autopilot", "chitchats-note", "switch-note", "weekly-summary", "morning-note", "banned-scan", "deletion-note", "restore-drill"]);
+  const neither = new Set(["health-checks", "shop-maker", "shop-pages", "web-addresses", "keep-times", "app-alerts", "chitchats-tracking", "ads", "connectors", "press-messages", "letters", "autopilot", "chitchats-note", "switch-note", "weekly-summary", "morning-note", "banned-scan", "deletion-note", "restore-drill"]);
   for (const { name } of JOBS) assert.equal([SAFE_AGAIN.includes(name), CAREFUL_AGAIN.includes(name), neither.has(name)].filter(Boolean).length, 1, name);
 });
 

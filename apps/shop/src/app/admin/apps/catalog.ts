@@ -2,7 +2,7 @@
 // with a Colophon shop, what it does in one line, its three-step picture, how to connect it, what it gets and what it
 // never gets. Apps from other makers bring their own words through the store door and join the last group.
 //
-// An app shows only when it can really be connected: the platform names the ones it can (states.ts). `soon` apps wait in
+// An app shows only when it can really be connected: the platform names the ones it can (states.ts). QuickBooks waits in
 // the "Opening soon" strip until then.
 import type { BrandId } from "../../components/brand/BrandLogo";
 import type { AppId } from "./appIds";
@@ -46,6 +46,8 @@ export type AppEntry = {
   connect: "paste" | "settings" | "page" | "here";
   /** What to do, first to last. A "paste" app's own last step, pasting, is drawn by its page. */
   steps: AppStep[];
+  /** Zapier: the steps instead once Colophon's own app is on the store, which signs in and needs nothing pasted. */
+  listed?: AppStep[];
   fields?: AppField[];
   /** The second question once connected ("Which list?"). */
   choose?: string;
@@ -55,8 +57,6 @@ export type AppEntry = {
   parcels?: boolean;
   /** New, not yet tried with a real account. */
   beta?: boolean;
-  /** Waits in Opening soon while it can't connect; the others stay hidden. */
-  soon?: boolean;
 };
 
 const NOTHING_EXTRA = "Nothing extra from Colophon.";
@@ -91,14 +91,17 @@ export const CATALOG: AppEntry[] = [
     fields: [{ key: "key", label: "MailerLite token", placeholder: "eyJ…", secret: true, hint: "Everyone on your list joins now. If your group has a welcome email, pause it first." }],
   },
   {
-    id: "mailchimp", name: "Mailchimp", look: { brand: "mailchimp" }, group: "email", kind: "Email and newsletters", soon: true,
+    id: "mailchimp", name: "Mailchimp", look: { brand: "mailchimp" }, group: "email", kind: "Email and newsletters", beta: true,
     line: "Your newsletter readers in your Mailchimp audience",
     lead: "Write your newsletter in Mailchimp. New readers arrive by themselves, and people who leave are left alone everywhere.",
+    pitch: "Send your newsletter with Mailchimp",
     flow: [["shopper", "Someone joins your newsletter", "Your shop"], ["app", "They appear in Mailchimp", "Within half an hour"], ["mail", "Your next newsletter reaches them", "Sent by you"]],
-    gets: ["Readers who said yes to your newsletter", "Which of them bought something, as a tag"],
+    gets: ["Readers who said yes to your newsletter", "What those readers bought, as tags you can send to"],
     never: ["Card details", "Buyers who didn't join your newsletter"],
     cost: `${NOTHING_EXTRA} Mailchimp has its own plans.`,
-    connect: "page", steps: [{ text: "Say yes to what it can see" }, { text: "Sign in to Mailchimp" }, { text: "Pick your audience" }],
+    connect: "paste", choose: "Which Mailchimp audience should your readers join?",
+    steps: [{ text: "Open Mailchimp and sign in. It opens on the right page.", open: { label: "Open Mailchimp", url: "https://admin.mailchimp.com/account/api/" } }, { text: "Press the Create button, give it any name and copy the code" }],
+    fields: [{ key: "key", label: "Mailchimp code", placeholder: "Ends in something like -us21", secret: true, hint: "Everyone on your list joins now. If your audience has a welcome email, pause it first. This code opens your whole Mailchimp account, so never share it." }],
   },
   {
     id: "discord", name: "Discord", look: { brand: "discord" }, group: "email", kind: "Team messages", beta: true,
@@ -113,6 +116,18 @@ export const CATALOG: AppEntry[] = [
     fields: [{ key: "address", label: "Discord channel address", placeholder: "https://discord.com/api/webhooks/…", secret: true }],
   },
   {
+    id: "slack", name: "Slack", look: { letter: "S", ink: "apricot" }, group: "email", kind: "Team messages", beta: true,
+    line: "A message in your channel for each new order",
+    lead: "Your team sees every new order the moment it comes in, in the channel you already use.",
+    flow: [["shopper", "A shopper buys something", "Your shop"], ["app", "Slack gets a short message", "A minute or so later"], ["chat", "Your team knows what to pack", "Order number, items and total"]],
+    gets: ["The order number", "What was bought and the total"],
+    never: ["Your customer's name, email or address", "Card details"],
+    cost: `${NOTHING_EXTRA} It works on Slack's free plan.`,
+    connect: "paste", test: "Sends a hello to your channel.",
+    steps: [{ text: "Open Slack, pick your workspace and press Create. It's already filled in.", open: { label: "Open Slack", url: "https://api.slack.com/apps?new_app=1&manifest_json=%7B%22display_information%22%3A%7B%22name%22%3A%22New%20orders%22%2C%22description%22%3A%22A%20message%20for%20each%20new%20order%20in%20your%20shop%22%7D%2C%22features%22%3A%7B%22bot_user%22%3A%7B%22display_name%22%3A%22New%20orders%22%2C%22always_online%22%3Afalse%7D%7D%2C%22oauth_config%22%3A%7B%22scopes%22%3A%7B%22bot%22%3A%5B%22incoming-webhook%22%5D%7D%7D%7D" } }, { text: "Press Install and pick the channel for your orders" }, { text: "In the menu under Features, open the one that starts with Incoming, and copy the address at the bottom" }],
+    fields: [{ key: "address", label: "Slack channel address", placeholder: "https://hooks.slack.com/services/…", secret: true, hint: "Your channel gets a hello as soon as it's connected." }],
+  },
+  {
     id: "chitchats", name: "Chit Chats", look: { letter: "C", ink: "sky" }, group: "orders", kind: "Shipping in Canada", parcels: true,
     line: "Cheaper Canadian postage, tracking comes back",
     lead: "Paid orders appear in Chit Chats, ready for postage. Once a parcel is on its way, your customer gets their tracking.",
@@ -122,6 +137,19 @@ export const CATALOG: AppEntry[] = [
     never: ["Card details", "Pickup and digital orders"],
     cost: `${NOTHING_EXTRA} You pay Chit Chats for postage.`,
     connect: "page", steps: [{ text: "Say yes to what it can see" }, { text: "Paste your Chit Chats details" }, { text: "Set your usual parcel" }],
+  },
+  {
+    id: "shippo", name: "Shippo", look: { letter: "S", ink: "sky" }, group: "orders", kind: "Shipping labels and prices", parcels: true, beta: true,
+    line: "Carriers' real prices, and labels from your orders",
+    lead: "Compare carriers and print a label right on the order. Your customer gets their tracking.",
+    pitch: "Print shipping labels from your orders",
+    flow: [["shopper", "An order is paid", "Your shop"], ["parcel", "You pick a carrier and print the label", "On the order's page"], ["mail", "Your customer gets tracking", "When you mark it sent"]],
+    gets: ["Where each parcel ships from and to", "Its size and weight, and what's in it for customs", "A shopper's address, for live prices at checkout"],
+    never: ["Card details", "Pickup and digital orders"],
+    cost: `${NOTHING_EXTRA} You pay Shippo for postage and its own small fees: 30 labels a month are free, then about 7¢ each. Live prices at checkout cost about 1¢ each time.`,
+    connect: "paste",
+    steps: [{ text: "Open Shippo and sign in. It opens on the right page.", open: { label: "Open Shippo", url: "https://apps.goshippo.com/settings/api" } }, { text: "Under Live, press the button to make a new one and copy it. Shippo shows it once." }],
+    fields: [{ key: "token", label: "Shippo live code", placeholder: "shippo_live_…", secret: true, hint: "It can buy postage on your Shippo account, so never share it." }],
   },
   {
     id: "stallion", name: "Stallion Express", look: { letter: "S", ink: "apricot" }, group: "orders", kind: "Shipping in Canada", parcels: true, beta: true,
@@ -279,17 +307,20 @@ export const CATALOG: AppEntry[] = [
     fields: [{ key: "address", label: "Make address", placeholder: "https://hook.eu2.make.com/…", secret: true }],
   },
   {
-    id: "zapier", name: "Zapier", look: { brand: "zapier" }, group: "else", kind: "Link your apps together", soon: true,
-    line: "Link your shop to thousands of other apps",
-    lead: "New orders, readers and product changes can start a Zap, with no code.",
+    id: "zapier", name: "Zapier", look: { brand: "zapier" }, group: "else", kind: "Link your apps together", beta: true,
+    line: "New orders start any of your Zaps",
+    lead: "When an order is paid, Zapier can add it to a list, text you, or do anything else you've set up.",
     flow: [["shopper", "An order is paid", "Your shop"], ["app", "Zapier starts your Zap", "A minute or so later"], ["bolt", "It does the rest", "In thousands of apps"]],
-    gets: ["The orders, readers and products your Zaps ask for"],
-    never: ["Card details"],
-    cost: `${NOTHING_EXTRA} Zapier has its own plans.`,
-    connect: "page", steps: [{ text: "Make a Zap and pick Colophon" }, { text: "Sign in to connect your shop" }, { text: "Choose what starts it" }],
+    gets: ["Each paid order: what was bought and the total", "Your customer's name, email and address"],
+    never: ["Card details", "A way to change your shop"],
+    cost: `${NOTHING_EXTRA} This needs one of Zapier's paid plans, Professional or higher.`,
+    connect: "paste", test: "Sends a made-up order, so Zapier can learn its shape.",
+    steps: [{ text: "Open Zapier and start a new Zap", open: { label: "Open Zapier", url: "https://zapier.com/app/home" } }, { text: "For what starts it, search for hook, pick Catch Hook and copy the address it shows" }],
+    fields: [{ key: "address", label: "Zapier address", placeholder: "https://hooks.zapier.com/hooks/catch/…", secret: true }],
+    listed: [{ text: "Make a Zap and pick Colophon" }, { text: "Sign in to connect your shop" }, { text: "Choose what starts it" }],
   },
   {
-    id: "quickbooks", name: "QuickBooks", look: { brand: "quickbooks" }, group: "else", kind: "Bookkeeping", soon: true,
+    id: "quickbooks", name: "QuickBooks", look: { brand: "quickbooks" }, group: "else", kind: "Bookkeeping",
     line: "Sales, refunds and payouts, sent each night",
     lead: "Your sales, refunds and payouts go to QuickBooks each night.",
     flow: [["shopper", "You make sales all day", "Your shop"], ["app", "QuickBooks gets the day's totals", "Each night"], ["chart", "Your books stay up to date", "No typing"]],
@@ -314,15 +345,9 @@ export const CATALOG: AppEntry[] = [
 
 export const appEntry = (id: string | undefined): AppEntry | undefined => CATALOG.find((a) => a.id === id);
 
-/** Named in Opening soon with no page yet. */
-export const SOON_ONLY: Array<{ name: string; look: AppLook }> = [
-  { name: "Shippo", look: { letter: "S", ink: "sky" } },
-  { name: "Slack", look: { letter: "S", ink: "lilac" } },
-];
-
 /** Another maker's app joins the group its store category fits. */
 const CATEGORY_GROUP: Record<string, AppGroup> = { marketing: "email", "customer-service": "email", "orders-shipping": "orders", website: "website" };
 export const groupOfCategory = (category: string): AppGroup => CATEGORY_GROUP[category] ?? "else";
 
 /** The suggestion tile tries these in order and shows the first that isn't connected. */
-export const SUGGEST_ORDER: AppId[] = ["google", "klaviyo", "googlesheets", "mailerlite", "chitchats", "tawk"];
+export const SUGGEST_ORDER: AppId[] = ["google", "klaviyo", "googlesheets", "mailerlite", "shippo", "chitchats", "tawk"];

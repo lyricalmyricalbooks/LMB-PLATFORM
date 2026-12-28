@@ -1725,8 +1725,8 @@ export const adminApi = {
   },
 
   // Settings › Shipping › Live rates and labels on a Colophon shop: Connect Shippo, the press's own account
-  // (functions/shippoLink.js). `finish` takes the one-use ticket Shippo's return put in the address.
-  shippoLink: async (step: "status" | "connect" | "finish" | "disconnect", args: { returnUrl?: string; ticket?: string } = {}) => {
+  // (functions/shippoLink.js). `finish` takes the one-use ticket Shippo's return put in the address; `paste` takes the live code the owner made in Shippo.
+  shippoLink: async (step: "status" | "connect" | "finish" | "paste" | "disconnect", args: { returnUrl?: string; ticket?: string; token?: string } = {}) => {
     const idToken = await auth.currentUser?.getIdToken();
     if (!idToken) throw new Error("You must be signed in as admin.");
     const response = await functionFetch("createStripeCheckoutSession", {
@@ -1736,7 +1736,7 @@ export const adminApi = {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw Object.assign(new Error(result.error || "Couldn't reach Shippo."), { code: result.code });
-    return result as { available?: boolean; connected?: boolean; url?: string };
+    return result as { available?: boolean; connected?: boolean; practice?: boolean; url?: string };
   },
 
   // Sales channels and Social posts (plan 27.5, 27.6): the press's social accounts and posts, through the platform's

@@ -1,4 +1,4 @@
-// "Continue with Klaviyo" and "Continue with Discord": the owner signs in at the company and says yes, with nothing to copy
+// "Continue with Klaviyo", Mailchimp, Discord and Slack: the owner signs in at the company and says yes, with nothing to copy
 // (docs/app-store.md 26.5). Each works once Colophon is registered with that company; until then its page asks for a paste.
 //
 //   createSignIns({ clients, platformUrl, states, fetch, now })
@@ -9,25 +9,48 @@
 //     access(name, refresh) · revoke(name, refresh)    Klaviyo's hour-long pass, kept in memory only
 //
 // The ticket only works through the asking shop's own server with its owner signed in, so someone who sends a press a link
-// to allow can't catch the press's account in a shop of their own (as services/shippo/link.js does). Both companies take
-// PKCE, so what comes back is useless without the word kept here.
+// to allow can't catch the press's account in a shop of their own (as services/shippo/link.js does). Klaviyo
+// and Discord also take PKCE, so what comes back is useless without the word kept here; Mailchimp and Slack need the secret.
 //
 // Clients passed in:
-//   clients  { klaviyo: { id, secret }, discord: { id } }   (signInClients(env))
+//   clients  { klaviyo: { id, secret }, mailchimp: { id, secret }, discord: { id }, slack: { id, secret } }   (signInClients(env))
 //   states   put(id, record); take(id) -> record | null, once only     connectorSignIns/<id>
 import { createHash, randomBytes } from "node:crypto";
 import { SignupError } from "../../signup/signup.js";
 import { shopHosts } from "../payments/service.js";
-import { discordProblem } from "./addresses.js";
+import { discordProblem, slackProblem } from "./addresses.js";
 import { ConnectorError } from "./errors.js";
 import { KLAVIYO_PERMISSIONS } from "./klaviyo.js";
+import { MAILCHIMP_LOGIN, serverOf } from "./mailchimp.js";
 
+const short = (value, max = 80) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+/** `plain`: no PKCE, and the secret goes in the form, as the company's docs say. `keep` answers what the connection keeps. */
 const COMPANIES = Object.freeze({
   klaviyo: {
     title: "Klaviyo", scope: KLAVIYO_PERMISSIONS.join(" "), needsSecret: true,
     authorize: "https://www.klaviyo.com/oauth/authorize", token: "https://a.klaviyo.com/oauth/token", revoke: "https://a.klaviyo.com/oauth/revoke",
     // Klaviyo's refresh word stays the same until the app is removed there, so it's the one thing to keep.
     keep: (answer) => (typeof answer?.refresh_token === "string" && answer.refresh_token ? { refresh: answer.refresh_token } : null),
+  },
+  mailchimp: {
+    title: "Mailchimp", scope: "", needsSecret: true, plain: true,
+    authorize: `${MAILCHIMP_LOGIN}/oauth2/authorize`, token: `${MAILCHIMP_LOGIN}/oauth2/token`,
+    async keep(answer, fetch) {
+      const token = short(answer?.access_token, 500);
+      const server = token ? await serverOf(token, fetch) : null;
+      return server ? { token, server } : null;
+    },
+  },
+  slack: {
+    title: "Slack", scope: "incoming-webhook", needsSecret: true, plain: true,
+    authorize: "https://slack.com/oauth/v2/authorize", token: "https://slack.com/api/oauth.v2.access", revoke: "https://slack.com/api/auth.revoke",
+    // The owner picked a channel; Slack made an address for it.
+    keep(answer) {
+      const hook = answer?.incoming_webhook;
+      if (answer?.ok !== true || typeof hook?.url !== "string" || slackProblem(hook.url)) return null;
+      const place = [short(answer.team?.name), short(hook.channel)].filter(Boolean).join(", ");
+      return { address: hook.url, ...(short(answer.access_token, 500) ? { token: short(answer.access_token, 500) } : {}), ...(place ? { place } : {}) };
+    },
   },
   discord: {
     title: "Discord", scope: "webhook.incoming",
@@ -55,10 +78,11 @@ export function createSignIns({ clients = {}, platformUrl = "", states, fetch = 
 
   async function ask(name, address, fields) {
     const { id, secret } = clients[name];
+    const inForm = COMPANIES[name].plain;
     const response = await fetch(address, {
       method: "POST", redirect: "manual", signal: AbortSignal.timeout(15000),
-      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json", ...(secret ? { Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}` } : {}) },
-      body: new URLSearchParams({ ...fields, ...(secret ? {} : { client_id: id }) }).toString(),
+      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json", ...(secret && !inForm ? { Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}` } : {}) },
+      body: new URLSearchParams({ ...fields, ...(secret && !inForm ? {} : { client_id: id }), ...(inForm ? { client_secret: secret } : {}) }).toString(),
     });
     return { status: response.status, body: await response.json().catch(() => null) };
   }
@@ -85,8 +109,8 @@ export function createSignIns({ clients = {}, platformUrl = "", states, fetch = 
       await states.put(state, { kind: "state", app: name, shopId: row.shopId, returnUrl: url.toString(), verifier, expiresAt: ms() + STATE_MS });
       return {
         url: `${company.authorize}?${new URLSearchParams({
-          response_type: "code", client_id: clients[name].id, redirect_uri: returnAddress(name), scope: company.scope, state,
-          code_challenge_method: "S256", code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+          response_type: "code", client_id: clients[name].id, redirect_uri: returnAddress(name), ...(company.scope ? { scope: company.scope } : {}), state,
+          ...(company.plain ? {} : { code_challenge_method: "S256", code_challenge: createHash("sha256").update(verifier).digest("base64url") }),
         })}`,
       };
     },
@@ -107,11 +131,13 @@ export function createSignIns({ clients = {}, platformUrl = "", states, fetch = 
       const saved = ONE_USE.test(String(ticket ?? "")) ? await states.take(ticket) : null;
       // Spent, unknown, late or another shop's: one answer, so a ticket can't be probed.
       if (!saved || saved.kind !== "ticket" || saved.app !== name || saved.shopId !== shopId || saved.expiresAt < ms()) throw new SignupError(410, `That ${company.title} sign-in has run out. Start it again.`);
-      let answer;
-      try { answer = await ask(name, company.token, { grant_type: "authorization_code", code: saved.code, code_verifier: saved.verifier, redirect_uri: returnAddress(name) }); } catch {
+      let details = null;
+      try {
+        const answer = await ask(name, company.token, { grant_type: "authorization_code", code: saved.code, ...(company.plain ? {} : { code_verifier: saved.verifier }), redirect_uri: returnAddress(name) });
+        details = answer.status === 200 ? await company.keep(answer.body, fetch) : null;
+      } catch {
         throw new SignupError(503, `${company.title} didn't answer. Try again in a minute.`);
       }
-      const details = answer.status === 200 ? company.keep(answer.body) : null;
       if (!details) throw new SignupError(400, `${company.title} didn't finish the sign-in. Start it again.`);
       return details;
     },
@@ -142,6 +168,8 @@ export function signInClients(env = {}) {
   const word = (key) => String(env[key] ?? "").trim() || null;
   return {
     klaviyo: { id: word("KLAVIYO_CLIENT_ID"), secret: word("KLAVIYO_CLIENT_SECRET") },
+    mailchimp: { id: word("MAILCHIMP_CLIENT_ID"), secret: word("MAILCHIMP_CLIENT_SECRET") },
+    slack: { id: word("SLACK_CLIENT_ID"), secret: word("SLACK_CLIENT_SECRET") },
     // Discord needs no secret with PKCE; its id is public, in every "allow" link.
     discord: { id: word("DISCORD_CLIENT_ID"), secret: null },
   };

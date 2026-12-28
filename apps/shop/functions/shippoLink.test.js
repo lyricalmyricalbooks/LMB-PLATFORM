@@ -35,12 +35,12 @@ describe("Connect Shippo", () => {
     const { handleShippoLink, calls } = setup({ answers: { "shippo.status": { available: true } } });
     const r = res();
     await handleShippoLink({ body: { step: "status" } }, r);
-    expect(r.body).toEqual({ available: true, connected: false });
+    expect(r.body).toEqual({ available: true, connected: false, practice: false });
     expect(calls[0].to).toBe("https://platform.example/api/apps/shop");
     expect(calls[0].headers).toMatchObject({ "X-Shop-Id": "moth-press", Authorization: "Bearer sk_1" });
     const off = res();
     await setup({ url: "" }).handleShippoLink({ body: { step: "status" } }, off);
-    expect(off.body).toEqual({ available: false, connected: false });
+    expect(off.body).toEqual({ available: false, connected: false, practice: false });
   });
 
   test("connect hands back Shippo's page and nothing else", async () => {
@@ -81,6 +81,43 @@ describe("Connect Shippo", () => {
     expect(r.body.error).toMatch(/run out/);
   });
 
+  test("a code made in Shippo is checked there and kept in the shop, with or without the platform", async () => {
+    const live = `shippo_live_${"a1".repeat(12)}`;
+    const { handleShippoLink, shippoCalls, store, calls } = setup({ url: "" });
+    const r = res();
+    await handleShippoLink({ body: { step: "paste", token: ` ${live} ` } }, r);
+    expect(r.body).toEqual({ connected: true, practice: false });
+    expect(shippoCalls[0][3]).toBe(live);
+    expect(calls).toEqual([]);
+    expect(store.read()).toMatchObject({ apiToken: live, authType: null, mode: "live", lastFour: "a1a1", updatedBy: "owner@example.com" });
+    const p = res();
+    await handleShippoLink({ body: { step: "paste", token: live.replace("live", "test") } }, p);
+    expect(p.body).toEqual({ connected: true, practice: true });
+    const s = res();
+    await handleShippoLink({ body: { step: "status" } }, s);
+    expect(s.body).toEqual({ available: false, connected: true, practice: true });
+    expect(JSON.stringify([r.body, p.body, s.body])).not.toContain("a1a1");
+  });
+
+  test("a code Shippo refuses never replaces a working one, and a wrong one is never sent", async () => {
+    const { handleShippoLink, store, shippoCalls } = setup({ shippoOk: false, start: { apiToken: "oauth.working", authType: "oauth" } });
+    const r = res();
+    await handleShippoLink({ body: { step: "paste", token: `shippo_live_${"b".repeat(20)}` } }, r);
+    expect(r.statusCode).toBe(400);
+    expect(store.read().apiToken).toBe("oauth.working");
+    const wrong = res();
+    await handleShippoLink({ body: { step: "paste", token: "sk_live_nope" } }, wrong);
+    expect(wrong.statusCode).toBe(400);
+    expect(shippoCalls).toHaveLength(1);
+  });
+
+  test("the platform being away doesn't hide a connected account", async () => {
+    const { handleShippoLink } = setup({ answers: { "shippo.status": { ok: false, status: 500 } }, start: { apiToken: "oauth.working", authType: "oauth" } });
+    const r = res();
+    await handleShippoLink({ body: { step: "status" } }, r);
+    expect(r.body).toEqual({ available: false, connected: true, practice: false });
+  });
+
   test("disconnect forgets the account and switches live rates off", async () => {
     const { handleShippoLink, store } = setup({ start: { apiToken: "oauth.x", authType: "oauth", dynamicRatesEnabled: true, dynamicRateCountries: ["US"] } });
     const r = res();
@@ -90,7 +127,7 @@ describe("Connect Shippo", () => {
   });
 
   test("only the owner connects, finishes or disconnects; bad input is refused", async () => {
-    for (const step of ["connect", "finish", "disconnect"]) {
+    for (const step of ["connect", "finish", "paste", "disconnect"]) {
       const r = res();
       await setup({ requireOwner: refuse }).handleShippoLink({ body: { step, ticket: TICKET, returnUrl: "https://a.example/" } }, r);
       expect(r.statusCode).toBe(403);

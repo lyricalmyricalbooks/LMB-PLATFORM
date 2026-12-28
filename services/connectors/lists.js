@@ -1,5 +1,4 @@
-// Newsletter readers in step with a shop's own email app (Klaviyo, MailerLite), both ways, like the Mailchimp app
-// (services/mailchimp/app.js). One run for one shop:
+// Newsletter readers in step with a shop's own email app (Klaviyo, MailerLite, Mailchimp), both ways. One run for one shop:
 //
 //   1. people who confirmed the shop's newsletter and never left it join the list, once each
 //   2. someone who leaves in the shop leaves there too

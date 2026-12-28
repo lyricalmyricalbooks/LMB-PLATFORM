@@ -17,8 +17,8 @@ type Props = {
 };
 
 // Settings › Shipping › Carrier on a Colophon shop: the press connects its own Shippo account (functions/shippoLink.js,
-// LMB-PLATFORM services/shippo/link.js). Shippo is free; postage is paid to Shippo by the press. Opens soon until
-// Colophon's Shippo sign-in is set up on the platform.
+// LMB-PLATFORM services/shippo/link.js). Postage is paid to Shippo by the press. Until
+// Colophon's own Shippo sign-in is set up on the platform, Connect opens Shippo's page in Settings › Apps, where the owner pastes a code.
 export function ShippoConnectCard({ connected, onChanged, children, openSignIn = (url) => window.location.assign(url) }: Props) {
   const [available, setAvailable] = useState<boolean | null>(null);
   const [busy, setBusy] = useState<"connect" | "finish" | "disconnect" | null>(null);
@@ -52,6 +52,7 @@ export function ShippoConnectCard({ connected, onChanged, children, openSignIn =
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const connect = async () => {
+    if (!available) { window.location.hash = "#settings/apps/shippo"; return; }
     setBusy("connect");
     setProblem(null);
     try {
@@ -80,15 +81,14 @@ export function ShippoConnectCard({ connected, onChanged, children, openSignIn =
     }
   };
 
-  const soon = available === false && !connected;
   return (
     <>
       {confirmNode}
       {busy === "finish" && <p role="status" className="car-note">Finishing the connection…</p>}
       {problem && <p role="alert" className="car-note warn">{problem}</p>}
-      <CarrierBoard connected={connected} soon={soon} foot={connected
+      <CarrierBoard connected={connected} foot={connected
         ? <SecondaryButton size="sm" onClick={disconnect} disabled={busy !== null}>{busy === "disconnect" ? "Disconnecting…" : "Disconnect"}</SecondaryButton>
-        : soon ? null : <PrimaryButton size="sm" onClick={connect} disabled={busy !== null || available === null}>{busy === "connect" ? "Opening Shippo…" : "Connect Shippo"}</PrimaryButton>} />
+        : <PrimaryButton size="sm" onClick={connect} disabled={busy !== null || available === null}>{busy === "connect" ? "Opening Shippo…" : "Connect Shippo"}</PrimaryButton>} />
       {connected && <SectionCard title="Prices at checkout" collapsible={false}>{children}</SectionCard>}
     </>
   );
