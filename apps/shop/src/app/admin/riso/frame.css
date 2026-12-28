@@ -151,7 +151,8 @@
 .rp-page-words { flex: 1 1 300px; min-width: 0; }
 .rp-page-words .rp-breadcrumbs { margin-bottom: 4px; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-page-title { font-size: 46px; line-height: 1.02; letter-spacing: -0.045em; }
-.rp:not(.studio-editor) .rp-workspace .rp-page-desc { margin: 7px 0 0; font-size: 15px; }
+.rp:not(.studio-editor) .rp-workspace .rp-page-desc { margin: 7px 0 0; font-size: 15px; text-wrap: pretty; }
+:root[data-admin-look="colophon"] body .rp:not(.studio-editor) .rp-workspace .rp-page-desc { max-width: 72ch; }
 .rp-page-tab-name { display: inline-flex; align-items: center; gap: 8px; }
 .rp-page-tabs:not([data-layout="column"]) .rp-page-tab { min-height: 42px; padding: 0 16px 0 13px; font-size: 14px; }
 /* Six to eight tabs on a laptop: a little closer together, so the last one doesn't drop to a row of its own. */
@@ -253,6 +254,8 @@
 :root[data-admin-look="colophon"] .rp-dialog { border-radius: 30px; }
 :root[data-admin-look="colophon"] .rp-dialog-root[data-variant="drawer"] > .rp-dialog { border-radius: 30px 0 0 30px; }
 :root[data-admin-look="colophon"] .rp-dialog-head { flex: none; margin: 10px 10px 0; padding: 20px 18px 20px 20px; border-radius: 22px; background: var(--rp-surface-2); color: var(--rp-text); }
+/* A title on its own sits level with the close button. */
+:root[data-admin-look="colophon"] .rp-dialog-head:not(:has(.rp-card-desc)) { align-items: center; }
 :root[data-admin-look="colophon"] .rp-dialog-head[data-tone] { color: var(--rp-on-tile); }
 .rp-dialog-head[data-tone="mint"] { background: var(--rp-tile-mint) !important; }
 .rp-dialog-head[data-tone="apricot"] { background: var(--rp-tile-apricot) !important; }
