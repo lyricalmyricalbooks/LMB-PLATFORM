@@ -312,3 +312,19 @@ test("a failed command keeps what it printed, so the log says why", async () => 
   const run = commandRunner({ print: () => {} });
   await assert.rejects(run(process.execPath, ["-e", "console.error('Error: quota exceeded'); process.exit(2)"], { cwd: process.cwd() }), /Command failed[\s\S]*quota exceeded/);
 });
+
+test("a failed build drains other commands before a retry can reuse the directory", async () => {
+  const finished = [];
+  const builder = releaseBuilder({
+    root: "/builds", source: "/repo", exists: () => false,
+    async run(command, args) {
+      if (command === "git") return;
+      if (command === "pnpm") throw new Error("install failed");
+      await new Promise((resolve) => setImmediate(resolve));
+      finished.push(args[0]);
+    },
+    writeText: () => assert.fail("failed build marked complete"),
+  });
+  await assert.rejects(builder.build("1.1.0"), /install failed/);
+  assert.deepEqual(finished, ["ci", "ci", "run"]);
+});

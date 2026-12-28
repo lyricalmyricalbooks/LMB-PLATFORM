@@ -13,6 +13,7 @@
 import { existsSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { mapConcurrent } from "../../setup/mapConcurrent.js";
 
 export const BUILT_MARK = ".lmb-built";
 export const tagOf = (version) => `release-${version}`;
@@ -37,18 +38,18 @@ export function releaseBuilder({ run, root, source, exists = existsSync, writeTe
       else await run("git", ["worktree", "add", "--detach", out, refOf(version)], { cwd: source });
       const shop = join(out, "apps", "shop");
       const stockroom = join(out, "apps", "stockroom");
-      await Promise.all([
-        (async () => {
+      await mapConcurrent([
+        async () => {
           await run("pnpm", ["install", "--frozen-lockfile"], { cwd: shop });
           // The admin's What's new window says when the shop was last updated (apps/shop/src/app/admin/lastUpdated.ts).
           await run("pnpm", ["exec", "vite", "build"], { cwd: shop, env: { VITE_SHOP_RELEASE: version, VITE_SHOP_BUILT_AT: now().toISOString() } });
-        })(),
-        run("npm", ["ci"], { cwd: join(shop, "functions") }),
-        (async () => {
+        },
+        () => run("npm", ["ci"], { cwd: join(shop, "functions") }),
+        async () => {
           await run("npm", ["ci"], { cwd: stockroom });
           await run("npm", ["run", "build"], { cwd: stockroom });
-        })(),
-      ]);
+        },
+      ], 3, (build) => build());
       await writeText(join(out, BUILT_MARK), `${version}\n`);
       return out;
     },
