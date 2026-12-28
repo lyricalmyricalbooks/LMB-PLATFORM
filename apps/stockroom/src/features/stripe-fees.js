@@ -17,10 +17,9 @@
 import {
   TAX_CENTER,
   _fxRateCache,
-  fetchHistoricalRate,
-  fetchLiveRate,
   getReconStripeKey,
   isAuthor,
+  resolveExpenseRate,
   showToast,
   today,
 } from '../main.js';
@@ -35,6 +34,10 @@ import { STRIPE_FEE_INTERVAL_MS, describeFeeSweep, dueForFeeSweep, feeSweepFromY
 import { toCsv } from '../lib/csv.js';
 import { downloadCsv } from '../lib/download.js';
 import { escapeHtml } from '../lib/html.js';
+import { getBookCurrencyCode, roundCents } from '../lib/money.js';
+import { saleCadAmounts } from '../lib/sale-fx.js';
+import { isTestItem } from '../lib/test-book.js';
+import { HOME_CURRENCY } from '../lib/shop-profile.js';
 import {
   buildStripeFeeReport, busiestMonth, compareWithPriorYear, describeAge, effectiveRate,
   ledgerFilingStatus, ledgerRowsFromReport, mergeReportYears, REPORT_VERSION, SALES_TYPES,
@@ -546,8 +549,8 @@ async function fetchStripeFeesByYear() {
 }
 
 // Insert Stripe processing fees on sales into the master ledger, one entry per
-// year+currency, categorized as "Sales Processing Fees" and converted to CAD at
-// the year-end rate. Idempotent: re-running upserts by ref "stripe-fees:<yr>:<cur>"
+// year+currency, categorized as "Sales Processing Fees" and converted to the
+// shop's own currency at the year-end rate. Idempotent: re-running upserts by ref "stripe-fees:<yr>:<cur>"
 // so the current year's running total is refreshed without duplicating.
 //
 // Split into three because the fortnightly background job needs the middle two
@@ -565,15 +568,13 @@ async function fetchStripeFeesByYear() {
 async function planStripeFeeRows(rows, { now = Date.now() } = {}) {
   const currentYear = new Date(now).getFullYear();
 
-  const rateFor = async (cur, year) => {
-    if (cur === 'CAD') return 1;
-    const fxDate = year < currentYear ? `${year}-12-31` : today();
-    let rate = 0;
-    try { const h = await fetchHistoricalRate(cur, 'CAD', fxDate); rate = h?.rate || 0; } catch (_) { /* fall through */ }
-    if (!rate) { try { const lr = await fetchLiveRate(cur, 'CAD'); rate = lr?.rate || 0; } catch (_) { /* fall through */ } }
-    if (!rate) rate = _fxRateCache[`${cur}_CAD`] || 0;
-    return rate || 1;
-  };
+  const baseCurrency = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
+  // With no rate to be had, the row is filed without a value and flagged, so the Tax Centre fills it in later
+  // (healExpenseRates). It is never filed one for one.
+  const rateFor = (cur, year) => resolveExpenseRate(cur, year < currentYear ? `${year}-12-31` : today(), baseCurrency);
+  const valued = (amount, fxRate) => ({
+    fxRate: fxRate || null, baseCurrency, baseAmount: fxRate ? roundCents(amount * fxRate) : null, fxMissing: !fxRate,
+  });
 
   const planned = [];
   const fxRates = await Promise.all(rows.map(r => rateFor(r.cur.toUpperCase(), r.year)));
@@ -591,7 +592,7 @@ async function planStripeFeeRows(rows, { now = Date.now() } = {}) {
         desc: `Stripe processing fees on sales ${r.year}${r.salesCount ? ` (${r.salesCount} payment${r.salesCount === 1 ? '' : 's'})` : ''}`,
         cat: 'Sales Processing Fees',
         currency: cur, amount: salesFee, origCurrency: cur, origAmount: salesFee,
-        fxRate, baseAmount: salesFee * fxRate, date: entryDate,
+        ...valued(salesFee, fxRate), date: entryDate,
       });
     }
 
@@ -603,7 +604,7 @@ async function planStripeFeeRows(rows, { now = Date.now() } = {}) {
         desc: `Stripe billing & service fees ${r.year}`,
         cat: 'Software & Subscriptions',
         currency: cur, amount: billing, origCurrency: cur, origAmount: billing,
-        fxRate, baseAmount: billing * fxRate, date: entryDate,
+        ...valued(billing, fxRate), date: entryDate,
       });
     }
   }
@@ -633,7 +634,7 @@ function writeStripeFeeRows(planned) {
       Object.assign(existing, {
         desc: p.desc, cat: p.cat, currency: p.currency, amount: p.amount,
         origCurrency: p.origCurrency, origAmount: p.origAmount,
-        fxRate: p.fxRate, baseAmount: p.baseAmount, date: p.date,
+        fxRate: p.fxRate, baseCurrency: p.baseCurrency, baseAmount: p.baseAmount, fxMissing: !!p.fxMissing, date: p.date,
       });
       updated++;
     } else {
@@ -651,6 +652,7 @@ async function insertStripeFeesIntoLedger() {
   let rows = window._stripeFeesLedgerData || [];
   if (!rows.length) { showToast('Fetch the report from Stripe first.', 'warn'); return; }
 
+  const base = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
   // Files the year the report is showing, or every year from "All years".
   const yearFilter = typeof _sfYear === 'number' ? _sfYear : null;
   if (yearFilter != null) rows = rows.filter(r => r.year === yearFilter);
@@ -666,13 +668,13 @@ async function insertStripeFeesIntoLedger() {
   const totalCad = planned.reduce((s, p) => s + (p.baseAmount || 0), 0);
   // ⚡ Bolt Optimization: Use string comparison instead of localeCompare for sorting ref strings
   const lines = planned.sort((a, b) => a.ref > b.ref ? 1 : (a.ref < b.ref ? -1 : 0))
-    .map(p => `  • ${p.year} ${p.cat === 'Software & Subscriptions' ? 'billing' : 'sales fees'}: ${p.amount.toFixed(2)} ${p.currency} → ${p.baseAmount.toFixed(2)} CAD`).join('\n');
+    .map(p => `  • ${p.year} ${p.cat === 'Software & Subscriptions' ? 'billing' : 'sales fees'}: ${p.amount.toFixed(2)} ${p.currency} → ${p.fxMissing ? 'exchange rate to follow' : `${p.baseAmount.toFixed(2)} ${base}`}`).join('\n');
 
   const scope = yearFilter != null ? `${yearFilter}` : 'all years';
   const accept = await confirmDialog(
     `File Stripe fees (${scope}) in your master ledger as business expenses?\n\n` +
     `${newCount} new${updateCount ? `, ${updateCount} updated in place` : ''}\n` +
-    `Total: ${totalCad.toFixed(2)} CAD\n\n${lines}\n\n` +
+    `Total: ${totalCad.toFixed(2)} ${base}\n\n${lines}\n\n` +
     `Nothing is written until you confirm.`,
     { title: 'File Stripe fees', okLabel: 'File fees' }
   );
@@ -684,7 +686,7 @@ async function insertStripeFeesIntoLedger() {
   renderStripeFeesReport();
   showToast(`✓ Stripe fees: ${inserted} added${updated ? `, ${updated} updated` : ''}`, 'ok');
   const statusEl = document.getElementById('stripe-fees-status');
-  if (statusEl) statusEl.innerHTML = `<span class="sf-ok">✓ Ledger updated: ${inserted} added${updated ? `, ${updated} updated` : ''} (${totalCad.toFixed(2)} CAD).</span>`;
+  if (statusEl) statusEl.innerHTML = `<span class="sf-ok">✓ Ledger updated: ${inserted} added${updated ? `, ${updated} updated` : ''} (${totalCad.toFixed(2)} ${base}).</span>`;
 }
 
 // ─── Stripe fees, filed on a fortnightly clock ────────────────────────────
@@ -794,7 +796,7 @@ async function sweepStripeFees({ force = false } = {}) {
       await saveTaxCenter().catch(e => console.warn('Stripe fee sweep save failed', e));
       renderTaxCenter();
       renderStripeFeesReport();
-      showStripeFeeAlert(describeFeeSweep({ ...result, reason: force ? 'interval' : owed.reason }));
+      showStripeFeeAlert(describeFeeSweep({ ...result, currency: TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY, reason: force ? 'interval' : owed.reason }));
     }
     return result;
   } catch (error) {
@@ -816,39 +818,40 @@ function startStripeFeeWatch() {
 }
 
 // Compare what Stripe says you collected (gross customer payments, converted to
-// CAD) against the sales you recorded in the app, per year — a quick gap check.
+// the shop's own currency) against the sales you recorded in the app, per year — a quick gap check.
 async function reconcileStripeAgainstSales() {
   const rows = window._stripeFeesLedgerData || [];
   const wrap = document.getElementById('stripe-fees-reconcile-wrap');
   if (!rows.length) { showToast('Fetch the report from Stripe first.', 'warn'); return; }
   if (wrap) { wrap.style.display = ''; wrap.innerHTML = '<p class="sf-note" role="status">Comparing Stripe with your recorded sales…</p>'; }
   const currentYear = new Date().getFullYear();
+  const base = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
+  // Years with an amount no rate is known for: it is left out and said so, never counted one for one.
+  const waiting = new Set();
 
-  // Stripe gross customer payments per year, converted to CAD.
+  // Stripe gross customer payments per year, in the shop's own currency.
   const stripeByYear = {};
   for (const r of rows) {
     const cur = r.cur.toUpperCase();
     const grossMajor = _stripeMinorToMajor(r.salesGrossMinor, r.cur);
     if (!(grossMajor > 0)) continue;
-    let rate = 1;
-    if (cur !== 'CAD') {
-      const fxDate = r.year < currentYear ? `${r.year}-12-31` : today();
-      try { const h = await fetchHistoricalRate(cur, 'CAD', fxDate); rate = h?.rate || 0; } catch (_) { /* fall through */ }
-      if (!rate) { try { const lr = await fetchLiveRate(cur, 'CAD'); rate = lr?.rate || 0; } catch (_) { /* fall through */ } }
-      if (!rate) rate = _fxRateCache[`${cur}_CAD`] || 1;
-    }
+    const rate = await resolveExpenseRate(cur, r.year < currentYear ? `${r.year}-12-31` : today(), base);
+    if (!rate) waiting.add(r.year);
     stripeByYear[r.year] = (stripeByYear[r.year] || 0) + grossMajor * rate;
   }
 
   // Recorded sales per year from the app's per-book history.
   const salesByYear = {};
   for (const book of BOOK_LIST) {
+    if (isTestItem(book.id, book)) continue;
     const s = states[book.id] || defaultState(book);
     for (const h of (s.hist || [])) {
       if (h.voided || h.gratuity || !h.date) continue;
       const y = Number(String(h.date).slice(0, 4));
       if (!y) continue;
-      salesByYear[y] = (salesByYear[y] || 0) + (h.qty || 0) * (h.price || 0);
+      const sale = saleCadAmounts(h, getBookCurrencyCode(book), _fxRateCache, base);
+      if (sale.missing) waiting.add(y);
+      salesByYear[y] = (salesByYear[y] || 0) + sale.merchandiseCad;
     }
   }
 
@@ -860,13 +863,13 @@ async function reconcileStripeAgainstSales() {
     const stripe = stripeByYear[y] || 0;
     const recorded = salesByYear[y] || 0;
     const diff = recorded - stripe;
-    const aligned = Math.abs(diff) < 0.01 || (stripe > 0 && Math.abs(diff) / stripe < 0.02); // within 2%
+    const aligned = !waiting.has(y) && (Math.abs(diff) < 0.01 || (stripe > 0 && Math.abs(diff) / stripe < 0.02)); // within 2%
     return `<tr>
       <td>${y}</td>
       <td class="r">${fmtCad(stripe)}</td>
       <td class="r">${fmtCad(recorded)}</td>
       <td class="r ${aligned ? 'sf-ok' : 'sf-warn'}">${diff >= 0 ? '+' : ''}${fmtCad(diff)}</td>
-      <td class="r">${aligned ? '<span class="pill green">✓ Matches</span>' : '<span class="pill amber">! Worth a look</span>'}</td>
+      <td class="r">${aligned ? '<span class="pill green">✓ Matches</span>' : waiting.has(y) ? '<span class="pill amber">! Rate missing</span>' : '<span class="pill amber">! Worth a look</span>'}</td>
     </tr>`;
   }).join('');
 
@@ -878,11 +881,12 @@ async function reconcileStripeAgainstSales() {
       </div>
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th>Year</th><th class="r">Stripe collected (CAD)</th><th class="r">Recorded sales (CAD)</th><th class="r">Difference</th><th class="r">Status</th></tr></thead>
+          <thead><tr><th>Year</th><th class="r">Stripe collected (${base})</th><th class="r">Recorded sales (${base})</th><th class="r">Difference</th><th class="r">Status</th></tr></thead>
           <tbody>${bodyRows}</tbody>
         </table>
       </div>
-      <p class="sf-foot"><strong>Stripe collected</strong> is what customers paid through Stripe, converted to CAD at the year-end rate. <strong>Recorded sales</strong> is quantity × price from your book history. A gap isn't always a mistake: cash and PayPal sales, refunds, and Stripe payments not yet logged as sales all show up here. Treat it as a pointer, not an exact tie-out.</p>
+      ${waiting.size ? '<p class="sf-foot"><strong>Not final:</strong> some amounts are still waiting for an exchange rate and are left out. Go online and compare again.</p>' : ''}
+      <p class="sf-foot"><strong>Stripe collected</strong> is what customers paid through Stripe, converted to ${base} at the year-end rate. <strong>Recorded sales</strong> is quantity × price from your book history. A gap isn't always a mistake: cash and PayPal sales, refunds, and Stripe payments not yet logged as sales all show up here. Treat it as a pointer, not an exact tie-out.</p>
     </section>`;
 }
 

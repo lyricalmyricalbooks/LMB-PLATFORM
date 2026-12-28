@@ -112,10 +112,10 @@ export function startOfYear(year) {
  * Returns null when a run wrote nothing, which is the ordinary fortnightly
  * outcome for a quiet shop and must not raise a card.
  */
-export function describeFeeSweep({ inserted = 0, updated = 0, totalCad = 0, reason = '' } = {}) {
+export function describeFeeSweep({ inserted = 0, updated = 0, totalCad = 0, currency = 'CAD', reason = '' } = {}) {
   if (!inserted && !updated) return null;
 
-  const money = `${Number(totalCad || 0).toFixed(2)} CAD`;
+  const money = `${Number(totalCad || 0).toFixed(2)} ${currency}`;
   if (reason === 'year-boundary' || reason === 'year-end-day') {
     const closing = reason === 'year-boundary' ? 'last year' : 'this year';
     return {

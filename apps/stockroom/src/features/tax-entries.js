@@ -46,7 +46,7 @@ import { voidHistEntry } from './sales-ledger.js';
 import { editArtistPayout, findArtistPayout, settlePayoutRequests, undoRecordedArtistSettlement } from './dashboard.js';
 import { ledgerSaleIndexForHistMirror } from '../lib/consignment.js';
 import { toCsv } from '../lib/csv.js';
-import { inPersonTaxOf, suggestedTaxBookName, TAX_BOOK_NAMES } from '../lib/bookkeeping-days.js';
+import { IN_PERSON_COUNTRY, inPersonTaxOf, TAX_BOOK_NAMES } from '../lib/bookkeeping-days.js';
 import { registerActions } from '../lib/actions.js';
 import { downloadCsv } from '../lib/download.js';
 import { payoutNetted } from '../lib/earnings.js';
@@ -215,19 +215,27 @@ function removeOneByKey(list, id) {
   return idx !== -1;
 }
 
+/** Where the sale behind a ledger row sits in a book's sales: by its own id, else by its order number (old rows). */
+function saleIndex(hist, key) {
+  const list = hist || [], wanted = String(key);
+  const own = list.findIndex(h => h?.sheetsId && String(h.sheetsId) === wanted);
+  return own !== -1 ? own : list.findIndex(h => String(h?.id ?? h?.num) === wanted);
+}
+
 async function removeLedgerEntry(type, bid, id) {
+  const pressed = type === 'sale' ? states[bid]?.hist?.[saleIndex(states[bid].hist, id)] : null;
   if ((type === 'artistPayout' || type === 'artistDebtRecovery') && findArtistPayout(bid, id)?.settlement) {
     await undoRecordedArtistSettlement(bid, id);
     renderTaxCenter();
     return;
   }
-  if (type === 'sale' && (states[bid]?.hist || []).find(h => String(h.id ?? h.num) === String(id))?.artistSettlementId) {
+  if (pressed?.artistSettlementId) {
     showToast('Undo the author settlement before deleting this sale.', 'warn'); return;
   }
   if (type === 'bookExpense' && expensesRepaidBySettlement(states[bid]?.artistPayouts).has(String(id))) {
     showToast('Undo the author settlement that paid this expense back before deleting it.', 'warn'); return;
   }
-  if (type === 'sale' && (states[bid]?.hist || []).some(h => String(h.id ?? h.num) === String(id) && h.webOrderId)) {
+  if (pressed?.webOrderId) {
     showToast(WEBSITE_SALE_LOCKED, 'warn', 5000); return;
   }
   if (!(await confirmDialog('Are you sure you want to permanently delete this entry from the ledger?', { okLabel: 'Delete entry', danger: true }))) return;
@@ -260,19 +268,19 @@ async function removeLedgerEntry(type, bid, id) {
       // A live sale is reversed exactly like Void (stock, sold, revenue,
       // channel totals, Sheets row) before the row goes; an already-voided
       // one has nothing left to reverse.
-      const h = s.hist.find(x => String(x.id ?? x.num) === String(id));
+      const h = s.hist[saleIndex(s.hist, id)];
       if (h && !h.voided && !h.consignmentLink && BOOKS[bid]) {
         // The void's Sheets sync names the on-screen book, so point it at this one.
         withActiveBook(bid, () => voidHistEntry(s, BOOKS[bid], h));
       }
-      removeOneByKey(s.hist, id);
+      if (h) s.hist.splice(s.hist.indexOf(h), 1);
       saveState(bid);
     }
   } else if (type === 'shippingIncome') {
     // Shipping income is derived from the sale's shippingPaid; clear it there.
     const s = states[bid];
     const sid = String(id).replace(/-shipping-income$/, '');
-    const h = s?.hist?.find(x => String(x.id ?? x.num) === sid);
+    const h = s?.hist?.[saleIndex(s.hist, sid)];
     if (h) { h.shippingPaid = 0; saveState(bid); }
   }
 
@@ -385,7 +393,7 @@ function openEditSale(bid, itemId) {
   switchBook(bid);
   const s = states[bid];
   if (!s || !Array.isArray(s.hist)) return;
-  const idx = s.hist.findIndex(h => String(h.id || h.num) === String(itemId));
+  const idx = saleIndex(s.hist, itemId);
   if (idx !== -1) {
     const h = s.hist[idx];
     if (h.consignmentLink) {
@@ -513,11 +521,16 @@ async function saveExpenseEdit() {
     const fxRate = await resolveExpenseRate(currency, date);
     const baseAmount = fxRate ? roundCents(amount * fxRate) : null;
 
+    // Offline with no cached rate: a saved value stays if nothing it depends on changed, instead of being blanked.
+    const unchanged = (e) => e.baseAmount != null && Number(e.origAmount ?? e.amount) === amount && (e.origCurrency || e.currency) === currency &&
+      e.date === date && (!e.baseCurrency || e.baseCurrency === baseCurrency);
+
     // Find and update item
     let exp = null;
     if (type === 'businessExpense') {
       exp = (TAX_CENTER.businessExpenses || []).find(e => String(e.id) === String(id));
       if (exp) {
+        const sameBasis = !fxRate && unchanged(exp);
         exp.desc = desc;
         exp.cat = cat;
         exp.currency = currency;
@@ -525,10 +538,12 @@ async function saveExpenseEdit() {
         exp.amount = amount;
         if (exp.amountUnknown) exp.amountUnknown = false;
         exp.origAmount = amount;
-        exp.fxRate = fxRate || null;
-        exp.baseCurrency = baseCurrency;
-        exp.baseAmount = baseAmount;
-        exp.fxMissing = !fxRate;
+        if (!sameBasis) {
+          exp.fxRate = fxRate || null;
+          exp.baseCurrency = baseCurrency;
+          exp.baseAmount = baseAmount;
+          exp.fxMissing = !fxRate;
+        }
         exp.date = date;
         exp.trip = trip;
         exp.receiptFiles = [..._editingExpense.files];
@@ -540,16 +555,13 @@ async function saveExpenseEdit() {
       if (s && s.expenses) {
         exp = s.expenses.find(e => String(e.id) === String(id));
         if (exp) {
-          const prevAmount = exp.amount, prevCurrency = exp.currency;
+          const sameBasis = !fxRate && unchanged(exp);
           exp.desc = desc;
           exp.cat = cat;
           exp.currency = currency;
           exp.origCurrency = currency;
           exp.amount = amount;
           exp.origAmount = amount;
-          // Offline with no cached rate: keep the saved CAD value if nothing it depends on changed, instead of blanking it.
-          const sameBasis = !fxRate && exp.baseAmount != null && exp.amount === prevAmount && exp.currency === prevCurrency &&
-            exp.date === date && (!exp.baseCurrency || exp.baseCurrency === baseCurrency);
           if (!sameBasis) {
             exp.fxRate = fxRate || null;
             exp.baseCurrency = baseCurrency;
@@ -816,94 +828,102 @@ async function snapReceiptChosen(input) {
   $('tc-exp-desc')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 
+let _loggingExpense = false;
+/** Log Business Expense. Reading the receipt and the exchange rate takes a moment, so a second press meanwhile is ignored. */
 async function submitTaxExpense() {
-  const desc = ($('tc-exp-desc').value || '').trim();
-  const cat = $('tc-exp-cat').value;
-  const currency = $('tc-exp-cur').value || TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
-  const amount = parseFloat($('tc-exp-amount').value) || 0;
-  const date = $('tc-exp-date').value || today();
+  if (_loggingExpense) return;
+  _loggingExpense = true;
+  try {
+    const desc = ($('tc-exp-desc').value || '').trim();
+    const cat = $('tc-exp-cat').value;
+    const currency = $('tc-exp-cur').value || TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
+    const amount = parseFloat($('tc-exp-amount').value) || 0;
+    const date = $('tc-exp-date').value || today();
 
-  if (!desc) { showToast('⚠ Please enter a description', 'warn'); $('tc-exp-desc').focus(); return; }
-  if (!amount) { showToast('⚠ Please enter an amount', 'warn'); $('tc-exp-amount').focus(); return; }
+    if (!desc) { showToast('⚠ Please enter a description', 'warn'); $('tc-exp-desc').focus(); return; }
+    if (!amount) { showToast('⚠ Please enter an amount', 'warn'); $('tc-exp-amount').focus(); return; }
 
-  const fileInput = $('tc-exp-file');
-  let receiptUrl = '';
-  let receiptStorage = 'none';
-  if (fileInput && fileInput.files.length > 0) {
-    const file = fileInput.files[0];
-    // Webcam captures are written to the local folder immediately on
-    // "Use Photo", so reuse that path instead of writing the same bytes
-    // a second time (which would create a duplicate file).
-    const pendingCam = getPendingWebcamReceipt();
-    if (pendingCam && pendingCam.name === file.name && pendingCam.size === file.size) {
-      receiptUrl = pendingCam.url;
-      receiptStorage = 'local';
-    } else {
-      const submitBtn = $('tc-submit-exp-btn');
-      const oldText = submitBtn.textContent;
-      submitBtn.textContent = 'Saving receipt…'; submitBtn.disabled = true;
-      // Folder first, cloud second. The folder is unreachable more often than
-      // it looks — permission lapses on every browser restart, and a phone or
-      // a borrowed laptop has no folder at all. Before this fallback the
-      // expense saved and the receipt quietly went nowhere.
-      const saved = await saveReceiptBestEffort(file, 'General', { date, desc, cat, amount, currency });
-      submitBtn.textContent = oldText; submitBtn.disabled = false;
+    const fileInput = $('tc-exp-file');
+    let receiptUrl = '';
+    let receiptStorage = 'none';
+    if (fileInput && fileInput.files.length > 0) {
+      const file = fileInput.files[0];
+      // Webcam captures are written to the local folder immediately on
+      // "Use Photo", so reuse that path instead of writing the same bytes
+      // a second time (which would create a duplicate file).
+      const pendingCam = getPendingWebcamReceipt();
+      if (pendingCam && pendingCam.name === file.name && pendingCam.size === file.size) {
+        receiptUrl = pendingCam.url;
+        receiptStorage = 'local';
+      } else {
+        const submitBtn = $('tc-submit-exp-btn');
+        const oldText = submitBtn.textContent;
+        submitBtn.textContent = 'Saving receipt…'; submitBtn.disabled = true;
+        // Folder first, cloud second. The folder is unreachable more often than
+        // it looks — permission lapses on every browser restart, and a phone or
+        // a borrowed laptop has no folder at all. Before this fallback the
+        // expense saved and the receipt quietly went nowhere.
+        const saved = await saveReceiptBestEffort(file, 'General', { date, desc, cat, amount, currency });
+        submitBtn.textContent = oldText; submitBtn.disabled = false;
 
-      receiptUrl = saved.ref;
-      receiptStorage = saved.storage;
+        receiptUrl = saved.ref;
+        receiptStorage = saved.storage;
 
-      if (receiptStorage === 'none') {
-        const proceed = await confirmDialog(
-          'The receipt could not be saved to your folder or to the cloud — most likely there\'s no connection right now.\n\nLog the expense without it? You can attach the receipt later from the ledger.',
-          { title: 'Receipt could not be saved', okLabel: 'Log without receipt', cancelLabel: 'Cancel' }
-        );
-        if (!proceed) return;
+        if (receiptStorage === 'none') {
+          const proceed = await confirmDialog(
+            'The receipt could not be saved to your folder or to the cloud — most likely there\'s no connection right now.\n\nLog the expense without it? You can attach the receipt later from the ledger.',
+            { title: 'Receipt could not be saved', okLabel: 'Log without receipt', cancelLabel: 'Cancel' }
+          );
+          if (!proceed) return;
+        }
       }
     }
+
+    // Multi-currency calculation, at the rate for the expense's date. With no
+    // rate to be had (offline), the expense is logged without a CAD value and
+    // flagged; the Tax Centre fills it in the next time it's online. It used to
+    // fall back to 1:1, so US$100 went in as CA$100 for good.
+    const fxRate = await resolveExpenseRate(currency, date);
+    const baseAmount = fxRate ? roundCents(amount * fxRate) : null;
+
+    if (!TAX_CENTER.businessExpenses) TAX_CENTER.businessExpenses = [];
+    const trip = ($('tc-exp-trip')?.value || '').trim();
+    const entry = { id: Date.now(), desc, cat, currency, amount, fxRate: fxRate || null, baseCurrency: TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY, baseAmount, date, ref: '', receipt: receiptUrl, trip };
+    if (!fxRate) entry.fxMissing = true;
+    // Stamped only on the cloud path, and it is what tells the Tax Centre how
+    // long this receipt has been waiting to come home.
+    if (receiptStorage === 'cloud') entry.receiptCloudAt = new Date().toISOString();
+    TAX_CENTER.businessExpenses.unshift(entry);
+
+    // If this submit came from "Confirm & log" on a pending note, that note's
+    // job is done — clear it so the reminder doesn't fire again for an expense
+    // that is now actually in the ledger.
+    const clearedPending = _tcClearConfirmedPending();
+
+    saveTaxCenter();
+    renderTaxCenter();
+    if (!fxRate) {
+      // Logged, but with no CAD value yet: say so, rather than a plain "Logged".
+      showToast(`✓ Logged — no ${currency} exchange rate is available right now, so its ${TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY} value will be filled in next time you open the Tax Centre online`, 'warn', 7000);
+    } else if (receiptStorage === 'cloud') {
+      // Say it plainly rather than letting a "✓ Logged" imply the receipt is
+      // filed where the owner expects to find it.
+      showToast('✓ Logged — receipt saved to the cloud until your folder is available', 'ok', 5000);
+    } else {
+      showToast(clearedPending
+        ? `✓ Logged — pending note cleared${trip ? ` · ${trip}` : ''}`
+        : (trip ? `✓ Logged to trip: ${trip}` : '✓ Business Expense logged'));
+    }
+    $('tc-exp-desc').value = ''; $('tc-exp-amount').value = ''; $('tc-exp-date').value = today();
+    if ($('tc-exp-trip')) $('tc-exp-trip').value = '';
+    if (fileInput) fileInput.value = '';
+    if (typeof window.tcExpFileChosen === 'function') window.tcExpFileChosen();
+    const filePreview = $('tc-exp-file-preview');
+    if (filePreview) filePreview.textContent = '';
+    setPendingWebcamReceipt(null);
+  } finally {
+    _loggingExpense = false;
   }
-
-  // Multi-currency calculation, at the rate for the expense's date. With no
-  // rate to be had (offline), the expense is logged without a CAD value and
-  // flagged; the Tax Centre fills it in the next time it's online. It used to
-  // fall back to 1:1, so US$100 went in as CA$100 for good.
-  const fxRate = await resolveExpenseRate(currency, date);
-  const baseAmount = fxRate ? roundCents(amount * fxRate) : null;
-
-  if (!TAX_CENTER.businessExpenses) TAX_CENTER.businessExpenses = [];
-  const trip = ($('tc-exp-trip')?.value || '').trim();
-  const entry = { id: Date.now(), desc, cat, currency, amount, fxRate: fxRate || null, baseCurrency: TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY, baseAmount, date, ref: '', receipt: receiptUrl, trip };
-  if (!fxRate) entry.fxMissing = true;
-  // Stamped only on the cloud path, and it is what tells the Tax Centre how
-  // long this receipt has been waiting to come home.
-  if (receiptStorage === 'cloud') entry.receiptCloudAt = new Date().toISOString();
-  TAX_CENTER.businessExpenses.unshift(entry);
-
-  // If this submit came from "Confirm & log" on a pending note, that note's
-  // job is done — clear it so the reminder doesn't fire again for an expense
-  // that is now actually in the ledger.
-  const clearedPending = _tcClearConfirmedPending();
-
-  saveTaxCenter();
-  renderTaxCenter();
-  if (!fxRate) {
-    // Logged, but with no CAD value yet: say so, rather than a plain "Logged".
-    showToast(`✓ Logged — no ${currency} exchange rate is available right now, so its ${TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY} value will be filled in next time you open the Tax Centre online`, 'warn', 7000);
-  } else if (receiptStorage === 'cloud') {
-    // Say it plainly rather than letting a "✓ Logged" imply the receipt is
-    // filed where the owner expects to find it.
-    showToast('✓ Logged — receipt saved to the cloud until your folder is available', 'ok', 5000);
-  } else {
-    showToast(clearedPending
-      ? `✓ Logged — pending note cleared${trip ? ` · ${trip}` : ''}`
-      : (trip ? `✓ Logged to trip: ${trip}` : '✓ Business Expense logged'));
-  }
-  $('tc-exp-desc').value = ''; $('tc-exp-amount').value = ''; $('tc-exp-date').value = today();
-  if ($('tc-exp-trip')) $('tc-exp-trip').value = '';
-  if (fileInput) fileInput.value = '';
-  if (typeof window.tcExpFileChosen === 'function') window.tcExpFileChosen();
-  const filePreview = $('tc-exp-file-preview');
-  if (filePreview) filePreview.textContent = '';
-  setPendingWebcamReceipt(null);
 }
 
 // addRecurring() used to live here, reading a five-field inline form. Both the
@@ -1050,7 +1070,8 @@ function fillInPersonTaxFields() {
 function showInPersonTaxHint() {
   const rate = $('tc-ip-tax-rate')?.value.trim() || '';
   const name = $('tc-ip-tax-name');
-  if (name) name.placeholder = rate === '' ? 'GST, HST ON, PST BC…' : suggestedTaxBookName({ country: 'Canada', rate });
+  if (name) name.placeholder = rate === '' ? (IN_PERSON_COUNTRY ? 'GST, HST ON, PST BC…' : 'Sales tax NY, Sales tax CA…')
+    : inPersonTaxOf({ rate })?.name || 'Sales tax';
   const hint = $('tc-ip-tax-hint');
   const tax = inPersonTaxOf({ rate, bookName: name?.value, included: $('tc-ip-tax-included')?.checked });
   if (hint) hint.textContent = rate === '' ? 'No rate: in-person sales are shown as sales before tax.'
