@@ -192,6 +192,15 @@ test("two ledger changes at the same moment both count", async () => {
   assert.deepEqual(await ledger.get("moth-press", "2026-11"), { cents: 100 });
 });
 
+test("two changes to a shop's billing record at the same moment are both kept, and a null change writes nothing", async () => {
+  const both = async ({ subscriptions }) => {
+    await Promise.all([{ hasCard: true }, { language: "fr" }].map((fields) => subscriptions.update("moth-press", (row) => ({ ...(row ?? {}), ...fields }))));
+    return [await subscriptions.get("moth-press"), await subscriptions.update("moth-press", () => null), await subscriptions.get("moth-press")];
+  };
+  const [row, nothing, after] = await sameAnswers(fakeBillingStores, (db) => firestoreBillingStores(db), both);
+  assert.deepEqual([row, nothing, after], [{ hasCard: true, language: "fr" }, null, row]);
+});
+
 test("team memberships and team invites answer like the fakes", async () => {
   await sameAnswers(fakeAccountStores, (db) => firestoreAccountStores(db), async ({ memberships, invites }) => [
     await memberships.get("moth-press", "owner@example.com"),
