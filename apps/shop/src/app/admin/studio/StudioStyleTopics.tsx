@@ -6,6 +6,7 @@ import { useShopWords } from "../shopWords";
 import type { PickedField } from "./elementCatalog";
 import type { DrawnTopic } from "./settingTopics";
 import { SettingValues, TopicRow, TopicSettings, topicHint } from "./StudioMoreChoices";
+import { SampleNote, samplesForKeys } from "./settingSamples";
 import { fieldName } from "./fieldName";
 
 /** The topic that is open: the only one, or the picked one. */
@@ -21,8 +22,9 @@ export function StyleTopics({ topics, topic, onTopic, renderField, showKey, afte
 }) {
   const w = useShopWords(), now = useContext(SettingValues);
   const say = (x: PickedField) => w(x.field.short || fieldName(x.field.label, x.field.key).name);
-  const open = openTopic(topics, topic);
+  const open = openTopic(topics, topic), samples = samplesForKeys((open?.fields || []).map(x => x.field.key));
   if (open) return <div className="studio-topic studio-style-page" data-style-topic={open.id}>
+    {samples && <SampleNote choices={samples} />}
     <TopicSettings topic={open} renderField={renderField} showKey={showKey} />
     {after?.(open)}
   </div>;

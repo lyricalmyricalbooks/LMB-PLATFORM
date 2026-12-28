@@ -26,6 +26,9 @@ export const sampleShown = (): string | null => shown?.name ?? null;
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 const useShown = () => useSyncExternalStore(subscribe, () => shown, () => null);
 
+/** The bag drawn empty, while the designer styles its "Empty bag" settings. */
+export const useSampleEmptyBag = (): boolean => useShown()?.name === "emptyBag";
+
 /** The shop's cards, the first ones as samples while the designer asks for it. */
 export function useSampleCards<T>(items: T[]): T[] {
   const on = useShown();

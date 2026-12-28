@@ -4022,6 +4022,34 @@ await check("the bag: opens from the list of parts, moves to the left and takes 
   if (shots) await page.screenshot({ path: `${shots}/bag-panel.png` });
 });
 
+await check("Empty bag settings and words show the bag empty, and the products come back after", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await showList(page);
+  await page.locator("summary", { hasText: "Pop-ups" }).click();
+  await page.getByRole("button", { name: "Shopping bag", exact: true }).click();
+  const bag = page.frameLocator("iframe").first().locator("[role=dialog][data-studio-label='Cart drawer']"), empty = bag.locator(".fm-bag-empty");
+  await bag.waitFor({ state: "visible", timeout: 10000 });
+  if (await empty.count()) throw new Error("the bag started empty");
+  await openMore(page, "list-empty");
+  await empty.waitFor({ timeout: 6000 });
+  if (shots) await page.screenshot({ path: `${shots}/bag-empty-settings.png` });
+  const picks = bag.locator(".fm-bag-empty-link"), before = await picks.count();
+  if (!before) throw new Error("the empty bag suggests nothing");
+  await page.locator("[data-studio-sample=emptyBag]").getByRole("button", { name: "Hide", exact: true }).click();
+  await empty.waitFor({ state: "detached", timeout: 6000 });
+  await page.locator("[data-studio-sample=off]").getByRole("button", { name: "Show example" }).click();
+  await empty.waitFor({ timeout: 6000 });
+  await settingsBack(page).click();
+  await empty.waitFor({ state: "detached", timeout: 6000 });
+  // Its words, from the full list: the bag opens empty beside them, and closes on the way out.
+  await rail(page, "Text & labels").click();
+  await page.getByRole("button", { name: /^Cart/ }).first().click();
+  await page.locator('[data-words-list="Empty bag"]').click();
+  await empty.waitFor({ timeout: 8000 });
+  if (shots) await page.screenshot({ path: `${shots}/bag-empty-words.png` });
+  if ((await calls(page)).some(c => c.method === "saveDesign")) throw new Error("showing the empty bag saved something");
+});
+
 await check("All pages: every page as a picture of itself, what isn't published yet, and one click opens it", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await page.getByRole("button", { name: "Page to edit" }).click();

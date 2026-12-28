@@ -264,13 +264,19 @@ function draw(specs: TopicSpec[], fields: PickedField[], named = false): DrawnTo
     const more = [...left.values()];
     return more.length ? [...out, { id: "more-settings", title: MORE_SETTINGS, icon: "list", sets: [{ fields: more }], fields: more }] : out;
   }
-  const rest = new Map<string, DrawnTopic>(), order: string[] = [];
+  const rest = new Map<string, DrawnTopic>(), order: string[] = [], listed = new Map<string, TopicSpec>();
   for (const f of left.values()) {
     // The lists of "Every setting" are already named after things; a part without topics of its own reads the same.
     const plain = KINDS.find(k => k.test(f.field.key, f.field.kind)) || REST, list = LIST_OF.get(`${f.group.id}:${f.field.key}`);
+    if (list) listed.set(`list-${list.id}`, list);
     const kind = list ? { id: `list-${list.id}`, title: list.title, icon: list.icon } : plain, had = rest.get(kind.id);
     if (had) { had.fields.push(f); had.sets[0].fields.push(f); }
     else { const list = [f]; order.push(kind.id); rest.set(kind.id, { id: out.some(t => t.id === kind.id) ? `${kind.id}-more` : kind.id, title: out.some(t => t.title === kind.title) ? `More: ${kind.title.toLowerCase()}` : kind.title, icon: kind.icon, sets: [{ fields: list }], fields: [...list] }); }
+  }
+  // Such a list also keeps its short names, and what a switch decides waits under that switch.
+  for (const [id, spec] of listed) {
+    const topic = rest.get(id)!, sets = draw([spec], topic.fields, true)[0].sets, fields = sets.flatMap(s => [...(s.on ? [s.on] : []), ...s.fields]);
+    if (fields.length === topic.fields.length) rest.set(id, { ...topic, sets, fields });
   }
   const last = [...KINDS, REST].map(k => k.id as string);
   return [...out, ...order.sort((a, b) => last.indexOf(a) - last.indexOf(b)).map(k => rest.get(k)!)];

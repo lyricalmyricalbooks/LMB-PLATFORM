@@ -36,6 +36,7 @@ import { X, ShoppingBag, Minus, Plus as PlusIcon, Trash2, ArrowRight, ShieldChec
 import { pickPhoto } from "../features/site/constants";
 import { pickShape } from "../features/site/imageAspect";
 import { previewSampleCart } from "../features/site/previewSampleCart";
+import { useSampleEmptyBag } from "../features/site/previewSample";
 import { inEditorPreview } from "../lib/trackingGuard";
 import { ga4ViewCart } from "../lib/ga4";
 import { ExpressCheckoutBar } from "./ExpressCheckoutBar";
@@ -59,6 +60,8 @@ function breakableTitle(title: unknown) {
   return parts.map((part, i) => <span key={i}>{part}{i < parts.length - 1 && <wbr />}</span>);
 }
 
+const NO_LINES: ReturnType<typeof useCart>["cart"] = [];
+
 /** `page`: the bag on its own page (/cart), for shops whose bag opens as a page (Style › Bag › Where the bag opens). */
 export function CartDrawer({ page = false }: { page?: boolean }) {
   const shopper = useCart();
@@ -78,12 +81,13 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
   // Studio preview only: an empty bag borrows one display-only line (like checkout), so the bag's
   // line, total and suggestion controls can be seen while editing them. Removing it shows the empty
   // bag. Nothing is ever written to the shopper's bag: every change below is a no-op for the sample.
-  const [sampleRemoved, setSampleRemoved] = useState(false);
+  const [sampleRemoved, setSampleRemoved] = useState(false), emptySample = useSampleEmptyBag();
   const sample = useMemo(() => (inEditorPreview() && shopper.cart.length === 0 && !sampleRemoved
     ? previewSampleCart(books?.length ? books : (window as any).__studioPreviewState?.books || []) : []), [shopper.cart.length, books, sampleRemoved]);
   const isSample = sample.length > 0;
-  const cart = isSample ? sample : shopper.cart;
-  const cartTotal = isSample ? sample.reduce((n, i) => n + i.price * i.quantity, 0) : shopper.cartTotal;
+  // The designer's "Empty bag" settings show the bag empty; the preview's own bag is left as it was.
+  const cart = emptySample ? NO_LINES : isSample ? sample : shopper.cart;
+  const cartTotal = emptySample ? 0 : isSample ? sample.reduce((n, i) => n + i.price * i.quantity, 0) : shopper.cartTotal;
   const setCart: typeof shopper.setCart = (next) => { if (!isSample) shopper.setCart(next); };
   const updateQuantity: typeof shopper.updateQuantity = (...args) => { if (!isSample) shopper.updateQuantity(...args); };
   const removeFromCart: typeof shopper.removeFromCart = (...args) => { if (isSample) setSampleRemoved(true); else shopper.removeFromCart(...args); };
@@ -228,7 +232,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
   const grayscaleThumbs = design.cartDrawerGrayscaleThumbs ?? false;
   const showThumbs = design.cartDrawerShowThumbs ?? true;
   // Style › Cart drawer › Empty bag: the icon, the button and where the button goes.
-  const showEmptyIcon = design.cartDrawerShowEmptyIcon ?? true;
+  const showEmptyIcon = design.cartDrawerShowEmptyIcon ?? false;
   const showEmptyButton = design.cartDrawerShowEmptyButton ?? true;
   const emptyLink = typeof design.cartDrawerEmptyLink === "string" ? design.cartDrawerEmptyLink.trim() : "";
   const continueShopping = () => {
@@ -433,13 +437,13 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
               )}
 
               {cart.length === 0 && (
-                <div data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Empty bag" className="fm-bag-pad py-20 flex flex-col items-center text-center gap-5">
+                <div data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Empty bag" className="fm-bag-pad fm-bag-empty py-20 flex flex-col items-center text-center gap-5">
                   {showEmptyIcon && (
                     <div className="fm-bag-empty-icon w-16 h-16 flex items-center justify-center">
                       <ShoppingBag size={24} aria-hidden="true" />
                     </div>
                   )}
-                  <p className="fm-bag-meta fm-bag-empty-text">{getCopy(design, "cartEmpty")}</p>
+                  <h3 className="fm-bag-meta fm-bag-empty-text">{getCopy(design, "cartEmpty")}</h3>
                   {showEmptyButton && (
                     <button onClick={continueShopping} className="fm-bag-cta px-6 min-w-[220px] flex items-center justify-center gap-3">
                       {getCopy(design, "cartContinue")}
@@ -449,18 +453,18 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
               )}
 
               {emptyPicks.length > 0 && (
-                <div data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Empty bag suggestions" className="fm-bag-pad fm-bag-rule fm-bag-empty-picks border-t pt-6 pb-8">
-                  <p className="fm-bag-meta mb-4">{getCopy(design, "cartEmptyPicksHeading")}</p>
+                <div data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Empty bag suggestions" className="fm-bag-pad fm-bag-rule fm-bag-empty-picks border-t pt-6 pb-8" style={{ "--pick-ratio": pickShape(design) } as any}>
+                  <h3 className="fm-bag-meta fm-bag-empty-head mb-4">{getCopy(design, "cartEmptyPicksHeading")}</h3>
                   <ul className="space-y-3">
                     {emptyPicks.map((book: any) => (
                       <li key={book.id} className="fm-bag-upsell flex flex-wrap md:flex-nowrap gap-4 p-4 items-center">
-                        <div className="fm-bag-thumb" style={{ width: "56px" }}>
-                          <img loading="lazy" decoding="async" src={pickPhoto(design, book)} alt="" className={`w-full h-full object-cover ${grayscaleThumbs ? "grayscale" : ""}`} />
+                        <div className="fm-bag-thumb">
+                          <img loading="lazy" decoding="async" src={pickPhoto(design, book, 640)} alt="" className={`w-full h-full object-cover ${grayscaleThumbs ? "grayscale" : ""}`} />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h3 className="fm-bag-name fm-bag-upsell-name" title={book.title}>
-                            <Link to={productHref(bookSlug(book) ?? "")} onClick={() => setIsCartOpen(false)} className="hover:underline">{breakableTitle(book.title)}</Link>
-                          </h3>
+                          <h4 className="fm-bag-name fm-bag-upsell-name" title={book.title}>
+                            <Link to={productHref(bookSlug(book) ?? "")} onClick={() => setIsCartOpen(false)} className="fm-bag-empty-link hover:underline">{breakableTitle(book.title)}</Link>
+                          </h4>
                           <p className="fm-bag-meta mt-1 whitespace-nowrap" translate="no">{formatPrice(catalogUnitPrice(book, recommendedChoice(book)))}</p>
                         </div>
                         {suggestionButton(book, getCopy(design, "cartEmptyPicksAdd"), getCopy(design, "cartEmptyPicksAddAria", { title: book.title || "" }))}

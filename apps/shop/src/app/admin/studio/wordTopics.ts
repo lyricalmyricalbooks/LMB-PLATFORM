@@ -118,7 +118,8 @@ export const TEXT_SUBSECTIONS: Record<string, WordTopic[]> = {
   }),
   Cart: banded({
     "The bag": [
-      ["Heading & empty bag", "lines", /^cart(Title|Empty|Count|Close|Continue|PagePicksHeading)/],
+      ["Heading", "lines", /^cart(Title|Count|Close|PagePicksHeading)/],
+      ["Empty bag", "soldOut", /^cart(Empty|Continue)/],
       ["Products in the bag", "list", /^cart(Each|Remove|OnlyAvailable|Qty|Decrease|Increase|Preorder|AddOn|GiftCard|BoxSet|ShipBy)/],
       ["Total & Checkout button", "button", /^(cart(Subtotal|Shipping|Total|Checkout|Delivery)|expressCheckout)/],
     ],

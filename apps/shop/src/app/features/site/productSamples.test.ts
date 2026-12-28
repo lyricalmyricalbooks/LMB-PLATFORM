@@ -65,6 +65,14 @@ describe("samples of what a product can look like", () => {
   });
 });
 
+describe("an empty bag", () => {
+  it("changes no product", () => {
+    const book = { id: "a", price: 20, stockLevel: 3 };
+    expect(sampleProduct(book, "emptyBag")).toBe(book);
+    expect(sampleCards([book], "emptyBag")).toEqual([book]);
+  });
+});
+
 describe("only the page inside the designer takes a sample", () => {
   const event = (win: any, source: any, origin = "https://shop.example") => ({ data: { type: "PRODUCT_SAMPLE", sample: "soldOut" }, source, origin }) as MessageEvent;
   const page = (search: string, framed = true) => { const parent = {}; const win: any = { location: { origin: "https://shop.example", search } }; win.parent = framed ? parent : win; return win; };

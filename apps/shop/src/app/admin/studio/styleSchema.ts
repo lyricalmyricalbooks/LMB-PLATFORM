@@ -1060,11 +1060,11 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "cartDrawerShowShipBy", label: "Ships-by line above the total (“Order now — ships by Monday, Oct 26”; only when every printed book in the bag is in stock; uses the working days, cut-off and closed days set under Book page · photos & layout › Ships-by line; words: Text & labels › Cart)", kind: "toggle", defaultValue: false },
       { key: "cartDrawerShowDeliveryNote", label: "Delivery note under the button", kind: "toggle", defaultValue: true },
       // Empty bag
-      { key: "cartDrawerShowEmptyIcon", label: "Bag icon when the bag is empty", kind: "toggle", defaultValue: true },
+      { key: "cartDrawerShowEmptyIcon", label: "Bag icon when the bag is empty", kind: "toggle", defaultValue: false },
       { key: "cartDrawerShowEmptyButton", label: "“Continue shopping” button when the bag is empty", kind: "toggle", defaultValue: true },
       { key: "cartDrawerEmptyLink", label: "“Continue shopping” goes to (blank = Home)", kind: "link" },
-      { key: "cartDrawerEmptyPicks", label: "Suggest books in an empty bag (featured books first, then the newest; only books that can be bought now; words: Text & labels › Cart)", kind: "toggle", defaultValue: false },
-      { key: "cartDrawerEmptyPicksCount", label: "How many books an empty bag suggests", kind: "range", defaultValue: 3, min: 1, max: 4, step: 1 },
+      { key: "cartDrawerEmptyPicks", label: "Suggest books in an empty bag (featured books first, then the newest; only books that can be bought now; words: Text & labels › Cart)", kind: "toggle", defaultValue: true },
+      { key: "cartDrawerEmptyPicksCount", label: "How many books an empty bag suggests", kind: "range", defaultValue: 4, min: 1, max: 4, step: 1 },
     ],
   },
   {

@@ -43,6 +43,8 @@ export function ExpressCheckoutBar({
 
   const label = getCopy(design, source === "pdp" ? "expressCheckoutBuyNow" : "expressCheckoutLabel");
 
+  const uppercase = design?.storefront?.buttonUppercase ?? design?.buttonUppercase ?? true;
+
   return (
     <div
       data-testid="express-checkout-bar"
@@ -54,11 +56,13 @@ export function ExpressCheckoutBar({
         type="button"
         disabled={busy}
         onClick={onExpressCheckout}
-        className="w-full flex items-center justify-center gap-2 py-3 px-4 text-xs font-bold tracking-wider uppercase transition-opacity disabled:opacity-50"
+        // The shop's own button corners and capitals, like the button under it.
+        className={`w-full flex items-center justify-center gap-2 py-3 px-4 font-bold transition-opacity disabled:opacity-50 ${uppercase ? "text-xs tracking-wider uppercase" : "text-sm"}`}
         style={{
           backgroundColor: "var(--btn-bg, #ffffff)",
           color: "var(--btn-text, #100f0d)",
           border: "1px solid rgba(var(--border-rgb, 255, 255, 255), 0.16)",
+          borderRadius: "var(--btn-radius, 0px)",
         }}
       >
         <Zap size={14} aria-hidden="true" />

@@ -9,6 +9,10 @@ import type { ProductSample } from "../../features/site/productSamples";
 export type SampleChoice = { sample: ProductSample; says: string; /** Its name where a topic has several. */ label?: string; /** The switch it belongs to: turning that on brings it up. */ of?: string };
 const one = (sample: ProductSample, says: string): SampleChoice[] => [{ sample, says }];
 
+/** The settings and the shop's words of an empty bag: the bag in the preview holds a product otherwise. */
+const EMPTY_BAG = one("emptyBag", "The bag is shown empty."), OF_EMPTY_BAG = /^(cartDrawer(ShowEmpty|Empty)|cartEmpty)/;
+export const samplesForKeys = (keys: string[]): SampleChoice[] | undefined => (keys.some(k => OF_EMPTY_BAG.test(k)) ? EMPTY_BAG : undefined);
+
 const MADE_UP = one("choices", "This product comes one way only, so these choices are made up.");
 
 /** Which topics (settingTopics.ts) show a sample; "*" is a whole piece that only some products have. */

@@ -28,6 +28,18 @@ describe("shopping bag style", () => {
     expect(cartDrawerFontNames({ cartDrawerTitleFont: "Anton", cartDrawerMetaFont: "DM Mono" })).toEqual(["Anton", "DM Mono"]);
   });
 
+  it("lays the empty bag out from the left with a grid of products, unless the shop picked the soft bag", () => {
+    const css = cartDrawerCss({});
+    expect(css).toContain(".fm-bag-empty");
+    expect(css).toContain(".fm-bag-empty-link");
+    expect(cartDrawerCss({ cartDrawerDesign: "soft" })).not.toContain(".fm-bag-empty-link");
+  });
+
+  it("keeps a wide product photo wide in the bag", () => {
+    expect(cartDrawerCss({ imageAspectRatio: "4/3" })).toMatch(/aspect-ratio:4 ?\/ ?3/);
+    expect(cartDrawerCss({ imageAspectRatio: "2/3" })).toContain("aspect-ratio:3/4");
+  });
+
   it("strips characters that could break out of the style block", () => {
     expect(cartDrawerCss({ cartDrawerBg: "red;}</style><script>" })).not.toMatch(/<\/?s/);
   });

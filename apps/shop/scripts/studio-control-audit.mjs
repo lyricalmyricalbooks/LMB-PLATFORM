@@ -142,6 +142,7 @@ const pageFor = (f) => {
   if (/^(catalog|products)/.test(k)) return { route: ROUTES.storefront };
   if (/^(customPages)/.test(k)) return { route: ROUTES.page };
   if (/^(search)/.test(k)) return { route: "/", overlay: "search" };
+  if (/^cartDrawer(Empty|ShowEmpty)/.test(f.key)) return { route: "/", overlay: "emptyBag" };
   if (/^(cartDrawer)/.test(k)) return { route: "/", overlay: "cart" };
   if (/^(popup)/.test(k)) return { route: "/", overlay: "popup" };
   return { route: "/", overlay: where.overlay };
@@ -166,13 +167,16 @@ async function go(route, overlay, device) {
     await frame().waitForFunction(() => window.__studioPreviewState && document.querySelector("[data-fm-store]"), null, { timeout: 30000 }).catch(() => {});
     await page.waitForTimeout(1500);
     if (overlay) {
+      const pop = overlay === "emptyBag" ? "cart" : overlay;
       // Ask until the pop-over is on screen: the request is lost if it arrives before the page listens.
-      const open = { cart: ".fm-bag", search: '[role="dialog"]', popup: '[role="dialog"]', cookie: '[role="dialog"]' }[overlay] || '[role="dialog"]';
+      const open = { cart: ".fm-bag", search: '[role="dialog"]', popup: '[role="dialog"]', cookie: '[role="dialog"]' }[pop] || '[role="dialog"]';
       for (let i = 0; i < 10; i++) {
-        await frame().evaluate(o => { window.__studioOpenOverlay = o; window.dispatchEvent(new CustomEvent("fm:studio-open-overlay", { detail: { overlay: o } })); }, overlay);
+        await frame().evaluate(o => { window.__studioOpenOverlay = o; window.dispatchEvent(new CustomEvent("fm:studio-open-overlay", { detail: { overlay: o } })); }, pop);
         await page.waitForTimeout(800);
         if (await frame().evaluate(sel => Boolean(document.querySelector(sel)), open)) break;
       }
+      // The bag drawn empty, as it is while the designer's "Empty bag" settings are open.
+      if (overlay === "emptyBag") await frame().evaluate(() => window.dispatchEvent(new MessageEvent("message", { data: { type: "PRODUCT_SAMPLE", sample: "emptyBag" }, origin: location.origin, source: window.parent })));
       await page.waitForTimeout(600);
     }
     current = { route, overlay, device };

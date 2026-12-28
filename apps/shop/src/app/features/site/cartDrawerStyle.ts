@@ -14,6 +14,7 @@
 
 import { bagIsPage } from "./bagMode";
 import { elementScheme } from "./colorSchemes";
+import { pickShape } from "./imageAspect";
 
 const S = ".fm-bag";
 const clean = (v: any) => String(v).replace(/[;{}<>]/g, "");
@@ -69,9 +70,29 @@ function softBagCss(titleFont: string): string {
     `${S} .fm-bag-empty-text{font-family:${titleFont};font-size:28px;line-height:1.1;letter-spacing:0;text-transform:none;color:inherit;}`,
     `${S} .fm-bag-empty-picks ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}`,
     `${S} .fm-bag-empty-picks ul > *{margin:0;flex-direction:column;align-items:stretch;padding:0;gap:8px;border:0;background:transparent;}`,
-    `${S} .fm-bag-empty-picks .fm-bag-thumb{width:100% !important;aspect-ratio:4/3;border-radius:14px;}`,
+    `${S} .fm-bag-empty-picks .fm-bag-thumb{width:100%;aspect-ratio:4/3;border-radius:14px;}`,
     `${S} .fm-bag-empty-picks .fm-bag-upsell-btn{width:100%;min-height:40px;}`,
   ].join("");
+}
+
+/**
+ * An empty bag (Julian's pick for checkout, 26 December 2026, carried to the panel): a heading and a button from the left,
+ * then products as photos with a quiet "Add to bag" under each. The Soft bag keeps its own empty state (softBagCss).
+ */
+function emptyBagCss(titleFont: string, titleSize: number): string {
+  const E = `${S} .fm-bag-empty-picks`, P = ".fm-bag.fm-bag-page";
+  return `${S} .fm-bag-empty{align-items:flex-start;text-align:left;gap:20px;padding-top:40px;padding-bottom:48px;}`
+    + `${S} .fm-bag-empty-text{font-family:${titleFont};font-size:${Math.max(20, Math.round(titleSize * .75))}px;line-height:1.15;letter-spacing:0;text-transform:none;color:inherit;}`
+    + `${E}{border-top:0;padding-top:0;}${E} .fm-bag-empty-head{margin:0 0 16px;}`
+    + `${E} ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 16px;}`
+    + `${E} ul > *{position:relative;margin:0;padding:0;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;border:0;background:transparent;box-shadow:none;}`
+    + `${E} .fm-bag-thumb{width:100%;aspect-ratio:var(--pick-ratio, 4/5);background:transparent;outline:0;margin-bottom:12px;}`
+    // The photo opens the product too: its name's link covers the photo above it.
+    + `${E} .fm-bag-empty-link::after{content:"";position:absolute;inset:0;}`
+    + `${E} .fm-bag-upsell-btn{position:relative;align-self:flex-start;justify-content:flex-start;width:auto;padding:0;border:0;border-radius:0;background:transparent;color:inherit;font-family:inherit;font-size:14px;font-weight:500;letter-spacing:0;text-transform:none;text-decoration:underline;text-underline-offset:4px;}`
+    + `${P} .fm-bag-empty{padding:0 0 64px;}${P} .fm-bag-empty-picks{padding-bottom:var(--page-space, 96px);}`
+    + `${P} .fm-bag-empty-picks .fm-bag-empty-head{font-family:${titleFont};font-size:var(--related-head, 24px);line-height:1.2;color:inherit;margin-bottom:24px;}`
+    + `@media (min-width:768px){${P} .fm-bag-empty-picks ul,.fm-bag[data-bag-full] .fm-bag-empty-picks ul{grid-template-columns:repeat(4,minmax(0,1fr));}}`;
 }
 
 const ownColour = (value: unknown) => typeof value === "string" && value.trim() && !/[;{}<>]/.test(value) ? value.trim() : "";
@@ -137,6 +158,8 @@ export function cartDrawerCss(design: any): string {
   const metaPlain = d.cartDrawerMetaCase === "none";
   const thumbW = num(d, "cartDrawerThumbWidth", 72, 48, 128);
   const thumbOutline = d.cartDrawerThumbOutline ?? true;
+  // A shop with wide photos (sofas) keeps their shape: the tall frame cut them off at both ends.
+  const [shapeW, shapeH] = pickShape(d).split("/").map(Number), thumbShape = shapeW > shapeH ? `${shapeW}/${shapeH};align-self:flex-start` : "3/4";
   const itemSize = num(d, "cartDrawerItemTitleSize", 14, 10, 20);
   const track = tint("cartDrawerProgressTrack", "rgba(var(--fg-rgb), 0.12)");
   const fill = tint("cartDrawerProgressColor", "var(--accent)");
@@ -167,7 +190,7 @@ export function cartDrawerCss(design: any): string {
     `${S} .fm-bag-fill[data-done]{background:var(--success, ${fill});}`,
     `${S} .fm-bag-item + .fm-bag-item{border-top:1px solid var(--bag-rule);}`,
     `${S} .fm-bag-num{font-family:${metaFont};font-size:${metaSize}px;color:var(--bag-muted);min-width:2ch;}`,
-    `${S} .fm-bag-thumb{width:${thumbW}px;aspect-ratio:3/4;flex-shrink:0;overflow:hidden;background:var(--bag-surface);${thumbOutline ? "outline:var(--bag-edge-w) solid var(--bag-edge);outline-offset:-1px;" : ""}}`,
+    `${S} .fm-bag-thumb{width:${thumbW}px;aspect-ratio:${thumbShape};flex-shrink:0;overflow:hidden;background:var(--bag-surface);${thumbOutline ? "outline:var(--bag-edge-w) solid var(--bag-edge);outline-offset:-1px;" : ""}}`,
     `${S} .fm-bag-name{font-family:${titleFont};font-size:${itemSize}px;line-height:1.1;text-transform:${titleCase};margin:0;}`,
     `${S} .fm-bag-line{font-family:${titleFont};font-size:${itemSize}px;white-space:nowrap;}`,
     `${S} .fm-bag-was{color:var(--bag-muted);text-decoration:line-through;font-size:.8em;margin-right:.5em;}`,
@@ -199,7 +222,7 @@ export function cartDrawerCss(design: any): string {
     `${S} .fm-bag-total-n{font-family:${titleFont};font-size:${totalSize}px;line-height:1;}`,
     `${S} .fm-bag-badges > *{border:1px solid var(--bag-rule);}`,
     `${S} .fm-bag-empty-icon{border:var(--bag-edge-w) solid var(--bag-edge);color:var(--bag-muted);}`,
-    d.cartDrawerDesign === "soft" ? softBagCss(titleFont) : "",
+    d.cartDrawerDesign === "soft" ? softBagCss(titleFont) : emptyBagCss(titleFont, titleSize),
     bagIsPage(d) ? BAG_PAGE_CSS + (d?.bagPageLook === "small" ? BAG_PAGE_SMALL_CSS : "")
       // No tile behind the total: its words start on the page's own lines.
       + (d?.bagSummaryColor === "transparent" ? ".fm-bag.fm-bag-page.fm-bag-page .fm-bag-summary{background:none;padding:0;margin-inline:0;}" : ownColour(d?.bagSummaryColor) ? `.fm-bag.fm-bag-page{--bag-sum:${ownColour(d.bagSummaryColor)};}` : "") : "",

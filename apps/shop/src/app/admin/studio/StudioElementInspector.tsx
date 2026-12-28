@@ -5,7 +5,7 @@ import { StudioProductRow } from "./StudioProductRow";
 import { BackPill, MoreChoices, PanelPages, SettingValues, TopicSettings, topicHint, type MoreGroup } from "./StudioMoreChoices";
 import { wordsShown, type ElementRef, type ElementTabs, type PickedField } from "./elementCatalog";
 import { topicsFor } from "./settingTopics";
-import { SampleNote, samplesOf } from "./settingSamples";
+import { SampleNote, samplesForKeys, samplesOf } from "./settingSamples";
 import { fieldName } from "./fieldName";
 import { useShopWords } from "../shopWords";
 import { TARGET_LABELS } from "./targetLabels";
@@ -107,7 +107,7 @@ export function StudioElementInspector(p: Props) {
     ...(p.moreGroups || []),
   ];
   const more = groups.length > 0 && (asked || !basics), open = more ? groups.find(g => g.id === group) : undefined;
-  const samples = samplesOf(p.tabs.topicsId, open?.id);
+  const samples = samplesOf(p.tabs.topicsId, open?.id) || samplesForKeys((open && topics.find(t => t.id === open.id)?.fields || []).map(x => x.field.key));
   const name = p.element.label || "Page part", many = topics.reduce((n, t) => n + t.fields.length, 0) > 8;
 
   return <aside ref={ref as any} className="studio-inspector studio-element-inspector"
