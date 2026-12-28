@@ -214,14 +214,34 @@ test("the builder builds a release's tag once and reuses it", async () => {
   assert.equal(await builder.build("1.1.0"), at("1.1.0"));
   await builder.build("1.1.0");
   assert.equal(tagOf("1.1.0"), "release-1.1.0");
-  assert.deepEqual(runs, [
-    `git worktree add --detach ${at("1.1.0")} release-1.1.0 /repo`,
+  assert.equal(runs[0], `git worktree add --detach ${at("1.1.0")} release-1.1.0 /repo`);
+  const expected = [
     `pnpm install --frozen-lockfile ${at("1.1.0/apps/shop")}`,
     `pnpm exec vite build ${at("1.1.0/apps/shop")}`,
     `npm ci ${at("1.1.0/apps/shop/functions")}`,
     `npm ci ${at("1.1.0/apps/stockroom")}`,
     `npm run build ${at("1.1.0/apps/stockroom")}`,
-  ]);
+  ];
+  assert.deepEqual([...runs.slice(1)].sort(), [...expected].sort());
+  assert.ok(runs.indexOf(expected[0]) < runs.indexOf(expected[1]));
+  assert.ok(runs.indexOf(expected[3]) < runs.indexOf(expected[4]));
+});
+
+test("releaseBuilder runs shop, functions, and stockroom tracks concurrently", async () => {
+  let inFlight = 0;
+  let maxInFlight = 0;
+  const builder = releaseBuilder({
+    root: "/builds", source: "/repo", exists: () => false, writeText: async () => {},
+    run: async (command) => {
+      if (command === "git") return;
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((r) => setTimeout(r, 15));
+      inFlight -= 1;
+    },
+  });
+  await builder.build("1.1.0");
+  assert.equal(maxInFlight, 3);
 });
 
 test("a merge's version names its commit, so it builds (and can be gone back to) with no tag made by hand", async () => {

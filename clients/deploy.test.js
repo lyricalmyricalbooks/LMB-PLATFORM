@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import { join } from "node:path";
 import assert from "node:assert/strict";
-import { bothAppsIn, deployClient, functionsRegionIn, rulesStamp, siteOf, stampedRules } from "./deploy.js";
+import { bothAppsIn, deployClient, functionsFingerprint, functionsRegionIn, rulesStamp, siteOf, stampedRules } from "./deploy.js";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { scriptedFetch, token } from "./fake-fetch.js";
 
 const P = "lmb-test-shop";
@@ -243,4 +245,66 @@ test("a copy refuses the project's own site, and a source on another version", a
   ]);
   await assert.rejects(deploy.copySite(P, { site: P, version: "1.2.3" }), /isn't another Hosting site/);
   await assert.rejects(deploy.copySite(P, { site: "lmb-test-goods", version: "1.2.3" }), /is on 1\.2\.2, not 1\.2\.3/);
+});
+
+test("functionsFingerprint is deterministic, ignores dev/env files, and reacts to code, config, region, and env changes", async () => {
+  const appDir = await mkdtemp(join(tmpdir(), "fn-hash-"));
+  try {
+    await mkdir(join(appDir, "functions", "sub"), { recursive: true });
+    await mkdir(join(appDir, "functions", "node_modules", "pkg"), { recursive: true });
+    await mkdir(join(appDir, "functions", ".git"), { recursive: true });
+    await writeFile(join(appDir, "firebase.json"), JSON.stringify({ functions: [{ source: "functions", runtime: "nodejs22" }] }));
+    await writeFile(join(appDir, "functions", "index.js"), "export const a = 1;\n");
+    await writeFile(join(appDir, "functions", "package-lock.json"), "{\"lockfileVersion\":3}\n");
+    await writeFile(join(appDir, "functions", "sub", "helper.js"), "export const b = 2;\n");
+
+    const base = await functionsFingerprint({ appDir, region: "northamerica-northeast1", envFile: "A=1\n" });
+    assert.match(base, /^[0-9a-f]{64}$/);
+    assert.equal(await functionsFingerprint({ appDir, region: "northamerica-northeast1", envFile: "A=1\n" }), base);
+
+    // Ignored files/directories do not change the hash.
+    await writeFile(join(appDir, "functions", ".env"), "X=1\n");
+    await writeFile(join(appDir, "functions", `.env.${P}`), "X=2\n");
+    await writeFile(join(appDir, "functions", "debug.log"), "hi\n");
+    await writeFile(join(appDir, "functions", "index.test.js"), "test\n");
+    await writeFile(join(appDir, "functions", "index.test.ts"), "test\n");
+    await writeFile(join(appDir, "functions", "shop.fakes.mjs"), "fake\n");
+    await writeFile(join(appDir, "functions", "README.md"), "doc\n");
+    await writeFile(join(appDir, "functions", "node_modules", "pkg", "index.js"), "dep\n");
+    await writeFile(join(appDir, "functions", ".git", "HEAD"), "ref\n");
+    assert.equal(await functionsFingerprint({ appDir, region: "northamerica-northeast1", envFile: "A=1\n" }), base);
+
+    // Relevant inputs all change the hash.
+    assert.notEqual(await functionsFingerprint({ appDir, region: "us-central1", envFile: "A=1\n" }), base);
+    assert.notEqual(await functionsFingerprint({ appDir, region: "northamerica-northeast1", envFile: "A=2\n" }), base);
+    await writeFile(join(appDir, "functions", "sub", "helper.js"), "export const b = 3;\n");
+    const afterCode = await functionsFingerprint({ appDir, region: "northamerica-northeast1", envFile: "A=1\n" });
+    assert.notEqual(afterCode, base);
+    await writeFile(join(appDir, "functions", "package-lock.json"), "{\"lockfileVersion\":3,\"x\":1}\n");
+    const afterLock = await functionsFingerprint({ appDir, region: "northamerica-northeast1", envFile: "A=1\n" });
+    assert.notEqual(afterLock, afterCode);
+    await writeFile(join(appDir, "firebase.json"), JSON.stringify({ functions: [{ source: "functions", runtime: "nodejs20" }] }));
+    assert.notEqual(await functionsFingerprint({ appDir, region: "northamerica-northeast1", envFile: "A=1\n" }), afterLock);
+  } finally {
+    await rm(appDir, { recursive: true, force: true });
+  }
+});
+
+test("deployedFunctions returns hash only when every function shares one non-empty hash, and deploy.functions writes SHOP_FUNCTIONS_HASH when given", async () => {
+  const fn = (version, hash) => ({
+    name: `projects/${P}/locations/northamerica-northeast1/functions/f`,
+    serviceConfig: { environmentVariables: { SHOP_RELEASE_VERSION: version, ...(hash === undefined ? {} : { SHOP_FUNCTIONS_HASH: hash }) } },
+  });
+  const { fetch, deploy, written } = setup([
+    { method: "GET", url: FN, json: { functions: [fn("1.2.3", "abc"), fn("1.2.3", "abc")] } },
+    { method: "GET", url: FN, json: { functions: [fn("1.2.3", "abc"), fn("1.2.3", "def")] } },
+    { method: "GET", url: FN, json: { functions: [fn("1.2.3", "abc"), fn("1.2.3")] } },
+    { method: "GET", url: FN, json: { functions: [fn("1.2.3", "abc")] } },
+  ]);
+  assert.deepEqual(await deploy.deployed(P, "functions"), { version: "1.2.3", region: "northamerica-northeast1", hash: "abc" });
+  assert.deepEqual(await deploy.deployed(P, "functions"), { version: "1.2.3", region: "northamerica-northeast1" });
+  assert.deepEqual(await deploy.deployed(P, "functions"), { version: "1.2.3", region: "northamerica-northeast1" });
+  await deploy.functions(P, { version: "1.2.3", region: "northamerica-northeast1", envFile: 'A="1"\n', functionsHash: "abc" });
+  assert.equal(written.get(B(`1.2.3/apps/shop/functions/.env.${P}`)), 'A="1"\nSHOP_RELEASE_VERSION="1.2.3"\nSHOP_FUNCTIONS_HASH="abc"\n');
+  fetch.done();
 });

@@ -172,3 +172,72 @@ test("IndexNow's key file is published and the list of pages comes back to the c
   assert.deepEqual(result.pictures, { sign: "00" }, "the home page's pictures come back to whoever published");
   assert.equal(bucket.objects.has("shops/press-a/site/.pictures.json"), false);
 });
+
+test("siteFiles caches the bucket lookup per project and retries after failure", async () => {
+  let bucketCalls = 0;
+  let failBucket = true;
+  const fetch = async (url, init) => {
+    const s = String(url);
+    if (s.includes("/defaultBucket")) {
+      bucketCalls += 1;
+      if (failBucket) {
+        failBucket = false;
+        return new Response(JSON.stringify({ error: { message: "temporary" } }), { status: 500 });
+      }
+      return new Response(JSON.stringify({ bucket: { name: "projects/p/buckets/lmb-test-shop.appspot.com" } }));
+    }
+    if (init.method === "GET") return new Response(JSON.stringify({ items: [{ name: "shops/press-a/site/index.html" }] }));
+    return new Response("{}");
+  };
+  const { siteFiles } = googleClients({ fetch, token: async () => "t" });
+  await assert.rejects(siteFiles.list("p", "shops/press-a/site/"), /temporary/);
+  assert.equal(bucketCalls, 1);
+
+  await Promise.all([
+    siteFiles.list("p", "shops/press-a/site/"),
+    siteFiles.upload("p", "shops/press-a/site/", "index.html", "<html>", "text/html"),
+    siteFiles.upload("p", "shops/press-a/site/", "robots.txt", "ok", "text/plain"),
+    siteFiles.label("p", "shops/press-a/site/", "storefront-data.json", { readTime: "2026-11-17T01:02:03Z" }),
+    siteFiles.labels("p", "shops/press-a/site/", "storefront-data.json"),
+    siteFiles.remove("p", "shops/press-a/site/", "shops/press-a/site/old.html"),
+  ]);
+  assert.equal(bucketCalls, 2);
+});
+
+test("publishShopSite uploads and removes files concurrently and waits for uploads before removing stale ones", async () => {
+  const workDir = await mkdtemp(join(tmpdir(), "publish-conc-"));
+  const files = ["index.html", ...Array.from({ length: 10 }, (_, i) => `books/b${i}.html`)];
+  await mkdir(join(workDir, "books"));
+  for (const name of files) await writeFile(join(workDir, name), name);
+
+  let inFlight = 0;
+  let maxInFlight = 0;
+  let uploadsDone = 0;
+  let listedAfterUploads = false;
+  const uploaded = [];
+  const removed = [];
+  const stale = ["shops/press-a/site/books/old-1.html", "shops/press-a/site/books/old-2.html"];
+  const siteFiles = {
+    async upload(_p, folder, name) {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((r) => setTimeout(r, 15));
+      uploaded.push(folder + name);
+      uploadsDone += 1;
+      inFlight -= 1;
+    },
+    async list() {
+      listedAfterUploads = uploadsDone === files.length;
+      return [...uploaded, ...stale];
+    },
+    async remove(_p, _folder, name) {
+      removed.push(name);
+    },
+  };
+  const result = await publishShopSite({ siteFiles, projectId: "p", shopId: "press-a", workDir, files });
+  assert.equal(result.uploaded, files.length);
+  assert.deepEqual(result.removed, ["books/old-1.html", "books/old-2.html"]);
+  assert.equal(listedAfterUploads, true);
+  assert.ok(maxInFlight > 1 && maxInFlight <= 8, `expected 2..8 concurrent uploads, saw ${maxInFlight}`);
+  assert.deepEqual(removed.sort(), stale.sort());
+});

@@ -446,3 +446,108 @@ test("what's new is kept with the run, and notes that can't be read never stop a
   assert.equal((await two.run("1.1.0", { notesOf: async () => { throw new Error("gone"); } })).ok, true);
   assert.equal("notes" in two.registry.releases.get("1.1.0-run-1"), false);
 });
+
+test("skips functions deploy when live hash and region match, and checks already-on cleanly", async () => {
+  const { registry, w, auditLog, lines } = await setup({ on: "1.0.0" });
+  const deployedFunctions = { version: "1.0.0", region: "northamerica-northeast1", hash: "hash-same" };
+  const origDeployed = w.deploy.deployed.bind(w.deploy);
+  w.deploy.deployed = async (projectId, part) => (part === "functions" ? deployedFunctions : origDeployed(projectId, part));
+  const hashCalls = [];
+  const run = (version) => runSharedRelease({
+    version, projects: [{ projectId: TEST_PROJECT, test: true }], registry, auditLog,
+    builder: w.builder, deploy: w.deploy, siteCheck: w.siteCheck, releaseCheck: w.releaseCheck, publishShop: w.publishShop,
+    platformUrl: PLATFORM, print: (line) => lines.push(line), runId: "run-skip", now: () => new Date("2026-11-10T15:00:00Z"),
+    functionsHashOf: async (v) => { hashCalls.push(v); return "hash-same"; },
+  });
+
+  const first = await run("1.1.0");
+  assert.equal(first.ok, true, first.error);
+  assert.equal(first.projects[0].status, "shipped");
+  assert.equal(kinds(w, "functions").length, 0);
+  assert.deepEqual(hashCalls, ["1.1.0"], "hash is memoized per version");
+  assert.ok(lines.some((line) => /server code unchanged \(1\.0\.0\), skipping functions deploy/.test(line)));
+
+  // Re-run on already-on version with matching functions hash passes without redeploying.
+  w.live.get(TEST_PROJECT).rules = "1.1.0";
+  w.live.get(TEST_PROJECT)["pages:shop"] = "1.1.0";
+  const second = await run("1.1.0");
+  assert.equal(second.ok, true, second.error);
+  assert.equal(second.projects[0].status, "already-on");
+  assert.equal(kinds(w, "functions").length, 0);
+});
+
+test("redeploys functions when hash differs, hash is missing, region differs, or versions are mixed", async () => {
+  for (const [label, liveFn] of [
+    ["hash differs", { version: "1.0.0", region: "northamerica-northeast1", hash: "hash-old" }],
+    ["hash missing", { version: "1.0.0", region: "northamerica-northeast1" }],
+    ["region differs", { version: "1.0.0", region: "us-central1", hash: "hash-new" }],
+    ["mixed versions", { version: "1.0.0+1.0.1", region: "northamerica-northeast1", hash: "hash-new" }],
+  ]) {
+    const { registry, w, auditLog } = await setup({ on: "1.0.0" });
+    const origDeployed = w.deploy.deployed.bind(w.deploy);
+    let fnState = liveFn;
+    w.deploy.deployed = async (projectId, part) => (part === "functions" ? fnState : origDeployed(projectId, part));
+    const origFunctions = w.deploy.functions.bind(w.deploy);
+    const seenOptions = [];
+    w.deploy.functions = async (projectId, options) => {
+      seenOptions.push(options);
+      await origFunctions(projectId, options);
+      fnState = { version: options.version, region: options.region, hash: options.functionsHash };
+    };
+    const result = await runSharedRelease({
+      version: "1.1.0", projects: [{ projectId: TEST_PROJECT, test: true }], registry, auditLog,
+      builder: w.builder, deploy: w.deploy, siteCheck: w.siteCheck, releaseCheck: w.releaseCheck, publishShop: w.publishShop,
+      platformUrl: PLATFORM, runId: `run-${label}`, now: () => new Date("2026-11-10T15:00:00Z"),
+      functionsHashOf: async () => "hash-new",
+    });
+    assert.equal(result.ok, true, `${label}: ${result.error}`);
+    assert.equal(seenOptions.length, 1, label);
+    assert.equal(seenOptions[0].functionsHash, "hash-new", label);
+  }
+});
+
+test("drawSample and checkPurchase run concurrently across test shops while preserving deterministic message order", async () => {
+  const { registry, w, auditLog } = await setup({ rows: TWO_TEST_SHOPS });
+  let drawInFlight = 0;
+  let drawMax = 0;
+  let checkInFlight = 0;
+  let checkMax = 0;
+  const result = await runSharedRelease({
+    version: "1.1.0", projects: [{ projectId: TEST_PROJECT, test: true }], registry, auditLog,
+    builder: w.builder, deploy: w.deploy, siteCheck: w.siteCheck,
+    keepOnFailedCheck: true,
+    platformUrl: PLATFORM, runId: "run-conc", now: () => new Date("2026-11-10T15:00:00Z"),
+    async publishShop() {
+      drawInFlight += 1;
+      drawMax = Math.max(drawMax, drawInFlight);
+      await new Promise((r) => setTimeout(r, 15));
+      drawInFlight -= 1;
+    },
+    async releaseCheck(shopId) {
+      checkInFlight += 1;
+      checkMax = Math.max(checkMax, checkInFlight);
+      await new Promise((r) => setTimeout(r, shopId === "test-goods" ? 25 : 5));
+      checkInFlight -= 1;
+      return { ok: true, waiting: `wait-${shopId}` };
+    },
+  });
+  assert.equal(result.ok, true, result.error);
+  assert.equal(drawMax, 2);
+  assert.equal(checkMax, 2);
+  assert.equal(result.projects[0].waiting, "test-goods: wait-test-goods; test-press: wait-test-press");
+
+  // Also verify error ordering when both shops fail in reverse completion order.
+  const failing = await runSharedRelease({
+    version: "1.2.0", projects: [{ projectId: TEST_PROJECT, test: true }], registry, auditLog,
+    builder: w.builder, deploy: w.deploy, siteCheck: w.siteCheck,
+    keepOnFailedCheck: true,
+    platformUrl: PLATFORM, runId: "run-conc-fail", now: () => new Date("2026-11-10T15:00:00Z"),
+    async publishShop() {},
+    async releaseCheck(shopId) {
+      await new Promise((r) => setTimeout(r, shopId === "test-goods" ? 25 : 5));
+      return { ok: false, error: `fail-${shopId}` };
+    },
+  });
+  assert.equal(failing.ok, false);
+  assert.equal(failing.projects[0].error, "test-goods: the release check failed: fail-test-goods; test-press: the release check failed: fail-test-press");
+});
