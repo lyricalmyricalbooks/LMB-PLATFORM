@@ -643,3 +643,30 @@ website, sign-up, status, trust, Your shops and Plan & billing.
 - Page subtitles in the control room: some end with a full stop, some don't.
 - Pricing (Add your card fees) and a shop's page (Everything on record) still show the browser's triangle.
 - Small print in tables, labels and web addresses on platform pages still uses typewriter type.
+
+## 28 December 2026, daily pass (desktop only: platform emails, new Shipping and starting-a-shop pages)
+
+**Screens reviewed** (1440, with a check at 1280 and on a phone): about 95 platform and shop emails; Settings › Shipping
+(all its pages and windows); every page of starting a shop; the new lists and menus; Home, Online store, Discounts,
+All sales, Messages, Your shop, Apps and the six Tax & Bookkeeping tabs.
+
+**Fixed, emails** (#1780)
+- Alerts, new sign-ins, account recovery and late nightly checks printed the computer's time
+  (2026-12-28T15:04:12.345Z); they say "December 28, 2026 at 3:04 PM (UTC)". The samples hid it: they now use real times.
+- A fault that is still going on, and a check-up with something to fix, no longer have a green header.
+- Lists hang on a tick or a dot; an amount in the title isn't repeated under it; the sign-in code is in the email's own type.
+- "1 shop(s)" and "press" for any kind of shop.
+
+**Fixed, shop admin**
+- Shipping profile: "usually CA$22.00" stays on one line; a price box you are typing in has one ring, not two.
+- New profile: the places of a profile you can copy are readable (they were cut at "Canada, The terr…").
+- Page descriptions fit on one line when there is room, and never leave one word alone on the next.
+- A pop-up window's title on its own sits level with the close button (it sat higher).
+- "… is in your shop": its three links stay on one row.
+
+**Noticed, left for later**
+- Starting Home: empty space under "Get paid". Settings › Shipping has no settings list on the left.
+- Notes to the platform owner have no button to the page they are about.
+- A web address in an email's title can break at its dash.
+- Planned-work emails say "4:00 a.m."; the others say "3:04 PM".
+- The "card switch" email is for a choice of card company that was dropped.
