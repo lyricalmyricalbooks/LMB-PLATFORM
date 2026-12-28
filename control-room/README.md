@@ -770,3 +770,9 @@ To add a job: one entry in `autopilotJobs.js` whose `find` only reads and whose 
 changes a shop. `outward` is true when doing it twice would be noticed. Give each thing a `key` with the day its trouble
 began, and add its failures and its repeats to `autopilotJobs.test.js`. A new scheduled job goes in `SAFE_AGAIN`,
 `CAREFUL_AGAIN` or the test's own list of neither.
+
+## Go through your day (`day.js`, `ui/dayPage.js`, `day.css`, 28 December 2026)
+
+Today › Go through them: the to-do list one thing at a time. `day.js` turns to-do items into cards and says what is
+ticked; the page presses the same code as the Fix it panel, the Inbox and the Starter websites page, so a new kind of
+to-do item needs nothing here unless it should be settled without leaving. Why: `docs/decisions/2026-12-28-go-through-your-day.md`.

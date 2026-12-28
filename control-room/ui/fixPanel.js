@@ -6,9 +6,10 @@ import { icon } from "./todayUi.js";
 
 /**
  * A note to a shop's owner, ready to change and send. `written(owner, me, done)` drafts it and drafts it again as steps
- * are done, until a word is changed; without it the note starts empty. Returns { box, write, focus }.
+ * are done, until a word is changed; without it the note starts empty. Without `foot` it has no Send button of its own:
+ * the page sends it with `post()`, which says true once it has gone. Returns { box, write, focus, post }.
  */
-export function buildNote({ el, button, item, me, written = null, ticket = null, done = new Set(), send, changed = () => {} }) {
+export function buildNote({ el, button, item, me, written = null, ticket = null, done = new Set(), send, changed = () => {}, foot = true }) {
   const who = item.owner || "the owner";
   const subject = el("input", { className: "cr-note-subject", type: "text", maxLength: 200, ariaLabel: "Subject", placeholder: written ? "" : "Subject" });
   const body = el("textarea", { className: "cr-note-body", maxLength: 5000, rows: 7, ariaLabel: `Your note to ${who}`, placeholder: `Write to ${who}. It is emailed to them.` });
@@ -28,9 +29,9 @@ export function buildNote({ el, button, item, me, written = null, ticket = null,
   const box = el("section", { className: "cr-note", ariaLabel: `Tell ${who}` },
     el("h3", { textContent: `Tell ${who}` }),
     el("div", { className: "cr-note-box" }, ticket ? el("p", { className: "cr-note-answers", textContent: `Answers their question “${ticket.subject}”.` }) : subject, body),
-    el("div", { className: "cr-note-foot" }, el("span", { textContent: written ? "Written for you. Change anything." : "It goes by email, from you." }), post), said);
-  post.addEventListener("click", async () => {
-    if (!body.value.trim() || (!ticket && !subject.value.trim())) { (body.value.trim() ? subject : body).focus(); said.textContent = body.value.trim() ? "Give it a subject first." : "Write something first."; return; }
+    foot && el("div", { className: "cr-note-foot" }, el("span", { textContent: written ? "Written for you. Change anything." : "It goes by email, from you." }), post), said);
+  const sendIt = async () => {
+    if (!body.value.trim() || (!ticket && !subject.value.trim())) { (body.value.trim() ? subject : body).focus(); said.textContent = body.value.trim() ? "Give it a subject first." : "Write something first."; return false; }
     post.disabled = true;
     post.textContent = "Sending…";
     try {
@@ -39,13 +40,16 @@ export function buildNote({ el, button, item, me, written = null, ticket = null,
       box.replaceChildren(sent);
       sent.focus(); // the button is gone: keep the keyboard (and Escape) inside the panel
       changed();
+      return true;
     } catch (failure) {
       post.disabled = false;
       post.textContent = `Send to ${who}`;
       said.textContent = failure.message;
+      return false;
     }
-  });
-  return { box, write, focus: () => (ticket || subject.value ? body : subject).focus() };
+  };
+  post.addEventListener("click", sendIt);
+  return { box, write, post: sendIt, focus: () => (ticket || subject.value ? body : subject).focus() };
 }
 
 /**
@@ -61,10 +65,11 @@ export function buildFixParts({ el, button, item, me, run, go, ask, send, change
   const done = new Set();
   const who = item.owner || "the owner";
   const [first] = item.parts;
-  const ticket = item.tickets[0] ?? null;
 
   // ── The note: rewritten as steps are done, until you change a word of it. ──
   const written = item.parts.find((part) => part.note)?.note ?? null;
+  // A note about something else is never sent as the answer to what they asked.
+  const ticket = !written || item.about ? item.tickets[0] ?? null : null;
   const { box, write, focus } = buildNote({ el, button, item, me, written, ticket, done, send, changed });
   let note = box;
   if (written) {

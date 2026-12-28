@@ -57,7 +57,7 @@ export function startersLine(starters) {
 /** What the page sends to save: every starter in order. One still waiting for a yes stays waiting unless it is `decided`. */
 export const startersToSave = (starters, decided = null) => starters.map((s) => ({
   id: s.id, shown: s.state === "shown", fresh: s.fresh === true,
-  ...(s.state === "waiting" && s.id !== decided ? { waiting: true } : {}),
+  ...(s.state === "waiting" && ![decided].flat().includes(s.id) ? { waiting: true } : {}),
   hiddenStyles: (s.styles ?? []).filter((x) => !x.own && !x.shown).map((x) => x.id),
 }));
 
