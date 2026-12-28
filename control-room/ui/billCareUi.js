@@ -4,6 +4,7 @@
 import { ownerOf } from "../todo.js";
 import { picks, rows } from "./rows.js";
 import { centsOf } from "./marketingPage.js";
+import { createSideForm } from "./sideForm.js";
 
 const plural = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
 
@@ -11,24 +12,7 @@ const plural = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
 export function createBillCareUi({ el, api, money, day, openDrawer, closeDrawer, askYes, say, again }) {
   const act = (words, onPress) => { const b = el("button", { type: "button", className: "rp-btn rp-btn-secondary cr-row-btn", textContent: words }); b.addEventListener("click", () => onPress(b)); return b; };
 
-  /** A form in the side panel: one line that says what happens, the choices, and a button that names the thing. */
-  function form({ title, lead, fields, label, send, sure = null }) {
-    const said = el("p", { className: "cr-fix-said", role: "alert" });
-    const words = el("p", { className: "cr-write-lead" });
-    const go = el("button", { type: "submit", className: "rp-btn rp-btn-primary" });
-    const show = () => { words.textContent = lead(); go.textContent = label(); };
-    const node = el("form", { className: "cr-write", noValidate: true }, ...fields(show), words, said, el("div", { className: "cr-write-foot" }, go));
-    node.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      said.textContent = "";
-      if (sure && !(await askYes(sure(), { yes: label() }))) return;
-      go.disabled = true;
-      try { const done = await send(); closeDrawer(); say(done); again(); } catch (failure) { said.textContent = failure.message; go.disabled = false; }
-    });
-    show();
-    openDrawer(title, null, [node]).classList.add("cr-fix");
-    return node;
-  }
+  const form = createSideForm({ el, openDrawer, closeDrawer, askYes, say, again });
   const choose = (list, start, onPick, label) => picks({ el }, list.map(([id, words]) => ({ id, words })), start, onPick, label);
 
   function trialForm({ shopId, name, trialEnd, daysLeft }) {

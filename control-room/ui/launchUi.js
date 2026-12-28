@@ -3,6 +3,7 @@
 // only says them in plain words. Pure DOM through the `el` the page passes in.
 import { board, facts, nothing, pair, rows } from "./rows.js";
 import { figureTile } from "./tiles.js";
+import { SIGN_WORDS } from "./launchSignUi.js";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const day = (iso) => { const at = new Date(iso); return Number.isNaN(at.getTime()) ? "" : at.toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" }); };
@@ -45,9 +46,10 @@ export function launchRows(checks, testShops = []) {
 
 /**
  * The whole page above the walk. `steps` is launchSteps(), `checks` launchChecks(), `coverage` journeyReport();
- * `stepBody(step, main)` draws a step's how-to and buttons; `onDownload` saves the testers' list as a file.
+ * `stepBody(step, main)` draws a step's how-to and buttons; `onDownload` saves the testers' list as a file; `sign` is
+ * what signs things off (launchSignUi.js).
  */
-export function renderLaunchList({ el, launch, checks, steps, coverage, testShops = [], stepBody, onDownload }) {
+export function renderLaunchList({ el, launch, checks, steps, coverage, testShops = [], stepBody, onDownload, sign }) {
   const all = launchRows(checks, testShops);
   const byStep = new Map(steps.required.map((step) => [step.id, step]));
   const left = all.filter((row) => !row.done);
@@ -56,30 +58,44 @@ export function renderLaunchList({ el, launch, checks, steps, coverage, testShop
   const first = next ? null : left[0] ?? null;
   const rest = left.filter((row) => row.id !== (next?.id ?? first?.id));
   const more = (row) => {
-    if (row.id === "journeys" || row.id === "coverage") return row.id === "journeys" ? journeys({ el, coverage, onDownload }) : null;
+    if (row.id === "journeys") return [...sign.under("journeys", launch), ...journeys({ el, launch, coverage, onDownload, sign })];
+    if (Object.hasOwn(SIGN_WORDS, row.id)) return sign.under(row.id, launch);
+    if (row.id === "test-purchase" && !row.done) return purchase({ el, testShops, sign });
     const step = byStep.get(row.id);
     return step && !step.done ? [step.id === "signup" ? null : el("p", { textContent: step.why }), stepBody(step, false)].filter(Boolean) : null;
   };
-  const line = (row) => ({ title: row.title, sub: row.sub, dot: row.done ? "good" : "none", more: more(row) });
+  const signedOn = (row) => (row.done && launch.reviews?.[row.id] ? `Signed ${day(launch.reviews[row.id].verifiedAt)}.` : null);
+  const line = (row) => ({ title: row.title, sub: row.sub ?? signedOn(row), dot: row.done ? "good" : "none", more: more(row) });
   return el("div", { className: "cr-boards-stack" },
     el("section", { className: "cr-tile cr-board-tile cr-launch-next", dataset: { tint: "good" }, ariaLabel: "Your next step" },
       el("h2", { id: "launch-next-title", textContent: next ? next.title : first ? first.title : "Everything is ready" }),
       el("p", { className: "cr-board-lead", textContent: next ? next.why : first ? first.sub : "Real shops can join." }),
-      next ? stepBody(next, true) : null),
+      next ? stepBody(next, true) : first ? el("div", { className: "cr-step-inner" }, ...(more(first) ?? [])) : null),
+    launch.signedBefore ? el("p", { className: "cr-foot-note", textContent: "Colophon changed since the last sign-offs, so they start again for this version." }) : null,
     rest.length ? board({ el }, { title: "After that" }, rows({ el }, rest.map(line), { label: "Left to do" })) : null,
     all.length > left.length ? board({ el }, {}, el("details", { className: "cr-fold-plain cr-fold-only" },
       el("summary", { textContent: `${plural(all.length - left.length, "thing")} already done` }),
       rows({ el }, all.filter((row) => row.done).map(line), { label: "Done" }))) : null);
 }
 
-function journeys({ el, coverage, onDownload }) {
+function journeys({ el, launch, coverage, onDownload, sign }) {
   const save = el("button", { type: "button", className: "cr-link-btn", textContent: "Save the list as a file" });
   save.addEventListener("click", onDownload);
   return [
     coverage.testers ? el("p", { textContent: `${plural(coverage.testers, "person", "people")} so far. ${coverage.independent} got to their shop alone, and ${coverage.withinHour} made a test sale or booking within an hour.` }) : null,
-    facts({ el }, coverage.rows.map((row) => [journeyName(row), row.evidence ? `Tried ${day(row.evidence.verifiedAt)}`.trim() : "Not tried yet"])),
+    rows({ el }, coverage.rows.map((row) => {
+      const name = journeyName(row);
+      return { title: name, dot: row.evidence ? "good" : "none", sub: row.evidence ? `Tried ${day(row.evidence.verifiedAt)} by ${plural(row.evidence.testers, "person", "people")}` : "Not tried yet", action: sign.journeyButtons({ id: row.id, name, evidence: row.evidence }, launch) };
+    }), { label: "Each kind of shop" }),
     save,
   ].filter(Boolean);
+}
+
+/** What the test purchase waits for: Stripe's test key on a shop, or the check itself. */
+function purchase({ el, testShops, sign }) {
+  const noKey = testShops.filter((shop) => shop.cardKey === false).map((shop) => shop.pressName ?? shop.shopId);
+  if (noKey.length) return [sign.cardKey(noKey)];
+  return [el("p", { textContent: "The check buys something with a practice card, then sends the money back. It runs on every test shop each time they’re updated." }), el("a", { href: "#updates", className: "cr-how-link", textContent: "Go to Updates" })];
 }
 
 /** The test shops and the extras, side by side. `openButtons(shop)` gives a shop's two buttons. */

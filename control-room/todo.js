@@ -280,7 +280,8 @@ export function firstShop({ launch, testShops, waiting = 0 }, { steps = launchSt
   const purchase = report.find((check) => check.id === "test-purchase" && !check.ready);
   const rows = [
     ...left.filter((step) => !step.signup).map(row),
-    ...(purchase ? [{ id: "test-purchase", title: "Buy something from a test shop", why: "A practice card purchase shows that checkout, emails and refunds work.", label: "Start", href: "#test-lab" }] : []),
+    ...(purchase && (testShops ?? []).some?.((shop) => shop.cardKey === false) ? [{ id: "test-purchase", title: "Add Stripe’s test key", why: "Your test shops can’t take a practice card until it’s in.", label: "Add it", href: "#launch" }]
+      : purchase ? [{ id: "test-purchase", title: "Buy something from a test shop", why: "A practice card purchase shows that checkout, emails and refunds work.", label: "Start", href: "#test-lab" }] : []),
     ...left.filter((step) => step.signup).map((step) => ({ ...row(step), why: "Invites only is the safe way to begin." })),
   ].slice(0, 3);
   // Everything left beyond these is checks to pass (reviews, practice drills, a calm week): one line for all of them.

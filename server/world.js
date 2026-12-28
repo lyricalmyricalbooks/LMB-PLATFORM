@@ -158,6 +158,7 @@ import { createIdeas, ideaRoutes } from "../control-room/ideas.js";
 import { createPlannedWork, plannedWorkRoutes } from "../control-room/plannedWork.js";
 import { aheadRoutes, createAhead } from "../control-room/ahead.js";
 import { billCareRoutes, createBillCare } from "../control-room/billCare.js";
+import { createLaunchDesk, launchDeskRoutes } from "../control-room/launchDesk.js";
 import { createReferralDesk, referralDeskRoutes } from "../control-room/referralDesk.js";
 import { askRoutes, createAsk } from "../control-room/ask.js";
 import { createDraftAnswers, draftAnswerRoutes } from "../control-room/draftAnswers.js";
@@ -783,6 +784,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...ideaRoutes(ideas),
     ...bookRoutes(books),
     ...plannedWorkRoutes(plannedWork),
+    ...launchDeskRoutes(createLaunchDesk({ admins, state: platformState, registry, recordsFor, activity, env, project: projectId, now })),
     ...billCareRoutes(createBillCare({ admins, registry, billing, subscriptions: billingStores.subscriptions, closing, activity, now })),
     ...referralDeskRoutes(createReferralDesk({ admins, referrals: { pairs: () => billing.referralPairs(), offer: () => billing.referralOffer() }, now })),
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now })),

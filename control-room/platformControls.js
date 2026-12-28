@@ -21,7 +21,8 @@ import { RECEIPT_MAIL_SETTING } from "../services/receipts/index.js";
 import { BANK_FEED_SETTING } from "../services/bankfeed/config.js";
 import { TEXTS_SETTING } from "../services/texts/config.js";
 import { GITHUB_START_SECRETS } from "../services/release-runner/githubRuns.js";
-import { JOURNEYS, launchChecks } from "./launch.js";
+import { launchChecks } from "./launch.js";
+import { EVIDENCE, evidenceFor } from "./launchEvidence.js";
 import { LIVE_PAYMENT_SECRETS, PAYMENTS_SECRETS } from "../services/payments/index.js";
 import { BILLING_SECRETS } from "../services/billing/index.js";
 import { WAIT_FOR_A_PERSON_MS } from "../signup/shopMaker.js";
@@ -130,36 +131,13 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
       const current = await liveSettings({ env, store: settingsStore });
       const platformUrl = current.platformUrl;
       const production = env.BILLING_MODE === "live";
-      const evidence = production ? await settingsStore.get("launchEvidence") : null;
-      // Only dated review references for this project and deployed revision may leave the server.
-      const reviews = {};
-      const journeys = {};
-      if (production && project && env.K_REVISION && evidence?.project === project && evidence.revision === env.K_REVISION) {
-        for (const { id } of JOURNEYS) {
-          const item = evidence.journeys?.cases?.[id];
-          if (item?.passed !== true || typeof item.reference !== "string" || !/^[a-zA-Z0-9_-]{1,60}$/.test(item.reference)) continue;
-          const time = Date.parse(item.verifiedAt);
-          if (typeof item.verifiedAt !== "string" || !Number.isFinite(time) || time > now().getTime()) continue;
-          const { testers, independent, withinHour } = item;
-          if (![testers, independent, withinHour].every(n => Number.isSafeInteger(n) && n >= 0)
-            || !testers || independent > testers || withinHour > testers) continue;
-          journeys[id] = { reference: item.reference, verifiedAt: new Date(time).toISOString(), testers, independent, withinHour };
-        }
-        for (const id of ["transactions", "journeys", "recovery", "reviews", "monitoring", "owner"]) {
-          const item = evidence[id];
-          const time = Date.parse(item?.verifiedAt);
-          if (typeof item?.reference !== "string" || typeof item.verifiedAt !== "string") continue;
-          if (!Number.isFinite(time) || time > now().getTime() || !/^[a-zA-Z0-9_-]{1,60}$/.test(item?.reference ?? "")) continue;
-          if (id === "monitoring" && !(time - Date.parse(item.startedAt) >= 7 * 86400000 && item.criticalIncidents === 0)) continue;
-          if (id === "journeys" && Object.values(journeys).some(row => Date.parse(row.verifiedAt) > time)) continue;
-          if (id === "owner" && Object.values(reviews).some(row => Date.parse(row.verifiedAt) > time)) continue;
-          reviews[id] = { verifiedAt: new Date(time).toISOString(), reference: item.reference };
-        }
-      }
+      const evidence = production ? await settingsStore.get(EVIDENCE) : null;
+      // Only dated review references for this project and the version that is live may leave the server (launchEvidence.js).
+      const { reviews, journeys, signedBefore } = evidenceFor(evidence, { project, revision: production ? env.K_REVISION : null, nowMs: now().getTime() });
       return {
         project,
         platformUrl,
-        checkedAt: at(), mode: production ? "live" : "test", revision: env.K_REVISION ?? null, reviews, journeys,
+        checkedAt: at(), mode: production ? "live" : "test", revision: env.K_REVISION ?? null, reviews, journeys, signedBefore,
         servicesOpen: current.servicesShops === true, countries: current.openCountries,
         livePayments: production && LIVE_PAYMENT_SECRETS.every(({ env: name }) => Boolean(keyEnv[name]?.trim()))
           && Boolean(keyEnv[BILLING_SECRETS[0].env]?.trim()),

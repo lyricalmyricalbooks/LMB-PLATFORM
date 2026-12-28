@@ -624,6 +624,8 @@ export function createControlRoom({
           adminUrl: siteUrl ? `${siteUrl}/admin/` : null,
           lastUpdate,
           checkout: checkoutEvidence(row, profile, last, now().getTime()),
+          // False only when Stripe's test key is what its checkout waits for (Launch can add it).
+          cardKey: !(profile?.payments?.provider === "stripe" && profile.payments.mode === "platform" && profile.payments.stripe?.accountId && cardPaymentsWaiting(profile)),
           lastCheck: last ? { ok: last.ok, at: last.finishedAt ?? null, version: last.version ?? null, failedCheck: last.failedCheck ?? null } : null,
           health: shopHealth({ row, profile, checks, repairs: repairs ? await repairs.open(row.shopId) : [] }),
           scenario: row.testScenario?.id ?? "live-paying",

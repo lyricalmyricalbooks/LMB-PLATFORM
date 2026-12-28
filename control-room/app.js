@@ -46,6 +46,7 @@ import { createIdeasPage } from "./ui/ideasPage.js";
 import { createPlannedWorkBoard } from "./ui/plannedWorkUi.js";
 import { createReportsPage } from "./ui/reportsPage.js";
 import { createBillCareUi } from "./ui/billCareUi.js";
+import { createLaunchSignUi } from "./ui/launchSignUi.js";
 import { dayMonth, momentTile, renderCard, renderWeek } from "./ui/weekUi.js";
 import { createLettersPage } from "./ui/lettersPage.js";
 import { largePicture, renderWebsitePast } from "./ui/websiteUi.js";
@@ -1172,6 +1173,7 @@ function testShopAdminButton(shop, variant = "secondary", words = "Open admin") 
 }
 
 let launchState = null;
+const launchSign = createLaunchSignUi({ el, api, day: dateOnly, openDrawer, closeDrawer, askYes, say: (words) => { status.textContent = words; }, again: () => { loadLaunch(); loadActivity(); } });
 async function loadLaunch() {
   const checks = $("#launch-checks");
   let launch;
@@ -1197,7 +1199,7 @@ async function loadLaunch() {
   launch.canOpen = report.every((check) => check.id === "signup" || check.ready);
   const body = (step, main) => stepBody(step, launch, main);
   fill(checks, renderLaunchList({
-    el, launch, checks: report, steps, coverage, testShops, stepBody: body,
+    el, launch, checks: report, steps, coverage, testShops, stepBody: body, sign: launchSign,
     onDownload: () => downloadCsv("colophon-journeys.csv",
       ["Project", "Revision", "Mode", "Journey", "Reference", "Verified", "Testers", "Independent", "Within one hour"],
       coverage.rows.map(({ id, evidence }) => [launch.project ?? "", launch.revision ?? "", launch.mode, id, evidence?.reference ?? "",
@@ -3035,6 +3037,7 @@ const ACTIVITY_WORDS = {
   "newsletter-resumed": "turned the newsletter back on", "fee-change-scheduled": "changed the fee on each order (starts in 30 days)",
   "fee-change-cancelled": "cancelled a waiting fee change", "new-shop-switch": "changed what new shops start with", "signup-retry": "tried making the shop again", "plan-change-retry": "tried the plan change again",
   "access-asked": "asked the shop for a yes to make changes",
+  "launch-signed": "signed off a launch check", "launch-tried": "wrote down a kind of shop that was tried", "launch-taken-back": "took back a launch sign-off", "test-card-key": "added Stripe’s test key to the test shops",
 
   "note-added": "added a private note", "note-deleted": "deleted a private note", "tags-set": "changed the shop's tags", "job-run": "ran a job by hand",
   "drift-snoozed": "put a quiet shop aside", "drift-woken": "put a quiet shop back on the list",
