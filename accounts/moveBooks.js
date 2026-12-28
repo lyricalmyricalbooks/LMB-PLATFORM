@@ -5,6 +5,9 @@
 //   settings/catalog     { data: JSON of the books by id, each with authorEmail }     what the stockroom shows
 //   settings/bookOwners  { <bookId>: email, authorEmails: { "<email, dots as commas>": true } }   what its rules trust
 //
+// Both are in the stockroom's Firestore, in its Realtime Database, or in both: a shop's books start in the older one and move
+// over one by one, and each has rules that read their own list. So both are changed, whichever the shop uses.
+//
 // Only the old address is ever replaced, inside a transaction, so a book saved at the same moment is never lost. Safe to
 // run again. A shop with no stockroom has nothing to change.
 const normal = (email) => String(email ?? "").trim().toLowerCase();
@@ -30,9 +33,11 @@ export function ownersMoved(doc, from, to) {
   return { ...next, ...(emails.length ? { authorEmails: Object.fromEntries(emails.map((email) => [key(email), true])) } : {}) };
 }
 
-export async function moveBooks({ stockroomData, shopId, from, to, now }) {
-  if (!stockroomData?.change || !(await stockroomData.ready(shopId))) return;
-  // The rules' list first: from here on the new address can open its books and the old one can't.
-  await stockroomData.change(shopId, "settings/bookOwners", (doc) => ownersMoved(doc, from, to));
-  await stockroomData.change(shopId, "settings/catalog", (doc) => catalogMoved(doc, from, to, now().getTime()));
+/** `live` is the shop's settings in the live database (clients/shared.js realtimeSettings), when it has one. */
+export async function moveBooks({ stockroomData, live = null, shopId, from, to, now }) {
+  const at = now().getTime();
+  // Who may open each book first: from here on the new address can and the old one can't.
+  const steps = [["bookOwners", (doc) => ownersMoved(doc, from, to)], ["catalog", (doc) => catalogMoved(doc, from, to, at)]];
+  if (live) for (const [key, fn] of steps) await live.change(shopId, key, fn);
+  if (stockroomData?.change && await stockroomData.ready(shopId)) for (const [key, fn] of steps) await stockroomData.change(shopId, `settings/${key}`, fn);
 }
