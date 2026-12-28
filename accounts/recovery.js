@@ -14,7 +14,8 @@
 //   createRecovery({ store, email, registry, auditLog, findAccount, applyRecovery, settings, admins, now, newId })
 //   store: get(id); put(id, row); list({ status }); listByRequester(email); listByOld(email); countSince(email, iso)
 //   findAccount(email) -> { accountId } | null: the platform account that signs in with that address
-//   applyRecovery({ from, to, accountId, shops, doneByHand }) does the move; `recoveryByHand` below until it's automatic
+//   applyRecovery({ from, to, accountId, toAccountId, shops }) does the move (accounts/moveAccount.js). Safe to run again: the
+//   shops it set out to move are kept on the request before it starts, so a move that stopped half way is finished
 import { randomBytes } from "node:crypto";
 import { adminOf } from "../control-room/controlRoom.js";
 import { SignupError, personOf } from "../signup/signup.js";
@@ -152,15 +153,15 @@ export function createRecovery({ store, email, registry, auditLog, findAccount, 
     },
 
     /** After the wait, with nobody objecting: the move itself. */
-    async apply(claims, { id, doneByHand = false } = {}) {
+    async apply(claims, { id } = {}) {
       const by = adminOf(claims, admins, now().getTime());
       const request = await load(id);
       if (request.status !== "approved") throw new SignupError(409, "Only an approved request can be applied.");
       if (now().toISOString() < request.holdUntil) throw new SignupError(409, `The old address has until ${request.holdUntil} to object.`);
       // Looked up again: shops bought or handed over since the request are moved too.
-      const shops = await ownedShops(request.oldEmail);
-      const result = await applyRecovery({ from: request.oldEmail, to: request.requesterEmail, accountId: request.accountId, shops, doneByHand: doneByHand === true });
-      request.shops = [...new Set([...(request.shops ?? []), ...shops])];
+      request.shops = [...new Set([...(request.shops ?? []), ...await ownedShops(request.oldEmail)])];
+      await store.put(request.id, request);
+      const result = await applyRecovery({ from: request.oldEmail, to: request.requesterEmail, accountId: request.accountId, toAccountId: request.requesterUid, shops: request.shops });
       request.status = "applied";
       await log(request, "applied", { by, result: result ?? null });
       await store.put(request.id, request);
@@ -169,15 +170,4 @@ export function createRecovery({ store, email, registry, auditLog, findAccount, 
       return { request };
     },
   };
-}
-
-/**
- * Until the move is automatic, an admin makes it by hand ("Recovery: applying" in accounts/README.md) and then applies
- * with `doneByHand: true`, which records it. Applying without it stops and says so.
- */
-export async function recoveryByHand({ doneByHand }) {
-  if (doneByHand !== true) {
-    throw new SignupError(409, "Moving an account isn't automatic yet. Follow \"Recovery: applying\" in accounts/README.md, then tick \"Done by hand\" and apply.");
-  }
-  return { byHand: true };
 }

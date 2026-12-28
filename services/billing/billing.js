@@ -760,7 +760,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
 
   // A longer trial, free months and money back, each pressed in the control room (shopFavours.js).
   const favours = createShopFavours({
-    call, rowFor, sync, logChange, notify, ownPrice, cur, money: moneyText, dateText, refer, BillingError, settings, now,
+    call, rowFor, sync, save, subscriptions, customers, logChange, notify, ownPrice, cur, money: moneyText, dateText, refer, BillingError, settings, now,
     ended: (row) => ENDED.has(row.status), paysAsTheySell: (row) => currentPaymentWay(row, now()) === "payAsYouSell",
   });
 

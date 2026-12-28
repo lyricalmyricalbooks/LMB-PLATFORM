@@ -71,6 +71,7 @@ export function launchSummary(launch, testShops) {
 const REPO = "https://github.com/lyricalmyricalbooks/LMB-PLATFORM";
 /** Where the server's plain settings live (deploy.yml reads the repository variable SERVER_SETTINGS). */
 export const SETTINGS_PAGE = `${REPO}/settings/variables/actions/SERVER_SETTINGS`;
+export const SHARED_SYSTEM_PAGE = `${REPO}/actions/workflows/shared-system.yml`;
 export const DEPLOY_PAGE = `${REPO}/actions/workflows/deploy.yml`;
 export const TEST_SHOP_PAGE = `${REPO}/actions/workflows/test-shop.yml`;
 const REPO_NAME = REPO.split("/").at(-1);
@@ -137,6 +138,16 @@ const KEY_STEPS = {
     why: "Shops forward receipts to their own address and check them in Bookkeeping.",
     action: { href: key.getIt, words: "Open Google Admin" },
     how: [{ text: "In Google Admin, allow the platform's mail account to read the receipts mailbox." }, settingStep(key), DEPLOY_STEP],
+  }),
+  "open-shops": (key) => ({
+    title: "Open a shop’s admin from here",
+    why: "You can look inside a shop to help, for 30 minutes, and change it once its owner says yes. Every visit is written down where they see it.",
+    action: { href: SHARED_SYSTEM_PAGE, words: "Open GitHub" },
+    how: [
+      { text: "In GitHub, press Run workflow, pick ready-project, and put this in the project box:", copy: key.project },
+      { text: "Put this in the “only” box, so nothing else runs:", copy: "13" },
+      { text: "Tick apply, then press Run workflow. It takes about two minutes, and this step goes green by itself." },
+    ],
   }),
   "start-now": (key, ctx) => ({
     title: "Start updates at once",

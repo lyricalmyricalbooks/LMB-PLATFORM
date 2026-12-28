@@ -70,19 +70,61 @@ export function testShopOwnerAccess({ identity, registry }) {
 }
 
 
-// Hosted shops use a tenant in the shared project. Never fall back to its root sign-in list.
-export function sharedSignInSafety({ identity, registry, recordsFor, shopData }) {
-  return async (shopId, emails) => {
+/** What the control room says when Google won't let it sign for the shops' project (setup/sharedProject.js step 13). */
+export const NOT_ALLOWED = "The control room isn’t allowed to open shops yet. The Launch page says how to allow it, once.";
+const refused = (words) => Object.assign(new Error(words), { status: 503 });
+const ALLOWED_FOR_MS = 10 * 60_000;
+
+/**
+ * The same visits for the shops in the shared project, where each has its own sign-in list. The list is checked against
+ * the shop's own record every time: never the project's root list, and never another shop's. The project's own Firebase
+ * account signs the pass, which the platform's server must be allowed to ask for (`canOpen`, one yes from the owner).
+ */
+export function sharedSupportAccess({ identity, registry, recordsFor, shopData, now = () => new Date() }) {
+  /** The shop's row, once its list is known to be its own. */
+  async function verified(shopId) {
     const row = await registry.getShop(shopId);
-    const records = row?.shared === true && row.status === "live" && row.projectId && row.tenant
-      ? await recordsFor(shopId) : null;
+    const records = row?.shared === true && row.status === "live" && row.projectId && row.tenant ? await recordsFor(shopId) : null;
     const record = records && await records.get(shopId);
-    if (!record || record.tenant !== row.tenant) {
-      throw Object.assign(new Error("Sign-in details are unavailable until the shop’s sign-in list is verified."), { status: 503 });
-    }
-    return readSafety({ identity, shopData, shopId, emails, projectId: row.projectId, tenantId: row.tenant });
+    if (!record || record.tenant !== row.tenant) throw refused("Sign-in details are unavailable until the shop’s sign-in list is verified.");
+    return row;
+  }
+  const allowed = new Map();
+  /** Whether the server may sign for this project: true, false, or null when Google couldn't say. Kept a few minutes. */
+  async function canSign(projectId) {
+    const have = allowed.get(projectId);
+    if (have && now().getTime() - have.at < ALLOWED_FOR_MS) return have.yes;
+    const yes = await identity.maySignAs(projectSigner(projectId)).catch(() => null);
+    if (yes !== null) allowed.set(projectId, { at: now().getTime(), yes });
+    return yes;
+  }
+  return {
+    canOpen: canSign,
+    async supportSignIn(shopId, visit) {
+      const row = await verified(shopId);
+      if (await canSign(row.projectId) === false) throw refused(NOT_ALLOWED);
+      // The registry's copy of the profile doesn't name the list; the row does.
+      const here = { getProfile: async (id) => ({ ...await registry.getProfile(id), tenant: row.tenant }) };
+      try {
+        return await supportAccess({ identity, registry: here, serviceAccount: projectSigner(row.projectId), now }).supportSignIn(shopId, visit);
+      } catch (error) {
+        if (error?.status !== 403) throw error;
+        allowed.delete(row.projectId);
+        throw refused(NOT_ALLOWED);
+      }
+    },
+    async removeTwoStep(shopId, email) {
+      const row = await verified(shopId);
+      return identity.removeSecondSteps(row.projectId, email, { tenantId: row.tenant });
+    },
+    async signInSafety(shopId, emails) {
+      const row = await verified(shopId);
+      return readSafety({ identity, shopData, shopId, emails, projectId: row.projectId, tenantId: row.tenant });
+    },
   };
 }
+/** Only the reading part (control-room/signInSafety.js, driftWatch.js). */
+export const sharedSignInSafety = (clients) => sharedSupportAccess(clients).signInSafety;
 
 async function readSafety({ identity, shopData, shopId, emails, projectId, tenantId }) {
   const out = [];

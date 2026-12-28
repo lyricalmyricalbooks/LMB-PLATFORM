@@ -1995,6 +1995,7 @@ function shopTabs(shop, page) {
     { id: "people", label: "People and access", render: () => {
       if (live && shop.accessActions?.visit) showAccess(shop, accessSlot);
       return [twoColumns({ el }, [recordPart((found) => recordView(found, "people"))], [
+        live && !shop.testShop && shop.accessActions?.visitWaits ? box("Help inside its admin", el("p", { className: "cr-todo-why", textContent: "You can look inside this shop to help, once you say yes to it on Launch. It takes two minutes." }), el("div", { className: "cr-actions" }, el("a", { className: "rp-btn rp-btn-secondary rp-btn-sm", href: "#launch", textContent: "See how" }))) : null,
         shop.accessActions?.visit ? box("Make changes in its admin", accessSlot, el("div", { className: "cr-actions" }, change)) : null,
         live && shop.accessActions?.safety ? box("Sign-in safety", signInSafetySection(shop)) : null,
         box("Took their data", tookDataSection(shop)),
@@ -2672,7 +2673,7 @@ function ticketAsker(ticket) {
   return renderAsker({ el }, { shop, name: askerName(ticket), none: setupNote(ticket) ? "Still signing up, so there’s no shop to open yet." : "Not a shop owner yet.", lines: [ticket.email], actions: askerActions(shop) });
 }
 
-// ── Lost access (accounts/recovery.js): check it's them, say yes or no; after three days, record that it has moved. ──
+// ── Lost access (accounts/recovery.js): check it's them, say yes or no; after three days, move it (accounts/moveAccount.js). ──
 const RECOVERY_DONE = { applied: "Moved", denied: "You said no", cancelled: "Stopped by the old address", withdrawn: "They took it back" };
 async function loadRecoveries() {
   const box = mail.recoveries;
@@ -2721,11 +2722,13 @@ function recoveryTalk(request) {
       yes.addEventListener("click", () => decide(yes, "/control/recovery/approve", { note: words.field.value }, "Both addresses are told. It can move in three days."));
       actions.append(yes);
     } else {
-      const byHand = el("input", { type: "checkbox" });
       const early = Date.now() < Date.parse(request.holdUntil);
-      const moved = button("Record as moved", "primary", { disabled: early });
-      moved.addEventListener("click", () => decide(moved, "/control/recovery/apply", { doneByHand: byHand.checked }, "Both addresses are told the account has moved."));
-      words.hint.replaceChildren(early ? `Can move after ${when(request.holdUntil)}.` : el("label", { className: "rp-check" }, byHand, "I’ve moved it by hand"));
+      const moved = button("Move the account", "primary", { disabled: early });
+      moved.addEventListener("click", async () => {
+        const shops = (request.shops ?? []).map(nameOf);
+        if (await askYes(`Move ${shops.length ? shops.join(", ") : "the account"} from ${request.oldEmail} to ${request.requesterEmail}? The old address can’t get in any more, and both are told.`, { yes: "Move it", danger: true })) decide(moved, "/control/recovery/apply", {}, "Moved. Both addresses are told.");
+      });
+      words.hint.replaceChildren(early ? `Can move after ${when(request.holdUntil)}.` : "Three days have passed and nobody stopped it.");
       actions.append(moved);
     }
     foot = words.box;

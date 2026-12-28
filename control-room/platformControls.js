@@ -58,7 +58,7 @@ const MAX_TODAY_NOTES = 200;
 
 const reasonOf = noteOf;
 
-export function createPlatformControls({ admins, settingsStore, env = process.env, activity, waitlist, invites, signups, project = null, testShops = async () => [], shopMaking = true, keyEnv = env, now = () => new Date() }) {
+export function createPlatformControls({ admins, settingsStore, env = process.env, activity, waitlist, invites, signups, project = null, testShops = async () => [], shopMaking = true, keyEnv = env, openShops = null, now = () => new Date() }) {
   const at = () => now().toISOString();
   const record = async (entry) => (activity ? activity.record(activityEntry({ at: at(), ...entry })) : null);
 
@@ -166,13 +166,17 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
         signupOpen: current.signupOpen === true,
         invites: Boolean(invites),
         shopMaking: shopMaking === true,
-        keys: LAUNCH_KEYS.map(({ id, label, key, setting, getIt, events, gives, optional }) => ({
+        keys: [...LAUNCH_KEYS.map(({ id, label, key, setting, getIt, events, gives, optional }) => ({
           id, label, gives, ...(optional ? { optional: true } : {}),
           ...(setting
             ? { secret: null, setting: `${setting.env}: "${setting.value}"`, ready: String(keyEnv[setting.env] ?? "").trim().toLowerCase() === setting.value }
             : { secret: key.secret, ready: String(keyEnv[key.env] ?? "").trim() !== "" }),
           getIt: getIt ?? null, events: events ? `${platformUrl}${events}` : null,
-        })),
+        })), ...(openShops ? [await openShops().then(({ project: at, ready }) => ({
+          // A permission in Google, not a key: one yes from the owner, given outside this room on purpose.
+          id: "open-shops", label: "Open a shop's admin from here", optional: true, secret: null, ready: ready === true, project: at, getIt: null, events: null,
+          gives: "Look inside a shop's admin to help, or change it once its owner says yes.",
+        }))] : [])],
       };
     },
 

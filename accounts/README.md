@@ -165,17 +165,14 @@ old address owns.
 
 ### Recovery: applying
 
-Until the move is automatic (`recoveryByHand` stands in for it), the admin does this, in order:
+**Move the account** in the control room does it (`accounts/moveAccount.js`), once the three days are over and nobody
+stopped it. The new address signed in to ask, so it has its own account: every shop the old address owns moves to it, and
+the old account is left with nothing in it.
 
-1. In the platform project's Firebase Authentication, change the account's email (the request's account id) to the
-   new address, and mark it confirmed. If the new address already has its own account, move the shops to that one
-   instead and leave the old account alone.
-2. In the registry, set `ownerEmail` to the new address on each shop the old address owns, and update the platform's
-   `memberships` rows for the old address.
-3. In each of those shops' own databases, add `members/<new address>` as owner, then remove `members/<old address>`.
-4. Redeploy each of those shops' rules and settings file at their current release (`services/release-runner`), so the
-   new owner address is the one the shop trusts.
-5. Record it in the control room (**I've moved it by hand**, then **Record as moved**).
+- In each shop: the new address is added as owner, the shop's own record names it (what the shop's rules, server and
+  stockroom trust), and the old one is taken off.
+- On the platform: the sign-up row, the teams it was on, who the bill is made out to, and the registry's owner.
+- Everything is checked before the first change. If it stops half way, press the button again: it goes on where it stopped.
 
 ## Support asks before making changes (`accessRequestRoutes.js`, plan 19.6)
 

@@ -24,7 +24,7 @@ export function refundable(invoice) {
 const wholeNumber = (value, least, most) => Number.isInteger(value) && value >= least && value <= most;
 
 /** `call`, `rowFor`, `save`, `sync`, `logChange`, `notify`, `ownPrice`, `cur`, `money` and `dateText` are billing.js's own. */
-export function createShopFavours({ call, rowFor, sync, logChange, notify, ownPrice, cur, money, dateText, refer, ended, paysAsTheySell, BillingError, settings, now }) {
+export function createShopFavours({ call, rowFor, sync, save, subscriptions, customers, logChange, notify, ownPrice, cur, money, dateText, refer, ended, paysAsTheySell, BillingError, settings, now }) {
   return {
     async extendTrial(shopId, days) {
       if (!wholeNumber(days, 1, MOST_TRIAL_DAYS)) throw new BillingError(400, `Pick from 1 to ${MOST_TRIAL_DAYS} days.`);
@@ -42,6 +42,23 @@ export function createShopFavours({ call, rowFor, sync, logChange, notify, ownPr
       await logChange(shopId, "trial-longer", { days, from: row.trialEnd, until: saved.trialEnd });
       await notify(shopId, "trial-longer", { days, date: dateText(saved.trialEnd), hasCard: saved.hasCard }, `${shopId}/trial-longer/${seconds}`);
       return { trialEnd: saved.trialEnd, days };
+    },
+
+    /**
+     * The bill now belongs to somebody else's account (accounts/moveAccount.js): who may see it, where it is sent, and the
+     * address on the next one. The card, the plan and the dates stay. A bill sent elsewhere on purpose keeps going there.
+     */
+    async moveOwner(shopId, { from, to, accountId }) {
+      const row = await subscriptions.get(shopId);
+      if (!row || (row.accountId === accountId && row.billingEmail !== from)) return { moved: false };
+      const holder = row.accountId ? await customers.get(row.accountId) : null;
+      if (holder?.customerId && holder.customerId === row.customerId) {
+        await call("POST", `/v1/customers/${row.customerId}`, { params: { email: to }, idempotencyKey: `owner-moved-${row.customerId}-${to}` });
+        if (!(await customers.get(accountId))?.customerId) await customers.set(accountId, { ...holder, email: to });
+      }
+      await save(shopId, { accountId, ...(String(row.billingEmail ?? "").toLowerCase() === from ? { billingEmail: to } : {}) });
+      await logChange(shopId, "bill-moved", { from, to });
+      return { moved: true };
     },
 
     async giveMonths(shopId, months) {
