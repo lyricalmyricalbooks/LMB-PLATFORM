@@ -7,6 +7,7 @@ import { parseScannedAmount } from '../src/lib/receipt-scan-checks.js';
 import { readMoney, readDate } from '../src/lib/postage-intake.js';
 import { datePart } from '../src/lib/receipt-naming.js';
 import { amountFromName, bestMatch } from '../src/lib/receipt-match.js';
+import { buildHarness } from './helpers/extract-decl.js';
 import { deductibleAmount } from '../src/lib/deductibility.js';
 
 describe('a refund never reads as a cost', () => {
@@ -68,4 +69,26 @@ it('does not file a US dollar receipt against a Canadian expense of the same fig
   const file = { name: '2026-05-10_scan_USD-45.00.pdf' };
   expect(bestMatch(file, [{ id: 1, date: '2026-05-10', desc: 'Paper', amount: 45, currency: 'CAD' }]).confident).toBe(false);
   expect(bestMatch(file, [{ id: 1, date: '2026-05-10', desc: 'Paper', amount: 61, currency: 'CAD', origAmount: 45, origCurrency: 'USD' }]).confident).toBe(true);
+});
+
+describe('text pasted or attached from an email', () => {
+  const read = buildHarness({ names: ['parseEmlOrText'], deps: { DOMParser, TextDecoder }, returns: 'parseEmlOrText' });
+
+  it('leaves a pasted figure after an equals sign alone', () => {
+    expect(read('Order total=45.00\nTax=20')).toBe('Order total=45.00\nTax=20');
+  });
+  it('keeps the total when a pasted receipt starts with it', () => {
+    expect(read(`Total: $45.00\n\n${'Thank you for your order. '.repeat(5)}`)).toContain('Total: $45.00');
+  });
+  it('reads a saved email: who, when, and a euro price', () => {
+    const eml = 'Received: from mx.example.com\r\nMIME-Version: 1.0\r\nFrom: Shop <hello@example.com>\r\nDate: Mon, 2 Nov 2026 10:00:00 +0000\r\nSubject: Receipt\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\nTotal =E2=82=AC45,00 for caf=\r\n=C3=A9';
+    const text = read(eml);
+    expect(text).toContain('Total €45,00 for café');
+    expect(text).toContain('Date: Mon, 2 Nov 2026');
+    expect(text).toContain('hello@example.com');
+    expect(text).not.toContain('MIME-Version');
+  });
+  it('still reads an old-style encoded email and web-page text', () => {
+    expect(read('Content-Transfer-Encoding: quoted-printable\n\n<p>Caf=E9 =3D 5</p>')).toContain('Café = 5');
+  });
 });

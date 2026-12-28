@@ -457,6 +457,7 @@ async function fileOne(key) {
   const sub = item.subscription;
   const counts = await fileReviewedReceipts([draft]);
   if (!counts) { showToast('That receipt is no longer waiting.', 'warn'); }
+  else if (counts.saved === false) showToast('⚠ That could not be saved. The receipt is still waiting, so try again.', 'err');
   else if (counts.held) showToast('It is still waiting — choose what it is first.', 'warn');
   else if (counts.attached) showToast(`Kept as proof for ${sub?.period || 'the charge'} of ${sub?.name || 'your subscription'}. Nothing was counted twice.`, 'ok');
   else if (counts.countedEarly) showToast(`Counted the ${sub?.name || 'subscription'} charge due ${sub?.dueDate || 'next'}, with this receipt as its proof.`, 'ok');
@@ -479,7 +480,8 @@ async function fileAllReady() {
   const drafts = ready.map(i => _rows.get(i.key)?.draft).filter(Boolean);
   const counts = await fileReviewedReceipts(drafts);
   const done = counts ? counts.imported + counts.attached + counts.countedEarly : 0;
-  showToast(counts ? `Filed ${done} receipt${done === 1 ? '' : 's'}.` : 'Those receipts are no longer waiting.', done ? 'ok' : 'warn');
+  if (counts?.saved === false) showToast('⚠ Those could not be saved. They are still waiting, so try again.', 'err');
+  else showToast(counts ? `Filed ${done} receipt${done === 1 ? '' : 's'}.` : 'Those receipts are no longer waiting.', done ? 'ok' : 'warn');
   await afterChange(_selectedKey);
 }
 

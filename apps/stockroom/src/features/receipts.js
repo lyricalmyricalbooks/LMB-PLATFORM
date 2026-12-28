@@ -81,6 +81,7 @@ import { allCanonicalExpenses } from '../lib/expense-categories.js';
 import {
   checkReceiptMath,
   isCurrencyCode,
+  normalizeVendorKey,
   parseScannedAmount,
   scanDateConcern,
   scanMoney,
@@ -2236,10 +2237,18 @@ function _filterAlreadyImportedDrafts(drafts) {
   // A receipt kept as a subscription charge's proof sits on that charge under
   // receiptRef, since the charge's own ref says where the charge came from.
   const importedRefs = new Set(expenses.flatMap(e => [e.ref, e.receiptRef]).filter(Boolean));
-  const importedMsgIds = new Set(expenses.map(e => e.emailMsgId).filter(Boolean));
+  // One email can hold several receipts, each with a ref of its own. An expense
+  // filed from one of them says nothing about the others, so only an expense
+  // that doesn't say which receipt it was speaks for the whole email.
+  const oneOfSeveral = (ref, msgId) => String(ref || '').startsWith(`receipt-email:${msgId}:`);
+  const importedMsgIds = new Set(expenses
+    .filter(e => e.emailMsgId && !oneOfSeveral(e.ref, e.emailMsgId) && !oneOfSeveral(e.receiptRef, e.emailMsgId))
+    .map(e => e.emailMsgId));
+  const partlyImported = new Set(expenses.map(e => e.emailMsgId).filter(Boolean));
   return drafts.filter(d => {
     if (d.ref && importedRefs.has(d.ref)) return false;
     if (d.msgId && importedMsgIds.has(d.msgId)) return false;
+    if (d.msgId && partlyImported.has(d.msgId) && !oneOfSeveral(d.ref, d.msgId)) return false;
     return true;
   });
 }
@@ -2332,28 +2341,35 @@ function normalizeReceiptDate(s) {
   return '';
 }
 
-// Decode quoted-printable + strip MIME headers + collapse HTML to text
+// Read the text out of a saved email (.eml), a web page or plain pasted text.
 function parseEmlOrText(raw) {
   if (!raw) return '';
   let body = String(raw);
-  // If it looks like a raw .eml (RFC 5322), drop headers up to first blank line
-  if (/^[A-Za-z-]+:\s.+\r?\n/.test(body) && /\n\r?\n/.test(body)) {
-    const idx = body.search(/\r?\n\r?\n/);
-    if (idx > 0 && idx < body.length / 2) body = body.slice(idx).trim();
+  const encoded = /^content-transfer-encoding:\s*quoted-printable/im.test(body)
+    || (/=\r?\n/.test(body) && /=[0-9A-F]{2}/.test(body));
+  // A saved email starts with delivery headers. Keep the three that say who,
+  // when and what; a pasted receipt whose first line is "Total: $45.00" has none
+  // of the others, so nothing of it is dropped.
+  const idx = body.search(/\r?\n\r?\n/);
+  const head = idx > 0 ? body.slice(0, idx) : '';
+  if (/^(received|mime-version|message-id|return-path|delivered-to|content-type|content-transfer-encoding):/im.test(head)
+    && head.split(/\r?\n/).every(line => /^([\w-]+:|\s)/.test(line))) {
+    const kept = head.split(/\r?\n(?!\s)/).filter(line => /^(from|date|subject):/i.test(line));
+    body = [...kept, '', body.slice(idx).trim()].join('\n').trim();
   }
-  // Naive quoted-printable decode for =XX hex pairs and soft line breaks
-  if (/=[0-9A-F]{2}/.test(body)) {
-    try {
-      body = body.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/g, (_, h) =>
-        String.fromCharCode(parseInt(h, 16))
-      );
-    } catch (_) { /* ignore */ }
+  // Quoted-printable: soft line breaks, then each run of =XX bytes. Only for text
+  // that is encoded: in "Total=45.00" the 45 is the price.
+  if (encoded) {
+    body = body.replace(/=\r?\n/g, '').replace(/(?:=[0-9A-F]{2})+/gi, run => {
+      const bytes = Uint8Array.from(run.slice(1).split('='), h => parseInt(h, 16));
+      try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+      catch (_) { return String.fromCharCode(...bytes); }
+    });
   }
-  // Collapse HTML to text if present
-  if (/<\w+[^>]*>/.test(body)) {
-    const tmp = document.createElement('div');
-    tmp.innerHTML = body;
-    body = tmp.textContent || tmp.innerText || body;
+  // Collapse HTML to text if present. Parsed as a separate, inert page: a div's
+  // innerHTML would load the email's images and run their error handlers here.
+  if (/<\/?[a-z][a-z0-9]*(\s[^>]*)?\/?>/i.test(body)) {
+    body = new DOMParser().parseFromString(body, 'text/html').body.textContent || body;
   }
   return body.replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').trim();
 }
@@ -2721,19 +2737,24 @@ function updateEmailInboxBadge() {
 
 // Map an inbox doc to the editable-draft shape the import table expects.
 function _inboxItemToDraft(item) {
+  // Read like any other receipt's figures: "12,50" is a price, and no price is
+  // flagged for the owner rather than counted as nothing.
+  const parsedAmount = _parseReceiptAmount(item.amount);
+  const amountUnknown = needsReceiptAmount({ amount: parsedAmount });
   return {
     vendor: item.vendor || '',
     description: item.description || item.vendor || 'Email receipt',
     date: normalizeReceiptDate(item.date) || today(),
-    amount: Number(item.amount || 0),
-    currency: String(item.currency || 'CAD').toUpperCase().slice(0, 3),
+    amount: amountUnknown ? 0 : parsedAmount,
+    amountUnknown,
+    currency: String(item.currency || _receiptScanHome('business')).toUpperCase().slice(0, 3),
     reference: item.reference || '',
     category: EXPENSE_CATEGORIES.includes(item.category)
       ? item.category
       : inferReceiptCategory(item.vendor, item.description),
     sourceSnippet: item.sourceSnippet || '',
     confidence: typeof item.confidence === 'number' ? item.confidence : 1,
-    include: true,
+    include: !amountUnknown,
     // Receipt file(s) the add-on uploaded to Firebase Storage.
     receipt: item.receipt || '',
     receiptUrls: Array.isArray(item.receiptUrls) ? item.receiptUrls : (item.receipt ? [item.receipt] : []),
@@ -5039,7 +5060,7 @@ Return JSON matching the provided schema: {"receipts":[…]}
 Rules:
 1. Include EVERY distinct purchase, payment, invoice, charge, or receipt — including subscriptions, ad spend, shipping labels, software, postage, services, and book printing. One row per receipt.
 2. Skip pure shipping-tracking updates, marketing emails, password resets, statements/balances with no charge, payment requests, refunds (note refunds as negative amount).
-3. Currency is the ISO 4217 code (e.g. USD, CAD, EUR, GBP, JPY). Default to CAD only if truly unknown.
+3. Currency is the ISO 4217 code (e.g. USD, CAD, EUR, GBP, JPY). Default to ${_receiptScanHome('business')} only if truly unknown.
 4. Amount is the TOTAL paid including tax/shipping (number, no symbol). Use a dot decimal.
 5. Date is when the charge was made (YYYY-MM-DD). If only month/day given, infer year from email context. If unsure, use today.
 6. category must be one of: ${allowedCats}. Use "Other" only if nothing fits.
@@ -5236,7 +5257,7 @@ function _draftsFromReceiptRows(rows, msgId) {
       date: normalizeReceiptDate(r.date) || today(),
       amount: amountUnknown ? 0 : parsedAmount,
       amountUnknown,
-      currency: String(r.currency || 'CAD').toUpperCase().slice(0, 3),
+      currency: String(r.currency || _receiptScanHome('business')).toUpperCase().slice(0, 3),
       reference: String(r.reference || '').trim(),
       category: EXPENSE_CATEGORIES.includes(r.category)
         ? r.category
@@ -5345,7 +5366,7 @@ async function extractReceiptsFromEmailText() {
 // or null. Used both to flag duplicates and to attach receipt files to an
 // already-imported expense that has none yet.
 function _duplicateExpenseKey(date, amount, currency) {
-  return `${date}|${Number(amount).toFixed(2)}|${String(currency || 'CAD').toUpperCase()}`;
+  return `${date}|${Number(amount).toFixed(2)}|${String(currency || _receiptScanHome('business')).toUpperCase()}`;
 }
 
 // One pass over the ledger, keyed by the same date+amount+currency triple the
@@ -5355,9 +5376,25 @@ function _buildDuplicateExpenseIndex() {
   const index = new Map();
   for (const e of (TAX_CENTER.businessExpenses || [])) {
     const key = _duplicateExpenseKey(e.date, e.amount, e.currency);
-    if (!index.has(key)) index.set(key, e);
+    if (index.has(key)) index.get(key).push(e); else index.set(key, [e]);
   }
   return index;
+}
+
+/**
+ * Whether an expense filed from an emailed receipt is a different purchase from
+ * this draft, though the day and price agree: another receipt in the same
+ * email, or one from another shop. Two emails from one shop stay a likely copy
+ * (an order confirmation, then its receipt), and so does anything typed by
+ * hand, which doesn't say what it was filed from.
+ */
+function _isAnotherReceipt(draft, e) {
+  const fromEmail = (ref) => String(ref || '').startsWith('receipt-email:');
+  if (!fromEmail(draft.ref) || !fromEmail(e.ref) || draft.ref === e.ref) return false;
+  if (draft.msgId && draft.msgId === e.emailMsgId) return true;
+  const mine = normalizeVendorKey(draft.vendor);
+  const theirs = normalizeVendorKey(e.vendor);
+  return !!mine && !!theirs && mine !== theirs;
 }
 
 function _findDuplicateExpense(draft, index) {
@@ -5368,9 +5405,10 @@ function _findDuplicateExpense(draft, index) {
   // silently dropping a receipt rather than merely flagging it.
   if (draft?.amountUnknown) return null;
   const key = _duplicateExpenseKey(draft.date, draft.amount, draft.currency);
-  if (index) return index.get(key) || null;
-  const list = TAX_CENTER.businessExpenses || [];
-  return list.find(e => _duplicateExpenseKey(e.date, e.amount, e.currency) === key) || null;
+  const sameDayAndPrice = index
+    ? index.get(key) || []
+    : (TAX_CENTER.businessExpenses || []).filter(e => _duplicateExpenseKey(e.date, e.amount, e.currency) === key);
+  return sameDayAndPrice.find(e => !_isAnotherReceipt(draft, e)) || null;
 }
 
 function _isLikelyDuplicateExpense(draft, index) {
@@ -5615,7 +5653,11 @@ function renderEmailReceiptDrafts(receipts) {
     const i = Number(sel.getAttribute('data-erd-i'));
     const r = receipts[i];
     if (!r) return;
-    sel.value = sel.getAttribute('data-erd-field') === 'category' ? r.category : r.currency;
+    // A real currency the list doesn't offer is added, as the batch form does:
+    // falling back to the first option showed pounds as Canadian dollars.
+    if (sel.getAttribute('data-erd-field') === 'category') sel.value = r.category;
+    else if (isCurrencyCode(r.currency)) setSelectCurrency(sel, r.currency);
+    else sel.value = r.currency;
     // An unrecognised value leaves selectedIndex at -1, which paints an empty
     // control; fall back to the first option, as the old markup did.
     if (sel.selectedIndex < 0) sel.selectedIndex = 0;
@@ -5806,7 +5848,8 @@ async function importEmailReceiptDrafts() {
   if (skippedDup) msgParts.push(`${skippedDup} duplicate${skippedDup > 1 ? 's' : ''} skipped`);
   if (held) msgParts.push(`${held} left waiting — choose what ${held > 1 ? 'each one is' : 'it is'} in the list`);
   if (attachedLost) msgParts.push(`⚠ ${attachedLost} attached file${attachedLost > 1 ? 's' : ''} could not be saved — attach from the ledger row`);
-  if (saved === false) msgParts.push('⚠ could not save — nothing was cleared, try again');
+  // Nothing was filed, so the counts above would be untrue.
+  if (saved === false) msgParts.splice(0, msgParts.length, '⚠ Could not save. Your receipts are still waiting here, so try again');
   const filedAny = imported || relinked || attached || countedEarly;
   showToast(msgParts.join(' · ') || 'Nothing imported', filedAny && !attachedLost && !held && saved !== false ? 'ok' : 'warn');
 
@@ -5871,6 +5914,16 @@ async function _fileReceiptDrafts(drafts, { fallbackCat = 'Other', attachedFiles
   // say which — filing either way could count a cost twice or not at all.
   const held = [];
   let draftIdx = 0;
+  // What to put back if the save fails, so the books on screen don't hold a
+  // receipt that is still waiting (which would then read as already filed).
+  const undo = [];
+  const restorable = (obj) => {
+    const before = { ...obj };
+    undo.push(() => {
+      Object.keys(obj).forEach(k => { if (!(k in before)) delete obj[k]; });
+      Object.assign(obj, before);
+    });
+  };
   const gmailSavedByMsg = {}; // msgId → [saved local:// paths] for that email
   // ⚡ Bolt Optimization: build the ledger index once instead of letting
   // _findDuplicateExpense fall back to an O(businessExpenses) linear scan on
@@ -5899,9 +5952,18 @@ async function _fileReceiptDrafts(drafts, { fallbackCat = 'Other', attachedFiles
       if (!choice) { held.push(item); continue; }
       const receiptFiles = await _saveDraftReceiptFiles(item, { gmailSavedByMsg, savedReceiptPaths, draftIdx });
       draftIdx++;
+      const sub = (TAX_CENTER.recurring || []).find(s => s.id === subMatch.match.subId);
+      if (sub) restorable(sub);
+      if (subMatch.match.line) restorable(subMatch.match.line);
+      const linesBefore = new Set(TAX_CENTER.businessExpenses);
       const kept = _keepReceiptWithSubscription(item, subMatch.match, { currency, amount, receiptFiles, choice });
       if (kept === 'attached') { attached++; continue; }
-      if (kept === 'counted') { countedEarly++; continue; }
+      if (kept === 'counted') {
+        const added = TAX_CENTER.businessExpenses.filter(e => !linesBefore.has(e));
+        undo.push(() => { TAX_CENTER.businessExpenses = TAX_CENTER.businessExpenses.filter(e => !added.includes(e)); });
+        countedEarly++;
+        continue;
+      }
       // The charge changed while the files were saving (a sync landed). Leave
       // the receipt waiting rather than guess: the next look matches it afresh.
       held.push(item);
@@ -5926,10 +5988,14 @@ async function _fileReceiptDrafts(drafts, { fallbackCat = 'Other', attachedFiles
     if (dup) {
       // Existing receiptless expense — attach what we just saved.
       if (receiptFiles.length) {
+        restorable(dup);
         dup.receipt = receiptPath;
         dup.receiptFiles = receiptFiles;
         if (receiptFiles.some(isOurCloudReceipt)) dup.receiptCloudAt = new Date().toISOString();
-        if (item.msgId && !dup.emailMsgId) dup.emailMsgId = item.msgId;
+        if (item.msgId && !dup.emailMsgId) {
+          dup.emailMsgId = item.msgId;
+          dup.receiptRef = item.ref || '';
+        }
         relinked++;
       } else {
         skippedDup++;
@@ -5974,17 +6040,19 @@ async function _fileReceiptDrafts(drafts, { fallbackCat = 'Other', attachedFiles
     // Centre counts it as waiting to come down into the folder.
     if (receiptFiles.some(isOurCloudReceipt)) newExpense.receiptCloudAt = new Date().toISOString();
     TAX_CENTER.businessExpenses.unshift(newExpense);
+    undo.push(() => { TAX_CENTER.businessExpenses = TAX_CENTER.businessExpenses.filter(e => e !== newExpense); });
     // Keep the index in step so a later draft in this same batch that matches
     // this brand-new expense is still recognized as a duplicate.
     if (!newExpense.amountUnknown) {
       const key = _duplicateExpenseKey(newExpense.date, newExpense.amount, newExpense.currency);
-      if (!dupIndex.has(key)) dupIndex.set(key, newExpense);
+      if (dupIndex.has(key)) dupIndex.get(key).push(newExpense); else dupIndex.set(key, [newExpense]);
     }
     imported++;
     if (item.amountUnknown) importedNeedsAmount++;
   }
 
   const saved = (await saveTaxCenter()) !== false;
+  if (!saved) undo.reverse().forEach(put => put());
   // A held receipt is still waiting, so everything below leaves it alone.
   const done = drafts.filter(d => !held.includes(d));
 
