@@ -9,6 +9,7 @@ import { findExistingLabel } from '../src/lib/carriers/label-duplicate-guard.js'
 import { batchCustomsDeclaration, comparableRatePrice, scaledParcel } from '../src/lib/batch-shipping.js';
 import { orderParcelPlan, parcelLinesFromLedgerEntry } from '../src/lib/order-parcel-prefill.js';
 import { hasNoPostalCodes } from '../src/lib/countries.js';
+import { refundState } from '../src/lib/carriers/label-refunds.js';
 import * as pending from '../src/lib/carriers/pending-purchases.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
@@ -51,7 +52,7 @@ function shippo({ confirm = async () => true, names = [], save = async () => tru
       'isInternationalShipment', 'cadRatesFor', 'shopCurrency', 'valueInShopMoney', ...names,
     ],
     deps: {
-      $, TAX_CENTER, states, ...pending, normalizeShippingOrderNumber, findOrderInAnyBook, comparableRatePrice,
+      $, TAX_CENTER, states, ...pending, refundState, normalizeShippingOrderNumber, findOrderInAnyBook, comparableRatePrice,
       isShippoTestKey: () => false, today: () => '2026-12-28', saveState: noop, renderHist: noop, checkNewPostageLosses: noop,
       saveShippoLabelLocally: async () => null, roundCents: n => n, enrichShippoExpense: e => e, getShippingReconciliationOrders: () => [],
       saveTaxCenter: () => save(), COST_NOT_SAVED: 'Don’t buy it again', renderTaxCenter: noop, renderShippingAnalysisHub: noop, renderExpenses: noop,
@@ -136,6 +137,19 @@ describe('a Shippo purchase whose answer is lost', () => {
     list = url => json(pageOf(url) < 3 ? { results: [], next: 'more' } : { results: [SOLD], next: null });
     await expect(s.purchaseShippoRate({ ...buy, rateId: 'rate2' })).resolves.toMatchObject({ transactionId: 'tx1', recovered: true });
     expect(calls.sold).toBe(1);
+  });
+
+  it('buys a new label when the earlier one was imported and refunded since', async () => {
+    const s = shippo();
+    let answer = dropped;
+    let list = dropped;
+    const calls = fakeShippo({ sell: () => answer(), list: () => list() });
+    await expect(s.purchaseShippoRate(buy)).rejects.toMatchObject({ outcomeUnknown: true });
+    s.TAX_CENTER.businessExpenses.push({ ref: 'shippo:tx1', amount: 12, refundRequest: { status: 'REQUESTED' } });
+    list = () => json({ results: [SOLD] });
+    answer = () => json({ ...SOLD, object_id: 'tx2', rate: 'rate2' });
+    await expect(s.purchaseShippoRate({ ...buy, rateId: 'rate2' })).resolves.toMatchObject({ transactionId: 'tx2' });
+    expect(calls.sold).toBe(2);
   });
 
   it('books a US-dollar label at what was paid in a US-dollar shop', async () => {

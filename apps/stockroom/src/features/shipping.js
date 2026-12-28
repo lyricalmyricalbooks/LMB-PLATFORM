@@ -7563,7 +7563,11 @@ async function settleEarlierShippoPurchase(shippoKey, { rateId, orderNumber, shi
   for (const p of pending) {
     let tx;
     try { tx = await findShippoPurchase(shippoKey, p.id); } catch (_) { throw unknownShippoOutcome(); }
-    if (tx?.status === 'SUCCESS') {
+    // Imported and refunded since: that label is void, so the parcel needs a new one.
+    const booked = tx && (TAX_CENTER.businessExpenses || []).find(e => e?.ref === `shippo:${tx.object_id}`);
+    if (booked && refundState(booked, TAX_CENTER.businessExpenses) !== 'none') {
+      forgetPurchase(p.id);
+    } else if (tx?.status === 'SUCCESS') {
       return recordShippoPurchase(shippoKey, tx, { ...p, rateId: p.id });
     } else if (tx?.status === 'ERROR' || (!tx && Date.now() - p.at > SHIPPO_NEVER_ARRIVED_MS)) {
       forgetPurchase(p.id);
