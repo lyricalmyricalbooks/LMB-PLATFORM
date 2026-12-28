@@ -96,16 +96,21 @@ export async function playwrightBrowser({ chromium, launchOptions = {}, timeoutM
     .then(() => true, () => false);
   const errorPanel = async (page) => (await page.locator("[data-store-region='errorPanel']").count()) > 0;
   const rejectCookies = async (page) => {
+    if (await page.evaluate(() => Boolean(localStorage.getItem("lm:cookie-consent"))).catch(() => false)) return;
     const dialog = page.locator("[role=dialog][aria-label='Cookie consent']");
     try {
-      await dialog.waitFor({ timeout: 5000 });
-      await dialog.locator("button").filter({ hasText: /reject/i }).first().click();
-    } catch { /* no banner */ }
+      await dialog.waitFor({ timeout: 2000 });
+      await dialog.locator("button").filter({ hasText: /reject/i }).first().click({ force: true, timeout: 2000 });
+    } catch { /* no banner or covered by coming-soon wall */ }
   };
-  // Signs the page's origin in as the test owner, then reloads so the app starts signed in.
+  const signedInOrigins = new Set();
+  // Signs the page's origin in as the test owner once per browser context, then reloads so the app starts signed in.
   const signIn = async (page, url, session) => {
+    const key = `${new URL(url).origin}|${session.apiKey}|${session.user?.uid ?? ""}`;
     await page.goto(url);
+    if (signedInOrigins.has(key)) return;
     await page.evaluate(seedAuthInPage, { db: AUTH_DB, key: authKey(session.apiKey), value: session.user });
+    signedInOrigins.add(key);
     await page.reload();
   };
   const openPages = [];
@@ -133,7 +138,7 @@ export async function playwrightBrowser({ chromium, launchOptions = {}, timeoutM
             if (phone) await page.setViewportSize({ width: 390, height: 844 });
             await page.goto(`${siteUrl}${path}`);
             await page.waitForSelector(selector);
-            if (path === "/") await rejectCookies(page);
+            if (!phone && path === "/") await rejectCookies(page);
             if (!await showsPrice(page)) problems.push(`the ${what} shows no price`);
             if (await errorPanel(page)) problems.push(`the ${what} shows its error panel`);
             if (phone && await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) problems.push(`the ${what} scrolls sideways`);
@@ -292,19 +297,41 @@ export async function playwrightBrowser({ chromium, launchOptions = {}, timeoutM
      * Words are never matched (Studio edits them), only structure. Reads only; nothing is clicked or saved.
      */
     async walkAdmin({ siteUrl, session, pages = ADMIN_PAGES }) {
-      const problems = [];
-      for (const [size, viewport] of [["laptop", { width: 1366, height: 860 }], ["phone", { width: 390, height: 844 }]]) {
-        const page = await newPage();
+      const walkViewport = async (size, viewport, existingPage) => {
+        const page = existingPage ?? await newPage();
+        const tabCrashes = [];
+        page.on("pageerror", (error) => tabCrashes.push(`${page.url()}: ${error.message}`));
+        const found = [];
         try {
-          await page.setViewportSize(viewport);
-          await signIn(page, `${siteUrl}/admin#overview`, session);
+          if (!existingPage) {
+            await page.setViewportSize(viewport);
+            await signIn(page, `${siteUrl}/admin#overview`, session);
+          }
           for (const hash of pages) {
-            const before = crashes.length;
+            const before = tabCrashes.length;
             const failed = [];
             try {
+              const prevHash = await page.evaluate(() => window.location.hash.replace(/^#/, ""));
+              const prevText = await page.evaluate(() => (document.querySelector("main") || document.body).innerText.slice(0, 200));
               await page.evaluate((h) => { window.location.hash = h; }, hash);
               await page.waitForSelector("main, .admin-reso", { timeout: 20_000 });
-              await page.waitForTimeout(2500);
+              if (prevHash !== hash) {
+                await page.waitForFunction(
+                  (old) => (document.querySelector("main") || document.body).innerText.slice(0, 200) !== old,
+                  prevText,
+                  { timeout: 400 },
+                ).catch(() => {});
+              }
+              const ready = await page.waitForFunction(() => {
+                const main = document.querySelector("main") || document.body;
+                const hasError = [...document.querySelectorAll("[data-store-region='errorPanel'], [role=alert]")]
+                  .some((el) => el.offsetParent !== null && el.innerText.trim());
+                return hasError || (document.body.innerText.length >= 80 && !/Loading|Reading your|Counting/i.test(main.innerText));
+              }, null, { timeout: 2500 }).then(() => true, () => false);
+              if (ready) {
+                if (hash === "overview") await page.waitForLoadState("networkidle", { timeout: 1200 }).catch(() => {});
+                else await page.waitForTimeout(250);
+              }
               const state = await page.evaluate(() => ({
                 text: document.body.innerText.length,
                 sideways: document.documentElement.scrollWidth > window.innerWidth + 1,
@@ -322,14 +349,29 @@ export async function playwrightBrowser({ chromium, launchOptions = {}, timeoutM
             } catch (error) {
               failed.push(`didn't open (${String(error.message).split("\n")[0]})`);
             }
-            if (crashes.length > before) failed.push(`threw: ${crashes.slice(before).join("; ")}`);
-            for (const what of failed) problems.push(`#${hash} on a ${size}: ${what}`);
+            if (tabCrashes.length > before) failed.push(`threw: ${tabCrashes.slice(before).join("; ")}`);
+            for (const what of failed) found.push(`#${hash} on a ${size}: ${what}`);
           }
         } finally {
           await page.close();
         }
+        return found;
+      };
+      // Seed auth on the laptop tab before opening phone so both tabs don't race IndexedDB creation.
+      const laptopPage = await newPage();
+      let seeded = false;
+      try {
+        await laptopPage.setViewportSize({ width: 1366, height: 860 });
+        await signIn(laptopPage, `${siteUrl}/admin#overview`, session);
+        seeded = true;
+      } finally {
+        if (!seeded) await laptopPage.close();
       }
-      return { problems };
+      const [laptopProblems, phoneProblems] = await Promise.all([
+        walkViewport("laptop", { width: 1366, height: 860 }, laptopPage),
+        walkViewport("phone", { width: 390, height: 844 }),
+      ]);
+      return { problems: [...laptopProblems, ...phoneProblems] };
     },
 
     async close() {

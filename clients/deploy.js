@@ -21,8 +21,9 @@
 // needs every file hashed and uploaded; the command line does both the way the shop's own deploy workflow does. The
 // Hosting upload over REST (populateFiles, then the upload address) could not be confirmed from Google's docs from
 // here, so it is not hand-written. The command line signs in with the runner's application default credentials.
-import { cp, readFile, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { createHash } from "node:crypto";
+import { cp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { join, relative, sep } from "node:path";
 import { buildLock } from "./build-lock.js";
 import { googleHttp, isNotFound } from "./http.js";
 
@@ -74,6 +75,48 @@ export function functionsRegionIn(script) {
 async function copyFolder(from, to) {
   await rm(to, { recursive: true, force: true });
   await cp(from, to, { recursive: true });
+}
+
+const FUNCTIONS_IGNORED_DIRS = new Set(["node_modules", ".git"]);
+const FUNCTIONS_IGNORED_FILES = /^(?:\.env\..*|.*\.log|.*\.test\.[jt]s|.*\.fakes\.mjs|README\.md)$/;
+
+/**
+ * Deterministic SHA-256 fingerprint of everything that affects deployed Cloud Functions:
+ * firebase.json `functions` config, target region, shared envFile, and non-ignored files under functions/.
+ */
+export async function functionsFingerprint({ appDir, region, envFile }) {
+  const hash = createHash("sha256");
+  const firebaseConfig = JSON.parse(await readFile(join(appDir, "firebase.json"), "utf8"));
+  hash.update("config\0");
+  hash.update(JSON.stringify(firebaseConfig.functions ?? null));
+  hash.update("\0region\0");
+  hash.update(String(region ?? ""));
+  hash.update("\0env\0");
+  hash.update(String(envFile ?? ""));
+  hash.update("\0");
+
+  const functionsDir = join(appDir, "functions");
+  const files = [];
+  const walk = async (dir) => {
+    const entries = await readdir(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (!FUNCTIONS_IGNORED_DIRS.has(entry.name)) await walk(full);
+      } else if (entry.isFile() && !FUNCTIONS_IGNORED_FILES.test(entry.name)) {
+        files.push({ full, rel: relative(functionsDir, full).split(sep).join("/") });
+      }
+    }
+  };
+  await walk(functionsDir);
+  files.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
+  for (const file of files) {
+    hash.update(file.rel);
+    hash.update("\0");
+    hash.update(await readFile(file.full));
+    hash.update("\0");
+  }
+  return hash.digest("hex");
 }
 
 /**
@@ -140,8 +183,10 @@ export function deployClient({ fetch, token, run, buildDir, ownerEmailOf, profil
     if (!found.length) return null;
     const versions = new Set(found.map((f) => f.serviceConfig?.environmentVariables?.SHOP_RELEASE_VERSION ?? "unknown"));
     const regions = new Set(found.map((f) => f.name.split("/")[3]));
+    const hashes = new Set(found.map((f) => f.serviceConfig?.environmentVariables?.SHOP_FUNCTIONS_HASH ?? ""));
+    const hash = hashes.size === 1 ? [...hashes][0] : "";
     // Mixed releases or regions are reported as they are, so a step stops for a person.
-    return { version: [...versions].join("+"), region: [...regions].join("+") };
+    return { version: [...versions].join("+"), region: [...regions].join("+"), ...(hash ? { hash } : {}) };
   }
 
   async function deployedPages(projectId, app) {
@@ -205,9 +250,10 @@ export function deployClient({ fetch, token, run, buildDir, ownerEmailOf, profil
       await run("node", ["functions/migrations/run.js", "--project", projectId, "--release", version], { cwd: join(buildDir(version), "apps", "shop") });
     },
     // The env file is written next to the functions' code for this one deploy, with the release stamped in.
-    async functions(projectId, { version, region, envFile }) {
+    async functions(projectId, { version, region, envFile, functionsHash }) {
       const dir = join(buildDir(version), "apps", "shop", "functions");
-      await writeText(join(dir, `.env.${projectId}`), `${envFile.trimEnd()}\nSHOP_RELEASE_VERSION="${version}"\n`);
+      const hashLine = functionsHash ? `SHOP_FUNCTIONS_HASH="${functionsHash}"\n` : "";
+      await writeText(join(dir, `.env.${projectId}`), `${envFile.trimEnd()}\nSHOP_RELEASE_VERSION="${version}"\n${hashLine}`);
       await firebase(version, "shop", ["deploy", "--only", "functions", "--project", projectId]);
       const live = await deployedFunctions(projectId);
       if (live?.region !== region) throw new Error(`the server code went to ${live?.region ?? "nowhere"}, not ${region}; the shop copy must read SHOP_FUNCTIONS_REGION`);
@@ -259,8 +305,8 @@ export function deployClient({ fetch, token, run, buildDir, ownerEmailOf, profil
       await ensureSite(projectId, site);
       let operation = await call("POST", `${HOSTING}/sites/${site}/versions:clone`, { body: { sourceVersion, finalize: true } });
       for (let tries = 0; !operation.done; tries += 1) {
-        if (tries >= 60) throw new Error(`copying the site to ${site} didn't finish in 5 minutes`);
-        await sleep(5000);
+        if (tries >= 200) throw new Error(`copying the site to ${site} didn't finish in 5 minutes`);
+        await sleep(1500);
         operation = await call("GET", `${HOSTING}/${operation.name}`);
       }
       if (operation.error) throw new Error(`copying the site to ${site} failed: ${operation.error.message ?? "no reason given"}`);

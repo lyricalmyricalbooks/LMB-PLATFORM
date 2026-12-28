@@ -137,12 +137,17 @@ export function siteCheckClient({ fetch }) {
         if (response.status === 200 && !text.trim()) problems.push("the page is empty");
         if (response.status === 200) {
           // Relative look files resolve against where the page ended up, as a browser's do (after any redirect).
-          for (const asset of pageAssets(text, response.url || url)) {
+          const assets = pageAssets(text, response.url || url);
+          const checked = await Promise.all(assets.map(async (asset) => {
             // Hosting answers a missing file with the app's page (200, text/html), so the type matters as much as the status.
             const file = await fetch(asset, { method: "GET", redirect: "follow" });
             const type = String(file.headers?.get?.("content-type") ?? "");
-            if (file.status !== 200 || /text\/html/i.test(type)) problems.push(`its look file ${new URL(asset).pathname} is missing (${file.status}${/text\/html/i.test(type) ? ", a page instead" : ""})`);
-          }
+            if (file.status !== 200 || /text\/html/i.test(type)) {
+              return `its look file ${new URL(asset).pathname} is missing (${file.status}${/text\/html/i.test(type) ? ", a page instead" : ""})`;
+            }
+            return null;
+          }));
+          for (const problem of checked) if (problem) problems.push(problem);
         }
         return { status: response.status, problems };
       } catch (error) {

@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { profileScript } from "../profile/profile.js";
+import { mapConcurrent } from "./mapConcurrent.js";
 import { CATALOGUE_FILE, siteFolder } from "./siteFolder.js";
 import { PICTURES_FILE } from "../apps/shop/scripts/homePicture.mjs";
 import { publicRoutes, routeOutputPath } from "../apps/shop/scripts/prerenderHtml.mjs";
@@ -102,18 +103,24 @@ const typeOf = (name) => TYPES[name.slice(name.lastIndexOf("."))] ?? "applicatio
 export async function publishShopSite({ siteFiles, projectId, shopId, workDir, files, version, print = () => {} }) {
   const folder = siteFolder(shopId);
   if (!files.includes("index.html")) throw new Error(`Shop ${shopId}: the build drew no home page, so nothing was published.`);
-  for (const name of files) await siteFiles.upload(projectId, folder, name, await readFile(join(workDir, name)), typeOf(name));
+  await mapConcurrent(files, 8, async (name) => {
+    await siteFiles.upload(projectId, folder, name, await readFile(join(workDir, name)), typeOf(name));
+  });
   // The catalogue file's snapshot time goes on the file as a label, so the page refresh (services/release-runner/
   // pageRefresh.js) can tell whether the shop changed since without fetching the file; the version that drew it goes along.
   const readTime = files.includes(CATALOGUE_FILE) ? await catalogueReadTime(join(workDir, CATALOGUE_FILE)) : null;
-  if (readTime && typeof siteFiles.label === "function") await siteFiles.label(projectId, folder, CATALOGUE_FILE, { readTime, ...(version ? { version } : {}) });
+  const [, listed] = await mapConcurrent([
+    () => readTime && typeof siteFiles.label === "function"
+      ? siteFiles.label(projectId, folder, CATALOGUE_FILE, { readTime, ...(version ? { version } : {}) })
+      : null,
+    () => siteFiles.list(projectId, folder),
+  ], 2, (task) => task());
   const keep = new Set(files.map((name) => folder + name));
-  const removed = [];
-  for (const name of await siteFiles.list(projectId, folder)) {
-    if (keep.has(name)) continue;
+  const stale = listed.filter((name) => !keep.has(name));
+  await mapConcurrent(stale, 8, async (name) => {
     await siteFiles.remove(projectId, folder, name);
-    removed.push(name.slice(folder.length));
-  }
+  });
+  const removed = stale.map((name) => name.slice(folder.length));
   print(`Shop ${shopId}: published ${files.length} files${removed.length ? `, removed ${removed.length} older ones` : ""}.`);
   return { uploaded: files.length, removed };
 }

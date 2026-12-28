@@ -22,10 +22,35 @@ import { shopAdmin, shopReads, stockroomReads } from "./shop-clients.js";
 
 export const PLATFORM_PROJECT = "lmb-platform-prod";
 
-export async function gcloudToken() {
-  const { stdout } = await promisify(execFile)("gcloud", ["auth", "print-access-token"]);
-  return stdout.trim();
+const DEFAULT_TOKEN_TTL_MS = 20 * 60_000;
+
+/**
+ * Cached gcloud access token provider (Google access tokens last 60 minutes).
+ * Reuses the token for ttlMs, coalesces concurrent calls, and never caches failures.
+ */
+export function cachedGcloudToken({
+  exec = () => promisify(execFile)("gcloud", ["auth", "print-access-token"]).then(({ stdout }) => stdout.trim()),
+  now = () => Date.now(),
+  ttlMs = DEFAULT_TOKEN_TTL_MS,
+} = {}) {
+  let held = null;
+  let pending = null;
+  return async function token() {
+    if (held && now() < held.until) return held.value;
+    pending ??= (async () => {
+      try {
+        const value = await exec();
+        held = { value, until: now() + ttlMs };
+        return value;
+      } finally {
+        pending = null;
+      }
+    })();
+    return pending;
+  };
 }
+
+export const gcloudToken = cachedGcloudToken();
 
 /**
  * Where the test shop's data and pages are. A shop in the shared system (`shared: true`) keeps its data in its folder
