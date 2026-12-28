@@ -31,4 +31,10 @@ describe("button style everywhere", () => {
     expect(buttonDetailsEverywhereCss({ buttonUppercase: false, buttonUppercaseEverywhere: true })).toContain("var(--own-case,none)");
     expect(buttonDetailsEverywhereCss({ buttonShadow: true, buttonShadowEverywhere: true, buttonStyle: "outline", buttonStyleEverywhere: true })).toContain("var(--template-btn-shadow,none)");
   });
+  it("leaves a button whose part picked Solid filled, with the website's shadow", () => {
+    const outline = buttonStyleEverywhereCss({ buttonStyle: "outline", buttonStyleEverywhere: true });
+    expect(outline.match(/\[data-fm-store\]/g)).toHaveLength(outline.match(/:not\(\[style\*="--own-solid"\]\)/g)!.length);
+    const shade = buttonDetailsEverywhereCss({ buttonShadow: true, buttonShadowEverywhere: true, buttonStyle: "outline", buttonStyleEverywhere: true });
+    expect(shade).toMatch(/--own-solid"\]\{box-shadow:var\(--template-btn-shadow,0 10px/);
+  });
 });

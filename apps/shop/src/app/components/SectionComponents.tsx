@@ -257,6 +257,7 @@ function btnS(s: any): Record<string, any> {
   } else {
     if (s.btnBg) r.backgroundColor = s.btnBg;
     if (s.btnText) r.color = s.btnText;
+    if (st === "solid") r["--own-solid"] = 1; // filled even where the whole website's buttons are outlined (buttonStyleEverywhere.ts)
   }
   // A starter's own corners are drawn with !important; `--own-corner` is where they give way (templateStyles.ts).
   if (s.btnRadius != null) r.borderRadius = r["--own-corner"] = `${s.btnRadius}px`;

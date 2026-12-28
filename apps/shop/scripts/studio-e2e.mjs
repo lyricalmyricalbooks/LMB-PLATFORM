@@ -723,6 +723,7 @@ await check("only on phones: words get their own size and a photo its own pictur
   const zoom = () => words.evaluate(e => getComputedStyle(e).zoom), shown = () => img.evaluate(e => e.currentSrc);
   const until = async (read, want, problem) => { for (let i = 0; i < 40; i++) { if (want(await read())) return; await page.waitForTimeout(150); } throw new Error(`${problem} (${await read()})`); };
   await words.click();
+  await page.getByRole("group", { name: "On phones" }).getByRole("button", { name: "Another size" }).click();
   await page.locator("[data-phone-size]").getByText("Large", { exact: true }).click();
   await until(zoom, z => z === "1.3", "the words didn't grow on phones");
   await page.keyboard.press("Escape");
@@ -5003,6 +5004,18 @@ await check("a part's buttons take its own style, corners and capitals whatever 
   await page.waitForTimeout(400);
   const leaned = await button.evaluate(b => getComputedStyle(b).translate);
   if (!/^-\d/.test(leaned)) throw new Error(`Buttons › Follows the mouse: the button stays at ${leaned}`);
+  // Solid here, Outline for the whole website: this part's button stays filled, the others don't.
+  await page.locator('[data-section-style-key="btnStyle"] select').selectOption("solid");
+  await page.waitForTimeout(600);
+  if (shots) await page.screenshot({ path: `${shots}/solid-part-before.png` });
+  await page.getByRole("button", { name: "Look", exact: true }).click();
+  await lookRow(page, "buttons");
+  await page.locator("[data-studio-look=buttons]").getByRole("button", { name: "Outline", exact: true }).click();
+  await page.waitForTimeout(900);
+  if (shots) await page.screenshot({ path: `${shots}/solid-part.png` });
+  const kept = await button.evaluate(b => getComputedStyle(b).backgroundColor);
+  if (/rgba\(0, 0, 0, 0\)|transparent/.test(kept)) throw new Error(`Buttons › Solid: the website's Outline still empties this part's button (${kept})`);
+  await page.getByRole("region", { name: "Buttons" }).getByRole("button", { name: "Look", exact: true }).click();
   await openPage(page, "page:about");
   await openStyleCategory(page, "Custom pages");
   await openStyleField(page, "pageTitleSize");
