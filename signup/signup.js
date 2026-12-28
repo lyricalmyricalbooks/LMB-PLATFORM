@@ -135,8 +135,12 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
       const listed = row.invited && invites?.trialDays ? await invites.trialDays(person.email) : 0;
       if (listed > (row.trialDays ?? 0)) row = { ...row, trialDays: listed };
       const plan = await billing.startTrial({ account: person, shopId: row.shopId, pressName: row.pressName, plan: row.plan, country: row.country, ...(row.language ? { language: row.language } : {}), ...(row.from ? { from: row.from } : {}), ...(row.trialDays ? { trialDays: row.trialDays } : {}) });
-      row = { ...row, trialStartedAt: at(), billingStatus: plan.status, trialEnd: plan.trialEnd ?? null };
-      await signups.set(row.shopId, row);
+      // Another press of the button got here first while the trial was starting: what it wrote since (the shop may
+      // already be being made) stands.
+      const there = await signups.get(row.shopId);
+      row = there?.trialStartedAt ? there
+        : { ...row, status: row.status === "starting" ? "queued" : row.status, trialStartedAt: at(), billingStatus: plan.status, trialEnd: plan.trialEnd ?? null };
+      if (!there?.trialStartedAt) await signups.set(row.shopId, row);
     }
     const account = (await accounts.get(person.accountId)) ?? { ...person, createdAt: at(), shops: {} };
     if (account.shops?.[row.shopId] !== "owner") {
@@ -144,6 +148,18 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
     }
     return row;
   }
+
+  /** A press that was waiting starts now: its trial first, then its place in the queue, so a trial that fails changes nothing. */
+  async function letIn(row, person, { invited: isInvited }) {
+    const begun = await begin({ ...row, invited: isInvited }, person);
+    if (!["in-line", "later"].includes(begun.status)) return begun;
+    const queued = { ...begun, status: "queued", invited: isInvited, admittedAt: at(), message: null };
+    await signups.set(queued.shopId, queued);
+    if (isInvited) await markUsed(person.email, queued.shopId);
+    return queued;
+  }
+
+  const answerFor = (row) => ({ shopId: row.shopId, pressName: row.pressName, plan: row.plan, status: row.status, trialEnd: row.trialEnd ?? null, ...(row.status === "in-line" ? { message: IN_LINE_WORDS } : {}), ...(row.status === "later" ? { message: LATER_WORDS } : {}) });
 
   const ownerOf = (row) => ({ accountId: row.accountId, email: row.ownerEmail, name: row.ownerName ?? "" });
 
@@ -233,7 +249,9 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
           // Opened from the front door's setup (18.8): the shop maker reads the look and the kept file there (18.9).
           ...(pressId ? { pressId } : {}),
           invited: isInvited,
-          status: held ? "later" : myTurn ? "queued" : "in-line",
+          // Not queued before its free trial has started (begin): the shop maker would make it with no plan behind it,
+          // while the person was told it didn't start.
+          status: held ? "later" : myTurn ? "starting" : "in-line",
           ...(held ? { message: LATER_WORDS } : myTurn ? { admittedAt: at() } : { linedUpAt: at(), message: IN_LINE_WORDS }),
           createdAt: at(),
         };
@@ -253,9 +271,12 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
         }
         // Invited while waiting in line: straight in.
         if (row.status === "in-line" && (await invited(person.email))) {
-          row = { ...row, status: "queued", invited: true, admittedAt: at(), message: null };
+          return answerFor(await letIn(row, person, { invited: true }));
+        }
+        // Its trial didn't start, and the country picked since isn't open: it waits for that country like any other.
+        if (row.status === "starting" && !isOpenCountry(row.country)) {
+          row = { ...row, status: "later", message: LATER_WORDS };
           await signups.set(row.shopId, row);
-          await markUsed(person.email, row.shopId);
         }
       }
 
@@ -263,13 +284,20 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
       if (row.status === "later" && isOpenCountry(row.country)) {
         const isInvited = await invited(person.email);
         const { signupDailyCap } = await live();
-        const myTurn = isInvited || (await takeSlot(torontoDay(now()), signupDailyCap));
-        row = { ...row, invited: isInvited, status: myTurn ? "queued" : "in-line", ...(myTurn ? { admittedAt: at(), message: null } : { linedUpAt: at(), message: IN_LINE_WORDS }) };
+        const today = torontoDay(now());
+        if (isInvited || (await takeSlot(today, signupDailyCap))) {
+          try {
+            return answerFor(await letIn(row, person, { invited: isInvited }));
+          } catch (error) {
+            if (!isInvited) await signups.giveBackDaySlot(today);
+            throw error;
+          }
+        }
+        row = { ...row, invited: isInvited, status: "in-line", linedUpAt: at(), message: IN_LINE_WORDS };
         await signups.set(row.shopId, row);
-        if (isInvited) await markUsed(person.email, row.shopId);
       }
       if (row.status !== "in-line" && row.status !== "later") row = await begin(row, person);
-      return { shopId: row.shopId, pressName: row.pressName, plan: row.plan, status: row.status, trialEnd: row.trialEnd ?? null, ...(row.status === "in-line" ? { message: IN_LINE_WORDS } : {}), ...(row.status === "later" ? { message: LATER_WORDS } : {}) };
+      return answerFor(row);
     },
 
     /**
@@ -333,7 +361,8 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
     /** The signed-in person's shops in the making, for the page to follow. */
     async mine(claims) {
       const person = personOf(claims);
-      const rows = await signups.listByAccount(person.accountId);
+      // One whose trial never started isn't being made: the page asks its questions again, and Start carries it on.
+      const rows = (await signups.listByAccount(person.accountId)).filter((row) => row.status !== "starting");
       return rows.map(({ shopId, pressId, pressName, plan, status, trialEnd, message, canRetry, siteUrl, openUrl }) => ({ shopId, ...(pressId ? { pressId } : {}), pressName, plan, status, trialEnd, message: status === "in-line" ? IN_LINE_WORDS : status === "later" ? LATER_WORDS : message, canRetry, siteUrl, openUrl: openUrl ?? (status !== "ready" ? null : plan === "stockroom" ? `https://${shopId}-stockroom.web.app` : siteUrl ? `${siteUrl}/admin` : null) }));
     },
   };

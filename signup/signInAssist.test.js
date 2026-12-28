@@ -4,6 +4,7 @@ import {
   clearOnboardingDraft,
   loadOnboardingDraft,
   normalizeCodeInput,
+  popupPutAway,
   resolveStoreEntry,
   saveOnboardingDraft,
   syncSetupDraft,
@@ -114,4 +115,11 @@ it("keeps edits made during a conflict local without overwriting another device"
   assert.equal(calls, 1);
   await assert.rejects(sync.prepare());
   sync.stop();
+});
+
+it("says nothing when the person closed the Google window or opened a second one, and something for real trouble", () => {
+  assert.equal(popupPutAway("auth/popup-closed-by-user"), true);
+  assert.equal(popupPutAway("auth/cancelled-popup-request"), true);
+  assert.equal(popupPutAway("auth/network-request-failed"), false);
+  assert.equal(popupPutAway(undefined), false);
 });

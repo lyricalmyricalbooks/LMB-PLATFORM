@@ -55,7 +55,7 @@ export function makingView(press, nowMs = Date.now()) {
           : moving
             ? "making"
             : "queued";
-  const message = ready ? "" : making?.message || press?.shopMessage || (slow ? SLOW_WORDS : "");
+  const message = ready ? "" : making?.message || (slow ? SLOW_WORDS : status === (press?.shopStatus || status) ? press?.shopMessage : "") || "";
   const percent = ready ? 100 : phase === "soon" ? 0 : Math.min(96, Math.max(4, Math.round((Math.min(done, total) / total) * 100)));
   return { rows, percent, phase, message, slow, canRetry: !ready && !securing && (slow || !!making?.canRetry), openUrl: ready ? press?.openUrl ?? "" : "" };
 }

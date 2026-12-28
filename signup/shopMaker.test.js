@@ -434,3 +434,14 @@ test("no shop is made for anyone who hasn't agreed to the terms: it waits for a 
   await maker.sweep();
   assert.equal(reported.length, 1, "asked about once, not every sweep");
 });
+
+test("a sweep reaching a shop another run is making leaves it alone", async () => {
+  const { stores, maker, shopId, tick } = await make({ extra: { run: async () => ({ ok: false, locked: true, error: "locked" }) } });
+  const row = { ...stores.signups.rows.get(shopId), status: "making", attempts: 1, lastTryAt: "2026-10-28T12:00:00.000Z" };
+  stores.signups.rows.set(shopId, row);
+  await maker.make(shopId);
+  assert.deepEqual(stores.signups.rows.get(shopId), row, "no snag is shown while it is being made");
+  tick(60);
+  await maker.make(shopId);
+  assert.equal(stores.signups.rows.get(shopId).status, "waiting", "one that stopped part way is taken up again");
+});

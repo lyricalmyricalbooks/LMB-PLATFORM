@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 import { createSignup, personOf, CLOSED_WORDS, MAX_SHOPS_PER_ACCOUNT, LINKS_PER_HOUR } from "./signup.js";
 import { createApi } from "./api.js";
 import { checkAddress, checkSignup, slugFromPressName, QUESTION } from "./form.js";
+import { createShopMaker } from "./shopMaker.js";
+import { cleanHandle } from "../services/domains/freeAddress.js";
 import { fakeAuth, fakeInvites, fakeSignupStores, fakeVerifyIdToken } from "./fakes.js";
 import { fakePlatformEmail } from "../services/billing/fakes.js";
 import { platformSettings } from "../services/settings.js";
@@ -290,4 +292,73 @@ test("the web door: our own words reach the press; another service's answer and 
   assert.equal(crash.status, 500);
   assert.doesNotMatch(crash.body.message, /undefined/);
   assert.match(lines[1], /POST \/api\/crash failed .*TypeError/);
+});
+
+test("a shop whose trial didn't start is never made behind the person's back; pressing again starts both", async () => {
+  const { stores, registry, email } = make();
+  let fail = true;
+  const billing = { startTrial: async () => { if (fail) throw new Error("Stripe is down"); return { status: "trialing", trialEnd: null }; } };
+  const signup = createSignup({ ...stores, registry, billing, email, auth: fakeAuth(), settings: platformSettings({}), live: OPEN, suffix: () => "bbbbb" });
+  const made = [];
+  const maker = createShopMaker({ signups: stores.signups, registry, line: signup, run: async (shop) => { made.push(shop.shopId); await registry.createShop(shop.shopId, { shopId: shop.shopId }); return { ok: true }; } });
+  await assert.rejects(signup.start(ADA, details), /Stripe is down/);
+  await maker.sweep();
+  assert.deepEqual(made, [], "told it didn't start, so nothing starts");
+  assert.deepEqual(await signup.mine(ADA), [], "the page asks again instead of saying it's in the queue");
+  fail = false;
+  assert.equal((await signup.start(ADA, details)).status, "queued");
+  await maker.sweep();
+  assert.deepEqual(made, ["moth-press-bbbbb"]);
+});
+
+test("a trial that doesn't start leaves an invited press in line, with its invite unused, and its longer trial still its own", async () => {
+  const { stores, registry, email } = make();
+  let fail = false;
+  let cap = 0;
+  const trials = [];
+  const billing = { startTrial: async (args) => { if (fail) throw new Error("Stripe is down"); trials.push(args); return { status: "trialing", trialEnd: null }; } };
+  const invites = { ...fakeInvites([]), trialDays: async () => 30 };
+  const signup = createSignup({ ...stores, registry, billing, email, invites, auth: fakeAuth(), settings: platformSettings({}), live: async () => ({ signupOpen: true, signupDailyCap: cap }), suffix: () => "bbbbb" });
+  assert.equal((await signup.start(ADA, details)).status, "in-line");
+  invites.invite("ada@example.com");
+  fail = true;
+  await assert.rejects(signup.start(ADA, details), /Stripe is down/);
+  assert.equal(stores.signups.rows.get("moth-press-bbbbb").status, "in-line");
+  assert.equal(invites.used.size, 0);
+  fail = false;
+  assert.equal((await signup.start(ADA, details)).status, "queued");
+  assert.equal(trials[0].trialDays, 30);
+  assert.equal(invites.used.get("ada@example.com"), "moth-press-bbbbb");
+});
+
+test("two starts at the same moment never put a shop already being made back in the queue", async () => {
+  const { stores, registry, email } = make();
+  const waiting = [];
+  const billing = { startTrial: () => new Promise((resolve) => waiting.push(() => resolve({ status: "trialing", trialEnd: null }))) };
+  const signup = createSignup({ ...stores, registry, billing, email, auth: fakeAuth(), settings: platformSettings({}), live: OPEN, suffix: () => "bbbbb" });
+  const tick = () => new Promise((resolve) => setImmediate(resolve));
+  const one = signup.start(ADA, details), two = signup.start(ADA, details);
+  while (waiting.length < 2) await tick();
+  waiting[0]();
+  await tick();
+  const row = stores.signups.rows.get("moth-press-bbbbb");
+  assert.equal(row.status, "queued");
+  stores.signups.rows.set("moth-press-bbbbb", { ...row, status: "making", attempts: 1 });
+  waiting[1]();
+  await Promise.all([one, two]);
+  assert.equal(stores.signups.rows.get("moth-press-bbbbb").status, "making");
+});
+
+test("the older sign-up page says a lost connection in plain words", async () => {
+  const source = readFileSync(new URL("./app.js", import.meta.url), "utf8");
+  const api = new Function("auth", "deviceId", "API_BASE", "fetch", `${source.slice(source.indexOf("const UNREACHABLE"), source.indexOf("// ── 1. Sign in"))}; return api;`);
+  const broken = api({ currentUser: null }, () => "d1", "/api", async () => { throw new TypeError("Failed to fetch"); });
+  await assert.rejects(broken("GET", "/plans"), /We couldn't reach Colophon/);
+});
+
+test("a name with letters like œ, ø or ß keeps them in its web address, spelled plainly", () => {
+  assert.equal(slugFromPressName("Œuvres d'Émile"), "oeuvres-d-emile");
+  assert.equal(slugFromPressName("Søren & Łukasz"), "soren-and-lukasz");
+  assert.equal(slugFromPressName("STRAẞE Bücher"), "strasse-bucher");
+  assert.equal(cleanHandle("Cœur de Lune"), "coeur-de-lune");
 });

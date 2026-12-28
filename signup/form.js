@@ -247,6 +247,10 @@ export const isEmail = (value) => typeof value === "string" && value.length <= 2
 
 const clean = (value, max) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
+// Letters no accent can be taken off, spelled as people type them: "Œuvres" is oeuvres, not uvres.
+const PLAIN_LETTERS = Object.freeze({ œ: "oe", æ: "ae", ø: "o", ł: "l", ß: "ss", đ: "d", ð: "d", þ: "th", ı: "i" });
+export const plainLetter = (letter) => PLAIN_LETTERS[letter] ?? letter;
+
 /**
  * The start of a shop id from the press's name: lowercase letters, digits and hyphens, starting with a letter, at most
  * 24 characters (the server adds "-" and 5 characters, and Google allows 30). Words Google refuses in a project id
@@ -255,7 +259,7 @@ const clean = (value, max) => (typeof value === "string" ? value.replace(/\s+/g,
 export function slugFromPressName(name) {
   let words = clean(name, 200)
     .normalize("NFKD").replace(/[̀-ͯ]/g, "")
-    .toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-");
+    .toLowerCase().replace(/[œæøłßđðþı]/g, plainLetter).replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-");
   for (let before = ""; before !== words;) {
     before = words;
     for (const word of NOT_IN_AN_ADDRESS) words = words.split(word).join("");

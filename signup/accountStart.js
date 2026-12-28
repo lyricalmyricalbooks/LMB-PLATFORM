@@ -28,10 +28,14 @@ export function createAccountStart({ presses, now = () => new Date(), suffix = r
   async function nameless(claims, mine) {
     const known = mine.find((p) => p.status === "setup") ?? [...mine].sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1))[0];
     if (known) return { pressId: known.pressId, status: known.status };
-    const pressId = `press-${createHash("sha256").update(claims.uid).digest("hex").slice(0, 12)}`;
-    if (await presses.create(pressId, recordFor(claims, pressId, ""))) return { pressId, status: "setup" };
-    const there = await presses.get(pressId);
-    if (there?.ownerUid === claims.uid) return { pressId, status: there.status };
+    const base = `press-${createHash("sha256").update(claims.uid).digest("hex").slice(0, 12)}`;
+    // A setup that ran out (setupClock.js) keeps its id, so the person who starts again gets the next one: -2, -3 …
+    for (let n = 1; n <= MAX_SETUP_PRESSES * 2; n += 1) {
+      const pressId = n === 1 ? base : `${base}-${n}`;
+      if (await presses.create(pressId, recordFor(claims, pressId, ""))) return { pressId, status: "setup" };
+      const there = await presses.get(pressId);
+      if (there?.ownerUid === claims.uid && there.status !== "expired") return { pressId, status: there.status };
+    }
     throw new SignupError(503, "We couldn't save your press just now. Try again in a minute.");
   }
 
@@ -57,7 +61,8 @@ export function createAccountStart({ presses, now = () => new Date(), suffix = r
         throw new SignupError(403, "Confirm your email address first, then start again.");
       }
       const pressName = String(input.pressName ?? "").trim().slice(0, 120);
-      const mine = await presses.listByOwner(claims.uid);
+      // A setup that ran out is over: it is never handed back, and doesn't count towards the most one account can have.
+      const mine = (await presses.listByOwner(claims.uid)).filter((p) => p.status !== "expired");
       if (!pressName) return input.another === true ? another(claims, mine) : nameless(claims, mine);
       // The same press started again (a double click, a lost answer): the same record comes back.
       const again = mine.find((p) => p.pressName.toLowerCase() === pressName.toLowerCase());
