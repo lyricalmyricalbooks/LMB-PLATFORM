@@ -19,7 +19,7 @@ import { regionFieldDevice } from "../../features/site/storefrontRegions";
 import { SHORTCUTS, type ShortcutAction } from "./shortcuts";
 import { THEME_HEADINGS, TEXT_HEADINGS } from "./settingsMap";
 import { MORE_SETTINGS, styleTopicsFor } from "./settingTopics";
-import { textSubsectionsFor } from "./wordTopics";
+import { isReadAloud, textSubsectionsFor } from "./wordTopics";
 
 export type StudioTab = "sections" | "style" | "text" | "menus" | "pages" | "media";
 export type StudioActionId =
@@ -38,6 +38,8 @@ export type SearchTarget =
   | { type: "action"; id: StudioActionId }
   | { type: "element"; key: string }
   | { type: "book"; slug: string }
+  /** Add a part, turned to the ones with this name. */
+  | { type: "part"; find: string }
   | { type: "context"; id: ContextCommandId }
   /** A place from the list Find opens with (studioPlaces). */
   | { type: "place"; go: string; page?: string }
@@ -244,10 +246,17 @@ const MENU_PANELS: { panel: string; title: string; keywords: string }[] = [
 
 // Plain-English "where do I…?" answers that are not a single setting. They open the right workspace and say what to click.
 const HOW_TO: { id: string; title: string; where: string; keywords: string; target: SearchTarget }[] = [
-  { id: "howto:section-tools", title: "Delete, move or duplicate a section", where: "Page › click a section › Move up · Move down · Duplicate · Delete", keywords: "delete remove trash move reorder up down duplicate copy clone section sections rearrange order on the page", target: { type: "tab", tab: "sections" } },
+  { id: "howto:section-tools", title: "Delete, move or duplicate a section", where: "Page › click a part › the bar above it", keywords: "delete remove trash move reorder up down duplicate copy clone section sections rearrange order on the page", target: { type: "tab", tab: "sections" } },
   { id: "howto:new-page", title: "Add a new page (About, Journal…)", where: "Pages › New page", keywords: "new page create page add page custom page about contact journal policy blank page write a page", target: { type: "tab", tab: "pages" } },
+  { id: "howto:hide-on-phone", title: "Hide a part on phones or computers", where: "Page › click a part › More choices › On phones", keywords: "hide show only on phone mobile tablet desktop computer part section visibility", target: { type: "tab", tab: "sections" } },
   { id: "howto:site-name", title: "Change the shop's name and what Google shows", where: "Text & labels › Site & sharing", keywords: "site name shop name store name seo google title description search results meta browser tab", target: { type: "copy", group: "Site & sharing" } },
 ];
+
+/** What to do next, said once when one of the answers above needs a click on the page itself. */
+export const HOW_TO_NEXT: Record<string, string> = {
+  "howto:section-tools": "Click a part on the page or in this list. The bar above it moves, copies, hides or removes it.",
+  "howto:hide-on-phone": "Click a part on the page or in this list, then More choices, then On phones.",
+};
 
 // What an owner might call a whole category. Matches the category card, which then outranks its single controls.
 const STYLE_GROUP_WORDS: Record<string, string> = {
@@ -386,7 +395,7 @@ function prepare(e: SearchEntry): Prep {
     const field = e.id.startsWith("style:") || e.id.startsWith("copy:");
     // Words written by hand for a category, action or page are worth more than the words derived from a control's key.
     // Text read aloud to screen-reader users is rarely what an owner is looking for.
-    const quiet = field && /read aloud/.test(e.title) ? -2 : 0;
+    const quiet = field && (/read aloud/.test(e.title) || (e.id.startsWith("copy:") && isReadAloud(e.title))) ? -4 : 0;
     p = { t, tw: t.split(" "), w, k, d: e.detail || "", ts: squish(t), ws: squish(w), ks: squish(k), kw: field ? 1.5 : 3, field,
       bias: (e.bias || 0) + quiet - Math.min(t.split(" ").length, 14) * 0.12 };
     PREP.set(e, p);
@@ -561,7 +570,7 @@ function rank(entries: SearchEntry[], words: string[], boost: (e: SearchEntry) =
     }
     if (hits < need) continue;
     // A whole title typed exactly is a strong sign; less so for a control whose name is one generic word ("Font", "Background").
-    if (p.t === joined) score += p.field ? 0 : 12;
+    if (p.t === joined) score += p.field ? (words.length > 1 ? 6 : 0) : 12;
     else if (p.t.startsWith(joined)) score += p.field ? 0.5 : 6;
     else if (p.t.includes(joined)) score += p.field ? 0.3 : 3;
     // A category is lifted by what it is called (its title or the words written for it), not by a look-alike word

@@ -208,8 +208,8 @@ export function designParts(id: string): { type: string; settings: Record<string
 
 /** Designs matching a search, grouped by kind in SECTION_KINDS order, optionally one kind only. */
 export function designGroups(designs: SectionDesign[], query: string, only?: SectionKind | null, extraText: (d: SectionDesign) => string = () => "", services = false) {
-  const q = query.trim().toLowerCase();
-  const hits = designs.filter(d => (!only || d.kind === only) && (!q || `${d.label} ${d.description} ${kindLabel(d.kind)} ${extraText(d)}`.toLowerCase().includes(q)));
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const hits = designs.filter(d => (!only || d.kind === only) && words.every(w => `${d.label} ${d.description} ${kindLabel(d.kind)} ${extraText(d)}`.toLowerCase().includes(w)));
   return kindsFor(services).map(k => ({ kind: k.id, label: k.label, blurb: k.blurb, items: hits.filter(d => d.kind === k.id) })).filter(g => g.items.length);
 }
 
