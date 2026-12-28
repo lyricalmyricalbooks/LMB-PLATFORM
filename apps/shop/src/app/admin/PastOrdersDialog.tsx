@@ -218,7 +218,7 @@ export function PastOrdersDialog({ onClose, onDone, initialFile }: { onClose: ()
                 {Object.entries(file.foreign).sort().map(([code, count]) => {
                   const typed = rateText[code] ?? "";
                   return (
-                    <TextField key={code} label={`1 ${code} in ${MONEY_NAME} (${plural(count, "order")})`} inputMode="decimal" placeholder="e.g. 1.37"
+                    <TextField key={code} label={`1 ${code} in ${MONEY_NAME} (${plural(count, "order")})`} rate inputMode="decimal" placeholder="e.g. 1.37"
                       value={typed} disabled={busy} onChange={(e) => setRateText((r) => ({ ...r, [code]: e.target.value }))}
                       hint={suggested?.rates[code] ? `Bank of Canada average from ${dayWords(suggested.from)} to ${dayWords(suggested.to)}: ${suggested.rates[code]}.` : undefined}
                       error={typed.trim() && !goodRate(rates[code]) ? "Type a number above 0, such as 1.37." : undefined} />
@@ -297,7 +297,7 @@ export function PastOrderRate({ orderId, paidIn, total, onChanged }: {
   };
   return (
     <div className="rp-card rp-stack" style={{ padding: 16, gap: 8 }} role="group" aria-label="Change the rate">
-      <TextField label={`1 ${paidIn.currency} in ${MONEY_NAME}`} inputMode="decimal" value={typed} disabled={busy}
+      <TextField label={`1 ${paidIn.currency} in ${MONEY_NAME}`} rate inputMode="decimal" value={typed} disabled={busy}
         onChange={(e) => setTyped(e.target.value)}
         hint={goodRate(rate) ? `This order becomes ${dollars(Math.round(paidIn.total * rate * 100) / 100)}. Only its amounts in ${MONEY_NAME} change.` : undefined}
         error={typed.trim() && !goodRate(rate) ? "Type a number above 0, such as 1.37." : undefined} />

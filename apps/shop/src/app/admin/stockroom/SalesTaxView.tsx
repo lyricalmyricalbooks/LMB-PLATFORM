@@ -14,6 +14,7 @@ import { behindReturn, lastPaid, otherReturns, sentOrNow, taxBoxes, untaxedCosts
 import type { OfficeReturn } from "./salesTaxReturns";
 import { movedWords, shortDay } from "./taxDateWords";
 import { taxPeriodModel, websiteLines, type TaxPeriod } from "./taxPeriods";
+import { AmountInput } from "../riso/AmountInput";
 
 type Row = Record<string, any>;
 const MORE = 5;
@@ -122,7 +123,7 @@ function AddTaxDialog({ rows, busy, onSave, onClose }: { rows: UntaxedCost[]; bu
           return <li key={r.id}>
             <span><b>{r.desc}</b><small>{[r.vendor, shortDay(r.date), fmt(r.amount, r.currency)].filter(Boolean).join(", ")}{/^(https?:|\/)/.test(r.receipt) && <a href={r.receipt} target="_blank" rel="noreferrer"><Paperclip size={12} aria-hidden /> Receipt</a>}</small>{over && <small data-tone="error" role="alert">The tax is part of the price, so it must be less.</small>}</span>
             {none ? <span className="rp-tc-none">No tax on it <button type="button" className="rp-tc-link" onClick={() => setTyped((t) => ({ ...t, [r.id]: "" }))}>Undo</button></span> : <>
-              <input className="rp-input" type="number" inputMode="decimal" min={0} step="0.01" aria-label={`Tax on ${r.desc}`} value={typed[r.id] || ""} onChange={(e) => { const v = e.target.value; setTyped((t) => ({ ...t, [r.id]: v })); }} />
+              <AmountInput className="rp-input" type="number" inputMode="decimal" min={0} step="0.01" aria-label={`Tax on ${r.desc}`} value={typed[r.id] || ""} onChange={(e) => { const v = e.target.value; setTyped((t) => ({ ...t, [r.id]: v })); }} />
               <span className="rp-tc-quick"><button type="button" className="rp-tc-link" onClick={() => setTyped((t) => ({ ...t, [r.id]: r.guess.toFixed(2) }))}>Use {r.guess.toFixed(2)}</button><button type="button" className="rp-tc-link" onClick={() => setTyped((t) => ({ ...t, [r.id]: "none" }))}>No tax</button></span></>}
           </li>;
         })}

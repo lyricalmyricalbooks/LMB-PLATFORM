@@ -20,6 +20,7 @@ import { usePageScroll, type ScreenKey } from "./pageScroll";
 import { CardMark } from "./cardMark";
 import { confirmMark, dialogMark, type DialogMark } from "./dialogMark";
 import { BrandLogo, type BrandId } from "../../components/brand/BrandLogo";
+import { AmountInput } from "./AmountInput";
 export { useFocusTrap };
 
 const cx = (...p: Array<string | false | null | undefined>) => p.filter(Boolean).join(" ");
@@ -471,12 +472,16 @@ function Field({ id, label, hint, error, hideLabel, children }: FieldWrap & { id
 const describe = (id: string, hint?: string, error?: string) =>
   error ? `${id}-err` : hint ? `${id}-hint` : undefined;
 
-export function TextField({ label, hint, error, hideLabel, className, ...rest }: FieldWrap & InputHTMLAttributes<HTMLInputElement>) {
+/** A box with decimals (`inputMode="decimal"`, or a number box whose step isn't whole) reads "12,50" too; see AmountInput. */
+export function TextField({ label, hint, error, hideLabel, className, asTyped, rate, ...rest }: FieldWrap & InputHTMLAttributes<HTMLInputElement> & {
+  /** Hands over exactly what was typed, for a refund that must ask what "1,234" means. */ asTyped?: boolean;
+  /** An exchange rate, where a comma is always the decimal one. */ rate?: boolean }) {
   const id = useId();
+  const decimals = !asTyped && (rest.inputMode === "decimal" || (rest.type === "number" && rest.step !== undefined && !Number.isInteger(Number(rest.step))));
+  const box = { id, className: cx("rp-input", className), "aria-invalid": !!error || undefined, "aria-describedby": describe(id, hint, error), ...rest };
   return (
     <Field id={id} label={label} hint={hint} error={error} hideLabel={hideLabel}>
-      <input id={id} className={cx("rp-input", className)} aria-invalid={!!error || undefined}
-        aria-describedby={describe(id, hint, error)} {...rest} />
+      {decimals ? <AmountInput {...box} rate={rate} /> : <input {...box} />}
     </Field>
   );
 }

@@ -18,6 +18,7 @@ import { printPage } from "./printPage";
 import { describeResult, stockroomWriteApi } from "./stockroomWrite";
 import { stockistReceiptApi } from "./stockistReceipt";
 import { EMAIL, PAY_KINDS, slipsCsv, type MakerDetails, type PayKind, type Slip } from "./yearSlips";
+import { AmountInput } from "../riso/AmountInput";
 
 type Row = Record<string, any>;
 export type SaveState = (bookId: string, state: Row) => void;
@@ -83,7 +84,7 @@ export function PayDialog({ makers, back = false, books, emailOf, shop, today, o
             <li key={m.id}><Checkbox label={m.name || m.products[0].title} checked={!off.has(m.id)} onChange={(e) => { const on = e.target.checked; setOff((s) => { const next = new Set(s); if (on) next.delete(m.id); else next.add(m.id); return next; }); }} /><b>{fmt(m.owed, m.currency)}</b></li>
           ))}</ul>}
           {one && !back && one.owed > 0 && <FormChoice<"all" | "other"> label="How much" value={part} onChange={setPart} options={[{ value: "all", label: `All of it, ${fmt(one.owed, one.currency)}` }, { value: "other", label: "Another amount" }]} />}
-          {other && <FormField label="How much you paid" suffix={one!.currency} hint={typed > Math.max(0, one!.owed) ? "That is more than you owe, so the rest is paid ahead. Their next sales earn it back." : "The rest stays owed."}>{(p) => <input {...p} type="number" inputMode="decimal" min={0} step="any" value={amount} onChange={(e) => setAmount(e.target.value)} />}</FormField>}
+          {other && <FormField label="How much you paid" suffix={one!.currency} hint={typed > Math.max(0, one!.owed) ? "That is more than you owe, so the rest is paid ahead. Their next sales earn it back." : "The rest stays owed."}>{(p) => <AmountInput {...p} type="number" inputMode="decimal" min={0} step="any" value={amount} onChange={(e) => setAmount(e.target.value)} />}</FormField>}
           <FormRow>
             <FormField label="Day" required empty={!date}>{(p) => <input {...p} className="rp-input" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />}</FormField>
             <FormField label="How">{(p) => <select {...p} className="rp-input" value={way} onChange={(e) => setWay(e.target.value)}>{PAY_WAYS.map((x) => <option key={x}>{x}</option>)}</select>}</FormField>
@@ -195,7 +196,7 @@ export function AddMakerDialog({ books, makers, photoOf, onSave, onClose, start 
       footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton busy={busy} disabled={!ready} onClick={() => void save()}>{start ? "Add" : "Add maker"}</PrimaryButton></>}>
       <div className="rp-mk-form">
         {!start && <FormField label="Their name" required empty={!name.trim()}>{(p) => <input {...p} className="rp-input" value={name} onChange={(e) => setName(e.target.value)} />}</FormField>}
-        <FormField label="Their part of each sale" required empty={!(n > 0)} suffix="%" hint={n > 0 && n <= 100 ? `Of a $100 sale, they get $${Math.round(n * 100) / 100}. It counts for every sale, the ones already made too.` : "It counts for every sale, the ones already made too."}>{(p) => <input {...p} type="number" inputMode="decimal" min={1} max={100} step="any" value={percent} onChange={(e) => setPercent(e.target.value)} />}</FormField>
+        <FormField label="Their part of each sale" required empty={!(n > 0)} suffix="%" hint={n > 0 && n <= 100 ? `Of a $100 sale, they get $${Math.round(n * 100) / 100}. It counts for every sale, the ones already made too.` : "It counts for every sale, the ones already made too."}>{(p) => <AmountInput {...p} type="number" inputMode="decimal" min={1} max={100} step="any" value={percent} onChange={(e) => setPercent(e.target.value)} />}</FormField>
         <div className="rp-fk-field"><span className="rp-fk-label">What they made</span>
           {books.length > 6 && <SearchField label="Find a product" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />}
           <ul className="rp-mk-products">{rows.map((b) => { const by = taken.get(b.id); return (

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { downloadBlob, downloadText, downloadCsv } from '../src/lib/download.js';
+import { splitDelimitedRecords } from '../src/lib/csv.js';
 
 // jsdom implements neither createObjectURL nor revokeObjectURL, so both are
 // stubbed. That is fine for what is being asserted here: the point of this
@@ -89,9 +90,20 @@ describe('downloadCsv', () => {
     expect(clicked[0].download).toBe('x.csv');
   });
 
-  it('writes the CSV through unchanged', async () => {
+  it('writes the CSV through unchanged after the mark', async () => {
     downloadCsv('"a","b"\r\n"c","d"', 'y.csv');
-    expect(await readBlob(created[0].blob)).toBe('"a","b"\r\n"c","d"');
+    expect((await readBlob(created[0].blob)).replace(/^\uFEFF/, '')).toBe('"a","b"\r\n"c","d"');
+  });
+
+  it('starts every CSV with the mark Excel needs for accents, once, and our importer reads it back', async () => {
+    for (const given of ['"Café","12"', '\uFEFF"Café","12"']) {
+      created.length = 0;
+      downloadCsv(given, 'y.csv');
+      const bytes = new Uint8Array(await created[0].blob.arrayBuffer());
+      expect([...bytes.slice(0, 4)]).toEqual([0xef, 0xbb, 0xbf, 0x22]);
+      const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
+      expect(splitDelimitedRecords(text)).toEqual([['Café', '12']]);
+    }
   });
 
   it('encodes a leading BOM as the three UTF-8 bytes Excel looks for', async () => {

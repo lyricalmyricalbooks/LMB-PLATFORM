@@ -9,6 +9,7 @@ import { RowPic } from "../riso/board";
 import { FormChoice, FormField, FormRow } from "../riso/FormKit";
 import { dateFormat } from "../../../shared/dateFormats";
 import { BIG_KINDS, bigOf, bigRows, bigYears, markBig, usualWay, type BigKind, type BigPurchase, type BigWay } from "./bigPurchases";
+import { AmountInput } from "../riso/AmountInput";
 
 type Row = Record<string, any>;
 type Run = (mutate: (tc: Row | null) => Row, done: string) => Promise<void>;
@@ -91,13 +92,13 @@ export function BigDialog({ row, year, currency, money, busy, onClose, run }: { 
         <FormChoice label="How to claim it" value={big.way} onChange={pickWay} options={WAY_WORDS} />
         {big.way === usual.way && <p className="rp-money-note">{usual.why}</p>}
         {big.way === "rest" && <FormRow>
-          <FormField label="First year" suffix="%">{(p) => <input {...p} type="number" inputMode="decimal" min={0} max={100} step="any" value={first} onChange={(e) => setFirst(e.target.value)} />}</FormField>
-          <FormField label="Then each year" suffix="%" hint="Of what is left.">{(p) => <input {...p} type="number" inputMode="decimal" min={0} max={100} step="any" value={rate} onChange={(e) => setRate(e.target.value)} />}</FormField>
+          <FormField label="First year" suffix="%">{(p) => <AmountInput {...p} type="number" inputMode="decimal" min={0} max={100} step="any" value={first} onChange={(e) => setFirst(e.target.value)} />}</FormField>
+          <FormField label="Then each year" suffix="%" hint="Of what is left.">{(p) => <AmountInput {...p} type="number" inputMode="decimal" min={0} max={100} step="any" value={rate} onChange={(e) => setRate(e.target.value)} />}</FormField>
         </FormRow>}
         {big.way === "even" && <FormField label="Over how many years?">{(p) => <input {...p} type="number" inputMode="numeric" min={1} max={40} value={rate} onChange={(e) => setRate(e.target.value)} />}</FormField>}
         <table className="rp-ex-years"><caption>What you can claim, in {currency}</caption><thead><tr><th scope="col">Year</th><th scope="col">Claim</th><th scope="col">Left</th></tr></thead>
           <tbody>{years.map((y) => <tr key={y.year}><th scope="row">{y.year}</th>
-            <td>{own ? <input className="rp-input" type="number" inputMode="decimal" min={0} step="0.01" aria-label={`Claimed in ${y.year}`} placeholder={y.typed ? undefined : y.claim.toFixed(2)} value={claims[y.year] ?? ""} onChange={(e) => { const v = e.target.value; setClaims((c) => ({ ...c, [y.year]: v })); }} /> : money(y.claim)}</td>
+            <td>{own ? <AmountInput className="rp-input" type="number" inputMode="decimal" min={0} step="0.01" aria-label={`Claimed in ${y.year}`} placeholder={y.typed ? undefined : y.claim.toFixed(2)} value={claims[y.year] ?? ""} onChange={(e) => { const v = e.target.value; setClaims((c) => ({ ...c, [y.year]: v })); }} /> : money(y.claim)}</td>
             <td>{money(y.left)}</td></tr>)}</tbody></table>
         {!own && <p className="rp-ex-own"><GhostButton size="sm" type="button" onClick={() => setOwn(true)}>I claimed another amount</GhostButton></p>}
         {asked && problem && <p className="rp-sr-save" data-tone="error" role="alert">{problem}</p>}

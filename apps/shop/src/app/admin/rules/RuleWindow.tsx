@@ -9,6 +9,7 @@ import { Initials } from "../riso/board";
 import { Dialog, PrimaryButton, SecondaryButton, Toggle } from "../riso/components";
 import { RULE_LOOK } from "./ruleLook";
 import { caughtBy, caughtTitle } from "./rulesView";
+import { AmountInput } from "../riso/AmountInput";
 
 const SHOWN = 3;
 const day = (o: any) => new Date(`${shopDayKey(Date.parse(o.paidAt || o.createdAt))}T12:00:00Z`).toLocaleDateString("en-CA", { month: "long", day: "numeric", timeZone: "UTC" });
@@ -36,11 +37,11 @@ export function RuleWindow({ id, rules, seen, saving, onClose, onSave }: {
   const box = (key: string, label: string, max: number) => (
     <input className="rl-box" aria-label={label} value={draft[key]} maxLength={max} size={Math.max(8, String(draft[key]).length)} onChange={(e) => set(key, e.target.value)} />
   );
-  const number = (key: string, label: string, sign = "", after = "") => (
+  const number = (key: string, label: string, sign = "", after = "") => { const Typed = sign ? AmountInput : "input"; return (
     <label className="rl-box rl-num">{sign && <span aria-hidden="true">{sign}</span>}
-      <input aria-label={label} inputMode={sign ? "decimal" : "numeric"} value={draft[key]} size={Math.max(1, String(draft[key]).length)} maxLength={10} onChange={(e) => set(key, e.target.value.replace(sign ? /[^\d.]/g : /\D/g, ""))} />
+      <Typed aria-label={label} inputMode={sign ? "decimal" : "numeric"} value={draft[key]} size={Math.max(1, String(draft[key]).length)} maxLength={10} onChange={(e) => set(key, e.target.value.replace(sign ? /[^\d.]/g : /\D/g, ""))} />
       {after && <span>{after}</span>}</label>
-  );
+  ); };
   const line = (icon: ReactNode, words: ReactNode, does = false) => <div className="rl-line" data-does={does || undefined}><i aria-hidden="true">{icon}</i>{words}</div>;
   const parts: Record<RuleId, [ReactNode, ReactNode]> = {
     big: [<>When an order is over {number("amount", "Amount", MONEY_SIGN)}</>, <>mark it {box("mark", "What to mark it", RULE_LIMITS.mark)}</>],

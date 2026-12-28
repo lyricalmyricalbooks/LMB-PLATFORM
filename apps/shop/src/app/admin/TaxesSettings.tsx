@@ -219,7 +219,7 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
               {Object.entries(GROUP_LABELS).map(([id, name]) => <option key={id} value={id}>{name} only</option>)}
             </optgroup>
           </SelectField>
-          <TextField label="Rate (%)" inputMode="decimal" data-tax-rate value={rate} placeholder="13" error={tried && problem ? problem : undefined}
+          <TextField label="Rate (%)" inputMode="decimal" max={100} data-tax-rate value={rate} placeholder="13" error={tried && problem ? problem : undefined}
             onChange={(e) => setRate(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") add(); }} />
           <TextField label="Name in your accounts" list="tax-book-names" maxLength={TAX_BOOK_NAME_MAX} value={bookName}
             placeholder={suggestedTaxBookName({ country, region, rate })} onChange={(e) => setBookName(e.target.value)} />
@@ -250,7 +250,7 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
           {settings.taxes?.duties?.on === true && (
             <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", alignItems: "start" }}>
               <TextField label="Your country" value={settings.taxes?.duties?.home ?? (US_SHOP ? "United States" : "Canada")} onChange={(e) => setDuties({ home: e.target.value })} hint="Parcels staying here show no note." />
-              <TextField label="Estimate to show (percent, optional)" inputMode="decimal" value={String(settings.taxes?.duties?.estimateRate ?? "")} onChange={(e) => setDuties({ estimateRate: e.target.value.replace(/[^0-9.]/g, "").slice(0, 5) })} hint="Leave empty to show the note without a number." />
+              <TextField label="Estimate to show (percent, optional)" inputMode="decimal" max={100} value={String(settings.taxes?.duties?.estimateRate ?? "")} onChange={(e) => setDuties({ estimateRate: e.target.value.replace(/[^0-9.]/g, "").slice(0, 5) })} hint="Leave empty to show the note without a number." />
             </div>
           )}
           {settings.taxes?.duties?.on === true && (
@@ -266,7 +266,7 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
         description={changing ? `${rates[changing.index]?.region || rates[changing.index]?.country}, ${appliesLabel(rates[changing.index]?.kinds?.[0] || "") || "everything"}` : ""}
         footer={<><SecondaryButton onClick={() => setChanging(null)}>Cancel</SecondaryButton><PrimaryButton onClick={saveChange}>Use this rate</PrimaryButton></>}>
         {changing && <div className="rp-stack">
-          <TextField label="Rate (%)" inputMode="decimal" value={changing.rate} onChange={(e) => setChanging({ ...changing, rate: e.target.value })} />
+          <TextField label="Rate (%)" inputMode="decimal" max={100} value={changing.rate} onChange={(e) => setChanging({ ...changing, rate: e.target.value })} />
           <TextField label="Why are you changing it?" value={changing.reason} maxLength={140} placeholder="This product is exempt here"
             onChange={(e) => setChanging({ ...changing, reason: e.target.value })} error={changing.tried && changeProblem ? changeProblem : undefined}
             hint="It stays as you set it when your answers or the rates change." />

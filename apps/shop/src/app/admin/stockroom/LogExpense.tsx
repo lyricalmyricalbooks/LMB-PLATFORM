@@ -16,6 +16,7 @@ import { useAiWriter } from "../shopHelper";
 import { attachReceipt } from "./taxLedger";
 import { uploadReceipt } from "./receiptUpload";
 import { formFromReceipt, receiptInboxApi, senderName, type ReceiptInboxApi, type WaitingReceipt } from "./receiptInboxApi";
+import { AmountInput } from "../riso/AmountInput";
 
 type Row = Record<string, any>;
 type Note = { tone: "ok" | "warn" | "error" | "busy"; text: string };
@@ -206,7 +207,7 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
           <FormSection title="Type and payment" description="Puts it in the right place in your accounts.">
             <FormRow>
               <FormField label="Amount" required empty={!String(form.amount).trim()} hint={errors.amount}>
-                {(a) => <input {...a} type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" value={form.amount} onChange={(e) => set({ amount: e.target.value })} />}
+                {(a) => <AmountInput {...a} type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" value={form.amount} onChange={(e) => set({ amount: e.target.value })} />}
               </FormField>
               <FormField label="Currency">
                 {(a) => <select {...a} value={form.currency} onChange={(e) => set({ currency: e.target.value })}>{currencies.map((c) => <option key={c} value={c}>{c}</option>)}</select>}
@@ -215,7 +216,7 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
             {claims ? (
               <FormRow>
                 <FormField label="Sales tax on it" hint={errors.taxPaid || taxHint}>
-                  {(a) => <input {...a} type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" value={form.taxPaid || ""} onChange={(e) => set({ taxPaid: e.target.value })} />}
+                  {(a) => <AmountInput {...a} type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" value={form.taxPaid || ""} onChange={(e) => set({ taxPaid: e.target.value })} />}
                 </FormField>
                 <FormField label="Reference" hint="Optional. The invoice or receipt number.">
                   {(a) => <input {...a} value={form.ref} onChange={(e) => set({ ref: e.target.value })} />}
