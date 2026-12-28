@@ -147,3 +147,10 @@ test("an unpaid link says whether the shop reminded the customer and whether it 
   const { channels } = await w.desk.forShop(ADMIN, { shopId: SHOP });
   assert.deepEqual([channels.links.unpaid.count, channels.links.unpaid.reminded], [1, 1]);
 });
+
+test("fair till by month never adds American dollars to Canadian ones", async () => {
+  const { fairTillMonths } = await import("./salesChannels.js");
+  const sale = (price) => ({ b: [{ num: "1", chan: "Book Fair", qty: 2, price, date: "2026-11-01" }] });
+  const month = fairTillMonths([{ shopId: "a", hist: sale(10), currency: "CAD" }, { shopId: "b", hist: sale(5), currency: "USD" }, { shopId: "c", hist: sale(1) }], NOW).at(-1);
+  assert.deepEqual([month.amount, month.others, month.sales], [22, { USD: 10 }, 3]);
+});
