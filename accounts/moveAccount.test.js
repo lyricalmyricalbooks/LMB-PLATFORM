@@ -8,6 +8,8 @@ import { createAccounts } from "./accounts.js";
 import { fakeFrontDoorStores, fakeSignupStores } from "../signup/fakes.js";
 import { platformSettings } from "../services/settings.js";
 import { fakeRegistry } from "../setup/fakes.js";
+import { fakeStockroomData } from "../services/billing/closingFakes.js";
+import { catalogMoved, ownersMoved } from "./moveBooks.js";
 
 const [OLD, NEW] = ["ada@moth.example", "ada.new@moth.example"];
 const recordStore = (rows) => ({
@@ -161,4 +163,38 @@ test("help given for today only still ends today, and somebody taken off a team 
   assert.deepEqual([moved.role, moved.name, moved.lastSignInAt], ["fairHelper", "Ada", undefined]);
   assert.equal((await w.memberships.get("fern", NEW)).role, "fairHelper", "the shop's own list is the truth");
   assert.deepEqual([await w.shopData.get("left", `members/${NEW}`), await w.memberships.get("left", NEW), await w.memberships.get("left", OLD)], [null, null, null]);
+});
+
+test("an author's books go with them: the stockroom shows them to the new address and its rules stop trusting the old one", async () => {
+  const w = await world();
+  const stockroomData = fakeStockroomData();
+  await w.shopData.set("fern", `members/${OLD}`, { role: "author" });
+  await w.memberships.set("fern", OLD, { shopId: "fern", email: OLD, role: "author" });
+  const catalog = { b1: { title: "Moths", authorEmail: "Ada@Moth.example " }, b2: { title: "Wasps", authorEmail: "bo@example.com" }, b3: { title: "Bees" }, _meta: { x: 1 } };
+  await stockroomData.set("fern", "settings/catalog", { data: JSON.stringify(catalog), ts: 1, kept: true });
+  await stockroomData.set("fern", "settings/bookOwners", { b1: OLD, b2: "bo@example.com", authorEmails: { "ada@moth,example": true, "bo@example,com": true } });
+  await stockroomData.set("moth", "settings/catalog", { data: JSON.stringify({ m1: { authorEmail: OLD } }), ts: 1 });
+  const move = w.make({ stockroomData });
+  await move(w.ask);
+  const after = await stockroomData.get("fern", "settings/catalog");
+  assert.deepEqual(JSON.parse(after.data), { ...catalog, b1: { title: "Moths", authorEmail: NEW } });
+  assert.deepEqual([after.kept, after.ts], [true, Date.parse("2026-12-28T12:00:00Z")]);
+  assert.deepEqual(await stockroomData.get("fern", "settings/bookOwners"), { b1: NEW, b2: "bo@example.com", authorEmails: { "ada,new@moth,example": true, "bo@example,com": true } });
+  assert.equal(JSON.parse((await stockroomData.get("moth", "settings/catalog")).data).m1.authorEmail, NEW, "their own shop's books too");
+  // Cut short before the platform's own row was taken off: the next try finishes, and changes nothing twice.
+  await w.memberships.set("fern", OLD, { shopId: "fern", email: OLD, role: "author" });
+  await move(w.ask);
+  assert.deepEqual(await stockroomData.get("fern", "settings/catalog"), after);
+});
+
+test("a stockroom that isn't there, has no books of theirs, or can't be read is left alone", async () => {
+  assert.equal(catalogMoved(null, OLD, NEW, 1), null);
+  assert.equal(catalogMoved({ data: "{" + OLD }, OLD, NEW, 1), null);
+  assert.equal(catalogMoved({ data: JSON.stringify({ a: { note: OLD } }) }, OLD, NEW, 1), null);
+  assert.equal(ownersMoved(null, OLD, NEW), null);
+  assert.equal(ownersMoved({ b: "bo@example.com", authorEmails: { "bo@example,com": true } }, OLD, NEW), null);
+  assert.deepEqual(ownersMoved({ authorEmails: { "ada@moth,example": true } }, OLD, NEW), {}, "a name left behind on the list goes");
+  const w = await world();
+  await w.make({ stockroomData: fakeStockroomData({ isReady: () => false }) })(w.ask);
+  await assertMoved(w);
 });

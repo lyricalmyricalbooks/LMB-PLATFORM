@@ -188,6 +188,11 @@ export function stockroomDataClient(firestoreFor) {
     },
     get: (shopId, path) => firestoreFor(shopId).get(path),
     set: (shopId, path, data) => firestoreFor(shopId).set(path, data),
+    /** Changes one document in a transaction: `fn(newest copy or null)` gives the next one, or null to leave it. */
+    change: (shopId, path, fn) => firestoreFor(shopId).transaction(async (tx) => {
+      const next = fn((await tx.get(path)) ?? null);
+      if (next) tx.set(path, next);
+    }),
     /** The documents directly in one collection, as [{ id, data }] (the control room reads the fair helpers' `fairSales`). */
     list: async (shopId, collection) => (await firestoreFor(shopId).query(collection)).map(({ path, data }) => ({ id: path.split("/").at(-1), data })),
   };

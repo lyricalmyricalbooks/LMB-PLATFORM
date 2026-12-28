@@ -52,16 +52,16 @@ export function createBillCareUi({ el, api, money, day, openDrawer, closeDrawer,
     });
   }
 
-  function endForm({ shopId, name, paidUntil, trialEnd, canEnd, canEndToday, closedByUs }) {
+  function endForm({ shopId, name, paidUntil, trialEnd, canEnd, canEndToday, closedByUs, planOver }) {
     let when = canEnd && !closedByUs ? "period" : "today";
     const until = trialEnd ?? paidUntil;
     form({
-      title: "End its plan", label: () => (when === "today" ? "End it today" : `End it on ${day(until)}`),
+      title: planOver ? "Close the shop" : "End its plan", label: () => (planOver ? "Close it now" : when === "today" ? "End it today" : `End it on ${day(until)}`),
       lead: () => (when === "today"
         ? `${name} closes now and its card isn’t charged again. Its owner gets an email, and has 90 days to download everything or come back. No money goes back by itself.`
         : `${name} stays open until ${day(until)}, ${trialEnd ? "when its free trial ends" : "the end of what it has paid for"}. Its card isn’t charged again. Its owner gets an email, and can keep the plan until then.`),
       fields: (show) => [choose([canEnd ? ["period", trialEnd ? "When the trial ends" : "When the paid month ends"] : null, canEndToday ? ["today", "Today"] : null].filter(Boolean), when, (id) => { when = id; show(); }, "When it ends")],
-      sure: () => (when === "today" ? `End ${ownerOf(name)} plan and close the shop today?` : `End ${ownerOf(name)} plan on ${day(until)}?`),
+      sure: () => (planOver ? `Close ${name} now?` : when === "today" ? `End ${ownerOf(name)} plan and close the shop today?` : `End ${ownerOf(name)} plan on ${day(until)}?`),
       send: async () => { const done = await api("POST", "/control/bill-care/end", { shopId, when }); return when === "today" ? `${name} is closed, and its plan has ended.` : `${ownerOf(name)} plan ends on ${day(done.endsAt ?? until)}.`; },
     });
   }
@@ -110,7 +110,7 @@ export function createBillCareUi({ el, api, money, day, openDrawer, closeDrawer,
     const now = await api("POST", "/control/bill-care", { shopId });
     if (!now.plan) return null;
     const list = [
-      now.closedByUs && now.canEndToday && !now.leavesOn ? { mark: "alert", tint: "apricot", title: "You closed this shop, and its plan still runs", sub: "Its card is still charged until the plan ends.", action: act("End its plan", () => endForm({ shopId, name, ...now })) } : null,
+      now.closedByUs && now.canEndToday && !now.leavesOn && !now.planOver ? { mark: "alert", tint: "apricot", title: "You closed this shop, and its plan still runs", sub: "Its card is still charged until the plan ends.", action: act("End its plan", () => endForm({ shopId, name, ...now })) } : null,
       now.canKeep ? { mark: "heart", tint: "apricot", title: `${now.endsByUs ? "You set its plan to end" : "Its owner cancelled"}${now.leavesOn ? `, it closes ${day(now.leavesOn)}` : ""}`, sub: now.endsByUs ? "You can keep it going until then." : "If they changed their mind, you can keep it going for them.", action: act("Keep it", async (b) => {
         if (!(await askYes(`Keep ${ownerOf(name)} plan going? It’s billed as before, and its owner gets an email that says so.`, { yes: "Keep it" }))) return;
         b.disabled = true;
@@ -118,7 +118,7 @@ export function createBillCareUi({ el, api, money, day, openDrawer, closeDrawer,
       }) } : null,
       now.canTrial ? { mark: "clock", tint: "mint", title: `${now.daysLeft === 0 ? "Its free trial ends today" : `${plural(now.daysLeft, "day")} of free trial left`}`, sub: `It ends ${day(now.trialEnd)}.`, action: now.daysLeft < 83 ? act("Make it longer", () => trialForm({ shopId, name, ...now })) : null } : null,
       now.canMonths ? { mark: "gift", tint: "lilac", title: "Free months", sub: now.freeCents ? `${money(now.freeCents, now.currency)} still to come off its bills.` : "The fee off, for a mishap or a thank-you.", action: act("Give some", () => monthsForm({ shopId, name })) } : null,
-      !(now.closedByUs && now.canEndToday && !now.leavesOn) && (now.canEnd || now.canEndToday) ? { mark: "pause", tint: "paper", title: now.leavesOn ? "Close it sooner" : "End its plan", sub: now.leavesOn ? "Today, instead of on its last paid day." : "For a shop that asked to stop, or can’t stay.", action: act("Choose when", () => endForm({ shopId, name, ...now })) } : null,
+      !(now.closedByUs && now.canEndToday && !now.leavesOn && !now.planOver) && (now.canEnd || now.canEndToday) ? { mark: "pause", tint: "paper", title: now.planOver ? "Its plan has ended, and the shop isn’t closed yet" : now.leavesOn ? "Close it sooner" : "End its plan", sub: now.planOver ? "It closes by itself tonight, or you can do it now." : now.leavesOn ? "Today, instead of on its last paid day." : "For a shop that asked to stop, or can’t stay.", action: act(now.planOver ? "Close it now" : "Choose when", () => endForm({ shopId, name, ...now })) } : null,
     ].filter(Boolean);
     return list.length ? rows({ el }, list, { label: "Look after its bill" }) : null;
   }
