@@ -156,7 +156,8 @@ const adminPage = async (kit) => {
   await menu("the account menu", page.locator(".rp-drawer-account [aria-haspopup=menu]"), "account");
 };
 
-/** Every menu that shows on a real page (More, Filter, the periods, three dots): opened, looked at, put away. */
+/** Every menu that shows on a real page (More, Filter, the periods, three dots): opened, looked at, put away. Orders on a
+    phone is a page of its own without any. */
 const menuPages = ["analytics", "catalog", "customers", "orders", "stockroom/expenses"];
 let menus = 0, tall = 0;
 const menusOn = async ({ page, check, shot, press, phone }) => {
@@ -246,7 +247,7 @@ const roomPage = async (kit) => {
 
 const jobs = [
   ...[["computer", COMPUTER], ["phone", PHONE], ["night", { ...COMPUTER, colorScheme: "dark" }]].map(([name, size]) => () => visit(name, size, async (page) => { await admin("page=discounts")(page); if (name === "night") await night(page); }, adminPage)),
-  ...menuPages.flatMap((id) => [["computer", COMPUTER], ["phone", PHONE], ...(id === "analytics" ? [["night", { ...COMPUTER, colorScheme: "dark" }]] : [])].map(([name, size]) => () => visit(`menus-${id.replace("/", "-")}-${name}`, size, async (page) => { await admin(`page=${encodeURIComponent(id)}`)(page); if (name === "night") await night(page); }, menusOn))),
+  ...menuPages.flatMap((id) => [["computer", COMPUTER], ...(id === "orders" ? [] : [["phone", PHONE]]), ...(id === "analytics" ? [["night", { ...COMPUTER, colorScheme: "dark" }]] : [])].map(([name, size]) => () => visit(`menus-${id.replace("/", "-")}-${name}`, size, async (page) => { await admin(`page=${encodeURIComponent(id)}`)(page); if (name === "night") await night(page); }, menusOn))),
   () => visit("room-computer", COMPUTER, room, roomPage), () => visit("room-phone", PHONE, room, roomPage),
   ...pages.flatMap(([id, opens]) => [["computer", COMPUTER], ["phone", PHONE]].map(([name, size]) => () => visit(`${id.replace("/", "-")}-${name}`, size, admin(`page=${encodeURIComponent(id)}`), async (kit) => {
     const button = opens ? kit.page.getByRole("button", { name: opens }) : null;
