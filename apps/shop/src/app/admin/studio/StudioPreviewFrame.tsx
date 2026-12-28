@@ -33,7 +33,12 @@ export function StudioPreviewFrame({ deviceWidth: asked, fill = false, zoom, loa
     </div>
     {/* Shown from the start, until the shop page reports ready, so the canvas is never an unexplained blank. The
         status line above already announces loading, so this is for sight only. */}
-    {loading && <div className="studio-preview-loading" aria-hidden="true" data-studio-preview-loading>{loadingText}</div>}
+    {loading && <div className="studio-preview-loading" aria-hidden="true" data-studio-preview-loading>
+      <div className="studio-preview-loading-card">
+        <span className="studio-preview-loading-bar" />
+        <span>{loadingText || "Drawing the page…"}</span>
+      </div>
+    </div>}
     </div>
   );
 }

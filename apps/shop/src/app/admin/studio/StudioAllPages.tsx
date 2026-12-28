@@ -2,13 +2,15 @@
 // page being designed, which stays loaded underneath. A computer opens it from the page's name in the bar (AllPagesButton);
 // on a phone two pictures fit side by side. "Whole website" shows every page whole, side by side (StudioWholeSite.tsx).
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ChevronDown, LayoutGrid, Palette, PanelsTopLeft, Plus, Search } from "lucide-react";
+import { Search, ChevronDown, LayoutGrid, Palette, PanelsTopLeft, Plus } from "lucide-react";
+import { useFocusTrap } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import { STATUS_WORDS, type PageCard, type PageGroup } from "./allPages";
 import { PagePicture } from "./PagePicture";
 import type { Snap } from "./pageCamera";
 import { StudioWholeSite, type WholePart } from "./StudioWholeSite";
 import { filterOptions, type PickerOption } from "./templatePicker";
+import type { TurnOnShortcut } from "./studioFeatures";
 
 const nameOf = (label?: string) => (!label ? "Choose a page" : label === "Home" ? "Home page" : label === "404" ? "Page not found" : label);
 
@@ -24,6 +26,11 @@ export function StudioAllPages(p: {
   groups: PageGroup[]; options: PickerOption[]; current?: PickerOption;
   /** No live shop yet: nothing to say about publishing. */
   beforeShop?: boolean;
+  /** Owner-toggleable features allowed by the platform but not yet switched on in Settings. */
+  moreInSettings?: TurnOnShortcut[];
+  onOpenSettings?: (page: string) => void;
+  onTurnOn?: (id: TurnOnShortcut["id"]) => void;
+  turningOn?: string | null;
   /** The picture of a page as the draft has it now, or null when it can't be drawn. */
   picture: (card: PageCard, wanted: () => boolean) => Promise<Snap | null>;
   onPick: (option: PickerOption) => void; onAddPage: () => void; onClose: () => void;
@@ -41,11 +48,17 @@ export function StudioAllPages(p: {
   const root = useRef<HTMLElement>(null);
   const results = useMemo(() => query.trim() ? filterOptions(p.options, query) : [], [p.options, query]);
   const everyPage = p.options.find(o => o.global);
+  const whole = p.whole?.on ? p.whole : null;
+  const isModal = !whole?.lookOpen;
+  useFocusTrap(root, isModal, p.onClose);
   useEffect(() => { setActive(0); }, [query]);
   useEffect(() => { document.getElementById(`${listId}-${active}`)?.scrollIntoView?.({ block: "nearest" }); }, [active, listId]);
-  useEffect(() => { root.current?.querySelector<HTMLInputElement>("input")?.focus(); }, []);
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches) return;
+    root.current?.querySelector<HTMLInputElement>("input")?.focus();
+  }, []);
   // Pictures arrive one by one, in reading order, and stop when the board closes.
-  const { picture } = p, cards = p.groups.flatMap(g => g.cards), whole = p.whole?.on ? p.whole : null;
+  const { picture } = p, cards = p.groups.flatMap(g => g.cards);
   useEffect(() => {
     if (whole) return;
     let open = true;
@@ -53,7 +66,7 @@ export function StudioAllPages(p: {
     return () => { open = false; };
   }, [picture, !whole, cards.map(c => c.id).join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <section ref={root} className="studio-all-pages" aria-label="All pages" data-studio-all-pages data-whole={whole ? "" : undefined} data-beside-look={whole?.lookOpen || undefined} onKeyDown={e => {
+  return <section ref={root} role={isModal ? "dialog" : undefined} aria-modal={isModal ? true : undefined} className="studio-all-pages" aria-label="All pages" data-studio-all-pages data-whole={whole ? "" : undefined} data-beside-look={whole?.lookOpen || undefined} onKeyDown={e => {
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (query) setQuery(""); else p.onClose(); }
   }}>
     <header className="studio-all-pages-head">
@@ -78,20 +91,48 @@ export function StudioAllPages(p: {
         onMouseEnter={() => setActive(i)} onClick={() => p.onPick(o)}><span>{o.id === "t:productPage" ? w(o.label) : o.label}</span><small>{w(o.hint || o.group)}</small></li>)}
       {!results.length && <li role="presentation" className="studio-picker-empty">Nothing matches “{query}”.</li>}
     </ul> : whole ? <StudioWholeSite groups={p.groups.map(g => ({ ...g, label: w(g.label) }))} currentId={p.current?.templateId} beforeShop={p.beforeShop} phone={whole.phone} picture={picture} nameOf={label => w(nameOf(label))}
-      partsOf={whole.partsOf} takes={whole.takes} onOpen={whole.onOpen} onEdge={whole.onEdge} onMove={whole.onMove} /> : p.groups.map(group => <div key={group.id} className="studio-all-pages-group" role="group" aria-label={w(group.label)} data-page-group={group.id}>
-      <h3>{w(group.label)}</h3>
-      <div className="studio-all-pages-grid">
-        {group.cards.map(card => <button key={card.id} type="button" className="studio-page-card" data-page-card={card.id} aria-current={card.option.id === p.current?.id ? "page" : undefined} onClick={() => p.onPick(card.option)}>
-          <span className="studio-page-shot" data-waiting={!(card.id in pictures) || undefined}>{pictures[card.id] ? <PagePicture snap={pictures[card.id]} /> : card.id in pictures ? <PanelsTopLeft size={26} aria-hidden /> : null}</span>
-          <span className="studio-page-name"><strong>{w(nameOf(card.label))}</strong>{!p.beforeShop && <small data-status={card.status}>{STATUS_WORDS[card.status]}</small>}</span>
-        </button>)}
-        {group.id === "product" && <button type="button" className="studio-page-card" data-add-page onClick={p.onAddPage}>
-          <span className="studio-page-shot studio-page-new"><Plus size={20} aria-hidden /><strong>Add a page</strong></span>
-        </button>}
-        {group.id === "product" && everyPage && <button type="button" className="studio-page-card" data-every-page onClick={() => p.onPick(everyPage)}>
-          <span className="studio-page-shot studio-page-new"><PanelsTopLeft size={20} aria-hidden /><strong>Header and footer</strong><small>On every page</small></span>
-        </button>}
-      </div>
-    </div>)}
+      partsOf={whole.partsOf} takes={whole.takes} onOpen={whole.onOpen} onEdge={whole.onEdge} onMove={whole.onMove} /> : <>
+      {p.groups.map(group => <div key={group.id} className="studio-all-pages-group" role="group" aria-label={w(group.label)} data-page-group={group.id}>
+        <h3>{w(group.label)}</h3>
+        <div className="studio-all-pages-grid">
+          {group.cards.map(card => <button key={card.id} type="button" className="studio-page-card" data-page-card={card.id} aria-current={card.option.id === p.current?.id ? "page" : undefined} onClick={() => p.onPick(card.option)}>
+            <span className="studio-page-shot" data-waiting={!(card.id in pictures) || undefined}>{pictures[card.id] ? <PagePicture snap={pictures[card.id]} /> : card.id in pictures ? <PanelsTopLeft size={26} aria-hidden /> : <span className="studio-shot-status">Drawing…</span>}</span>
+            <span className="studio-page-name"><strong>{w(nameOf(card.label))}</strong>{!p.beforeShop && <small data-status={card.status}>{STATUS_WORDS[card.status]}</small>}</span>
+          </button>)}
+          {!p.beforeShop && group.id === "product" && <button type="button" className="studio-page-card" data-add-page onClick={p.onAddPage}>
+            <span className="studio-page-shot studio-page-new"><Plus size={20} aria-hidden /><strong>Add a page</strong></span>
+          </button>}
+          {group.id === "product" && everyPage && <button type="button" className="studio-page-card" data-every-page onClick={() => p.onPick(everyPage)}>
+            <span className="studio-page-shot studio-page-new"><PanelsTopLeft size={20} aria-hidden /><strong>Header and footer</strong><small>On every page</small></span>
+          </button>}
+        </div>
+      </div>)}
+      {!p.beforeShop && p.moreInSettings && p.moreInSettings.length > 0 && (
+        <footer className="studio-all-pages-more" data-all-pages-more>
+          <p className="studio-hint">
+            More pages available: {p.moreInSettings.map(item => item.label).join(", ")}.
+          </p>
+          <div className="studio-turnon-chips">
+            {p.onTurnOn && p.moreInSettings.map(item => (
+              <button
+                key={item.id}
+                type="button"
+                className="studio-turnon-chip"
+                data-turn-on={item.id}
+                disabled={p.turningOn === item.id}
+                onClick={() => p.onTurnOn!(item.id)}
+              >
+                {p.turningOn === item.id ? `Turning on ${item.label}…` : `Turn on ${item.label}`}
+              </button>
+            ))}
+            {p.onOpenSettings && (
+              <button type="button" className="studio-text-button" onClick={() => p.onOpenSettings!("general#gs-ways")}>
+                Open Settings
+              </button>
+            )}
+          </div>
+        </footer>
+      )}
+    </>}
   </section>;
 }

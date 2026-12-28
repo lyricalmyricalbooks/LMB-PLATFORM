@@ -38,9 +38,12 @@ test("each record is kept for its time and deleted after it", async () => {
     "shops/moth-press/events": [{ at: iso(10) }, { at: iso(800) }],
     "shops/owl-books/events": [{ at: iso(900) }],
     "shops/moth-press/steps": [{ recordedAt: iso(731) }],
+    platformErrors: [{ lastAt: iso(29) }, { lastAt: iso(31) }],
+    platformErrorCodes: [{ at: iso(29) }, { at: iso(31) }],
+    autopilotActions: [{ at: iso(364) }, { at: iso(366) }],
   });
   const result = await runRetention({ firestore: fs, registry, now: () => NOW });
-  assert.deepEqual(result.removed, { "control room activity": 1, "account recovery requests": 1, "shop history": 2, "setup step history": 1 });
+  assert.deepEqual(result.removed, { "control room activity": 1, "account recovery requests": 1, "server error reports": 1, "what autopilot did": 1, "error codes": 1, "shop history": 2, "setup step history": 1 });
   assert.equal(fs.store.get("controlActivity").length, 2);
   assert.equal(fs.store.get("shops/moth-press/events").length, 1);
   assert.deepEqual(fs.written["platformState/retention"], { at: NOW.toISOString(), removed: result.removed, ok: true });
@@ -74,7 +77,8 @@ test("no rule touches orders, customers, billing or tax records, and every keep-
   for (const rule of KEEP) {
     const place = rule.collection ?? rule.perShop;
     assert.ok(!NEVER.includes(place.split("/")[0]), `${rule.name} names ${place}`);
-    assert.ok(rule.days >= 365, `${rule.name} keeps less than a year`);
+    // Error reports hold nobody's details and nobody needs an old one.
+    assert.ok(rule.days >= (/^platformError/.test(place) ? 30 : 365), `${rule.name} is kept for too short a time`);
   }
   const doc = readFileSync(new URL("../../docs/keep-times.md", import.meta.url), "utf8");
   for (const rule of KEEP) assert.ok(doc.toLowerCase().includes(rule.name.toLowerCase()), `docs/keep-times.md doesn't mention "${rule.name}"`);

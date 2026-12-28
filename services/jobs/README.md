@@ -22,6 +22,7 @@ in Cloud Scheduler. A job whose parts aren't connected yet is made paused (`serv
 | `dropped-apps` | 1 day | `services/billing/billing.js` `closeDroppedApps()` |
 | `income-record` | 1 day | `control-room/nightly.js` `runBusinessNightly()`: the income record (19.7) and the card-expiry reminders (19.9) |
 | `press-messages` | 1 hour | `control-room/messages.js` `sweep()`: ended messages off shop admins, new shops reached (19.14) |
+| `letters` | 5 minutes | `control-room/letters.js` `tick()`: messages approved a moment ago, once their five minutes to stop have passed; one small read when there are none |
 | `drift-watch` | 1 day | `control-room/driftWatch.js` `sweep()`: each paying shop's orders (4 weeks against the 4 before) and sign-ins give a risk score kept on its row; Today lists the drifting ones, and each gets one gentle "quiet-shop" email at most every 60 days, unless the owner snoozed it (24.4); it also marks a live shop whose move from its old shop has had nothing ticked for a week (`moveStuck`, for Today), and a live website whose newsletter stopped part-way (`newsletterPaused`, for Today) |
 | `setup-clock` | 1 day | `signup/setupClock.js` `sweep()`: a press in setup is emailed 30 and 7 days before its setup is cleared, then cleared (18.11) |
 | `trial-tips` | 1 day | `services/trial-tips/index.js` `run()` |
@@ -29,6 +30,8 @@ in Cloud Scheduler. A job whose parts aren't connected yet is made paused (`serv
 | `bookkeeping` | 1 day | `services/accounting/index.js` `nightly()` |
 | `deletion-note` | 7 days | `control-room/deletionNote.js` `weeklyDeletionNote()`: a Monday note to the platform owner listing closed apps deleted within the week |
 | `weekly-summary` | 7 days | `control-room/weeklySummary.js` `weeklySummary()`: a Monday email to the platform owner with income, new shops, shops leaving and what is waiting |
+| `morning-note` | 1 day | `control-room/morningNote.js` `run()`: a morning email to the platform owner with what needs them today and what Autopilot did since yesterday; nothing to say, nothing sent |
+| `autopilot` | 15 minutes | `control-room/autopilot.js` `run()`: what the control room does by itself (docs/decisions/2026-12-28-autopilot.md) |
 | `restore-drill` | 30 days | `services/health/run.js drill` |
 
 Not jobs, so not listed: the tax watch (worked out when the control room opens), support requests and the newsletter

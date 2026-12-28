@@ -17,7 +17,8 @@ function becameFairHelper(before, after) {
  * stamp (lastSignInAt) or a new name alone is neither.
  */
 function teamChange(before, after) {
-  const added = !before && !!after;
+  // An owner whose account moved to a new address was here already (the platform's accounts/moveAccount.js): no invitation.
+  const added = !before && !!after && after.addedBy !== "recovery";
   const askedAgain = !!before && !!after && msOf(after.inviteRequestedAt) !== null && msOf(after.inviteRequestedAt) !== msOf(before.inviteRequestedAt);
   return {
     invite: added || askedAgain,

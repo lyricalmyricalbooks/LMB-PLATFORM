@@ -45,6 +45,21 @@ export function pressTemplates({ layout, safeLink, signOff }) {
     },
 
     /**
+     * Stripe finished checking the owner's details and the shop can take cards (services/payments: account.updated). Sent
+     * once, only to an owner who had to wait. `data`: { pressName, provider, link (the shop's Home) }.
+     */
+    "cards-work": ({ provider = "Stripe", link }, { settings, pressName }) => layout({
+      subject: `${pressName} can take cards now`,
+      greeting: "Hello,",
+      paragraphs: [
+        `${provider} has finished checking your details. Cards, Apple Pay and Google Pay work in ${pressName}, and your sales go straight to your own bank.`,
+        "There's nothing else to do for payments. Home shows what's left before you open.",
+      ],
+      buttons: link ? [["Open Home", safeLink(link)]] : [],
+      footer: signOff(settings),
+    }),
+
+    /**
      * A problem on the platform touches this shop (control-room/incidents.js, legal plan part 6), and then it's fixed.
      * `data`: { pressName, title (the team's own words), note (the latest note, may be empty), link (the status page) }.
      */

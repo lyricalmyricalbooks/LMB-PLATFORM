@@ -73,6 +73,7 @@ const Page = memo(function Page({ card, name, status, current, parts, takes, pic
     <div ref={box} className="studio-whole-shot" data-waiting={shown === undefined || undefined} data-drawn={!!shown || undefined} style={{ height: tall * zoom, background: shown?.paper }}>
       {layers.map(snap => <iframe key={idOf(snap)} title="" tabIndex={-1} aria-hidden="true" sandbox="allow-same-origin" srcDoc={snap.html} onLoad={e => loaded(e.currentTarget, snap)}
         style={{ width: snap.width, height: tall, transform: `scale(${zoom * width / snap.width})`, opacity: snap === shown ? 1 : 0 }} />)}
+      {shown === undefined && <span className="studio-shot-status">Drawing…</span>}
       {shown === null && <PanelsTopLeft size={26} aria-hidden="true" />}
       {/* Anywhere that is no part opens the page itself. */}
       {shown && <div className="studio-whole-open" aria-hidden="true" onClick={() => onOpen(card)} />}

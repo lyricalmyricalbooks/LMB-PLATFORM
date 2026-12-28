@@ -334,7 +334,7 @@ export function nextDay(iso) {
 }
 
 /**
- * The invoices that will be chased tomorrow — blocked today, clear tomorrow.
+ * New reminders for tomorrow, compared with the previous sending day.
  *
  * Deliberately phrased against reminderBlockReason instead of re-deriving "due
  * date plus threshold". Every route into the queue is then covered for free —
@@ -345,9 +345,15 @@ export function nextDay(iso) {
 export function dueForReminderTomorrow(invoices, { today, days } = {}) {
   const tomorrow = nextDay(today);
   if (!tomorrow) return [];
+  const weekday = new Date(tomorrow + 'T00:00:00Z').getUTCDay();
+  if (weekday === 0 || weekday === 6) return [];
+  // Sunday's notice includes invoices that became eligible while sending was paused.
+  const previousSendDay = weekday === 1
+    ? new Date(Date.parse(tomorrow + 'T00:00:00Z') - 3 * 86400000).toISOString().slice(0, 10)
+    : today;
   const out = [];
   for (const inv of (invoices || [])) {
-    if (!reminderBlockReason(inv, { today, days })) continue;          // already in today's queue
+    if (!reminderBlockReason(inv, { today: previousSendDay, days })) continue;
     if (reminderBlockReason(inv, { today: tomorrow, days })) continue; // still blocked tomorrow
     out.push(inv);
   }

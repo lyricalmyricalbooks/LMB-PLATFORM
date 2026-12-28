@@ -1,5 +1,6 @@
 // The emails Julian writes to shops in the control room (control-room/letters.js): "shop-news", which an owner can stop,
-// and "shop-notice", a change they must know. The writing is kept as blocks, and this draws them in the Colophon look: a
+// "shop-notice", something about their shop or a change they must know, and "waitlist-news", for people on the waiting
+// list, who can stop it too. The writing is kept as blocks, and this draws them in the Colophon look: a
 // coloured tile with the headline and a drawing, white tiles of words with a black button, a photo, two small tiles side
 // by side, the shop's own website, and the shop's own number.
 //
@@ -11,6 +12,7 @@
 //   { kind: "two", items: [{ title, text, tint, picture? }, …] }
 //   { kind: "website", src, text, link? }
 //   { kind: "numbers", figure, text, src? }
+//   { kind: "ask", text, answers: [{ words, link }, …] }   a question; each answer opens a page that sends it
 // Every value is a person's own words or an https address: escaped here, like every other email.
 import { BENTO, FONT, FOOT, escapeHtml, pillButton, prose, safeLink } from "./look-parts.js";
 
@@ -34,6 +36,9 @@ const DRAW = {
   numbers: ({ figure, text, src }) => tile(LETTER_TINTS.mint, `${src ? img(src, "", 15) : ""}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td valign="middle" style="padding:16px 0 10px 14px;white-space:nowrap;font-family:${FONT};font-size:52px;line-height:1;font-weight:600;letter-spacing:-0.05em;color:${BENTO.ink}">${escapeHtml(figure)}</td><td valign="middle" width="99%" style="padding:16px 14px 10px 16px;font-family:${FONT};font-size:16px;line-height:1.4;font-weight:500;color:${BENTO.ink}">${escapeHtml(text)}</td></tr></table>`, src ? "12px" : "8px 12px"),
 };
 
+/** Each answer is a full-width row, so it is easy to press on a phone. */
+DRAW.ask = ({ text, answers }) => tile(BENTO.tile, `<div style="margin:0 0 14px;font-family:${FONT};font-size:20px;line-height:1.3;font-weight:600;letter-spacing:-0.01em;color:${BENTO.ink}">${escapeHtml(text)}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${answers.map((a) => `<tr><td style="padding:0 0 8px"><a href="${escapeHtml(safeLink(a.link))}" style="display:block;padding:14px 18px;border-radius:16px;background:${BENTO.page};color:${BENTO.ink};font-family:${FONT};font-size:16px;line-height:1.3;font-weight:600;text-decoration:none">${escapeHtml(a.words)}</a></td></tr>`).join("")}</table>`, "24px 26px 16px");
+
 const TEXT = {
   tile: (b) => b.title,
   words: (b) => paragraphs(b.text).join("\n\n"),
@@ -42,6 +47,7 @@ const TEXT = {
   two: (b) => b.items.map((item) => [item.title, item.text].filter(Boolean).join(": ")).join("\n"),
   website: (b) => b.text ?? "",
   numbers: (b) => `${b.figure} ${b.text}`,
+  ask: (b) => [b.text, ...b.answers.map((a) => `${a.words}: ${safeLink(a.link)}`)].join("\n"),
 };
 
 /** { subject, text, html } for a letter; `foot` holds the words under it in the reader's language. */
@@ -75,8 +81,10 @@ export function letterParts({ subject, line = "", blocks, stop = null }, { stopW
 }
 
 const EN = { stopWords: "Stop news like this", stays: "Bills and safety notes still come." };
+const WAITING = { stopWords: "Stop emails like this", stays: "You asked to hear from Colophon about your place. We still write when it comes up." };
+const WAITING_FR = { stopWords: "Ne plus recevoir ces courriels", stays: "Vous avez demandé des nouvelles de votre place. Nous vous écrirons quand elle se libérera." };
 const FR = { stopWords: "Ne plus recevoir ces nouvelles", stays: "Les factures et les avis de sécurité arrivent toujours." };
-export const letterTemplates = { "shop-news": (data) => letterParts(data, EN), "shop-notice": (data) => letterParts({ ...data, stop: null }, EN) };
+export const letterTemplates = { "shop-news": (data) => letterParts(data, EN), "shop-notice": (data) => letterParts({ ...data, stop: null }, EN), "waitlist-news": (data) => letterParts(data, WAITING) };
 /** The words are the writer's own French (letters.js sends them); only the foot is ours. */
 const inFrench = ({ fr, ...data }) => ({ ...data, ...(fr ?? {}) });
-export const letterTemplatesFr = { "shop-news": (data) => letterParts(inFrench(data), FR), "shop-notice": (data) => letterParts({ ...inFrench(data), stop: null }, FR) };
+export const letterTemplatesFr = { "shop-news": (data) => letterParts(inFrench(data), FR), "shop-notice": (data) => letterParts({ ...inFrench(data), stop: null }, FR), "waitlist-news": (data) => letterParts(inFrench(data), WAITING_FR) };

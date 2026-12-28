@@ -40,3 +40,6 @@ export const goodFor = (id: string | undefined | null): string => {
 };
 
 export const strengthsOf = (id: string | undefined | null): string[] => (id && STARTER_STRENGTHS[id]?.strengths) || [];
+
+/** A website that suits a few products or a big range. */
+export const suitsAnySize = (id: string): boolean => STARTER_STRENGTHS[id]?.size === "either";

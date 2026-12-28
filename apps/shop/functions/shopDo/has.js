@@ -13,11 +13,12 @@ const WAYS = ["events", "rentals", "giving", "memberships"];
 // off; `tend` looks after what was already sold, so it stays while the shop keeps the feature's page (`kept`).
 const FEATURE_ACTIONS = {
   giftcards: { fresh: ["giftcard.sell", "giftcard.make"], tend: ["giftcard."] },
-  discounts: { fresh: ["discount.create", "offer.create", "discount.change", "discount.delete"] },
+  discounts: { fresh: ["discount.create", "offer.create", "discount.change", "discount.delete", "discount.disable_expired"] },
   newsletter: { fresh: ["newsletter."] }, welcome: { fresh: ["welcome.offer"] },
   reviews: { fresh: ["review."] }, blog: { fresh: ["post.draft"] }, collections: { fresh: ["collection."] }, filters: { fresh: ["filter.set"] },
   launches: { fresh: ["product.launch"] }, questions: { fresh: ["question."] },
   friend: { fresh: ["friend.program"] }, bringback: { fresh: ["bringback.set"] }, campaign: { fresh: ["link.make"] }, social: { fresh: ["social."] },
+  linkpage: { fresh: ["linkpage."] },
   points: { fresh: ["points.", "birthday.treat", "booking.points"] }, countries: { fresh: ["country.price"] }, reports: { fresh: ["note.day"] },
   repeats: { fresh: [], tend: ["repeat."] }, trade: { fresh: ["trade."] }, rules: { fresh: ["rule.set"] },
   stockists: { fresh: ["stockist."] }, invoices: { fresh: ["invoice.", "quote."] }, suppliers: { fresh: ["stock.order", "stock.order_arrived", "stock.order_close", "stock.reorder"] },
@@ -27,7 +28,7 @@ const FEATURE_ACTIONS = {
 const EXTRA_ACTIONS = { points: ["points.", "booking.points", "birthday.treat"], countries: ["country.price"], reports: ["note.day"] };
 const NAMES = {
   repeats: "repeat deliveries", trade: "trade accounts", giftcards: "gift cards", paylinks: "payment links", till: "the till", collections: "collections", filters: "shopper filters", launches: "launches and waitlists", reviews: "reviews", blog: "the blog",
-  accounts: "customer accounts", questions: "checkout questions", pickthree: "pick any three", starterproducts: "samples before the first product", wishlist: "the wishlist", backinstock: "back in stock emails", nearyou: "in stock near you", discounts: "discount codes and offers", newsletter: "the newsletter", writeall: "writing to everyone at once",
+  accounts: "customer accounts", questions: "checkout questions", pickthree: "pick any three", trywebsites: "trying websites in the list", newmenus: "the new lists and calendars", newstart: "the new way to start a shop", startsite: "a website from the start", drawings: "a drawing for now", firstweek: "the first week on Home", cardsmail: "the cards work email", newshipping: "the new shipping pages", starterproducts: "samples before the first product", wishlist: "the wishlist", backinstock: "back in stock emails", nearyou: "in stock near you", discounts: "discount codes and offers", newsletter: "the newsletter", writeall: "writing to everyone at once",
   friend: "tell a friend", points: "points and birthday treats", countries: "prices by country", languages: "more languages", reports: "own reports and notes", insights: "fuller analytics", bringback: "emails that bring people back", welcome: "the welcome offer", linkpage: "the link page", campaign: "campaign links", social: "social posts", ads: "ads",
   channels: "sales channels", searchcheck: "the search check", stockists: "stockists", invoices: "invoices and quotes", suppliers: "orders to suppliers", tax: "tax and bookkeeping", shares: "shares and royalties", sheet: "the sales spreadsheet", rules: "rules", apps: "the app store", google: "Google extras", refer: "refer a shop",
 };

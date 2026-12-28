@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronRight, Copy, ImageUp, RefreshCw, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, Copy, ImageUp, RefreshCw, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { Dialog, PrimaryButton, SecondaryButton } from "../riso/components";
 import { isMediaDenied, mediaApi } from "../mediaApi";
 import { uploadErrorMessage, uploadMediaImage } from "./mediaUpload";
@@ -180,7 +180,11 @@ export function StudioMediaPanel({ lib, design, published, pages, names, savedTh
         {uploader.progress && <span role="status">{uploader.progress}</span>}
       </div>
       {uploader.error && <p role="alert" className="studio-upload-error">{uploader.error}</p>}
-      <input className="studio-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search your photos" aria-label="Search images" />
+      <div className="studio-words-search">
+        <Search size={14} aria-hidden="true" />
+        <input className="studio-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search your photos" aria-label="Search images" />
+        {query && <button type="button" className="studio-search-clear" aria-label="Clear search" onClick={() => setQuery("")}><X size={14} aria-hidden="true" /></button>}
+      </div>
       <div className="studio-media-filters" role="group" aria-label="Show">
         {FILTERS.filter(f => f.id === "all" || f.id === filter || counts[f.id] > 0).map(f => <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label} <span>{counts[f.id]}</span></button>)}
       </div>
@@ -291,6 +295,21 @@ function MediaDetails({ item, usage, lib, onBack, onOpenItem, savedThemes, getVe
     const focalY = Math.round(Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)));
     saveItem({ ...item, focalX, focalY, updatedAt: new Date().toISOString() }, "Image focal point");
   };
+  const setFocalKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    const curX = item.focalX ?? 50;
+    const curY = item.focalY ?? 50;
+    const step = e.shiftKey ? 1 : 5;
+    const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+    let next: { focalX: number; focalY: number } | null = null;
+    if (e.key === "ArrowLeft") next = { focalX: clamp(curX - step), focalY: curY };
+    else if (e.key === "ArrowRight") next = { focalX: clamp(curX + step), focalY: curY };
+    else if (e.key === "ArrowUp") next = { focalX: curX, focalY: clamp(curY - step) };
+    else if (e.key === "ArrowDown") next = { focalX: curX, focalY: clamp(curY + step) };
+    else if (e.key === "Home") next = { focalX: 50, focalY: 50 };
+    if (!next) return;
+    e.preventDefault();
+    saveItem({ ...item, ...next, updatedAt: new Date().toISOString() }, "Image focal point");
+  };
   const remove = async () => {
     if (used) { setError("This image is still in use. Remove it from the places listed under Where it's used (and publish) before deleting it."); return; }
     // Version history may have changed since the list was read: check the retained versions again first.
@@ -329,8 +348,8 @@ function MediaDetails({ item, usage, lib, onBack, onOpenItem, savedThemes, getVe
     <div className="studio-media" data-studio-panel="media-details">
       <button type="button" className="studio-reset" onClick={onBack}><ArrowLeft size={12} aria-hidden /> All images</button>
       <h3 className="studio-media-title">{item.name}</h3>
-      <button type="button" className="studio-media-focal" onClick={setFocal} disabled={!!busy}
-        aria-label="Set the focal point: click the part of the picture that must stay in view when it's cropped">
+      <button type="button" className="studio-media-focal" onClick={setFocal} onKeyDown={setFocalKey} disabled={!!busy}
+        aria-label={`Set the focal point (currently ${item.focalX ?? 50}% across, ${item.focalY ?? 50}% down): click or use arrow keys to choose the part of the picture that must stay in view when it's cropped`}>
         <img src={mainUrl(item)} alt="" />
         <span className="studio-media-dot" style={{ left: `${item.focalX ?? 50}%`, top: `${item.focalY ?? 50}%` }} aria-hidden />
       </button>
@@ -409,7 +428,11 @@ export function MediaPickerDialog({ lib }: { lib: MediaLibrary }) {
             {uploader.progress && <span role="status">{uploader.progress}</span>}
           </div>
           {uploader.error && <p role="alert" className="studio-upload-error">{uploader.error}</p>}
-          <input className="studio-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by file name or description" aria-label="Search images" />
+          <div className="studio-words-search">
+            <Search size={14} aria-hidden="true" />
+            <input className="studio-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by file name or description" aria-label="Search images" />
+            {query && <button type="button" className="studio-search-clear" aria-label="Clear search" onClick={() => setQuery("")}><X size={14} aria-hidden="true" /></button>}
+          </div>
           {!lib.items.length ? <p className="studio-empty">Your library is empty. Upload a picture to use it here.</p>
             : !visible.length ? <p className="studio-empty">No images match that search.</p>
             : <MediaGrid items={visible} onOpen={item => lib.finishPick(item)} badges={item => (missingAlt(item) ? ["No description"] : [])} />}

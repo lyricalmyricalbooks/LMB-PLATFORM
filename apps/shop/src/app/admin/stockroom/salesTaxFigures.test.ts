@@ -42,3 +42,14 @@ describe("sales tax figures", () => {
     expect(b.sales[0]).toMatchObject({ cents: -1000, taxCents: -130 }); expect(b.costs).toHaveLength(1);
   });
 });
+
+it("reconciles tax credits to receipts, excluding missing rates and cleared tax", async () => {
+  const { taxPaidOnCosts } = await import("./salesTaxReturns");
+  const date = "2026-08-10";
+  const row = { date, amount: 100, currency: "USD", taxPaid: 4 };
+  const tc = withCostTax({ businessExpenses: [
+    { ...row, id: 1, fxMissing: true }, { ...row, id: 2, baseAmount: 135 }, { ...row, id: 3, fxRate: 1.4 },
+  ] }, { 3: "none" });
+  expect(taxPaidOnCosts(tc, date, date)).toBe(540);
+  expect(behindReturn([], tc, date, date).costs).toMatchObject([{ id: "2", cents: 13500, taxCents: 540 }]);
+});

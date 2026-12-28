@@ -53,6 +53,7 @@
 import { createHash } from "node:crypto";
 import { verifySignature } from "../payments/stripeSignature.js";
 import { createShopReferrals } from "./shopReferrals.js";
+import { createShopEndings } from "./shopEndings.js";
 import { createShopFavours, refundable } from "./shopFavours.js";
 import { isPlan, planPrice, PLAN, PLAN_APPS, PLAN_IDS, OLD_PLANS } from "./plans.js";
 import { billingCurrencyFor, currencyOf, homeCurrency, moneyWords } from "./currencies.js";
@@ -196,6 +197,9 @@ function provinceOf(rows, customerId) {
   return known ? { province: known.province } : {};
 }
 
+/** A plan's state at Stripe, for a person. */
+const PLAN_WORDS = { trialing: "a free trial", active: "paid", past_due: "a payment failed", unpaid: "not paid", incomplete: "waiting for its first payment", incomplete_expired: "never started", canceled: "ended", paused: "paused" };
+
 /** The parts of a Stripe subscription the platform keeps. */
 export function fromSubscription(sub) {
   const item = sub.items?.data?.[0];
@@ -206,6 +210,8 @@ export function fromSubscription(sub) {
     access: ACCESS[sub.status] ?? "paused",
     plan: isPlan(sub.metadata?.lmb_plan) ? sub.metadata.lmb_plan : null,
     trialEnd: iso(sub.trial_end),
+    // Only while Stripe says so: the setup tips and the trial bar count from here, whatever the trial's length.
+    ...(sub.trial_start ? { trialStart: iso(sub.trial_start) } : {}),
     // Newer Stripe versions keep the period on the item; older ones on the subscription.
     currentPeriodEnd: iso(sub.current_period_end ?? item?.current_period_end),
     cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end),
@@ -241,6 +247,9 @@ export class BillingError extends Error {
     this.status = status;
   }
 }
+
+/** The longest free trial a campaign can give. */
+export const MOST_TRIAL_DAYS = 90;
 
 export function createBilling({ stripe, mode = "test", settings, customers, subscriptions, events, registry, auditLog, email, webhookSecrets = [], tax = false, closeApp, deleteApp = null, shopPlan = null, presses = null, live = null, exchange = null, meters = null, sleep, now = () => Date.now() }) {
   if (mode !== "test" && mode !== "live") throw new Error('billing mode must be "test" or "live"');
@@ -336,7 +345,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     const { plan, status, access, trialEnd, currentPeriodEnd, hasCard } = row;
     // "Cancelled" is the press's own choice: Stripe's cancel of a pay-as-you-sell plan is the switch (paymentWayState.js).
     const { cancelling: cancelAtPeriodEnd, endsAt } = planEnding(row);
-    await registry.updateShop(shopId, { billing: { plan, status, access, trialEnd, currentPeriodEnd, cancelAtPeriodEnd, endsAt, hasCard, appsClosing: row.appsClosing ?? null, appDrops: row.appDrops ?? [], seasonPause: row.seasonPause ?? null, hasBackupCard: !!row.backupCard, billsCopied: !!row.billCopyTo, billsToBookkeeper: !!row.bookkeeperEmail, updatedAt: row.updatedAt, leaving: row.leaving ?? null, troubleSince: row.troubleSince ?? null, remindedAt: row.remindedAt ?? null, noBillingEmail: !row.billingEmail, language: row.language ?? null, province: row.province ?? null, lastRunningCost: row.lastRunningCost ?? null, currency: cur(row), ...(Number.isInteger(row.feeCents) ? { amount: row.feeCents } : {}) } });
+    await registry.updateShop(shopId, { billing: { plan, status, access, trialEnd, ...(row.trialStart ? { trialStart: row.trialStart } : {}), currentPeriodEnd, cancelAtPeriodEnd, endsAt, hasCard, appsClosing: row.appsClosing ?? null, appDrops: row.appDrops ?? [], seasonPause: row.seasonPause ?? null, hasBackupCard: !!row.backupCard, billsCopied: !!row.billCopyTo, billsToBookkeeper: !!row.bookkeeperEmail, updatedAt: row.updatedAt, leaving: row.leaving ?? null, troubleSince: row.troubleSince ?? null, remindedAt: row.remindedAt ?? null, noBillingEmail: !row.billingEmail, language: row.language ?? null, province: row.province ?? null, lastRunningCost: row.lastRunningCost ?? null, currency: cur(row), ...(Number.isInteger(row.feeCents) ? { amount: row.feeCents } : {}) } });
   }
 
   // The shop's own platform/plan and platform/status (shopPlan.js), once its database exists.
@@ -416,9 +425,10 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     if (saved?.customerId) return saved;
     const customer = await call("POST", "/v1/customers", {
       params: { email: address, ...(name ? { name } : {}), metadata: { lmb_account_id: accountId } },
-      idempotencyKey: `customer-${accountId}`,
+      // An account that let go of its card starts with a new one (shopFavours.js letGoOfCard): never the old answer again.
+      idempotencyKey: `customer-${accountId}${saved?.cardLetGoAt ? `-${saved.cardLetGoAt}` : ""}`,
     });
-    const row = { customerId: customer.id, email: address, name: name ?? "" };
+    const row = { ...(saved ?? {}), customerId: customer.id, email: address, name: name ?? "" };
     await customers.set(accountId, row);
     return row;
   }
@@ -755,7 +765,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
    * start, when they haven't yet), the shop stays open until then, and the daily sweep closes it after (sweepOne). No
    * subscription runs, so Stripe only makes sure a plan still waiting to end (the switch) does end.
    */
-  async function cancelPayAsYouSell(shopId, row, leaving) {
+  async function cancelPayAsYouSell(shopId, row, leaving, byUs = false) {
     if (payAsYouSellEnds(row)) return row;
     const until = cancelEndsAt(row, now());
     let fields = {};
@@ -765,9 +775,9 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     }
     const terms = { ...row.payAsYouSell, until };
     if (await registry.getShop(shopId)) await registry.updateShop(shopId, { payAsYouSell: terms });
-    const saved = await save(shopId, { ...fields, payAsYouSell: terms, leaving }, null);
-    await logChange(shopId, "cancel-requested", { status: saved.status, plan: saved.plan, access: saved.access, paymentWay: "payAsYouSell", until, ...(leaving ? { reason: leaving.reason, words: leaving.words } : {}) });
-    await notify(shopId, "subscription-cancelled", { date: dateText(until) }, `${shopId}/cancel/pays/${until}/${at()}`);
+    const saved = await save(shopId, { ...fields, payAsYouSell: terms, leaving, endsByUs: byUs }, null);
+    await logChange(shopId, "cancel-requested", { status: saved.status, plan: saved.plan, access: saved.access, paymentWay: "payAsYouSell", until, ...(byUs ? { byUs } : {}), ...(leaving ? { reason: leaving.reason, words: leaving.words } : {}) });
+    await notify(shopId, "subscription-cancelled", { date: dateText(until), byUs }, `${shopId}/cancel/pays/${until}/${at()}`);
     return saved;
   }
 
@@ -789,15 +799,31 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     await save(row.shopId, { access: ACCESS[row.status] ?? "paused" }, "pay-as-you-sell-ended");
   }
 
+  /** Writes a shop's plan down again from Stripe, which is always right about it. */
+  async function refresh(shopId) {
+    const row = await subscriptions.get(shopId);
+    return sync(shopId, await call("GET", `/v1/subscriptions/${row.subscriptionId}`), "stripe-refreshed");
+  }
+
+  /** Where Stripe and our own record of a plan disagree, in words ({ ours, theirs }), or null. Reads only. */
+  async function compareWithStripe(shopId) {
+    const row = await subscriptions.get(shopId);
+    if (!row?.subscriptionId || row.paymentWay === "payAsYouSell") return null;
+    const theirs = fromSubscription(await call("GET", `/v1/subscriptions/${row.subscriptionId}`));
+    const leaving = (one) => Boolean(one.cancelAtPeriodEnd) && !ENDED.has(one.status);
+    const moved = row.status !== theirs.status;
+    if (!moved && leaving(row) === leaving(theirs)) return null;
+    // The words only say what differs. Two that are leaving can still differ in whether they are paid.
+    const words = (one) => (!moved && leaving(one) ? "it ends with the time it has paid for" : PLAN_WORDS[one.status] ?? one.status);
+    return { ours: words(row), theirs: words(theirs) };
+  }
+
   const hub = createBillingHub({
     call, rowFor, save, logChange, subscriptions, settings, tax, BillingError, money: moneyText, cardNowPays, syncInvoiceLanguage, currencyOf: cur,
     iso, nowIso: at,
     bills: (shopId, page) => api.invoicePage(shopId, page),
     sendTo: (shopId, to, kind, data, key) => notify(shopId, kind, { ...data, bills: data.bills.map((bill) => ({ ...bill, date: dateText(bill.date) })) }, key, to),
-    refresh: async (shopId) => {
-      const row = await subscriptions.get(shopId);
-      return sync(shopId, await call("GET", `/v1/subscriptions/${row.subscriptionId}`), "stripe-refreshed");
-    },
+    refresh: (shopId) => refresh(shopId),
   });
 
   // Refer a shop: a month's fee free for a shop and the one it invited (shopReferrals.js).
@@ -808,13 +834,18 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
 
   // A longer trial, free months and money back, each pressed in the control room (shopFavours.js).
   const favours = createShopFavours({
-    call, rowFor, sync, logChange, notify, ownPrice, cur, money: moneyText, dateText, refer, BillingError, settings, now,
+    call, rowFor, sync, save, subscriptions, customers, logChange, notify, ownPrice, cur, money: moneyText, dateText, refer, BillingError, settings, now,
     ended: (row) => ENDED.has(row.status), paysAsTheySell: (row) => currentPaymentWay(row, now()) === "payAsYouSell",
   });
 
+  // Ending a plan, trying a card again and letting a bill go, each pressed in the control room (shopEndings.js).
+  const endings = createShopEndings({ call, rowFor, sync, save, logChange, notify, cur, money: moneyText, dateText, BillingError, now, ended: (row) => ENDED.has(row.status), cancel: (ask) => api.cancel(ask), endPlan: (ask) => api.endPlan(ask), publishPlan: (shopId) => api.publishPlan(shopId), settleCredits: (shopId) => refer.settle(shopId) });
+
   // Named, so a call can use another (keepClosingApps goes through changePlan).
   const api = {
+    refresh, compareWithStripe,
     ...favours,
+    ...endings,
     ensurePrice,
     startingPrice,
     ensureCustomer,
@@ -852,7 +883,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
      * Safe to repeat: a shop with a plan that hasn't ended gets that plan back. `from` is the shop whose invite the press
      * came through (shopReferrals.js); it counts only for someone new here.
      */
-    async startTrial({ account, shopId, pressName, plan = PLAN, language = null, country = null, from = null }) {
+    async startTrial({ account, shopId, pressName, plan = PLAN, language = null, country = null, from = null, trialDays = 0 }) {
       await freshFees();
       if (!isPlan(plan)) throw new BillingError(400, "Choose a plan: shop, stockroom or both.");
       if (!account?.accountId || !account?.email) throw new BillingError(400, "The account is missing.");
@@ -873,8 +904,10 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         customer = { ...customer, currency };
         await customers.set(account.accountId, customer);
       }
+      // A campaign may give a longer trial than the usual one (control-room/marketing.js), never a shorter one.
+      const days = Number.isInteger(trialDays) && trialDays > 0 && trialDays <= MOST_TRIAL_DAYS ? Math.max(trialDays, fees.trialDays) : fees.trialDays;
       const hadTrial = Boolean(customer.trialUsedAt) || billed.some((r) => r.trialEnd);
-      const trial = fees.trialDays > 0 && !hadTrial;
+      const trial = days > 0 && !hadTrial;
       const starts = (existing?.starts ?? 0) + 1;
       const sub = await call("POST", "/v1/subscriptions", {
         params: {
@@ -883,7 +916,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
           metadata: { lmb_shop_id: shopId, lmb_plan: plan, lmb_account_id: account.accountId },
           payment_settings: { save_default_payment_method: "on_subscription" },
           ...(trial
-            ? { trial_period_days: fees.trialDays, trial_settings: { end_behavior: { missing_payment_method: "pause" } } }
+            ? { trial_period_days: days, trial_settings: { end_behavior: { missing_payment_method: "pause" } } }
             : { payment_behavior: "default_incomplete" }),
         },
         idempotencyKey: `subscription-${shopId}-${starts}`,
@@ -897,7 +930,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         ...fromSubscription(sub), accountId: account.accountId, billingEmail: account.email, pressName: pressName ?? "", starts, planChanges: 0, currency,
         // The fee this plan started on, which it keeps (ownPrice).
         feeCents,
-        seasonPause: null,
+        seasonPause: null, endsByUs: false,
         ...invited,
         // The language is the person's, like setEmailLanguage: one chosen now is the account's; none keeps the account's.
         ...(chosen ? { language: chosen } : languageOf(others, customer.customerId)),
@@ -939,12 +972,12 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     /**
      * Cancels at the end of the paid period (or the trial). The shop stays open until then. `reason` and `words` are the
      * press's optional answer to "why are you leaving?" (19.8, leaving.js), kept on the row as `leaving` and logged;
-     * cancelling with no answer works the same.
+     * cancelling with no answer works the same. `byUs`: Colophon ends it (shopEndings.js), so the email says so.
      */
-    async cancel({ shopId, reason, words }) {
+    async cancel({ shopId, reason, words, byUs = false }) {
       const leaving = leavingAnswer({ reason, words, at: at() });
       const row = await rowFor(shopId);
-      if (row.paymentWay === "payAsYouSell" && row.payAsYouSell) return cancelPayAsYouSell(shopId, row, leaving);
+      if (row.paymentWay === "payAsYouSell" && row.payAsYouSell) return cancelPayAsYouSell(shopId, row, leaving, byUs);
       if (ENDED.has(row.status)) return row;
       if (row.cancelAtPeriodEnd) return row;
       // A paused shop that cancels goes back to its plan's price first, so the month it leaves in is its own plan.
@@ -952,10 +985,10 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       const sub = await call("POST", `/v1/subscriptions/${row.subscriptionId}`, { params: { cancel_at_period_end: true } });
       const fields = fromSubscription(sub);
       if (!fields.plan) delete fields.plan;
-      const saved = await save(shopId, { ...fields, leaving }, null);
-      await logChange(shopId, "cancel-requested", { status: saved.status, plan: saved.plan, access: saved.access, ...(leaving ? { reason: leaving.reason, words: leaving.words } : {}) });
+      const saved = await save(shopId, { ...fields, leaving, endsByUs: byUs }, null);
+      await logChange(shopId, "cancel-requested", { status: saved.status, plan: saved.plan, access: saved.access, ...(byUs ? { byUs } : {}), ...(leaving ? { reason: leaving.reason, words: leaving.words } : {}) });
       const until = saved.status === "trialing" ? saved.trialEnd : saved.currentPeriodEnd;
-      await notify(shopId, "subscription-cancelled", { date: dateText(until) }, `${shopId}/cancel/${saved.subscriptionId}/${at()}`);
+      await notify(shopId, "subscription-cancelled", { date: dateText(until), byUs }, `${shopId}/cancel/${saved.subscriptionId}/${at()}`);
       return saved;
     },
 
@@ -994,6 +1027,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     async endPlan({ shopId }) {
       const row = await rowFor(shopId);
       if (ENDED.has(row.status)) return row;
+      // The closing sends its own email, with the same news and the day it is deleted, so Stripe's event sends no second one.
+      await save(shopId, { closedPlanId: row.subscriptionId }, null);
       const sub = await call("DELETE", `/v1/subscriptions/${row.subscriptionId}`);
       if (row.seasonPause) await save(shopId, { seasonPause: null }, null);
       return sync(shopId, sub, "plan-ended");
@@ -1009,14 +1044,14 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         if (now() >= Date.parse(until)) return row;
         const terms = { ...row.payAsYouSell, until: null };
         if (await registry.getShop(shopId)) await registry.updateShop(shopId, { payAsYouSell: terms });
-        const kept = await save(shopId, { payAsYouSell: terms, ...(row.leaving ? { leaving: { ...row.leaving, keptAt: at() } } : {}) }, "cancel-undone");
+        const kept = await save(shopId, { payAsYouSell: terms, endsByUs: false, ...(row.leaving ? { leaving: { ...row.leaving, keptAt: at() } } : {}) }, "cancel-undone");
         await notify(shopId, "cancel-undone", {}, `${shopId}/kept/pays/${at()}`);
         return kept;
       }
       if (!row.cancelAtPeriodEnd || ENDED.has(row.status)) return row;
       const sub = await call("POST", `/v1/subscriptions/${row.subscriptionId}`, { params: { cancel_at_period_end: false } });
       // The press's answer stays, marked as one who stayed (19.8).
-      if (row.leaving) await save(shopId, { leaving: { ...row.leaving, keptAt: at() } }, null);
+      if (row.leaving || row.endsByUs) await save(shopId, { endsByUs: false, ...(row.leaving ? { leaving: { ...row.leaving, keptAt: at() } } : {}) }, null);
       const kept = await sync(shopId, sub, "cancel-undone");
       await notify(shopId, "cancel-undone", {}, `${shopId}/kept/${row.subscriptionId}/${at()}`);
       return kept;
@@ -1031,6 +1066,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       const row = await subscriptions.get(shopId);
       if (!row?.accountId || !row.billingEmail) throw new BillingError(404, "This shop has no plan to start again. Ask us and we'll open it for you.");
       if (!ENDED.has(row.status)) return row;
+      // Closed by Colophon (control-room/closure.js): paying doesn't open it, so nothing is taken.
+      if ((await registry.getShop(shopId))?.closure) throw new BillingError(409, "We closed this shop, so starting a plan won't open it. Write to us and we'll look at it with you.");
       return api.startTrial({ account: { accountId: row.accountId, email: row.billingEmail }, shopId, pressName: row.pressName ?? "", ...(isPlan(row.plan) ? { plan: row.plan } : {}) });
     },
 
@@ -1228,6 +1265,9 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
           // What went back to the card, and what still could (shopFavours.js).
           backCents: invoice.post_payment_credit_notes_amount ?? 0,
           canGoBackCents: refundable(invoice),
+          // Still waiting to be paid: what can be done about it (shopEndings.js).
+          owedCents: ["open", "uncollectible"].includes(invoice.status) ? invoice.amount_remaining ?? invoice.amount_due ?? 0 : 0,
+          card: Boolean(row.hasCard && row.card?.id), backup: Boolean(row.backupCard),
           back: invoice.post_payment_credit_notes_amount ? moneyText(invoice.post_payment_credit_notes_amount, invoice.currency ?? cur(row)) : "",
           amount: moneyText(invoice.total ?? invoice.amount_due ?? 0, invoice.currency ?? cur(row)),
           tax: invoiceTax(invoice) ? moneyText(invoiceTax(invoice), invoice.currency ?? cur(row)) : "",
@@ -1251,7 +1291,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       const nextPaymentAt = ended || row.cancelAtPeriodEnd || !row.hasCard ? null : row.status === "trialing" ? row.trialEnd : PAID.has(row.status) ? row.currentPeriodEnd : null;
       return {
         plan: row.plan, planName: price?.name ?? "", price: price?.priceText ?? "", plusTax: tax, currency: cur(row), status: row.status, access: row.access,
-        trialEnd: row.trialEnd, trialDaysLeft, currentPeriodEnd: row.currentPeriodEnd, nextPaymentAt,
+        trialEnd: row.trialEnd, trialDaysLeft, ...(row.trialStart && row.trialEnd ? { trialLength: Math.round((Date.parse(row.trialEnd) - Date.parse(row.trialStart)) / DAY) } : {}), currentPeriodEnd: row.currentPeriodEnd, nextPaymentAt,
         // Cancelled by the press (never Stripe's cancel that is a switch to pay as you sell), and the day a cancel (asked
         // for, or asked for now) closes the shop.
         cancelAtPeriodEnd: planEnding(row).cancelling, cancelEndsAt: cancelEndsAt(row, now()),
@@ -1772,7 +1812,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
           await notify(shopId, "trial-ending", { date: dateText(saved.trialEnd), hasCard: saved.hasCard, ...(await trialEstimate(shopId, object.trial_start)) }, event.id);
         } else if (event.type === "customer.subscription.paused") {
           await notify(shopId, "card-needed", {}, event.id);
-        } else if (event.type === "customer.subscription.deleted") {
+        } else if (event.type === "customer.subscription.deleted" && saved.closedPlanId !== object.id) {
           await notify(shopId, "subscription-ended", {}, event.id);
         }
         return saved.status;
@@ -1887,7 +1927,7 @@ const TROUBLE = new Set(["past_due", "unpaid", "incomplete", "paused"]);
 const inTrouble = (row) => TROUBLE.has(row?.status) && row?.paymentWay !== "payAsYouSell";
 
 /** Stripe doesn't promise the order of events: a failure arriving after its bill was paid is old news. */
-const paidAlready = (row, invoice) => invoice?.status === "paid" || (Boolean(invoice?.id) && row.lastPaidInvoiceId === invoice.id);
+const paidAlready = (row, invoice) => invoice?.status === "paid" || (Boolean(invoice?.id) && row.lastPaidInvoiceId === invoice.id) || (row.letGoBills ?? []).includes(invoice?.id);
 
 const httpsOrNull = (url) => (typeof url === "string" && url.startsWith("https://") ? url : null);
 

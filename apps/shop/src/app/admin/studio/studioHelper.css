@@ -2,7 +2,7 @@
 .studio-editor .studio-ask-helper { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 16px 0 12px; border: 0; border-radius: 999px; background: var(--rp-tile-mint); color: var(--rp-on-tile); font: 700 14px var(--rp-font-body); white-space: nowrap; cursor: pointer; }
 .studio-editor .studio-ask-helper:hover { filter: brightness(.96); }
 .studio-editor .studio-ask-helper:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
-.studio-editor .studio-ask-helper[aria-pressed=true] { background: var(--rp-ink); color: var(--rp-on-ink); }
+.studio-editor .studio-ask-helper[aria-pressed=true] { background: var(--rp-primary); color: var(--rp-on-primary); }
 
 /* The page gets the room the settings column had. */
 .studio-editor[data-helper] #studio-left { display: none !important; }
@@ -31,9 +31,9 @@
 .sh-facts ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 
 .studio-editor .studio-canvas:has(> .sh-switch) { position: relative; }
-.sh-switch { position: absolute; z-index: 50; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; border: 1px solid var(--rp-border); border-radius: 999px; background: var(--rp-surface); box-shadow: var(--rp-shadow-float); }
+.sh-switch { position: absolute; z-index: 30; left: 50%; bottom: calc(28px + var(--studio-wb-h, 0px)); transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; border: 1px solid var(--rp-border); border-radius: 999px; background: var(--rp-surface); box-shadow: var(--rp-shadow-float); }
 .rp .sh-switch button { min-height: 38px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: var(--rp-text); font: 600 14px var(--rp-font-body); cursor: pointer; }
-.rp .sh-switch button[aria-pressed=true] { background: var(--rp-ink); color: var(--rp-on-ink); }
+.rp .sh-switch button[aria-pressed=true] { background: var(--rp-primary); color: var(--rp-on-primary); }
 .rp .sh-switch button:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
 
 @media (max-width: 1100px) and (min-width: 768px) { .sh-panel { flex-basis: 340px; } .studio-ask-helper > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .studio-editor .studio-ask-helper { padding: 0 10px; } }

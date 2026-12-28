@@ -6,9 +6,12 @@
 // Each order can be refunded from the list (E3): the server sends the money back and puts the places on sale again.
 // Or moved to another event: same ticket codes, no money moves, the guest gets an email with the new date.
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRightLeft, CalendarPlus, Check, Copy, Download, Mail, Pencil, Plus, ScanLine, Send, Ticket, Undo2, Users } from "lucide-react";
+import { ArrowRightLeft, CalendarPlus, Check, Copy, Download, Mail, Palette, Pencil, Plus, ScanLine, Send, Ticket, Undo2, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { Checkbox, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, Tabs, TextField, Toggle, PageBadge, ActionMenu } from "./riso/components";
+import { MoreMenu } from "./riso/calm";
+import { openInDesigner } from "./studioBridge";
+import { WebsiteVisibilityBar } from "./WebsiteVisibilityBar";
 import { Donut, Meter, RankBars } from "./riso/board";
 import { TileArt } from "./riso/tileArt";
 import { EventEditor, NewEvent } from "./EventWindows";
@@ -31,7 +34,7 @@ import "./events.css";
 type ListAnswer = { zone: string; currency: string; events: AdminEvent[] };
 const problemOf = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
 
-export function Events() {
+export function Events({ settings }: { settings?: any } = {}) {
   const [data, setData] = useState<ListAnswer | null>(null);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<"coming" | "past">("coming");
@@ -68,6 +71,7 @@ export function Events() {
   return (
     <div className="bkg-page evt-page">
       <PageActions>
+        <MoreMenu actions={[{ label: "Design this page", icon: <Palette size={16} aria-hidden />, onSelect: () => openInDesigner({ templateId: "eventsPage", leftTab: "sections" }) }]} />
         <PrimaryButton icon={<CalendarPlus size={16} aria-hidden />} onClick={startNew}>New event</PrimaryButton>
       </PageActions>
 
@@ -130,6 +134,8 @@ export function Events() {
             onEdit={() => setForm(formFromEvent(event, zone))} onCopy={() => setStarting({ copy: event.id })} onGuests={(door) => setGuestsOf({ event, door })} />)}
         </ul>
       )}
+
+      <WebsiteVisibilityBar feature="events" settings={settings} />
 
       {starting && <NewEvent events={[...lists.coming, ...lists.past]} copy={starting.copy} zone={zone} nowMs={nowMs} onFresh={startFresh} onClose={() => setStarting(null)}
         onCopy={(next) => { setStarting(null); setForm(next); }} onMade={() => { setStarting(null); setTab("coming"); void reload(); }} />}

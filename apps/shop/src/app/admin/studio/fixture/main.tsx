@@ -14,6 +14,11 @@ import { setFreePhotoTransport } from "../freePhotos";
 import { setAiTransport } from "../../aiWriter";
 import { applyAdminLook } from "../../riso/adminLook";
 import { startersData } from "../../platformStarters";
+import { featuresData } from "../../featuresApi";
+import { bookingsData } from "../../bookingsApi";
+import { waysData } from "../../waysApi";
+import { extrasData } from "../../extrasApi";
+import { WAY_IDS, type WayId } from "../../../../shared/waysToSell";
 import { THEME_LIBRARY } from "../themeLibrary";
 import { applyStarter } from "../starterDesign";
 import { shopActionsApi } from "../../shopHelper";
@@ -61,13 +66,142 @@ if (new URLSearchParams(location.search).has("audit")) Object.assign(fixture.set
     : hiddenStyles.length ? { order: STARTER_SITES, hidden: [], fresh: [], known: STARTER_SITES, hiddenStyles } : null;
   startersData.watch = (onChange) => { onChange(choice); return () => {}; };
 }
-if (new URLSearchParams(location.search).has("bookings")) fixture.settings.bookingsLive = true;
-if (new URLSearchParams(location.search).has("events")) fixture.settings.eventsLive = true;
-if (new URLSearchParams(location.search).has("classes")) fixture.settings.classesLive = true;
-if (new URLSearchParams(location.search).has("support")) fixture.settings.givingLive = true;
-if (new URLSearchParams(location.search).has("membership")) fixture.settings.membershipsLive = true;
-if (new URLSearchParams(location.search).has("rentals")) fixture.settings.rentalsLive = true;
-if (new URLSearchParams(location.search).has("sets")) fixture.settings.setsLive = true;
+{
+  const params = new URLSearchParams(location.search);
+  const splitList = (name: string) => (params.get(name) || "").split(",").map(s => s.trim()).filter(Boolean);
+  const isWayId = (id: string): id is WayId => (WAY_IDS as readonly string[]).includes(id);
+  const EXTRA_IDS = ["repeats", "trade", "points", "countries", "languages"] as const;
+  type ExtraKey = (typeof EXTRA_IDS)[number];
+  const isExtraKey = (id: string): id is ExtraKey => (EXTRA_IDS as readonly string[]).includes(id);
+  const LIVE_KEYS = ["bookingsLive", "eventsLive", "classesLive", "givingLive", "membershipsLive", "rentalsLive", "setsLive"] as const;
+  type LiveKey = (typeof LIVE_KEYS)[number];
+
+  const audit = params.has("audit");
+  const waysAllowed = new Set<WayId>(audit ? WAY_IDS : []);
+  const waysChosen = new Set<WayId>(audit ? WAY_IDS : []);
+  const extras: Record<string, boolean> = {};
+  if (audit) for (const id of EXTRA_IDS) extras[id] = true;
+  const live: Record<LiveKey, boolean> = {
+    bookingsLive: audit || params.has("bookings"),
+    eventsLive: audit || params.has("events"),
+    classesLive: audit || params.has("classes"),
+    givingLive: audit || params.has("support"),
+    membershipsLive: audit || params.has("membership"),
+    rentalsLive: audit || params.has("rentals"),
+    setsLive: audit || params.has("sets"),
+  };
+  const wayFlagMap: [string, WayId][] = [
+    ["events", "events"],
+    ["classes", "classes"],
+    ["support", "giving"],
+    ["membership", "memberships"],
+    ["rentals", "rentals"],
+  ];
+  for (const [param, way] of wayFlagMap) {
+    if (params.has(param)) {
+      waysAllowed.add(way);
+      waysChosen.add(way);
+    }
+  }
+  for (const id of splitList("waysAllowed")) {
+    if (isWayId(id)) waysAllowed.add(id);
+  }
+  for (const id of splitList("extras")) {
+    if (isExtraKey(id)) extras[id] = true;
+  }
+  const featuresOff = new Set<string>(audit ? [] : splitList("featuresOff"));
+  const closed = new Set<string>(audit ? [] : splitList("closed"));
+  const kept = new Set<string>(audit ? [] : splitList("kept"));
+  for (const id of kept) featuresOff.add(id);
+
+  const state = {
+    bookings: audit || params.has("bookings"),
+    waysAllowed: [...waysAllowed],
+    waysChosen: [...waysChosen],
+    extras,
+    featuresOff: [...featuresOff],
+    closed: [...closed],
+    kept: [...kept],
+    live,
+  };
+
+  const syncSettings = () => {
+    Object.assign(fixture.settings, {
+      ...state.live,
+      extras: { ...state.extras },
+      featuresOff: [...state.featuresOff],
+      waysClosed: [...state.closed],
+    });
+  };
+  syncSettings();
+
+  const platformPayload = () => ({
+    off: [...state.featuresOff],
+    kept: [...state.kept],
+    closed: Object.fromEntries(state.closed.map(id => [id, true])),
+  });
+  const extrasPayload = () => ({
+    extras: { ...state.extras },
+    featuresOff: [...state.featuresOff],
+    waysClosed: [...state.closed],
+    ...state.live,
+  });
+
+  const featureSubs = new Set<(v: any) => void>();
+  const bookingSubs = new Set<(v: boolean) => void>();
+  const waysAllowedSubs = new Set<(v: WayId[]) => void>();
+  const waysChosenSubs = new Set<(v: WayId[]) => void>();
+  const extrasSubs = new Set<(v: any) => void>();
+
+  const watchSet = <T,>(subs: Set<(v: T) => void>, read: () => T) => (onChange: (v: T) => void) => {
+    subs.add(onChange);
+    onChange(read());
+    return () => { subs.delete(onChange); };
+  };
+  featuresData.watch = watchSet(featureSubs, platformPayload);
+  bookingsData.watchOn = watchSet(bookingSubs, () => state.bookings);
+  waysData.watchAllowed = watchSet(waysAllowedSubs, () => [...state.waysAllowed]);
+  waysData.watchChosen = watchSet(waysChosenSubs, () => [...state.waysChosen]);
+  extrasData.watch = watchSet(extrasSubs, extrasPayload);
+
+  (window as any).__studioSetFeatures = (patch: {
+    bookings?: boolean;
+    waysAllowed?: WayId[];
+    waysChosen?: WayId[];
+    extras?: Record<string, boolean>;
+    featuresOff?: string[];
+    closed?: string[];
+    kept?: string[];
+  } & Partial<Record<LiveKey, boolean>>) => {
+    if (typeof patch.bookings === "boolean") state.bookings = patch.bookings;
+    if (Array.isArray(patch.waysAllowed)) state.waysAllowed = patch.waysAllowed.filter(isWayId);
+    if (Array.isArray(patch.waysChosen)) state.waysChosen = patch.waysChosen.filter(isWayId);
+    if (patch.extras && typeof patch.extras === "object") state.extras = { ...state.extras, ...patch.extras };
+    if (Array.isArray(patch.featuresOff)) state.featuresOff = [...patch.featuresOff];
+    if (Array.isArray(patch.closed)) state.closed = [...patch.closed];
+    if (Array.isArray(patch.kept)) state.kept = [...patch.kept];
+    for (const key of LIVE_KEYS) {
+      if (typeof patch[key] === "boolean") state.live[key] = patch[key]!;
+    }
+    syncSettings();
+    const p = platformPayload();
+    const e = extrasPayload();
+    for (const fn of featureSubs) fn(p);
+    for (const fn of bookingSubs) fn(state.bookings);
+    for (const fn of waysAllowedSubs) fn([...state.waysAllowed]);
+    for (const fn of waysChosenSubs) fn([...state.waysChosen]);
+    for (const fn of extrasSubs) fn(e);
+  };
+  (window as any).__studioOnTurnOn = (id: string) => {
+    if (isWayId(id)) {
+      const nextAllowed = state.waysAllowed.includes(id) ? state.waysAllowed : [...state.waysAllowed, id];
+      const nextChosen = state.waysChosen.includes(id) ? state.waysChosen : [...state.waysChosen, id];
+      (window as any).__studioSetFeatures({ waysAllowed: nextAllowed, waysChosen: nextChosen });
+    } else if (isExtraKey(id)) {
+      (window as any).__studioSetFeatures({ extras: { [id]: true } });
+    }
+  };
+}
 // Version history starts with the published design kept once (Studio › Studio actions › Version history).
 fixture.versions = [{ id: "v-published", kind: "published", label: "Published 8 Oct 2026", createdAt: "2026-10-08T15:00:00.000Z", design: JSON.parse(JSON.stringify(fixture.settings.design)) }];
 // `?olderStarter=aurel-editorial/sand` shows Studio for a shop that started from an older version of that starter (and

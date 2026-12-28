@@ -112,3 +112,25 @@ test("one step can run by itself on a project that already holds shops, and noth
   await assert.rejects(go({ only: "99" }), /no step 99/);
   await assert.rejects(go({ only: "", apply: true }), /no step/);
 });
+
+test("letting the control room open shops is its own step: never in a full run, given once when asked for by number", async () => {
+  const { readySharedProject } = await import("./ready-shared-project.js");
+  const { google } = setup();
+  google.world.billing.set(P, { billingEnabled: true, billingAccountName: "billingAccounts/x" });
+  turnOnGoogleSignIn(google);
+  let allowed = false;
+  const calls = [];
+  const identity = {
+    signingAllowed: async (signer, member) => { calls.push([signer, member]); return allowed; },
+    allowSigning: async () => { allowed = true; },
+  };
+  const go = (options) => readySharedProject({ projectId: P, google, identity, print: () => {}, ...options });
+  const whole = await go({ apply: true });
+  assert.equal(whole.ran.length, 12);
+  assert.equal(allowed, false);
+  assert.deepEqual((await go({ only: "13" })).ran.map((r) => [r.step, r.status]), [[13, "would-run"]]);
+  assert.equal(allowed, false, "a look changes nothing");
+  assert.deepEqual((await go({ only: "13", apply: true })).ran.map((r) => [r.step, r.status]), [[13, "done"]]);
+  assert.deepEqual((await go({ only: "13", apply: true })).ran.map((r) => [r.step, r.status]), [[13, "already-done"]]);
+  assert.deepEqual(calls[0], [`firebase-adminsdk-fbsvc@${P}.iam.gserviceaccount.com`, "serviceAccount:platform-api@lmb-platform-prod.iam.gserviceaccount.com"]);
+});

@@ -869,6 +869,10 @@ function renderInvoiceItems() {
     if (!books.some(b => b.id === selected)) { selected = ownerBookId; it.bookId = ownerBookId; }
     const opts = books.map(b => `<option value="${escapeHtml(b.id)}"${b.id === selected ? ' selected' : ''}>${escapeHtml(b.title)}</option>`).join('');
     const pct = clampPercent(it.discountPct);
+    // Prefer the printed price, unless a large quantity needs more precision.
+    const printed = formatInvoiceUnitPrice(it.unitPrice).replace(/,/g, '');
+    const price = invoiceLineAmount({ ...it, unitPrice: printed }) === invoiceLineAmount(it)
+      ? printed : Number(it.unitPrice) || 0;
     return `<div class="inv-item-row" data-i="${i}" onkeydown="onInvoiceLineKey(event, ${i})">
     <div class="inv-item-top">
       <span class="inv-item-num" aria-hidden="true">${i + 1}</span>
@@ -878,7 +882,7 @@ function renderInvoiceItems() {
     <label class="inv-item-field inv-item-desc"><span class="inv-item-lbl">Description (printed on the invoice)</span><input type="text" data-f="description" value="${escapeHtml(it.description || '')}" placeholder="e.g. ${escapeHtml(getBook().title || '')} — consignment sale, Sept 2026" oninput="updateInvoiceItem(${i},'description',this.value)"></label>
     <div class="inv-item-nums">
       <label class="inv-item-field"><span class="inv-item-lbl">${words('Copies')}</span><input class="num" type="number" data-f="qty" min="0" step="1" inputmode="numeric" value="${Number(it.qty) || 0}" onfocus="this.select()" oninput="updateInvoiceItem(${i},'qty',this.value)"></label>
-      <label class="inv-item-field"><span class="inv-item-lbl">Price each</span><span class="inv-item-prefix"><i>${escapeHtml(cur)}</i><input class="num" type="number" data-f="unitPrice" min="0" step="0.01" inputmode="decimal" value="${(Number(it.unitPrice) || 0).toFixed(2)}" onfocus="this.select()" oninput="updateInvoiceItem(${i},'unitPrice',this.value)"></span></label>
+      <label class="inv-item-field"><span class="inv-item-lbl">Price each</span><span class="inv-item-prefix"><i>${escapeHtml(cur)}</i><input class="num" type="number" data-f="unitPrice" min="0" step="any" inputmode="decimal" value="${price}" onfocus="this.select()" oninput="updateInvoiceItem(${i},'unitPrice',this.value)"></span></label>
       <label class="inv-item-field" title="A percentage off this one line — e.g. 40 for a trade discount"><span class="inv-item-lbl">Discount</span><span class="inv-item-suffix"><input class="num inv-item-disc" type="text" data-f="discountPct" inputmode="decimal" autocomplete="off" placeholder="0" value="${pct > 0 ? pct : ''}" onfocus="this.select()" oninput="updateInvoiceItem(${i},'discountPct',this.value)"><i>%</i></span></label>
       <div class="inv-item-field inv-item-total"><span class="inv-item-lbl">Line total</span><span class="inv-item-amt">${fmt(invoiceLineAmount(it), cur)}</span><span class="inv-item-was" aria-label="Before the line discount">${pct > 0 ? fmt(invoiceLineGross(it), cur) : ''}</span></div>
     </div>
@@ -962,7 +966,7 @@ function setInvoiceDiscountUI(type, value) {
   const t = type === 'flat' ? 'flat' : 'percent';
   $('inv-discount-type').value = t;
   const n = Number(value) || 0;
-  $('inv-discount-input').value = n > 0 ? String(parseFloat(n.toFixed(2))) : '';
+  $('inv-discount-input').value = n > 0 ? String(t === 'percent' ? n : Number(n.toFixed(2))) : '';
   syncInvoiceDiscountControls();
 }
 

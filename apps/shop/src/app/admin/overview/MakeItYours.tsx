@@ -18,7 +18,10 @@ type Device = "phone" | "desktop";
  * things an owner changes first beside it: their logo, the colours and fonts, and the words it opens with. Saving
  * publishes them (the shop is still private). Everything else is in Studio, one link away.
  */
-export default function MakeItYours({ settings, first, onLeave, onSaved, onStudio }: {
+export default function MakeItYours({ settings, first, website, onAnother, onLeave, onSaved, onStudio }: {
+  /** The new way to start: the website they have on, by name, and the way to try another. */
+  website?: string;
+  onAnother?: () => void;
   settings: any;
   /** Straight after the website was chosen, so the button carries on. */
   first: boolean;
@@ -101,6 +104,10 @@ export default function MakeItYours({ settings, first, onLeave, onSaved, onStudi
       <div className="rp-yours-body">
         <div className="rp-yours-panel">
           <h1>Make it yours</h1>
+          {website && onAnother && (
+            <p className="rp-yours-on"><span><strong>{website}</strong><small>The website you have on</small></span>
+              <button type="button" className="rp-setup-pill" data-quiet="" disabled={busy} onClick={() => void leave(onAnother)}>Try another</button></p>
+          )}
           {error && <p role="alert" className="rp-stage-error">{error}</p>}
           {failed ? <><p role="alert" className="rp-stage-error">Your website couldn't be read. Check your connection.</p><SecondaryButton onClick={load}>Try again</SecondaryButton></>
             : !draft ? <LoadingState label="Opening your website…" /> : <>
@@ -132,10 +139,19 @@ export default function MakeItYours({ settings, first, onLeave, onSaved, onStudi
         </div>
         <div className="rp-yours-view" data-device={as}>
           {shown && (
-            <div className={as === "phone" ? "rp-yours-phone" : "rp-yours-window"}>
-              {as === "desktop" && <p className="rp-stage-address">{shop.address || shop.name}</p>}
-              <div><LiveShop key={as} shop={shop} starter={shop.look?.theme ?? null} style={shop.look?.style ?? null} path="/" design={shown} device={as} /></div>
-            </div>
+            <LiveShop
+              shop={shop}
+              starter={shop.look?.theme ?? null}
+              style={shop.look?.style ?? null}
+              path="/"
+              design={shown}
+              device={as}
+              showDeviceSwitch={false}
+              allowExpand={false}
+              containScroll
+              address={shop.address || shop.name}
+              className="rp-yours-frame"
+            />
           )}
         </div>
       </div>

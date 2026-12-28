@@ -295,3 +295,18 @@ test("the owner's own line goes first in the reminder, trimmed to one short line
   const logged = [...registry.events.get("moth-press").values()].find((e) => e.what === "payment-reminder");
   assert.equal(logged.note, "Hi Sam, just checking in on this.");
 });
+
+test("a campaign's longer trial: never shorter than the usual one, never past its limit, and once an account", async () => {
+  const days = async (trialDays, more = {}) => { const w = make(more); const row = await w.billing.startTrial({ account: ACCOUNT, shopId: "moth-press", plan: "both", trialDays }); return row.trialEnd ? Math.round((Date.parse(row.trialEnd) - NOW) / 86400_000) : 0; };
+  assert.equal(await days(60), 60);
+  const sixty = make();
+  await sixty.registry.createShop("moth-press", { shopId: "moth-press", status: "live" });
+  await sixty.billing.startTrial({ account: ACCOUNT, shopId: "moth-press", plan: "both", trialDays: 60 });
+  assert.equal((await sixty.registry.getShop("moth-press")).billing.trialStart, new Date(NOW).toISOString(), "the setup tips count from here");
+  assert.equal((await sixty.billing.status("moth-press")).trialLength, 60);
+  assert.equal(await days(7), 14);
+  for (const wrong of [91, -5, 2.5, "60", null]) assert.equal(await days(wrong), 14, String(wrong));
+  const w = make();
+  await w.billing.startTrial({ account: ACCOUNT, shopId: "moth-press", plan: "both", trialDays: 60 });
+  assert.equal((await w.billing.startTrial({ account: ACCOUNT, shopId: "press-two", plan: "both", trialDays: 60 })).status, "incomplete");
+});

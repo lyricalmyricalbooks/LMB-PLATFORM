@@ -5,10 +5,11 @@
 // Once a day, inside the daily look at every live shop (driftWatch.js sweep), the shop's own paid orders are counted by
 // day and kept on its registry row:
 //
-//   row.sales = { at, days: { "2026-12-21": { orders: 3, cents: 7450 } }, fair: { ... the same }, firstOrderOn, earlier }
+//   row.sales = { at, days: { "2026-12-21": { orders: 3, cents: 7450 } }, fair: { ... the same }, firstOrderOn, lastOrderOn, earlier }
 //
 // `earlier` is how many orders came before those days, so "its 100th order" can be told (week.js); null for a shop that
 // was already older than the first count, where nobody knows.
+// `lastOrderOn` is the last day with an order, kept after that day has left the 84.
 //
 // The first count reads the last 84 days. After that only the days since just before the last count are read again, so a
 // day costs a shop a handful of reads however much it sells. Practice orders, unpaid ones and orders brought over from
@@ -50,6 +51,11 @@ export function fairByDay(hist, sinceDay) {
   return days;
 }
 
+/** The last day with an order in these lists, or null. */
+const lastDay = (...lists) => lists.flatMap((list) => Object.entries(list ?? {})).filter(([, d]) => d?.orders > 0).map(([day]) => day).sort().at(-1) ?? null;
+/** The last day a shop is known to have sold, however long ago, or null. `sales` is the row's. */
+export const lastOrderOf = (sales) => lastDay(sales?.days, sales?.fair) ?? sales?.lastOrderOn ?? null;
+
 export async function countSales({ row, shopData, hist = null, nowMs }) {
   const oldest = dayOf(nowMs - (SALES_DAYS - 1) * DAY);
   const before = row.sales ?? null;
@@ -69,7 +75,7 @@ export async function countSales({ row, shopData, hist = null, nowMs }) {
   let firstOrderOn = before?.firstOrderOn ?? null;
   const earliest = [...Object.keys(days), ...Object.keys(fair)].sort()[0] ?? null;
   if (!firstOrderOn && earliest && young) firstOrderOn = earliest;
-  return { at: new Date(nowMs).toISOString(), days, fair, firstOrderOn, earlier };
+  return { at: new Date(nowMs).toISOString(), days, fair, firstOrderOn, lastOrderOn: lastDay(days, fair) ?? lastOrderOf(before), earlier };
 }
 
 /** The last 12 weeks, oldest first, each seven days ending today. Null before the first count. */

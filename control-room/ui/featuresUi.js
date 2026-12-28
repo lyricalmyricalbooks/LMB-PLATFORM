@@ -109,9 +109,10 @@ const PAUSE_MARKS = { "plaid-sync": ["card", "sky"], "bulk-email": ["mail", "lil
 /**
  * Draws into `host`. `api(method, path, body)` asks the platform; `room` holds the panel and the questions;
  * `websiteOf(shopId)` gives a shop's picture; `extra(feature)` answers more for a feature's panel ({ nodes }, or null);
- * `onPause(switch, paused)` answers whether an emergency switch moved; `onChange` hears of every change.
+ * `onPause(switch, paused)` answers whether an emergency switch moved; `onChange` hears of every change, and
+ * `onView` of every reading of the switches.
  */
-export function createFeaturesPage({ el, api, host, room, websiteOf, extra = async () => null, onPause, onChange = () => {}, openShop, now = () => new Date() }) {
+export function createFeaturesPage({ el, api, host, room, websiteOf, extra = async () => null, onPause, onChange = () => {}, onView = () => {}, openShop, now = () => new Date() }) {
   let view = null, use = null, useAsked = null, shop = null, wantShop = null, show = "all", typed = "", busy = false, look = {}, open = null;
   const fill = (node, ...kids) => node.replaceChildren(...kids.filter(Boolean));
   const btn = (words, className, onClick, props = {}) => { const b = el("button", { type: "button", className, textContent: words, ...props }); b.addEventListener("click", onClick); return b; };
@@ -130,7 +131,7 @@ export function createFeaturesPage({ el, api, host, room, websiteOf, extra = asy
   const top = el("div", { className: "fx-top" }), behind = el("div"), groups = el("div", { className: "fx-groups" }), pauses = el("div", { className: "fx-pauses" });
   const search = el("input", { type: "search", placeholder: "Find a feature", ariaLabel: "Find a feature", autocomplete: "off" });
   search.addEventListener("input", () => { typed = search.value.trim().toLowerCase(); drawGroups(); });
-  const chooser = el("select", {});
+  const chooser = el("select", { className: "rp-select" });
   chooser.addEventListener("change", () => pickShop(chooser.value));
   const narrow = el("div");
   const bar = el("div", { className: "fx-bar" }, search, narrow, el("label", {}, "Switches for", chooser));
@@ -163,6 +164,7 @@ export function createFeaturesPage({ el, api, host, room, websiteOf, extra = asy
     try {
       const answer = await api("POST", "/control/flags/set", ask);
       view = answer;
+      onView(view);
       syncShop();
       const stuck = answer.problems ?? [];
       const said = answer.last && !ask.again ? `${featureOf(answer.last.id)?.name}: ${lower(changeSaid(answer.last.change))}.` : stuck.length ? "" : "Every shop knows now.";
@@ -214,11 +216,9 @@ export function createFeaturesPage({ el, api, host, room, websiteOf, extra = asy
             return phone ? el("i", { ariaHidden: "true", dataset }) : btn("", "", () => openPanel(x.id), { title: x.name, ariaLabel: `${x.name}, ${said[state(x)]}`, dataset });
           })),
           el("span", { textContent: g.name }))))),
-      el("section", { className: "fx-last" }, el("h2", { textContent: "Last change" }),
-        ...(last ? [
+      last ? el("section", { className: "fx-last" }, el("h2", { textContent: "Last change" }),
           el("div", { className: "fx-lastrow" }, markOf(last), el("div", {}, el("p", { className: "fx-lastname", textContent: last.name }), el("p", { textContent: changeSaid(view.last.change) }))),
-          el("div", { className: "fx-lastfoot" }, el("span", { textContent: whenSaid(view.last.at, now()) }), btn("Open", "rp-btn cr-outline cr-row-btn", () => openPanel(last.id), { ariaLabel: `Open ${last.name}` }), view.last.change?.undo ? null : btn("Undo", "rp-btn rp-btn-primary cr-row-btn", () => change({ undo: true }))),
-        ] : [el("p", { textContent: "Nothing has been changed yet. Every switch is as things were." })])));
+          el("div", { className: "fx-lastfoot" }, el("span", { textContent: whenSaid(view.last.at, now()) }), btn("Open", "rp-btn cr-outline cr-row-btn", () => openPanel(last.id), { ariaLabel: `Open ${last.name}` }), view.last.change?.undo ? null : btn("Undo", "rp-btn rp-btn-primary cr-row-btn", () => change({ undo: true })))) : null);
   }
 
   function drawBar() {
@@ -268,7 +268,7 @@ export function createFeaturesPage({ el, api, host, room, websiteOf, extra = asy
 
   // ── One feature, from the side ──
   const then = (list) => el("ul", { className: "fx-then" }, ...list.filter(Boolean).map(([name, words]) => el("li", {}, icon(name, 20), el("span", { textContent: words }))));
-  const leaves = (feature) => (feature.keeps ? "It leaves the shop’s website. The owner keeps its page while there’s something to look after." : "It leaves the shop’s menu and website.");
+  const leaves = (feature) => feature.gone ?? (feature.keeps ? "It leaves the shop’s website. The owner keeps its page while there’s something to look after." : "It leaves the shop’s menu and website.");
   let extras = { id: null, node: null }, allShown = false, sought = "";
   function openPanel(id) {
     const fresh = open !== id;
@@ -324,7 +324,7 @@ export function createFeaturesPage({ el, api, host, room, websiteOf, extra = asy
       el("div", { className: "fx-askhead" }, markOf(feature), el("h2", { id: "fx-ask-title", textContent: `Turn off ${feature.name}${who ? ` for ${who.name}` : ""}?` })),
       el("div", { className: "fx-whouses" }, users.length ? el("div", { className: "fx-faces" }, ...users.slice(0, 4).map(faceOf)) : null,
         el("p", {}, ...(users.length ? [el("b", { textContent: users.length < 4 ? `${namesOf(users.map((s) => s.name))} ${users.length === 1 ? "uses" : "use"} it` : `${users.length} shops use it` }), held ? el("br") : null, held ? `${held}.` : null] : [unsure]))),
-      then([["list", feature.keeps ? "It leaves the shop’s website straight away. The owner keeps its page while there’s something to look after." : "It leaves the shop’s menu and website straight away."], ["shield", feature.kept], ["refresh", "Nothing is deleted. Turn it back on any time."]]),
+      then([["list", feature.gone ?? (feature.keeps ? "It leaves the shop’s website straight away. The owner keeps its page while there’s something to look after." : "It leaves the shop’s menu and website straight away.")], ["shield", feature.kept], ["refresh", "Nothing is deleted. Turn it back on any time."]]),
       el("div", { className: "fx-askfoot" }, no, go));
     question.showModal();
     no.focus();
@@ -340,6 +340,7 @@ export function createFeaturesPage({ el, api, host, room, websiteOf, extra = asy
 
   async function load() {
     view = await api("GET", "/control/flags");
+    onView(view);
     syncShop();
     if (!host.contains(top)) fill(host, top, bar, behind, groups, pauses);
     draw();

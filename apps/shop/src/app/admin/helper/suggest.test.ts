@@ -32,8 +32,13 @@ describe("what the owner may be about to ask", () => {
     expect(texts("Plan a sale")).not.toContain("Plan a sale");
   });
   it("calls instant only what is answered without the AI", () => {
-    const all = ["what", "how", "show", "plan", "which"].flatMap((t) => suggest(t, shop));
+    const all = ["what", "how", "show", "plan", "which", "run"].flatMap((t) => suggest(t, shop));
     expect(all.find((s) => s.text === "What did I sell today?")?.quick).toBe(true);
     expect(all.find((s) => s.text === "Show me my best customers")?.quick).toBeUndefined();
+    expect(suggest("on sale", shop).find((s) => s.text === "What’s on sale?")?.quick).toBe(true);
+    expect(suggest("sold out", shop).find((s) => s.text === "What’s sold out?")?.quick).toBe(true);
+    expect(suggest("link page", shop).find((s) => s.text === "How’s my link page doing?")?.quick).toBe(true);
+    expect(suggest("weekend sale", shop).find((s) => s.text === "Run the weekend sale prep")?.quick).toBe(true);
+    expect(suggest("holiday", shop).find((s) => s.text === "Run the holiday check")?.quick).toBe(true);
   });
 });

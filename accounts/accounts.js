@@ -24,6 +24,7 @@ import { personOf, SignupError } from "../signup/signup.js";
 import { ROLES, ROLE_WORDS } from "./roles.js";
 import { ownerTwoStepProblem } from "./twoStep.js";
 import { checkMyShop } from "./checkMyShop.js";
+import { newsChoice, setNews } from "./news.js";
 import { PLAN_APPS } from "../services/billing/plans.js";
 import { downloadHolds } from "../services/billing/closedApps.js";
 import { TERMS_VERSION } from "../terms/terms.js";
@@ -37,14 +38,28 @@ const EMAIL = /^[^\s@<>"',;/]+@[^\s@<>"',;/]+\.[^\s@<>"',;/]+$/;
 const hash = (token) => createHash("sha256").update(String(token)).digest("hex");
 const normal = (email) => String(email ?? "").trim().toLowerCase();
 
+/** What happens on a shop's team, written in the registry and the shop's own record. */
+export function teamLog({ registry, auditLog, now = () => new Date() }) {
+  return async (shopId, what, detail) => {
+    const at = now().toISOString();
+    const entry = { id: `accounts-${at}-${what}-${hash(JSON.stringify(detail)).slice(0, 8)}`, source: "accounts", at, what, ...detail };
+    await registry.recordEvent(shopId, entry);
+    if (await auditLog.ready(shopId)) await auditLog.write(shopId, entry.id, entry);
+  };
+}
+
+/** The email that carries an invite's link: the only place its secret is ever kept. `days` is how long it still works. */
+export function inviteEmail({ invite, secret, pressName, platformUrl, days = INVITE_DAYS }) {
+  return {
+    kind: "invite", to: invite.email, shopId: invite.shopId, idempotencyKey: `invite/${invite.id}`,
+    data: { pressName, invitedBy: invite.invitedBy, roleWords: ROLE_WORDS[invite.role], link: `${platformUrl}/accounts/?invite=${encodeURIComponent(secret)}`, days },
+  };
+}
+
 export function createAccounts({ accounts, memberships, invites, registry, shopData, auditLog, email, settings, shopBackup = null, signedInUrl = null, now = () => new Date(), token = () => randomBytes(32).toString("base64url") }) {
   const at = () => now().toISOString();
 
-  async function log(shopId, what, detail) {
-    const entry = { id: `accounts-${at()}-${what}-${hash(JSON.stringify(detail)).slice(0, 8)}`, source: "accounts", at: at(), what, ...detail };
-    await registry.recordEvent(shopId, entry);
-    if (await auditLog.ready(shopId)) await auditLog.write(shopId, entry.id, entry);
-  }
+  const log = teamLog({ registry, auditLog, now });
 
   /**
    * The person's role in a shop: their membership, or "owner" for the shop's own owner address. Null: no role. The
@@ -128,8 +143,9 @@ export function createAccounts({ accounts, memberships, invites, registry, shopD
         const role = await roleIn(person, shopId);
         if (!role) continue;
         // The plan's dates show on the owner's shop card (trial days left, the next bill); only owners see them.
-        const billing = role === "owner" ? (await registry.getShop(shopId))?.billing : null;
-        shops.push({ shopId, role, ...(await placesOf(shopId)), ...(billing ? { billing: planSummary(billing) } : {}) });
+        const row = role === "owner" ? await registry.getShop(shopId) : null;
+        const billing = row?.billing ?? null;
+        shops.push({ shopId, role, ...(await placesOf(shopId)), ...(billing ? { billing: planSummary(billing) } : {}), ...(row && normal(row.ownerEmail) === person.email ? { news: newsChoice(row) === "yes" } : {}) });
       }
       return { email: person.email, shops: shops.sort((a, b) => a.pressName.localeCompare(b.pressName)) };
     },
@@ -156,6 +172,17 @@ export function createAccounts({ accounts, memberships, invites, registry, shopD
       if (!row) throw new SignupError(404, "We can't find that shop.");
       const shopBackupAt = shopBackup ? await shopBackup(shopId).catch(() => undefined) : undefined;
       return checkMyShop({ row, profile: await registry.getProfile(shopId), now: now(), shopBackupAt });
+    },
+
+    /** Colophon's own news by email: the owner's yes or no for one shop (news.js). Off until they say yes. */
+    async news(claims, { shopId, on } = {}) {
+      const person = await ownerOnly(claims, shopId);
+      // The news goes to the address the shop is under, so only the person at that address can say yes for it.
+      if (normal((await registry.getShop(shopId))?.ownerEmail) !== person.email) throw new SignupError(403, "Only the person whose address the shop is under can choose that.");
+      if (typeof on !== "boolean") throw new SignupError(400, "Choose yes or no.");
+      const kept = await setNews({ registry, auditLog, shopId, on, how: "account", at: at() });
+      if (!kept) throw new SignupError(404, "We can't find that shop.");
+      return { shopId, on };
     },
 
     /** The shop's team and open invites, for its owner. */
@@ -189,10 +216,7 @@ export function createAccounts({ accounts, memberships, invites, registry, shopD
       const invite = { id, shopId, email: to, role, invitedBy: person.email, createdAt: at(), expiresAt: new Date(now().getTime() + INVITE_DAYS * 86400_000).toISOString(), tokenHash: hash(secret) };
       await invites.set(id, invite);
       const { pressName } = await placesOf(shopId);
-      await email.sendPlatform({
-        kind: "invite", to, shopId, idempotencyKey: `invite/${id}`,
-        data: { pressName, invitedBy: person.email, roleWords: ROLE_WORDS[role], link: `${settings.platformUrl}/accounts/?invite=${encodeURIComponent(secret)}`, days: INVITE_DAYS },
-      });
+      await email.sendPlatform(inviteEmail({ invite, secret, pressName, platformUrl: settings.platformUrl }));
       await log(shopId, "invite-sent", { email: to, role, by: person.email });
       return { id, email: to, role, expiresAt: invite.expiresAt };
     },

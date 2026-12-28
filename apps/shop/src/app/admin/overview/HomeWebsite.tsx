@@ -25,7 +25,16 @@ export default function HomeWebsite({ settings, books }: { settings: any; books:
   return (
     <Tile title="Your website" className="rp-hsite" aside={<a className="rp-home-link" href={address} target="_blank" rel="noopener noreferrer">Visit</a>}
       foot={<><SecondaryButton onClick={() => void copy()}>Copy link</SecondaryButton><a className="rp-home-link" href="#design">Edit</a></>}>
-      <ShopPicture state={state} name="Your website" className="rp-hsite-pic" width={1280} />
+      <ShopPicture
+        state={state}
+        name="Your website"
+        address={address.replace(/^https?:\/\//, "")}
+        className="rp-hsite-pic"
+        width={1280}
+        compact
+        showDeviceSwitch={false}
+        containScroll={false}
+      />
     </Tile>
   );
 }

@@ -108,6 +108,37 @@ describe("did the new words work?", () => {
     const { result } = await createShopLookups({ db, now }).run({ what: "results" });
     expect(JSON.stringify(result)).toContain('"openedFromGoogle":30');
   });
+
+  it("attributes 4-week Google clicks to services (incl. historical slug) and collections and rolls back regressions", async () => {
+    db.docs["settings/website"].data.bookingsLive = true;
+    db.docs["settings/website"].data.servicePages = [{ id: "cut", slug: "haircut", was: ["old-cut"] }];
+    db.docs["settings/website"].data.collections = [{ id: "winter", name: "Winter Picks", slug: "winter-picks", seoTitle: "Old winter" }];
+    db.docs["bookingServices/cut"] = { data: { name: "Haircut", searchTitle: "Old cut" } };
+
+    const change = await actions.propose({
+      action: "search.words",
+      items: [
+        { kind: "service", id: "cut", title: "New cut title" },
+        { kind: "collection", id: "winter", title: "New winter title" },
+      ],
+    });
+    await actions.apply(change.id, "owner");
+
+    day("2026-12-07");
+    report = {
+      totals: { current: { clicks: 20 }, previous: { clicks: 40 } },
+      queries: [],
+      pages: [row("/book/haircut", 2), row("/book/old-cut", 2), row("/collections/winter-picks", 16)],
+      pagesBefore: [row("/services/haircut", 20), row("/collections/winter-picks", 12)],
+    };
+    await look().look();
+    const [item] = await look().notices();
+    expect(item.prepare).toEqual({ action: "search.back", changeId: change.id, pages: ["service:cut"] });
+    const back = await actions.propose(item.prepare);
+    await actions.apply(back.id, "owner");
+    expect(at("bookingServices/cut").searchTitle).toBe("Old cut");
+    expect(at("settings/website").collections[0].seoTitle).toBe("New winter title");
+  });
 });
 
 describe("doing it alone", () => {

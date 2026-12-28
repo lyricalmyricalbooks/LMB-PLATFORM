@@ -1357,7 +1357,7 @@ export default function BookDetail() {
                           </span>}
                         </>
                       ) : (
-                        <span className="fm-pdp-price" translate={retailPrice > 0 ? "no" : undefined}>
+                        <span className="fm-pdp-price" translate={retailPrice > 0 ? "no" : undefined} data-long={retailPrice > 0 && (selectedVariant ? editionPriceText(retailPrice) : bookPriceText()).length > 10 ? "" : undefined}>
                           {retailPrice > 0 ? (selectedVariant ? editionPriceText(retailPrice) : bookPriceText()) : getCopy(settings?.design, "priceOnRequest")}
                         </span>
                       )}

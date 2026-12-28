@@ -161,6 +161,8 @@ export function installFakeStudioApi(api: Record<string, any>, fixture: StudioFi
     updateCategoryBooks: async (...args: any[]) => { record("updateCategoryBooks", ...args); return []; },
     uploadFile: async (_file: File, path: string) => { record("uploadFile", path); return /^products\//.test(path) || /\.(woff2?|ttf|otf)$/.test(path) ? URL.createObjectURL(_file) : `https://example.invalid/${path}`; },
     updateShopCategories: async (categories: any[]) => { record("updateShopCategories", categories); },
+    updateFirstWeek: async (patch: any) => { record("updateFirstWeek", patch); },
+    setExtraFeature: async (id: string, on: boolean) => { record("setExtraFeature", id, on); },
   };
   const denied = () => Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
   const fakeMedia: Record<string, (...args: any[]) => any> = {

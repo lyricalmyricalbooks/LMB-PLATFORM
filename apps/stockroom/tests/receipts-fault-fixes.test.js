@@ -1,3 +1,4 @@
+import { expenseValue } from '../src/lib/sale-fx.js';
 import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -244,7 +245,13 @@ describe('the expense form never converts with another currency\'s rate', () => 
 
   it('submit uses only a rate belonging to the selected currency, and never books a foreign amount 1:1', () => {
     expect(receiptsSrc).toContain('let expenseFxRate = (_expenseFxRateCur === cur) ? _expenseFxRate : null;');
-    expect(receiptsSrc).toContain('const baseAmount = cadRate ? roundCents(amount * cadRate) : null;');
+    const row = { origAmount: 100, origCurrency: 'USD', amount: 80, currency: 'EUR',
+      date: '2026-04-01', fxRate: 0.8, baseAmount: null };
+    expect(expenseValue(row)).toEqual({ amount: 0, missing: true });
+    const rates = { 'EUR_CAD@2026-04-01': 1.5, EUR_CAD: 2 };
+    expect(expenseValue(row, rates)).toEqual({ amount: 120, missing: false });
+    expect(expenseValue({ ...row, baseAmount: 0, baseCurrency: 'CAD' }, rates).amount).toBe(0);
+    expect(expenseValue({ ...row, baseAmount: 120, baseCurrency: 'CAD' }, rates, 'EUR').amount).toBe(80);
   });
 });
 

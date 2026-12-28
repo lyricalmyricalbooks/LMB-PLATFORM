@@ -23,7 +23,7 @@
 //   store     get(shopId) -> { sent: { [day]: { step, at } }, lastAt, off } | null; set(shopId, row)
 //   settings  platformSettings(env) (services/settings.js): platformName, platformUrl, trialDays
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { START_NUDGE_WORDS, nudgeDayOf, nudgeSubject, startNudgeDue } from "./startNudges.js";
+import { NEW_START_WORDS, START_NUDGE_WORDS, newStartSubject, nudgeDayOf, nudgeSubject, startNudgeDue } from "./startNudges.js";
 import { sellsBooks, sellsOf, sellsServices, wordsFor } from "../../shared/sells/sells.js";
 
 export const TIP_DAYS = Object.freeze([2, 4, 7, 21, 60]);
@@ -84,7 +84,11 @@ export function tipWords(step, sells, { freeAddress = "" } = {}) {
  * A Get started nudge in the shop's words, like tipWords. With `left` (stages still to do), the subject says how close
  * the press is: "One step from open: add your first book" (sign-up plan, move 5).
  */
-export function nudgeWords(stage, sells, left) {
+export function nudgeWords(stage, sells, left, { newStart = false, checking = false } = {}) {
+  if (newStart && NEW_START_WORDS[stage]) {
+    const words = NEW_START_WORDS[stage], says = sellsBooks(sells) ? (t) => t.replace("Add a product", "Add a book") : (t) => t;
+    return { ...words, action: says(words.action), subject: left ? newStartSubject(says(words.subject), stage, left, checking) : says(words.subject) };
+  }
   const base = START_NUDGE_WORDS[stage];
   if (!base) return base;
   const w = sellsBooks(sells) ? (t) => t : wordsFor(sells);
@@ -101,8 +105,12 @@ export function trialDay(start, now) {
   return Number.isFinite(t) ? Math.floor((now.getTime() - t) / DAY) : null;
 }
 
-/** When the shop's trial started: its first trial end minus the trial's length, else when the row was made. */
+/**
+ * When the shop's trial started, as Stripe says (a campaign's trial is longer than the usual one, and any trial can be made
+ * longer later); for a row from before that was kept, its trial end minus the usual length; else when the row was made.
+ */
 export function trialStart(row, trialDays) {
+  if (Number.isFinite(Date.parse(row?.billing?.trialStart ?? ""))) return row.billing.trialStart;
   const end = Date.parse(row?.billing?.trialEnd ?? "");
   if (Number.isFinite(end) && trialDays > 0) return new Date(end - trialDays * DAY).toISOString();
   return row?.trialStartedAt ?? row?.createdAt ?? null;
@@ -180,13 +188,15 @@ export function createTrialTips({ registry, auditLog, guide, email, store, setti
           if (mode !== "hold" && nudgeDayOf(day) !== null) {
             const start = await guide.read(shopId);
             const profile = await registry.getProfile(shopId);
-            const due = startNudgeDue({ day, doc: start, platformCards: profile?.payments?.mode === "platform", open: start?.finalCheck?.opened === true, record: mine });
+            const newStart = Array.isArray(row.featuresOn) && row.featuresOn.includes("newstart");
+            const checking = newStart && row.payments?.detailsSubmitted === true && row.payments.chargesEnabled !== true && row.payments.pastDue !== true && row.payments.asks !== true;
+            const due = startNudgeDue({ day, doc: start, platformCards: profile?.payments?.mode === "platform", open: start?.finalCheck?.opened === true, checking, record: mine });
             if (due.nudge) {
               if (!row.ownerEmail || !profile?.siteUrl || profile.apps?.shop === false) {
                 skipped.push({ shopId, why: "no-shop-admin", nudge: due.nudge.stage });
               } else {
                 const { stage, day: nudgeDay, left } = due.nudge;
-                const words = nudgeWords(stage, sellsOf(start, profile), left);
+                const words = nudgeWords(stage, sellsOf(start, profile), left, { newStart, checking });
                 const sentAt = at.toISOString();
                 await email.sendPlatform({
                   kind: "trial-tip",

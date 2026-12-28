@@ -12,6 +12,8 @@ const api = vi.hoisted(() => ({
 const checks = vi.hoisted(() => ({ UNCHECKED_MESSAGE: "Your shop couldn't be checked. Look at your connection and try again.", blockersBeforeOpening: vi.fn(async () => [] as any[] | null) }));
 const site = vi.hoisted(() => ({ publishWebsite: vi.fn(async () => {}), publishChosenWebsite: vi.fn(async () => {}) }));
 vi.mock("../api", () => ({ adminApi: api }));
+// Every shop here has today's setup; startHome.test.tsx has the new way to start.
+vi.mock("../featuresApi", async (real) => { const none: any[] = []; return { ...(await real<any>()), useStartParts: () => none }; });
 vi.mock("../launchCheck", () => checks);
 vi.mock("./publishWebsite", () => site);
 vi.mock("./LiveShop", () => ({ LiveShop: () => null, default: () => null }));
@@ -246,6 +248,17 @@ describe("Open your shop", () => {
     expect(api.setReturnDays).toHaveBeenCalledWith(30);
     expect(api.createShippingProfile).toHaveBeenCalledTimes(1);
     expect(onSetWall).toHaveBeenCalledWith(false);
+  });
+
+  it("policies written before the shop had an address get it, also when it was typed in Settings", async () => {
+    const { starterFacts, starterPolicy } = await import("../starterPolicies"), { currentSells } = await import("../sells");
+    const facts = starterFacts({ ...settings, location: { country: "Canada" }, design: { copy: { seoReturnDays: "30" } } }, currentSells(NEW as any), "Stripe");
+    const before = Object.fromEntries((["shipping", "privacy", "terms"] as const).map((k) => [k, starterPolicy(k, facts)]));
+    await open({ settings: { ...settings, policies: { ...before, returns: "Mine" } } }, { ...NEW, ...WEBSITE, done: { startSet: "then" } });
+    await confirm();
+    const saved = (api.updateSettings.mock.calls as any[])[0][0].policies;
+    expect(saved.returns).toBe("Mine");
+    expect(saved.shipping).toContain("1 Example St");
   });
 
   it("the top bar's Open button opens the same window", async () => {

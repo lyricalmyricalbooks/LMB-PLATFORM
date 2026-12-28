@@ -16,7 +16,7 @@ export function StudioBreadcrumb({ crumbs, onBack, canBack = false, backTitle }:
           return <li key={i} className="studio-crumb">
             {i > 0 && <span aria-hidden className="studio-crumb-sep"> › </span>}
             {last || !c.onSelect ? <span aria-current={last ? "location" : undefined}>{c.label}</span>
-              : <button type="button" role="link" onClick={c.onSelect}>{c.label}</button>}
+              : <button type="button" onClick={c.onSelect}>{c.label}</button>}
           </li>;
         })}
       </ol>

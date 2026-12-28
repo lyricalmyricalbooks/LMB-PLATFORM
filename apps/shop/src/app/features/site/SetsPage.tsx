@@ -13,7 +13,7 @@ import { GlobalSections, TemplateSections } from "../../components/sectionRender
 import { choicePhoto } from "../../../shared/productOptions";
 import { pickSets, setRange, setSize } from "../../../shared/pickSet";
 import { loadAutomaticOffers } from "./automaticOffersLoad";
-import { isBookingPreview } from "./bookTimePreview";
+import { isBookingPreview, previewFeatureData } from "./bookTimePreview";
 import { photoSrcSet, smallPhotoUrl } from "./photoSources";
 import { liveSets, sampleSet, setShelf, shelfColumns, type ShelfItem } from "./pickSets";
 import { SETS_CSS } from "./setsStyle";
@@ -44,11 +44,16 @@ function SetsContent() {
   const load = () => { setOffers(undefined); loadAutomaticOffers().then(setOffers); };
   useEffect(() => { if (!preview) load(); }, [preview]);
 
+  const previewSets = (settings as any)?.previewSets;
   const sets = useMemo(() => {
-    const list = preview ? [sampleSet(books || [], getCopy(design, "setsSample"))].filter(Boolean) : liveSets(offers);
+    const sent = preview ? (previewFeatureData<any[]>("previewSets") ?? (Array.isArray(previewSets) ? previewSets : null)) : null;
+    const previewOffers = preview ? liveSets(sent) : [];
+    const list = preview
+      ? (previewOffers.length ? previewOffers : [sampleSet(books || [], getCopy(design, "setsSample"))].filter(Boolean))
+      : liveSets(offers);
     // An offer whose shelf can no longer fill anything isn't shown.
     return list.map((offer) => ({ offer, shelf: setShelf(offer, books || []) })).filter((s) => s.shelf.length > 0);
-  }, [preview, books, design, offers]);
+  }, [preview, books, design, offers, previewSets]);
   const now = sets.find((s) => s.offer.id === chosen) || sets[0];
   useSEO({ title: now?.offer.title || c("setsTitle"), description: now ? c("setsBlurb", { count: setSize(now.offer) }) : c("setsTitle") });
   const waiting = loading || (!preview && offers === undefined);

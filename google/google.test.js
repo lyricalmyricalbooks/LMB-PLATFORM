@@ -1121,6 +1121,22 @@ test("a team member who says no, or unticks the calendar, links nothing", async 
   assert.equal(again.status, 400);
 });
 
+test("a Google account somebody has lost is forgotten wherever its calendar was linked in a shop, and nobody else's is", async () => {
+  const t = await setup();
+  await t.signIn({ extras: ["calendar"] });
+  await t.personSignIn("ana", { email: "lost@example.com" });
+  await t.personSignIn("ben", { email: "sam@example.com" });
+  const before = t.google.calls.filter((c) => c[0] === "revoke").length;
+  assert.deepEqual(await t.link.service.forgetAccount(SHOP, "Lost@Example.com"), ["ana"]);
+  const { people } = (await t.call("google.peopleStatus", { people: ["ana", "ben"] })).body;
+  assert.deepEqual([people.ana.linked, people.ben.linked], [false, true]);
+  assert.deepEqual((await t.shopRow()).google.people, ["ben"]);
+  assert.equal(t.google.calls.filter((c) => c[0] === "revoke").length, before);
+  assert.ok(t.link.tokens.live(await t.link.tokens.get(SHOP)), "the shop's own Google link stays");
+  assert.deepEqual(await t.link.service.forgetAccount(SHOP, "lost@example.com"), [], "again: nothing left");
+  assert.deepEqual(await t.link.service.forgetAccount("nowhere", "lost@example.com"), []);
+});
+
 test("a team member using the owner's own Google account is unlinked without cutting the shop off", async () => {
   const t = await setup();
   await t.signIn({ extras: ["calendar"] });

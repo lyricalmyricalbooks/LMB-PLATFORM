@@ -148,7 +148,7 @@ const UPLOAD_MINUTES = 15;
 export const SOON_WORDS = "Shop creation is paused. Return to this page to finish opening your shop when setup resumes.";
 export const SOON_SAVED_WORDS = "Shop creation is paused. Your request is already in the queue. You can close this page and return to check progress.";
 
-export function createFrontDoor({ presses, codes, email, auth, settings, stagedFiles, signup = null, making = null, now = () => new Date(), suffix = randomSuffix, random = null, readOldShop = readPublicShop, domainLookup = null, freeNameTaken = null, live = null, startMaking = null, makingOn = true }) {
+export function createFrontDoor({ presses, codes, email, auth, settings, stagedFiles, signup = null, making = null, now = () => new Date(), suffix = randomSuffix, random = null, readOldShop = readPublicShop, domainLookup = null, freeNameTaken = null, live = null, startMaking = null, makingOn = true, trialOf = null }) {
   const isMakingOn = () => (typeof makingOn === "function" ? Boolean(makingOn()) : makingOn !== false);
   const shown = (record) => {
     const info = shownRecord(record, settings?.shopAddressDomain ?? "");
@@ -159,6 +159,11 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
       if (draft && Date.parse(draft.expiresAt) > now().getTime()) info.setupDraft = draftFields(draft);
     }
     return info;
+  };
+  /** The days a campaign promised somebody who came then, or null when that can't be read just now (asked again as they open). */
+  const trialFrom = async (go, when) => {
+    if (!trialOf) return null;
+    try { return await trialOf(go, when); } catch (error) { console.error(`The free trial of campaign ${go} couldn't be read:`, error?.message ?? error); return null; }
   };
   // A name for the free address held by another press still setting up (or opening), or a shop that has it already.
   /** Endings tried, in order, to suggest a free name close to a taken one. */
@@ -301,6 +306,10 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
       if (typeof change.freeName === "string" && change.freeName && await freeNameHeld(record.pressId, cleanHandle(change.freeName))) {
         throw new SignupError(409, "Another shop already has that name. Try another one.", { freeName: "Another shop already has that name. Try another one." });
       }
+      // The longer trial of the campaign that brought them, written down the day they came, so it is still theirs if the
+      // campaign ends or changes before they open. Never taken from what the page sends. The longest one promised stands.
+      const came = change.go ? now().toISOString() : null;
+      const goTrial = came ? await trialFrom(change.go, came) : null;
       // Read and written in one step, so a save can never put back a status the platform has just moved on.
       const saved = await presses.update(record.pressId, (current) => {
         if (!current || current.ownerUid !== claims.uid) return { row: null, result: { ok: false, status: 404, message: "We couldn't find that press." } };
@@ -311,7 +320,7 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
         }
         const checked = setupChange(current, change);
         if (!checked.ok) return { row: null, result: { ...checked, status: 409 } };
-        const updated = { ...current, ...checked.fields, lastSeenAt: now().toISOString() };
+        const updated = { ...current, ...checked.fields, ...(goTrial !== null ? { goTrial: Math.max(goTrial, current.goTrial ?? 0) } : came ? { goAt: came } : {}), lastSeenAt: now().toISOString() };
         if ("draftVersion" in body || ["pressName", "country", "sells", "sellsProducts", "kinds", "timeZone", "language"].some(key => key in change)) {
           updated.setupDraft = null;
           updated.draftVersion = (current.draftVersion ?? 0) + 1;
@@ -493,6 +502,7 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
       // Lets go of this call's hold; `fields` are written with it (the words of a press asked to wait).
       const release = (fields = {}) => presses.update(record.pressId, (current) => (current?.openingSince === hold
         ? { row: { ...current, ...fields, openingSince: "" }, result: null } : { row: null, result: null }));
+      const trialDays = Math.max(record.goTrial ?? 0, record.go && record.goAt ? (await trialFrom(record.go, record.goAt)) ?? 0 : 0);
       let started;
       try {
         started = await signup.start(claims, {
@@ -513,7 +523,7 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
           // The shop whose invite was opened (Refer a shop).
           ...(record.from ? { from: record.from } : {}),
           termsAccepted: body.termsAccepted === true, termsVersion: body.termsVersion,
-        }, { pressId: record.pressId, network });
+        }, { pressId: record.pressId, network, trialDays });
       } catch (error) {
         // Nothing was opened: the press can fix what was wrong and press again.
         await release();

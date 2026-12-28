@@ -13,13 +13,13 @@ import { incomeTaxSetupOf, type IncomeTaxSetup, type Runs, type TaxCountry } fro
 import { bigRows } from "./bigPurchases";
 import { homeClaim, homeOf } from "./homeShare";
 import { mileageYear } from "./mileage";
-import { inMoneyPeriod } from "./moneyPeriod";
+import { roundCents as cents } from "@stockroom/money.js";
+import { financialPeriod } from "@stockroom/financial-period.js";
 import { stockCountOf, stockDifference } from "./stockCount";
-import { isExpenseAwaitingRate, type TaxSeasonInput } from "./taxSeason";
-import { yearFigures } from "./yearReport";
+import type { TaxSeasonInput } from "./taxSeason";
+import { figuresWithServices } from "./yearReport";
 
 type Row = Record<string, any>;
-const cents = (n: number) => Math.round(n * 100) / 100;
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
 export type FormLine = { id: string; code: string; label: string };
@@ -91,26 +91,24 @@ export function formName(country: TaxCountry, runs: Runs | ""): { form: string; 
 
 type CostRow = { cat: string; spent: number; taxBack: number; big: boolean };
 /** The year's costs as `yearFigures` counts them, with the sales tax that comes back on each. */
-function costRows(input: TaxSeasonInput, year: string, taxComesBack: boolean): CostRow[] {
-  const all: Row[] = [...input.books.flatMap((b) => (Array.isArray(input.states[b.id]?.expenses) ? input.states[b.id].expenses : []) as Row[]), ...((input.taxCenter?.businessExpenses || []) as Row[])];
-  const rows: CostRow[] = [];
-  for (const e of all) {
-    if (e.voided || !inMoneyPeriod(e.date, year)) continue;
-    const spent = isExpenseAwaitingRate(e) ? 0 : num(e.baseAmount || e.amountCAD || e.amount);
-    const amount = num(e.origAmount ?? e.amount);
-    rows.push({ cat: String(e.cat || "").trim() || "Other", spent, big: e.capital === true, taxBack: taxComesBack && amount > 0 ? Math.min(spent, (num(e.taxPaid) / amount) * spent) : 0 });
-  }
-  return rows;
+function costRows(period: ReturnType<typeof financialPeriod>, taxComesBack: boolean): CostRow[] {
+  return period.expenses.map(({ record, baseAmount: spent }) => {
+    const amount = num(record.origAmount ?? record.amount);
+    const taxBack = taxComesBack && !record.noTax && amount > 0
+      ? Math.min(spent, cents(num(record.taxPaid) * spent / amount)) : 0;
+    return { cat: String(record.cat || "").trim() || "Other", spent, big: record.capital === true, taxBack };
+  });
 }
 
 /** `taxComesBack`: the shop charges sales tax the regular way, so the tax on its costs comes back on that return (Canada). */
 export function incomeTaxReturn(input: TaxSeasonInput, year: string, { country = SHOP_COUNTRY as TaxCountry, setup = incomeTaxSetupOf(input.taxCenter), taxComesBack = false, sharesWord = "Makers' shares" }: {
   country?: TaxCountry; setup?: IncomeTaxSetup; taxComesBack?: boolean; sharesWord?: string;
 } = {}): IncomeTaxReturn {
-  const books = yearFigures(input, year);
+  const period = financialPeriod(input, year, SHOP_CURRENCY);
+  const books = figuresWithServices(input, year, period);
   const runs = setup.runs || "me";
   const { form, numbered } = formName(country, runs);
-  const costs = costRows(input, year, taxComesBack);
+  const costs = costRows(period, taxComesBack);
   const byLine = new Map<string, Map<string, number>>();
   const put = (line: string, name: string, amount: number) => { const parts = byLine.get(line) || new Map<string, number>(); parts.set(name, (parts.get(name) || 0) + amount); byLine.set(line, parts); };
   const unsorted = new Map<string, { cat: string; count: number; amount: number }>(), kinds = new Map<string, { cat: string; amount: number; line: string }>();
@@ -125,8 +123,9 @@ export function incomeTaxReturn(input: TaxSeasonInput, year: string, { country =
     if (line === "home") { homeLogged += net; continue; }
     if (line === LEFT_OUT) { leftOut += net; continue; }
     if (line === "goods" && !setup.lines[c.cat]) maybeTwice += net;
-    if (line === "meals") halfMeals += net / 2;
-    put(line, c.cat, line === "meals" ? net / 2 : net);
+    const allowed = line === "meals" ? cents(net / 2) : net;
+    halfMeals += net - allowed;
+    put(line, c.cat, allowed);
   }
   const loggedMaking = [...(byLine.get("goods") || new Map<string, number>()).values()].reduce((n, a) => n + a, 0);
   if (books.shares) put("other", sharesWord, books.shares);

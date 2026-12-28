@@ -54,6 +54,18 @@ const nonNegativeOrNull = (v: any) => {
   const n = Number(v);
   return Number.isFinite(n) && n >= 0 ? n : null;
 };
+
+/** What a shipping profile keeps. `onlyThese` (sent nowhere else on purpose) and `looked` (its filled-in prices were seen)
+ *  come from the newer Shipping pages; an edit from anywhere else leaves them as they were. */
+const shippingProfileFields = (profile: any) => ({
+  name: profile.name,
+  zones: profile.zones || [],
+  freeShippingOver: nonNegativeOrNull(profile.freeShippingOver),
+  handlingFee: nonNegativeOrNull(profile.handlingFee),
+  defaultItemWeightG: nonNegativeOrNull(profile.defaultItemWeightG),
+  ...(typeof profile.onlyThese === "boolean" ? { onlyThese: profile.onlyThese } : {}),
+  ...(profile.looked === true ? { looked: true } : {}),
+});
 import { 
   collection, 
   getDocs, 
@@ -688,12 +700,8 @@ export const adminApi = {
 
   createShippingProfile: async (profile: any) => {
     const docRef = await addDoc(collection(db, "shipping-profiles"), {
-      name: profile.name,
-      zones: profile.zones || [],
       // A profile made from a starter or a copy arrives with its rules filled in.
-      freeShippingOver: nonNegativeOrNull(profile.freeShippingOver),
-      handlingFee: nonNegativeOrNull(profile.handlingFee),
-      defaultItemWeightG: nonNegativeOrNull(profile.defaultItemWeightG),
+      ...shippingProfileFields(profile),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
@@ -704,17 +712,45 @@ export const adminApi = {
   updateShippingProfile: async (id: string, profile: any) => {
     const docRef = doc(db, "shipping-profiles", id);
     const dataToSave = {
-      name: profile.name,
-      zones: profile.zones || [],
-      // Profile rules (Profile rules card): free-over, packing fee, assumed weight.
-      freeShippingOver: nonNegativeOrNull(profile.freeShippingOver),
-      handlingFee: nonNegativeOrNull(profile.handlingFee),
-      defaultItemWeightG: nonNegativeOrNull(profile.defaultItemWeightG),
+      ...shippingProfileFields(profile),
       updatedAt: new Date().toISOString()
     };
     await updateDoc(docRef, dataToSave);
     await adminApi.recordAuditLog("shipping", `Updated shipping profile: ${profile.name}`);
     return { id, ...profile };
+  },
+
+  // The shop's usual prices sit under the id checkout looks for first (`general-profile`). A first profile used to get a
+  // random id and checkout then took whichever came first in the list, so a second one could quietly become everyone's.
+  /** A shop's first profile. Another device may have made one meanwhile: theirs is never written over. */
+  createUsualShippingProfile: async (profile: any) => {
+    const now = new Date().toISOString(), ref = doc(db, "shipping-profiles", "general-profile");
+    await runTransaction(firestore, async (tx) => {
+      if ((await tx.get(ref)).exists()) throw new Error("Delivery prices were set up somewhere else. Reload this page to see them.");
+      tx.set(ref, { ...shippingProfileFields(profile), createdAt: now, updatedAt: now });
+    });
+    await adminApi.recordAuditLog("shipping", `Created shipping profile: ${profile.name}`);
+    return { ...profile, id: "general-profile" };
+  },
+  /** Moves the first profile to the usual id just as it is saved now, with its products, all or nothing. Safe to run twice. */
+  keepUsualShippingProfile: async (was: string) => {
+    if (was === "general-profile") return;
+    const now = new Date().toISOString(), from = doc(db, "shipping-profiles", was), to = doc(db, "shipping-profiles", "general-profile");
+    const books = (await getDocs(collection(db, "books"))).docs.filter((b) => b.data().shippingProfileId === was);
+    const name = await runTransaction(firestore, async (tx) => {
+      const [old, usual] = [await tx.get(from), await tx.get(to)];
+      if (usual.exists()) return ""; // another device got there first
+      if (!old.exists()) throw new Error("Your usual prices were changed somewhere else. Reload this page to see them.");
+      tx.set(to, old.data());
+      books.forEach((b) => tx.update(b.ref, { shippingProfileId: "general-profile", updatedAt: now }));
+      tx.delete(from);
+      return String(old.data().name || "");
+    });
+    if (name) await adminApi.recordAuditLog("shipping", `Kept ${name} as the shop's usual shipping prices.`);
+  },
+  /** One answer from the owner on a profile (`onlyThese`, `looked`); its prices are left alone. */
+  noteShippingProfile: async (id: string, note: { onlyThese?: boolean; looked?: boolean }) => {
+    await updateDoc(doc(db, "shipping-profiles", id), note);
   },
 
   deleteShippingProfile: async (id: string) => {

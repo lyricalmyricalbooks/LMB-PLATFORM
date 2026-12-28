@@ -10,6 +10,9 @@ import { Drawer, EmptyState, ErrorState, GhostButton, LoadingState, PageActions,
 import { Bars, Board, BoardTile, Initials, ListCard, TileList, TileRow } from "./riso/board";
 import { monthBars } from "./riso/monthBars";
 import { MoreMenu } from "./riso/calm";
+import { Palette } from "lucide-react";
+import { openInDesigner } from "./studioBridge";
+import { WebsiteVisibilityBar } from "./WebsiteVisibilityBar";
 import { ItemWindow } from "./RentalWindow";
 import { useWriteOn } from "./featuresApi";
 import { WritePeople } from "./WritePeople.tsx";
@@ -27,7 +30,7 @@ const problemOf = (err: unknown, fallback: string) => (err instanceof Error && e
 const DAY_MS = 86_400_000;
 const WINDOW_DAYS = 7;
 
-export function Rentals() {
+export function Rentals({ settings }: { settings?: any } = {}) {
   const [data, setData] = useState<RentalsList | null>(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<ItemForm | null>(null);
@@ -91,7 +94,10 @@ export function Rentals() {
   return (
     <div className="bkg-page rnt-page">
       <PageActions>
-        <MoreMenu actions={[{ label: "View Rentals page", icon: <ExternalLink size={16} aria-hidden />, onSelect: () => { window.open("/rentals", "_blank", "noopener"); } }]} />
+        <MoreMenu actions={[
+          { label: "View Rentals page", icon: <ExternalLink size={16} aria-hidden />, onSelect: () => { window.open("/rentals", "_blank", "noopener"); } },
+          { label: "Design this page", icon: <Palette size={16} aria-hidden />, onSelect: () => openInDesigner({ templateId: "rentalsPage", leftTab: "sections" }) },
+        ]} />
         <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={startNew} disabled={data.items.length >= MAX_ITEMS}>New item</PrimaryButton>
       </PageActions>
 
@@ -176,6 +182,8 @@ export function Rentals() {
         </div>
         <ListCard label="Rentals brought back"><ul className="rp-people" aria-label="Rentals brought back">{back.map(row)}</ul></ListCard>
       </>)}
+
+      <WebsiteVisibilityBar feature="rentals" settings={settings} />
 
       {confirmNode}
       {asking && <MoneyDrawer rental={asking.rental} kind={asking.kind} money={money} onClose={() => setAsking(null)} onDone={() => { setAsking(null); void reload(); }} />}

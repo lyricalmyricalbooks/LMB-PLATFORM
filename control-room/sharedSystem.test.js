@@ -6,8 +6,11 @@ import { readFileSync } from "node:fs";
 import { RUNS_SHOWN, createSharedSystemDesk, sharedSystemRoutes } from "./sharedSystem.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { fakeRegistry } from "../setup/fakes.js";
+import { createHash } from "node:crypto";
 import { createApi } from "../signup/api.js";
 import { fakeVerifyIdToken } from "../signup/fakes.js";
+import { createHelper } from "../services/helper/index.js";
+import { fromChat } from "../services/helper/models.js";
 import { platformSettings } from "../services/settings.js";
 
 const NOW = Date.parse("2026-11-10T12:00:00Z");
@@ -111,6 +114,86 @@ test("the shop helper's health is for admins, and a wrong answer is ticked off o
   assert.equal((await w.ask(ADMIN, "POST", "/api/control/helper-miss-done", { id: "m1" })).status, 200);
   assert.equal((await w.ask(ADMIN, "POST", "/api/control/helper-miss-done", { id: "a/b" })).status, 404);
   assert.deepEqual(await (await world()).desk.helperHealth(ADMIN), { connected: false });
+});
+
+test("helper-health surfaces per-model telemetry, savedMicros, live circuit state, and legacy compatibility", async () => {
+  // Legacy v1 stub (like walkthrough/world.js) passes through cleanly without adding unexpected keys.
+  const legacyHelper = { health: async () => ({ month: "2026-11", calls: 3, failed: 0, seconds: 0, misses: 0, models: [] }), misses: async () => [] };
+  const legacyView = await (await world({ helper: legacyHelper })).desk.helperHealth(ADMIN);
+  assert.equal(legacyView.connected, true);
+  assert.equal(legacyView.calls, 3);
+  assert.equal("byModel" in legacyView, false);
+
+  // Partial v2 payload fills in missing telemetry defaults cleanly.
+  const partialV2 = { health: async () => ({ month: "2026-11", calls: 1, failed: 0, seconds: 0, misses: 0, byModel: {}, models: [] }), misses: async () => [] };
+  const partialView = await (await world({ helper: partialV2 })).desk.helperHealth(ADMIN);
+  assert.deepEqual([partialView.savedMicros, partialView.byModel, partialView.circuit], [0, {}, null]);
+
+  // Real createHelper wired through /api/control/helper-health with fake clock.
+  const DEEPSEEK = "deepseek-ai/deepseek-v4.1-flash-maas";
+  const GEMINI = "gemini-3.1-flash-lite";
+  let clock = NOW;
+  let failPrimary = false;
+  const key = "k".repeat(40);
+  const shopRow = { shopId: "moth", testShop: true, serviceKeyHash: createHash("sha256").update(key).digest("hex"), billing: { currency: "USD" } };
+  const months = new Map();
+  const shops = new Map();
+  const blank = (shopId, month) => ({ shopId, month, micros: 0, holds: [], calls: 0 });
+  const get = (id, m) => months.get(`${id || "all"}_${m}`) ?? blank(id, m);
+  const store = {
+    getShop: async (id) => shops.get(id) ?? null,
+    setShop: async (id, v) => void shops.set(id, v),
+    getMonth: async (id, m) => get(id, m),
+    update: async (id, m, change) => {
+      const next = change(get(id, m), get("", m));
+      if (next.shop) months.set(`${id}_${m}`, next.shop);
+      if (next.all) months.set(`all_${m}`, next.all);
+      return next.result;
+    },
+    addMiss: async () => {},
+    doneMiss: async () => false,
+    openMisses: async () => [],
+    listMonth: async (m) => [...months.values()].filter((r) => r.month === m && r.shopId),
+  };
+  const helper = createHelper({
+    registry: { getShop: async (id) => (id === "moth" ? shopRow : null) },
+    store,
+    now: () => new Date(clock),
+    ask: async (model) => {
+      if (model === DEEPSEEK) {
+        if (failPrimary) throw new Error("down");
+        clock += 300;
+        return fromChat({
+          choices: [{ message: { content: "ok" }, finish_reason: "stop" }],
+          usage: { prompt_tokens: 6000, completion_tokens: 200, total_tokens: 6200, prompt_tokens_details: { cached_tokens: 4000 } },
+        });
+      }
+      clock += 450;
+      return { candidates: [{ content: { parts: [{ text: "ok" }] } }], usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 500 } };
+    },
+  });
+  const req = { contents: [{ role: "user", parts: [{ text: "hi" }] }], generationConfig: { maxOutputTokens: 1000 } };
+  const askShop = () => helper.shopCall({ headers: { "x-shop-id": "moth", authorization: `Bearer ${key}` }, body: { op: "helper.ask", args: { request: req } } });
+  await askShop();
+  failPrimary = true;
+  await askShop();
+  await askShop();
+  await askShop();
+
+  const w = await world({ helper });
+  const res = await w.ask(ADMIN, "GET", "/api/control/helper-health");
+  assert.equal(res.status, 200);
+  assert.equal(res.body.connected, true);
+  assert.equal(res.body.calls, 4);
+  assert.equal(res.body.failed, 0);
+  assert.equal(res.body.savedMicros, 1080);
+  assert.deepEqual(res.body.byModel[DEEPSEEK], { calls: 1, failed: 3, micros: 960, savedMicros: 1080, totalMs: 300 });
+  assert.deepEqual(res.body.byModel[GEMINI], { calls: 3, failed: 0, micros: 3000, savedMicros: 0, totalMs: 1350 });
+  assert.equal(res.body.circuit.model, DEEPSEEK);
+  assert.equal(res.body.circuit.resting, true);
+  assert.ok(typeof res.body.circuit.restUntil === "string" && res.body.circuit.restUntil.endsWith("Z"));
+  assert.equal(res.body.circuit.failsInARow, 0);
+  assert.deepEqual(res.body.open, []);
 });
 
 test("both worlds serve the routes and the page shows them", () => {

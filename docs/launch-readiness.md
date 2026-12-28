@@ -6,7 +6,8 @@ Found that day on the live platform: shop making is off (`/api/plans` says `open
 take a card (`STRIPE_TEST_PUBLISHABLE_KEY` is missing, so the release check buys nothing), sign-up is set to "Anyone"
 in test mode, and the repository is public.
 
-1. **Test purchase.** Set `STRIPE_TEST_PUBLISHABLE_KEY`, run "Make the test shop", then see all nine checks pass with a
+1. **Test purchase.** Paste Stripe's publishable test key on Launch (or set `STRIPE_TEST_PUBLISHABLE_KEY` and run "Make the test
+   shop"), start "Update the test shops" from Updates, then see all nine checks pass with a
    purchase on all four test shops.
 2. **Close sign-up, then make shops.** Set "Who can sign up" to "Invites only" **first**: it is on "Anyone", so switching shop making on
    would let any visitor open a shop. Then choose the domains, connect Google Workspace email, and add
@@ -31,7 +32,7 @@ Use the twelve journey rows for supervised internal trials on isolated test shop
 
 A successful test-shop update may have skipped card transactions. Control Room checks the installed version and the latest release check on every test shop. Each purchase-dependent step must have passed, including payment, stock changes, email, administration and refund. Missing, outdated, waiting and failed checks leave public readiness incomplete.
 
-For a missing test publishable key, configure the matching Stripe test publishable key in the GitHub Actions repository variable STRIPE_TEST_PUBLISHABLE_KEY. Run Make the test shop, then Update the test shop. Confirm that every shop reports the same version and a completed purchase. Never use a live key for this procedure.
+For a missing test publishable key, paste the matching Stripe publishable test key on Launch, which puts it on every test shop, or set the GitHub Actions repository variable STRIPE_TEST_PUBLISHABLE_KEY and run Make the test shop. Then run Update the test shop. Confirm that every shop reports the same version and a completed purchase. Never use a live key for this procedure.
 
 ## Deployment boundaries
 
@@ -46,7 +47,7 @@ Keep DEPLOY_BILLING_MODE unset or set to test until the owner approves live veri
 
 ## Recording sign-off
 
-Control Room → Messages → Launch checklist reads the platform Firestore document `platformState/launchEvidence`. Only authorized operators should record completed reviews. Keep the underlying reports in private storage. Record the exact platform project in `project` and API service K_REVISION in `revision`. Each field below holds an ISO timestamp `verifiedAt` and a short, non-sensitive `reference` using letters, digits, underscores or dashes. Do not enter credentials or customer data.
+Control room › Behind the scenes › Launch: unfold a check, read what it covers, and press **Sign it off** (the owner only, once Colophon takes real payments). It is written in `platformState/launchEvidence` for this exact project and version, dated, with a few words that say where the proof is. Keep the underlying reports in private storage, and never write credentials or customer data there. Each field below holds an ISO timestamp `verifiedAt` and that short `reference`.
 
 | Field | Required evidence |
 | --- | --- |
@@ -61,7 +62,7 @@ The checks display recorded attestations. They do not perform the reviews. An ab
 
 ## Journey evidence
 
-Download the journey CSV from Launch for the 12 required IDs. In the current release document, add a map under `journeys.cases` keyed by these IDs. Each entry needs a short `reference`, ISO `verifiedAt`, and `passed` set to true only after the full owner and customer journey passes. Record integer counts in `testers`, `independent` (reached the dashboard independently) and `withinHour` (completed a test sale or booking in one hour). Count each first-time participant once, including unsuccessful sessions. Include at least one per combination. Keep names and session notes outside this document.
+On Launch, unfold "Someone has tried each kind of shop" and press **Write it down** on the kind that was tried, only after the full owner and customer journey passes. Each is kept under `journeys.cases` by its ID, with a short `reference`, the day and the counts: `testers`, `independent` (reached the dashboard independently) and `withinHour` (completed a test sale or booking in one hour). Count each first-time participant once, including unsuccessful sessions. Include at least one per combination. Keep names and session notes outside this document.
 
 The platform checks overall rates of 90% independent setup and 80% timely transactions. Record the journeys review after the sessions, then obtain owner approval after all reviews. Earlier aggregate-only records need this supporting detail before opening. The CSV contains no approval action.
 
@@ -77,4 +78,4 @@ The conditionalServices section pairs each adapter with its dependency, classifi
 
 The initial review found three static fragment links needing runtime values. Account and Control Room setup-link elements receive a generated sign-in setup URI. The account installation support-link starts hidden and receives a mail link only when support details exist. Exercise these paths with controlled test identities. The two Control Room placeholder matches were CSS class names. The scanner now omits markup attributes from placeholder counts.
 
-Hosted support visits, shop two-step resets, shop sign-in summaries and emergency rollback remain unavailable without working adapters. Test-shop owner access is separate. Never count a hidden action as working recovery.
+Hosted support visits wait for step 13 of the "Shared system" run, once, on the shops' project (Launch says how). Shop two-step resets and sign-in summaries work on shops in the shared system. Emergency rollback remains unavailable without a working adapter. Test-shop owner access is separate. Never count a hidden action as working recovery.

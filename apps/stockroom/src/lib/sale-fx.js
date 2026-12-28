@@ -16,7 +16,7 @@
  *
  * Pure: no DOM, no network. main.js does the fetching and keeps the cache.
  */
-import { roundCents } from './money.js';
+import { roundCents, normalizeCurrencyCode } from './money.js';
 
 /** localStorage key for the dated rates, which never change once published. */
 export const FX_HISTORY_KEY = 'lm-fx-history';
@@ -26,7 +26,7 @@ export function datedRateKey(from, to, date) {
   return `${from}_${to}@${date}`;
 }
 
-const code = (c) => String(c || 'CAD').toUpperCase();
+const code = (c) => normalizeCurrencyCode(c, String(c || 'CAD').trim().toUpperCase());
 const dayOf = (d) => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : '');
 
 /**
@@ -73,7 +73,7 @@ export function saleCadAmounts(row, cur, cache = {}, base = 'CAD') {
   const delivery = datedCadRate(row.shippingCurrency || 'CAD', row.date, cache, base);
   return {
     merchandise,
-    merchandiseCad: base !== 'CAD' && r.missing ? 0 : roundCents(merchandise * r.rate),
+    merchandiseCad: r.missing ? 0 : roundCents(merchandise * r.rate),
     shippingCad: delivery.missing ? 0 : roundCents(shipping * delivery.rate),
     shippingMissing: delivery.missing,
     rate: r.rate,
@@ -167,4 +167,20 @@ export function saveFxHistory(storage, cache) {
   } catch (_) {
     return false;
   }
+}
+
+// Book and business expenses must use the same conversion in the ledger,
+// cash flow and trips. A known rate gap must never become a 1:1 expense.
+export function expenseValue(e, cache = {}, base = 'CAD') {
+  // A receipt's fxRate may already have converted origAmount into the
+  // book currency. Only a reporting amount or a rate for this pair applies.
+  const sameBase = !e.baseCurrency || code(e.baseCurrency) === base;
+  const stored = (sameBase ? e.baseAmount : null) ?? (base === 'CAD' ? e.amountCAD : null);
+  if (stored != null && stored !== '') {
+    const amount = Number(stored);
+    if (Number.isFinite(amount)) return { amount, missing: false };
+  }
+  const fx = datedCadRate(e.currency || 'CAD', e.date, cache, base);
+  const missing = fx.missing || (!!e.fxMissing && fx.estimated);
+  return { amount: missing ? 0 : roundCents((Number(e.amount) || 0) * fx.rate), missing };
 }

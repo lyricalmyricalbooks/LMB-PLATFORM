@@ -442,7 +442,8 @@ function renderLedger(billing, words) {
   const cell = el("div", {}, picture(name), el("span", { className: "cp-kicker", textContent: label }), el("b", { textContent: value }), el("em", { textContent: foot }));
   cell.dataset.tone = tone;
   // The trial's tile has a bar that runs down with the days left.
-  if (tone === "trial") cell.append(el("div", { className: "cp-bar", ariaHidden: "true" }, el("i", { style: `width:${Math.round((Math.max(0, Math.min(14, billing.trialDaysLeft ?? 0)) / 14) * 100)}%` })));
+  const trialLength = billing.trialLength > 0 ? billing.trialLength : 14;
+  if (tone === "trial") cell.append(el("div", { className: "cp-bar", ariaHidden: "true" }, el("i", { style: `width:${Math.round((Math.max(0, Math.min(trialLength, billing.trialDaysLeft ?? 0)) / trialLength) * 100)}%` })));
   $("#plan-ledger").replaceChildren(cell);
   const trouble = billing.access === "paused" || billing.status === "past_due";
   $("#plan-alert").hidden = !trouble;

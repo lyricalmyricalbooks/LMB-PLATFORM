@@ -108,7 +108,7 @@ function surfaceLabel(surface: string, ctx: DiffContext) {
   if (isGroupSurface(surface)) return `Shared sections · ${groupLabel(surface)}`;
   const t = ctx.templates?.find(x => x.id === surface);
   if (t) return t.label;
-  if (surface.startsWith("page:")) return `Page “${surface.slice(5)}”`;
+  if (surface.startsWith("page:")) return `${humanise(surface.slice(5))} page`;
   return humanise(surface);
 }
 

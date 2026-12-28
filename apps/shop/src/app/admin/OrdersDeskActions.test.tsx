@@ -11,7 +11,7 @@ vi.mock("./ordersStore", () => ({ refreshOrdersCache: async () => m.orders, patc
 vi.mock("./api", () => ({ adminApi: { clearTestOrders: m.clear } }));
 vi.mock("react-hot-toast", () => ({ default: Object.assign(m.said, { success: m.said, error: m.failed }), toast: Object.assign(m.said, { success: m.said, error: m.failed }) }));
 import { orderApi } from "../lib/commerce";
-import { OrdersDesk } from "./OrdersDesk";
+import { OrdersDesk } from "./OrdersDesk.tsx";
 
 let root: HTMLDivElement;
 beforeEach(() => {

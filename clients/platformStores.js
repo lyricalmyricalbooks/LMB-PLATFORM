@@ -20,6 +20,8 @@
 //   firestoreOwnCosts           ownCosts/<id>                            control-room/lettersFakes.js
 //   firestoreShopIdeas          shopIdeas/<id>                           control-room/lettersFakes.js
 //   firestoreBankDisputes       bankDisputes/<shopId>_<dispute>          control-room/lettersFakes.js
+//   firestoreErrors             platformErrors/<id>, platformErrorCodes/<code>   control-room/fakes.js fakeErrorStore
+//   firestoreAutopilot          autopilotActions/<id>                    control-room/fakes.js fakeAutopilotStore
 //   firestoreLetterPhotos       shopLetterPhotos/<id>                    control-room/lettersFakes.js
 //   firestoreDataExports        dataExports/<id>                         services/export/fakes.js fakeExportStore
 //   firestoreShopRecords        trialTips/<shopId>, checkups/<shopId>    services/trial-tips/fakes.js fakeTipStore
@@ -245,6 +247,7 @@ export function firestoreAccountStores(firestore) {
       get: (id) => firestore.get(`teamInvites/${safe(id)}`),
       set: (id, row) => firestore.set(`teamInvites/${safe(id)}`, row),
       listByShop: async (shopId) => rowsOf(await firestore.query("teamInvites", { where: [["shopId", "==", shopId]], limit: 1000 })),
+      listByEmail: async (email) => rowsOf(await firestore.query("teamInvites", { where: [["email", "==", email]], limit: 1000 })),
     },
   };
 }
@@ -300,6 +303,28 @@ export const firestoreOwnCosts = (firestore) => rowStore(firestore, "ownCosts");
 /** What shops ask for (control-room/ideas.js). */
 export const firestoreShopIdeas = (firestore) => rowStore(firestore, "shopIdeas");
 export const firestoreBankDisputes = (firestore) => rowStore(firestore, "bankDisputes");
+/** What went wrong on the platform's own server (services/errors/errorBook.js). */
+export function firestoreErrors(firestore) {
+  const path = (id) => `platformErrors/${safe(id)}`;
+  return {
+    get: (id) => firestore.get(path(id)),
+    /** `before`: only those last seen before then, so the quiet ones are never crowded out by newer ones. */
+    list: async ({ since, before = null, limit = 200 }) => rowsOf(await firestore.query("platformErrors", { where: [["lastAt", ">=", since], ...(before ? [["lastAt", "<=", before]] : [])], orderBy: [["lastAt", "desc"]], limit })),
+    update: updateIn(firestore, path),
+    code: (code) => firestore.get(`platformErrorCodes/${safe(code)}`),
+    saveCode: (code, row) => firestore.set(`platformErrorCodes/${safe(code)}`, row),
+  };
+}
+/** What Autopilot did, one row a thing (control-room/autopilot.js). */
+export function firestoreAutopilot(firestore) {
+  const path = (id) => `autopilotActions/${safe(id)}`;
+  return {
+    get: (id) => firestore.get(path(id)),
+    list: async ({ since, limit = 200 }) => rowsOf(await firestore.query("autopilotActions", { where: [["at", ">=", since]], orderBy: [["at", "desc"]], limit })),
+    withState: async (states) => rowsOf(await firestore.query("autopilotActions", { where: [["state", "in", states]], limit: 300 })),
+    update: updateIn(firestore, path),
+  };
+}
 export function firestoreLetterPhotos(firestore) {
   return { get: (id) => firestore.get(`shopLetterPhotos/${safe(id)}`), set: (id, row) => firestore.set(`shopLetterPhotos/${safe(id)}`, row) };
 }

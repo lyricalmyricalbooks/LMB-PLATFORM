@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="./room.css">
 <link rel="stylesheet" href="./street.css">
 <link rel="stylesheet" href="./features.css">
+<link rel="stylesheet" href="./newMenus.css">
 <link rel="stylesheet" href="./letters.css">
 <link rel="stylesheet" href="./marketing.css">
 <link rel="stylesheet" href="./run.css">
@@ -172,6 +173,7 @@
           <li data-admin><a class="rp-nav-item" href="#today" data-nav="today"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span class="cr-nav-words">Today</span><span class="rp-nav-badge" data-badge="today" hidden></span></a></li>
           <li data-admin><a class="rp-nav-item" href="#shops" data-nav="shops"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/></svg><span class="cr-nav-words">Shops</span></a></li>
           <li data-admin><a class="rp-nav-item" href="#inbox" data-nav="inbox"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z"/></svg><span class="cr-nav-words">Inbox</span><span class="rp-nav-badge" data-badge="inbox" hidden></span></a></li>
+          <li data-admin><a class="rp-nav-item" href="#messages" data-nav="messages"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg><span class="cr-nav-words">Messages</span></a></li>
           <li data-admin><a class="rp-nav-item" href="#money" data-nav="money"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5C14.5 8.5 13.4 8 12 8c-1.7 0-3 .8-3 2s1 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v12"/></svg><span class="cr-nav-words">Money</span></a></li>
           <li data-admin><a class="rp-nav-item" href="#marketing" data-nav="marketing"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l9 4.5v-13L7 10H4zM8 14.5l1.5 5h2.5l-1.5-4M19 9.5a3.5 3.5 0 0 1 0 5"/></svg><span class="cr-nav-words">Marketing</span></a></li>
           <li data-admin><a class="rp-nav-item" href="#offer" data-nav="offer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span class="cr-nav-words">What shops get</span></a></li>
@@ -468,7 +470,6 @@
             <section data-page="support" aria-labelledby="h-support" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-support">Inbox</h1><p class="rp-page-desc" id="support-line" data-inbox-line>&nbsp;</p></div>
-                <div class="rp-page-actions"><a class="rp-btn rp-btn-primary" href="#messages/new">Write to shops</a></div>
               </div>
               <div id="tickets"></div>
             </section>
@@ -523,7 +524,6 @@
             <section data-page="recovery" aria-labelledby="h-recovery" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-recovery">Inbox</h1><p class="rp-page-desc" data-inbox-line>&nbsp;</p></div>
-                <div class="rp-page-actions"><a class="rp-btn rp-btn-primary" href="#messages/new">Write to shops</a></div>
               </div>
               <div id="recoveries"></div>
             </section>
@@ -534,7 +534,7 @@
               </div>
               <form id="settings-form" class="cr-boards-stack">
                 <div id="settings-fields" class="cr-boards-stack"></div>
-                <div class="cr-save-row"><button type="submit" class="rp-btn rp-btn-primary">Save changes</button><p id="settings-updated"></p></div>
+                <div class="cr-save-row" id="settings-save"><p id="settings-updated"></p><button type="button" class="rp-btn rp-btn-secondary cr-outline" id="settings-undo" hidden>Undo</button><button type="submit" class="rp-btn rp-btn-primary" hidden>Save changes</button></div>
               </form>
               <div id="pricing-audit"></div>
               <div id="apps-closing"></div>
@@ -610,6 +610,7 @@
                 <div><h1 class="rp-page-title" id="h-updates">Behind the scenes</h1><p class="rp-page-desc">Each update lands on your test shops first. You send it on to every shop.</p></div>
               </div>
               <div class="cr-boards" data-shape="wide-first"><div data-next-update></div><div id="updates-to-shops"></div></div>
+              <div id="platform-runs"></div>
               <div id="fleet-release"></div>
               <div id="shared-releases"></div>
             </section>
@@ -627,6 +628,16 @@
                 <div><h1 class="rp-page-title" id="h-automatic">Behind the scenes</h1><p class="rp-page-desc">What Colophon does by itself, and when it last did.</p></div>
               </div>
               <div id="automatic" class="cr-boards-stack"></div>
+            </section>
+
+            <section data-page="autopilot" aria-labelledby="h-autopilot" hidden>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-autopilot">Behind the scenes</h1><p class="rp-page-desc">What Colophon looks after by itself, and what it leaves to you.</p></div></div>
+              <div id="autopilot"></div>
+            </section>
+
+            <section data-page="errors" aria-labelledby="h-errors" hidden>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-errors">Behind the scenes</h1><p class="rp-page-desc">What went wrong, for whom, and what to give Claude to fix it.</p></div></div>
+              <div id="errors"></div>
             </section>
 
             <section data-page="domains-watch" aria-labelledby="h-domains-watch" hidden>
@@ -668,10 +679,25 @@
 
             <section data-page="messages" aria-labelledby="h-messages" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-messages">Inbox</h1><p class="rp-page-desc" data-inbox-line>&nbsp;</p></div>
-                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" id="letters-new">Write to shops</button></div>
+                <div><h1 class="rp-page-title" id="h-messages">Messages</h1><p class="rp-page-desc">Write to every shop, some of them, or the waiting list.</p></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" id="letters-new">Write one</button></div>
               </div>
               <div id="letters" class="cr-letters"></div>
+            </section>
+
+            <section data-page="messages-auto" aria-labelledby="h-messages-auto" hidden>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-messages-auto">Messages</h1><p class="rp-page-desc">Emails that go out as each shop’s day comes.</p></div></div>
+              <div id="letters-auto" class="cr-letters"></div>
+            </section>
+
+            <section data-page="messages-readers" aria-labelledby="h-messages-readers" hidden>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-messages-readers">Messages</h1><p class="rp-page-desc">Who asked for your news, who stopped it, and who is waiting.</p></div></div>
+              <div id="letters-readers" class="cr-letters"></div>
+            </section>
+
+            <section data-page="messages-site" aria-labelledby="h-messages-site" hidden>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-messages-site">Messages</h1><p class="rp-page-desc">One line across the top of Colophon’s own website.</p></div></div>
+              <div id="site-line"></div>
             </section>
 
             <section data-page="costs" aria-labelledby="h-costs" hidden>

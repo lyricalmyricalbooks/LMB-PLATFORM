@@ -548,9 +548,9 @@ function screenEdgeCss(layout: (typeof EDGE_LAYOUTS)[number], whole = false): st
     + `${Q} .fm-pdp-title{line-height:${mosaic ? "1" : "1.16"};letter-spacing:${mosaic ? "-.03em" : "-.02em"};text-wrap:balance;}`
     // The name and the price share the first line.
     // They are two blocks the owner can move, so the price is lifted beside the name only while it comes right after it,
-    // and the name keeps room for it. A sale price (it brings the old price and a saving) keeps its own line.
-    + (mosaic ? `${Q} .fm-pdp-card-section:has(.fm-pdp-title):has(+ .fm-pdp-card-section .fm-pdp-price[translate="no"]:only-child){padding-right:120px;}`
-      + `${Q} .fm-pdp-card-section:has(.fm-pdp-title) + .fm-pdp-card-section [data-section="colors"]:has(.fm-pdp-price[translate="no"]:only-child){margin-top:calc(-${space}px - var(--pdp-price-size, 24px) * 1.3);justify-content:flex-end;}` : "")
+    // and the name keeps room for it. A sale price (it brings the old price and a saving) and a long one ("CA$ 18.00 / m") keeps its own line.
+    + (mosaic ? `${Q} .fm-pdp-card-section:has(.fm-pdp-title):has(+ .fm-pdp-card-section .fm-pdp-price[translate="no"]:only-child:not([data-long])){padding-right:120px;}`
+      + `${Q} .fm-pdp-card-section:has(.fm-pdp-title) + .fm-pdp-card-section [data-section="colors"]:has(.fm-pdp-price[translate="no"]:only-child:not([data-long])){margin-top:calc(-${space}px - var(--pdp-price-size, 24px) * 1.3);justify-content:flex-end;}` : "")
     + (mosaic ? `${Q} .fm-pdp-record dt{color:inherit;font-weight:600;}` : `${Q} .fm-pdp-record :is(dt,dd){padding:3px 0;border-top:0;}`)
     + `${Q} .fm-pdp-meta{color:${mosaic ? "inherit" : "var(--text-muted, rgba(var(--fg-rgb), .7))"};font-size:1em;${mosaic ? "font-weight:600;" : ""}}`
     // Photos shown whole on the tile colour, whatever their shape (a tall product in a wide place).
@@ -560,7 +560,7 @@ function screenEdgeCss(layout: (typeof EDGE_LAYOUTS)[number], whole = false): st
     + `${wide}{`
     + (mosaic ? `${W} [data-photos="stack"],${W} [data-photos="grid"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}${Q} [data-photos] > .fm-pdp-frame{margin:0;grid-column:auto;aspect-ratio:3/4;}${Q} [data-photos] > .fm-pdp-frame:nth-child(3n){grid-column:1/-1;aspect-ratio:3/2;}`
         + `${Q} [data-photos] > .fm-pdp-frame:last-of-type:nth-child(3n+1){grid-column:1/-1;aspect-ratio:3/2;}`
-        + `${Q}.fm-pdp-grid{margin-top:0;grid-template-columns:minmax(0,1fr) 472px;gap:0;}${Q} .fm-pdp-info{padding:0 ${side};top:var(--fm-header-offset, 0px);}`
+        + `${Q}.fm-pdp-grid{margin-top:0;grid-template-columns:minmax(0,1fr) 472px;gap:0;}${Q} .fm-pdp-info{padding:24px ${side} 0;top:var(--fm-header-offset, 0px);}`
       : `${W} [data-photos="stack"],${W} [data-photos="grid"]{display:grid;grid-template-columns:minmax(0,1fr);}${Q} [data-photos] > .fm-pdp-frame{margin:0;grid-column:auto;aspect-ratio:4/3;}`
         + `${W}{padding-inline:${side};}${Q}.fm-pdp-grid{margin-top:0;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:${gap};}${Q} .fm-pdp-info{padding-left:16px;top:calc(var(--fm-header-offset, 0px) + 20px);}`)
     + `}`

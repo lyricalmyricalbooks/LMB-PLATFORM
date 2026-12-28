@@ -1645,6 +1645,7 @@
 .rp.cl .cr-board-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; }
 .rp.cl :is(.cr-board-tile, .cr-keep) h2 { margin: 0; font: 600 18px/1.3 var(--rp-font-body); letter-spacing: -0.01em; }
 .rp.cl .cr-board-aside { margin: 0; font-size: 14px; line-height: 1.4; color: var(--rp-text-muted); }
+.rp.cl .cr-board-tile > .cr-board-lead + :is(.cr-picks, .rp-select) { margin-top: 14px; }
 .rp.cl .cr-board-lead { max-width: 68ch; margin: 5px 0 0; font-size: 15px; line-height: 1.5; color: var(--rp-text-muted); text-wrap: pretty; }
 .rp.cl .cr-board-tile .cr-board-aside + .rp-input, .rp.cl .cr-board-head > .rp-input { width: auto; min-height: 40px; }
 .rp.cl .cr-foot-note { margin: 14px 0 0; font-size: 14px; line-height: 1.5; color: var(--rp-text-muted); }
@@ -1682,6 +1683,8 @@
 .rp.cl .cr-row-said:empty { display: none; }
 .rp.cl .cr-row-facts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; margin: 0; font-size: 15px; line-height: 1.45; }
 .rp.cl .cr-board-tile > .cr-row-facts { margin-top: 14px; gap: 11px 20px; }
+/* On a phone the name keeps up to 45% of the line, so a long answer wraps instead of covering it. */
+@media (max-width: 640px) { .rp.cl .cr-row-facts { grid-template-columns: fit-content(45%) minmax(0, 1fr); } }
 .rp.cl .cr-row-facts dt { color: var(--rp-text-muted); }
 .rp.cl .cr-row-facts dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
 .rp.cl .cr-fold-plain { margin-top: 16px; border-top: 1px solid var(--rp-divider); }
@@ -1857,12 +1860,12 @@
   .rp.cl .cr-row-line > .cr-state { order: 5; flex: 1 1 auto; }
   .rp.cl .cr-row-line:has(> .cr-shot) > .cr-state { padding-left: 64px; }
   .rp.cl .cr-row-line:not(:has(> .cr-row-btn, > .cr-row-end)) > .cr-state { flex-basis: 100%; }
-  .rp.cl .cr-row-line:has(> :is(.cr-row-mark, .brand-logo)) > .cr-state { padding-left: 52px; }
+  .rp.cl .cr-row-line:has(> :is(.cr-row-mark, .brand-logo, .cr-initials)) > .cr-state { padding-left: 54px; }
   .rp.cl .cr-row-line > .cr-row-btn { order: 6; }
   .rp.cl .cr-row-line:has(> .cr-row-btn):not(:has(> .cr-shot, > .cr-row-mark)) > .cr-state { flex-basis: 50%; }
   .rp.cl .cr-row-end { min-width: 0; }
   .rp.cl .cr-row-said { padding-left: 64px; }
-  .rp.cl .cr-row-open { min-height: 44px; margin-block: -11px; }
+  .rp.cl .cr-row-open { min-height: 44px; padding-block: 11px; margin-block: -11px; }
   .rp.cl :is(.rp-btn.cr-row-btn.cr-row-btn, .cr-picks button, .cr-run-actions .rp-btn, .cr-fold-plain > summary, .cr-save-row .rp-btn) { min-height: 44px; }
   .rp.cl .cr-picks { flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
   .rp.cl .cr-picks button { flex: none; border-radius: 22px; }
@@ -2484,4 +2487,83 @@
 @media (min-width: 600px) and (max-width: 767px) {
   .rp.cl .cr-row-line:has(> .cr-row-end + .cr-row-btn, > .cr-state + :is(.cr-row-end, .rp-btn.cr-row-btn)) { flex-wrap: nowrap; }
   .rp.cl .cr-row-line:has(> .cr-row-end + .cr-row-btn, > .cr-state + :is(.cr-row-end, .rp-btn.cr-row-btn)) > .cr-state { flex: 0 0 116px; padding-left: 0; }
+}
+
+/* ── Easier pages (28 December 2026): what a look at every page on a computer and a phone found hard to use ──────── */
+.rp.cl h1[tabindex="-1"]:focus-visible { outline-offset: 6px; border-radius: 6px; }
+.rp.cl .cr-more > summary::after, .rp.cl .cr-more[open] > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -5px 5px 0 auto; border: solid var(--rp-text-muted); border-width: 0 1.7px 1.7px 0; transform: rotate(45deg); }
+.rp.cl .cr-more[open] > summary::after { margin-top: 5px; transform: rotate(-135deg); }
+.rp.cl .cr-shop-history > summary { display: flex; align-items: center; min-height: 40px; padding: 10px 0 0; list-style: none; }
+.rp.cl .cr-shop-history > summary::-webkit-details-marker { display: none; }
+.rp.cl .cr-shop-history > summary::after { content: ""; width: 7px; height: 7px; margin: -4px 0 0 10px; border: solid var(--rp-text-muted); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+.rp.cl .cr-shop-history[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+
+/* Prices: Save stays in sight from the first change until it is saved or undone. */
+.rp.cl #settings-save { justify-content: flex-end; margin: 0; }
+.rp.cl #settings-save > p { margin-right: auto; }
+.rp.cl #settings-save:not([data-changed]) { padding-inline: 24px; }
+.rp.cl #settings-save[data-changed] { position: sticky; bottom: 16px; z-index: 20; padding: 12px 12px 12px 24px; border-radius: 26px; background: var(--rp-surface); box-shadow: var(--rp-shadow-lg); }
+.rp.cl #settings-save > button[hidden] { display: none; }
+
+/* The menu's own pages: only where the menu is a sheet. */
+.rp.cl :is(.cr-nav-more, .cr-nav-pages) { display: none; }
+@media (max-width: 1023px) {
+  .rp.cl .rp-sidebar { width: min(300px, calc(100vw - 56px)); visibility: hidden; transition-property: transform, visibility; }
+  .rp.cl .rp-sidebar[data-open="true"] { visibility: visible; transition-property: transform; }
+  .rp.cl #nav > li:has(> .cr-nav-more) { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; column-gap: 2px; }
+  .rp.cl #nav > li[hidden] { display: none; }
+  .rp.cl .cr-nav-more { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--rp-rail-text); cursor: pointer; }
+  .rp.cl .cr-nav-more:hover { background: var(--rp-rail-hover); }
+  .rp.cl .cr-nav-more:focus-visible, .rp.cl .cr-nav-pages a:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: -2px; }
+  .rp.cl .cr-nav-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .rp.cl .cr-nav-pages:not([hidden]) { display: grid; grid-column: 1 / -1; margin: 2px 0 8px 19px; padding: 0 0 0 11px; border-left: 1px solid var(--rp-rail-line); list-style: none; }
+  .rp.cl .cr-nav-pages a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 10px; border-radius: 12px; color: var(--rp-rail-text); font: 400 14.5px/1.3 var(--rp-font-body); text-decoration: none; }
+  .rp.cl .cr-nav-pages a[aria-current="page"] { background: var(--rp-rail-hover); color: var(--rp-on-inverse); font-weight: 600; }
+}
+
+@media (max-width: 767px) {
+  /* A page's button stands beside its title, and the line under the title keeps the whole width. */
+  .rp.cl [data-page] > .rp-page-header:has(> .rp-page-actions :is(.rp-btn, summary):not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+  .rp.cl [data-page] > .rp-page-header:has(> .rp-page-actions :is(.rp-btn, summary):not([hidden])) > div:first-child { display: contents; }
+  .rp.cl [data-page] > .rp-page-header > .rp-page-actions { grid-area: 1 / 2; width: auto; justify-content: flex-end; flex-wrap: nowrap; }
+  .rp.cl [data-page] > .rp-page-header > div:first-child > :is(p, .rp-page-desc) { grid-column: 1 / -1; }
+
+  /* A long line of words gets the whole row; what stood beside it goes under it, in line with the words. */
+  .rp.cl .cr-rows > li[data-long] .cr-row-line:not(:has(> .cr-flip, > input, > .cr-row-end)) > .cr-row-words { flex-basis: calc(100% - 100px); }
+  .rp.cl .cr-rows > li[data-long] .cr-row-line > .rp-btn { order: 6; margin-left: auto; }
+  .rp.cl .cr-rows > li[data-long] .cr-row-line:has(> .rp-btn) > .cr-state { flex: 1 1 auto; }
+  .rp.cl .cr-rows > li .cr-row-fold > .cr-row-line:has(> .cr-row-mark) > .cr-row-btn { margin: 4px auto 0 52px; }
+  .rp.cl #activity .cr-row-line > .cr-row-words { flex-basis: calc(100% - 64px); }
+  .rp.cl #activity .cr-row-line > .cr-row-end { order: 6; margin-left: 0; text-align: left; font-size: 14px; }
+  .rp.cl #activity .cr-row-line:has(> .cr-shot) > .cr-row-end { margin-left: 64px; }
+  .rp.cl #activity .cr-row-line:has(> .cr-row-mark) > .cr-row-end { margin-left: 52px; }
+  .rp.cl #activity .cr-row-end { font-weight: 400; color: var(--rp-text-muted); }
+
+  .rp.cl .cr-row-line:has(> .cr-wants) > .cr-row-words { flex-basis: calc(100% - 64px); }
+  .rp.cl .cr-row-line > .cr-wants { order: 5; margin-left: 52px; }
+  .rp.cl .cr-row-line:has(> .cr-wants) > .cr-row-end { order: 6; margin-right: auto; }
+  .rp.cl .cr-row-line:has(> .cr-wants) > :is(.cr-row-btn, .cr-chip) { order: 7; margin-left: auto; }
+
+  .rp.cl .cr-mail-side > .cr-picks { padding-inline: 6px; }
+
+  .rp.cl .cr-shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .rp.cl .cr-shop-card { height: 100%; padding: 8px; box-sizing: border-box; border-radius: 18px; }
+  .rp.cl .cr-shop-card > .cr-shot { border-radius: 12px; }
+  .rp.cl .cr-shop-card-foot { flex-direction: column; align-items: flex-start; gap: 8px; min-height: 0; padding: 10px 6px 6px; }
+  .rp.cl .cr-shop-card-words { max-width: 100%; font-size: 14px; }
+  .rp.cl .cr-shop-card-words b { font-size: 15px; }
+  .rp.cl .cr-shop-card-foot > .cr-tag { max-width: 100%; box-sizing: border-box; height: auto; border-radius: 14px; white-space: normal; text-overflow: clip; text-align: left; }
+
+  /* Someone waiting is one line with their button beside it, not a card with a button as wide as the phone. */
+  .rp.cl .cr-board-card:has(> .cr-board-words):not(.cr-board-more) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .rp.cl .cr-board-card > .cr-board-words + .rp-btn { width: auto; padding-inline: 18px; }
+
+  .rp.cl .cr-board-card:has(.cr-shot) { padding: 10px 14px 10px 10px; }
+  .rp.cl .cr-board-card:has(.cr-shot) > .cr-board-link { display: flex; align-items: center; gap: 12px; }
+  .rp.cl .cr-board-card .cr-board-link > .cr-shot { flex: none; width: 76px; margin: 0; border-radius: 8px; }
+  .rp.cl .cr-board-card:has(.cr-shot) .cr-board-words { padding: 0; }
+
+  .rp.cl #settings-save[data-changed] { bottom: calc(84px + env(safe-area-inset-bottom)); flex-wrap: nowrap; padding: 10px; }
+  .rp.cl #settings-save[data-changed] > p { display: none; }
+  .rp.cl #settings-save[data-changed] > .rp-btn { flex: 1; justify-content: center; min-height: 44px; }
 }

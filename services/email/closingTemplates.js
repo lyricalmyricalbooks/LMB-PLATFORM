@@ -6,14 +6,14 @@ const same = (text) => text;
 
 export function closingTemplates({ layout, safeLink, signOff }) {
   return {
-    /** 60 days paused (or the plan ended): the shop is closed, and everything can be downloaded until `date`. */
-    "shop-closed": ({ date, link }, { settings, pressName, w = same }) => layout({
+    /** 60 days paused (or the plan ended): the shop is closed, and everything can be downloaded until `date`. `sooner`: closed the day somebody pressed it. `barred`: closed by Colophon, so it can't be opened by paying. */
+    "shop-closed": ({ date, link, sooner, barred }, { settings, pressName, w = same }) => layout({
       subject: `${pressName} is closed. Download everything by ${date}`,
       greeting: "Hello,",
       paragraphs: [
-        `${pressName} has been paused for a while, so it is now closed. Shoppers see a closed page and no orders come in.`,
+        sooner || barred ? `${pressName} is now closed, and its plan has ended. Your card won't be charged again. Shoppers see a closed page and no orders come in.` : `${pressName} has been paused for a while, so it is now closed. Shoppers see a closed page and no orders come in.`,
         `Everything is kept until ${date}: ${w("your books")}, orders, customers and stock. Sign in to your admin and press Download your shop. It gives you one zip, ready to move to another shop system.`,
-        `After ${date} the shop and everything in it are deleted for good. Start a plan again before then and it opens just as you left it.`,
+        `After ${date} the shop and everything in it are deleted for good. ${barred ? "If you think it should be open, reply to this email." : "Start a plan again before then and it opens just as you left it."}`,
       ],
       buttons: [["See your plan", safeLink(link)]],
       footer: signOff(settings),

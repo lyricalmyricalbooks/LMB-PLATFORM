@@ -19,6 +19,7 @@ import { currentPairing, SITE_FONTS } from "./siteStyles";
 import { STYLE_GROUPS, type StyleField } from "./styleSchema";
 import { getSections, type Section, type SectionTarget } from "./studioModel";
 import { buildStudioIndex, searchStudio, type SearchEntry } from "./studioSearch";
+import { isCopyFieldAvailable, isSectionDesignAvailable, isStyleFieldAvailable, type StudioFeatures } from "./studioFeatures";
 
 export type SiteCtx = {
   design: any;
@@ -30,6 +31,8 @@ export type SiteCtx = {
   pages: any[]; books: any[]; settings: any;
   /** The shop's own words for things ("product" for "book"). */
   words: (text: string) => string;
+  /** Live feature availability so Ask the Helper only sees enabled pages, parts, pieces, and settings. */
+  features?: StudioFeatures;
 };
 
 export type Field = { key: string; label: string; kind: string; options?: { value: string; label: string }[]; min?: number; max?: number };
@@ -187,8 +190,8 @@ export function siteFacts(ctx: SiteCtx, ask: string): SiteFacts {
   put("header", { kind: "header" });
   line(`header: layout now ${headerTile(design)}. Swap to: ${HEADER_TILES.map((t) => `${t.id} (${t.label})`).join(", ")}`);
   const menu = menuRows(design, pages, getCopy(design, "navShopLabel"));
-  for (const p of headerPieces(design, settings, menu.length)) line(`${put(`header.${p.id}`, { kind: "headerPiece", id: p.id, name: PIECE_NAMES[p.id] })}: ${p.name}, ${p.hidden ? "hidden" : `shown${p.value ? ` (${p.value})` : ""}`}`);
-  const morePieces = addablePieces(design, settings);
+  for (const p of headerPieces(design, settings, menu.length, ctx.features)) line(`${put(`header.${p.id}`, { kind: "headerPiece", id: p.id, name: PIECE_NAMES[p.id] })}: ${p.name}, ${p.hidden ? "hidden" : `shown${p.value ? ` (${p.value})` : ""}`}`);
+  const morePieces = addablePieces(design, settings, ctx.features);
   if (morePieces.length) line(`Can be shown too: ${morePieces.map((id) => put(`header.${id}`, { kind: "headerPiece", id, name: PIECE_NAMES[id] })).join(", ")}`);
   line(`header.announcement also takes "words" with field "text".`);
   put("menu", { kind: "menu" });
@@ -201,8 +204,8 @@ export function siteFacts(ctx: SiteCtx, ask: string): SiteFacts {
   put("footer", { kind: "footer" });
   const groups = footerGroupRows(design, settings, pages);
   line(`footer: layout now ${footerTile(design) || "columns"}. Swap to: ${FOOTER_TILES.map((t) => `${t.id || "columns"} (${t.label})`).join(", ")}`);
-  for (const p of footerPieces(design, settings, groups.reduce((sum, g) => sum + g.links.length, 0))) line(`${put(`footer.${p.id}`, { kind: "footerPiece", id: p.id, name: FOOTER_PIECE_NAMES[p.id] })}: ${p.name}, ${p.hidden ? "hidden" : `shown${p.value ? ` (${p.value})` : ""}`}`);
-  const moreFooter = addableFooterPieces(design, settings);
+  for (const p of footerPieces(design, settings, groups.reduce((sum, g) => sum + g.links.length, 0), ctx.features)) line(`${put(`footer.${p.id}`, { kind: "footerPiece", id: p.id, name: FOOTER_PIECE_NAMES[p.id] })}: ${p.name}, ${p.hidden ? "hidden" : `shown${p.value ? ` (${p.value})` : ""}`}`);
+  const moreFooter = addableFooterPieces(design, settings, ctx.features);
   if (moreFooter.length) line(`Can be shown too: ${moreFooter.map((id) => put(`footer.${id}`, { kind: "footerPiece", id, name: FOOTER_PIECE_NAMES[id] })).join(", ")}`);
   let f = 0;
   const footerLinks = (rows: FooterLinkRow[]): string[] => rows.flatMap((r) => [`${put(`footerlink.${++f}`, { kind: "footerLink", id: r.id, label: r.label })} = ${r.label}`, ...footerLinks(r.children)]);
@@ -229,6 +232,10 @@ export function siteFacts(ctx: SiteCtx, ask: string): SiteFacts {
   }
 
   const found = settingsFor(ask);
+  if (ctx.features) {
+    found.looks = found.looks.filter(key => isStyleFieldAvailable(ctx.features!, key));
+    found.labels = found.labels.filter(key => isCopyFieldAvailable(ctx.features!, key));
+  }
   line(); line(`Style settings, for every page ("option" with field "value"; a colour is #rrggbb):`);
   for (const key of new Set([...COMMON_LOOKS, ...found.looks])) {
     const hit = STYLE_BY_KEY.get(key);
@@ -245,7 +252,8 @@ export function siteFacts(ctx: SiteCtx, ask: string): SiteFacts {
 
   line(); line("Parts you can add (id = name; the fields to fill, cards in brackets):");
   for (const d of sectionDesigns(SECTION_REGISTRY as any[])) {
-    if (NOT_BY_CHAT.has(d.type) || isPagePart(d.type) || (d.kind === "bookings" && settings?.bookingsLive !== true)) continue;
+    if (NOT_BY_CHAT.has(d.type) || isPagePart(d.type)) continue;
+    if (ctx.features ? !isSectionDesignAvailable(ctx.features, d) : (d.kind === "bookings" && settings?.bookingsLive !== true)) continue;
     const fill = d.id.includes("~") ? "" : `; ${fillFields(d.type).map((x) => x.key).join(", ")}${metaOf(d.type)?.blockType && cardFields(d.type).length ? ` [${cardFields(d.type).filter((x) => x.kind !== "link").map((x) => x.key).join(", ")}]` : ""}`;
     line(`${d.id} = ${w(d.label)}: ${w(d.description)}${fill}`);
   }

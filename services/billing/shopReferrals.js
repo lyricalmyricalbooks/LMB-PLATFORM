@@ -69,7 +69,11 @@ export function createShopReferrals({ call, save, logChange, ownPrice, cur, mone
   }
 
   /** One more line on the row as it is when it's saved; a line already there (two sweeps at once) isn't added twice. */
-  const addLine = (line) => (saved) => ((saved.feeCreditLines ?? []).some((one) => one.itemId === line.itemId) ? null : { feeCreditLines: [...(saved.feeCreditLines ?? []), line] });
+  const addLine = (line) => (saved) => ((saved.feeCreditLines ?? []).some((one) => one.itemId === line.itemId) ? null : {
+    feeCreditLines: [...(saved.feeCreditLines ?? []), line],
+    // Counts every line ever made, once a cancelled bill has given one back (shopEndings.js).
+    ...(saved.feeCreditTries ? { feeCreditTries: saved.feeCreditTries + 1 } : {}),
+  });
 
   /** Puts the next free month on the shop's next bill, when there is one to put and nothing of ours is waiting already. */
   async function placeNext(shopId) {
@@ -98,7 +102,8 @@ export function createShopReferrals({ call, save, logChange, ownPrice, cur, mone
     const cents = Math.min(creditLeft(row), ownPrice(row).amount);
     if (here || cents <= 0) return false;
     const credit = nextCredit(row);
-    const number = (row.feeCreditLines ?? []).length + 1;
+    // Counts every line ever made, so one that a cancelled bill gave back isn't mistaken for the next (shopEndings.js).
+    const number = Math.max((row.feeCreditLines ?? []).length, row.feeCreditTries ?? 0) + 1;
     const item = await call("POST", "/v1/invoiceitems", {
       params: {
         customer: row.customerId, subscription: row.subscriptionId, amount: -cents, currency: cur(row).toLowerCase(),

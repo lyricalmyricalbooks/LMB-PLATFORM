@@ -165,9 +165,9 @@
   .studio-page-choices b { font-size: 13.5px; font-weight: 600; }
   /* An open page is the only thing on the panel: the journal's own list waits under the list of pages. */
   .studio-page-editor ~ * { display: none; }
-  .studio-page-photo { margin-top: 2px; display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 12px; }
-  .studio-page-photo > :is(img, span) { width: 88px; height: 52px; border: 1px solid var(--rp-border); border-radius: 10px; background: var(--rp-surface-sunken); object-fit: cover; }
-  .studio-page-photo[data-wide] > :is(img, span) { height: 62px; }
+  :is(.studio-page-photo, .studio-page-share-photo) { margin-top: 2px; display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 12px; }
+  :is(.studio-page-photo, .studio-page-share-photo) > :is(img, span) { width: 88px; height: 52px; border: 1px solid var(--rp-border); border-radius: 10px; background: var(--rp-surface-sunken); object-fit: cover; }
+  :is(.studio-page-photo, .studio-page-share-photo)[data-wide] > :is(img, span) { height: 62px; }
   .studio-page-buttons { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
   .studio-page-switches { padding: 6px 0; border-block: 1px solid var(--rp-divider); }
   .studio-page-listing { display: grid; gap: 3px; padding: 14px; border-radius: 14px; background: var(--rp-surface-sunken); }

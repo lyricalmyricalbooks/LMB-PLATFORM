@@ -1,5 +1,17 @@
 // GENERATED from src/app/admin/stockroom/makerView.ts by scripts/build-maker-rules.mjs. Do not edit: change the source and run the script.
 Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
+// ../stockroom/src/lib/cents.js
+function toCents(amount) {
+	const n = Number(amount);
+	if (!Number.isFinite(n)) return 0;
+	const magnitude = Math.abs(n) * 100;
+	const cents = Math.round(magnitude + Math.min(1e-7, magnitude * Number.EPSILON));
+	return cents && n < 0 ? -cents : cents;
+}
+function fromCents(cents) {
+	return cents / 100;
+}
+
 // ../stockroom/src/lib/shop-profile.js
 const DATA_FOLDER = "lyrical";
 const defaultProfile = Object.freeze({
@@ -113,6 +125,7 @@ const CURRENCY_SYMBOL_TO_CODE = {
 	"$": "CAD",
 	"CA$": "CAD",
 	"US$": "USD",
+	"A$": "AUD",
 	"£": "GBP",
 	"¥": "JPY",
 	CHF: "CHF",
@@ -142,15 +155,14 @@ function normalizeCurrencyCode(cur, fallback = "CAD") {
 	if (upper === "€" || upper === "EUR") return "EUR";
 	return /^[A-Z]{3}$/.test(upper) ? upper : fallback;
 }
-const roundCents = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+const roundCents = (n) => fromCents(toCents(n));
 const DATE_FMT = new Intl.DateTimeFormat("en-CA", {
 	day: "numeric",
 	month: "short",
 	year: "numeric"
 });
 function getBookCurrencyCode(book) {
-	const c = book && book.currency || HOME_CURRENCY;
-	return CURRENCY_SYMBOL_TO_CODE[c] || (String(c).length === 3 ? c : "EUR");
+	return normalizeCurrencyCode(book && book.currency || HOME_CURRENCY, "EUR");
 }
 
 // ../stockroom/src/lib/earnings.js

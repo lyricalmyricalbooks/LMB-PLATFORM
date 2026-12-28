@@ -51,8 +51,39 @@ export function realtimeRecords({ fetch, token, databaseUrl }) {
 }
 
 /**
+ * The stockroom's settings in the Realtime Database, `shops/<id>/lyrical/settings/<key>` (apps/stockroom/src/lib/
+ * shop-profile.js DATA_ROOT): where a shop's catalogue lives until its books move to Firestore, and the copy of who may open
+ * each book that the live database's rules trust. `change(shopId, key, fn)`: `fn(newest value or null)` gives the next one, or
+ * null to leave it. Written only when nobody saved it in between (its ETag); otherwise it is read and tried again.
+ */
+export function realtimeSettings({ fetch, token, databaseUrl }) {
+  const root = String(databaseUrl).replace(/\/+$/, "");
+  if (!/^https:\/\//.test(root)) throw new Error("realtimeSettings needs the database's https address");
+  const ask = async (method, url, { headers = {}, body } = {}) => fetch(url, { method, headers: { Authorization: `Bearer ${await token()}`, ...headers }, ...(body === undefined ? {} : { body }) });
+  const failed = (method, response) => Object.assign(new Error(`the live database answered ${response.status} to a ${method}`), { status: response.status });
+  return {
+    async change(shopId, key, fn) {
+      if (!/^[A-Za-z]{1,40}$/.test(key ?? "")) throw new Error("not a stockroom setting");
+      const url = `${root}/shops/${shopIdOf(shopId)}/lyrical/settings/${key}.json`;
+      for (let tries = 0; tries < 5; tries += 1) {
+        const read = await ask("GET", url, { headers: { "X-Firebase-ETag": "true" } });
+        if (!read.ok) throw failed("read", read);
+        const next = fn(JSON.parse((await read.text()) || "null"));
+        if (!next) return false;
+        const etag = read.headers.get("etag");
+        if (!etag) throw new Error("the live database didn't say which copy it gave");
+        const wrote = await ask("PUT", url, { headers: { "Content-Type": "application/json", "if-match": etag }, body: JSON.stringify(next) });
+        if (wrote.ok) return true;
+        if (wrote.status !== 412) throw failed("write", wrote);
+      }
+      throw new Error("the live database kept changing; run this again");
+    },
+  };
+}
+
+/**
  * `sharedStores({ fetch, token, projectId, databaseUrl })`: the shared project's stores, as listed above. `databaseUrl`
- * is the project's Realtime Database address (the stockroom's live data); without it `liveRecords` is left out.
+ * is the project's Realtime Database address (the stockroom's live data); without it `liveRecords` and `liveSettings` are left out.
  */
 export function sharedStores({ fetch, token, projectId, databaseUrl = "" }) {
   const root = firestoreClient({ fetch, token, projectId });
@@ -68,7 +99,7 @@ export function sharedStores({ fetch, token, projectId, databaseUrl = "" }) {
     stockroomDb: (shopId) => firestoreClient({ fetch, token, projectId, database: STOCKROOM_DATABASE, folder: `shops/${shopIdOf(shopId)}` }),
     records: recordStore(root),
     stockroomRecords: recordStore(stockroomRoot),
-    ...(databaseUrl ? { liveRecords: realtimeRecords({ fetch, token, databaseUrl }) } : {}),
+    ...(databaseUrl ? { liveRecords: realtimeRecords({ fetch, token, databaseUrl }), liveSettings: realtimeSettings({ fetch, token, databaseUrl }) } : {}),
     addresses: {
       get: (host) => root.get(`addresses/${hostOf(host)}`),
       create: (host, data) => root.create(`addresses/${hostOf(host)}`, data),
