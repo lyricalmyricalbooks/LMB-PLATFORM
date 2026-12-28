@@ -255,3 +255,21 @@ test("a shop that changes while it is being moved leaves a move to finish, never
   await w.make()(w.ask);
   await assertMoved(w);
 });
+
+test("help that has run out is never carried over, and never takes the place of help that hasn't", async () => {
+  const w = await world();
+  await w.shopData.set("fern", `members/${OLD}`, { role: "fairHelper", until: "2026-12-20T05:00:00.000Z" });
+  await w.shopData.set("fern", `members/${NEW}`, { role: "provider" });
+  await w.memberships.set("fern", NEW, { shopId: "fern", email: NEW, role: "provider" });
+  await w.make()(w.ask);
+  assert.deepEqual(await w.shopData.get("fern", `members/${NEW}`), { role: "provider" });
+  assert.equal((await w.memberships.get("fern", NEW)).role, "provider");
+  assert.deepEqual([await w.shopData.get("fern", `members/${OLD}`), await w.memberships.get("fern", OLD)], [null, null]);
+});
+
+test("a shop whose stockroom's live database can't be reached is refused before anything moves", async () => {
+  const w = await world();
+  const { liveRecords: _live, ...stores } = w.stores;
+  await assert.rejects(w.make({ needsRecord: true, storesOf: () => stores })(w.ask), (error) => error.nothingMoved === true && /can’t be reached/.test(error.message));
+  assert.equal((await w.registry.getShop("moth")).ownerEmail, "Ada@Moth.example");
+});

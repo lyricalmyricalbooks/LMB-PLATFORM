@@ -22,6 +22,8 @@ import { moveDesk } from "./moveDesk.js";
 /** Most access first (accounts/roles.js), for somebody who is on a team at both addresses. */
 const RANK = ["owner", "staff", "bookkeeper", "frontDesk", "fairHelper", "provider", "author"];
 const lasts = (doc) => (doc?.until ? Date.parse(doc.until) : Infinity);
+/** A place that has run out ("today only", yesterday) counts for nothing, though its record may still be there. */
+const current = (doc, at) => (doc && lasts(doc) > at.getTime() ? doc : null);
 /** Whether `a` lets somebody do more than `b`: a bigger role, or the same one for longer. */
 const more = (a, b) => !b || RANK.indexOf(a.role) < RANK.indexOf(b.role) || (a.role === b.role && lasts(a) > lasts(b));
 /**
@@ -52,6 +54,8 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
    */
   async function recordOf(row, stores, old, fresh) {
     if (needsRecord && !stores && started(row)) throw new MoveError(`${nameOf(row)} runs on a server of its own, where its owner can’t be changed from here, so nothing was moved.`);
+    // The stockroom's live database trusts its own copy of the owner, so a shop where it can't be reached is refused too.
+    if (needsRecord && !stores.liveRecords && started(row)) throw new MoveError(`${nameOf(row)}’s stockroom can’t be reached from here, so nothing was moved.`);
     if (!stores || erased(row)) return null;
     const record = await stores.records.get(row.shopId);
     if (!record && !started(row)) return null;
@@ -120,8 +124,8 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
       // The shop's own owner needs no place on its team, and a place would make them less than the owner (accounts.js roleIn).
       if (normal(row?.ownerEmail) !== fresh) {
         // The shop's own list is the truth; the platform's row is only a copy (teamSync.js). Off the list means off the team.
-        const held = alive ? await shopData.get(shopId, `members/${old}`) : member;
-        const there = alive ? await shopData.get(shopId, `members/${fresh}`) : has;
+        const held = current(alive ? await shopData.get(shopId, `members/${old}`) : member, now());
+        const there = current(alive ? await shopData.get(shopId, `members/${fresh}`) : has, now());
         if (held && more(held, there)) {
           if (alive) await shopData.set(shopId, `members/${fresh}`, placeFor(held, at()));
           await memberships.set(shopId, fresh, { ...member, email: fresh, role: held.role });
