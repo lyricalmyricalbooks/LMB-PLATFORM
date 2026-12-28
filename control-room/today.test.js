@@ -178,3 +178,22 @@ test("a live website Google can't see is on Today, and a test shop's isn't", () 
   const search = needs.filter((n) => n.kind === "search");
   assert.deepEqual(search, [{ kind: "search", shopId: "moth", words: "moth’s website is hidden from Google: the home page tells Google to leave it out.", go: "#search" }]);
 });
+
+test("a shop deleted for good leaves Today, whatever was wrong with it on its last day", () => {
+  const wrong = { health: { checkedAt: "2026-10-20T00:00:00Z", checks: { pages: { ok: false, detail: "404" } } }, domains: [{ name: "gone.example", state: "live", brokeAt: "2026-10-20T00:00:00Z" }] };
+  const gone = [shop("shared-gone", { status: "canceled", access: "closed" }, { ...wrong, status: "deleted", closing: { stage: "deleted" } }), shop("own-gone", { status: "canceled", access: "closed" }, { ...wrong, closing: { stage: "deleted" } })];
+  const open = Object.fromEntries(gone.map((row) => [row.shopId, [{ id: "r", check: "plan", problem: "the plan has ended" }]]));
+  assert.deepEqual(todaySummary({ rows: gone, open, settings, now: NOW }).needs, []);
+  const here = todaySummary({ rows: [shop("here", { status: "active", access: "open" }, wrong)], open: { here: open["own-gone"] }, settings, now: NOW });
+  assert.deepEqual(here.needs.map((n) => n.kind), ["shop", "domain", "repairs"]);
+});
+
+test("nobody is told to fix the closed website of a shop whose plan ended", () => {
+  const left = { searchHidden: { words: "The home page is closed." }, newsletterPaused: { count: 1, subject: "June" }, moveStuck: { done: 2, of: 5, left: ["Orders"], days: 9 } };
+  const at = (access, status) => todaySummary({ rows: [shop("fern", { status, access }, left)], settings, now: NOW });
+  const kinds = (today) => today.needs.map((n) => n.kind).filter((k) => ["search", "newsletter", "move"].includes(k));
+  const ended = at("closed", "canceled");
+  assert.deepEqual(kinds(ended), []);
+  const open = at("open", "active");
+  assert.deepEqual(kinds(open), ["move", "newsletter", "search"]);
+});

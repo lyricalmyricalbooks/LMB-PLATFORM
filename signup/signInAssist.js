@@ -32,6 +32,12 @@ export function shouldFallbackFromPopup(errorCode = "", userAgent = "") {
   return { fallback: false, message: "" };
 }
 
+/**
+ * The person put the Google window away themselves, or pressed the button again and the newer window took over: nothing
+ * went wrong, so the page says nothing.
+ */
+export const popupPutAway = (errorCode = "") => ["auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/user-cancelled"].includes(errorCode);
+
 export function saveOnboardingDraft(storage, draft) {
   try {
     storage?.setItem(DRAFT_KEY, JSON.stringify({ ...draft, savedAt: Date.now() }));

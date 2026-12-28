@@ -1557,7 +1557,9 @@
 }
 .rp.cl #shop-page .cr-drawer-panel .cr-facts { row-gap: 10px; }
 .rp.cl #shop-page .cr-drawer-panel .rp-btn { width: fit-content; }
-.rp.cl #shop-page .cr-drawer-panel .rp-select { width: 100%; max-width: none; background-color: var(--rp-canvas); }
+.rp.cl #shop-page .cr-drawer-panel .rp-select { background-color: var(--rp-canvas); }
+/* A pick-list at the end of a row keeps its own width, or the row's words have no room left. */
+.rp.cl #shop-page .cr-drawer-panel .rp-select:not(.cr-row-pick) { width: 100%; max-width: none; }
 .rp.cl .cr-fold > summary { min-height: 28px; font: 500 15px/1.6 var(--rp-font-body); cursor: pointer; }
 .rp.cl .cr-fold[open] > summary { margin-bottom: 10px; }
 .rp.cl .cr-own-notes { display: grid; margin: 0 0 4px; padding: 0; list-style: none; }

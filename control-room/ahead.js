@@ -97,7 +97,9 @@ export function createAhead({ admins, registry, state, letters = null, people = 
       const was = id ? dates.find((d) => d.id === id) : null;
       if (id && !was) throw new ControlError(404, "That date isn't there any more.");
       if (!was && dates.length >= MOST_DATES) throw new ControlError(409, `${MOST_DATES} dates is the most. Take off some you no longer need.`);
-      const date = { id: was?.id ?? randomBytes(6).toString("hex"), title: words, note: oneLine(note, 200), on, every: every || null, first: on, by, savedAt: now().toISOString() };
+      // The words of a date changed while it stands on a shorter month's last day: it still goes back to the 31st.
+      const first = was && was.on === on && (was.every ?? "") === every ? was.first ?? on : on;
+      const date = { id: was?.id ?? randomBytes(6).toString("hex"), title: words, note: oneLine(note, 200), on, every: every || null, first, by, savedAt: now().toISOString() };
       await write(was ? dates.map((d) => (d === was ? date : d)) : [...dates, date]);
       return { date };
     },

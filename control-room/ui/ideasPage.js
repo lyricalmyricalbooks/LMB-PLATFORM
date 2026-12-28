@@ -72,7 +72,10 @@ export function createIdeasPage({ el, api, host, addButton, day, unread, waiting
       try { await api("POST", "/control/ideas/ask", { id: idea.id, shopId: more.value }); await again(idea.id); } catch (failure) { said.textContent = failure.message; more.value = ""; }
     });
     const place = picks({ el }, Object.entries(PLACES).map(([id, [, words]]) => ({ id, words })), idea.state, async (state) => {
-      try { await api("POST", "/control/ideas/state", { id: idea.id, state }); say(`${idea.title}: ${PLACES[state][1].toLowerCase()}.`); await again(idea.id); } catch (failure) { said.textContent = failure.message; }
+      try { await api("POST", "/control/ideas/state", { id: idea.id, state }); say(`${idea.title}: ${PLACES[state][1].toLowerCase()}.`); await again(idea.id); } catch (failure) {
+        said.textContent = failure.message;
+        for (const [i, id] of Object.keys(PLACES).entries()) place.children[i].setAttribute("aria-pressed", String(id === idea.state));
+      }
     }, "Where it is");
     openDrawer(idea.title, null, [el("div", { className: "cr-write" },
       idea.note ? el("p", { className: "cr-report-words", textContent: idea.note }) : null,

@@ -31,6 +31,22 @@ describe("Control Room stuck-shop rescue (O2.3)", () => {
     assert.equal(await registry.readLock("moth-press"), null);
   });
 
+  it("never queues a sign-up whose free trial hasn't started, and leaves its lock alone", async () => {
+    const nowMs = Date.parse("2026-12-28T12:00:00Z");
+    for (const status of ["starting", "in-line", "later"]) {
+      const stores = fakeSignupStores();
+      const registry = fakeRegistry();
+      await registry.createShop("moth-press", { shopId: "moth-press" });
+      await registry.takeLock("moth-press", { runId: "crashed-run", expiresAt: "2026-12-28T11:50:00Z" });
+      const row = { shopId: "moth-press", ownerEmail: "owner@example.com", pressName: "Moth Press", status };
+      await stores.signups.set("moth-press", row);
+      const rescue = createOpeningRescue({ signups: stores.signups, registry, now: () => new Date(nowMs) });
+      await assert.rejects(rescue.forceResume("moth-press"), { status: 409 }, status);
+      assert.deepEqual(await stores.signups.get("moth-press"), row, status);
+      assert.equal((await registry.readLock("moth-press")).runId, "crashed-run", status);
+    }
+  });
+
   it("resends welcome email only for ready shops", async () => {
     const stores = fakeSignupStores();
     const registry = fakeRegistry();
