@@ -35,7 +35,7 @@ async function visit(name, size, start, steps) {
       const root = document.querySelector("[data-picker]")?.shadowRoot.querySelector(".panel") ?? [...document.querySelectorAll(".rp-menu-new .rp-menu, #more-filters, .cr-menu[open] .cr-menu-list")].find((el) => el.getBoundingClientRect().height);
       if (!root) return "nothing open";
       const at = (el) => { const b = el.getBoundingClientRect(); return `${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.width)}x${Math.round(b.height)}`; };
-      return `${at(root)} | ${[...root.querySelectorAll(".top, .find, .row, .head, .quick, .month, .week, .type, .times, .foot, .square, .hue, .code, .dots, .rp-menu-face, .rp-menu-item, .rp-field, .cr-menu-item, .cr-who-email")].slice(0, 14).map((el) => `${(el.innerText || el.className).replace(/\s+/g, " ").trim().slice(0, 26)} ${at(el)}`).join(" | ")}`;
+      return `${at(root)} | ${[...root.querySelectorAll(".top, .find, .row, .head, .quick, .month, .week, .type, .times, .foot, .square, .hue, .code, .dots, .rp-menu-face, .rp-menu-title, .rp-menu-item, .rp-field, .cr-menu-item, .cr-who-email")].slice(0, 14).map((el) => `${(el.innerText || el.className).replace(/\s+/g, " ").trim().slice(0, 26)} ${at(el)}`).join(" | ")}`;
     }).catch((e) => e.message)}`);
     if (shots) await page.screenshot({ path: join(shots, `${name}-${step}.jpg`), type: "jpeg", quality: 80 });
   };
@@ -156,6 +156,38 @@ const adminPage = async (kit) => {
   await menu("the account menu", page.locator(".rp-drawer-account [aria-haspopup=menu]"), "account");
 };
 
+/** Every menu that shows on a real page (More, Filter, the periods, three dots): opened, looked at, put away. */
+const menuPages = ["analytics", "products", "customers", "orders", "stockroom/expenses"];
+let menus = 0, tall = 0;
+const menusOn = async ({ page, check, shot, press, phone }) => {
+  const all = page.locator("main .rp-menu-wrap > button"), n = Math.min(await all.count(), 24), seen = new Set(), bad = [];
+  for (let i = 0; i < n && seen.size < 6; i++) {
+    const button = all.nth(i);
+    if (!(await button.isVisible()) || (await button.isDisabled())) continue;
+    const words = (await button.innerText()).trim(), kind = words === "⋯" ? "dots" : words;
+    if (seen.has(kind)) continue;
+    seen.add(kind);
+    await button.scrollIntoViewIfNeeded();
+    await press(button); await page.waitForTimeout(400);
+    bad.push(...(await look(page, phone, ".rp-menu-new .rp-menu")).map((b) => `${kind}: ${b}`));
+    const about = await page.evaluate(() => {
+      const menu = document.querySelector(".rp-menu-new .rp-menu"), rows = [...(menu?.querySelectorAll(".rp-menu-item") ?? [])];
+      return { tall: !!menu?.hasAttribute("data-tall"), bare: rows.filter((el) => !el.querySelector(".rp-menu-lead svg, .rp-menu-tick")).map((el) => el.innerText), red: rows.findIndex((el) => /^Delete/.test(el.innerText)), n: rows.length, inside: !!menu?.contains(document.activeElement) };
+    });
+    if (about.bare.length) bad.push(`${kind}: no picture on ${about.bare.join(", ")}`);
+    if (about.red >= 0 && about.red !== about.n - 1) bad.push(`${kind}: Delete is not last`);
+    if (!about.inside) bad.push(`${kind}: the keyboard is not in it`);
+    menus++; if (about.tall) tall++;
+    await shot(`menu-${kind.replace(/[^\w]+/g, "-").slice(0, 24)}`);
+    // On a phone, a press on the dark part above the sheet puts it away; elsewhere Escape does.
+    if (phone) await page.touchscreen.tap(195, 20); else await page.keyboard.press("Escape");
+    await page.waitForTimeout(150);
+    if (await page.locator(".rp-menu-new .rp-menu").count()) { bad.push(`${kind}: it did not close`); await page.keyboard.press("Escape"); }
+  }
+  check(!bad.length, `${seen.size} menus open whole, readable and with a picture on every choice (${[...seen].join(", ")})`, bad.join("; "));
+};
+const night = (page) => page.evaluate(() => document.querySelectorAll("[data-rp-appearance]").forEach((el) => el.setAttribute("data-rp-appearance", "dark")));
+
 /** The control room's Shops page with its own markup, styles and menus; its app and its sign-in are left out. */
 const root = new URL("../../../", import.meta.url).pathname;
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
@@ -174,6 +206,10 @@ const room = async (page) => {
     $("#shop-sort").innerHTML = "<option>Needs you</option><option>Newest</option><option>A to Z</option>";
     const button = $("#more-filters-btn"), panel = $("#more-filters");
     button.addEventListener("click", () => { panel.hidden = !panel.hidden; });
+    // Its More menu as app.js builds it.
+    const menu = Object.assign(document.createElement("details"), { className: "cr-menu cr-menu-end", id: "try-more" });
+    menu.innerHTML = '<summary class="rp-btn rp-btn-secondary rp-btn-sm">More</summary><div class="cr-menu-list" role="menu"><button type="button" class="cr-menu-item" role="menuitem">Download the list</button><button type="button" class="cr-menu-item" role="menuitem">Check new shops can be made</button></div>';
+    $("#shops-more").append(menu);
     const { newMenus } = await import("/control-room/ui/newMenus.js");
     newMenus({ root: $("#room"), button, panel, onClear() {} })({ features: [{ id: "newmenus", scope: "all", except: {} }] });
   });
@@ -192,6 +228,11 @@ const roomPage = async (kit) => {
   check(await page.locator("#more-filters").isVisible(), "Filters stays open for the next one");
   await page.keyboard.press("Escape");
   check(!(await page.locator("#more-filters").isVisible()), "Escape closes Filters");
+  await press(page.locator("#try-more > summary")); await page.waitForTimeout(400);
+  bad = await look(page, phone, "#try-more .cr-menu-list"); check(!bad.length, "More is whole and readable", bad.join("; ")); await shot("more");
+  check((await page.locator("#try-more .cr-menu-pic").count()) === 2, "each of its choices has a picture");
+  if (phone) { await page.touchscreen.tap(195, 20); check(!(await page.locator("#try-more").evaluate((el) => el.open)), "a press above the sheet closes it"); }
+  await page.locator("#try-more").evaluate((el) => { el.open = false; });
   if (!phone) {
     await press(page.locator("#who-menu > summary")); await page.waitForTimeout(200);
     bad = await look(page, false, "#who-menu .cr-menu-list"); check(!bad.length, "the account menu is whole and readable", bad.join("; ")); await shot("account");
@@ -199,7 +240,8 @@ const roomPage = async (kit) => {
 };
 
 const jobs = [
-  ...[["computer", COMPUTER], ["phone", PHONE], ["night", { ...COMPUTER, colorScheme: "dark" }]].map(([name, size]) => () => visit(name, size, async (page) => { await admin("page=discounts")(page); if (name === "night") await page.evaluate(() => document.querySelectorAll("[data-rp-appearance]").forEach((el) => el.setAttribute("data-rp-appearance", "dark"))); }, adminPage)),
+  ...[["computer", COMPUTER], ["phone", PHONE], ["night", { ...COMPUTER, colorScheme: "dark" }]].map(([name, size]) => () => visit(name, size, async (page) => { await admin("page=discounts")(page); if (name === "night") await night(page); }, adminPage)),
+  ...menuPages.flatMap((id) => [["computer", COMPUTER], ["phone", PHONE], ...(id === "analytics" ? [["night", { ...COMPUTER, colorScheme: "dark" }]] : [])].map(([name, size]) => () => visit(`menus-${id.replace("/", "-")}-${name}`, size, async (page) => { await admin(`page=${encodeURIComponent(id)}`)(page); if (name === "night") await night(page); }, menusOn))),
   () => visit("room-computer", COMPUTER, room, roomPage), () => visit("room-phone", PHONE, room, roomPage),
   ...pages.flatMap(([id, opens]) => [["computer", COMPUTER], ["phone", PHONE]].map(([name, size]) => () => visit(`${id.replace("/", "-")}-${name}`, size, admin(`page=${encodeURIComponent(id)}`), async (kit) => {
     const button = opens ? kit.page.getByRole("button", { name: opens }) : null;
@@ -212,6 +254,7 @@ const jobs = [
 ];
 try {
   await Promise.all(Array.from({ length: 4 }, async () => { for (let job; (job = jobs.shift());) await job(); }));
+  if (menus < 12 || tall < 4) { failed = true; console.error(`\nOnly ${menus} menus opened, ${tall} of them with a line for each choice.`); }
   if (real < 6) { failed = true; console.error(`\nOnly ${real} real pages had a box to press.`); }
 } finally {
   await browser.close();

@@ -1,6 +1,6 @@
 // The new lists, calendars and top menus (the control room's `newmenus`, off until it says so; plan and picture:
-// https://claude.ai/artifact/66hcVuYiKjSkPJdFCTfNdE). The shared menu (riso/components.tsx ActionMenu: More, Filter, the
-// three dots) stays as it is, by Julian's choice (27 December 2026).
+// https://claude.ai/artifact/66hcVuYiKjSkPJdFCTfNdE). Every menu has it: the shared one (riso/components.tsx
+// ActionMenu: More, Filter, the three dots) draws MenuRows.tsx while it is on (Julian: "change them all", 27 December 2026).
 //
 // Lists, dates, times, suggestions and colour boxes need nothing on their pages: pickers.js opens its panel in place of the
 // browser's, wherever one is pressed. A list can say more about an option with `data-hint` on it.
@@ -8,7 +8,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, type Rea
 import { alsoCalled } from "./alsoCalled";
 import "./newMenus.css";
 
-/** Whether the shop status, account and shop menus wear their new look. */
+/** Whether menus wear their new look. */
 export const NewMenus = createContext(false);
 export const useNewMenus = () => useContext(NewMenus);
 
@@ -37,7 +37,7 @@ export function MenuFace({ name, note, tone }: { name: ReactNode; note?: ReactNo
   return <div className="rp-menu-face" data-tone={tone}><strong>{name}</strong>{note && <span>{note}</span>}</div>;
 }
 
-/** Around one of the top menus. On a phone it lifts the menu into a sheet from the bottom, over the page. */
+/** Around an open menu. On a phone it lifts the menu into a sheet from the bottom, over the page. */
 export function MenuSheet({ children, onClose }: { children: ReactNode; onClose: () => void }) {
   const on = useNewMenus();
   const box = useRef<HTMLDivElement>(null);
@@ -51,7 +51,7 @@ export function MenuSheet({ children, onClose }: { children: ReactNode; onClose:
     if (held && el.contains(held)) held.focus({ preventScroll: true });
   }, [on]);
   if (!on) return <>{children}</>;
-  return <div ref={box} className="rp-menu-new" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>{children}</div>;
+  return <div ref={box} className="rp-menu-new" onClick={(e) => { if (e.target === e.currentTarget) { e.stopPropagation(); onClose(); } }}>{children}</div>;
 }
 
 /** The account menu in the new order: where to go, then help and the look, then Log out by itself. */

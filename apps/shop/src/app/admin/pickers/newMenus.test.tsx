@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ShopStatusMenu } from "../riso/shellParts";
 import { ActionMenu } from "../riso/components";
 import { inNewOrder, NewMenus } from "./newMenus";
+import { dangerLast } from "./menuLook";
 import { alsoCalled } from "./alsoCalled";
 import { EXPENSE_CATEGORIES } from "../stockroom/taxExpense";
 
@@ -40,10 +41,33 @@ describe("the top menus", () => {
     expect(items().at(-1)).toBe("Open the shop");
     expect(document.querySelector(".rp-menu-face")!.getAttribute("data-tone")).toBe("apricot");
   });
-  it("the shared menu is the same either way (Julian keeps it)", () => {
-    const menu = <ActionMenu label="More for products" text="More" actions={[{ label: "Bring in products", onSelect: () => {} }, { label: "Delete", tone: "danger", onSelect: () => {} }]} />;
-    const html = [false, true].map((on) => { show(menu, on); const out = document.querySelector(".rp-menu")!.outerHTML.replace(/_r_\w+_|:r\w+:/g, ""); act(() => root!.unmount()); document.body.innerHTML = ""; return out; });
-    expect(html[1]).toBe(html[0]);
+  const more = (onSelect = () => {}) => <ActionMenu label="More for products" text="More" actions={[{ label: "Delete", tone: "danger", onSelect }, { label: "Import a spreadsheet", onSelect }, { label: "Something nobody planned", hint: "3", onSelect }]} />;
+  it("the shared menu is as it was while the switch is off", () => {
+    show(more(), false);
+    expect(document.querySelector(".rp-menu")!.innerHTML.replace(/<button[^>]*>/g, "<button>")).toBe('<button><span class="rp-menu-item-text">Delete</span></button><button><span class="rp-menu-item-text">Import a spreadsheet</span></button><button><span class="rp-menu-item-text">Something nobody planned</span><span class="rp-menu-hint">3</span></button>');
+  });
+  it("switched on, every choice has a picture, More says what each does, and Delete is last, red and apart", () => {
+    const picked = vi.fn();
+    show(more(picked), true);
+    expect(items()).toEqual(["Import a spreadsheetBring in many from one file", "Something nobody planned3", "Delete"]);
+    expect(document.querySelectorAll(".rp-menu-lead svg")).toHaveLength(3);
+    const last = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].at(-1)!;
+    expect([last.dataset.tone, last.dataset.apart]).toEqual(["danger", "true"]);
+    act(() => last.click());
+    expect(picked).toHaveBeenCalledOnce();
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(document.activeElement!.textContent).toBe("More");
+  });
+  it("a filter opens on the picked choice, ticked, in short rows, and End goes to the last", () => {
+    show(<ActionMenu label="Filter" text="Filter" actions={["Drafts", "No photo", "Unsold"].map((label) => ({ label, checked: label === "No photo", hint: "2", onSelect: () => {} }))} />, true);
+    expect(document.activeElement!.textContent).toBe("No photo2");
+    expect(document.querySelectorAll(".rp-menu-tick svg")).toHaveLength(1);
+    expect(document.querySelector(".rp-menu")!.hasAttribute("data-tall")).toBe(false);
+    act(() => document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })));
+    expect(document.activeElement!.textContent).toBe("Unsold2");
+  });
+  it("a menu in named parts keeps its order", () => {
+    expect(dangerLast([{ label: "Remove", tone: "danger", group: "A" }, { label: "Edit", group: "B" }]).map((a) => a.label)).toEqual(["Remove", "Edit"]);
   });
   it("Log out stays last", () => {
     expect(inNewOrder([{ key: "logout" }, { key: "help" }, { key: "stores" }, { key: "brand-new" }]).map((a) => a.key)).toEqual(["stores", "help", "brand-new", "logout"]);
