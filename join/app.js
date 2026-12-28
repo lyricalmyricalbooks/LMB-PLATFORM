@@ -6,7 +6,7 @@ import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE, SETUP_ADMIN_URL } from "../s
 import { COUNTRIES, UNNAMED_SHOP, countryFromTimeZone, isEmail, isServiceSells, shopZoneChoices } from "../signup/form.js";
 import { KINDS, SECOND, anyBooked, answersFor, kindText, kindsOf } from "../signup/kinds.js";
 import { MAKING_ROWS, makingView, nextCheckMs, ROW_WORDS, SLOW_WORDS } from "../signup/making.js";
-import { clearOnboardingDraft, loadOnboardingDraft, normalizeCodeInput, resolveStoreEntry, shouldFallbackFromPopup, syncSetupDraft } from "../signup/signInAssist.js";
+import { clearOnboardingDraft, loadOnboardingDraft, normalizeCodeInput, popupPutAway, resolveStoreEntry, shouldFallbackFromPopup, syncSetupDraft } from "../signup/signInAssist.js";
 import { takeHandOff } from "../waitlist/frontPage.js";
 import { MAX_FILE_BYTES, MAX_ROWS, keepFile, parseCsv, productsIn, withoutProducts } from "./bring.js";
 import { drawHome } from "./home.js";
@@ -254,7 +254,7 @@ $("#google").addEventListener("click", async () => {
     signedInHere = true;
     await signInWithPopup(auth, new GoogleAuthProvider());
   } catch (error) {
-    if (error?.code === "auth/popup-closed-by-user") return;
+    if (popupPutAway(error?.code)) return;
     const blocked = error?.code === "auth/popup-blocked" || error?.code === "auth/operation-not-supported-in-this-environment";
     fail($("#email-error"), word(blocked ? "Your browser blocked the Google window. Type your email to get a code instead." : "Google sign-in didn't finish. Try again, or use your email."));
     if (blocked) emailForm.email.focus();
