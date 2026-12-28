@@ -57,3 +57,17 @@ test("a shop sent tips in the last week rests off the list, and comes back after
   assert.equal((await notSellingShops({ rows: [row("2026-11-01T00:00:00Z")], shopData, nowMs, restDays: 7 })).shops.length, 1);
   assert.equal((await notSellingShops({ rows: [row("2026-11-08T00:00:00Z")], shopData, nowMs })).shops.length, 1);
 });
+
+test("a shop with hundreds of orders brought over from its old shop is not called unsold once it sells", async () => {
+  const { notSellingShops } = await import("./notSelling.js");
+  const old = Array.from({ length: 120 }, (_, i) => ({ data: { paymentStatus: "paid", source: "import", createdAt: `2025-01-01T00:00:00.${String(i).padStart(3, "0")}Z` } }));
+  const all = [...old, { data: { paymentStatus: "paid", createdAt: "2026-11-10T00:00:00Z" } }];
+  const shopData = { find: async (_id, _collection, { orderBy = [], limit }) => (orderBy[0]?.[1] === "desc" ? [...all].sort((a, b) => b.data[orderBy[0][0]].localeCompare(a.data[orderBy[0][0]])) : all).slice(0, limit) };
+  assert.deepEqual((await notSellingShops({ rows: [rows[0]], shopData, nowMs: NOW.getTime() })).shops, []);
+});
+
+test("a shop whose plan ended gets no first-sale tips", async () => {
+  const { notSellingShops } = await import("./notSelling.js");
+  const ended = { ...rows[0], billing: { access: "closed" } };
+  assert.deepEqual((await notSellingShops({ rows: [ended], shopData: { find: async () => [] }, nowMs: NOW.getTime() })).shops, []);
+});
