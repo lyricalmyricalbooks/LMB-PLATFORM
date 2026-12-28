@@ -84,7 +84,7 @@ export function LabelBuyer({
           {(["length", "width", "height", "weight"] as const).map((k) => (
             <TextField
               key={k}
-              label={`${k[0].toUpperCase() + k.slice(1)} (${k === "weight" ? (parcel.mass_unit || "g") : "in"})`}
+              label={`${k[0].toUpperCase() + k.slice(1)} (${k === "weight" ? (parcel.mass_unit || "g") : (parcel.distance_unit || "in")})`}
               type="number"
               inputMode="decimal"
               min={k === "weight" && parcel.mass_unit === "g" ? "1" : "0.01"}

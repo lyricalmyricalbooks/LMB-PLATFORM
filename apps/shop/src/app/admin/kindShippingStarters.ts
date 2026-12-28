@@ -3,6 +3,7 @@
 // and a pair of shoes don't cost the same to send, so a clothing shop shouldn't begin with book prices. These are
 // starting points the owner edits. A books shop (and a mix, which starts as books) gets exactly the old prices and no
 // parcel sizes, so nothing about a books shop changes. Pure.
+import { SIZE_UNIT, type SizeUnit } from "./parcelUnits";
 import { startingKind } from "./sells";
 import type { ProductKind } from "../../shared/productOptions";
 
@@ -41,6 +42,9 @@ const PARCELS: Partial<Record<ProductKind, StarterParcel[]>> = {
 };
 
 /** Box sizes for Buy a label, or none for a books shop (it types its own as before). */
-export function kindStarterParcels(sells?: string | null): StarterParcel[] {
-  return PARCELS[startingKind(sells)] ?? [];
+export function kindStarterParcels(sells?: string | null, unit: SizeUnit = SIZE_UNIT): StarterParcel[] {
+  const boxes = PARCELS[startingKind(sells)] ?? [];
+  // Whole centimetres, rounded up so what fits still fits.
+  const cm = (inches: string) => String(Math.ceil(Number(inches) * 2.54));
+  return unit === "in" ? boxes : boxes.map(({ name, parcel: p }) => ({ name, parcel: { ...p, length: cm(p.length), width: cm(p.width), height: cm(p.height), distance_unit: "cm" } }));
 }

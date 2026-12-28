@@ -5,8 +5,8 @@ import { createRoot } from "react-dom/client";
 import { beforeEach, expect, it, vi } from "vitest";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
-const m = vi.hoisted(() => ({ orders: [] as any[], phone: false, clear: vi.fn(async () => ({ deleted: 1, restocked: 0 })), said: vi.fn(), failed: vi.fn(), file: vi.fn() }));
-vi.mock("./OrderDetail", () => ({ OrderDetail: () => null }));
+const m = vi.hoisted(() => ({ orders: [] as any[], phone: false, clear: vi.fn(async () => ({ deleted: 1, restocked: 0 })), said: vi.fn(), failed: vi.fn(), file: vi.fn(), detail: null as any }));
+vi.mock("./OrderDetail", () => ({ OrderDetail: (props: any) => { m.detail = props; return null; } }));
 vi.mock("./ordersStore", () => ({ refreshOrdersCache: async () => m.orders, patchOrdersCache: (o: any) => [o], loadOrderSearchCatalog: async () => null, loadOrderBooks: async () => null }));
 vi.mock("./api", () => ({ adminApi: { clearTestOrders: m.clear } }));
 vi.mock("react-hot-toast", () => ({ default: Object.assign(m.said, { success: m.said, error: m.failed }), toast: Object.assign(m.said, { success: m.said, error: m.failed }) }));
@@ -48,4 +48,18 @@ it("counts only the orders the file holds, and says when there are none", async 
   await exportIt();
   expect(m.failed).toHaveBeenCalledWith("Nothing to export");
   expect(m.file).toHaveBeenCalledOnce();
+});
+
+it("offers the open order the longest-waiting other one, never itself", async () => {
+  m.phone = false;
+  const at = { address: { street: "1 Main", city: "Toronto", state: "ON", zip: "M6G3H1", country: "CA" } };
+  const waiting = (id: string, day: string) => order(id, { createdAt: `2026-12-${day}T12:00:00Z`, customer: { name: id, email: "a@example.com", ...at } });
+  m.orders = [waiting("Oldest", "01"), waiting("Later", "10")];
+  const show = (id: string) => act(async () => { createRoot(root).render(<OrdersDesk selectedId={id} onSelect={() => {}} />); });
+  await show("Oldest");
+  expect(m.detail.nextToSend.order.id).toBe("Later");
+  root = document.createElement("div"); document.body.replaceChildren(root);
+  m.orders = [waiting("Oldest", "01")];
+  await show("Oldest");
+  expect(m.detail.nextToSend).toBeNull();
 });

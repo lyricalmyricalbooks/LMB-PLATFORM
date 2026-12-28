@@ -625,6 +625,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
         orderId={selectedId}
         onClose={() => { pickLayout("grid"); onSelect(null); }}
         queueIds={ids.includes(selectedId) ? ids : [selectedId, ...ids]}
+        nextToSend={orders ? nextUp(orders.filter((o) => o.id !== selectedId), showTest) : null}
         onNavigate={(id) => open(id)}
         onChanged={(order) => { if (order?.id) setOrders(patchOrdersCache(order)); }}
       />

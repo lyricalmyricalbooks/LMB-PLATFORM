@@ -209,3 +209,24 @@ describe("ship station steps", () => {
   });
 });
 
+
+describe("finished steps on one line", () => {
+  const packed = () => {
+    const o = base();
+    o.items = [{ id: "mug", title: "Mug", quantity: 2 }, { id: "jam", title: "Jam", quantity: 1 }];
+    o.operations = { addressReviewed: addressKey(o), packed: packingKey(o) };
+    return o;
+  };
+  it("folds what was packed while the label is bought, and still says it all", () => {
+    const html = render(packed());
+    expect(html).toContain("2 × Mug, 1 × Jam, packed");
+    expect(html).toMatch(/<ul class="fw-items"[^>]* hidden=""/);
+    expect(html).toContain("Reader, 1 Main, Toronto, ON M6G3H1, Canada");
+    expect(html).toContain('aria-expanded="false"');
+  });
+  it("never folds while packing, or once the parcel is on its way", () => {
+    const packing = packed(); packing.operations.packed = "";
+    const away = { ...packed(), fulfillmentStatus: "shipped" };
+    for (const o of [packing, away]) expect(render(o)).not.toMatch(/<ul class="fw-items"[^>]* hidden=""/);
+  });
+});

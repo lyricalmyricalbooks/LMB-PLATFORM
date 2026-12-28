@@ -6,8 +6,9 @@ import { blockedTest, fulfillmentMethod, matchesCustomerService, queueOf, sugges
 import { plainError } from "./plainError";
 import { parcelWeightFor } from "./useLabelPurchase";
 import type { Parcel } from "./LabelBuyer";
+import { SIZE_UNIT, type BoxSize } from "./parcelUnits";
 
-export type BoxSize = { length: string; width: string; height: string };
+export type { BoxSize };
 export type LabelRow = {
   order: any;
   rates: any[];
@@ -27,7 +28,7 @@ export function labelBatchOf(orders: any[], picked: ReadonlySet<string>): { act:
 }
 
 export const orderParcel = (order: any, box: BoxSize): Parcel =>
-  ({ ...box, distance_unit: "in", ...parcelWeightFor(suggestedParcelWeightGrams(order)) });
+  ({ ...box, distance_unit: SIZE_UNIT, ...parcelWeightFor(suggestedParcelWeightGrams(order)) });
 
 /** The service the customer paid for; the first (cheapest) one only when they didn't choose. Never a silent swap. */
 export function startingRate(rates: any[], order: any): string {

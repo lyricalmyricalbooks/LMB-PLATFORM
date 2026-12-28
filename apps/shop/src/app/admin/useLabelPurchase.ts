@@ -9,6 +9,7 @@ import { matchesCustomerService, suggestedParcelWeightGrams } from "./fulfillmen
 import type { Parcel, ParcelPreset } from "./LabelBuyer";
 import { plainError } from "./plainError";
 import { US_SHOP } from "./moneySign";
+import { inShopUnit, presetsInShopUnit, startingBox } from "./parcelUnits";
 
 /** The parcel weight the label step starts from: grams, or ounces (one decimal) in an American shop. */
 export const parcelWeightFor = (grams: unknown, us: boolean = US_SHOP): { weight: string; mass_unit: string } => {
@@ -18,7 +19,7 @@ export const parcelWeightFor = (grams: unknown, us: boolean = US_SHOP): { weight
 };
 
 export function useLabelPurchase(orderId: string, order: any, reload: () => Promise<unknown> | void) {
-  const [parcel, setParcel] = useState<Parcel>({ length: "10", width: "8", height: "2", distance_unit: "in", ...parcelWeightFor(680) });
+  const [parcel, setParcel] = useState<Parcel>({ ...startingBox(), ...parcelWeightFor(680) });
   const touched = useRef(false);
   const [presets, setPresets] = useState<ParcelPreset[]>([]);
   const [rates, setRates] = useState<any[]>([]);
@@ -41,8 +42,8 @@ export function useLabelPurchase(orderId: string, order: any, reload: () => Prom
       for (const p of local) if (p?.name && !merged.some((m) => m.name === p.name)) merged.push(p);
       if (local.length && merged.length !== (remote || []).length) await adminApi.saveParcelPresets(merged);
       if (local.length) { try { localStorage.removeItem("publisher-parcels"); } catch { /* ignore */ } }
-      if (alive) setPresets(merged);
-    }).catch(() => { if (alive) setPresets(local); });
+      if (alive) setPresets(presetsInShopUnit(merged));
+    }).catch(() => { if (alive) setPresets(presetsInShopUnit(local)); });
     return () => { alive = false; };
   }, []);
 
@@ -65,7 +66,7 @@ export function useLabelPurchase(orderId: string, order: any, reload: () => Prom
   // A saved parcel sets the box size; the weight still comes from this order's items, in grams
   // (presets saved before weights went metric carry mass_unit "lb").
   const pickPreset = (preset: ParcelPreset) =>
-    changeParcel({ ...preset.parcel, ...parcelWeightFor(suggestedParcelWeightGrams(order)) });
+    changeParcel({ ...inShopUnit(preset.parcel), ...parcelWeightFor(suggestedParcelWeightGrams(order)) });
   const savePreset = async (name: string) => {
     const next = [...presets.filter((p) => p.name !== name), { name: name.slice(0, 60), parcel }].slice(-30);
     try {

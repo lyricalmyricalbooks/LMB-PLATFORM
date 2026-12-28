@@ -130,8 +130,16 @@ export function FulfillmentWorkbench({
   // Copies still to go in this parcel (the step bar's count; the status bar counts the same way).
   const toSend = packLines.reduce((n: number, index: number) => n + copiesToSend(order, index), 0);
   const ticked = packLines.filter((index: number) => checked.has(index)).length;
+  // Finished steps are one line once the parcel is waiting for its label, so the label boxes are on the first screen.
+  const [showPacked, setShowPacked] = React.useState(false);
+  const canFold = packed && shippingActive && packLines.length > 0;
+  const packFolded = canFold && !showPacked;
+  const inBox = packLines.map((index: number) => `${lineAmountText(order.items[index]) || `${copiesToSend(order, index)} ×`} ${order.items[index].title}`);
+  const packedLine = inBox.length > 3 ? `${inBox.slice(0, 2).join(", ")} and ${inBox.length - 2} more, packed` : `${inBox.join(", ")}, packed`;
+  const itemsId = React.useId();
   const root = React.useRef<HTMLElement>(null);
   const goToStep = (key: string) => {
+    if (key === "pack") setShowPacked(true);
     const el = root.current?.querySelector<HTMLElement>(`.fw-step[data-step="${key}"]`);
     if (!el) return;
     const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -263,14 +271,16 @@ export function FulfillmentWorkbench({
         </div>
       )}
       {shipping && method !== "pickup" && (
-        <div className="fw-step" data-step="address" data-active={addressActive}>
+        <div className="fw-step" data-step="address" data-active={addressActive} data-folded={(reviewed && active) || undefined}>
           <div className="fw-step-heading">
             <span className="fw-step-icon" aria-hidden="true">
               {reviewed ? <Check size={18} /> : <MapPin size={18} />}
             </span>
             <div>
               <h3>Shipping address</h3>
-              {reviewed && <span className="rp-hint">Reviewed</span>}
+              {reviewed && <span className="rp-hint">{active
+                ? [order.customer?.name, [addr.street, addr.unit].filter(Boolean).join(", "), `${[addr.city, addr.state].filter(Boolean).join(", ")} ${addr.zip || ""}`.trim(), addr.country].filter(Boolean).join(", ")
+                : "Reviewed"}</span>}
             </div>
             {active && reviewed && !order.labelUrl && !labelPending && (
               <SecondaryButton size="sm" onClick={onCorrect} disabled={busy}>
@@ -278,7 +288,7 @@ export function FulfillmentWorkbench({
               </SecondaryButton>
             )}
           </div>
-          {!reviewed || !active ? (
+          {(!reviewed || !active) && (
             <address className="fw-address">
               <strong>{order.customer?.name}</strong>
               <span>{[addr.street, addr.unit].filter(Boolean).join(", ")}</span>
@@ -288,20 +298,6 @@ export function FulfillmentWorkbench({
               </span>
               <span>{addr.country}</span>
             </address>
-          ) : (
-            <details className="fw-address-details">
-              <summary>
-                {addr.city}, {addr.state} {addr.zip} · {addr.country}
-              </summary>
-              <address className="fw-address">
-                <strong>{order.customer?.name}</strong>
-                <span>{[addr.street, addr.unit].filter(Boolean).join(", ")}</span>
-                <span>
-                  {addr.city}, {addr.state} {addr.zip}
-                </span>
-                <span>{addr.country}</span>
-              </address>
-            </details>
           )}
           {addressActive && (
             <>
@@ -336,7 +332,7 @@ export function FulfillmentWorkbench({
           )}
         </div>
       )}
-      <div className="fw-step" data-step="pack" data-active={packingActive}>
+      <div className="fw-step" data-step="pack" data-active={packingActive} data-folded={packFolded || undefined}>
         <div className="fw-step-heading">
           <span className="fw-step-icon" aria-hidden="true">
             {packed ? <Check size={18} /> : <Package size={18} />}
@@ -344,11 +340,16 @@ export function FulfillmentWorkbench({
           <div>
             <h3>{!shipping ? "Order items" : ["In transit", "Completed"].includes(queue) ? w("Books") : w("Books to pack")}</h3>
             <span className="rp-hint">
-              {packed
+              {packFolded ? packedLine : packed
                 ? w("All books packed")
                 : (() => { const n = (order.items || []).reduce((sum: number, i: any) => sum + Number(i.quantity || 0), 0); return `${n} item${n === 1 ? "" : "s"}`; })()}
             </span>
           </div>
+          {canFold && (
+            <SecondaryButton size="sm" aria-expanded={!packFolded} aria-controls={itemsId} onClick={() => setShowPacked(packFolded)}>
+              {packFolded ? "Show" : "Hide"}<span className="rp-sr-only"> what was packed</span>
+            </SecondaryButton>
+          )}
         </div>
         {packingActive && onScanned && packLines.length > 0 && (
           <PackingScanner key={JSON.stringify([order.id, order.orderId, packingKey(order), order.items.map((item: any) => [item.components, item.addOns])])}
@@ -371,7 +372,7 @@ export function FulfillmentWorkbench({
             )}
           </div>
         )}
-        <ul className="fw-items" aria-label="Order items">
+        <ul className="fw-items" id={itemsId} hidden={packFolded} aria-label="Order items">
           {(order.items || []).map((item: any, index: number) => (
             <li
               key={index}

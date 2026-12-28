@@ -680,4 +680,4 @@ All sales, Messages, Your shop, Apps and the six Tax & Bookkeeping tabs.
 - "Book" in messages of shops that don't sell books. "You keep 100%" now says when no cost is added.
 - Two different totals were both called running costs (Overview, Expenses).
 
-**Shown to Julian, not built:** finished order steps on one line; open the next order after sending; centimetres for Canadian parcels.
+**Shown to Julian, then built the same evening ("Yes, all three"):** finished order steps on one line; open the next order after sending; centimetres for Canadian parcels.
