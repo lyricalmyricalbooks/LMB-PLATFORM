@@ -1,6 +1,6 @@
 // How every app on the Apps page is doing (23 December 2026): connected and working, needing the owner, not connected, or
 // not ready yet. Each kind of app keeps its own record: the platform's connections (`apps.connections` on the store door),
-// the Google link, the IDs in settings/website, and QuickBooks. This is the one place that reads them all, so the store
+// the Google link, the IDs in settings/website, Shippo and QuickBooks. This is the one place that reads them all, so the store
 // cards, the Connected list and an app's own page always agree.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { adPixelsApi } from "../AdPixelsCard";
@@ -16,6 +16,9 @@ export type AppStatus = "checking" | "off" | "soon" | "choose" | "working" | "fi
 export type AppState = { status: AppStatus; words?: string; connection?: AppConnection; storeApp?: StoreApp; installed?: InstalledApp };
 export type AppStates = Partial<Record<AppId, AppState>>;
 export type QuickBooksStatus = { enabled: boolean; connected?: boolean; companyName?: string | null };
+
+/** functions/shippoLink.js `status`: `available` once Shippo's own sign-in can be used, `practice` with a test code. */
+export type ShippoStatus = { connected?: boolean; available?: boolean; practice?: boolean };
 
 type Load<T> = { state: "loading" } | { state: "ready"; value: T } | { state: "failed"; off: boolean };
 export type PlatformAnswer = { store: StoreApp[]; installed: InstalledApp[]; connections: Record<string, AppConnection> };
@@ -69,8 +72,8 @@ export function googleState(mode: string, status: GoogleStatus | null): { google
 }
 
 /** Every app's state from what was read. An app with no entry isn't offered in this shop. */
-export function appStates({ platform, google, ids, quickbooks, parcels, stockroom }: {
-  platform: Load<PlatformAnswer>; google: ReturnType<typeof googleState>; ids: Load<PublicIds>; quickbooks: Load<QuickBooksStatus> | null; parcels: boolean; stockroom: boolean;
+export function appStates({ platform, google, ids, quickbooks, shippo, parcels, stockroom }: {
+  platform: Load<PlatformAnswer>; google: ReturnType<typeof googleState>; ids: Load<PublicIds>; quickbooks: Load<QuickBooksStatus> | null; shippo?: Load<ShippoStatus>; parcels: boolean; stockroom: boolean;
 }): AppStates {
   const out: AppStates = {};
   const put = (id: AppId, state: AppState | null) => { if (state) out[id] = state; };
@@ -85,6 +88,13 @@ export function appStates({ platform, google, ids, quickbooks, parcels, stockroo
         ? quickbooks.value.connected ? { status: "working", words: quickbooks.value.companyName || undefined } : { status: "off" }
         : { status: "soon" });
   }
+  if (shippo?.state === "ready") {
+    const { connected, available, practice } = shippo.value;
+    put("shippo", {
+      status: connected ? "working" : "off", connection: { state: connected ? "working" : "off", ...(available ? { signIn: true } : {}) },
+      ...(connected ? { words: practice ? "Practice code: its labels have no real postage" : "Ready for your next label" } : {}),
+    });
+  } else if (shippo?.state === "loading") put("shippo", { status: "checking" });
   if (platform.state === "ready") {
     const { store, installed, connections } = platform.value;
     for (const entry of CATALOG) {
@@ -94,16 +104,20 @@ export function appStates({ platform, google, ids, quickbooks, parcels, stockroo
         const connection = connections[entry.id];
         const base = { ...(storeApp ? { storeApp } : {}), ...(mine ? { installed: mine } : {}), ...(connection ? { connection } : {}) };
         if (connection && connection.state !== "off") put(entry.id, { ...base, status: statusOf(connection), words: connectionWords(connection) });
-        else if (mine) put(entry.id, { ...base, status: entry.id === "zapier" ? "working" : "fix", words: entry.id === "zapier" ? "Your Zaps can use your shop" : "One more step: finish connecting" });
+        else if (mine) put(entry.id, { ...base, status: "fix", words: "One more step: finish connecting" });
         else if (storeApp) put(entry.id, { ...base, status: "off" });
-        else if (entry.soon) put(entry.id, { status: "soon" });
       } else if (entry.connect === "paste" && connections[entry.id]) {
         const connection = connections[entry.id];
+        // Colophon's own app inside Zapier: signed in there, with no address here.
+        const storeApp = entry.listed && store.find((a) => a.own === entry.id);
+        const mine = entry.listed && installed.find((a) => a.own === entry.id);
+        if (connection.state === "off" && (storeApp || mine)) {
+          put(entry.id, { ...(storeApp ? { storeApp } : {}), ...(mine ? { installed: mine, status: "working", words: "Your Zaps can use your shop" } : { status: "off" }) });
+          continue;
+        }
         put(entry.id, { status: statusOf(connection), connection, ...(connection.state === "off" ? {} : { words: connectionWords(connection) }) });
       }
     }
-  } else if (platform.state === "loading") {
-    for (const entry of CATALOG) if (entry.connect === "page" && entry.soon) put(entry.id, { status: "soon" });
   }
   if (!parcels) for (const entry of CATALOG) if (entry.parcels) delete out[entry.id];
   return out;
@@ -114,7 +128,11 @@ export const isConnected = (s: AppState | undefined) => s?.status === "working" 
 export const needsOwner = (s: AppState | undefined) => s?.status === "fix" || s?.status === "choose";
 
 /** Another maker's apps: on the store or installed, and not one of ours. */
-export const otherApps = <T extends { own?: string }>(apps: T[]) => apps.filter((a) => !CATALOG.some((e: AppEntry) => e.id === a.own));
+export const otherApps = <T extends { own?: string }>(apps: T[]) => apps.filter((a) => !a.own);
+
+/** Zapier once Colophon's own app is what this shop uses there: its page's steps, with nothing to paste. */
+export const asListed = (entry: AppEntry, state: AppState | undefined): AppEntry =>
+  entry.listed && !state?.connection && (state?.storeApp || state?.installed) ? { ...entry, connect: "page", steps: entry.listed, fields: undefined, test: undefined } : entry;
 
 function useRead<T>(read: () => Promise<T>): [Load<T>, () => Promise<void>, (value: T) => void] {
   const [load, setLoad] = useState<Load<T>>({ state: "loading" });
@@ -130,8 +148,8 @@ export const readIds = async (): Promise<PublicIds> => {
   return { tawk, clarity, ...(Object.fromEntries(AD_APP_IDS.map((id) => [id, ads[AD_APPS[id]]])) as Record<AdAppId, string>) };
 };
 
-export function useAppStates({ api, quickbooks, servicesOnly }: {
-  api: Pick<AppsApi, "installed" | "store" | "connections">; quickbooks?: () => Promise<QuickBooksStatus>; servicesOnly: boolean;
+export function useAppStates({ api, quickbooks, shippo: readShippo, servicesOnly }: {
+  api: Pick<AppsApi, "installed" | "store" | "connections">; quickbooks?: () => Promise<QuickBooksStatus>; shippo: () => Promise<ShippoStatus>; servicesOnly: boolean;
 }) {
   const readPlatform = useCallback(async (): Promise<PlatformAnswer> => {
     const [store, installed, connections] = await Promise.all([api.store(), api.installed(), api.connections()]);
@@ -141,14 +159,15 @@ export function useAppStates({ api, quickbooks, servicesOnly }: {
   const [platform, reloadPlatform] = useRead(readPlatform);
   const [ids, , setIds] = useRead(readIds);
   const [qb] = useRead(quickbooks ?? noQuickBooks);
+  const [shippo, reloadShippo] = useRead(readShippo);
   const google = useGoogleConnect();
   const hasQuickBooks = Boolean(quickbooks);
   const states = useMemo(
-    () => appStates({ platform, google: googleState(google.mode, google.status), ids, quickbooks: hasQuickBooks ? qb : null, parcels: !servicesOnly, stockroom: combinedAdmin() }),
-    [platform, google.mode, google.status, ids, qb, hasQuickBooks, servicesOnly],
+    () => appStates({ platform, google: googleState(google.mode, google.status), ids, quickbooks: hasQuickBooks ? qb : null, shippo, parcels: !servicesOnly, stockroom: combinedAdmin() }),
+    [platform, google.mode, google.status, ids, qb, hasQuickBooks, shippo, servicesOnly],
   );
   return {
-    states, platform, ids: ids.state === "ready" ? ids.value : null, setIds, reloadPlatform,
+    states, platform, ids: ids.state === "ready" ? ids.value : null, setIds, reloadPlatform, reloadShippo,
     others: platform.state === "ready" ? { store: otherApps(platform.value.store), installed: otherApps(platform.value.installed) } : { store: [], installed: [] },
     checking: platform.state === "loading" || google.mode === "loading" || ids.state === "loading",
   };

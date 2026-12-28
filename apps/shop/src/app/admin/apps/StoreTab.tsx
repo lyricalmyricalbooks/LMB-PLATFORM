@@ -5,7 +5,7 @@ import { ArrowRight, ShoppingBag } from "lucide-react";
 import { EmptyState, PrimaryButton, SearchField, SecondaryButton } from "../riso/components";
 import { Board } from "../riso/board";
 import type { StoreApp } from "../appActivity";
-import { CATALOG, GROUPS, SOON_ONLY, SUGGEST_ORDER, appEntry, groupOfCategory, type AppEntry, type AppGroup, type AppLook } from "./catalog";
+import { CATALOG, GROUPS, SUGGEST_ORDER, appEntry, groupOfCategory, type AppEntry, type AppGroup, type AppLook } from "./catalog";
 import { isConnected, needsOwner, type AppState, type AppStates } from "./states";
 import { AppLogo, StateBadge, lookOf } from "./AppBits";
 
@@ -30,8 +30,7 @@ export function StoreTab({ states, others, installedIds, photo, onOpen, onConnec
   ], [states, others, installedIds]);
   const wanted = find.trim().toLowerCase();
   const shown = cards.filter((c) => (filter === "all" || c.group === filter) && (!wanted || c.words.toLowerCase().includes(wanted)));
-  const soon = [...CATALOG.filter((a) => states[a.id]?.status === "soon").map((a) => ({ name: a.name, look: a.look })), ...SOON_ONLY]
-    .filter((a) => !wanted || a.name.toLowerCase().includes(wanted));
+  const soon = CATALOG.filter((a) => states[a.id]?.status === "soon").filter((a) => !wanted || a.name.toLowerCase().includes(wanted));
   const plain = filter === "all" && !wanted;
 
   const fix = CATALOG.filter((a) => needsOwner(states[a.id]));

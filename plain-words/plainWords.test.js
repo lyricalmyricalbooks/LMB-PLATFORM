@@ -46,7 +46,7 @@ function problemsIn(label, text, allowed = ALLOWED) {
 
 // ── The pages, as a press reads them ───────────────────────────────────────────────────────────────────────────────
 
-const PAGES = ["signup/index.html", "accounts/index.html", "accounts/billing.html", "accounts/keep.html", "accounts/install.html", "accounts/connect-ai.html", "accounts/chitchats.html", "accounts/mailchimp.html", "help/index.html", "experts/index.html", "status/index.html", "terms/index.html"];
+const PAGES = ["signup/index.html", "accounts/index.html", "accounts/billing.html", "accounts/keep.html", "accounts/install.html", "accounts/connect-ai.html", "accounts/chitchats.html", "help/index.html", "experts/index.html", "status/index.html", "terms/index.html"];
 
 test("every page a press opens says nothing technical", () => {
   const found = PAGES.flatMap((page) => problemsIn(page, visibleText(read(page))));
@@ -60,7 +60,7 @@ test("every page a press opens says nothing technical", () => {
 const PRESS_FACING_CODE = [
   "help/errorHelp.js", "services/checkup/index.js", "signup/app.js", "signup/form.js", "signup/signup.js", "signup/shopMaker.js", "signup/api.js",
   "accounts/accounts.js", "accounts/app.js", "accounts/billing.js", "accounts/chitchats.js", "services/chitchats/app.js", "services/chitchats/client.js",
-  "services/connectors/connectors.js", "services/connectors/states.js", "services/connectors/klaviyo.js", "services/connectors/mailerlite.js", "services/connectors/addresses.js", "services/connectors/stallion.js", "accounts/mailchimp.js", "services/mailchimp/app.js", "services/mailchimp/client.js", "accounts/billingWords.js", "accounts/billingRoutes.js",
+  "services/connectors/connectors.js", "services/connectors/states.js", "services/connectors/klaviyo.js", "services/connectors/mailerlite.js", "services/connectors/addresses.js", "services/connectors/stallion.js", "services/connectors/mailchimp.js", "accounts/billingWords.js", "accounts/billingRoutes.js",
   "accounts/devices.js", "accounts/recovery.js", "accounts/recoveryRoutes.js", "accounts/roles.js", "accounts/routes.js", "accounts/teamSync.js",
   "help/articles.js", "help/page.js", "help/support.js", "experts/directory.js", "experts/page.js", "status/page.js", "status/summary.js", "terms/page.js", "terms/terms.js",
   "waitlist/site.js", "waitlist/estimate.js", "waitlist/signup.js", "waitlist/domain-check.js",

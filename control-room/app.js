@@ -2453,9 +2453,9 @@ async function loadOwnApps() {
   const since = (at) => (at ? `since ${dateOnly(at)}` : null);
   const line = (...parts) => { const said = parts.filter(Boolean).join(", "); return said ? said[0].toUpperCase() + said.slice(1) : null; };
   try {
-    const [{ apps, connected = {} }, chit, mail, books] = await Promise.all([
+    const [{ apps, connected = {} }, chit, books] = await Promise.all([
       api("POST", "/control/own-apps"), readChitChats().catch(() => null),
-      api("POST", "/control/mailchimp").catch(() => null), api("POST", "/control/quickbooks").catch(() => null),
+      api("POST", "/control/quickbooks").catch(() => null),
     ]);
     const linked = {};
     for (const [name, shops] of Object.entries(connected)) {
@@ -2475,11 +2475,6 @@ async function loadOwnApps() {
         : s.problems ? { level: "warn", words: `${plural(s.problems, "order")} not sent`, notes: s.problemOrders.map((p) => `Order ${p.orderNumber}: ${p.words ?? "no reason given"}`) }
           : s.late ? { level: "warn", words: "Tracking is late" } : { level: "good", words: "Working" }),
     })) };
-    if (mail) linked.Mailchimp = { ready: mail.ready, lead: mail.ready ? null : "Mailchimp isn’t switched on yet, so nothing is sent until it is.", shops: mail.shops.map((s) => ({
-      shopId: s.shopId, name: s.pressName, sub: line(since(s.connectedAt), s.audience ? `audience ${s.audience}` : null, `${plural(s.added, "reader")} added`, s.lastSyncAt ? `last sent ${when(s.lastSyncAt)}` : "nothing sent yet"),
-      ...(s.lastProblem ? { level: "bad", words: "Mailchimp refused", notes: [`${s.lastProblem.words}${s.lastProblem.at ? `, since ${dateOnly(s.lastProblem.at)}` : ""}`] }
-        : s.stage === "connected" ? { level: "good", words: "Working" } : { level: "none", words: s.stage === "choose" ? "Picking an audience" : "Connecting" }),
-    })) };
     if (books) linked.QuickBooks = { ready: books.switchedOn === "on", lead: QUICKBOOKS_OFF[books.switchedOn] ?? null, shops: books.shops.map((s) => ({
       shopId: s.shopId, name: s.pressName, sub: line(`${s.company ?? "company with no name"}${s.sandbox ? " (test company)" : ""}`, since(s.connectedAt), s.lastSentDay ? `sales sent up to ${dateOnly(`${s.lastSentDay}T12:00:00`)}` : "no sales sent yet"),
       ...(s.state === "lost" ? { level: "bad", words: "Connection lost", notes: [`${s.disconnectedAt ? `Lost on ${dateOnly(s.disconnectedAt)}. ` : ""}The shop was emailed.`] }
@@ -2487,7 +2482,7 @@ async function loadOwnApps() {
           : s.behind ? { level: "warn", words: "Nothing sent in 2 days" }
             : s.endsOn ? { level: "warn", words: `Ends on ${dateOnly(`${s.endsOn}T12:00:00`)}` } : { level: "good", words: "Working" }),
     })) };
-    fill(slot, renderOwnApps({ el, apps, reach: (id) => appUse?.byApp?.[id]?.shops ?? 0, linked, websiteOf, tileOf: (title) => brandTile(title.toLowerCase().replace(/[^a-z]/g, "")), onOpen: inspectShop }));
+    fill(slot, renderOwnApps({ el, apps, reach: (id) => appUse?.byApp?.[id]?.shops ?? 0, linked, websiteOf, tileOf: (title) => brandTile(title.replace(/ by address$/, "").toLowerCase().replace(/[^a-z]/g, "")), onOpen: inspectShop }));
   } catch (failure) {
     unread(slot, "Colophon’s own apps couldn’t be read", failure, loadOwnApps);
   }

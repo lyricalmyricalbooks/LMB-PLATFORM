@@ -3,13 +3,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CHITCHATS_FR, COMMON_FR, CONNECT_AI_FR, INSTALL_FR, KEEP_FR, MAILCHIMP_FR, pageIsFrench, translator } from "./pageFrench.js";
+import { CHITCHATS_FR, COMMON_FR, CONNECT_AI_FR, INSTALL_FR, KEEP_FR, pageIsFrench, translator } from "./pageFrench.js";
 import { SCOPES } from "../services/apps/scopes.js";
 
 const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
-const PAGES = { keep: KEEP_FR, chitchats: CHITCHATS_FR, mailchimp: MAILCHIMP_FR, install: INSTALL_FR, "connect-ai": CONNECT_AI_FR };
+const PAGES = { keep: KEEP_FR, chitchats: CHITCHATS_FR, install: INSTALL_FR, "connect-ai": CONNECT_AI_FR };
 /** Names that read the same in both languages. */
-const SAME = new Set(["Chit Chats", "Mailchimp", "0"]);
+const SAME = new Set(["Chit Chats", "0"]);
 
 /** The words a visitor sees in a page: text between tags, outside styles, scripts, drawings and comments. */
 const pageWords = (html) => html
@@ -46,7 +46,8 @@ test("the address wins, then the saved choice, then the browser", () => {
 });
 
 test("filled-in words keep their values, and unknown words stay as written", () => {
-  assert.equal(translator(MAILCHIMP_FR, true)("{n} people", { n: 12 }), "12 personnes");
-  assert.equal(translator(MAILCHIMP_FR, false)("{n} people", { n: 12 }), "12 people");
+  const line = "Chit Chats stopped accepting your details{why}. Press Change details to enter them again.";
+  assert.match(translator(CHITCHATS_FR, true)(line, { why: " (12)" }), /vos renseignements \(12\)\. Appuyez/);
+  assert.match(translator(CHITCHATS_FR, false)(line, { why: " (12)" }), /your details \(12\)\. Press/);
   assert.equal(translator(INSTALL_FR, true)("Something the server said"), "Something the server said");
 });

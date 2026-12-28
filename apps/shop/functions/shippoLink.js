@@ -2,17 +2,20 @@
 // LMB-PLATFORM services/shippo/link.js). Colophon's Shippo sign-in codes stay with the platform; the shop asks through
 // the app store door (PLATFORM_APPS_URL) with its service key, like Settings › Apps.
 //
-//   body { action: "shippoLink", step: "status" }                       { available, connected }
+//   body { action: "shippoLink", step: "status" }                       { available, connected, practice }
 //   body { action: "shippoLink", step: "connect", returnUrl }           { url }  Shippo's "allow Colophon" page
 //   body { action: "shippoLink", step: "finish", ticket }               { connected: true }
+//   body { action: "shippoLink", step: "paste", token }                 { connected: true, practice }
 //   body { action: "shippoLink", step: "disconnect" }                   { connected: false }
 //
 // `finish` swaps the one-use ticket Shippo's return brought for the account's token, checks it with Shippo, and keeps it
 // in the shop's admin-only Shippo record (the same `apiToken` an own-account shop's saved key uses), marked
 // `authType: "oauth"`. From then on live rates, address checks, labels and tracking use it (getShippoToken, callShippo).
+// `paste` (Settings › Apps › Shippo) does the same with the code the owner made in Shippo, and needs no platform.
 // Connecting and disconnecting are the owner's; staff may look.
 
 const TICKET = /^[0-9a-f]{48}$/;
+const PASTED = /^shippo_(live|test)_[A-Za-z0-9]{10,200}$/;
 
 function shippoLinkActions({ url, shopId, serviceKey, requireAdmin, requireOwner = requireAdmin, configDoc, onLiveRatesOff = async () => {}, callShippo, fetch = globalThis.fetch, now = () => new Date(), timeoutMs = 20000 }) {
   async function platform(op, args = {}) {
@@ -38,18 +41,20 @@ function shippoLinkActions({ url, shopId, serviceKey, requireAdmin, requireOwner
     return body ?? {};
   }
 
-  const connectedNow = async () => {
+  const recordNow = async () => {
     const snap = await configDoc().get();
     const data = snap.exists ? snap.data() : {};
-    return typeof data?.apiToken === "string" && data.apiToken.trim().length > 0;
+    const token = typeof data?.apiToken === "string" ? data.apiToken.trim() : "";
+    return { connected: token.length > 0, practice: token.startsWith("shippo_test_") };
   };
 
   const STEPS = {
     async status() {
-      const connected = await connectedNow();
-      if (!url) return { available: false, connected };
-      const { available } = await platform("shippo.status");
-      return { available: available === true, connected };
+      const record = await recordNow();
+      if (!url) return { available: false, ...record };
+      // The platform being away only hides Shippo's own sign-in; what this shop has connected is still known.
+      const { available } = await platform("shippo.status").catch(() => ({}));
+      return { available: available === true, ...record };
     },
     async connect(body) {
       if (typeof body.returnUrl !== "string" || body.returnUrl.length > 500) throw Object.assign(new Error("returnUrl is missing."), { status: 400, code: "bad_request" });
@@ -72,6 +77,20 @@ function shippoLinkActions({ url, shopId, serviceKey, requireAdmin, requireOwner
       await configDoc().set({ apiToken: token, authType: "oauth", mode: "live", lastFour: null, verifiedAt: at, updatedAt: at, updatedBy: who, disconnectedAt: null }, { merge: true });
       return { connected: true };
     },
+    async paste(body, who) {
+      const token = typeof body.token === "string" ? body.token.trim() : "";
+      const kind = PASTED.exec(token)?.[1];
+      if (!kind) throw Object.assign(new Error("That isn't a Shippo code. It starts with shippo_live_."), { status: 400, code: "bad_request" });
+      try {
+        await callShippo("carrier_accounts/?results=1", "GET", null, token, 8000);
+      } catch (err) {
+        if (err?.shippoStatus === 401 || err?.shippoStatus === 403) throw Object.assign(new Error("Shippo didn't accept that code. Make a new one there and copy all of it."), { status: 400, code: "refused" });
+        throw Object.assign(new Error("Shippo didn't answer, so nothing was saved. Try again in a minute."), { status: 502, code: "unreachable" });
+      }
+      const at = now().toISOString();
+      await configDoc().set({ apiToken: token, authType: null, mode: kind, lastFour: token.slice(-4), verifiedAt: at, updatedAt: at, updatedBy: who, disconnectedAt: null }, { merge: true });
+      return { connected: true, practice: kind === "test" };
+    },
     async disconnect(_body, who) {
       const at = new Date(now()).toISOString();
       // Live rates switch off with it, so checkout never waits on an account that's gone; the countries stay for later.
@@ -89,7 +108,7 @@ function shippoLinkActions({ url, shopId, serviceKey, requireAdmin, requireOwner
     }
     const person = await (step === "status" ? requireAdmin : requireOwner)(req, res);
     if (!person) return;
-    if (step !== "status" && step !== "disconnect" && !url) {
+    if ((step === "connect" || step === "finish") && !url) {
       res.status(409).json({ error: "Connect Shippo opens soon.", code: "not_available" });
       return;
     }

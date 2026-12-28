@@ -63,12 +63,12 @@ export function LocalBoard({ config, pickupLabel, pickupHint, waiting = false, o
 }
 
 /** Live prices and labels through the shop's own Shippo account. `foot` holds the one button. */
-export function CarrierBoard({ connected, soon, foot }: { connected: boolean; soon: boolean; foot?: ReactNode }) {
+export function CarrierBoard({ connected, foot }: { connected: boolean; foot?: ReactNode }) {
   return (
     <Board label="Carrier and labels at a glance" wide>
       <BoardTile title="Live rates and labels" media={<TileArt name="truck" />} tone={connected ? "mint" : "sky"}>
-        <p className="rp-btile-big" data-size="words">{connected ? "Shippo is connected" : soon ? "Opens soon" : "Show carriers' real prices at checkout"}</p>
-        <p className="rp-btile-line">{connected ? "Postage is paid to Shippo, at its carrier discounts." : soon ? "Until then, shoppers pay the prices in your profiles." : "Connect your own free Shippo account. Until then, shoppers pay the prices in your profiles."}</p>
+        <p className="rp-btile-big" data-size="words">{connected ? "Shippo is connected" : "Show carriers' real prices at checkout"}</p>
+        <p className="rp-btile-line">{connected ? "Postage is paid to Shippo, at its carrier discounts." : "Connect your own Shippo account. Until then, shoppers pay the prices in your profiles."}</p>
         {foot ? <div className="rp-btile-foot">{foot}</div> : null}
       </BoardTile>
       <BoardTile title="What it adds">

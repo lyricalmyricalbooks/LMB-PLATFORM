@@ -15,7 +15,7 @@ describe("shipping boards", () => {
     expect(returns(true, 1)).toContain("Open for 1 day<");
     expect(returns(true, 0)).toContain("Returns are on");
     expect(returns(false, 30)).toContain("Returns are off");
-    expect(renderToStaticMarkup(<CarrierBoard connected={false} soon />)).toContain("Opens soon");
-    expect(renderToStaticMarkup(<CarrierBoard connected soon={false} />)).toContain("Shippo is connected");
+    expect(renderToStaticMarkup(<CarrierBoard connected={false} />)).toContain("Connect your own Shippo account");
+    expect(renderToStaticMarkup(<CarrierBoard connected />)).toContain("Shippo is connected");
   });
 });
