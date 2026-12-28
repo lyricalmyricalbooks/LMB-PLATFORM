@@ -82,10 +82,10 @@ export const CANVAS_TOOLS_SOURCE = String.raw`
       addPills.push(pill);});
     if(!canvasBar.childElementCount){canvasBar.remove();canvasBar=null;}
     else{
-      // Inside the section's top right corner, clear of its words; a short section or a block gets it just above.
-      var r=rectOf(node),bar=canvasBar.getBoundingClientRect(),inside=!block&&r.height>160;
+      // Inside the section's top right corner, clear of its words and any fixed header; a short section or a block gets it just above.
+      var r=rectOf(node),bar=canvasBar.getBoundingClientRect(),inside=!block&&r.height>160,minTop=headerClear(r);
       canvasBar.style.left=Math.max(8,Math.min(r.right-bar.width-(inside?12:0),innerWidth-bar.width-8))+'px';
-      canvasBar.style.top=(phone?innerHeight-bar.height-8:Math.max(8,Math.min(inside?r.top+12:r.top-bar.height-6,innerHeight-bar.height-8)))+'px';if(phone)fadeBar(canvasBar);
+      canvasBar.style.top=(phone?innerHeight-bar.height-8:Math.max(minTop,Math.min(inside?r.top+12:r.top-bar.height-6,innerHeight-bar.height-8)))+'px';if(phone)fadeBar(canvasBar);
     }
     if(spacingOpen&&!block){drawSpacing(node,meta);if(focusedKey){var focus=spacingOverlay.querySelector('[data-spacing-key="'+focusedKey+'"]');if(focus)focus.focus({preventScroll:true});}}
   }
@@ -101,7 +101,7 @@ export const CANVAS_TOOLS_SOURCE = String.raw`
     keys.forEach(function(key){var target=spacingTarget(node,key);if(!target)return;var value=spacingValue(target,key),r=target.getBoundingClientRect();
       var label=key.replace(/([A-Z])/g,' $1').replace(/^./,function(c){return c.toUpperCase();});var limits=meta&&meta.bounds[key]||{min:0,max:240};
       var handle=toolButton(label+' '+Math.round(value)+'px',function(){});handle.setAttribute('role','slider');handle.setAttribute('data-spacing-key',key);handle.setAttribute('aria-label',label+' · '+canvasDevice);handle.setAttribute('aria-valuemin',limits.min);handle.setAttribute('aria-valuemax',limits.max);handle.setAttribute('aria-valuenow',Math.round(value));handle.setAttribute('aria-valuetext',Math.round(value)+' pixels · '+canvasDevice);handle.title='Drag to adjust; arrow keys change 4px; Shift changes 1px; Escape cancels';
-      handle.style.cssText+='position:absolute;pointer-events:auto;border:2px solid #2563eb;touch-action:none;';
+      handle.style.cssText+='position:absolute;pointer-events:auto;border:2px solid '+INK+';box-shadow:0 0 0 2px rgba(255,255,255,.9),0 6px 16px rgba(31,30,27,.18);touch-action:none;';
       var x=r.left+r.width/2,y=r.top+r.height/2;
       if(key==='paddingTop')y=r.top+value;else if(key==='paddingBottom')y=r.bottom-value;else if(key==='paddingLeft')x=r.left+value;else if(key==='paddingRight')x=r.right-value;
       handle.style.left=Math.max(4,Math.min(x-50,innerWidth-110))+'px';handle.style.top=Math.max(48,Math.min(y-16,innerHeight-40))+'px';

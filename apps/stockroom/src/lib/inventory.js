@@ -447,3 +447,26 @@ export function deductSaleFromStockBreakdown(s, qty, isAuthorSale) {
   s.authorStock = Math.max(0, currentAuthorStock - units);
 }
 
+
+// Both year-end inventory and cost of goods sold divide the same production
+// cost by this run. Older stores only recorded copies sent and copies sold.
+export function printRunCounts(book, state) {
+  const stockOnHand = Math.max(0, parseInt(state.stock, 10) || 0);
+  const storeBreakdown = [];
+  let stockConsigned = 0, totalSold = 0;
+  for (const st of Array.isArray(state.stores) ? state.stores : []) {
+    const legacy = st.qty != null && st.sold != null ? st.qty - st.sold : 0;
+    const onHand = Math.max(0, parseInt(st.outstanding ?? legacy, 10) || 0);
+    if (onHand) storeBreakdown.push({ storeName: st.name || st.storeName || st.store || 'Partner Store', onHand });
+    stockConsigned += onHand;
+    totalSold += parseInt(st.sold, 10) || 0;
+  }
+  for (const h of state.hist || []) {
+    // Mirrored sales were counted on the store above.
+    if (h.consignmentLink || h.voided || h.gratuity) continue;
+    totalSold += parseInt(h.qty, 10) || 0;
+  }
+  const totalUnsold = stockOnHand + stockConsigned;
+  const printRun = parseInt(book.maxPrint || book.totalPrinted, 10) || totalUnsold + totalSold;
+  return { stockOnHand, storeBreakdown, stockConsigned, totalUnsold, totalSold, printRun };
+}

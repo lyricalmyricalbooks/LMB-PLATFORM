@@ -4,8 +4,9 @@
 // that already looks for work with the deploy sign-in (.github/workflows/shop-pages.yml, a few times a day) starts
 // .github/workflows/shared-system.yml's restore-drill, which does the work and writes the result on the shop's row.
 //
-//   platformState/drillRequest { id, at, state: "waiting" | "started", startedAt? }
+//   platformState/drillRequest { id, at, state: "waiting" | "starting" | "started" | "unsure", startedAt? }
 import { randomUUID } from "node:crypto";
+import { pressOnce, standing } from "../release-runner/pressOnce.js";
 
 export const DRILL_REQUEST = "drillRequest";
 export const DRILL_WORKFLOW = "shared-system.yml";
@@ -30,16 +31,13 @@ export async function askForDrill({ state, now = () => new Date() }) {
 export function drillOnItsWay(request, { lastAt = null, now = new Date() } = {}) {
   if (!request || (lastAt && Date.parse(lastAt) >= Date.parse(request.at))) return false;
   if (request.state === "waiting") return fresh(request, now);
-  return request.state === "started" && now.getTime() - Date.parse(request.startedAt) < REPORT_BACK_HOURS * HOUR;
+  // "unsure" counts as on its way: GitHub gave no clear answer, and a second drill in a month that passed does nothing.
+  return ["starting", "started", "unsure"].includes(standing(request, now)) && now.getTime() - Date.parse(request.startedAt) < REPORT_BACK_HOURS * HOUR;
 }
 
-/** Starts a waiting drill. The button is pressed first and the request marked after: a second drill in a month that already passed does nothing. */
-export async function startAskedDrill({ state, dispatch, now = () => new Date() }) {
-  const request = await state.get(DRILL_REQUEST);
-  if (request?.state !== "waiting") return { started: false, why: "nothing was asked for" };
-  if (!fresh(request, now())) return { started: false, why: "the request is too old" };
-  await dispatch({ job: "restore-drill" });
-  const latest = await state.get(DRILL_REQUEST);
-  if (latest?.id === request.id) await state.set(DRILL_REQUEST, { ...request, state: "started", startedAt: now().toISOString() });
-  return { started: true };
-}
+/** Starts a waiting drill, once (release-runner/pressOnce.js). */
+export const startAskedDrill = ({ state, dispatch, now = () => new Date() }) => pressOnce({
+  change: (fn) => state.change(DRILL_REQUEST, fn), now,
+  mayStart: (request) => (fresh(request, now()) ? null : "the request is too old"),
+  dispatch: () => dispatch({ job: "restore-drill" }),
+});

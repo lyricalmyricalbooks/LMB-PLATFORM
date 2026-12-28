@@ -664,6 +664,18 @@ export const PRESS_TEMPLATES_FR = {
     footer: signOff(settings),
   }),
 
+  /** French twin of "bill-let-go". */
+  "bill-let-go": ({ amount, billDate, number, nextBill, link }, { settings, pressName }) => layout({
+    subject: `Vous n'avez pas à payer ${frenchMoney(amount)}`,
+    greeting: "Bonjour,",
+    paragraphs: [
+      `Nous avons annulé la facture du ${frenchDay(billDate)} pour ${pressName}${number ? ` (${number})` : ""}. Vous ne devez rien pour celle-ci, et votre carte ne sera plus débitée pour elle.`,
+      ...(nextBill ? ["Votre prochaine facture arrive à la date habituelle."] : []),
+    ],
+    buttons: [["Voir vos factures", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
   /** French twin of "season-pause-started". */
   "season-pause-started": ({ date, fee, link }, { settings, pressName }) => layout({
     subject: `${pressName} fait une pause`,
@@ -689,16 +701,16 @@ export const PRESS_TEMPLATES_FR = {
   }),
 
   /** French twin of "subscription-cancelled". */
-  "subscription-cancelled": ({ date, link }, { settings, pressName }) => {
+  "subscription-cancelled": ({ date, link, byUs }, { settings, pressName }) => {
     const day = frenchDay(date);
     return layout({
       subject: `${pressName} fermera le ${day}`,
       greeting: "Bonjour,",
       paragraphs: [
-        `Vous avez annulé votre forfait ${settings.platformName} pour ${pressName}. La boutique reste ouverte jusqu'au ${day}, et plus rien ne vous sera facturé.`,
+        byUs ? `Votre forfait ${settings.platformName} pour ${pressName} va prendre fin. La boutique reste ouverte jusqu'au ${day}, et plus rien ne vous sera facturé.` : `Vous avez annulé votre forfait ${settings.platformName} pour ${pressName}. La boutique reste ouverte jusqu'au ${day}, et plus rien ne vous sera facturé.`,
         "Avant de partir, téléchargez tout : connectez-vous, ouvrez les réglages (Settings), puis la facturation (Billing), et appuyez sur Télécharger votre boutique (Download your shop) sous Fermer votre boutique. Vous obtenez un seul zip avec vos produits, clients, commandes, pages et photos.",
         `Après le ${day}, la boutique ferme aux clients. Pendant 90 jours, vous pouvez encore vous connecter, tout télécharger ou recommencer; nous vous écrivons 30 jours et 7 jours avant la suppression.`,
-        "Vous avez changé d'avis? Vous pouvez garder votre forfait en un clic d'ici là.",
+        byUs ? "Vous préférez rester ouvert? Vous pouvez garder votre forfait en un clic d'ici là, ou répondre à ce courriel." : "Vous avez changé d'avis? Vous pouvez garder votre forfait en un clic d'ici là.",
       ],
       buttons: [["Garder mon forfait", safeLink(link)]],
       footer: signOff(settings),
@@ -919,6 +931,7 @@ export const PRESS_TEMPLATES_FR = {
     greeting: "Bonjour,",
     paragraphs: [
       `Le compte ${settings.platformName} qui utilisait ${oldEmail} se connecte maintenant avec ${newEmail}.`,
+      "Si votre boutique utilise Gmail ou Google Agenda, connectez-les de nouveau dans ses réglages, car ils utilisaient l'ancienne adresse.",
       "Si vous ne vous y attendiez pas, répondez à ce courriel immédiatement.",
     ],
     footer: signOff(settings),
@@ -1108,6 +1121,18 @@ export const PRESS_TEMPLATES_FR = {
       footer: `${signOff(settings)} Pour ne plus recevoir ces courriels, ouvrez Chit Chats dans Settings › Apps, dans l'administration de votre boutique.`,
     });
   },
+
+  /** French twin of "cards-work". */
+  "cards-work": ({ provider = "Stripe", link }, { settings, pressName }) => layout({
+    subject: `${pressName} accepte maintenant les cartes`,
+    greeting: "Bonjour,",
+    paragraphs: [
+      `${provider} a terminé de vérifier vos renseignements. Les cartes, Apple Pay et Google Pay fonctionnent dans ${pressName}, et vos ventes vont directement à votre banque.`,
+      "Il n'y a rien d'autre à faire pour les paiements. L'accueil montre ce qui reste avant l'ouverture.",
+    ],
+    buttons: link ? [["Ouvrir l'accueil", safeLink(link)]] : [],
+    footer: signOff(settings),
+  }),
 
   /** French twin of "payout-schedule-changed". */
   "payout-schedule-changed": ({ before, after, link }, { settings }) => {

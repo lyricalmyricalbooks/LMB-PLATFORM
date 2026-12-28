@@ -24,7 +24,7 @@ export function refundable(invoice) {
 const wholeNumber = (value, least, most) => Number.isInteger(value) && value >= least && value <= most;
 
 /** `call`, `rowFor`, `save`, `sync`, `logChange`, `notify`, `ownPrice`, `cur`, `money` and `dateText` are billing.js's own. */
-export function createShopFavours({ call, rowFor, sync, logChange, notify, ownPrice, cur, money, dateText, refer, ended, paysAsTheySell, BillingError, settings, now }) {
+export function createShopFavours({ call, rowFor, sync, save, subscriptions, customers, logChange, notify, ownPrice, cur, money, dateText, refer, ended, paysAsTheySell, BillingError, settings, now }) {
   return {
     async extendTrial(shopId, days) {
       if (!wholeNumber(days, 1, MOST_TRIAL_DAYS)) throw new BillingError(400, `Pick from 1 to ${MOST_TRIAL_DAYS} days.`);
@@ -42,6 +42,41 @@ export function createShopFavours({ call, rowFor, sync, logChange, notify, ownPr
       await logChange(shopId, "trial-longer", { days, from: row.trialEnd, until: saved.trialEnd });
       await notify(shopId, "trial-longer", { days, date: dateText(saved.trialEnd), hasCard: saved.hasCard }, `${shopId}/trial-longer/${seconds}`);
       return { trialEnd: saved.trialEnd, days };
+    },
+
+    /**
+     * The bill now belongs to somebody else's account (accounts/moveAccount.js): who may see it, where it is sent, and the
+     * address on the next one. The card, the plan and the dates stay. A bill sent elsewhere on purpose keeps going there.
+     */
+    async moveOwner(shopId, { from, to, accountId, fromAccountId = null }) {
+      const row = await subscriptions.get(shopId);
+      if (!row || (row.accountId === accountId && row.billingEmail !== from)) return { moved: false };
+      const holder = row.accountId ? await customers.get(row.accountId) : null;
+      // Somebody else pays this bill: it stays theirs, and so does their card.
+      const theirBill = fromAccountId ? row.accountId === fromAccountId : String(holder?.email ?? "").toLowerCase() === from;
+      if (row.accountId !== accountId && row.accountId && !theirBill) return { moved: false };
+      if (holder?.customerId && holder.customerId === row.customerId) {
+        await call("POST", `/v1/customers/${row.customerId}`, { params: { email: to }, idempotencyKey: `owner-moved-${row.customerId}-${to}` });
+        const theirs = await customers.get(accountId);
+        // One free trial a person: a new address doesn't earn another.
+        if (!theirs?.customerId) await customers.set(accountId, { ...holder, email: to });
+        else if (holder.trialUsedAt && !theirs.trialUsedAt) await customers.set(accountId, { ...theirs, trialUsedAt: holder.trialUsedAt });
+      }
+      await save(shopId, { accountId, ...(String(row.billingEmail ?? "").toLowerCase() === from ? { billingEmail: to } : {}) });
+      await logChange(shopId, "bill-moved", { from, to });
+      return { moved: true };
+    },
+
+    /**
+     * The old account lets go of the card once no shop on it is left: anyone who gets into the old address later, and
+     * starts a shop there, starts with a card of their own. That it had its free trial stays.
+     */
+    async letGoOfCard(accountId) {
+      const holder = accountId ? await customers.get(accountId) : null;
+      if (!holder?.customerId || (await subscriptions.list()).some((row) => row.accountId === accountId && !ended(row))) return { letGo: false };
+      const { email = "", name = "", trialUsedAt = null } = holder;
+      await customers.set(accountId, { email, name, customerId: null, cardLetGoAt: new Date(now()).toISOString(), ...(trialUsedAt ? { trialUsedAt } : {}) });
+      return { letGo: true };
     },
 
     async giveMonths(shopId, months) {

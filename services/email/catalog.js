@@ -63,6 +63,7 @@ const ROWS = [
   ["trial-longer", "Trial made longer", "bills", "You give a shop more days to try", "owner", { days: 14, date: day(17), hasCard: false, price: "$5.00", link: L }],
   ["free-months", "Free months", "bills", "You give a shop free months", "owner", { months: 2, worth: "$10.00", trialing: false, link: L }],
   ["money-back", "Money back", "bills", "You send back all or part of a bill", "owner", { amount: "$5.65", whole: true, billDate: day(-3), number: "COL-0042", link: L }],
+  ["bill-let-go", "Bill cancelled", "bills", "You cancel a bill it hasn't paid", "owner", { amount: "$7.40", billDate: day(-20), number: "COL-0043", nextBill: true, link: L }],
   ["season-pause-started", "Season break started", "bills", "The owner pauses the shop for a season", "owner", { date: day(60), fee: "$1.48", link: L }],
   ["season-pause-ended", "Season break over", "bills", "A season's break ends, or the owner opens early", "owner", { price: "$7.40", link: L }],
   ["subscription-cancelled", "Shop will close", "bills", "The owner cancels; the shop stays open to the end of the paid month", "owner", { date: day(23), link: L }],
@@ -101,7 +102,7 @@ const ROWS = [
   ["terms-changed", "Terms are changing", "notices", "30 days before new terms apply", "owner", { changes: ["A clearer refund rule."], appliesOn: day(30), link: L, billing: L }],
   ["platform-fee-changing", "Fee on each order is changing", "notices", "Before the fee on each order changes", "owner", { fromPercent: 2, toPercent: 1.5, startsOn: day(30), refunded: true, link: L }],
   ["press-message", "Important message from Colophon", "notices", "You send an important message from Messages", "owner", { words: "Colophon will be down for ten minutes on Sunday at 6 AM.", endsOn: day(5), link: L }],
-  ["shop-notice", "A change they must know", "notices", "You send one from Emails and news, 30 days ahead", "owner", { ...LETTER, subject: "Our price changes on 1 March", line: "Your fee goes from CA$5 to CA$6 a month.", stop: undefined, blocks: [{ kind: "tile", title: "Our price changes on 1 March", tint: "apricot" }, { kind: "words", text: "Hello Sam,\n\nFrom 1 March the monthly fee goes from CA$5 to CA$6." }] }],
+  ["shop-notice", "About their shop, or a change they must know", "notices", "You send one from Messages", "owner", { ...LETTER, subject: "Our price changes on 1 March", line: "Your fee goes from CA$5 to CA$6 a month.", stop: undefined, blocks: [{ kind: "tile", title: "Our price changes on 1 March", tint: "apricot" }, { kind: "words", text: "Hello Sam,\n\nFrom 1 March the monthly fee goes from CA$5 to CA$6." }] }],
   ["problem-started", "A problem started", "notices", "You post a problem on the status page", "owner", { title: "Slow checkout", note: "We're on it.", link: L }],
   ["work-planned", "Planned work", "notices", "You plan work under Emergency", "owner", { words: "The shop admin may be slow or closed.", wordsFr: "L’administration peut être lente ou fermée.", note: "", startsAt: "2026-12-29T11:00:00.000Z", endsAt: "2026-12-29T12:00:00.000Z", zone: "America/Vancouver", link: L }],
   ["work-off", "Planned work is called off", "notices", "You call planned work off", "owner", { words: "The shop admin may be slow or closed.", wordsFr: "L’administration peut être lente ou fermée.", note: "", startsAt: "2026-12-29T11:00:00.000Z", endsAt: "2026-12-29T12:00:00.000Z", zone: "America/Vancouver", link: L }],
@@ -110,6 +111,7 @@ const ROWS = [
   ["payments-moved", "Card payments moved", "notices", "You move every shop's card payments in an emergency", "owner", { to: "own", ready: true }],
   ["payments-switched", "Card company switched", "notices", "A shop finishes moving its cards to Stripe", "owner", { from: "square", to: "stripe", link: L }],
   ["payout-schedule-changed", "Payout timing changed", "notices", "Stripe changes when it pays the shop", "owner", { before: { interval: "daily", delayDays: 2 }, after: { interval: "weekly", weeklyAnchor: "friday", delayDays: 2 }, link: L }],
+  ["cards-work", "Cards work", "notices", "Stripe finishes checking a new shop's details", "owner", { provider: "Stripe", link: L }],
   ["chitchats-waiting", "Chit Chats orders waiting", "notices", "Chit Chats orders wait too long or hit a problem", "owner", { late: ["#1042"], days: 3, link: L }],
 
   ["support-received", "Support: we have your question", "tips", "Someone writes to support", "person", { ticketId: "T-88", subject: "Shipping to the US", body: "How do I add US shipping?" }],
@@ -119,7 +121,8 @@ const ROWS = [
   ["support-note", "Support: a note from us", "tips", "You write to a shop's owner from the control room", "owner", { subject: "Your web address", body: "Your web address ran out on Monday. Renew it where you bought it and it comes back by itself." }],
   ["story-ask", "Can we show your shop?", "tips", "You ask a shop from Marketing, Shop stories", "owner", { pressName: "Moth Press", orders: 100, link: L }],
   ["shop-card", "Congratulations card", "tips", "You send a card from The week", "owner", { moment: "orders", n: 100, line: "A hundred people chose your shop. That is lovely to see.", picture: null, link: L }],
-  ["shop-news", "News you write", "tips", "You send one from Emails and news; an owner can stop these", "owner", LETTER],
+  ["shop-news", "News you write", "tips", "You send one from Messages to owners who asked for news; they can stop these", "owner", LETTER],
+  ["waitlist-news", "News for the waiting list", "tips", "You send one from Messages to people still waiting; they can stop these", "person", { ...LETTER, subject: "Your place at Colophon", line: "Where things stand.", blocks: [{ kind: "tile", title: "You’re still in line", tint: "mint", picture: "https://colophon.example/mail/art-letter-mint.png" }, { kind: "words", text: "Hello,\n\nThank you for waiting. The next places open in the first week of February." }] }],
   ["quiet-shop", "Checking in on a quiet shop", "tips", "A paying shop goes quiet; at most every 60 days", "owner", { pressName: "Moth Press", link: L, helpLink: L }, true],
   ["first-sale-tips", "Tips for a first sale", "tips", "You send it to a live shop with no sale yet", "owner", {}, true],
   ["trial-tip", "Setup tip during the trial", "tips", "A few times during the free trial", "owner", { subject: "add your first product", paragraphs: ["A shop with one product can take its first order."], action: "Add a product", link: L, offLink: L }, true],
@@ -136,6 +139,7 @@ const ROWS = [
   ["banned-scan", "Products to look at", "you", "Weekly, when a product uses words from the can't-be-sold list", "you", { products: [{ shopId: "moth-press", pressName: "Moth Press", title: "The Gun Seller", groups: "weapons", words: "gun" }] }],
   ["campaign-limit", "A campaign reached its limit", "you", "What you spent on a campaign reaches the limit you set", "you", { title: "Potters, on Instagram", place: "Instagram", spent: 15000, limit: 15000, currency: "CAD", link: L }],
   ["weekly-summary", "Your weekly summary", "you", "Every Monday morning", "you", { income: 4440, currency: "CAD", live: 6, started: ["Moth Press"], waiting: 1, lines: ["One support request"] }, true],
+  ["morning-note", "Your morning", "you", "Every morning, when something needs you or was done by itself", "you", { count: 2, lines: [{ title: "Moth Press couldn't pay", why: "Their card was declined yesterday." }, { title: "A new shop is stuck being made", why: "They signed up and are waiting." }], done: 4, did: ["Close questions that are settled: 3", "Do a job that stopped again: Nightly backups"], link: L }, true],
   ["chitchats-late", "Chit Chats parcels late", "you", "Each morning, when Chit Chats orders went wrong", "you", { shops: [{ shopId: "moth-press", pressName: "Moth Press", late: ["#1042"], lateCount: 1, problems: [], problemCount: 0 }], days: 3 }],
   ["switch-stuck", "A card switch is stuck", "you", "A move to Stripe passes its days, or payouts stay paused", "you", { shops: [{ shopId: "moth-press", pressName: "Moth Press", from: "square", to: "stripe", since: day(-5) }], days: 5 }],
 ];
@@ -151,12 +155,13 @@ export const emailEntry = (kind) => PLATFORM_EMAILS.find((e) => e.kind === kind)
 
 /**
  * One platform email drawn with its sample words, as it would go out: { subject, html, text }. `language` "fr" gives the
- * French twin where there is one. The sample shop is Moth Press, a books shop.
+ * French twin where there is one. The sample shop is Moth Press, a books shop. `own` puts the owner's own words in
+ * (ownWords.js), as a send does.
  */
-export function previewEmail(kind, { settings, language = "en" } = {}) {
+export function previewEmail(kind, { settings, language = "en", own = (parts) => parts } = {}) {
   const entry = emailEntry(kind);
   if (!entry || !TEMPLATES[kind]) throw new Error(`There is no platform email called ${kind}`);
   const words = { settings, pressName: "Moth Press", w: (text) => text, wFr: (text) => text };
   const body = language === "fr" && entry.french ? TEMPLATES_FR[kind](entry.sample, words) : TEMPLATES[kind](entry.sample, words);
-  return withIdentity(body, settings);
+  return withIdentity(own(body), settings);
 }

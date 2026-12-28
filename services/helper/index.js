@@ -15,8 +15,9 @@
 //
 //   helperShops/{shopId}            { shopId, on, limitCents, changedAt }
 //   helperMonths/{shopId}_{month}   { shopId, month, micros, free, holds, calls, failed, seconds, warned, updatedAt }
-//   helperMonths/all_{month}        { shopId: "", month, micros, room, holds, calls, failed, seconds }
+//   helperMonths/all_{month}        { shopId: "", month, micros, savedMicros, byModel, room, holds, calls, failed, seconds }
 //                                   (`failed`: calls no model answered; `seconds`: second opinions asked for;
+//                                   `savedMicros`: repeated-text savings; `byModel`: per-model calls/failed/micros/savedMicros/totalMs;
 //                                   `room`: the control room's own part)
 //
 // `micros` are millionths of a US dollar (what Google charges in); `free` is the part used during a free trial, which is
@@ -68,6 +69,33 @@ const MISSES_SHOWN = 200;
 
 /** A month's counts after one more call. */
 const tally = (record, data, second = false) => ({ calls: record.calls + (data ? 1 : 0), failed: (record.failed ?? 0) + (data ? 0 : 1), seconds: (record.seconds ?? 0) + (second ? 1 : 0) });
+
+/** Per-model month counts merged immutably, so transaction retries and in-memory stores never mutate prior records. */
+function mergeByModel(existing, delta) {
+  const next = {};
+  for (const [name, stats] of Object.entries(existing ?? {})) {
+    if (!stats || typeof stats !== "object") continue;
+    next[name] = {
+      calls: Number(stats.calls) || 0,
+      failed: Number(stats.failed) || 0,
+      micros: Number(stats.micros) || 0,
+      savedMicros: Number(stats.savedMicros) || 0,
+      totalMs: Number(stats.totalMs) || 0,
+    };
+  }
+  for (const [name, add] of Object.entries(delta ?? {})) {
+    if (!add || typeof add !== "object") continue;
+    const prev = next[name] ?? { calls: 0, failed: 0, micros: 0, savedMicros: 0, totalMs: 0 };
+    next[name] = {
+      calls: prev.calls + (Number(add.calls) || 0),
+      failed: prev.failed + (Number(add.failed) || 0),
+      micros: prev.micros + (Number(add.micros) || 0),
+      savedMicros: prev.savedMicros + (Number(add.savedMicros) || 0),
+      totalMs: prev.totalMs + (Number(add.totalMs) || 0),
+    };
+  }
+  return next;
+}
 
 const monthOf = (date) => date.toISOString().slice(0, 7);
 const header = (headers, name) => {
@@ -141,6 +169,12 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     const cached = Math.min(Math.max(cachedTokens, 0), inTokens);
     return Math.ceil((inTokens - cached) * price.in + cached * price.cached + outTokens * price.out);
   };
+  /** Millionths of a US dollar saved by the lower price on repeated text. */
+  const savedMicrosOf = (model, inTokens, cachedTokens = 0) => {
+    const price = config.prices[model];
+    const cached = Math.min(Math.max(cachedTokens, 0), inTokens);
+    return Math.round(cached * Math.max(0, price.in - price.cached));
+  };
   /** The models to try, first to last. PDFs go straight to the backup: the first one can't read them. */
   const modelsFor = (clean, second) => [...new Set(clean.pdfs || second ? [config.backup] : [config.model, config.backup])];
   /** The most the call could cost: every model it may try, each reading and writing all it can, nothing at the lower price. */
@@ -156,19 +190,40 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     console.error(`helper: ${config.model} failed ${FAILS_TO_REST} times in a row and rests for ${REST_MS / 60_000} minutes`);
   }
 
-  /** Asks each model in turn until one answers: { data, answered, failure, spent }. */
+  /** Asks each model in turn until one answers: { data, answered, failure, spent, saved, byModel }. */
   async function answer(clean, who, second) {
     let data = null;
     let answered = "";
     let failure = null;
     let spent = 0;
+    let saved = 0;
+    const byModel = {};
+    const addModel = (name, delta) => {
+      const prev = byModel[name] ?? { calls: 0, failed: 0, micros: 0, savedMicros: 0, totalMs: 0 };
+      byModel[name] = {
+        calls: prev.calls + delta.calls,
+        failed: prev.failed + delta.failed,
+        micros: prev.micros + delta.micros,
+        savedMicros: prev.savedMicros + delta.savedMicros,
+        totalMs: prev.totalMs + delta.totalMs,
+      };
+    };
     let models = modelsFor(clean, second);
     if (models.length > 1 && now().getTime() < restUntil) models = models.slice(1);
     for (const [i, name] of models.entries()) {
+      const started = now().getTime();
       try {
         const got = await model(name, clean.body, { timeoutMs: i < models.length - 1 ? FIRST_TIMEOUT_MS : BACKUP_TIMEOUT_MS });
+        const elapsedMs = Math.max(0, now().getTime() - started);
         const used = got?.usageMetadata ?? {};
-        spent += costMicros(name, Number(used.promptTokenCount) || 0, (Number(used.candidatesTokenCount) || 0) + (Number(used.thoughtsTokenCount) || 0), Number(used.cachedContentTokenCount) || 0);
+        const inTokens = Number(used.promptTokenCount) || 0;
+        const outTokens = (Number(used.candidatesTokenCount) || 0) + (Number(used.thoughtsTokenCount) || 0);
+        const cachedTokens = Number(used.cachedContentTokenCount) || 0;
+        const callCost = costMicros(name, inTokens, outTokens, cachedTokens);
+        const callSaved = savedMicrosOf(name, inTokens, cachedTokens);
+        spent += callCost;
+        saved += callSaved;
+        addModel(name, { calls: 1, failed: 0, micros: callCost, savedMicros: callSaved, totalMs: elapsedMs });
         data = got;
         answered = name;
         if (name === config.model) firstModelDid(true);
@@ -177,11 +232,12 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
         if (first?.content?.parts?.some((part) => part.text) && first.finishReason !== "MAX_TOKENS") break;
       } catch (error) {
         failure = error;
+        addModel(name, { calls: 0, failed: 1, micros: 0, savedMicros: 0, totalMs: 0 });
         if (name === config.model) firstModelDid(false);
         console.error(`helper: ${name} didn't answer ${who}: ${error?.status ?? ""} ${error?.message ?? error}`);
       }
     }
-    return { data, answered, failure: data ? null : failure, spent };
+    return { data, answered, failure: data ? null : failure, spent, saved, byModel };
   }
   /** A month's millionths of a US dollar in the shop's money, in cents. */
   const cents = (currency, micros) => Math.round((micros * (currency === "USD" ? 1 : config.usdCad)) / 10_000);
@@ -276,7 +332,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     });
     if (refusal) return no(refusal);
 
-    const { data, answered, failure, spent } = await answer(clean, `${shopId}'s request`, second);
+    const { data, answered, failure, spent, saved, byModel } = await answer(clean, `${shopId}'s request`, second);
     // Swap the hold for the real cost. Tried again if the records can't be written; a hold that is already gone means
     // an earlier try did land, so nothing is counted twice.
     const settle = () => store.update(shopId, month, (shop, all) => {
@@ -286,7 +342,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
       const crossed = !shop.warned && limit > 0 && counted(row, { micros, free }) >= limit * WARN_AT;
       return {
         shop: { ...shop, micros, free, holds: liveHolds(shop, id), ...tally(shop, data, second), ...(crossed ? { warned: true } : {}), updatedAt: now().toISOString() },
-        all: { ...all, micros: all.micros + spent, holds: liveHolds(all, id), ...tally(all, data, second) },
+        all: { ...all, micros: all.micros + spent, savedMicros: (all.savedMicros ?? 0) + saved, byModel: mergeByModel(all.byModel, byModel), holds: liveHolds(all, id), ...tally(all, data, second) },
         result: crossed,
       };
     });
@@ -322,11 +378,11 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     const refused = await store.update("", month, (_mine, all) => (all.micros + held(all) + hold > ceiling
       ? { result: true } : { all: { ...all, holds: [...liveHolds(all), { id, micros: hold, at: now().getTime() }] }, result: false }));
     if (refused) return { ok: false, code: "ceiling" };
-    const { data, spent } = await answer(clean, "the control room");
+    const { data, spent, saved, byModel } = await answer(clean, "the control room");
     for (let attempt = 1; attempt <= SETTLE_TRIES; attempt += 1) {
       try {
         await store.update("", month, (_mine, all) => ((all.holds ?? []).some((h) => h.id === id)
-          ? { all: { ...all, micros: all.micros + spent, room: (all.room ?? 0) + spent, holds: liveHolds(all, id), ...tally(all, data) }, result: true } : { result: false }));
+          ? { all: { ...all, micros: all.micros + spent, savedMicros: (all.savedMicros ?? 0) + saved, byModel: mergeByModel(all.byModel, byModel), room: (all.room ?? 0) + spent, holds: liveHolds(all, id), ...tally(all, data) }, result: true } : { result: false }));
         break;
       } catch (error) {
         if (attempt === SETTLE_TRIES) console.error(`helper: ${spent} millionths used by the control room weren't recorded: ${error?.message ?? error}`);
@@ -374,8 +430,26 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     },
     /** How well the helper answered this month, everywhere, and how each model did on the repeat test. */
     async health(month = monthOf(now())) {
-      const { calls = 0, failed = 0, seconds = 0, misses = 0 } = await store.getMonth("", month);
-      return { month, calls, failed, seconds, misses, models: [...new Set([config.model, config.backup])].map((model) => ({ model, ...(scores[model] ?? {}), proven: proven(model, scores) })) };
+      const record = await store.getMonth("", month);
+      const { calls = 0, failed = 0, seconds = 0, misses = 0, savedMicros = 0 } = record;
+      const resting = now().getTime() < restUntil;
+      const circuit = {
+        model: config.model,
+        resting,
+        restUntil: resting ? new Date(restUntil).toISOString() : null,
+        failsInARow,
+      };
+      return {
+        month,
+        calls,
+        failed,
+        seconds,
+        savedMicros: Number(savedMicros) || 0,
+        byModel: mergeByModel(record.byModel, null),
+        circuit,
+        misses,
+        models: [...new Set([config.model, config.backup])].map((model) => ({ model, ...(scores[model] ?? {}), proven: proven(model, scores) })),
+      };
     },
     /** The wrong answers not yet added to the test, newest first. */
     async misses() {

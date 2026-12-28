@@ -100,6 +100,12 @@ export function identityClient({ fetch, token, now = () => new Date(), sleep = (
     return { changed: true };
   }
 
+  /** Whether `member` already may sign as `signer` (looks only). */
+  async function signingAllowed(signer, member) {
+    const policy = await call("POST", `${IAM}/projects/-/serviceAccounts/${encodeURIComponent(signer)}:getIamPolicy`, { body: {} });
+    return (policy.bindings ?? []).some((b) => b.role === TOKEN_CREATOR && !b.condition && b.members?.includes(member));
+  }
+
   /**
    * Gives `member` the project role `role` on `projectId` (Resource Manager v1 getIamPolicy/setIamPolicy). Safe to run
    * again: { changed: false } when it is already there. Used to let the platform's server open the test shops' admins.
@@ -134,6 +140,15 @@ export function identityClient({ fetch, token, now = () => new Date(), sleep = (
     const { accessToken } = await call("POST", `${IAM_CREDENTIALS}/projects/-/serviceAccounts/${encodeURIComponent(account)}:generateAccessToken`, { body: { scope: ["https://www.googleapis.com/auth/cloud-platform"] } });
     if (!accessToken) throw new Error(`Google gave no access token for ${account}`);
     return accessToken;
+  }
+
+  /**
+   * Whether this caller may sign as `signer` (IAM v1 serviceAccounts.testIamPermissions, body { permissions } ->
+   * { permissions } it has). Changes nothing.
+   */
+  async function maySignAs(signer) {
+    const { permissions = [] } = await call("POST", `${IAM}/projects/-/serviceAccounts/${encodeURIComponent(signer)}:testIamPermissions`, { body: { permissions: ["iam.serviceAccounts.signJwt"] } });
+    return permissions.includes("iam.serviceAccounts.signJwt");
   }
 
   /** Signs in with the custom token through the shop's public web key, as the apps' own sign-in would. */
@@ -175,7 +190,7 @@ export function identityClient({ fetch, token, now = () => new Date(), sleep = (
     });
   }
 
-  return { ensureUser, customToken, allowSigning, allowProjectRole, allowProjectRoles, accessTokenAs, signIn, removeSecondSteps, secondStepsOf };
+  return { ensureUser, customToken, allowSigning, signingAllowed, allowProjectRole, allowProjectRoles, accessTokenAs, maySignAs, signIn, removeSecondSteps, secondStepsOf };
 }
 
 /**

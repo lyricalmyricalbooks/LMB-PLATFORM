@@ -49,6 +49,9 @@ test("the next count reads only the last few days again, and gives the same answ
   const later = await countSales({ row: row({ sales: second }), shopData: reading, nowMs: NOW + 100 * DAY });
   assert.deepEqual(later.days, {});
   assert.equal(later.firstOrderOn, ago(20).slice(0, 10), "the first order stays known");
+  assert.equal(second.lastOrderOn, ago(0).slice(0, 10));
+  assert.equal(later.lastOrderOn, ago(0).slice(0, 10), "so does the last");
+  assert.equal((await countSales({ row: row({ sales: { ...second, lastOrderOn: undefined } }), shopData: reading, nowMs: NOW + 100 * DAY })).lastOrderOn, ago(0).slice(0, 10), "even for a count kept before it was");
 });
 
 test("fair till sales count once per sale number, with every line in the total", () => {

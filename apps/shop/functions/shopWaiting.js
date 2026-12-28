@@ -10,6 +10,8 @@
 const { shopDate } = require("./shared/preorder");
 const { launchTimeOf, stillComingSoon } = require("./shared/launchDay");
 const { saleEndDate } = require("./shared/promotions");
+const { cleanLinkPage, cardDays } = require("./shared/linkPage");
+const { featureOn } = require("./shared/featureSwitches");
 
 const DAY = 86400000;
 const LAUNCH_DAYS = 7;
@@ -29,7 +31,7 @@ function leftOf(b) {
   return list.reduce((n, v) => n + Math.max(0, Number(v.stockLevel ?? v.stock) || 0), 0);
 }
 
-function waiting({ books = [], orders = [], repeats = [], trade = [], waiting: alerts = [], days = [] }, at) {
+function waiting({ books = [], orders = [], settings = {}, repeats = [], trade = [], waiting: alerts = [], days = [] }, at) {
   const found = [], today = shopDate(new Date(at)), tomorrow = shopDate(new Date(at + DAY));
   const real = orders.filter((o) => !o.isTest && !o.sandbox);
 
@@ -73,19 +75,69 @@ function waiting({ books = [], orders = [], repeats = [], trade = [], waiting: a
   const words = [...missed].filter(([, n]) => n >= FEWEST_SEARCHES).sort((a, b) => b[1] - a[1]).slice(0, 3);
   // The day the week began, so it comes back at most once a week.
   if (words.length) found.push({ id: `no-results-${days.map((d) => d.date).filter((d) => new Date(`${d}T12:00:00Z`).getUTCDay() === 1).at(-1) || today}`, title: "People searched your shop and found nothing", why: `${words.map(([word, n]) => `“${word.slice(0, 40)}” ${n} times`).join(", ")} this week.`, tab: "analytics", later: true });
+
+  if (featureOn(settings, "linkpage") && settings?.linkPage && typeof settings.linkPage === "object") {
+    const page = cleanLinkPage(settings.linkPage);
+    if (page.on) {
+      const bySlug = new Map(books.filter((b) => b.slug).map((b) => [String(b.slug).toLowerCase(), b]));
+      const flagged = [], seenBook = new Set();
+      const checkBook = (b) => {
+        if (!b || seenBook.has(b.id)) return;
+        const unavailable = b.status !== "published" || (!stillComingSoon(b, at) && b.allowBackorder !== true && leftOf(b) === 0);
+        if (unavailable) { seenBook.add(b.id); flagged.push(b); }
+      };
+      for (const card of page.cards.filter((c) => !c.off && cardDays(c, today) === "now")) {
+        if (card.kind === "top" || card.kind === "link") {
+          const match = /^\/(?:products|books)\/([^/?#]+)/i.exec(card.to || "");
+          if (match) checkBook(bySlug.get(match[1].toLowerCase()));
+        } else if (card.kind === "products") {
+          for (const id of card.items || []) checkBook(byId.get(id));
+        }
+      }
+      if (flagged.length) {
+        const safeIds = flagged.map((b) => String(b.id || "").replace(/[^A-Za-z0-9_-]/g, "")).filter(Boolean).sort().slice(0, 4).join("-") || "items";
+        found.push({
+          id: `link-sold-out-${safeIds}`.slice(0, 140),
+          title: flagged.length === 1 ? `${flagged[0].title} is featured on your link page, but sold out` : `${flagged.length} products on your link page are sold out`,
+          why: flagged.length === 1 ? "Swap it for another product or restock it so visitors from your bio don't hit a dead end." : `${names(flagged.map((b) => b.title))}. Swap them or restock them on your link page.`,
+          tab: "linkPage",
+          later: true,
+        });
+      }
+
+      const soonLimit = shopDate(new Date(at + 3 * DAY));
+      const endingCards = page.cards
+        .filter((c) => !c.off && c.until && c.until >= today && c.until <= soonLimit)
+        .sort((a, b) => a.until.localeCompare(b.until));
+      if (endingCards.length) {
+        const soonest = endingCards[0];
+        const labelOf = (c) => c.title || c.to || c.kind;
+        found.push({
+          id: `link-card-ends-${soonest.until}`,
+          title: endingCards.length === 1 ? `A card on your link page ends ${inDays(soonest.until, today)}` : `${endingCards.length} cards on your link page end soon`,
+          why: endingCards.length === 1 ? `“${labelOf(soonest)}” comes off on ${longDay(soonest.until)}.` : `${names(endingCards.map(labelOf))}. The next comes off on ${longDay(soonest.until)}.`,
+          tab: "linkPage",
+          later: true,
+        });
+      }
+    }
+  }
+
   return found;
 }
 
-/** Four small reads. Each fails alone: the rest of the list still stands. */
+/** Small reads. Each fails alone: the rest of the list still stands. */
 async function waitingReads(db, at) {
   const rows = (query) => query.get().then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))).catch((error) => { console.error("shopWaiting: a list could not be read", error?.message || error); return []; });
-  const [repeats, trade, alerts, days] = await Promise.all([
+  const website = db.collection("settings").doc("website").get().then((s) => (s.exists ? s.data() : {})).catch((error) => { console.error("shopWaiting: settings could not be read", error?.message || error); return {}; });
+  const [repeats, trade, alerts, days, settings] = await Promise.all([
     rows(db.collection("repeats").where("state", "==", "active").limit(500)),
     rows(db.collection("stockists").where("status", "==", "asked").limit(50)),
     rows(db.collection("stockAlerts").where("status", "==", "waiting").limit(MOST_WAITING)),
     rows(db.collection("analytics").where("date", ">=", shopDate(new Date(at - 6 * DAY))).limit(8)),
+    website,
   ]);
-  return { repeats, trade, waiting: alerts, days: days.sort((a, b) => String(a.date).localeCompare(String(b.date))) };
+  return { repeats, trade, waiting: alerts, days: days.sort((a, b) => String(a.date).localeCompare(String(b.date))), settings };
 }
 
 module.exports = { waiting, waitingReads };

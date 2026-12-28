@@ -34,6 +34,7 @@ describe("every Team role gets an invitation", () => {
     expect(teamChange({ role: "staff" }, { role: "staff", lastSignInAt: at(5) })).toEqual({ invite: false, teamChanged: false });
     expect(teamChange({ role: "staff" }, { role: "staff", name: "Sam" })).toEqual({ invite: false, teamChanged: false });
     expect(teamChange({ role: "staff", inviteRequestedAt: at(1) }, { role: "staff", inviteRequestedAt: at(2) })).toEqual({ invite: true, teamChanged: false });
+    expect(teamChange(null, { role: "owner", addedBy: "recovery" })).toEqual({ invite: false, teamChanged: true });
     expect(teamChange({ role: "staff" }, { role: "owner" })).toEqual({ invite: false, teamChanged: true });
     expect(teamChange({ role: "staff" }, null)).toEqual({ invite: false, teamChanged: true });
   });

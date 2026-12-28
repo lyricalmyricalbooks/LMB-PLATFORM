@@ -15,6 +15,7 @@ import { shopKindOf } from "./servicesSetup";
 import { BUY_DOMAIN_URL, boughtPartOf, buyAt, cleanDomainDraft, draftProblem, guideMailto, handTitle, leaveForSeller, lineTitle, PADLOCK_LINES, RECHECK_MS, slipNote, viewOf, wwwPartnerOf, type DomainCheck, type DomainGuide, type DomainView, type FoundName, type GuideLine } from "./customDomains";
 import type { OpenerShop } from "./overview/openerShop";
 import "./webAddress.css";
+import "./websiteFrame.css";
 
 const LiveShop = lazy(() => import("./overview/LiveShop").then((m) => ({ default: m.LiveShop })));
 
@@ -235,15 +236,42 @@ function Picture({ address, settings, soon, old }: PictureProps) {
   const shop = settings && books ? {
     name, address, look: null, sells: settings.sells ?? null, groups: [], kind: shopKindOf(settings), lead: "products", settings, books,
   } as OpenerShop : null;
-  return (
-    <div className="rp-wa-window">
-      <p>{soon ? <Clock size={17} aria-hidden /> : <Lock size={17} aria-hidden />}<span>{address}</span>{soon && <em>Not yet</em>}</p>
-      <div className="rp-wa-screen">
-        <span className="rp-wa-blank" aria-hidden="true">{name}</span>
-        {shop && <Suspense fallback={null}><LiveShop shop={shop} starter={null} style={null} path="/" books={shop.books} /></Suspense>}
-        {old && <div className="rp-wa-old">Your old site<small>{old}</small></div>}
+  if (!shop) {
+    return (
+      <div className="rp-wf rp-wa-frame" data-website-frame="">
+        <div className="rp-wf-bar">
+          <div className="rp-wf-url">
+            {soon ? <Clock size={13} aria-hidden="true" /> : <Lock size={13} aria-hidden="true" />}
+            <span title={address}>{address}</span>
+            {soon && <em>Not yet</em>}
+          </div>
+        </div>
+        <div className="rp-wf-body">
+          <div className="rp-wf-screen">
+            <span className="rp-wa-blank" aria-hidden="true">{name}</span>
+          </div>
+          {old && <div className="rp-wa-old">Your old site<small>{old}</small></div>}
+        </div>
       </div>
-    </div>
+    );
+  }
+  return (
+    <Suspense fallback={null}>
+      <LiveShop
+        shop={shop}
+        starter={null}
+        style={null}
+        path="/"
+        books={shop.books}
+        address={address}
+        locked={!soon}
+        status={soon ? "Not yet" : undefined}
+        containScroll
+        placeholder={<span className="rp-wa-blank" aria-hidden="true">{name}</span>}
+        overlay={old ? <div className="rp-wa-old">Your old site<small>{old}</small></div> : undefined}
+        className="rp-wa-frame"
+      />
+    </Suspense>
   );
 }
 type Draw = (address: string, props?: Partial<PictureProps>) => ReactNode;

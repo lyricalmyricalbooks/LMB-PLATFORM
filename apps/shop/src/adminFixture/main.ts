@@ -157,10 +157,11 @@ const writeSent = new Map<string, number>();
 }
 
 // ── What the platform's control room has switched off: `?off=reviews,till` takes those pages away, `?kept=giftcards` keeps the
-// page with its "nobody new" line, `?closed=events` does the same for a way to sell. Nothing is off without them. ──
+// page with its "nobody new" line, `?closed=events` does the same for a way to sell. `?on=trywebsites` gives it a feature
+// a shop only has when told. Nothing is off without them. ──
 {
   const list = (name: string) => (new URLSearchParams(window.location.search).get(name) || "").split(",").filter(Boolean);
-  const features = { off: [...list("off"), ...list("kept")], kept: list("kept"), closed: Object.fromEntries(list("closed").map((id) => [id, true])) };
+  const features = { off: [...list("off"), ...list("kept")], kept: list("kept"), on: list("on"), closed: Object.fromEntries(list("closed").map((id) => [id, true])) };
   featuresData.watch = (onChange) => { onChange(features); return () => {}; };
 }
 
@@ -1944,6 +1945,11 @@ if (new URLSearchParams(location.search).get("shipping")) {
   api.getShippingProfiles = async () => JSON.parse(JSON.stringify(profiles));
   api.updateShippingProfile = async (id: string, p: any) => { profiles = profiles.map((x) => (x.id === id ? p : x)); };
 }
+// ?delivery=new|one|several|stop|many|none (Settings › Shipping's redesigned pages, with `&on=newshipping`).
+if (new URLSearchParams(location.search).get("delivery")) {
+  const q = new URLSearchParams(location.search);
+  (await import("./shippingShop")).installShippingShop(adminApi, q.get("delivery")!, !!q.get("savefail"));
+}
 
 // ?gstate=coming|ready|connected|trouble (Settings › Google screenshots): a pretend Google link, nothing reaches Google.
 // coming: not switched on yet · ready: switched on, not connected · connected: all working · trouble: needs a look.
@@ -2421,7 +2427,7 @@ if (new URLSearchParams(location.search).get("page") === "search-check") {
 
 if (new URLSearchParams(location.search).get("page") === "design") {
   // `&site=starter-gallery&style=stone` builds the live website on a starter; `&back=1` adds a website change from two
-  // days ago that can be switched back; `&draft=0` starts with nothing waiting. Every starter is offered, two of them marked New.
+  // days ago that can be switched back; `&draft=0` starts with nothing waiting; `&wall=1` is a shop that isn't open yet. Every starter is offered, two of them marked New.
   const q = new URLSearchParams(location.search);
   const site = q.get("site");
   let live: any = { themeBase: { id: "atlas", name: "Atlas" }, primaryColor: "#1f1e1b" };
@@ -2432,6 +2438,7 @@ if (new URLSearchParams(location.search).get("page") === "design") {
     const { libraryLook } = await import("../app/admin/lookGallery");
     live = shopInTheme(starterTheme(site, q.get("style")), { kind: "products" }, { design: {}, info: { name: q.get("mix") ? "Fern & Kiln" : "Moth Press" } }, "other", q.get("mix") ? starterSampleBooks(libraryLook("starter-gallery")) : []).design;
   }
+  if (q.get("wall")) live = { ...live, showUnderConstruction: true };
   const { startersData } = await import("../app/admin/platformStarters");
   const { STARTER_SITES } = await import("../app/admin/lookGallery");
   startersData.watch = (onChange) => { onChange({ known: STARTER_SITES, fresh: ["starter-larder", "starter-salon"] }); return () => {}; };
@@ -2449,6 +2456,8 @@ if (new URLSearchParams(location.search).get("page") === "design") {
       { id: "switch-back", name: "Your website before Gallery", savedAt: new Date(Date.now() - 2 * 864e5).toISOString(), design: { themeBase: { id: "juniper-catalogue" } }, from: "Catalogue", to: "Gallery" },
       { id: "spring", name: "Spring", savedAt: "2026-10-01T12:00:00.000Z", design: {} },
     ] : [];
+  // Publishing writes a line in the shop's history: without this it waits for a database that isn't there.
+  (await import("../app/admin/auditLog")).auditLog.record = async () => {};
   setThemeBackend({
     open: async () => ({ draft, rev, savedThemes }),
     write: async (_rev: number, next: any, published?: any) => { draft = next; if (published) live = published; return ++rev; }, saveThemes: async (_before: any[], next: any[]) => { savedThemes = next; }, fieldUpdate: async () => {}, readField: async () => undefined,
@@ -2677,7 +2686,7 @@ let helperShown = false;
     let helper: any = { ...(sample === "everyone-off" ? { offForAll: true } : {}), available: sample !== "everyone-off", on: sample !== "off", limitCents: 500, usedCents: sample === "full" ? 500 : sample === "trial" ? 18 : 142, currency: "CAD", trial: sample === "trial", trialLimitCents: 100, stopped: sample === "unpaid" ? "unpaid" : "", history: [{ month: "2026-11", billedCents: 231, freeCents: 0 }, { month: "2026-10", billedCents: 40, freeCents: 100 }] };
     shopHelperApi.call = async ({ op: _op, ...change } = {}) => (helper = { ...helper, ...change });
     const { ownAiApi } = await import("../app/admin/shopHelper");
-    let ownAis = { address: "https://colophon.example/api/ai/mcp", links: sample === "own" ? [{ id: "ai-1", name: "Claude", by: "owner@example.com", createdAt: "2026-12-20T14:00:00Z", lastUsedAt: "2026-12-22T14:00:00Z" }] : [] };
+    let ownAis = { address: "https://colophon.example/api/ai/mcp", links: sample === "own" ? [{ id: "ai-1", name: "Claude", by: "owner@example.com", createdAt: "2026-12-20T14:00:00Z", lastUsedAt: "2026-12-22T14:00:00Z", callCount: 14, errorCount: 1, lastTool: "helper.propose" }] : [] };
     ownAiApi.call = async (body) => (ownAis = body.op === "unlink" ? { ...ownAis, links: [] } : ownAis);
     // The helper's chat answers with a sample plan: "code" or "new" for the other kinds, "refund" for words only.
     const { shopActionsApi } = await import("../app/admin/shopHelper");
@@ -2688,6 +2697,9 @@ let helperShown = false;
       line("Fig leaf candle", "isOnSale", "On sale", false, true), line("Fig leaf candle", "salePrice", "Sale price", null, 17.6), line("Fig leaf candle", "description", "Description", "A soft green candle.", "A soft green candle with fig leaf and a little milk. Poured by hand, forty hours of burning."),
     ] });
     let current = sale();
+    let approvalLimits: { maxSalePercent: number | null; maxPriceDropPercent: number | null; maxBatchProducts: number | null } = { maxSalePercent: 25, maxPriceDropPercent: null, maxBatchProducts: 10 };
+    let routinePausedUntil = "";
+    const routineLastRun = { at: "2026-12-22T09:00:00Z", day: "2026-12-22", done: 1, waiting: 2, news: 0, emailed: true, summaries: ["Filled in search words for 2 products"] };
     // "Get found on Google" works on one made-up shop: the one on Marketing › Search when that page is open.
     const searchShop = (window as any).__searchSample || (await import("./searchSample")).searchSample(false);
     const past = [
@@ -2715,14 +2727,32 @@ let helperShown = false;
       if ((body.op === "apply" || body.op === "dismiss") && /^a\d/.test(body.id)) return { change: plan("Change 1 product", { status: body.op === "apply" ? "done" : "dismissed" }) };
       const step = (on: string, status: string, over: object) => ({ on, status, note: "", changes: [], make: null, ...over });
       const seen = (id: string, over: object): any => ({ type: "change", id, summary: "", asked: "", by: "owner@example.com", approvedBy: "", undoneBy: "", model: "deepseek-ai/deepseek-v4.1-flash-maas", secondOpinion: false, createdAt: "2026-12-22T15:00:00Z", approvedAt: "", undoneAt: "", status: "done", changes: [], make: null, skipped: [], ...over });
-      if (body.op === "activity") return { more: body.before ? "" : "2026-12-01T00:00:00Z", activity: body.before ? [seen("a9", { summary: "Add the draft product “Linen tea towel”", asked: "Add a linen tea towel for $14", createdAt: "2026-11-30T15:00:00Z", approvedBy: "owner@example.com", approvedAt: "2026-11-30T15:01:00Z", make: { type: "product", data: { title: "Linen tea towel", retailPrice: 14, stockLevel: 0 } } })] : [
-        ...(sample === "own" ? [seen("a0", { summary: "Change 2 products", by: "Claude", outside: true, model: "", createdAt: "2026-12-22T15:10:00Z", status: "proposed", changes: [line("Round bud vase", "stockLevel", "Stock", 1, 13), line("Fig leaf candle", "retailPrice", "Price", 22, 24)] })] : []),
-        seen("a1", { summary: "Change 1 product", asked: "Put the press shirt up to $34", by: "sam@example.com", status: "proposed", changes: [line("Press shirt", "retailPrice", "Price", 30, 34)] }),
-        seen("a2", { summary: "Put 2 products on sale, 20% off", asked: "Both candles 20% off until Sunday, please", model: "gemini-3.1-flash-lite", secondOpinion: true, createdAt: "2026-12-21T16:20:00Z", approvedBy: "owner@example.com", approvedAt: "2026-12-21T16:22:00Z", changes: sale().changes.slice(0, 5) }),
-        seen("a3", { type: "job", summary: "Holiday prices", asked: "Fig candle to $25 now and back to $22 on January 4", status: "running", createdAt: "2026-12-20T14:00:00Z", approvedBy: "owner@example.com", approvedAt: "2026-12-20T14:01:00Z", steps: [step("2026-12-20", "done", { summary: "Change 1 product", changes: [line("Fig leaf candle", "retailPrice", "Price", 22, 25)] }), step("2027-01-04", "waiting", { summary: "Change 1 product", changes: [line("Fig leaf candle", "retailPrice", "Price", 25, 22)] })] }),
-        seen("a4", { summary: "Make the code WINTER10", asked: "Make a code for 10% off", status: "undone", createdAt: "2026-12-18T12:00:00Z", approvedBy: "owner@example.com", approvedAt: "2026-12-18T12:01:00Z", undoneBy: "sam@example.com", undoneAt: "2026-12-19T09:30:00Z", make: { type: "discount", data: { code: "WINTER10", type: "percentage", value: 10 } } }),
-      ] };
-      if (body.op === "approvals" || body.op === "approvalSet") return { owner: true, approvals: [["price", "Prices"], ["sale", "Sales"], ["code", "Discount codes"], ["stock", "Stock counts"], ["words", "Names, descriptions and search words"], ["draft", "New product drafts"]].map(([id, title]) => ({ id, title, who: (body.op === "approvalSet" && body.who[id]) || (id === "price" ? "owner" : "team") })) as any };
+      if (body.op === "activity") {
+        const all = body.before ? [seen("a9", { summary: "Add the draft product “Linen tea towel”", asked: "Add a linen tea towel for $14", createdAt: "2026-11-30T15:00:00Z", approvedBy: "owner@example.com", approvedAt: "2026-11-30T15:01:00Z", make: { type: "product", data: { title: "Linen tea towel", retailPrice: 14, stockLevel: 0 } } })] : [
+          ...(sample === "own" ? [seen("a0", { summary: "Change 2 products", by: "Claude", outside: true, model: "", createdAt: "2026-12-22T15:10:00Z", status: "proposed", changes: [line("Round bud vase", "stockLevel", "Stock", 1, 13), line("Fig leaf candle", "retailPrice", "Price", 22, 24)] })] : []),
+          seen("a1", { summary: "Change 1 product", asked: "Put the press shirt up to $34", by: "sam@example.com", status: "proposed", changes: [line("Press shirt", "retailPrice", "Price", 30, 34)] }),
+          seen("a2", { summary: "Put 2 products on sale, 20% off", asked: "Both candles 20% off until Sunday, please", model: "gemini-3.1-flash-lite", secondOpinion: true, createdAt: "2026-12-21T16:20:00Z", approvedBy: "owner@example.com", approvedAt: "2026-12-21T16:22:00Z", changes: sale().changes.slice(0, 5) }),
+          seen("a3", { type: "job", summary: "Holiday prices", asked: "Fig candle to $25 now and back to $22 on January 4", status: "needs-you", createdAt: "2026-12-20T14:00:00Z", approvedBy: "owner@example.com", approvedAt: "2026-12-20T14:01:00Z", steps: [step("2026-12-20", "needs-you", { summary: "Change 1 product", note: "This product changed since you said yes.", changes: [line("Fig leaf candle", "retailPrice", "Price", 22, 25)] }), step("2027-01-04", "waiting", { summary: "Change 1 product", changes: [line("Fig leaf candle", "retailPrice", "Price", 25, 22)] })] }),
+          seen("a5", { summary: "End the sale on 1 product", routine: "below-cost", by: "Shop helper, on its own", model: "", createdAt: "2026-12-19T12:00:00Z", approvedBy: "Shop helper, on its own", approvedAt: "2026-12-19T12:00:00Z", changes: [line("Studio mug", "isOnSale", "On sale", true, false)] }),
+          seen("a4", { summary: "Make the code WINTER10", asked: "Make a code for 10% off", status: "undone", createdAt: "2026-12-18T12:00:00Z", approvedBy: "owner@example.com", approvedAt: "2026-12-18T12:01:00Z", undoneBy: "sam@example.com", undoneAt: "2026-12-19T09:30:00Z", make: { type: "discount", data: { code: "WINTER10", type: "percentage", value: 10 } } }),
+        ];
+        const f = body.filter || "all";
+        const q = (body.search || "").trim().toLowerCase();
+        const filtered = all.filter((item) => {
+          if (f === "waiting" && item.status !== "proposed" && item.status !== "needs-you") return false;
+          if (f === "done" && item.status !== "done" && item.status !== "partly") return false;
+          if (f === "outside" && !item.outside) return false;
+          if (f === "routine" && !item.routine) return false;
+          if (f === "job" && item.type !== "job") return false;
+          if (q && ![item.summary, item.asked].some((v) => String(v || "").toLowerCase().includes(q))) return false;
+          return true;
+        });
+        return { more: body.before ? "" : "2026-12-01T00:00:00Z", activity: filtered, items: filtered };
+      }
+      if (body.op === "approvals" || body.op === "approvalSet") {
+        if (body.op === "approvalSet" && body.limits) approvalLimits = { ...approvalLimits, ...body.limits };
+        return { owner: true, limits: approvalLimits, approvals: [["price", "Prices"], ["sale", "Sales"], ["code", "Discount codes"], ["stock", "Stock counts"], ["words", "Names, descriptions and search words"], ["draft", "New product drafts"]].map(([id, title]) => ({ id, title, who: (body.op === "approvalSet" && body.who?.[id]) || (id === "price" ? "owner" : "team") })) as any };
+      }
       const jobOf = (status: string, steps: string[]): any => ({ id: "j1", title: "Holiday sale", status, createdAt: "2026-12-22T15:00:00Z", steps: [
         step("2026-12-22", steps[0], { summary: "Put 1 product on sale, 20% off", changes: [line("Fig leaf candle", "isOnSale", "On sale", false, true), line("Fig leaf candle", "salePrice", "Sale price", null, 17.6)] }),
         step("2026-12-27", steps[1], { summary: "End the sale on 1 product", changes: [line("Fig leaf candle", "isOnSale", "On sale", true, false)] }),
@@ -2731,16 +2761,40 @@ let helperShown = false;
       if (body.op === "rules") return { rules: [rule("r1", "Never put Gift set on sale"), rule("r2", "Keep at least 10 of Round bud vase", "keep_stock"), rule("r3", "No exclamation marks", "note")] };
       if (body.op === "ruleAdd") return { rules: [rule("r1", "Never put Gift set on sale")] };
       if (body.op === "ruleRemove") return { rules: [] };
-      if (body.op === "routines" || body.op === "routineSet") return { routines: { email: false, jobs: [
-        { id: "search-look", title: "Write better words for Google, once a week", level: "ask" as const, yeses: 4, needed: 10, mayDo: false },
-        { id: "search-words", title: "Fill in missing search words", level: "do" as const, yeses: 12, needed: 10, mayDo: true },
-        { id: "slow-stock", title: "Put products that aren't selling on sale", level: "ask" as const, yeses: 3, needed: 10, mayDo: false },
-      ] } };
+      if (body.op === "routines" || body.op === "routineSet") {
+        if (body.op === "routineSet" && body.pausedUntil !== undefined) routinePausedUntil = body.pausedUntil || "";
+        return {
+          pausedUntil: routinePausedUntil,
+          lastRun: routineLastRun,
+          routines: {
+            email: false,
+            pausedUntil: routinePausedUntil,
+            lastRun: routineLastRun,
+            jobs: [
+              { id: "search-look", title: "Write better words for Google, once a week", level: "ask" as const, yeses: 4, needed: 10, mayDo: false },
+              { id: "search-words", title: "Fill in missing search words", level: "do" as const, yeses: 12, needed: 10, mayDo: true, lastRun: { at: "2026-12-22T09:00:00Z", day: "2026-12-22", status: "done", summary: "Filled in search words for 2 products" } },
+              { id: "slow-stock", title: "Put products that aren't selling on sale", level: "ask" as const, yeses: 3, needed: 10, mayDo: false },
+              { id: "below-cost", title: "End sales that price a product below cost", level: "ask" as const, yeses: 2, needed: 10, mayDo: false },
+              { id: "broken-links", title: "Forward broken links to the right page", level: "ask" as const, yeses: 1, needed: 10, mayDo: false },
+              { id: "expired-codes", title: "Turn off expired discount codes", level: "ask" as const, yeses: 5, needed: 10, mayDo: false },
+            ],
+          },
+        };
+      }
+      if (body.op === "routinePreview") return {
+        pausedUntil: routinePausedUntil,
+        budgetLeft: 18,
+        wouldDo: routinePausedUntil ? [] : [{ id: "search-words", routine: "search-words", title: "Fill in missing search words", why: "2 products have no search description.", summary: "Fill in search words for 2 products", changes: 2 }],
+        wouldAsk: [{ id: "expired-codes", routine: "expired-codes", title: "1 expired discount code is still on", why: "OLD10 ended on 2026-12-01." }],
+      };
       if (body.op === "jobs") return { jobs: sample === "job" ? [jobOf("running", ["done", "waiting"])] : [] };
       if (body.op === "jobApply") return { job: jobOf("running", ["done", "waiting"]) };
       if (body.op === "jobStop") return { job: jobOf("stopped", ["done", "stopped"]) };
       if (body.op === "jobUndo") return { job: jobOf("undone", ["undone", "stopped"]) };
       if (body.op === "jobDismiss") return { job: jobOf("dismissed", ["waiting", "waiting"]) };
+      if (body.op === "jobStepRetry") return { job: jobOf("running", ["done", "waiting"]) };
+      if (body.op === "jobStepSkip") return { job: jobOf("done", ["done", "skipped"]) };
+      if (body.op === "jobStepMove") return { job: jobOf("running", ["done", "waiting"]) };
       if (body.op === "notices" && sample === "news") return { items: [
         { id: "refunds", title: "Refunds are up", why: "6 this week, usually about 1.", tab: "orders" },
         { id: "below-cost", title: "Studio mug sells for less than it cost", why: "It sells for $25.60 and cost you $27.", prepare: {}, prepareLabel: "See ending the sale" },

@@ -49,4 +49,16 @@ describe("what comes after a job", () => {
     expect(afterFinish({ ...done, run: "refund", args: {} })).toEqual([]);
     expect(afterFinish({ ...done, status: "failed", run: "send", args: {} })).toEqual([]);
   });
+  it("offers zero-AI follow-ups for sale.end, link page, rule.add, redirect.add, discount.disable_expired, and single-product launch", () => {
+    expect(afterChange(change({ action: "sale.end" })).map((s) => s.say)).toEqual(["What’s on sale?", "Plan a sale"]);
+    expect(afterChange(change({ action: "linkpage.switch", changes: [line("linkPage", { on: false }, { on: true })] }))[0].say).toBe("How’s my link page doing?");
+    expect(afterChange(change({ action: "linkpage.switch", changes: [line("linkPage", { on: true }, { on: false })] }))).toEqual([]);
+    expect(afterChange(change({ action: "linkpage.feature" }))[0].say).toBe("How’s my link page doing?");
+    expect(afterChange(change({ action: "linkpage.card_add" }))[0].say).toBe("How’s my link page doing?");
+    expect(afterChange(change({ action: "rule.add" }))[0].say).toBe("What do you remember?");
+    expect(afterChange(change({ action: "redirect.add" }))[0].say).toBe("Which links lead nowhere?");
+    expect(afterChange(change({ action: "discount.disable_expired" }))[0].say).toBe("What discount codes are active?");
+    const launchOffers = afterChange(change({ action: "product.launch", changes: [line("launchAt", null, "2027-02-01T14:00:00Z")] }));
+    expect(launchOffers.map((s) => s.request?.action)).toContain("linkpage.feature");
+  });
 });

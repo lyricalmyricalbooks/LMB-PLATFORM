@@ -203,6 +203,7 @@ const PRESS_EMAILS = {
   "domain-live": [{ domain: "yourpress.example", link: SHOP_LINKS.shopAdmin }],
   "free-address-live": [{ domain: "moth-press.shops.example", link: SHOP_LINKS.shopAdmin }],
   "payout-schedule-changed": [{ pressName: "Moth Press", before: { interval: "daily", delayDays: 2, weeklyAnchor: null, monthlyAnchor: null }, after: { interval: "weekly", delayDays: 7, weeklyAnchor: "friday", monthlyAnchor: null }, link: "https://moth-press.web.app/admin#settings/payments/methods" }, { pressName: "Moth Press", before: null, after: { interval: "monthly", delayDays: 7, weeklyAnchor: null, monthlyAnchor: 1 }, link: null }],
+  "cards-work": [{ pressName: "Moth Press", provider: "Stripe", link: "https://moth-press.web.app/admin#overview" }, { pressName: "Moth Press", link: null }],
   "payments-switched": [{ pressName: "Moth Press", from: "stripe", to: "square", link: "https://moth-press.web.app/admin#settings/payments" }, { pressName: "Moth Press", from: "square", to: "stripe", link: null }],
   "chitchats-waiting": [{ pressName: "Moth Press", late: ["1041", "1042"], lateCount: 2, problems: [], problemCount: 0, days: 3, link: "https://moth-press.web.app/admin#orders" }, { pressName: "Moth Press", late: ["1041"], lateCount: 1, problems: [{ order: "77", words: "The order has no full shipping address." }, { order: "78", words: null }], problemCount: 3, days: 3, link: null }, { pressName: "Moth Press", late: [], lateCount: 0, problems: [], problemCount: 0, refused: "The access token was refused.", days: 3, link: "https://moth-press.web.app/admin#settings/apps" }],
   "quiet-shop": [{ pressName: "Moth Press", link: SHOP_LINKS.shopAdmin, helpLink: "https://platform.example/help/" }],
@@ -247,10 +248,11 @@ const PRESS_EMAILS = {
   "cancel-undone": [{ ...BILLING }],
   "trial-longer": [{ ...BILLING, days: 14, date: "November 14, 2026", hasCard: false }, { ...BILLING, days: 1, date: "November 14, 2026", hasCard: true }],
   "free-months": [{ ...BILLING, months: 1, worth: "$5.00", trialing: false }, { ...BILLING, months: 3, worth: "$15.00", trialing: true }],
+  "bill-let-go": [{ ...BILLING, amount: "$7.40", billDate: "November 1, 2026", number: "COL-0043", nextBill: true }, { ...BILLING, amount: "$7.40", billDate: "November 1, 2026", number: "" }],
   "money-back": [{ ...BILLING, amount: "$5.65", whole: true, billDate: "November 1, 2026", number: "COL-0042" }, { ...BILLING, amount: "$2.00", whole: false, billDate: "November 1, 2026", number: "" }],
   "season-pause-started": [{ ...BILLING, date: "1 March 2027", fee: "$1.48" }],
   "season-pause-ended": [{ ...BILLING }],
-  "shop-closed": [{ date: "30 January 2027", link: LINK }],
+  "shop-closed": [{ date: "30 January 2027", link: LINK }, { date: "30 January 2027", link: LINK, sooner: true }, { date: "30 January 2027", link: LINK, barred: true }],
   "shop-deletion-warning": [{ date: "30 January 2027", days: 30, link: LINK }, { date: "30 January 2027", days: 7, link: LINK }],
   "shop-deleted": [{}],
   "support-access-request": [{ by: "admin@example.com", reason: "You asked us to fix the price of a book.", until: "4 November 2026", link: LINK }],
@@ -260,12 +262,12 @@ const PRESS_EMAILS = {
   "problem-fixed": [{ title: "Checkout is slow for some shops", note: "", link: LINK }, { title: "Checkout is slow", note: "A card company answered slowly for 50 minutes. Every order went through.", link: LINK }],
   "shop-card": ["first", "orders", "year", "best", "opened", "address"].map((moment) => ({ moment, n: 100, domain: "mothpress.example", line: "Lovely to see.", picture: null, link: SHOP_LINKS.shopAdmin })),
   "story-ask": [{ orders: 104, link: LINK }, { orders: 0, link: LINK }],
-  "shop-news": [LETTER], "shop-notice": [LETTER],
+  "shop-news": [LETTER], "shop-notice": [LETTER], "waitlist-news": [LETTER],
   "press-message": [{ words: "New: shipping labels from your admin.", endsOn: "9 November 2026", link: SHOP_LINKS.shopAdmin }, { words: "Card payments pause tonight.\n\nNothing to do.", endsOn: "9 November 2026", link: null }],
   "data-export-ready": [{ link: LINK, until: "9 November 2026", asked: "owner" }, { link: LINK, until: "9 November 2026", asked: "platform", reason: "your privacy request" }],
 };
 // Emails that go to Julian or to the support address, never to a press.
-const PLATFORM_ONLY = ["health-alert", "backup-access-used", "recovery-new", "support-new", "job-late", "apps-deleting-soon", "chitchats-late", "switch-stuck", "weekly-summary", "campaign-limit", "banned-scan", "release-stopped", "paid-no-order"];
+const PLATFORM_ONLY = ["health-alert", "backup-access-used", "recovery-new", "support-new", "job-late", "apps-deleting-soon", "chitchats-late", "switch-stuck", "weekly-summary", "morning-note", "campaign-limit", "banned-scan", "release-stopped", "paid-no-order"];
 
 test("every kind of email is either read here or goes only to the platform's own people", () => {
   const kinds = Object.keys(TEMPLATES).sort();

@@ -16,6 +16,7 @@ import { TRACKING_CSS } from "./trackingStyle";
 import { RENTALS_CSS } from "./rentalsStyle";
 import { regionProps } from "./storefrontRegions";
 import { askRentals, type PublicRentalItem, type RentalQuote, type RentalTimes, type RentalView, type RentalsInfo } from "./rentalsAsk";
+import { subscribePreviewFeature } from "./bookTimePreview";
 import { GlobalSections, TemplateSections } from "../../components/sectionRender";
 import { moneyText } from "./bookTimeRules";
 import { rentalPrice } from "../../../shared/rentalRules";
@@ -88,6 +89,7 @@ function Items({ c }: { c: Copy }) {
   // The items as they are now, without taking the page (or what was typed) away.
   const refresh = () => askRentals("rentalsInfo").then((a) => setInfo(a as RentalsInfo)).catch(() => {});
   useEffect(load, []);
+  useEffect(() => subscribePreviewFeature("previewRentals", load), []);
 
   if (failed) {
     return (

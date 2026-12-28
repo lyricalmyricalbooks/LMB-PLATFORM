@@ -21,7 +21,7 @@ export const MAX_PHONES = 10;
 export const QUIET = Object.freeze({ from: 23, to: 7 });
 /** What a phone can be buzzed for. `loud` ones ignore the quiet hours; `off` ones start switched off. */
 export const KINDS = Object.freeze({
-  checkout: { loud: true }, website: { loud: true }, emails: {}, update: {}, backup: { off: true }, fixed: {},
+  checkout: { loud: true }, website: { loud: true }, emails: {}, update: {}, people: {}, autopilot: {}, backup: { off: true }, fixed: {},
 });
 const PAST_KEPT = 10;
 const DEFAULT_ZONE = "America/Toronto";
@@ -63,6 +63,7 @@ const clock = (at, zone) => new Intl.DateTimeFormat("en-GB", { timeZone: zoneOf(
 /** Three or more shops in the same trouble at once are one buzz, not a phone that won't stop. */
 export const TOGETHER = 3;
 const MANY = {
+  people: { start: (n) => [`${n} people are waiting for you`, "Tap to see what is on your list."] },
   checkout: { start: (n) => [`${n} shops can’t take orders`, "Tap to see which ones."], back: (n) => [`${n} shops can take orders again`, "Checkout works again."] },
   website: { start: (n) => [`${n} shops’ websites are down`, "Tap to see which ones."], back: (n) => [`${n} shops are back`, "Their websites open again."] },
   backup: { start: (n) => [`${n} shops missed their backup`, "More than a day since the last good ones."], back: (n) => [`${n} shops are backed up again`, "The newest backups worked."] },
@@ -73,10 +74,13 @@ const WORDS = {
   checkout: { start: (t, at) => [`${t.name} can’t take orders`, `Checkout stopped at ${at}. Tap to see what to do.`], back: (t) => [`${t.name} can take orders again`, `Checkout stopped for ${t.lasted}.`] },
   website: { start: (t, at) => [`${t.name}’s website is down`, `It stopped opening at ${at}. Tap to see what to do.`], back: (t) => [`${t.name} is back`, `Its website was down for ${t.lasted}.`] },
   emails: { start: (t, at) => ["Emails stopped going out", `The last ones since ${at} didn’t send. Tap to see what to do.`], back: (t) => ["Emails are going out again", `They stopped for ${t.lasted}.`] },
+  // Someone waiting, or Autopilot stopped: nothing says it is over, because you are the one who settles it. No name and no words of theirs.
+  people: { start: (t) => (t.about === "shop" ? ["A new shop is stuck being made", "Its owner is waiting. Tap to see what to do."] : ["Someone is waiting for your answer", "For more than a day. Tap to read it."]) },
+  autopilot: { start: (t) => ["Autopilot stopped one of its jobs", `“${t.name}” ${t.detail}`] },
   update: { start: (t) => ["An update went wrong", t.detail ?? "It stopped by itself. Tap to see what to do."] },
   backup: { start: (t) => [`${t.name} missed its backup`, "More than a day since the last good one."], back: (t) => [`${t.name} is backed up again`, "The newest backup worked."] },
 };
-const GO = { checkout: (t) => `#shop/${encodeURIComponent(t.shopId)}`, website: (t) => `#shop/${encodeURIComponent(t.shopId)}`, emails: () => "#deliverability", update: () => "#updates", backup: () => "#backups" };
+const GO = { checkout: (t) => `#shop/${encodeURIComponent(t.shopId)}`, website: (t) => `#shop/${encodeURIComponent(t.shopId)}`, emails: () => "#deliverability", update: () => "#updates", people: (t) => (t.about === "shop" ? "#making" : "#support"), autopilot: () => "#autopilot", backup: () => "#backups" };
 
 export function createOwnerAlerts({ state, admins = [], fetch = globalThis.fetch, subject, now = () => new Date(), print = () => {} }) {
   const admin = new Set([...(admins instanceof Map ? admins.keys() : admins)].map((email) => String(email).toLowerCase()));
@@ -181,7 +185,7 @@ export function createOwnerAlerts({ state, admins = [], fetch = globalThis.fetch
       const starting = [];
       for (const trouble of troubles) {
         const known = before.open[trouble.tag];
-        const entry = known ? { ...known } : { kind: trouble.kind, shopId: trouble.shopId ?? null, name: trouble.name ?? null, detail: trouble.detail ?? null, since: trouble.since ?? at, held: true, told: false };
+        const entry = known ? { ...known } : { kind: trouble.kind, shopId: trouble.shopId ?? null, name: trouble.name ?? null, detail: trouble.detail ?? null, ...(trouble.about ? { about: trouble.about } : {}), since: trouble.since ?? at, held: true, told: false };
         if (entry.held && !(quietNow && !KINDS[entry.kind].loud)) {
           entry.held = false;
           if (saved.kinds[entry.kind]) starting.push({ tag: trouble.tag, entry });

@@ -74,6 +74,13 @@ function words(o: Draw, [x, y, w, h]: number[], { size, lines = 2, at = "bottom"
     </div>
   </foreignObject>;
 }
+function readableOn(hex?: string) {
+  const m = String(hex || "").trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!m) return "#fff";
+  const h = m[1].length === 3 ? m[1].split("").map(c => c + c).join("") : m[1];
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? "#1f1e1b" : "#fff";
+}
 /** The openings, each drawn the way the page lays it out, so no two layouts share a picture. */
 function opening(o: Draw) {
   const { s, d } = o, full = (h = 72, key = "bg") => box(0, 0, 120, h, true, key, o);
@@ -89,7 +96,7 @@ function opening(o: Draw) {
     if (s.layout === "pair") return [box(4, 4, 55, 46, true, "p1", o), box(61, 4, 55, 46, true, "p2", o), words(o, [5, 53, 110, 16], { size: 9, lines: 1, at: "top", more: false })];
     const tall = s.height === "short" ? 42 : s.height === "medium" ? 58 : 72, rest = tall < 72 ? below(tall) : [];
     if (s.layout === "clear") return [full(tall), Number(s.shadeOpacity) > 0 ? <rect key="wash" x="52" y="0" width="68" height={tall} fill={s.bgColor || o.page} fillOpacity={s.shadeOpacity} /> : null, words(o, [62, 6, 54, tall - 12], { size: 11, lines: 3, at: "center" }), ...rest];
-    if (s.layout === "card") return [full(tall), words(o, [5, 5, h === "center" ? 110 : 110, tall - 10], { size: 10, at: v || "bottom", align: h || "left", bg: s.cardColor || o.accent, ink: o.page }), ...rest];
+    if (s.layout === "card") { const cardBg = s.cardColor || o.accent; return [full(tall), words(o, [5, 5, 110, tall - 10], { size: 10, at: v || "bottom", align: h || "left", bg: cardBg, ink: readableOn(cardBg) }), ...rest]; }
     const mark = s.wordsLook !== "photo" ? null : o.type === "SlideshowSection"
       ? <g key="dots">{[0, 1, 2].map(i => <circle key={i} cx={100 + i * 6} cy={tall - 7} r="1.8" fill={ink || "currentColor"} fillOpacity={i ? 0.5 : 1} />)}</g>
       : <g key="play"><circle cx="60" cy={tall / 3} r="9" fill="#000" fillOpacity="0.55" /><path d={`M57 ${tall / 3 - 5} L65 ${tall / 3} L57 ${tall / 3 + 5} Z`} fill="#fff" /></g>;
@@ -139,7 +146,7 @@ function shapes(kind: string, o: Draw) {
       if (o.type === "CollectionListSection" && o.s.design === "names") return [22, 42, 62].map((y, i) => line(6, y - 10, [78, 60, 70][i], true, `n${i}`)).concat(b(88, 8, 28, 40, true, "photo"));
       if (o.type === "CollectionListSection" && o.s.nameOn === "photo") {
         const n = d.across, g = o.s.tileGap === "none" ? 0 : 2, w = (120 - g * (n - 1)) / n;
-        return Array.from({ length: n }, (_, i) => i).flatMap(i => [b(i * (w + g), 8, w, 64, true, `b${i}`), <rect key={`t${i}`} x={i * (w + g) + 4} y="62" width={w * 0.6} height="4" fill="#fff" />]);
+        return Array.from({ length: n }, (_, i) => i).flatMap(i => [b(i * (w + g), 8, w, 64, true, `b${i}`), <rect key={`sc${i}`} x={i * (w + g)} y="54" width={w} height="18" fill="#000" fillOpacity="0.32" />, <rect key={`t${i}`} x={i * (w + g) + 4} y="62" width={w * 0.6} height="4" fill="#fff" />]);
       }
       if (o.s.gridStyle === "plain" || o.s.gridStyle === "ruled") {
         const n = d.across, ruled = o.s.gridStyle === "ruled", w = (120 - (n - 1) * 1.5) / n;
@@ -163,8 +170,8 @@ function shapes(kind: string, o: Draw) {
         line(textX, 30, 36), line(textX, 36, 40), line(textX, 42, 30), button(textX, 50, 26, o)];
     }
     case "beside": if (o.s.design === "wide") return [b(d.photoRight ? 40 : 4, 6, 76, 60, true, "photo"), words(o, [d.photoRight ? 4 : 85, 6, 32, 16], { size: 7, lines: 2, at: "top", more: false }), ...[50, 56, 62].map((y, i) => line(d.photoRight ? 4 : 85, y, [30, 28, 18][i]))];
-      if (o.s.design === "over") return [b(d.photoRight ? 32 : 0, 4, 88, 58, true, "photo"), <rect key="card" x={d.photoRight ? 6 : 62} y="18" width="52" height="46" fill={o.page || "Canvas"} stroke="currentColor" strokeOpacity="0.25" />,
-      words(o, [d.photoRight ? 11 : 67, 22, 43, 22], { size: 8, lines: 2, more: false }), line(d.photoRight ? 11 : 67, 47, 40), button(d.photoRight ? 11 : 67, 53, 20, o)];
+      if (o.s.design === "over") return [b(d.photoRight ? 32 : 0, 4, 88, 58, true, "photo"), <rect key="card" x={d.photoRight ? 6 : 62} y="18" width="52" height="46" fill={o.page || "var(--rp-surface, #fff)"} stroke="currentColor" strokeOpacity="0.25" />,
+      words(o, [d.photoRight ? 11 : 67, 22, 43, 22], { size: 8, lines: 2, more: false, ink: readableOn(o.page) }), line(d.photoRight ? 11 : 67, 47, 40), button(d.photoRight ? 11 : 67, 53, 20, o)];
       return [b(d.photoRight ? 60 : 0, 0, 60, 72, true, "photo"), words(o, [d.photoRight ? 7 : 67, 8, 46, 24], { size: 9, lines: 2, more: false }),
       ...[37, 43, 49].map((y, i) => line(d.photoRight ? 7 : 67, y, [44, 40, 28][i])), button(d.photoRight ? 7 : 67, 57, 22, o)];
     case "intro": return [words(o, [7, 8, 62, 56], { size: 17, lines: 3, at: "center", more: false }), ...[40, 46, 52, 58].map((y, i) => line(78, y, [34, 32, 34, 20][i]))];

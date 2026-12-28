@@ -8,7 +8,7 @@
 //   POST /api/control/recovery          { status } -> { requests }
 //   POST /api/control/recovery/approve  { id, note } -> { request }
 //   POST /api/control/recovery/deny     { id, reason } -> { request }
-//   POST /api/control/recovery/apply    { id, doneByHand } -> { request }
+//   POST /api/control/recovery/apply    { id }             -> { request }
 
 export function recoveryRoutes(recovery) {
   const body = (request) => (request.body && typeof request.body === "object" ? request.body : {});

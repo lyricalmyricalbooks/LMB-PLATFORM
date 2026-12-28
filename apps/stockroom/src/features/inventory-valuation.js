@@ -32,8 +32,8 @@ import { escapeHtml } from '../lib/html.js';
 import { csvCell } from '../lib/csv.js';
 import { downloadCsv } from '../lib/download.js';
 import { getBookCurrencyCode, getSym, roundCents } from '../lib/money.js';
-import { deriveOnHand, deriveStockBreakdown, recordInventoryDisposal } from '../lib/inventory.js';
-import { createInventoryDisposalExpense, createSection10Adjustment, inventoryAdjustmentCsvRows } from '../lib/inventory-adjustment.js';
+import { printRunCounts, deriveOnHand, deriveStockBreakdown, recordInventoryDisposal } from '../lib/inventory.js';
+import { inventoryWriteDown, createInventoryDisposalExpense, createSection10Adjustment, inventoryAdjustmentCsvRows } from '../lib/inventory-adjustment.js';
 import { consignmentSyncPayload } from '../lib/consignment.js';
 import { fileStem } from '../lib/shop-profile.js';
 
@@ -42,7 +42,8 @@ function calculateInventoryValuationData() {
   const totals = {
     totalTitles: 0,
     totalPrintRun: 0,
-    totalStockOnHand: 0,
+    totalPublisherHeld: 0,
+    totalAuthorHeld: 0,
     totalStockConsigned: 0,
     totalUnsoldUnits: 0,
     totalSoldUnits: 0,
@@ -64,40 +65,10 @@ function calculateInventoryValuationData() {
 
     const s = states[book.id] || defaultState(book);
 
-    const stockOnHand = Math.max(0, parseInt(s.stock, 10) || 0);
-
-    // Read real-time consignment balances from s.stores (outstanding copies)
-    const storesList = Array.isArray(s.stores) ? s.stores : [];
-    const storeBreakdown = storesList
-      .map(st => ({
-        storeName: st.name || st.storeName || st.store || 'Partner Store',
-        onHand: Math.max(0, parseInt(st.outstanding || (st.qty != null && st.sold != null ? st.qty - st.sold : 0), 10))
-      }))
-      .filter(x => x.onHand > 0);
-
-    // ⚡ Bolt: Imperative loops instead of .reduce() avoid array allocations in rendering functions
-  let stockConsigned = 0;
-    for (const st of storeBreakdown) {
-      stockConsigned += st.onHand;
-    }
-
-    const totalUnsold = stockOnHand + stockConsigned;
-    const publisherStockOnHand = deriveStockBreakdown(s, book).publisherOnHand;
-
-    // ⚡ Bolt: Imperative loops instead of .reduce() avoid array allocations in rendering functions
-  let totalSold = 0;
-    if (s.hist) {
-      for (const h of s.hist) {
-        // Consignment sales are mirrored here and counted via the stores below; voided and gratuity rows are not sales.
-        if (h.consignmentLink || h.voided || h.gratuity) continue;
-        totalSold += (parseInt(h.qty, 10) || 0);
-      }
-    }
-    for (const l of storesList) {
-      totalSold += (parseInt(l.sold, 10) || 0);
-    }
-
-    const printRun = parseInt(book.maxPrint || book.totalPrinted || 0, 10) || (totalUnsold + totalSold);
+    const { stockOnHand, storeBreakdown, stockConsigned, totalUnsold, totalSold, printRun } = printRunCounts(book, s);
+    const breakdown = deriveStockBreakdown(s, book);
+    const authorHeld = Math.min(stockOnHand, breakdown.authorHeld);
+    const publisherStockOnHand = stockOnHand - authorHeld;
     const compsDamaged = Math.max(0, printRun - totalUnsold - totalSold);
 
     const cur = getBookCurrencyCode(book);
@@ -108,15 +79,12 @@ function calculateInventoryValuationData() {
     const listPrice = parseFloat(book.listPrice || 0);
     const rawCost = parseFloat(book.productionCost || 0);
 
-    // Derive unit print/production cost. If book.productionCost is total print run cost, divide by printRun.
-    const unitCost = (rawCost > 0 && printRun > 1 && rawCost > (listPrice * 2))
-      ? (rawCost / printRun)
-      : rawCost;
-
-    const unitMargin = Math.max(0, listPrice - unitCost);
+    // The book editor records the total expense for the entire print run.
+    const unitCost = printRun > 0 ? rawCost / printRun : 0;
+    const unitMargin = listPrice - unitCost;
     const unitMarginPct = listPrice > 0 ? (unitMargin / listPrice) * 100 : 0;
 
-    if (listPrice > 0) {
+    if (listPrice > 0 && fxRate > 0) {
       totalMarginSum += unitMarginPct * totalUnsold;
       marginCount += totalUnsold;
     }
@@ -147,6 +115,8 @@ function calculateInventoryValuationData() {
       printRun,
       stockOnHand,
       publisherStockOnHand,
+      disposableStock: Math.min(publisherStockOnHand, breakdown.publisherOnHand),
+      authorHeld,
       stockConsigned,
       totalUnsold,
       totalSold,
@@ -175,7 +145,8 @@ function calculateInventoryValuationData() {
 
     totals.totalTitles++;
     totals.totalPrintRun += printRun;
-    totals.totalStockOnHand += stockOnHand;
+    totals.totalPublisherHeld += publisherStockOnHand;
+    totals.totalAuthorHeld += authorHeld;
     totals.totalStockConsigned += stockConsigned;
     totals.totalUnsoldUnits += totalUnsold;
     totals.totalSoldUnits += totalSold;
@@ -260,7 +231,7 @@ function onWriteOffBookChange() {
   const item = _selectedInventoryValuationItem();
   const qty = $('wo-qty');
   if (!item || !qty) return;
-  const available = _inventoryAdjustmentMode === 'disposal' ? item.publisherStockOnHand : item.totalUnsold;
+  const available = _inventoryAdjustmentMode === 'disposal' ? item.disposableStock : item.totalUnsold;
   qty.max = String(available);
   qty.value = String(Math.min(Math.max(1, Number(qty.value) || 1), available));
   if ($('wo-unit-cost')) {
@@ -276,7 +247,7 @@ function recalcWriteOffValue() {
   const nrv = _inventoryAdjustmentMode === 'valuation'
     ? Math.max(0, Number($('wo-nrv')?.value) || 0)
     : 0;
-  const closingWriteDown = roundCents(Math.max(0, quantity * (item.unitCost - Math.min(nrv, item.unitCost)) * item.fxRate));
+  const closingWriteDown = inventoryWriteDown(quantity, item.unitCost, Math.min(nrv, item.unitCost), item.fxRate).writeDownCAD;
   const priorWriteDown = _inventoryAdjustmentMode === 'valuation'
     ? _priorSection10WriteDown(item.id, $('wo-date')?.value)
     : 0;
@@ -294,7 +265,7 @@ async function submitInventoryWriteOff() {
   const item = _selectedInventoryValuationItem();
   if (!item) return showToast('Choose an inventory title', 'err');
   const quantity = Number($('wo-qty')?.value);
-  const available = _inventoryAdjustmentMode === 'disposal' ? item.publisherStockOnHand : item.totalUnsold;
+  const available = _inventoryAdjustmentMode === 'disposal' ? item.disposableStock : item.totalUnsold;
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > available) {
     return showToast(`Quantity must be between 1 and ${available}`, 'err');
   }
@@ -376,16 +347,16 @@ function downloadInventoryValuationCSV() {
 
   let csv = 'Your Press Book Inventory Valuation Report\n';
   csv += 'Generated on: ' + today() + '\n';
-  csv += `Active Titles: ${totals.totalTitles} | Total Unsold Units: ${totals.totalUnsoldUnits} (${totals.totalStockOnHand} Warehouse / ${totals.totalStockConsigned} Consigned)\n`;
+  csv += `Active Titles: ${totals.totalTitles} | Total Unsold Units: ${totals.totalUnsoldUnits} (${totals.totalPublisherHeld} Warehouse / ${totals.totalAuthorHeld} Author-held / ${totals.totalStockConsigned} Consigned)\n`;
   csv += `Total Balance Sheet Inventory Asset Cost: ${HOME_CURRENCY} $${totals.totalAssetValueCostCAD.toFixed(2)} | Total Retail Value: ${HOME_CURRENCY} $${totals.totalAssetValueRetailCAD.toFixed(2)}\n\n`;
 
-  csv += `Book ID,Title,ISBN,Binding / Format,Print Run,Stock On-Hand (Warehouse),Stock Consigned (Stores),Total Unsold Inventory,Lifetime Sold Units,Currency,Unit Print Cost (Native),Unit Retail Price (Native),Unit Margin (Native),Unit Margin %,FX Rate (${HOME_CURRENCY}),On-Hand Asset Value Cost (${HOME_CURRENCY}),Consigned Asset Value Cost (${HOME_CURRENCY}),TOTAL ASSET VALUE COST (${HOME_CURRENCY}),TOTAL RETAIL VALUE (${HOME_CURRENCY}),POTENTIAL GROSS PROFIT (${HOME_CURRENCY})\n`;
+  csv += `Book ID,Title,ISBN,Binding / Format,Print Run,Warehouse,Author-held,Stock Consigned (Stores),Total Unsold Inventory,Lifetime Sold Units,Currency,Unit Print Cost (Native),Unit Retail Price (Native),Unit Margin (Native),Unit Margin %,FX Rate (${HOME_CURRENCY}),Warehouse and Author Asset Value Cost (${HOME_CURRENCY}),Consigned Asset Value Cost (${HOME_CURRENCY}),TOTAL ASSET VALUE COST (${HOME_CURRENCY}),TOTAL RETAIL VALUE (${HOME_CURRENCY}),POTENTIAL GROSS PROFIT (${HOME_CURRENCY})\n`;
 
   items.forEach(item => {
-    csv += `${esc(item.id)},${esc(item.title)},${esc(item.isbn)},${esc(item.format)},${item.printRun},${item.stockOnHand},${item.stockConsigned},${item.totalUnsold},${item.totalSold},${esc(item.currency)},${item.unitCost.toFixed(2)},${item.listPrice.toFixed(2)},${item.unitMargin.toFixed(2)},${item.unitMarginPct.toFixed(1)}%,${item.fxRate.toFixed(4)},${item.onHandCostCAD.toFixed(2)},${item.consignedCostCAD.toFixed(2)},${item.totalCostCAD.toFixed(2)},${item.totalRetailCAD.toFixed(2)},${item.potentialGrossProfitCAD.toFixed(2)}\n`;
+    csv += `${esc(item.id)},${esc(item.title)},${esc(item.isbn)},${esc(item.format)},${item.printRun},${item.publisherStockOnHand},${item.authorHeld},${item.stockConsigned},${item.totalUnsold},${item.totalSold},${esc(item.currency)},${item.unitCost.toFixed(2)},${item.listPrice.toFixed(2)},${item.unitMargin.toFixed(2)},${item.unitMarginPct.toFixed(1)}%,${item.fxRate.toFixed(4)},${item.onHandCostCAD.toFixed(2)},${item.consignedCostCAD.toFixed(2)},${item.totalCostCAD.toFixed(2)},${item.totalRetailCAD.toFixed(2)},${item.potentialGrossProfitCAD.toFixed(2)}\n`;
   });
 
-  csv += `TOTALS,"Total Active Titles: ${totals.totalTitles}",,,${totals.totalPrintRun},${totals.totalStockOnHand},${totals.totalStockConsigned},${totals.totalUnsoldUnits},${totals.totalSoldUnits},${HOME_CURRENCY},,,,,,${totals.totalOnHandCostCAD.toFixed(2)},${totals.totalConsignedCostCAD.toFixed(2)},${totals.totalAssetValueCostCAD.toFixed(2)},${totals.totalAssetValueRetailCAD.toFixed(2)},${totals.totalPotentialGrossProfitCAD.toFixed(2)}\n`;
+  csv += `TOTALS,"Total Active Titles: ${totals.totalTitles}",,,${totals.totalPrintRun},${totals.totalPublisherHeld},${totals.totalAuthorHeld},${totals.totalStockConsigned},${totals.totalUnsoldUnits},${totals.totalSoldUnits},${HOME_CURRENCY},,,,,,${totals.totalOnHandCostCAD.toFixed(2)},${totals.totalConsignedCostCAD.toFixed(2)},${totals.totalAssetValueCostCAD.toFixed(2)},${totals.totalAssetValueRetailCAD.toFixed(2)},${totals.totalPotentialGrossProfitCAD.toFixed(2)}\n`;
 
   const adjustmentRows = inventoryAdjustmentCsvRows(TAX_CENTER.businessExpenses, HOME_CURRENCY);
   if (adjustmentRows.length > 1) {
@@ -414,7 +385,7 @@ function openInventoryValuationModal() {
   if (costEl) costEl.textContent = `$${totals.totalAssetValueCostCAD.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${HOME_CURRENCY}`;
   if (retailEl) retailEl.textContent = `$${totals.totalAssetValueRetailCAD.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${HOME_CURRENCY}`;
   if (unitsEl) unitsEl.textContent = `${totals.totalUnsoldUnits.toLocaleString()} units`;
-  if (subUnitsEl) subUnitsEl.textContent = `${totals.totalStockOnHand.toLocaleString()} Warehouse · ${totals.totalStockConsigned.toLocaleString()} Consigned`;
+  if (subUnitsEl) subUnitsEl.textContent = `${totals.totalPublisherHeld.toLocaleString()} Warehouse · ${totals.totalAuthorHeld.toLocaleString()} Author-held · ${totals.totalStockConsigned.toLocaleString()} Consigned`;
   if (marginEl) marginEl.textContent = `${totals.weightedAvgMarginPct.toFixed(1)}%`;
   if (subMarginEl) subMarginEl.textContent = `$${totals.totalPotentialGrossProfitCAD.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${HOME_CURRENCY} Total Profit`;
 
@@ -455,7 +426,7 @@ function openInventoryValuationModal() {
             <div style="font-weight:600; color:var(--text1);">${escapeHtml(item.title)}</div>
             <div style="font-size:var(--text-2xs); color:var(--text3);">${escapeHtml(item.isbn)} · ${escapeHtml(item.format)}</div>
           </td>
-          <td class="r" style="font-weight:600;">${item.stockOnHand}</td>
+          <td class="r" style="font-weight:600;">${item.publisherStockOnHand}</td><td class="r">${item.authorHeld}</td>
           <td class="r">${storePill}</td>
           <td class="r" style="font-weight:700; color:var(--gold);">${item.totalUnsold}</td>
           <td class="r" style="font-family:var(--font-mono);">${curSym}${item.unitCost.toFixed(2)}</td>
@@ -471,7 +442,7 @@ function openInventoryValuationModal() {
     tfoot.innerHTML = `
       <tr>
         <td>TOTALS (${totals.totalTitles} Titles)</td>
-        <td class="r">${totals.totalStockOnHand}</td>
+        <td class="r">${totals.totalPublisherHeld}</td><td class="r">${totals.totalAuthorHeld}</td>
         <td class="r">${totals.totalStockConsigned}</td>
         <td class="r" style="color:var(--gold);">${totals.totalUnsoldUnits}</td>
         <td class="r" colspan="2" style="font-size:var(--text-xs); color:var(--text3);">Weighted Margin: ${totals.weightedAvgMarginPct.toFixed(1)}%</td>
@@ -498,7 +469,7 @@ function printInventoryValuationReport() {
     return `
     <tr>
       <td><strong>${escapeHtml(item.title)}</strong><br><small>${escapeHtml(item.isbn)} | ${escapeHtml(item.format)}</small></td>
-      <td style="text-align:right;">${item.stockOnHand}</td>
+      <td style="text-align:right;">${item.publisherStockOnHand}</td><td style="text-align:right;">${item.authorHeld}</td>
       <td style="text-align:right;">${item.stockConsigned}</td>
       <td style="text-align:right;font-weight:bold;">${item.totalUnsold}</td>
       <td style="text-align:right;">${curSym}${item.unitCost.toFixed(2)}</td>
@@ -542,7 +513,7 @@ function printInventoryValuationReport() {
         <thead>
           <tr>
             <th>Title &amp; ISBN</th>
-            <th style="text-align:right;">Warehouse</th>
+            <th style="text-align:right;">Warehouse</th><th style="text-align:right;">Author-held</th>
             <th style="text-align:right;">Consigned</th>
             <th style="text-align:right;">Total Unsold</th>
             <th style="text-align:right;">Unit Cost</th>
@@ -555,7 +526,7 @@ function printInventoryValuationReport() {
         <tfoot>
           <tr>
             <td>TOTALS (${totals.totalTitles} Titles)</td>
-            <td style="text-align:right;">${totals.totalStockOnHand}</td>
+            <td style="text-align:right;">${totals.totalPublisherHeld}</td><td style="text-align:right;">${totals.totalAuthorHeld}</td>
             <td style="text-align:right;">${totals.totalStockConsigned}</td>
             <td style="text-align:right;">${totals.totalUnsoldUnits}</td>
             <td colspan="2" style="text-align:right;">Weighted Margin: ${totals.weightedAvgMarginPct.toFixed(1)}%</td>

@@ -1,3 +1,4 @@
+import { taxSeasonFile } from '../src/lib/tax-season.js';
 import { describe, it, expect } from 'vitest';
 import { appSource } from './helpers/extract-decl.js';
 import { inventoryBreakdown } from '../src/lib/inventory.js';
@@ -97,7 +98,12 @@ describe('remaining stock-group fixes', () => {
   });
   it('book expense edit keeps its CAD value offline and the export flags unconverted expenses', () => {
     expect(main).toContain('const sameBasis = !fxRate');
-    expect(main).toContain("if (isExpenseAwaitingRate(e)) { waitingExpenses.add(e); return 0; }");
+    const file = taxSeasonFile({
+      books: [], states: {}, fxRateCache: {},
+      taxCenter: { businessExpenses: [{ date: '2026-04-01', amount: 100, currency: 'EUR', fxMissing: true }] }
+    }, '2026', { pressName: 'Press', today: '2026-04-01' }, 'CAD');
+    expect(file.waiting).toBe(1);
+    expect(file.text).toContain('still waiting for an exchange rate');
   });
   it('the invoice sweep reads several pages and only advances when complete', () => {
     expect(main).toContain('fetchStripePaymentsForReconcile(10,');

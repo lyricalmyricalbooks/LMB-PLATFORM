@@ -1,8 +1,18 @@
 import { LANGUAGE_NAMES, type ShopLanguage } from "../../../shared/shopLanguages";
-import { journalInstant, journalMatches, journalState } from "./journalDesk";
+import {
+  clearJournalDraft,
+  hasJournalDraftContent,
+  journalDraftComparable,
+  journalInstant,
+  journalMatches,
+  journalState,
+  readJournalDraft,
+  writeJournalDraft,
+  type JournalLocalDraft,
+} from "./journalDesk";
 import { isoToTorontoLocal, SHOP_TZ } from "../../features/site/shopTime";
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ExternalLink, Plus, Sparkles, Trash2 } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { ArrowLeft, ExternalLink, Plus, Search, Sparkles, Trash2, X } from "lucide-react";
 import { adminApi } from "../api";
 import { useHandOver } from "../helper/handOver";
 import { cleanPost, postSlug, type JournalPost, type PostStatus } from "../../../shared/journalPosts";
@@ -15,15 +25,15 @@ import { useAiWriter } from "../shopHelper";
 import { sanitizeRichText } from "./richText";
 import { richTextSignature } from "./aiStudio";
 
-const btn =
-  "inline-flex items-center gap-1.5 px-3 h-9 text-xs font-bold border border-neutral-300 rounded-lg bg-white hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed";
-const btnPrimary =
-  "inline-flex items-center gap-1.5 px-4 h-9 text-xs font-bold rounded-lg bg-neutral-900 text-white hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed";
-const input = "w-full border border-neutral-200 rounded-lg px-3 h-9 text-xs";
+const btn = "rp-btn rp-btn-secondary";
+const btnPrimary = "rp-btn rp-btn-primary";
+const input = "studio-field-input";
 
 type Say = (kind: "ok" | "err", text: string, action?: { label: string; run: () => void }) => void;
 
 export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The shop's own language first, then the others it offers. */ languages?: ShopLanguage[] }) {
+  const idPrefix = useId();
+  const titleRef = useRef<HTMLInputElement>(null);
   const [askConfirm, confirmNode] = useConfirm();
   const [posts, setPosts] = useState<JournalPost[]>([]);
   const [loading, setLoading] = useState(true);
@@ -68,11 +78,20 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
   }, [retry]);
 
   const [baseline, setBaseline] = useState("");
+  const [recoverableDraft, setRecoverableDraft] = useState<JournalLocalDraft | null>(null);
   const begin = (post: Partial<JournalPost>) => {
     setBaseline(JSON.stringify(post));
     setEditing(post);
   };
   const dirty = !!editing && JSON.stringify(editing) !== baseline;
+  const activeDraftId = isNew ? undefined : editing?.id;
+  useEffect(() => {
+    if (!editing || !dirty) return;
+    const timer = window.setTimeout(() => {
+      writeJournalDraft(activeDraftId, editing);
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [editing, dirty, activeDraftId]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
@@ -85,13 +104,29 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
       message: fr ? "Les modifications de cet article seront perdues." : "You will lose the changes to this post.",
       confirmLabel: fr ? "Abandonner" : "Discard changes",
     }))) return;
+    clearJournalDraft(activeDraftId);
+    setRecoverableDraft(null);
     setEditing(null);
+  };
+
+  const restoreDraft = () => {
+    if (!recoverableDraft) return;
+    const { savedAt: _savedAt, ...rest } = recoverableDraft;
+    setEditing(prev => (prev ? { ...prev, ...rest } : prev));
+    setRecoverableDraft(null);
+  };
+
+  const dismissDraft = () => {
+    clearJournalDraft(activeDraftId);
+    setRecoverableDraft(null);
   };
 
   const openNew = () => {
     setIsNew(true);
     setEditLang(languages[0]);
     setError("");
+    const saved = readJournalDraft(undefined);
+    setRecoverableDraft(saved && hasJournalDraftContent(saved) ? saved : null);
     begin({
       title: "",
       slug: "",
@@ -107,13 +142,17 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
     setIsNew(false);
     setEditLang(languages[0]);
     setError("");
-    begin({ ...p, publishedAt: p.publishedAt ? isoToTorontoLocal(p.publishedAt) : "" });
+    const basePost = { ...p, publishedAt: p.publishedAt ? isoToTorontoLocal(p.publishedAt) : "" };
+    const saved = readJournalDraft(p.id);
+    setRecoverableDraft(saved && journalDraftComparable(saved) !== journalDraftComparable(basePost) ? saved : null);
+    begin(basePost);
   };
 
   const handleSave = async () => {
     if (!editing) return;
     if (!String(editing.title || "").trim()) {
       setError("Add a title for this post.");
+      titleRef.current?.focus();
       return;
     }
     setSaving(true);
@@ -133,12 +172,17 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
       const cleaned = cleanPost({ ...editing, publishedAt: publishedAt || new Date().toISOString() });
       if (isNew || !editing.id) {
         const created = await adminApi.createPost(cleaned);
+        clearJournalDraft(undefined);
+        clearJournalDraft(created.id);
+        setRecoverableDraft(null);
         setPosts((prev) => [created, ...prev]);
         begin({ ...created, publishedAt: isoToTorontoLocal(created.publishedAt) });
         setIsNew(false);
         say("ok", "Post saved.");
       } else {
         const updated = await adminApi.updatePost(editing.id, cleaned);
+        clearJournalDraft(editing.id);
+        setRecoverableDraft(null);
         setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
         begin({ ...updated, publishedAt: isoToTorontoLocal(updated.publishedAt) });
         say("ok", "Post updated.");
@@ -159,8 +203,12 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
     if (!ok) return;
     try {
       await adminApi.deletePost(post.id);
+      clearJournalDraft(post.id);
       setPosts((prev) => prev.filter((p) => p.id !== post.id));
-      if (editing?.id === post.id) setEditing(null);
+      if (editing?.id === post.id) {
+        setRecoverableDraft(null);
+        setEditing(null);
+      }
       say("ok", "Post deleted.", { label: "Undo", run: () => void putBack(post) });
     } catch (err: any) {
       say("err", friendlyError(err, "delete the post"));
@@ -237,14 +285,34 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
       });
     };
 
+    const titleMissing = Boolean(error && !String(editing.title || "").trim());
+    const titleId = `${idPrefix}-title`;
+    const slugId = `${idPrefix}-slug`;
+    const statusId = `${idPrefix}-status`;
+    const dateId = `${idPrefix}-date`;
+    const tagsId = `${idPrefix}-tags`;
+    const coverId = `${idPrefix}-cover`;
+    const summaryId = `${idPrefix}-summary`;
+    const errorId = `${idPrefix}-error`;
+
     return (
-      <div ref={top} className="p-4 space-y-4">
+      <div
+        ref={top}
+        className="p-4 space-y-4"
+        onKeyDown={e => {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+            e.preventDefault();
+            if (!saving && !aiBusy) void handleSave();
+          }
+        }}
+      >
         {confirmNode}
         <div className="flex items-center justify-between gap-2">
           <button type="button" className={btn} disabled={saving || aiBusy} onClick={() => void leave()}>
-            <ArrowLeft className="w-3.5 h-3.5" /> {fr ? "Tous les articles" : "All posts"}
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> {fr ? "Tous les articles" : "All posts"}
           </button>
           <div className="flex items-center gap-2">
+            {dirty && <span className="studio-unsaved-badge" role="status">{fr ? "Non enregistré" : "Unsaved"}</span>}
             {editing.slug && editing.status === "published" && (
               <a
                 href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/journal/${encodeURIComponent(editing.slug)}`}
@@ -252,7 +320,7 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
                 rel="noreferrer"
                 className={btn}
               >
-                <ExternalLink className="w-3.5 h-3.5" /> View
+                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> View
               </a>
             )}
             <button type="button" className={btnPrimary} disabled={saving || aiBusy} onClick={handleSave}>
@@ -261,16 +329,26 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
           </div>
         </div>
 
-        {error && <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</div>}
+        {recoverableDraft && (
+          <div role="status" className="studio-recovery-bar">
+            <span>{fr ? "Un brouillon non enregistré a été retrouvé sur cet appareil." : "We found an unsaved draft of this post on this device."}</span>
+            <div className="studio-recovery-actions">
+              <button type="button" className={btn} onClick={restoreDraft}>{fr ? "Restaurer le brouillon" : "Restore draft"}</button>
+              <button type="button" className={btn} onClick={dismissDraft}>{fr ? "Ignorer" : "Dismiss"}</button>
+            </div>
+          </div>
+        )}
+
+        {error && <div id={errorId} role="alert" className="studio-inline-alert">{error}</div>}
 
         {languages.length > 1 && (
-          <div className="flex items-center gap-1 bg-neutral-100 p-1 rounded-lg w-fit">
+          <div className="studio-segments" role="group" aria-label={fr ? "Langue de l'article" : "Post language"}>
             {languages.map((l) => (
               <button
                 key={l}
                 type="button"
+                aria-pressed={editLang === l}
                 onClick={() => setEditLang(l)}
-                className={`px-3 py-1 rounded-md text-xs font-bold ${editLang === l ? "bg-white shadow-sm" : "text-neutral-600"}`}
               >
                 {LANGUAGE_NAMES[l]}
               </button>
@@ -280,10 +358,15 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
 
         <div className="space-y-3">
           <div>
-            <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+            <label htmlFor={titleId} className="studio-journal-label">
               {isSecondary ? `Title in ${LANGUAGE_NAMES[editLang]}` : "Title"}
             </label>
             <input
+              ref={titleRef}
+              id={titleId}
+              required
+              aria-invalid={titleMissing || undefined}
+              aria-describedby={titleMissing ? errorId : undefined}
               className={input}
               value={activeTitle}
               onChange={(e) => setLocalized("title", e.target.value)}
@@ -294,17 +377,22 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
           {!isSecondary && (
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Web address</label>
+                <label htmlFor={slugId} className="studio-journal-label">Web address</label>
                 <input
+                  id={slugId}
                   className={input}
                   value={editing.slug || ""}
                   onChange={(e) => setEditing((prev) => (prev ? { ...prev, slug: postSlug(e.target.value, "") } : prev))}
                   placeholder="spring-release-notes"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Status</label>
+                <label htmlFor={statusId} className="studio-journal-label">Status</label>
                 <select
+                  id={statusId}
                   className={input}
                   value={editing.status || "draft"}
                   onChange={(e) => setEditing((prev) => (prev ? { ...prev, status: e.target.value as PostStatus } : prev))}
@@ -320,8 +408,9 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
           {!isSecondary && (
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 mb-1">{fr ? "Date de publication" : "Publish date"} · {SHOP_TZ}</label>
+                <label htmlFor={dateId} className="studio-journal-label">{fr ? "Date de publication" : "Publish date"} · {SHOP_TZ}</label>
                 <input
+                  id={dateId}
                   type="datetime-local"
                   className={input}
                   value={String(editing.publishedAt || "").slice(0, 16)}
@@ -329,8 +418,9 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Topics (comma separated)</label>
+                <label htmlFor={tagsId} className="studio-journal-label">Topics (comma separated)</label>
                 <input
+                  id={tagsId}
                   className={input}
                   value={Array.isArray(editing.tags) ? editing.tags.join(", ") : ""}
                   onChange={(e) =>
@@ -346,13 +436,18 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
 
           {!isSecondary && (
             <div>
-              <label className="block text-[11px] font-bold text-neutral-700 mb-1">Cover image</label>
+              <label htmlFor={coverId} className="studio-journal-label">Cover image</label>
               <div className="flex items-center gap-2">
                 <input
+                  id={coverId}
+                  type="url"
                   className={input}
                   value={editing.coverImage || ""}
                   onChange={(e) => setEditing((prev) => (prev ? { ...prev, coverImage: e.target.value } : prev))}
                   placeholder="https://…"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
                 />
                 <ImageUploadButton
                   label="Choose"
@@ -363,12 +458,13 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
           )}
 
           <div>
-            <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+            <label htmlFor={summaryId} className="studio-journal-label">
               {isSecondary ? `Summary in ${LANGUAGE_NAMES[editLang]}` : "Summary"}
             </label>
             <textarea
+              id={summaryId}
               rows={2}
-              className="w-full border border-neutral-200 rounded-lg p-2 text-xs"
+              className={`${input} resize-y`}
               value={activeExcerpt}
               onChange={(e) => setLocalized("excerpt", e.target.value)}
               placeholder="A short summary shown on the journal list and in search results."
@@ -377,11 +473,11 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-[11px] font-bold text-neutral-700">{isSecondary ? `Post in ${LANGUAGE_NAMES[editLang]}` : "Post"}</label>
+              <span className="studio-journal-label mb-0">{isSecondary ? `Post in ${LANGUAGE_NAMES[editLang]}` : "Post"}</span>
               {/* A draft replaces the words, so a post with pictures keeps to Rewrite with AI below, which holds them in place. */}
               {aiOn && !isSecondary && !/<(img|video|iframe)\b/i.test(activeBody) && (
                 <button type="button" className={btn} disabled={aiBusy} onClick={handleAiDraft}>
-                  <Sparkles className="w-3.5 h-3.5" /> {aiBusy ? "Writing…" : "Draft with AI"}
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" /> {aiBusy ? "Writing…" : "Draft with AI"}
                 </button>
               )}
             </div>
@@ -395,39 +491,62 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
   return (
     <div ref={top} className="p-4 space-y-4">
       {confirmNode}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-bold">{fr ? "Articles du journal" : "Journal posts"}</h3>
-          <p className="text-xs text-neutral-500">{fr ? "Articles et nouvelles sur /journal." : "Articles, release notes, and updates at /journal."}</p>
+          <p className="studio-hint">{fr ? "Articles et nouvelles sur /journal." : "Articles, release notes, and updates at /journal."}</p>
         </div>
         <button type="button" className={btnPrimary} disabled={loading || failed} onClick={openNew}>
-          <Plus className="w-3.5 h-3.5" /> {fr ? "Nouvel article" : "New post"}
+          <Plus className="w-3.5 h-3.5" aria-hidden="true" /> {fr ? "Nouvel article" : "New post"}
         </button>
       </div>
 
       {loading ? (
-        <p className="text-xs text-neutral-500">{fr ? "Chargement…" : "Loading posts…"}</p>
+        <p className="studio-hint">{fr ? "Chargement…" : "Loading posts…"}</p>
       ) : failed ? (
-        <div role="alert">{fr ? "Chargement impossible." : "Could not load journal posts."}
+        <div role="alert" className="studio-inline-alert flex items-center justify-between gap-3">
+          <span>{fr ? "Chargement impossible." : "Could not load journal posts."}</span>
           <button type="button" className={btn} onClick={() => setRetry(n => n + 1)}>{fr ? "Réessayer" : "Retry"}</button>
         </div>
       ) : posts.length === 0 ? (
-        <div className="border border-dashed border-neutral-300 rounded-xl p-6 text-center text-xs text-neutral-500">
+        <div className="studio-list-empty text-center">
           {fr ? "Aucun article. Rédigez votre première nouvelle." : "No journal posts yet. Write your first update to share news and improve search visibility."}
         </div>
       ) : (
         <div className="space-y-2">
-          <input type="search" className={input} aria-label={fr ? "Rechercher des articles" : "Search posts"} placeholder={fr ? "Titre, auteur ou étiquette" : "Title, author or tag"} value={query} onChange={e => setQuery(e.target.value)} />
-          <select className={input} aria-label={fr ? "État" : "Post status"} value={filter} onChange={e => setFilter(e.target.value)}>
-            <option value="all">{fr ? "Tous les articles" : "All posts"}</option>
-            {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label} ({posts.filter(p => journalState(p, now) === key).length})</option>)}
-          </select>
-          <p role="status" className="text-xs">{fr ? "Résultats" : "Results"} · {matches.length} / {posts.length} · {SHOP_TZ}</p>
+          <div role="search" className="studio-journal-filters">
+            <div className="studio-words-search">
+              <Search size={14} aria-hidden="true" />
+              <input
+                type="search"
+                className={`${input} studio-search`}
+                aria-label={fr ? "Rechercher des articles" : "Search posts"}
+                placeholder={fr ? "Titre, auteur ou étiquette" : "Title, author or tag"}
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+              />
+              {query && (
+                <button
+                  type="button"
+                  className="studio-search-clear"
+                  aria-label={fr ? "Effacer la recherche" : "Clear search"}
+                  onClick={() => setQuery("")}
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            <select className={input} aria-label={fr ? "État" : "Post status"} value={filter} onChange={e => setFilter(e.target.value)}>
+              <option value="all">{fr ? "Tous les articles" : "All posts"}</option>
+              {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label} ({posts.filter(p => journalState(p, now) === key).length})</option>)}
+            </select>
+          </div>
+          <p role="status" className="studio-list-card-meta">{fr ? "Résultats" : "Results"} · {matches.length} / {posts.length} · {SHOP_TZ}</p>
           {matches.map((post) => (
-            <div key={post.id} className="flex items-center justify-between gap-2 border border-neutral-200 rounded-lg p-3 bg-white">
+            <div key={post.id} className="studio-list-card flex items-center justify-between gap-2">
               <button type="button" className="text-left flex-1 min-w-0" onClick={() => openExisting(post)}>
                 <div className="text-xs font-bold truncate">{post.title}</div>
-                <div className="text-[11px] text-neutral-500">
+                <div className="studio-list-card-meta">
                   {labels[journalState(post, now)]} · /journal/{post.slug}
                   {Number.isFinite(Date.parse(post.publishedAt)) && <time className="block" dateTime={post.publishedAt}>{new Date(post.publishedAt).toLocaleString(fr ? "fr-CA" : "en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: SHOP_TZ })}</time>}
                 </div>
@@ -435,10 +554,10 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
               <button
                 type="button"
                 aria-label={`Delete ${post.title}`}
-                className="p-1.5 text-neutral-500 hover:text-red-700"
+                className="studio-icon-btn studio-icon-btn-danger"
                 onClick={() => handleDelete(post)}
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
           ))}

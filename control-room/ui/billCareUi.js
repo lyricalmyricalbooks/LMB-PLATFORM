@@ -1,9 +1,10 @@
 // A shop's Money tab › Look after its bill (control-room/billCare.js): a longer free trial, free months, keeping a plan its
-// owner cancelled, and money back on a paid bill. Each opens a small form that says what will happen, and the button says
+// owner cancelled, ending a plan, money back on a paid bill, and trying or cancelling one that hasn't been paid. Each opens a small form that says what will happen, and the button says
 // what it does. Pure DOM through the `el` the page passes in.
 import { ownerOf } from "../todo.js";
 import { picks, rows } from "./rows.js";
 import { centsOf } from "./marketingPage.js";
+import { createSideForm } from "./sideForm.js";
 
 const plural = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
 
@@ -11,24 +12,7 @@ const plural = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
 export function createBillCareUi({ el, api, money, day, openDrawer, closeDrawer, askYes, say, again }) {
   const act = (words, onPress) => { const b = el("button", { type: "button", className: "rp-btn rp-btn-secondary cr-row-btn", textContent: words }); b.addEventListener("click", () => onPress(b)); return b; };
 
-  /** A form in the side panel: one line that says what happens, the choices, and a button that names the thing. */
-  function form({ title, lead, fields, label, send, sure = null }) {
-    const said = el("p", { className: "cr-fix-said", role: "alert" });
-    const words = el("p", { className: "cr-write-lead" });
-    const go = el("button", { type: "submit", className: "rp-btn rp-btn-primary" });
-    const show = () => { words.textContent = lead(); go.textContent = label(); };
-    const node = el("form", { className: "cr-write", noValidate: true }, ...fields(show), words, said, el("div", { className: "cr-write-foot" }, go));
-    node.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      said.textContent = "";
-      if (sure && !(await askYes(sure(), { yes: label() }))) return;
-      go.disabled = true;
-      try { const done = await send(); closeDrawer(); say(done); again(); } catch (failure) { said.textContent = failure.message; go.disabled = false; }
-    });
-    show();
-    openDrawer(title, null, [node]).classList.add("cr-fix");
-    return node;
-  }
+  const form = createSideForm({ el, openDrawer, closeDrawer, askYes, say, again });
   const choose = (list, start, onPick, label) => picks({ el }, list.map(([id, words]) => ({ id, words })), start, onPick, label);
 
   function trialForm({ shopId, name, trialEnd, daysLeft }) {
@@ -52,8 +36,38 @@ export function createBillCareUi({ el, api, money, day, openDrawer, closeDrawer,
     });
   }
 
-  /** What folds out under one paid bill. Nothing once all of it has gone back. */
-  const under = (bill) => (bill.bill.canGoBackCents > 0 ? [el("p", { className: "rp-hint", textContent: `${money(bill.bill.canGoBackCents, bill.bill.currency)} ${bill.bill.backCents ? "more " : ""}could go back to the card that paid it.` }), backButton(bill)] : []);
+  function endForm({ shopId, name, paidUntil, trialEnd, canEnd, canEndToday, closedByUs, planOver }) {
+    let when = canEnd && !closedByUs ? "period" : "today";
+    const until = trialEnd ?? paidUntil;
+    form({
+      title: planOver ? "Close the shop" : "End its plan", label: () => (planOver ? "Close it now" : when === "today" ? "End it today" : `End it on ${day(until)}`),
+      lead: () => (when === "today"
+        ? `${name} closes now and its card isn’t charged again. Its owner gets an email, and has 90 days to download everything or come back. No money goes back by itself.`
+        : `${name} stays open until ${day(until)}, ${trialEnd ? "when its free trial ends" : "the end of what it has paid for"}. Its card isn’t charged again. Its owner gets an email, and can keep the plan until then.`),
+      fields: (show) => [choose([canEnd ? ["period", trialEnd ? "When the trial ends" : "When the paid month ends"] : null, canEndToday ? ["today", "Today"] : null].filter(Boolean), when, (id) => { when = id; show(); }, "When it ends")],
+      sure: () => (planOver ? `Close ${name} now?` : when === "today" ? `End ${ownerOf(name)} plan and close the shop today?` : `End ${ownerOf(name)} plan on ${day(until)}?`),
+      send: async () => { const done = await api("POST", "/control/bill-care/end", { shopId, when }); return when === "today" ? `${name} is closed, and its plan has ended.` : `${ownerOf(name)} plan ends on ${day(done.endsAt ?? until)}.`; },
+    });
+  }
+
+  /** A bill still waiting: the card once more, or nothing owed on it. */
+  function owedButtons({ shopId, name, bill }) {
+    const owed = money(bill.owedCents, bill.currency);
+    const go = async (b, path, done) => { b.disabled = true; try { say(done(await api("POST", path, { shopId, invoiceId: bill.id }))); again(); } catch (failure) { say(failure.message); b.disabled = false; } };
+    return [
+      el("p", { className: "rp-hint", textContent: `${owed} is still owed on it.` }),
+      el("div", { className: "cr-actions" },
+        bill.status === "open" && bill.card ? act("Try the card again", async (b) => {
+          if (await askYes(`Charge ${ownerOf(name)} card ${owed} now? If it’s declined again, its owner gets the usual email${bill.backup ? ", and their backup card is tried" : ""}.`, { yes: "Try it" })) go(b, "/control/bill-care/try-card", (done) => (done.paid ? `It went through. ${name} paid ${done.amount}.` : `The card didn’t go through. ${done.why}`));
+        }) : "",
+        act("Cancel this bill", async (b) => {
+          if (await askYes(`Cancel this bill? ${name} won’t owe the ${owed}, and its owner gets an email that says so. That goes for everything on the bill, and can’t be undone.`, { yes: "Cancel the bill", danger: true })) go(b, "/control/bill-care/let-go", (done) => `${name} owes nothing on that bill.${done.access === "paused" ? " The shop is still paused." : ""}`);
+        })),
+    ];
+  }
+
+  /** What folds out under one bill. Nothing once all of it has gone back. */
+  const under = (bill) => (bill.bill.owedCents > 0 ? owedButtons(bill) : bill.bill.canGoBackCents > 0 ? [el("p", { className: "rp-hint", textContent: `${money(bill.bill.canGoBackCents, bill.bill.currency)} ${bill.bill.backCents ? "more " : ""}could go back to the card that paid it.` }), backButton(bill)] : []);
   function backButton({ shopId, name, bill }) {
     const left = bill.canGoBackCents;
     return act("Send money back", () => {
@@ -80,13 +94,15 @@ export function createBillCareUi({ el, api, money, day, openDrawer, closeDrawer,
     const now = await api("POST", "/control/bill-care", { shopId });
     if (!now.plan) return null;
     const list = [
-      now.canKeep ? { mark: "heart", tint: "apricot", title: `Its owner cancelled${now.leavesOn ? `, it closes ${day(now.leavesOn)}` : ""}`, sub: "If they changed their mind, you can keep it going for them.", action: act("Keep it", async (b) => {
+      now.closedByUs && now.canEndToday && !now.leavesOn && !now.planOver ? { mark: "alert", tint: "apricot", title: "You closed this shop, and its plan still runs", sub: "Its card is still charged until the plan ends.", action: act("End its plan", () => endForm({ shopId, name, ...now })) } : null,
+      now.canKeep ? { mark: "heart", tint: "apricot", title: `${now.endsByUs ? "You set its plan to end" : "Its owner cancelled"}${now.leavesOn ? `, it closes ${day(now.leavesOn)}` : ""}`, sub: now.endsByUs ? "You can keep it going until then." : "If they changed their mind, you can keep it going for them.", action: act("Keep it", async (b) => {
         if (!(await askYes(`Keep ${ownerOf(name)} plan going? It’s billed as before, and its owner gets an email that says so.`, { yes: "Keep it" }))) return;
         b.disabled = true;
         try { await api("POST", "/control/bill-care/keep", { shopId }); say(`${name} stays open.`); again(); } catch (failure) { say(failure.message); b.disabled = false; }
       }) } : null,
       now.canTrial ? { mark: "clock", tint: "mint", title: `${now.daysLeft === 0 ? "Its free trial ends today" : `${plural(now.daysLeft, "day")} of free trial left`}`, sub: `It ends ${day(now.trialEnd)}.`, action: now.daysLeft < 83 ? act("Make it longer", () => trialForm({ shopId, name, ...now })) : null } : null,
       now.canMonths ? { mark: "gift", tint: "lilac", title: "Free months", sub: now.freeCents ? `${money(now.freeCents, now.currency)} still to come off its bills.` : "The fee off, for a mishap or a thank-you.", action: act("Give some", () => monthsForm({ shopId, name })) } : null,
+      !(now.closedByUs && now.canEndToday && !now.leavesOn && !now.planOver) && (now.canEnd || now.canEndToday) ? { mark: "pause", tint: "paper", title: now.planOver ? "Its plan has ended, and the shop isn’t closed yet" : now.leavesOn ? "Close it sooner" : "End its plan", sub: now.planOver ? "It closes by itself tonight, or you can do it now." : now.leavesOn ? "Today, instead of on its last paid day." : "For a shop that asked to stop, or can’t stay.", action: act(now.planOver ? "Close it now" : "Choose when", () => endForm({ shopId, name, ...now })) } : null,
     ].filter(Boolean);
     return list.length ? rows({ el }, list, { label: "Look after its bill" }) : null;
   }

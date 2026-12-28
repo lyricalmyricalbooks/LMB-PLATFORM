@@ -319,10 +319,21 @@ export function fakeBillingStripe({ clock = () => 1_800_000_000 } = {}) {
       world.creditNotes.set(note.id, note);
       return ok(note);
     }
+    if ((m = path.match(/^\/v1\/invoices\/(in_\w+)\/void$/)) && method === "POST") {
+      const invoice = world.invoices.get(m[1]);
+      if (!invoice) return missing("invoice");
+      if (!["open", "uncollectible"].includes(invoice.status)) return { status: 400, body: { error: { type: "invalid_request_error", message: "You can only void an open or uncollectible invoice." } } };
+      invoice.status = "void";
+      // Like Stripe: with its newest bill gone, a plan that was behind is up to date again.
+      const sub = world.subscriptions.get(invoice.subscription);
+      if (sub && ["past_due", "unpaid"].includes(sub.status) && ![...world.invoices.values()].some((i) => i.subscription === sub.id && i.status === "open")) sub.status = "active";
+      return ok(invoice);
+    }
     if ((m = path.match(/^\/v1\/invoices\/(in_\w+)\/pay$/))) {
       const invoice = world.invoices.get(m[1]);
       if (!invoice) return missing("invoice");
-      if (world.payFails) return { status: world.payFails.status ?? 402, body: { error: { type: world.payFails.type ?? "card_error", code: world.payFails.code, message: "declined" } } };
+      if (invoice.status !== "open" && invoice.status !== "draft") return { status: 400, body: { error: { type: "invalid_request_error", message: "Invoice is already paid" } } };
+      if (world.payFails) return { status: world.payFails.status ?? 402, body: { error: { type: world.payFails.type ?? "card_error", code: world.payFails.code, decline_code: world.payFails.declineCode, message: "declined" } } };
       invoice.status = "paid";
       world.subscriptions.get(invoice.subscription).status = "active";
       return ok(invoice);

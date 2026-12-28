@@ -45,6 +45,7 @@ import { sharedStores } from "../clients/shared.js";
 import { API_SERVICE, JOBS_SERVICE } from "../server/schedules.js";
 import { firestoreAuditLog, firestoreRegistry } from "../clients/registry.js";
 import { firestoreAccounts, firestoreSentLog } from "../clients/stores.js";
+import { TEST_CARD } from "../control-room/launchEvidence.js";
 import { createEmailService, hasEmailSending } from "../services/email/index.js";
 import { createPaymentsFromEnv, hasTestKey, refuseLiveKeys, setupClient } from "../services/payments/index.js";
 
@@ -389,18 +390,19 @@ export function platformServices({ env, fetch, token, platform = firestoreClient
   return { platform, payments, email };
 }
 
-/** The real clients for `makeTestShopWith`: Google, the platform's registry and the shared test project. */
 /**
  * The platform's Stripe publishable key for test mode (public: it goes in the shop's profile, for the checkout's card
- * form), from the repository variable STRIPE_TEST_PUBLISHABLE_KEY. Without it the test shop's checkout shows no card
- * form and the release check's purchase waits (release-check/checks.js cardPaymentsWaiting). A live key is refused.
+ * form), from the repository variable STRIPE_TEST_PUBLISHABLE_KEY, or else the one added on the control room's Launch page
+ * (`saved`, control-room/launchDesk.js). Without it the test shop's checkout shows no card form and the release check's
+ * purchase waits (release-check/checks.js cardPaymentsWaiting). A live key is refused.
  */
-export function testPublishableKeys(env = process.env) {
-  const test = String(env.STRIPE_TEST_PUBLISHABLE_KEY ?? "").trim();
-  if (test && !/^pk_test_\w{10,}$/.test(test)) throw new Error("STRIPE_TEST_PUBLISHABLE_KEY must be a Stripe test publishable key (pk_test_…)");
+export function testPublishableKeys(env = process.env, saved = null) {
+  const test = String(env.STRIPE_TEST_PUBLISHABLE_KEY ?? "").trim() || String(saved?.key ?? "").trim();
+  if (test && !/^pk_test_[A-Za-z0-9]{10,}$/.test(test)) throw new Error("STRIPE_TEST_PUBLISHABLE_KEY must be a Stripe test publishable key (pk_test_…)");
   return { live: "", test };
 }
 
+/** The real clients for `makeTestShopWith`: Google, the platform's registry and the shared test project. */
 export async function makeTestShop({ apply, ownerEmail, serviceAccount, root = process.cwd(), print = console.log, env = process.env }) {
   const token = gcloudToken();
   const region = String(env.SHOP_FUNCTIONS_REGION ?? "").trim() || REGION;
@@ -422,7 +424,7 @@ export async function makeTestShop({ apply, ownerEmail, serviceAccount, root = p
       // The rules name no owner (each shop's record does), and the project's own profile is never served.
       ownerEmailOf: async () => "", profileScriptOf: async (projectId) => sharedProjectProfile(projectId, { region }),
     }),
-    makerConfig: () => sharedMakerConfig({ google: clients.google, projectId: TEST_PROJECT, shopDomain: "", platformUrl: PLATFORM_URL, senderEmail: SENDER_EMAIL, version, stripePublishableKeys: testPublishableKeys(env) }),
+    makerConfig: async () => sharedMakerConfig({ google: clients.google, projectId: TEST_PROJECT, shopDomain: "", platformUrl: PLATFORM_URL, senderEmail: SENDER_EMAIL, version, stripePublishableKeys: testPublishableKeys(env, await services.platform.get(`platformState/${TEST_CARD}`)) }),
     copySite: (site) => deployClient({ fetch, token, run: runCommand, buildDir: () => root }).copySite(TEST_PROJECT, { site }),
     async publishPages(shopId) {
       const record = await clients.shared.records.get(shopId);

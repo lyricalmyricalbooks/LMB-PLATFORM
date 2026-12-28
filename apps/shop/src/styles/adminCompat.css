@@ -124,22 +124,22 @@
   border-color: var(--rp-legacy-cbd5e1) !important;
 }
 
-.admin-light input:where(:not(.studio-row *)),
-.admin-light textarea:where(:not(.studio-row *)),
-.admin-light select:where(:not(.studio-row *, .studio-scope-pill)) {
+.admin-light input:where(:not(.studio-editor *, .studio-row *)),
+.admin-light textarea:where(:not(.studio-editor *, .studio-row *)),
+.admin-light select:where(:not(.studio-editor *, .studio-row *, .studio-scope-pill)) {
   background-color: var(--rp-legacy-f8fafc) !important;
   border-color: var(--rp-legacy-cbd5e1) !important;
   color: var(--rp-legacy-0f172a) !important;
 }
 
-.admin-light input::placeholder,
-.admin-light textarea::placeholder {
+.admin-light input:where(:not(.studio-editor *))::placeholder,
+.admin-light textarea:where(:not(.studio-editor *))::placeholder {
   color: var(--rp-legacy-94a3b8) !important;
 }
 
-.admin-light input:focus,
-.admin-light textarea:focus,
-.admin-light select:focus {
+.admin-light input:where(:not(.studio-editor *)):focus,
+.admin-light textarea:where(:not(.studio-editor *)):focus,
+.admin-light select:where(:not(.studio-editor *)):focus {
   border-color: var(--rp-legacy-9333ea) !important;
   background-color: var(--rp-surface) !important;
 }
@@ -253,7 +253,7 @@
   box-shadow: 0 0 0 4px var(--rp-legacy-a-124-58-237-0-12), 0 1px 2px var(--rp-legacy-a-15-23-42-0-04) !important;
 }
 
-.admin-light aside button {
+.admin-light aside:not(.studio-editor aside) button {
   color: var(--rp-legacy-475569) !important;
 }
 
@@ -262,13 +262,13 @@
   color: var(--rp-legacy-0f172a) !important;
 }
 
-.admin-light aside button.bg-white\/5 {
+.admin-light aside:not(.studio-editor aside) button.bg-white\/5 {
   background-color: var(--rp-legacy-f1f5f9) !important;
   border-color: var(--rp-legacy-e2e8f0) !important;
   color: var(--rp-legacy-0f172a) !important;
 }
 
-.admin-light aside div button {
+.admin-light aside:not(.studio-editor aside) div button {
   color: var(--rp-legacy-64748b) !important;
 }
 
@@ -697,10 +697,12 @@
   color: var(--rp-on-primary) !important;
 }
 [data-studio-editor][data-studio-editor][data-studio-editor] .bg-neutral-700,
-[data-studio-editor][data-studio-editor][data-studio-editor] .bg-neutral-700 *,
+[data-studio-editor][data-studio-editor][data-studio-editor] .bg-neutral-700 * {
+  color: var(--rp-on-info) !important;
+}
 [data-studio-editor][data-studio-editor][data-studio-editor] .bg-red-600,
 [data-studio-editor][data-studio-editor][data-studio-editor] .bg-red-600 * {
-  color: var(--rp-on-info) !important;
+  color: var(--rp-on-danger) !important;
 }
 [data-studio-editor][data-studio-editor][data-studio-editor] .bg-neutral-900 svg,
 [data-studio-editor][data-studio-editor][data-studio-editor] .bg-neutral-900 svg * {

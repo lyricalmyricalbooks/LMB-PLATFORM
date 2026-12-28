@@ -43,7 +43,7 @@ export function expenseLedgerTotals(expenses, bookCode) {
   const byCurrency = new Map();
   for (const e of expenses || []) {
     if (!e || typeof e !== 'object') continue;
-    if (e.pendingAuth || isGratuityExpense(e)) continue;
+    if (e.deleted || e.voided || e.pendingAuth || isGratuityExpense(e)) continue;
     const amount = Number(e.amount) || 0;
     if (amount <= 0) continue;
     const code = normalizeCurrencyCode(e.currency, fallback);

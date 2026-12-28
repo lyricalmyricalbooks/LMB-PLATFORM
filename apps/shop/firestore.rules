@@ -489,7 +489,7 @@ service cloud.firestore {
             && request.resource.data.ways.get("events", false) is bool && request.resource.data.ways.get("classes", false) is bool
             && request.resource.data.ways.get("digital", false) is bool && request.resource.data.ways.get("giving", false) is bool
             && request.resource.data.ways.get("memberships", false) is bool && request.resource.data.ways.get("rentals", false) is bool))
-          && (!("done" in request.resource.data) || request.resource.data.done is map && request.resource.data.done.size() <= 20)
+          && (!("done" in request.resource.data) || request.resource.data.done is map && request.resource.data.done.size() <= 40)
           && (!("hiddenAt" in request.resource.data) || request.resource.data.hiddenAt is string)
           && (!("details" in request.resource.data) || (request.resource.data.details is map
             && request.resource.data.details.keys().hasOnly(["at"]) && request.resource.data.details.at is string))

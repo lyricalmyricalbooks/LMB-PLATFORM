@@ -1,10 +1,10 @@
-// The control room's menu (seven places, December 2026; docs in control-room/README.md) and its find bar (Ctrl K or ⌘K):
+// The control room's menu (eight places, December 2026; docs in control-room/README.md) and its find bar (Ctrl K or ⌘K):
 // every page and place, recent pages, common actions, and shops. Plain browser JavaScript, shared by app.js and
 // palette.test.js.
 import { shopMatches } from "./shopSearch.js";
 
 /**
- * The menu's seven places. Every page of the room belongs to exactly one. `tabs` are the tabs under the page title, each
+ * The menu's eight places. Every page of the room belongs to exactly one. `tabs` are the tabs under the page title, each
  * { words, pages }: a tab that holds more than one page shows them as a row of pills, [page id, words]. In a `hub` tab
  * the first page leads to the others by itself, so they show a way back to it instead of pills.
  */
@@ -28,7 +28,12 @@ export const GROUPS = [
     { words: "Ideas", pages: [["ideas"]] },
     { words: "Reports", pages: [["reports"]] },
     { words: "Lost access", pages: [["recovery"]] },
-    { words: "Emails and news", pages: [["messages"]] },
+  ] },
+  { id: "messages", name: "Messages", tabs: [
+    { words: "Write", pages: [["messages"]] },
+    { words: "Sends by itself", pages: [["messages-auto"]] },
+    { words: "Who hears from you", pages: [["messages-readers"]] },
+    { words: "On your website", pages: [["messages-site"]] },
   ] },
   { id: "money", name: "Money", tabs: [
     { words: "This month", pages: [["money"]] },
@@ -56,7 +61,9 @@ export const GROUPS = [
   ] },
   { id: "run", name: "Behind the scenes", tabs: [
     { words: "Right now", hub: true, pages: [["jobs", "Right now"], ["repairs", "To repair"], ["deliverability", "Emails"], ["automatic", "Runs by itself"], ["phone-alerts", "On your phone"]] },
+    { words: "Autopilot", pages: [["autopilot"]] },
     { words: "Updates", pages: [["updates"]] },
+    { words: "Errors", pages: [["errors"]] },
     { words: "Web addresses", pages: [["domains-watch"]] },
     { words: "Backups", pages: [["backups"]] },
     { words: "Emergency", pages: [["runbook", "Switches"], ["payments", "Move card payments"], ["breaches", "Privacy breaches"]] },
@@ -94,7 +101,10 @@ export const PLACES = Object.freeze([
   { words: "Colophon’s own books", go: "books", group: "Money", keywords: "bookkeeping profit loss expenses spending income year accounts accountant insurance domain subscription export spreadsheet" },
   { words: "Payments banks took back", go: "disputes", group: "Money", keywords: "dispute chargeback bank refund fraud stripe lost won evidence" },
   { words: "People who lost access", go: "recovery", group: "Inbox", keywords: "account recovery lost email 2fa mfa lock security access" },
-  { words: "Emails and news to shops", go: "messages", group: "Inbox", keywords: "sent drafts unfinished results pressed month monthly write announcement banner email notice brands 30 days terms" },
+  { words: "Emails that send themselves", go: "messages-auto", group: "Messages", keywords: "automatic series welcome sequence drip onboarding after joins first sale quiet by itself automation" },
+  { words: "Who hears from you", go: "messages-readers", group: "Messages", keywords: "news consent asked unsubscribed stopped waiting list subscribers audience opt out how often" },
+  { words: "A line on Colophon’s website", go: "messages-site", group: "Messages", keywords: "announcement bar banner strip top of the public website notice visitors sale closed holiday french" },
+  { words: "Write to your shops", go: "messages", group: "Messages", keywords: "emails and news question survey bar banner stop every message waiting list sent drafts unfinished results pressed month monthly write announcement banner email notice brands 30 days terms" },
   { words: "Money this month", go: "money", group: "Money", keywords: "income over time revenue mrr arr fees payouts stripe" },
   { words: "Fair till by month", go: "fair-months", group: "Money", keywords: "pos fair till sales checkout" },
   { words: "Every bill", go: "bills", group: "Money", keywords: "invoices paid unpaid pdf receipts what shops were charged" },
@@ -119,7 +129,9 @@ export const PLACES = Object.freeze([
   { words: "Emails from shops", go: "shop-emails", group: "What shops get", keywords: "shop emails order confirmed shipped refund booking reminder notifications own words turned off retry outbox" },
   { words: "What Google sees", go: "search", group: "What shops get", keywords: "seo search robots sitemap noindex indexed found ready for google products search console" },
   { words: "How it’s running", go: "jobs", group: "Behind the scenes", keywords: "platform health last 30 days strips down websites checkout right now" },
-  { words: "Updates for shops", go: "updates", group: "Behind the scenes", keywords: "send the next update release version pause resume rings behind past updates" },
+  { words: "Updates for shops", go: "updates", group: "Behind the scenes", keywords: "send the next update release version pause resume rings behind past updates start github deploy put live test shops go back repair" },
+  { words: "What Colophon does by itself", go: "autopilot", group: "Behind the scenes", keywords: "autopilot automatic automation automate by itself switch pause remind retry again" },
+  { words: "What went wrong", go: "errors", group: "Behind the scenes", keywords: "errors bugs crash broken code reference something went wrong on our side fix copy for claude logs exceptions" },
   { words: "What runs by itself", go: "automatic", group: "Behind the scenes", keywords: "jobs daily nightly cron run now late slo speed availability p95 errors server" },
   { words: "Alerts on your phone", go: "phone-alerts", group: "Behind the scenes", keywords: "buzz notifications push phone iphone android quiet hours outage down stopped" },
   { words: "Things to repair", go: "repairs", group: "Behind the scenes", keywords: "self-check broken errors fix queue repairs" },
@@ -169,6 +181,8 @@ export function findResults(typed, { shops = [], tags = {}, recent = [], mode = 
     .slice(0, words || mode === "shops" ? max : 0)
     .map((shop) => ({ kind: "shop", words: shop.pressName ?? shop.shopId, detail: [shop.ownerName, shop.ownerEmail, shop.shopId].filter(Boolean).join(", "), shopId: shop.shopId }));
   if (mode === "shops") return shopRows;
+  // The code a person is shown when something goes wrong (signup/api.js errorRef) leads straight to what happened.
+  const code = /^[0-9a-f]{8}$/i.test(words) ? [{ kind: "action", go: `errors/code-${words.toLowerCase()}`, words: `See what code ${words.toLowerCase()} is about`, detail: "Errors" }] : [];
   // A question goes to the Ask panel, as it was typed.
   const question = words.length > 7 && (words.endsWith("?") || /^(who|which|what|when|why|how|is|are|did|does|has|have)\s/i.test(words)) ? [{ kind: "ask", run: "ask", words, detail: "Ask", question: words }] : [];
   if (!words) {
@@ -188,5 +202,5 @@ export function findResults(typed, { shops = [], tags = {}, recent = [], mode = 
   }
   const actions = ACTIONS.filter((a) => has(`${a.words} ${a.keywords ?? ""}`, words)).map((a) => ({ kind: "action", ...a }));
   const places = PLACES.filter((p) => has(`${p.words} ${p.group} ${p.keywords ?? ""}`, words)).map((p) => ({ kind: "place", ...p, detail: p.group }));
-  return [...question, ...shopRows, ...actions, ...places];
+  return [...code, ...question, ...shopRows, ...actions, ...places];
 }

@@ -14,7 +14,7 @@ import { isPost, postCover, postDate, postExcerpt, postScheduled, postTags } fro
 import { SectionPageContext } from "../../components/sectionCopy";
 import { showsPageWords } from "./pageWords";
 import { CurrentPageContext, PageContentSection } from "../../components/SectionComponents";
-import { policyPageFor } from "./policyPages";
+import { contactPageFrom, policyPageFor } from "./policyPages";
 import { getCopy } from "./storeCopy";
 import { PostComments } from "./PostComments";
 import { StoreHeader } from "./StoreHeader";
@@ -92,14 +92,17 @@ export function PageView() {
     : pagePassword.state === "locked" ? { id: "password", slug: slug || "", title: pagePassword.title, body: "", status: "password" as const } : null;
   const page = published || (members.state === "open" ? members.page : null) || (pagePassword.state === "open" ? pagePassword.page : null) || lockedPage;
 
+  // Buttons say "Ask about it" before the shop has published a Contact page: they open its email, never a dead end.
+  const contactFallback = !page && !policyPage && slug === "contact" ? contactPageFrom((settings as any)?.info?.email, (settings as any)?.design) : null;
+
   // Tab title + description follow Text & labels › Site & sharing (title format, site name).
-  const seoPage: any = policyPage || page;
+  const seoPage: any = policyPage || page || contactFallback;
   useSEO({
     title: seoPage ? seoPage.seoTitle || seoPage.title : undefined,
     description: seoPage ? seoPage.metaDescription || autoSeo(seoPage).metaDescription.replace(/[#*]/g, "").trim() || undefined : undefined,
     type: "article",
     // Pages behind a password stay out of search results, open or not.
-    noindex: pagePassword.state === "open" || pagePassword.state === "locked" || undefined,
+    noindex: pagePassword.state === "open" || pagePassword.state === "locked" || !!contactFallback || undefined,
     // The page's own sharing image, else its first uploaded picture; seo.ts falls back to the shop's share image.
     image: seoPage ? seoPage.seoImage || (isPost(seoPage) ? postCover(seoPage) : firstBodyImage(String(seoPage.body || ""))) || undefined : undefined,
     jsonLd: seoPage ? (() => {
@@ -142,11 +145,12 @@ export function PageView() {
   const { sections: _s1, ...pageSurface } = rawDesign?.page || {};
   const { sections: _s2, ...ownSurface } = perPageSurface || {};
   const d = { ...rawDesign, ...(rawDesign.storefront || {}), ...pageSurface, ...ownSurface };
-  const surfaceId = perPageSurface?.sections?.length ? `page:${slug}` : "page";
+  // The stand-in Contact page never shows the parts of a Contact page the owner hasn't published.
+  const surfaceId = !contactFallback && perPageSurface?.sections?.length ? `page:${slug}` : "page";
   // Once a "Page content" section is in the stack, it renders the title/text
   // (so it can be moved and styled in Studio) and the fixed body is skipped.
   const hasContentSection = (rawDesign?.[surfaceId]?.sections || []).some(showsPageWords);
-  const hidePageBody = !!perPageSurface?.hidePageBody || hasContentSection;
+  const hidePageBody = (!contactFallback && !!perPageSurface?.hidePageBody) || hasContentSection;
   // "theme" chrome renders the page in the storefront's colors/wordmark;
   // default "classic" keeps the original white editorial page.
   const themed = d?.pageChromeStyle === "theme";
@@ -154,12 +158,12 @@ export function PageView() {
   const themedBg = d?.backgroundColor || "#0a0910";
   const themedText = d?.textColor || "#f3f1ee";
 
-  const shown = page || policyPage;
   const membersAsking = members.state === "asking" || pagePassword.state === "asking";
-  const missing = !shown && !loadError && !siteLoading && !!fresh && !membersAsking;
+  const missing = !page && !policyPage && !loadError && !siteLoading && !!fresh && !membersAsking;
   useMissingRedirect(missing);
+  const shown = page || policyPage || (missing ? contactFallback : null);
   // Google Analytics: only once the fresh read confirms the page doesn't exist.
-  useEffect(() => { if (missing) ga4PageNotFound(); }, [missing, slug]);
+  useEffect(() => { if (missing && !shown) ga4PageNotFound(); }, [missing, !shown, slug]);
   // A page published after this browser cached the site isn't in that cache yet:
   // keep showing "Loading" until the fresh read, rather than a false 404.
   if (!shown && loadError) {

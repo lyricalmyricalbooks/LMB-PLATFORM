@@ -66,7 +66,7 @@ try {
       return route.continue();
     }
   };
-  for (const route of routes) {
+  const renderRoute = async (route) => {
     // A fresh context prevents cart, wishlist, recent-book and cookie state from
     // one page contaminating another snapshot. No authentication is performed.
     const context = await browser.newContext({ locale: 'en-CA', reducedMotion: 'reduce' });
@@ -109,7 +109,7 @@ try {
         if (!(await (isLinkRoute(route) ? linksReady(page) : sectionReady(page, section)))) {
           await rm(resolve(dist, routeOutputPath(route)), { force: true });
           console.warn(`::warning::${route} wasn't drawn: ${section.problem || 'it never finished loading'}.`);
-          continue;
+          return null;
         }
       } else {
         await page.locator('[data-fm-store]').first().waitFor();
@@ -135,11 +135,27 @@ try {
       });
       if (errors.length) throw new Error(`Render failed for ${route}: ${errors.join('; ')}`);
       const publicUrl = siteUrl + route;
-      captures.push({ file: routeOutputPath(route), html: await page.evaluate(captureDocument, { template, publicUrl, localOrigin }) });
+      const capture = { file: routeOutputPath(route), html: await page.evaluate(captureDocument, { template, publicUrl, localOrigin }) };
       if (route === '/') pictures = await homePictures(page);
       console.log(`Rendered public HTML: ${route}`);
+      return capture;
     } finally { await context.close(); }
-  }
+  };
+  // Always render '/' first alone so publishedCache and home pictures are ready before parallel workers start.
+  const homeCapture = await renderRoute('/');
+  if (homeCapture) captures.push(homeCapture);
+  const rest = routes.filter(route => route !== '/');
+  const restCaptures = new Array(rest.length);
+  const workers = Math.min(Math.max(1, Number(process.env.PRERENDER_WORKERS) || 3), rest.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: workers }, async () => {
+    while (next < rest.length) {
+      const index = next;
+      next += 1;
+      restCaptures[index] = await renderRoute(rest[index]);
+    }
+  }));
+  for (const capture of restCaptures) if (capture) captures.push(capture);
   for (const capture of captures) {
     const file = resolve(dist, capture.file);
     await mkdir(dirname(file), { recursive: true });

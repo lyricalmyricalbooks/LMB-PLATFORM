@@ -1,7 +1,8 @@
 // A picture of a website that can never be wrong: the real storefront, handed a design the way Studio hands it a draft,
-// drawn small. Nothing in it can be pressed, saved or published. Online store's Live and Draft cards and Mix your own use it.
-import { useEffect, useRef, useState, type RefObject } from "react";
-import { deliverPreviewState } from "./studio/studioWorkflow";
+// rendered inside the unified scrollable and clickable Colophon browser window.
+// Exports DESK, PHONE, storefrontFrame and useFit for WebsitePage.tsx and LinkPhone.tsx.
+import { useEffect, useState, type RefObject } from "react";
+import { WebsiteFrame, type PreviewDevice } from "./WebsiteFrame";
 
 export const DESK = 1280, PHONE = 390;
 
@@ -33,43 +34,48 @@ type Props = {
   state: any;
   name: string;
   className: string;
-  /** How wide the shop thinks its screen is; by default a computer, or a phone when the admin is on one. */
+  /** Initial layout width: 390 starts on phone, 1280 starts on computer. */
   width?: number;
-  /** Called once the shop is drawn, so a second picture can wait its turn. */
+  /** Optional browser bar and interaction overrides. */
+  address?: string;
+  compact?: boolean;
+  showDeviceSwitch?: boolean;
+  allowExpand?: boolean;
+  onExpand?: () => void;
+  containScroll?: boolean;
+  defaultDevice?: PreviewDevice;
+  /** Called once the shop is drawn. */
   onDrawn?: () => void;
 };
 
-export function ShopPicture({ state, name, className, width: fixed, onDrawn }: Props) {
-  const box = useRef<HTMLDivElement>(null);
-  const frame = useRef<HTMLIFrameElement>(null);
-  const [ready, setReady] = useState(false);
-  const size = useFit(box, fixed);
-  useEffect(() => {
-    const onMessage = (e: MessageEvent) => {
-      if (e.source !== frame.current?.contentWindow || e.data?.type !== "PREVIEW_READY") return;
-      // The picture can be taller than a screen, so an opening that fills the screen would fill all of it.
-      try {
-        const doc = frame.current!.contentDocument!;
-        if (!doc.getElementById("shop-picture")) {
-          const style = doc.createElement("style");
-          style.id = "shop-picture";
-          const desk = frame.current!.clientWidth > 767;
-          style.textContent = `${desk ? ".fm-po{min-height:680px!important}.fm-split{min-height:640px!important}" : ""}html{overflow:hidden!important}`;
-          doc.head.append(style);
-        }
-      } catch { /* the picture still shows, with a taller opening */ }
-      setReady(true);
-    };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, []);
-  const drawn = ready && !!state;
-  useEffect(() => { if (drawn) onDrawn?.(); }, [drawn]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (ready && state) deliverPreviewState(frame.current?.contentWindow, state, window.location.origin); }, [ready, state]);
+export function ShopPicture({
+  state,
+  name,
+  className,
+  width: fixed,
+  address,
+  compact,
+  showDeviceSwitch,
+  allowExpand,
+  onExpand,
+  containScroll,
+  defaultDevice,
+  onDrawn,
+}: Props) {
+  const initialDevice: PreviewDevice | undefined = defaultDevice ?? (fixed === PHONE ? "phone" : fixed === DESK ? "desktop" : undefined);
   return (
-    <div ref={box} className={className} aria-hidden="true" data-shop-picture="" data-ready={drawn || undefined}>
-      {size.scale > 0 && <iframe ref={frame} src={storefrontFrame()} title={`${name}, a picture`} tabIndex={-1} inert
-        style={{ width: size.width, height: size.height, transform: `scale(${size.scale})` }} />}
-    </div>
+    <WebsiteFrame
+      title={name}
+      state={state}
+      address={address || name}
+      defaultDevice={initialDevice}
+      compact={compact}
+      showDeviceSwitch={showDeviceSwitch}
+      allowExpand={allowExpand}
+      onExpand={onExpand}
+      containScroll={containScroll}
+      onDrawn={onDrawn}
+      className={className}
+    />
   );
 }

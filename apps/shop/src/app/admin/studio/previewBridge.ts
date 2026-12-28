@@ -77,8 +77,32 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
     if(d.type==='SET_EDIT_MAP'&&Array.isArray(d.items)){editMap=d.items;refreshTextHints();}
     if(d.type==='SET_STYLE_TEXT_MAP'&&Array.isArray(d.items)){styleTextMap=d.items;refreshTextHints();}
   });
-  // Studio shortcuts keep working while the preview has focus (Ctrl/Cmd + K, S, Z, Y, D; Alt + Left = Back in Edit mode).
-  document.addEventListener('keydown',function(e){if(!editing&&mode==='edit'&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.key==='ArrowLeft'&&!closest(e.target,'input,textarea,select,[contenteditable=true]')){e.preventDefault();send({type:'KEY_COMMAND',key:'ArrowLeft',ctrl:false,meta:false,shift:false,alt:true});return;}if(editing&&(e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key||'').toLowerCase()==='s'){e.preventDefault();send({type:'KEY_COMMAND',key:'s',ctrl:e.ctrlKey,meta:e.metaKey,shift:false,alt:false});return;}if(editing||!(e.ctrlKey||e.metaKey)||e.altKey||closest(e.target,'input,textarea,select,[contenteditable=true]'))return;var k=(e.key||'').toLowerCase();if(['k','s','z','y','d'].indexOf(k)<0)return;e.preventDefault();send({type:'KEY_COMMAND',key:k,ctrl:e.ctrlKey,meta:e.metaKey,shift:e.shiftKey,alt:false});},true);
+  // Top clearance for floating toolbars so they never cover a visible sticky/fixed header over the top section.
+  function headerClear(rect){var h=document.querySelector('header,[data-fm-header]');if(!h)return 8;var hr=h.getBoundingClientRect();if(hr.height<=0||hr.bottom<=0||hr.top>40)return 8;return rect.top<hr.bottom&&rect.bottom>hr.bottom+48?Math.ceil(hr.bottom)+8:8;}
+  // Studio shortcuts keep working while the preview has focus (Ctrl/Cmd + K/S/Z/Y/D, Alt + arrows, Delete, Esc, [, ], 1/2/3, A, E, W, ?, and G sequences).
+  var lastG=0,GO_NEXT=['l','t','e','p','n','x','m'];
+  document.addEventListener('keydown',function(e){
+    var kRaw=e.key||'',k=kRaw.length===1?kRaw.toLowerCase():kRaw;
+    if(editing){if((e.ctrlKey||e.metaKey)&&!e.altKey&&k==='s'){e.preventDefault();send({type:'KEY_COMMAND',key:'s',ctrl:e.ctrlKey,meta:e.metaKey,shift:false,alt:false});}return;}
+    if((typeof focusLayer!=='undefined'&&focusLayer)||(typeof spacingSession!=='undefined'&&spacingSession)||(typeof gridDrag!=='undefined'&&gridDrag))return;
+    var inInput=!!closest(e.target,'input,textarea,select,[contenteditable=true]');
+    var onControl=!!closest(e.target,'button,a[href],[role=button],[role=tab],[role=menuitem]');
+    var sendKey=function(key,typing){send({type:'KEY_COMMAND',key:key,ctrl:!!e.ctrlKey,meta:!!e.metaKey,shift:!!e.shiftKey,alt:!!e.altKey,typing:!!typing,onControl:onControl});};
+    if((e.ctrlKey||e.metaKey)&&!e.altKey){
+      if(['k','s','z','y','d'].indexOf(k)<0)return;
+      if(inInput&&['z','y','d'].indexOf(k)>=0)return;
+      e.preventDefault();sendKey(k,inInput);return;
+    }
+    if(inInput)return;
+    if(e.altKey&&!e.ctrlKey&&!e.metaKey){
+      if(mode==='edit'&&((!e.shiftKey&&kRaw==='ArrowLeft')||kRaw==='ArrowUp'||kRaw==='ArrowDown')){e.preventDefault();sendKey(kRaw,false);}
+      return;
+    }
+    if(lastG&&Date.now()-lastG<1200){lastG=0;if(GO_NEXT.indexOf(k)>=0){e.preventDefault();sendKey(k,false);return;}}
+    if(kRaw==='Escape'){if(typeof photoSel!=='undefined'&&photoSel)return;e.preventDefault();sendKey('Escape',false);return;}
+    if(kRaw==='Delete'||(kRaw==='Backspace'&&!onControl)){if(mode!=='edit')return;e.preventDefault();sendKey(kRaw,false);return;}
+    if(['[',']','1','2','3','?','a','e','w','g'].indexOf(k)>=0){if(k==='g')lastG=Date.now();e.preventDefault();sendKey(kRaw,false);}
+  },true);
   // A finger has no hover: on a phone the hint would stay behind over the page after a tap.
   var noHover=window.matchMedia&&matchMedia('(hover: none)').matches;
   document.addEventListener('mouseover',function(e){if(noHover||mode!=='edit'||editing||closest(e.target,'[data-studio-overlay]'))return;var b=closest(e.target,BLK),sec=closest(e.target,SEC);

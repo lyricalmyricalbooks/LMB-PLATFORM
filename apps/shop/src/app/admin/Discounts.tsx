@@ -6,9 +6,10 @@ import { Pan } from "./riso/popup";
 import { plainError } from "./plainError";
 import { NEW_DISCOUNT_KEY } from "./searchActions";
 import { useState, useEffect, useMemo } from "react";
-import { Clock, Link2, Plus, Tag, Trash2, Upload } from "lucide-react";
+import { Clock, Link2, Palette, Plus, Tag, Trash2, Upload } from "lucide-react";
 import { DiscountMoveDialog } from "./DiscountMoveDialog";
 import { MoreMenu } from "./riso/calm";
+import { openInDesigner } from "./studioBridge";
 import { BigFigure, Bars, Board, BoardTile, FilterTabs, Meter, RankBars, TileList, TileRow, RowPic } from "./riso/board";
 import { DiscountStory } from "./DiscountStory";
 import { averageWithout, discountNudges, discountResults, discountWeeks } from "./discountResults";
@@ -538,7 +539,16 @@ export function Discounts() {
 
   return (
     <div className="rp-stack">
-      {discounts.length > 0 && <PageActions><MoreMenu actions={[{ label: "New “Pick any three” offer", onSelect: () => { setEditing(null); setNewSet(true); } }, { label: "Bring codes over", onSelect: () => setMoving(true) }]} /><PrimaryButton onClick={() => { setEditing(null); setFormOpen(true); }}>New discount</PrimaryButton></PageActions>}
+      <PageActions>
+        <MoreMenu actions={[
+          ...(discounts.length > 0 ? [
+            { label: "New “Pick any three” offer", onSelect: () => { setEditing(null); setNewSet(true); } },
+            { label: "Bring codes over", onSelect: () => setMoving(true) },
+          ] : []),
+          { label: "Design Pick a set page", icon: <Palette size={16} aria-hidden />, onSelect: () => openInDesigner({ templateId: "setsPage", leftTab: "sections" }) },
+        ]} />
+        {discounts.length > 0 && <PrimaryButton onClick={() => { setEditing(null); setFormOpen(true); }}>New discount</PrimaryButton>}
+      </PageActions>
 
       {discounts.length === 0 ? (
         <SectionCard>

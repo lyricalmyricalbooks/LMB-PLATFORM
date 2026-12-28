@@ -69,8 +69,8 @@ describe('computeCashFlowMetrics', () => {
     // year). The 55 sitting in artistTransfers is cash the artist is holding,
     // not a payment made, so it must never land here.
     expect(m.artistPayouts).toBeCloseTo(12, 5);
-    // Sale rows counted: s1, s3(voided still a row), s5 = 3 (s4 artistPending skipped)
-    expect(m.txnCount).toBe(3);
+    // Completed sales: s1 and s5. The void remains in the audit ledger.
+    expect(m.txnCount).toBe(2);
     // Units: s1(2) + s5(1) = 3 (voided s3 contributes 0 units)
     expect(m.unitsSold).toBe(3);
   });

@@ -11,6 +11,9 @@ import { Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, 
 import { CountrySelect } from "./CountrySelect";
 import { BigFigure, Bars, Board, BoardTile, Initials, InitialsStack, ListCard } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
+import { Palette } from "lucide-react";
+import { openInDesigner } from "./studioBridge";
+import { WebsiteVisibilityBar } from "./WebsiteVisibilityBar";
 import { givingAdmin, type AdminFundraiser, type AdminGift, type FundraiserUpdate, type GivingList } from "./givingApi";
 import { amountFromText, blankReward, blockedLine, charityFormOf, charityKindText, charityToSave, dayText, fundraiserLines, giftMonths, giverLine, goalFromText, honourText, rewardLine, rewardRowsOf, receiptText, rewardsFromRows, shipToText, updateBusy, updateState, withAmount, type CharityForm, type RewardRow } from "./givingView";
 import { moneyText } from "./eventsView";
@@ -23,7 +26,7 @@ import "./giving.css";
 
 const problemOf = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
 
-export function Giving() {
+export function Giving({ settings }: { settings?: any } = {}) {
   const [data, setData] = useState<GivingList | null>(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
@@ -54,6 +57,7 @@ export function Giving() {
       <PageActions>
         <MoreMenu actions={[
           { label: "View Support page", icon: <ExternalLink size={16} aria-hidden />, onSelect: () => { window.open("/support", "_blank", "noopener"); } },
+          { label: "Design this page", icon: <Palette size={16} aria-hidden />, onSelect: () => openInDesigner({ templateId: "supportPage", leftTab: "sections" }) },
           { label: "Blocked tries", hint: String(blocked.total), icon: <ShieldCheck size={16} aria-hidden />, onSelect: () => setShowGuard(true) },
         ]} />
         <PrimaryButton icon={<Settings2 size={16} aria-hidden />} onClick={() => setEditing(true)}>Amounts & choices</PrimaryButton>
@@ -110,6 +114,8 @@ export function Giving() {
           {data.gifts.map((gift) => <GiftRow key={gift.id} gift={gift} money={money} onCorrect={setCorrecting} onChanged={(next) => setData((d) => d && { ...d, gifts: d.gifts.map((g) => (g.id === next.id ? next : g)) })} />)}
         </ul></ListCard>
       )}
+
+      <WebsiteVisibilityBar feature="giving" settings={settings} />
 
       {fundForm && <FundraiserDrawer start={fundForm === "new" ? null : fundForm} today={data.today || new Date().toISOString().slice(0, 10)} money={money}
         running={(data.fundraisers || []).find((f) => f.state === "live") || null} onClose={() => setFundForm(null)}

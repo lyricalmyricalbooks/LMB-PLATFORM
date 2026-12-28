@@ -21,6 +21,8 @@ type Entry = {
   parts?: string[];
   /** Kinds of section that go from every page (SectionComponents.tsx). */
   sections?: string[];
+  /** Only in the admin, and only once the control room says so (`on`, below): there is nothing for the server to stop. */
+  asked?: boolean;
   /** The rest of the website's settings. */
   settings?: (s: any) => any;
 };
@@ -47,6 +49,18 @@ export const FEATURE_SWITCHES = {
   accounts: { pages: ["settings/accounts"], look: { customerAccounts: false }, parts: ["checkoutAccountOffer"] },
   questions: { pages: ["settings/questions"], parts: ["checkoutQuestions"], settings: (s) => ({ ...s, checkoutQuestions: [] }) },
   pickthree: { settings: (s) => ({ ...s, setsLive: false }) },
+  // Online store's websites that open in the list (admin/StarterTry.tsx reads it by name, featuresApi.ts `useTryWebsites`).
+  trywebsites: { asked: true },
+  // The admin's own lists, calendars and colour boxes, and the shop status, account and shop menus (admin/pickers/newMenus.tsx).
+  newmenus: { asked: true },
+  // The new way to start a shop (admin/overview/startWay.ts reads these by name, `startParts` below).
+  newstart: { asked: true },
+  startsite: { asked: true },
+  drawings: { asked: true },
+  firstweek: { asked: true },
+  cardsmail: { asked: true },
+  // Settings › Shipping by place and by product group (admin/shipping/ShipDesk.tsx; featuresApi.ts `useNewShipping`).
+  newshipping: { asked: true },
   // The designer keeps the starter's samples until the shop has products (studio/standInProducts.ts reads this by name).
   starterproducts: { look: { fitFewProducts: false } },
   wishlist: { look: { hideHeaderWishlist: true, showCardWishlist: false, showPdpWishlist: false }, settings: (s) => ({ ...s, accountChoices: { ...s.accountChoices, savedProducts: false } }) },
@@ -87,6 +101,15 @@ export const FEATURE_SWITCHES = {
   refer: { pages: ["settings/refer"] },
 } as const satisfies Record<string, Entry>;
 
+/** The new way to start a shop and its parts, all `asked`: a shop that hasn't been told, or can't read it, starts as it always has. */
+export const START_PARTS = ["newstart", "startsite", "drawings", "firstweek", "cardsmail"] as const;
+export type StartPartId = (typeof START_PARTS)[number];
+/** The parts this shop has, from platform/features. Nothing without the main one. */
+export function startParts(platform: any): StartPartId[] {
+  const on = Array.isArray(platform?.on) ? START_PARTS.filter((id) => platform.on.includes(id)) : [];
+  return on.includes("newstart") ? on : [];
+}
+
 export type FeatureId = keyof typeof FEATURE_SWITCHES;
 const entryOf = (id: string): Entry | null => (Object.prototype.hasOwnProperty.call(FEATURE_SWITCHES, id) ? (FEATURE_SWITCHES as Record<string, Entry>)[id] : null);
 const idsIn = (value: unknown): FeatureId[] => (Array.isArray(value) ? value.filter((id): id is FeatureId => typeof id === "string" && !!entryOf(id)) : []);
@@ -96,10 +119,10 @@ export const featuresOff = (settings: any): FeatureId[] => idsIn(settings?.featu
 /** Whether this shop has a feature. On unless the control room said otherwise. */
 export const featureOn = (settings: any, id: FeatureId): boolean => !featuresOff(settings).includes(id);
 
-/** The admin's side, from platform/features: what is off, and which of those keep their page for what was already sold. */
-export function adminFeatures(platform: any): { off: FeatureId[]; kept: FeatureId[]; closed: string[] } {
+/** The admin's side, from platform/features: what is off, which of those keep their page for what was already sold, and what this shop has only because it was told so. */
+export function adminFeatures(platform: any): { off: FeatureId[]; kept: FeatureId[]; on: FeatureId[]; closed: string[] } {
   const off = idsIn(platform?.off);
-  return { off, kept: idsIn(platform?.kept).filter((id) => off.includes(id)), closed: Object.keys(platform?.closed || {}).filter((id) => platform.closed[id] === true) };
+  return { off, kept: idsIn(platform?.kept).filter((id) => off.includes(id)), on: idsIn(platform?.on), closed: Object.keys(platform?.closed || {}).filter((id) => platform.closed[id] === true) };
 }
 /** The admin pages that leave the menu. */
 export function pagesOff({ off, kept }: { off: FeatureId[]; kept: FeatureId[] }): string[] {

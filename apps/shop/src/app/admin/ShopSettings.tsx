@@ -1,7 +1,7 @@
 import { shopTimeZone } from "../../shared/shopTimeZone";
 import { timeZoneWords } from "../features/site/shopTime";
 import { paymentIcon } from "../features/site/paymentIcons";
-import { lazy, Suspense, useState, useEffect, useMemo, type ReactNode } from "react";
+import { lazy, Suspense, useState, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { SHIPPING_SECTIONS } from "./riso/nav";
 import { adminApi } from "./api";
 import { functionUrl } from "../lib/functionsBase";
@@ -42,6 +42,9 @@ import { SearchConsoleCard } from "./SearchConsoleCard";
 import { saveSectionsInOrder } from "./settingsSave";
 import { SocialAccountsFields } from "./SocialAccountsFields";
 import { ProfilesWorkspace } from "./shipping/ShippingProfilesWorkspace";
+import { countryCode } from "./shippingCountries";
+import { ShipDesk } from "./shipping/ShipDesk";
+import { useNewShipping } from "./featuresApi";
 
 import { TeamSettings } from "./TeamSettings";
 import { OwnerOnlyNote } from "./OwnerOnlyNote";
@@ -169,7 +172,7 @@ export function ShopSettings({
           className="space-y-6"
         >
           {activeTab === "general" && <GeneralSettings onOpenExtra={onOpenExtra} settings={settings} setSettings={setSettings} originalSettings={originalSettings} hasChanges={hasChanges} saveSection={handleSaveSection} savingSection={savingSection} onUnderConstruction={onUnderConstruction} subTab={subTab} onSubTabChange={onSubTabChange} />}
-          {activeTab === "shipping" && <ShippingSettings profiles={shippingProfiles} profilesError={profilesError} refreshProfiles={loadShippingProfiles} initialView={shippingStart} subTab={subTab} onSubTabChange={onSubTabChange} />}
+          {activeTab === "shipping" && <ShippingSettings settings={settings} onAddress={() => { setActiveTab("general"); jumpWhenShown("gs-location"); }} profiles={shippingProfiles} profilesError={profilesError} refreshProfiles={loadShippingProfiles} initialView={shippingStart} subTab={subTab} onSubTabChange={onSubTabChange} />}
           {activeTab === "payments" && <OwnerOnlyNote what="how the shop takes card payments" />}
           {activeTab === "payments" && <PaymentsSettings settings={settings} setSettings={setSettings} originalSettings={originalSettings} setOriginalSettings={setOriginalSettings} hasChanges={hasChanges} saveSection={handleSaveSection} savingSection={savingSection}
             subTab={subTab} onSubTabChange={onSubTabChange}
@@ -461,7 +464,7 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
   );
 }
 
-export function ShippingSettings({ profiles, profilesError = false, refreshProfiles, initialView = "overview", subTab, onSubTabChange }: any) {
+export function ShippingSettings({ settings, onAddress, profiles, profilesError = false, refreshProfiles, initialView = "overview", subTab, onSubTabChange }: any) {
   const localFulfillmentDraft = useLocalFulfillmentDraft();
   // A shop run by Colophon never meets a carrier account's key (code plan 6.16).
   const colophon = runsOnColophon();
@@ -473,13 +476,24 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
   // Every "open this profile" (Overview's Fix and profile cards) opens it in the Profiles workspace; New profile opens its wizard.
   const [focusProfileId, setFocusProfileId] = useState<string | null>(null);
   const [wizardAsk, setWizardAsk] = useState(0);
+  // The redesigned Overview and Profiles, in shops the control room gave them to (shipping/ShipDesk.tsx).
+  const redesigned = useNewShipping();
+  const [ready, setReady] = useState(false);
+  const [tabPressed, setTabPressed] = useState(0);
+  const [nearby, setNearby] = useState<any>(null);
+  const lastView = useRef(shippingView);
+  useEffect(() => {
+    // Overview says what Pickup and Returns are set to: read again after either was open.
+    if (redesigned && shippingView === "overview" && (lastView.current === "local" || lastView.current === "returns")) void adminApi.getSettings().then(setNearby, () => {});
+    lastView.current = shippingView;
+  }, [shippingView]);
 
   useEffect(() => {
     const initialize = async () => {
       await adminApi.migrateShippingProfiles();
-      refreshProfiles();
-      loadBooks();
       loadShippoConfig();
+      await Promise.all([refreshProfiles(), loadBooks()]);
+      setReady(true);
     };
     initialize();
   }, []);
@@ -520,10 +534,10 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
     <div className="rp-stack">
       {/* The shipping sections, one tab row on laptop and phone (Julian, 5 December 2026). */}
       <div className="rp-settings-own-tabs">
-        <Tabs variant="page" label="Shipping settings" value={shippingView} onChange={setShippingView} tabs={SHIPPING_SECTIONS.map((t) => ({
+        <Tabs variant="page" label="Shipping settings" value={shippingView} onChange={(id) => { setTabPressed((n) => n + 1); setShippingView(id); }} tabs={SHIPPING_SECTIONS.map((t) => ({
           ...t,
           // Tab counts are open problems (none = no count); the profile count is on Overview.
-          count: (t.id === "profiles" ? profileProblems.length : t.id === "carrier" ? carrierProblems.length : 0) || undefined,
+          count: (t.id === "profiles" && !redesigned ? profileProblems.length : t.id === "carrier" ? carrierProblems.length : 0) || undefined,
         }))} />
       </div>
       {shippingView === "local" && <LocalFulfillmentSettings draft={localFulfillmentDraft} />}
@@ -533,7 +547,12 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
           description={profilesError ? "Your shipping profiles couldn't be read, so this page may look empty when it isn't. Check your connection and try again." : "Your catalog couldn't be read, so assigned-book counts and checks may be wrong. Check your connection and try again."}
           onRetry={() => { if (profilesError) refreshProfiles(); if (booksError) loadBooks(); }} />
       )}
-      {shippingView === "overview" && (
+      {redesigned && (shippingView === "overview" || shippingView === "profiles") && !(profilesError && !profiles.length) && !(booksError && !books.length) && (ready ? (
+        <ShipDesk view={shippingView} home={tabPressed} profiles={profiles} books={books} settings={nearby || settings} carrierNote={carrierProblems[0]}
+          live={shippoConnected && shippoConfig?.dynamicRatesEnabled ? (shippoConfig.dynamicRateCountries || []).map(countryCode).filter(Boolean) : []}
+          refreshProfiles={refreshProfiles} reloadBooks={loadBooks} onView={setShippingView} onAddress={onAddress} />
+      ) : <LoadingState label="Reading your delivery prices…" />)}
+      {!redesigned && shippingView === "overview" && (
         <ShippingOverview profiles={profiles} books={books} issues={shippingProblems} liveRates={shippoConnected && !!shippoConfig?.dynamicRatesEnabled}
           onFix={fixIssue} onOpenProfile={openProfile} onOpenProfiles={() => setShippingView("profiles")} onOpenCarrier={() => setShippingView("carrier")}
           onNewProfile={() => { setWizardAsk((n) => n + 1); setShippingView("profiles"); }} />
@@ -547,7 +566,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
             </section>
           )} />
       )}
-      {shippingView === "profiles" && !(profilesError && !profiles.length) && (
+      {!redesigned && shippingView === "profiles" && !(profilesError && !profiles.length) && (
         <ProfilesWorkspace profiles={profiles} books={books} refreshProfiles={refreshProfiles} reloadBooks={loadBooks} focusProfileId={focusProfileId} wizardAsk={wizardAsk} />
       )}
     </div>

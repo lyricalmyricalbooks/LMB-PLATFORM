@@ -418,9 +418,17 @@ describe('dueForReminderTomorrow', () => {
     expect(list.map(i => i.dueDate)).toEqual(['2026-09-13']);
   });
 
-  it('says nothing about one already in today’s queue', () => {
-    // Chased today, so a "tomorrow" warning would be too late to be useful.
-    expect(dueForReminderTomorrow([at('2026-09-12')], opts)).toEqual([]);
+  it('says nothing about one already in the last weekday queue', () => {
+    expect(dueForReminderTomorrow([at('2026-09-10')], opts)).toEqual([]);
+  });
+
+  it('waits until Sunday to warn about Monday, including weekend crossings', () => {
+    const invoices = ['2026-09-11', '2026-09-12', '2026-09-13'].map(day => at(day));
+    for (const today of ['2026-09-18', '2026-09-19']) {
+      expect(dueForReminderTomorrow(invoices, { today, days: 7 })).toEqual([]);
+    }
+    expect(dueForReminderTomorrow(invoices, opts)).toEqual(invoices);
+    expect(dueForReminderTomorrow(invoices, { today: '2026-09-21', days: 7 })).toEqual([]);
   });
 
   it('says nothing about one still too new tomorrow', () => {

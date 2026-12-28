@@ -2,66 +2,10 @@
 // presses, sending again, and the change they must know.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DAY_MOST, createLetters, letterPublicRoutes, letterRoutes } from "./letters.js";
-import { fakeLetterPhotos, fakeLetters } from "./lettersFakes.js";
+import { DAY_MOST } from "./letters.js";
 import { blocksFor, missing, monthOrders, personal, reaches, whoWords } from "./letterWords.js";
-import { MESSAGES_DOC, createPressMessages, noticeOnRecord } from "./messages.js";
-import { fakePressMessages } from "./messagesFakes.js";
-import { controlRoomAdmins } from "./controlRoom.js";
-import { fakeActivity, fakePlatformState } from "./fakes.js";
-import { fakeAuditLog, fakeRegistry } from "../setup/fakes.js";
-import { fakeShopData } from "../accounts/fakes.js";
-import { fakeVerifyIdToken } from "../signup/fakes.js";
-import { createApi } from "../signup/api.js";
-import { platformSettings } from "../services/settings.js";
-import { TEMPLATES } from "../services/email/templates.js";
-
-// 13:00 in London, 08:00 in Toronto, 05:00 in Vancouver.
-const START = Date.parse("2027-01-05T13:00:00Z");
-const DAY = 86_400_000;
-const TILE = { id: "top", kind: "tile", title: "Gift cards are here", art: "gift", tint: "sky" };
-const WORDS = { id: "words", kind: "words", text: "Hello {name},\n\n{shop} can sell gift cards now." };
-const BUTTON = { id: "go", kind: "button", words: "Try it", to: "giftCards" };
-
-async function world({ address = "PO Box 1, Halifax", emailFails = () => false } = {}) {
-  let clock = START;
-  const now = () => new Date(clock);
-  const registry = fakeRegistry();
-  const shopData = fakeShopData();
-  const shops = [
-    ["northline", { country: "CA", timeZone: "America/Vancouver", billing: { status: "active" }, sales: { at: "x", earlier: 0, firstOrderOn: "2026-11-02", days: { "2026-11-02": { orders: 2 }, "2026-12-10": { orders: 7 } } }, sitePictures: { id: "20261201000000" } }],
-    ["moth", { country: "CA", billing: { status: "trialing" }, language: "fr" }],
-    ["harbor", { country: "US", timeZone: "America/New_York", billing: { status: "active" } }],
-    ["tester", { testShop: true }],
-    ["making", { status: "creating" }],
-  ];
-  for (const [shopId, more] of shops) {
-    await registry.createShop(shopId, { shopId, projectId: shopId, pressName: shopId[0].toUpperCase() + shopId.slice(1), ownerEmail: `${shopId}@example.com`, plan: "both", status: "live", ...more });
-    await registry.saveProfile(shopId, { siteUrl: `https://${shopId}.example` });
-  }
-  await shopData.set("harbor", "firstWeek/start", { sells: "services" });
-  await shopData.set("moth", "settings/website", { design: { showUnderConstruction: false } });
-  const auditLog = fakeAuditLog();
-  const sent = [];
-  const email = { sendPlatform: async (message) => { if (emailFails(message)) throw new Error("no"); sent.push({ ...message, parts: TEMPLATES[message.kind](message.data, { settings: { ...platformSettings({}), mailingAddress: address } }) }); } };
-  const pressStore = fakePressMessages();
-  const admins = controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" });
-  const messages = createPressMessages({ store: pressStore, registry, auditLog, shopData, email, admins, now });
-  const store = fakeLetters();
-  const letters = createLetters({
-    store, photos: fakeLetterPhotos(), state: fakePlatformState(), registry, shopData, auditLog, email, messages, activity: fakeActivity(), admins, now, log: () => {},
-    signups: { list: async () => [{ shopId: "northline", ownerName: "Maya Chen" }] }, settings: { platformUrl: "https://platform.example", mailingAddress: address },
-  });
-  const api = createApi({ signup: {}, verifyIdToken: fakeVerifyIdToken, settings: platformSettings({}), routes: letterRoutes(letters), publicRoutes: letterPublicRoutes(letters), log: () => {} });
-  const claims = () => ({ uid: "a", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(clock / 1000) });
-  const ask = async (path, body, who = claims()) => (await api({ method: body === undefined ? "GET" : "POST", path: `/api/control/letters${path}`, body, headers: { Authorization: `Bearer ${JSON.stringify(who)}` } }));
-  const write = async (more = {}, kind = "new") => {
-    const { letter } = (await ask("/start", { kind })).body;
-    return (await ask("/save", { ...letter, subject: "Sell gift cards", blocks: [TILE, WORDS, BUTTON], ...more })).body.letter;
-  };
-  const open = (path, headers = {}, method = "GET") => api({ method, path, headers });
-  return { registry, shopData, auditLog, sent, store, pressStore, letters, ask, write, open, pass: (ms) => { clock += ms; }, claims };
-}
+import { MESSAGES_DOC, noticeOnRecord } from "./messages.js";
+import { BUTTON, DAY, START, world } from "./letterWorldFakes.js";
 
 test("an unfinished email is kept from its first word, and only the owner of the platform can write one", async () => {
   const w = await world();
@@ -151,7 +95,7 @@ test("a failed email is tried again, then given up on, and never holds up the re
   const letter = await w.write();
   await w.ask("/send", { id: letter.id, count: 3 });
   assert.equal(w.sent.length, 2);
-  for (let i = 0; i < 5; i += 1) await w.letters.run();
+  for (let i = 0; i < 5; i += 1) { w.pass(DAY); await w.letters.run(); }
   const { body } = await w.ask("/result", { id: letter.id });
   assert.equal(body.letter.state, "sent");
   assert.equal(body.rows.find((r) => r.shopId === "moth").failed, true);

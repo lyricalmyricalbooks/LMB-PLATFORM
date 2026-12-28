@@ -44,7 +44,7 @@ test("every platform email draws with its sample words, in English and in French
 });
 
 test("only friendly extras can be paused: never money, signing in, safety, notices or terms", () => {
-  assert.deepEqual([...PAUSABLE_KINDS].sort(), ["first-sale-tips", "quiet-shop", "shop-checkup", "trial-tip", "weekly-summary"]);
+  assert.deepEqual([...PAUSABLE_KINDS].sort(), ["first-sale-tips", "morning-note", "quiet-shop", "shop-checkup", "trial-tip", "weekly-summary"]);
   for (const kind of PAUSABLE_KINDS) assert.ok(["tips", "you"].includes(PLATFORM_EMAILS.find((e) => e.kind === kind).section));
 });
 

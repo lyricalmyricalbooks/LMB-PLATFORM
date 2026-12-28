@@ -1,5 +1,6 @@
 // Must stay the first import: isolates the Test Profile before anything else runs.
 import { TEST_PROFILE_ACTIVE } from './test-profile-boot.js';
+import { financialPeriod, artistEarningsInYear } from "./lib/financial-period.js";
 import { HOME_CURRENCY, HOME_SIGN } from './lib/shop-profile.js';
 // Design system foundation (tokens + interaction baseline) loads first so that
 // unlayered legacy rules in style.css keep winning on any conflict.
@@ -10095,6 +10096,7 @@ let _importRows = [];
 // how a date like 03/04 is read — the preview re-reads the dates when the owner
 // says their file is day-first.
 let _importParsed = [];
+let _importSkippedQty = 0;
 let _importFileName = '';
 let _importDateOrder = 'mdy';
 
@@ -10114,7 +10116,13 @@ function setImportReady(ready) {
 // letting parseFloat() read that as NaN and import the sale at 0.
 function importAmount(value) {
   if (typeof value === 'number') return value;
-  return parseFloat(String(value).replace(/[^\d.-]/g, ''));
+  let amount = String(value).replace(/[^\d.,-]/g, '');
+  // A lone comma with three trailing digits is a thousands group (1,250).
+  // Otherwise the last separator in mixed notation is the decimal mark.
+  if (amount.lastIndexOf(',') > amount.lastIndexOf('.') && !/^-?[1-9]\d{0,2}(,\d{3})+$/.test(amount)) {
+    amount = amount.replace(/\./g, '').replace(',', '.');
+  } else amount = amount.replace(/,/g, '');
+  return amount ? Number(amount) : NaN;
 }
 
 async function handleImportFile(event) {
@@ -10168,10 +10176,11 @@ async function handleImportFile(event) {
         const num = row[k('order')] || row[k('num')] || '';
         const date = row[k('date')] || '';
         const chan = row[k('channel')] || row[k('chan')] || 'Website';
-        const qty = importAmount(row[k('qty')] || row[k('quantity')] || 1) || 1;
+        const qtyColumn = k('qty') || k('quantity');
+        const qty = qtyColumn ? importAmount(row[qtyColumn]) : 1;
         const price = importAmount(row[k('unit')] || row[k('price')] || 0) || 0;
         const notes = row[k('note')] || '';
-        return { num: String(num || ''), rawDate: date, chan: String(chan), qty: Math.abs(Math.round(qty)), price, notes: String(notes) };
+        return { num: String(num || ''), rawDate: date, chan: String(chan), qty: Number.isSafeInteger(qty) ? qty : 0, price, notes: String(notes) };
       };
 
       const excelSerial = xlsx ? (n) => {
@@ -10179,11 +10188,12 @@ async function handleImportFile(event) {
         return d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : null;
       } : null;
       _importParsed = rows.map(colMap).filter(r => r.qty > 0).map(r => ({ ...r, excelSerial }));
+      _importSkippedQty = rows.length - _importParsed.length;
       _importFileName = String(file.name || sheetName || '');
       _importDateOrder = 'mdy';
       readImportDates();
 
-      if (!_importRows.length) { showToast('Could not parse any valid rows', 'warn'); return; }
+      if (!_importRows.length) { setImportReady(false); showToast('No orders with a positive whole quantity.', 'warn'); return; }
 
       // Reset modal layout for spreadsheet import
       const modalTitle = $('import-modal-title');
@@ -10228,15 +10238,28 @@ function readImportDates() {
     const idDate = issue === 'ambiguous' ? parseImportDate(rawDate, { order: 'mdy', todayStr, excelSerial }).date : date;
     return { ...r, num: r.num, date, idDate, dateIssue: issue, dateWritten: rawDate instanceof Date ? '' : String(rawDate ?? '').trim() };
   });
-  // Blank order numbers get a deterministic id (same row content => same id), so
-  // re-importing the same file is caught by the duplicate check. Identical rows within
-  // one file are told apart by an occurrence counter.
+  // Reuse each existing number once for the same sale. A file can arrive
+  // in another order, or include a new row with the same price and different notes.
+  const prior = new Map();
+  const reserved = new Set(_importRows.map(r => r.num).filter(Boolean));
+  for (const entry of getState().hist || []) {
+    if (entry.voided || !entry.num || reserved.has(entry.num)) continue;
+    const match = /^(IMP-.*)-(\d+)$/.exec(entry.num);
+    if (!match) continue;
+    reserved.add(entry.num);
+    const key = JSON.stringify([match[1], entry.notes || '']);
+    if (!prior.has(key)) prior.set(key, []);
+    prior.get(key).push(entry.num);
+  }
   const seenBlank = {};
   _importRows.forEach(r => {
     if (r.num) return;
-    const key = `${r.idDate}|${r.chan}|${r.qty}|${r.price}|${r.notes}`;
-    seenBlank[key] = (seenBlank[key] || 0) + 1;
-    r.num = `IMP-${r.idDate}-${r.chan}-${r.qty}-${r.price}-${seenBlank[key]}`.replace(/\s+/g, '');
+    const prefix = `IMP-${r.idDate}-${r.chan}-${r.qty}-${r.price}`.replace(/\s+/g, '');
+    const existing = prior.get(JSON.stringify([prefix, r.notes]))?.pop();
+    if (existing) { r.num = existing; return; }
+    let index = seenBlank[prefix] || 0;
+    do { r.num = `${prefix}-${++index}`; } while (reserved.has(r.num));
+    seenBlank[prefix] = index;
   });
 }
 
@@ -10257,6 +10280,7 @@ function renderImportPreview() {
   const book = getBook();
   const issues = importDateIssues(_importRows);
   const notes = [];
+  if (_importSkippedQty) notes.push('Skipped ' + _importSkippedQty + ' rows without a positive whole quantity.');
   if (issues.ambiguous) {
     notes.push(`<label class="import-date-order">${issues.ambiguous} date${issues.ambiguous === 1 ? '' : 's'} like 03/04 could be read two ways. In this file the
       <select data-on-change="import.dateOrder" aria-label="How dates like 03/04 are written in this file">
@@ -16152,144 +16176,23 @@ export function isExpenseAwaitingRate(e) {
 }
 
 export function calculateFinancials(year) {
-  const result = {
-    revenue: 0,
-    cogs: 0,
-    opex: 0,
-    shares: 0,
-    profit: 0,
-    bookStats: [],
-    expCats: {},
-    missingReceiptsCount: 0,
-    fxWaitingCount: 0
-  };
-
-  const yearStr = String(year);
-
-  // Helper for consistent amount extraction. A foreign expense still waiting for
-  // its exchange rate counts 0 (and is tallied) rather than 1:1.
-  const getAmt = (e) => {
-    if (isExpenseAwaitingRate(e)) { result.fxWaitingCount++; return 0; }
-    return e.baseAmount || e.amountCAD || e.amount || 0;
-  };
-
-  // 1. Process Book-specific data
-  BOOK_LIST.forEach(book => {
-    if (isTestBook(book) || isTestBookId(book.id)) return;
-    const s = states[book.id] || defaultState(book);
-    const unitCost = (book.productionCost || 0) / (book.maxPrint || 1);
-
-    let bookRev = 0;
-    let bookUnits = 0;
-
-    (s.hist || []).forEach(h => {
-      const inYear = h.date && h.date.startsWith(yearStr);
-      if (!h.voided && !h.gratuity && inYear) {
-        bookRev += (parseFloat(h.qty) || 0) * (parseFloat(h.price) || 0);
-        bookUnits += (parseInt(h.qty) || 0);
-      }
-    });
-
-    const bookCogs = bookUnits * unitCost;
-    const bookShares = filterArtistEarningsByYear(book.id, year);
-
-    result.revenue += bookRev;
-    result.cogs += bookCogs;
-    result.shares += bookShares;
-
-    result.bookStats.push({
-      title: book.title,
-      units: bookUnits,
-      revenue: bookRev,
-      unitCost: unitCost,
-      cogs: bookCogs,
-      shares: bookShares,
-      net: bookRev - bookCogs - bookShares
-    });
-
-    (s.expenses || []).forEach(e => {
-      const inYear = e.date && e.date.startsWith(yearStr);
-      if (!e.voided && inYear) {
-        const amt = getAmt(e);
-        result.opex += amt;
-        const cat = e.cat || 'Uncategorized';
-        if (!result.expCats[cat]) result.expCats[cat] = { count: 0, total: 0, missingReceipts: 0 };
-        result.expCats[cat].count++;
-        result.expCats[cat].total += amt;
-        if (!e.receipt) {
-          result.expCats[cat].missingReceipts++;
-          result.missingReceiptsCount++;
-        }
-      }
-    });
-  });
-
-  // 2. Process Global Publisher Expenses (Tax Center)
-  (TAX_CENTER.businessExpenses || []).forEach(e => {
-    const inYear = e.date && e.date.startsWith(yearStr);
-    if (!e.voided && inYear) {
-      const amt = getAmt(e);
-      result.opex += amt;
-      const cat = e.cat || 'Uncategorized (Publisher)';
-      if (!result.expCats[cat]) result.expCats[cat] = { count: 0, total: 0, missingReceipts: 0 };
-      result.expCats[cat].count++;
-      result.expCats[cat].total += amt;
-      if (!e.receipt) {
-        result.expCats[cat].missingReceipts++;
-        result.missingReceiptsCount++;
-      }
-    }
-  });
-
-  result.profit = result.revenue - result.cogs - result.opex - result.shares;
-  return result;
+  const books = BOOK_LIST.filter(book => !isTestBook(book) && !isTestBookId(book.id));
+  const result = financialPeriod({ books, states, taxCenter: TAX_CENTER, fxRateCache: _fxRateCache },
+    String(year), TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY);
+  const expCats = {};
+  for (const row of result.expenses) {
+    const cat = row.cat || 'Uncategorized';
+    const entry = expCats[cat] ||= { count: 0, total: 0, missingReceipts: 0 };
+    entry.count++;
+    entry.total = roundCents(entry.total + row.baseAmount);
+    if (!row.receipt) entry.missingReceipts++;
+  }
+  return { ...result, expCats };
 }
 
 export function filterArtistEarningsByYear(bookId, year) {
-  const book = BOOKS[bookId];
-  const s = states[bookId] || defaultState(book);
-  const tiers = [...(book.profitTiers || [])].sort((a, b) => (a.revenueUpTo || Infinity) - (b.revenueUpTo || Infinity));
-  if (tiers.length === 0) return 0;
-
-  const capOf = (t) => tierEffectiveCap(t, book.productionCost);
-  const yearStr = String(year);
-
-  let yearArtistEarned = 0;
-  let cumulativeRevenue = 0;
-
-  // Walk history chronologically so cumulative revenue tracks correctly across all time.
-  // Deliberately INCLUDE artistPending (direct-to-artist) sales: calculateFinancials
-  // already counts their gross in revenue, so their artist share must be counted too,
-  // otherwise profit would be overstated on funds the artist is holding.
-
-  // ⚡ Bolt Optimization: Use backward loop to avoid multiple array allocations from [...].reverse().filter()
-  if (s.hist && s.hist.length > 0) {
-    for (let i = s.hist.length - 1; i >= 0; i--) {
-      const h = s.hist[i];
-      if (h.voided || h.gratuity || !(h.qty > 0) || !(h.price > 0)) continue;
-
-      const inYear = h.date && h.date.startsWith(yearStr);
-      let revRemaining = roundCents(h.qty * h.price);
-      while (revRemaining > 0.001) {
-        // Uses the same effective cap as calcArtistEarnings: a "break-even" tier
-        // caps at the book's production cost, not at its own revenueUpTo. Walking
-        // the raw revenueUpTo here (as this did) skipped that cap entirely, so the
-        // Tax Centre's year-end artist share could disagree with the lifetime
-        // figure shown on the dashboard for the very same sales.
-        const tier = tiers.find(t => capOf(t) !== null && cumulativeRevenue < capOf(t)) || tiers[tiers.length - 1];
-        const tCap = capOf(tier);
-        const isLastTier = tier === tiers[tiers.length - 1] || tCap === null;
-        const capacity = isLastTier ? revRemaining : Math.min(revRemaining, tCap - cumulativeRevenue);
-        if (inYear) yearArtistEarned = roundCents(yearArtistEarned + capacity * (tier.artistPct / 100));
-        cumulativeRevenue = roundCents(cumulativeRevenue + capacity);
-        revRemaining = roundCents(revRemaining - capacity);
-      }
-    }
-  }
-
-  return yearArtistEarned;
+  return artistEarningsInYear(BOOKS[bookId], states[bookId] || {}, year);
 }
-
 
 // ── GOOGLE AUTHENTICATION
 window.tryGoogleLogin = async function () {

@@ -40,7 +40,14 @@ type Props = {
 function MixCard({ name, line, state, theme, busy, onUse, onOpen, keep }: { name: string; line: string; state: any; theme: any; busy?: boolean; onUse: (theme: any) => void; onOpen: (theme: any, state: any) => void; keep: React.ReactNode }) {
   return (
     <li data-testid="mix-card">
-      <ShopPicture className="rp-mix-shot" state={state} name={name || "Website"} />
+      <ShopPicture
+        className="rp-mix-shot"
+        state={state}
+        name={name || "Website"}
+        address={name || "Website"}
+        onExpand={theme && state ? () => onOpen(theme, state) : undefined}
+        containScroll={false}
+      />
       <div className="rp-mix-words">
         <strong>{name || "Making it…"}</strong>
         <p>{line}</p>

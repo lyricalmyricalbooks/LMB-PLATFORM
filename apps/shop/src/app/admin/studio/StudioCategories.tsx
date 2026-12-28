@@ -9,6 +9,7 @@ import { CATEGORIES } from "../../features/site/constants";
 import { childCategories, normalizeCategories, parentOf, referenceCategoryLimit, referenceNavCategories, renameCategory, usesReferenceHeader } from "../../features/site/navItems";
 import { ImageUploadButton } from "./ImageUploadButton";
 import { deleteCategory, directlyAssigned, validateCategoryName, type CategoryAction } from "./categoryManager";
+import { StudioSearchInput } from "./StudioSearchInput";
 
 type Props = {
   design: any; published: any; onChange: (cats: any[]) => void; onReorder?: (cats: any[]) => void; onBooksChanged: (books: any[]) => void;
@@ -135,26 +136,36 @@ export function StudioCategories({ design, published, onChange, onReorder, onBoo
   const menuState = (c: any) => c.showInNav === false ? "Hidden from menu"
     : refLimit && !parentOf(c, cats) && !refShown.has(c.id) ? "Not in the shop header" : "Shown in menu";
   const counted = (n: number) => w(n === 1 ? "1 book" : `${n} books`);
-  const feedback = <>{error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}</>;
+  const filteredCats = cats.filter(c => `${c.name} ${c.description || ""}`.toLowerCase().includes(search.toLowerCase()));
+  const feedback = <>
+    {error && <div role="alert" className="studio-inline-alert">{error}</div>}
+    {notice && <div role="status" className="studio-inline-notice">{notice}</div>}
+  </>;
   return <section className="studio-categories" data-studio-panel="menus:categories">
     <h3>Shop categories</h3>
     <p>{w("Menu changes wait for Publish. Books you add to a category show on your shop straight away.")}</p>
     {!editor && !deleting && feedback}
     {loading ? <p role="status">Loading full catalog…</p> : error && !editor && !deleting && <SecondaryButton onClick={load}>Retry catalog</SecondaryButton>}
-    <input className="studio-search" type="search" aria-label="Find categories" placeholder="Find categories…" value={search} onChange={e => setSearch(e.target.value)} />
+    <StudioSearchInput ariaLabel="Find categories" placeholder="Find categories…" value={search} onChange={setSearch} />
     <SecondaryButton onClick={() => open({ id: `cat-${crypto.randomUUID()}`, name: "", description: "", imageUrl: "", showInNav: true, parentId: null })}>Add category</SecondaryButton>
     {refLimit > 0 && <p className="studio-hint" data-reference-limit={refLimit}>Your shop header shows the first {refLimit === 1 ? "category" : `${refLimit} categories`} in this order. To show more, go to Style › Shop page masthead & covers › Max categories in the nav.</p>}
-    {cats.length === 0 && <p>No categories yet. Add one to organize the shop.</p>}
-    {cats.filter(c => `${c.name} ${c.description || ""}`.toLowerCase().includes(search.toLowerCase())).map(c => <article key={c.id} className="studio-category-row">
+    {cats.length === 0 ? (
+      <div className="studio-list-empty">No categories yet. Add one to organize the shop.</div>
+    ) : filteredCats.length === 0 ? (
+      <div className="studio-list-empty space-y-2">
+        <p>No categories match “{search}”.</p>
+        <SecondaryButton size="sm" onClick={() => setSearch("")}>Clear search</SecondaryButton>
+      </div>
+    ) : filteredCats.map(c => <article key={c.id} className="studio-category-row">
       <button type="button" className="studio-category-open" onClick={() => open(c)} aria-label={`Edit ${c.name}`}>
         <strong>{c.name}</strong>
         <small>{[loading ? "Loading counts…" : !loaded ? "Counts unavailable" : counted(books.filter(b => directlyAssigned(b, c)).length), menuState(c), parentOf(c, cats) && `Under ${cats.find(p => p.id === parentOf(c, cats))?.name}`].filter(Boolean).join(" · ")}</small>
       </button>
-      <button type="button" disabled={cats[0].id === c.id} onClick={() => move(c.id, -1)} aria-label={`Move ${c.name} up`} title="Move up"><ChevronUp size={16} aria-hidden="true" /></button>
-      <button type="button" disabled={cats[cats.length - 1].id === c.id} onClick={() => move(c.id, 1)} aria-label={`Move ${c.name} down`} title="Move down"><ChevronDown size={16} aria-hidden="true" /></button>
-      <button type="button" onClick={() => { setDeleting(c); setDeleteMode("keep"); setDestination(""); setError(""); setNotice(""); }} aria-label={`Delete ${c.name}`} title="Delete"><Trash2 size={15} aria-hidden="true" /></button>
+      <button type="button" className="studio-icon-btn" disabled={cats[0].id === c.id} onClick={() => move(c.id, -1)} aria-label={`Move ${c.name} up`} title="Move up"><ChevronUp size={16} aria-hidden="true" /></button>
+      <button type="button" className="studio-icon-btn" disabled={cats[cats.length - 1].id === c.id} onClick={() => move(c.id, 1)} aria-label={`Move ${c.name} down`} title="Move down"><ChevronDown size={16} aria-hidden="true" /></button>
+      <button type="button" className="studio-icon-btn studio-icon-btn-danger" onClick={() => { setDeleting(c); setDeleteMode("keep"); setDestination(""); setError(""); setNotice(""); }} aria-label={`Delete ${c.name}`} title="Delete"><Trash2 size={15} aria-hidden="true" /></button>
     </article>)}
-    <Dialog open={!!editor} onClose={() => { if (!busy) setEditor(null); }} title={current ? `Edit ${current.name}` : "Add category"} size="lg" appearance="light"
+    <Dialog open={!!editor} onClose={() => { if (!busy) setEditor(null); }} title={current ? `Edit ${current.name}` : "Add category"} size="lg"
       footer={<><SecondaryButton disabled={busy} onClick={() => setEditor(null)}>Cancel</SecondaryButton><PrimaryButton disabled={busy} onClick={saveDetails}>Apply category details</PrimaryButton></>}>
       {editor && <div className="studio-category-form">
         {feedback}
@@ -196,7 +207,7 @@ export function StudioCategories({ design, published, onChange, onReorder, onBoo
         </>}
       </div>}
     </Dialog>
-    <Dialog open={!!deleting} onClose={() => { if (!busy) setDeleting(null); }} title={`Delete ${deleting?.name || "category"}?`} appearance="light"
+    <Dialog open={!!deleting} onClose={() => { if (!busy) setDeleting(null); }} title={`Delete ${deleting?.name || "category"}?`}
       footer={<><SecondaryButton disabled={busy} onClick={() => setDeleting(null)}>Cancel</SecondaryButton><PrimaryButton disabled={busy || (deleteMode !== "keep" && (!loaded || (deleteMode === "move" && !destination)))} onClick={confirmDelete}>{busy ? "Saving…" : "Delete category"}</PrimaryButton></>}>
       {deleting && <div className="studio-category-form">
         {feedback}

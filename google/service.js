@@ -238,6 +238,23 @@ export function createGoogleService({ config, google, tokens, people = null, sta
     return { forgotten: true };
   }
 
+  /**
+   * Forgets every calendar in a shop that was linked with one Google account: its owner has lost that address
+   * (accounts/moveAccount.js), so nobody they know can take the link back. Answers whose. Safe to run again.
+   */
+  async function forgetAccount(shopId, accountEmail) {
+    const lost = String(accountEmail ?? "").trim().toLowerCase();
+    const row = people && lost ? await registry.getShop(shopId) : null;
+    const gone = [];
+    for (const person of Array.isArray(row?.google?.people) ? row.google.people : []) {
+      const conn = await people.get(personKey(shopId, person));
+      if (String(conn?.accountEmail ?? "").trim().toLowerCase() !== lost) continue;
+      await forgetPerson({ shopId }, person);
+      gone.push(person);
+    }
+    return gone;
+  }
+
   const shelf = createGoogleShelf({ google, tokens, registry, now });
 
   const OPS = {
@@ -440,6 +457,7 @@ export function createGoogleService({ config, google, tokens, people = null, sta
   return {
     status, connectLink, scopesFor,
     forgetPerson,
+    forgetAccount,
 
     /** The shop's door: `X-Shop-Id` + `Authorization: Bearer <service key>`, body { op, args }. */
     async shopCall({ headers, body } = {}) {

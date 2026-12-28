@@ -202,3 +202,19 @@ test("team sign-in lookups request the shop tenant and reject conflicting result
   await assert.rejects(identityClient({ fetch, token }).secondStepsOf("shop-project", ["owner@example.com"], { tenantId: "shop-a" }), /different shop/);
   fetch.done();
 });
+
+test("whether the server may sign for a project is asked and read, never changed", async () => {
+  const signer = projectSigner("lmb-shops");
+  const at = `https://iam.googleapis.com/v1/projects/-/serviceAccounts/${encodeURIComponent(signer)}`;
+  const member = "serviceAccount:platform@example.com";
+  const fetch = scriptedFetch([
+    { method: "POST", url: `${at}:testIamPermissions`, body: { permissions: ["iam.serviceAccounts.signJwt"] }, json: {} },
+    { method: "POST", url: `${at}:testIamPermissions`, body: { permissions: ["iam.serviceAccounts.signJwt"] }, json: { permissions: ["iam.serviceAccounts.signJwt"] } },
+    { method: "POST", url: `${at}:getIamPolicy`, body: {}, json: { bindings: [{ role: TOKEN_CREATOR, members: ["serviceAccount:other@example.com"] }] } },
+    { method: "POST", url: `${at}:getIamPolicy`, body: {}, json: { bindings: [{ role: TOKEN_CREATOR, members: [member] }] } },
+  ]);
+  const identity = identityClient({ fetch, token });
+  assert.deepEqual([await identity.maySignAs(signer), await identity.maySignAs(signer)], [false, true]);
+  assert.deepEqual([await identity.signingAllowed(signer, member), await identity.signingAllowed(signer, member)], [false, true]);
+  fetch.done();
+});

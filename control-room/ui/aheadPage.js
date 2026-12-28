@@ -119,24 +119,27 @@ export function createAheadPage({ el, api, host, addButton, askYes, openDrawer, 
     const [y, m] = month.split("-").map(Number);
     const first = new Date(y, m - 1, 1, 12);
     const lead = (first.getDay() + 6) % 7;
-    const count = new Date(y, m, 0).getDate();
+    const inMonth = new Date(y, m, 0).getDate();
     const last = keyOf(new Date(Date.now() + 92 * DAY)).slice(0, 7);
     const move = (n) => { const to = new Date(y, m - 1 + n, 1, 12); month = keyOf(to).slice(0, 7); draw(`[data-move="${n}"]`); };
     const arrow = (n, words, ok) => { const b = el("button", { type: "button", className: "cr-cal-move", ariaLabel: words, disabled: !ok, dataset: { move: String(n) } }, icon("back", 20)); b.addEventListener("click", () => move(n)); return b; };
     // This month opens on this week: the weeks behind you have nothing to show.
     const skip = month === now.slice(0, 7) ? Math.max(0, Math.floor((lead + dateOf(now).getDate() - 1) / 7) * 7 - lead) : 0;
+    // Late in the month it runs on into the next one, so there are always four weeks or more to look at.
+    const count = month === now.slice(0, 7) ? Math.max(inMonth, skip + 28 - (skip ? 0 : lead)) : inMonth;
     const cells = Array.from({ length: count - skip }, (_, n) => {
       const i = n + skip;
-      const day = `${month}-${pad(i + 1)}`;
+      const day = keyOf(new Date(y, m - 1, i + 1, 12));
+      const next = i >= inMonth;
       const here = items.filter((item) => item.day === day);
-      const b = el("button", { type: "button", className: "cr-cal-day", ariaPressed: String(picked === day), disabled: day < now, ariaLabel: `${longDay(day)}${here.length ? `, ${here.length} ${here.length === 1 ? "thing" : "things"}` : ""}`, dataset: { day, ...(day === now ? { today: "" } : {}) } },
-        el("b", { textContent: String(i + 1) }), el("span", { ariaHidden: "true" }, ...[...new Set(here.map((item) => KINDS[item.kind][1]))].slice(0, 3).map((tint) => el("i", { dataset: { tint } }))));
+      const b = el("button", { type: "button", className: "cr-cal-day", ariaPressed: String(picked === day), disabled: day < now, ariaLabel: `${longDay(day)}${here.length ? `, ${here.length} ${here.length === 1 ? "thing" : "things"}` : ""}`, dataset: { day, ...(day === now ? { today: "" } : {}), ...(next ? { next: "" } : {}) } },
+        el("b", { textContent: String(next ? i + 1 - inMonth : i + 1) }), el("span", { ariaHidden: "true" }, ...[...new Set(here.map((item) => KINDS[item.kind][1]))].slice(0, 3).map((tint) => el("i", { dataset: { tint } }))));
       if (n === 0) b.style.gridColumnStart = String(((lead + skip) % 7) + 1);
       b.addEventListener("click", () => { picked = picked === day ? null : day; draw(`[data-day="${day}"]`); });
       return b;
     });
     return el("section", { className: "cr-tile cr-cal", ariaLabel: "Calendar" },
-      el("div", { className: "cr-cal-head" }, el("h2", { textContent: first.toLocaleDateString("en", { month: "long", year: "numeric" }) }), el("div", {}, arrow(-1, "Month before", month > now.slice(0, 7)), arrow(1, "Month after", month < last))),
+      el("div", { className: "cr-cal-head" }, el("h2", { textContent: count > inMonth ? `${first.toLocaleDateString("en", { month: "long" })} and ${new Date(y, m, 1, 12).toLocaleDateString("en", { month: "long" })}` : first.toLocaleDateString("en", { month: "long", year: "numeric" }) }), el("div", {}, arrow(-1, "Month before", month > now.slice(0, 7)), arrow(1, "Month after", month < last))),
       el("div", { className: "cr-cal-week", ariaHidden: "true" }, ...["M", "T", "W", "T", "F", "S", "S"].map((d) => el("span", { textContent: d }))),
       el("div", { className: "cr-cal-grid" }, ...cells),
       el("ul", { className: "cr-cal-key" }, ...[["ink", "Yours"], ["apricot", "Ends or runs out"], ["mint", "Money and reopenings"], ["sky", "Emails and planned work"], ["lilac", "Reminders"]].map(([tint, words]) => el("li", {}, el("i", { dataset: { tint } }), words))));

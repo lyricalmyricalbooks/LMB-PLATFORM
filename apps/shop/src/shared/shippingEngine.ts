@@ -65,6 +65,12 @@ function groupCharge(rate: any, group: any, cart: any, leader: boolean) {
   return { fixed: base, variable: additional * (leader ? Math.max(0, group.qty - 1) : group.qty) };
 }
 
+// Keep the full range of the slowest service, regardless of cart order.
+function slowestEstimate(days: string[]): string | undefined {
+  const upper = (s: string) => Math.max(0, ...(s.match(/\d+/g) || []).map(Number));
+  return days.sort((a, b) => upper(b) - upper(a) || a.localeCompare(b))[0];
+}
+
 function zoneFor(profile: any, country: string, region: string, postal: string) {
   const zones = profile && Array.isArray(profile.zones) ? profile.zones : [];
   return zones.length ? matchShippingZone(country, zones, region, postal) || null : null;
@@ -98,7 +104,8 @@ export function quoteShipping(items: ShippingItem[], address: ShippingDestinatio
     g.qty += qty; g.subtotal += price * qty; g.weightG += w;
     total += price * qty; count += qty; weightG += w;
   }
-  const cart = { total, count, weightG };
+  // Compare thresholds against the payable subtotal, including fractional unit prices.
+  const cart = { total: round2(total), count, weightG };
   if (!groups.size) return [];
 
   // Eligible rates per group (matched zone -> rates), keyed by lower-case name.
@@ -136,10 +143,14 @@ export function quoteShipping(items: ShippingItem[], address: ShippingDestinatio
     const charges = perGroup.map(({ g, rates }: any) => {
       const named = rates.has(key);
       let rate = rates.get(key);
-      if (!rate) rate = [...rates.values()].sort((a: any, b: any) => num(a.base) - num(b.base))[0];
+      if (!rate) rate = [...rates.values()].filter((r: any) => r.type !== "pickup")
+        .sort((a: any, b: any) => num(a.base) - num(b.base))[0];
       return { g, rate, named };
     });
     if (charges.some((c: any) => !c.rate)) continue; // a group can't ship this way
+    // Pickup is only an option when every profile offers that pickup.
+    const pickup = charges.every((c: any) => c.rate.type === "pickup");
+    if (!pickup && charges.some((c: any) => c.rate.type === "pickup")) continue;
     // The leader's base is charged once and its first item's extra is waived. Ties go to the bigger waiver, then the
     // profile id, so the price never depends on the order things were added to the bag.
     const waiver = (c: any) => ((c.rate.type || "flat") === "flat" ? num(c.rate.additional) : 0);
@@ -158,17 +169,16 @@ export function quoteShipping(items: ShippingItem[], address: ShippingDestinatio
     const profileHandling = Math.max(0, ...charges.map((c: any) => num(c.g.profile && c.g.profile.handlingFee)));
     let price = fixed + variable + handling + profileHandling;
     const profFree = Math.max(0, ...charges.map((c: any) => num(c.g.profile && c.g.profile.freeShippingOver)));
-    const anyPickup = charges.every((c: any) => (c.rate.type || "flat") === "pickup");
-    if (anyPickup) price = 0;
-    else if (profFree > 0 && total >= profFree) price = 0;
+    if (pickup) price = 0;
+    else if (profFree > 0 && cart.total >= profFree) price = 0;
     quotes.push({
       // Unique per option: the id of the rate actually named this (not the leader's
       // fallback rate, which several options can share), else the name key.
       id: uniqueId(charges.find((c: any) => c.named)?.rate.id || key),
       name: label,
       price: round2(price),
-      deliveryDays: days[0] || undefined,
-      type: anyPickup ? "pickup" : (charges[leaderIdx].rate.type || "flat"),
+      deliveryDays: slowestEstimate(days),
+      type: pickup ? "pickup" : (charges[leaderIdx].rate.type || "flat"),
     });
   }
   const sorted = quotes.sort((a, b) => a.price - b.price);

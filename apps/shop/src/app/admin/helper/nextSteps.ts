@@ -56,7 +56,31 @@ export function afterChange(change: HelperChange): Offer[] {
     const on = lastDay(of("launchAt")[0]?.to);
     if (!on) return [];
     const what = all.length === 1 ? first[1] : `${all.length} new things`, says = `${what} ${all.length === 1 ? "goes" : "go"} on sale on ${dayWords(on)}.`;
-    return [letter("Tell your mailing list", `Coming on ${dayWords(on)}`, says, ids), ...(all.length === 1 ? [post(first[0], says)] : []), bar(says, on)];
+    return [
+      letter("Tell your mailing list", `Coming on ${dayWords(on)}`, says, ids),
+      ...(all.length === 1 ? [post(first[0], says)] : []),
+      bar(says, on),
+      ...(all.length === 1 ? [{ label: "Feature on your link page", needs: "linkpage" as FeatureId, op: "propose" as const, request: { action: "linkpage.feature", product: first[0] } }] : []),
+    ];
+  }
+  if (change.action === "sale.end") {
+    return [{ label: "What’s on sale now?", say: "What’s on sale?" }, { label: "Plan a sale", say: "Plan a sale" }];
+  }
+  if (change.action === "linkpage.switch") {
+    const turnedOn = change.changes.some((l) => l.field === "linkPage" && (l.to as any)?.on === true);
+    return turnedOn ? [{ label: "Check your link page", say: "How’s my link page doing?" }] : [];
+  }
+  if (change.action === "linkpage.feature" || change.action === "linkpage.card_add") {
+    return [{ label: "Check your link page", say: "How’s my link page doing?" }];
+  }
+  if (change.action === "rule.add") {
+    return [{ label: "See what I remember", say: "What do you remember?" }];
+  }
+  if (change.action === "redirect.add") {
+    return [{ label: "Check broken links", say: "Which links lead nowhere?" }];
+  }
+  if (change.action === "discount.disable_expired") {
+    return [{ label: "See active codes", say: "What discount codes are active?" }];
   }
   const { type, data } = change.make || { type: "", data: {} as Record<string, any> };
   if (type === "discount" && data.code) {

@@ -43,7 +43,7 @@ export function paymentReminder(billing = {}) {
 }
 
 /** The lines about one shop the owner can snooze from Today (a drifting press has its own snooze, driftWatch.js). */
-export const SNOOZABLE = Object.freeze(["shop", "payment", "move", "newsletter", "domain", "switch", "parcels", "payouts", "google"]);
+export const SNOOZABLE = Object.freeze(["shop", "payment", "billed", "move", "newsletter", "domain", "switch", "parcels", "payouts", "google"]);
 export const SNOOZE_DAYS = 7;
 export const MAX_SNOOZE_DAYS = 30;
 /** Whether the owner snoozed this kind of line for this shop (`todaySnoozes` on the registry row) and it hasn't ended. */
@@ -91,7 +91,7 @@ export function incomeByCurrency(shops, settings) {
   return out;
 }
 
-export function todaySummary({ rows, settings, profiles = {}, checks = {}, open = {}, support = [], recoveries = [], making = [], opening = [], parcels = [], toReach = [], ownDates = [], reports = [], bankDisputes = [], now = new Date() }) {
+export function todaySummary({ rows, settings, profiles = {}, checks = {}, open = {}, support = [], letters = [], recoveries = [], making = [], opening = [], parcels = [], toReach = [], ownDates = [], reports = [], bankDisputes = [], platform = [], errors = [], autopilot = [], now = new Date() }) {
   const shops = rows.filter((row) => row.testShop !== true);
   const counts = {
     shops: shops.length,
@@ -116,6 +116,10 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
   }
   for (const row of shops.filter((r) => PAYMENT_PROBLEM.has(r.billing?.status))) {
     needs.push({ kind: "payment", shopId: row.shopId, words: `${row.pressName ?? row.shopId}: their plan payment failed`, go: "#shops", ...paymentReminder(row.billing), since: row.billing.troubleSince ?? null, access: row.billing.access ?? null });
+  }
+  // Closing a shop from here stops its sales and never its plan (closure.js), so its card would be charged for nothing.
+  for (const row of shops.filter((r) => r.closure && ["trialing", "active", "past_due"].includes(r.billing?.status) && !r.billing.cancelAtPeriodEnd)) {
+    needs.push({ kind: "billed", shopId: row.shopId, words: `${row.pressName ?? row.shopId} is closed and still being billed`, go: "#shops", since: row.closure.at ?? null, trial: row.billing.status === "trialing" });
   }
   // A day the owner picked to come back to a shop (reminders.js).
   for (const row of shops.filter((r) => r.reminder && reminderDue(r, now.getTime()))) {
@@ -184,6 +188,15 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
   // Reports about a shop nobody has looked at (reports.js), and shops about to miss their bank's deadline (disputes.js).
   for (const r of reports) needs.push({ kind: "report", pressId: r.id, words: `${r.name}: reported`, name: r.name, about: r.kind, at: r.at, go: `#reports/${r.id}` });
   for (const d of bankDisputes) needs.push({ kind: "bank", pressId: d.id, words: `${d.name}: a bank is waiting`, name: d.name, cents: d.cents, currency: d.currency, dueAt: d.dueAt, go: "#disputes" });
+  // Colophon itself (platformRuns.js): its newest work didn't go live, or GitHub never started what was asked for.
+  for (const p of platform) needs.push({ kind: "platform", pressId: p.what, words: p.what === "stopped" ? `Colophon’s newest work isn’t live: ${p.title ?? "the last one"} stopped` : "Something you asked for hasn’t started", what: p.what, title: p.title ?? "", at: p.at ?? null, go: "#updates" });
+  // Something of ours broke for several people, or came back after being fixed (errorsDesk.js).
+  // A message whose first few have it, one that didn't arrive, or every message stopped (letters.js needs).
+  for (const l of letters) needs.push({ ...l, pressId: l.go });
+  // Something the control room does by itself stopped, can't look, or left a thing it couldn't settle (autopilot.js).
+  for (const a of autopilot) needs.push({ kind: "autopilot", pressId: `${a.what}:${a.id ?? ""}`, what: a.what, title: a.title, why: a.why ?? null, count: a.count ?? null, at: a.at ?? null, go: "#autopilot",
+    words: a.what === "left" ? `Autopilot left ${a.count === 1 ? "something" : `${a.count} things`} for you` : `Autopilot stopped: ${a.title}` });
+  for (const e of errors) needs.push({ kind: "error", pressId: "errors", words: e.count === 1 ? "Something keeps going wrong" : `${e.count} things keep going wrong`, count: e.count, hits: e.hits, back: e.back, since: e.at, go: "#errors" });
   for (const p of toReach) needs.push({ kind: "reach", pressId: p.id, words: `Write to ${p.name}${p.step === "write" ? "" : " again"}`, name: p.name, note: p.note ?? "", first: p.step === "write", go: "#reach" });
   const repairCount = shops.reduce((n, row) => n + (open[row.shopId]?.length ?? 0), 0);
   if (repairCount) needs.push({ kind: "repairs", count: repairCount, words: `${repairCount} item${repairCount === 1 ? "" : "s"} in the repair queue`, go: "#repairs" });

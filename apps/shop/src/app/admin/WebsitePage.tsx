@@ -43,27 +43,8 @@ export function sampleShopState(id: string, style: string | null) {
   return { ...buildPreviewState({ ...DEFAULT_SETTINGS, bookingsLive: false, shopKind: null, shopLead: null, servicePages: [], ...settings }, design, pages, books), ...more };
 }
 
-/**
- * Keeps a walk around the sample shop inside the frame: every page keeps ?preview=true (or the shop would read its own
- * products again), and no page adds a step to the browser's Back button, so Back always leaves the website's page.
- */
-export function keepWalkInFrame(win: any) {
-  try {
-    if (!win || win.__websitePageWalk) return;
-    win.__websitePageWalk = true;
-    const replace = win.history.replaceState.bind(win.history);
-    const go = (data: any, unused: string, url?: string | URL | null) => {
-      let next = url;
-      if (url != null) {
-        const to = new URL(String(url), win.location.href);
-        if (to.origin === win.location.origin) { to.searchParams.set("preview", "true"); next = to.pathname + to.search + to.hash; }
-      }
-      return replace(data, unused, next);
-    };
-    win.history.pushState = go;
-    win.history.replaceState = go;
-  } catch { /* the frame moved on: the shop still works */ }
-}
+export { keepWalkInFrame } from "./previewFrameWalk";
+import { keepWalkInFrame } from "./previewFrameWalk";
 
 export function WebsitePage({ id, style, onStyle, choice, mix, setup, overlay, backLabel = "All websites", busy, problem, onUse, onClose }: Props) {
   const top = useRef<HTMLDivElement>(null);

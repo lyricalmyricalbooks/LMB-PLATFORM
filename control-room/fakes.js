@@ -80,6 +80,11 @@ export function fakePlatformState() {
     entries: log,
     get: async (name) => structuredClone(docs.get(name) ?? null),
     set: async (name, value) => void docs.set(name, structuredClone(value)),
+    change: async (name, fn) => {
+      const next = fn(structuredClone(docs.get(name) ?? null)) ?? null;
+      if (next) docs.set(name, structuredClone(next));
+      return structuredClone(next);
+    },
     log: async (id, entry) => void log.set(id, structuredClone(entry)),
   };
 }
@@ -100,7 +105,8 @@ export function fakeActivity() {
 /** Waitlist invites' store and the waitlist itself, in memory (clients/stores.js `firestoreInvites`, `firestoreWaitlist`). */
 export function fakeInviteStore() {
   const rows = new Map();
-  return { rows, get: async (id) => structuredClone(rows.get(id) ?? null), set: async (id, row) => void rows.set(id, structuredClone(row)) };
+  return { rows, get: async (id) => structuredClone(rows.get(id) ?? null), set: async (id, row) => void rows.set(id, structuredClone(row)),
+    since: async (at, field = "at") => structuredClone([...rows.values()].filter((row) => row[field] && row[field] >= at)) };
 }
 
 export const fakeWaitlist = (rows = []) => ({ list: async () => structuredClone(rows) });
@@ -135,5 +141,39 @@ export function fakeIncomeHistory() {
     get: async (day) => structuredClone(rows.get(day) ?? null),
     set: async (day, record) => void rows.set(day, structuredClone(record)),
     list: async ({ since = "" } = {}) => structuredClone([...rows.values()].filter((r) => r.day >= since).sort((a, b) => (a.day < b.day ? -1 : 1))),
+  };
+}
+
+/** What went wrong on the platform's own server, in memory (clients/platformStores.js firestoreErrors). */
+export function fakeErrorStore() {
+  const rows = new Map();
+  const codes = new Map();
+  return {
+    rows, codes,
+    get: async (id) => structuredClone(rows.get(id) ?? null),
+    list: async ({ since, before = null, limit = 200 }) => structuredClone([...rows.values()].filter((row) => row.lastAt >= since && (!before || row.lastAt <= before)).sort((a, b) => (a.lastAt < b.lastAt ? 1 : -1)).slice(0, limit)),
+    update: async (id, fn) => {
+      const next = fn(structuredClone(rows.get(id) ?? null)) ?? null;
+      if (next) rows.set(id, structuredClone(next));
+      return structuredClone(next);
+    },
+    code: async (code) => structuredClone(codes.get(code) ?? null),
+    saveCode: async (code, row) => void codes.set(code, structuredClone(row)),
+  };
+}
+
+/** What Autopilot did (autopilot.js), in memory (clients/platformStores.js firestoreAutopilot). */
+export function fakeAutopilotStore() {
+  const rows = new Map();
+  return {
+    rows,
+    get: async (id) => structuredClone(rows.get(id) ?? null),
+    list: async ({ since, limit = 200 }) => structuredClone([...rows.values()].filter((row) => row.at >= since).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, limit)),
+    withState: async (states) => structuredClone([...rows.values()].filter((row) => states.includes(row.state))),
+    update: async (id, fn) => {
+      const next = fn(structuredClone(rows.get(id) ?? null)) ?? null;
+      if (next) rows.set(id, structuredClone(next));
+      return structuredClone(next);
+    },
   };
 }

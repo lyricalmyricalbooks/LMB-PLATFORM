@@ -45,6 +45,7 @@ import { COMMERCIAL_KINDS, TEMPLATES, customProblems, withIdentity } from "./tem
 import { TEMPLATES_FR, bilingual, shopMailLanguage } from "./templatesFr.js";
 import { streamOf } from "./streams.js";
 import { PAUSABLE_KINDS } from "./catalog.js";
+import { LINE_KINDS, withOwnWords } from "./ownWords.js";
 import { NewsletterPausedError } from "./reputation.js";
 
 const EMAIL = /^[^@\s<>"',;]+@[^@\s<>"',;]+\.[^@\s<>"',;]+$/;
@@ -82,10 +83,13 @@ export class BulkEmailHeldError extends Error {
 }
 
 export function platformWords(kind, data, context, language) {
-  const french = ["fr", "fr+en"].includes(language) ? TEMPLATES_FR[kind] : null;
-  const english = () => TEMPLATES[kind](data, context);
-  if (!french) return english();
-  return language === "fr" ? french(data, context) : bilingual(french(data, context), english());
+  const twin = ["fr", "fr+en"].includes(language) ? TEMPLATES_FR[kind] : null;
+  // `context.own`: the subject and line the platform's owner wrote for this kind (ownWords.js), each in its language.
+  const own = (parts, french) => (context.own ? withOwnWords(parts, context.own, { french, pressName: context.pressName }) : parts);
+  const english = () => own(TEMPLATES[kind](data, context), false);
+  if (!twin) return english();
+  const french = own(twin(data, context), true);
+  return language === "fr" ? french : bilingual(french, english());
 }
 
 /** Platform emails whose words carry a way in: only the subject is kept in the sent log. */
@@ -93,7 +97,7 @@ export const NO_COPY = Object.freeze(new Set(["sign-in-link", "sign-in-code", "i
 export const MAX_COPY = 8000;
 export const OUTBOX_BACKOFF_MINUTES = Object.freeze([5, 15, 60, 180, 720]);
 
-export function createEmailService({ env = process.env, fetch = globalThis.fetch, token = null, registry, sentLog, outbox = null, reputation = null, bulkPaused = null, paused = null, gmailSend = null, shopStart = null, mailingAddress = null, now = () => new Date(), sleep } = {}) {
+export function createEmailService({ env = process.env, fetch = globalThis.fetch, token = null, registry, sentLog, outbox = null, reputation = null, bulkPaused = null, paused = null, ownWords = null, gmailSend = null, shopStart = null, mailingAddress = null, now = () => new Date(), sleep } = {}) {
   if (!registry?.getShop) throw new Error("The email service needs the shop registry");
   if (!sentLog?.get || !sentLog?.put || !sentLog?.findSent) throw new Error("The email service needs its sent log");
   const settings = platformSettings(env);
@@ -110,6 +114,9 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
   const shopLanguage = shopMailLanguage;
 
   const inLanguage = platformWords;
+
+  /** The owner's own words for this kind, or null. Words that can't be read never hold an email up: it goes as usual. */
+  const ownFor = async (kind) => (ownWords && LINE_KINDS.has(kind) ? (await Promise.resolve().then(() => ownWords(kind)).catch(() => null)) ?? null : null);
 
   const compose = (message, context, language = "en") => {
     // A shop's own email (through the shop door) always carries its own words, even if its kind shares a template's name.
@@ -181,7 +188,7 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
       const replyTo = (shop.replyTo || shop.ownerEmail || "").trim().toLowerCase();
       if (!EMAIL.test(replyTo)) throw new BadEmailError(`${shopId} has no reply-to address in the registry`);
       // The platform's own words (the welcome email, say) in the shop's language; the shop's own words as written.
-      const parts = compose(message, { settings, pressName: cleanName(shop.pressName) || shopId }, shopLanguage(shop));
+      const parts = compose(message, { settings, pressName: cleanName(shop.pressName) || shopId, own: message.custom ? null : await ownFor(message.kind) }, shopLanguage(shop));
       if (gmailSend && shop.gmailSender?.on === true) {
         const done = await sentLog.get(message.idempotencyKey);
         if (done?.status === "sent") return { id: done.id, alreadySent: true };
@@ -224,7 +231,7 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
       const sells = message.shopId
         ? sellsOf(shopStart ? await quietly(() => shopStart(message.shopId)) : null, await quietly(() => registry.getProfile?.(message.shopId)))
         : null;
-      const words = { settings: signed, pressName: message.data?.pressName ?? "", w: wordsFor(sells), wFr: sellsBooks(sells) ? (text) => text : goodsWordsFr };
+      const words = { settings: signed, pressName: message.data?.pressName ?? "", own: await ownFor(message.kind), w: wordsFor(sells), wFr: sellsBooks(sells) ? (text) => text : goodsWordsFr };
       // No language given: the shop's own (its billing row's language and province, mirrored on the registry).
       let language = message.language;
       if (language === undefined && message.shopId && TEMPLATES_FR[message.kind]) language = shopLanguage(await registry.getShop(message.shopId).catch(() => null));

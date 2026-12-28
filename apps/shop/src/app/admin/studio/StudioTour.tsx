@@ -17,6 +17,12 @@ export const TOUR_STOPS: TourStop[] = [
   { target: ".studio-picker-trigger", title: "Choose the page", body: "Switch between your home page, product pages and the rest. The phone button shows it on a phone." },
   { target: "[data-studio-publish]", title: "Publish when you like it", body: "Every change saves itself as a private draft. Publish puts it on your shop. Everything else is under ⋯." },
 ];
+const stopBody = (stop: TourStop) => {
+  if (stop.target === ".studio-picker-trigger" && typeof window !== "undefined" && window.innerWidth <= 920) {
+    return "Switch between your home page, product pages and the rest.";
+  }
+  return stop.body;
+};
 
 type Spot = { top: number; left: number; side: "below" | "above" | "right" };
 
@@ -70,7 +76,7 @@ export function StudioTour({ restart = 0, hold = false }: { restart?: number; ho
         <button type="button" className="studio-tour-close" aria-label="Close the tour" onClick={close}><X size={14} aria-hidden="true" /></button>
       </div>
       <strong>{stop.title}</strong>
-      <p>{stop.body}</p>
+      <p>{stopBody(stop)}</p>
       <div className="studio-tour-actions">
         {!last && <button type="button" className="studio-text-button" onClick={close}>Skip tour</button>}
         <button type="button" ref={nextRef} className="studio-tour-next" onClick={() => (last ? close() : setStep(at + 1))}>{last ? "Done" : "Next"}</button>
