@@ -247,7 +247,7 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
         if (shop && letter.byEmail !== false) {
           // A press on "Stop every message", or on the stop link in another email, counts from that moment, also halfway.
           if ((await state.get(PAUSE_RECORD))?.on || !(await take())) { halted = true; break; }
-          shop = await asNow(shop);
+          shop = await (auto && !shop.person ? people.shopAgain(shop) : asNow(shop));
         }
         const why = !shop ? "gone" : leftOut(letter, shop) ?? (auto && !momentDue(letter.auto.when, letter.auto.days, shop, { since: letter.auto.since, now: nowMs(), opened: opened?.shops?.[shopId], late: true }) ? "passed" : null);
         const skipped = Boolean(why) || letter.byEmail === false;

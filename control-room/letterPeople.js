@@ -36,33 +36,35 @@ export function createLetterPeople({ registry, shopData, state, signups = null, 
     const rows = (await registry.listShops()).filter((row) => reachable(row) && (row.ownerEmail || PLANS[row.plan]?.shop));
     const asked = signups?.list ? await quietly(() => signups.list(), []) : [];
     const owners = new Map(asked.filter((s) => s.shopId && s.ownerName).map((s) => [s.shopId, String(s.ownerName).trim().split(/\s+/)[0]]));
+    return Promise.all(rows.map((row) => shopOf(row, owners.get(row.shopId) ?? null)));
+  }
+  /** One shop, with what the groups, the moments and the words need, read now. */
+  async function shopOf(row, owner) {
     const thisMonth = at().slice(0, 7);
     const ago = (days) => new Date(nowMs() - days * DAY).toISOString();
-    return Promise.all(rows.map(async (row) => {
-      const [begun, site, profile] = await Promise.all([quietly(() => shopData.get(row.shopId, START_DOC), UNREAD), quietly(() => shopData.get(row.shopId, "settings/website"), UNREAD), quietly(() => registry.getProfile(row.shopId))]);
-      // Not read is not "not open": such a shop is in neither group, and nothing is sent because of it.
-      const unread = begun === UNREAD || site === UNREAD;
-      const start = begun === UNREAD ? null : begun;
-      const website = site === UNREAD ? null : site;
-      const sells = shopTypeOf(start, row);
-      const open = website?.design?.showUnderConstruction === false || funnelStage(start, website) === "open" ? true : unread ? null : false;
-      const sold = row.sales?.firstOrderOn || start?.done?.firstSale ? true : begun === UNREAD ? null : false;
-      const language = shopMailLanguage(row);
-      const test = row.testShop === true;
-      const news = newsChoice(row);
-      const last = lastOrder(row.sales);
-      const groups = test ? ["tests"] : ["every", sells !== "services" && "products", sells !== "products" && "bookings", row.billing?.status === "trialing" && "trial", row.billing?.status === "active" && "paying",
-        open && sold === false && "nosale", open === false && sold === false && "closed", row.createdAt > ago(NEW_DAYS) && "newcomer", sold && last && last < ago(QUIET_DAYS).slice(0, 10) && "gonequiet",
-        (row.country ?? "CA") === "CA" && "canada", row.country === "US" && "us", news === "yes" && "asked", language !== "en" && "french"].filter(Boolean);
-      const url = String(profile?.siteUrl ?? "").replace(/\/+$/, "");
-      return {
-        shopId: row.shopId, name: row.pressName ?? row.shopId, email: row.ownerEmail ?? null, owner: owners.get(row.shopId) ?? null, test, groups, language, home: PLANS[row.plan]?.shop === true,
-        zone: realTimeZone(row.timeZone) ?? EASTERN_TIME, stopped: row.newsStoppedAt ?? null, asked: test || news === "yes", askedAt: news === "yes" ? row.newsAskedAt : null,
-        picture: row.sitePictures?.id ?? null, site: HTTPS.test(url) ? url : null, website: row.website ?? null,
-        joinedAt: row.createdAt ?? null, open, sold, firstOrderOn: row.sales?.firstOrderOn ?? null, lastOrderOn: last,
-        months: Object.fromEntries([thisMonth, monthBefore(thisMonth), monthBefore(thisMonth, 2)].map((key) => [key, monthOrders(row.sales, key)])),
-      };
-    }));
+    const [begun, site, profile] = await Promise.all([quietly(() => shopData.get(row.shopId, START_DOC), UNREAD), quietly(() => shopData.get(row.shopId, "settings/website"), UNREAD), quietly(() => registry.getProfile(row.shopId))]);
+    // Not read is not "not open": such a shop is in neither group, and nothing is sent because of it.
+    const unread = begun === UNREAD || site === UNREAD;
+    const start = begun === UNREAD ? null : begun;
+    const website = site === UNREAD ? null : site;
+    const sells = shopTypeOf(start, row);
+    const open = website?.design?.showUnderConstruction === false || funnelStage(start, website) === "open" ? true : unread ? null : false;
+    const sold = row.sales?.firstOrderOn || start?.done?.firstSale ? true : begun === UNREAD ? null : false;
+    const language = shopMailLanguage(row);
+    const test = row.testShop === true;
+    const news = newsChoice(row);
+    const last = lastOrder(row.sales);
+    const groups = test ? ["tests"] : ["every", sells !== "services" && "products", sells !== "products" && "bookings", row.billing?.status === "trialing" && "trial", row.billing?.status === "active" && "paying",
+      open && sold === false && "nosale", open === false && sold === false && "closed", row.createdAt > ago(NEW_DAYS) && "newcomer", sold && last && last < ago(QUIET_DAYS).slice(0, 10) && "gonequiet",
+      (row.country ?? "CA") === "CA" && "canada", row.country === "US" && "us", news === "yes" && "asked", language !== "en" && "french"].filter(Boolean);
+    const url = String(profile?.siteUrl ?? "").replace(/\/+$/, "");
+    return {
+      shopId: row.shopId, name: row.pressName ?? row.shopId, email: row.ownerEmail ?? null, owner, test, groups, language, home: PLANS[row.plan]?.shop === true,
+      zone: realTimeZone(row.timeZone) ?? EASTERN_TIME, stopped: row.newsStoppedAt ?? null, asked: test || news === "yes", askedAt: news === "yes" ? row.newsAskedAt : null,
+      picture: row.sitePictures?.id ?? null, site: HTTPS.test(url) ? url : null, website: row.website ?? null,
+      joinedAt: row.createdAt ?? null, open, sold, firstOrderOn: row.sales?.firstOrderOn ?? null, lastOrderOn: last,
+      months: Object.fromEntries([thisMonth, monthBefore(thisMonth), monthBefore(thisMonth, 2)].map((key) => [key, monthOrders(row.sales, key)])),
+    };
   }
 
   /**
@@ -88,6 +90,8 @@ export function createLetterPeople({ registry, shopData, state, signups = null, 
 
   return {
     shopsNow, waitingNow,
+    /** One of `shopsNow`, read again; null when it has gone. */
+    async shopAgain(shop) { const row = await registry.getShop(shop.shopId); return row && reachable(row) ? shopOf(row, shop.owner) : null; },
 
     /**
      * Notes the day each shop was first seen open. The first look only marks who was open already, and any that couldn't be

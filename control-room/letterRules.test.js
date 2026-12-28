@@ -534,3 +534,20 @@ test("a question changed after it went out: an old email still answers its own",
   const { questions } = (await w.ask("/result", { id: letter.id })).body;
   assert.deepEqual(questions.map((q) => q.answers.map((a) => [a.words, a.count])), [[["Bookings", 0], ["Reviews", 0]], [["Stock", 1], ["Emails", 0]]]);
 });
+
+test("a first sale while others are being written to: that shop isn't told it has none", async () => {
+  let w;
+  w = await world({ emailFails: (m) => { if (m.shopId === "one") w.registry.updateShop("two", { sales: { at: "x", earlier: 0, firstOrderOn: "2027-01-05", days: { "2027-01-05": { orders: 1 } } } }); return false; } });
+  const { letter } = (await w.ask("/start", { auto: "nosale" })).body;
+  await w.ask("/save", { ...letter, subject: "Ideas", blocks: [WORDS], auto: { when: "nosale", days: 2 } });
+  await w.ask("/auto", { id: letter.id, on: true });
+  for (const shopId of ["one", "two"]) {
+    await w.registry.createShop(shopId, { shopId, pressName: shopId, ownerEmail: `${shopId}@example.com`, plan: "both", status: "live", createdAt: w.now().toISOString(), newsAskedAt: "x", newsAskedBy: `${shopId}@example.com` });
+    await w.shopData.set(shopId, "settings/website", { design: { showUnderConstruction: false } });
+  }
+  await w.letters.noteOpened();
+  w.pass(2 * DAY + 2 * 3_600_000);
+  await w.letters.run();
+  assert.deepEqual(w.sent.map((m) => m.shopId), ["one"]);
+  assert.equal(w.store.rows.get(letter.id).to.two.why, "passed");
+});
