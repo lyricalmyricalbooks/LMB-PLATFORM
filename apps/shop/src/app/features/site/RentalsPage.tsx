@@ -208,7 +208,7 @@ function Picker({ c, item, currency, zone, onClose, onStale }: { c: Copy; item: 
       <div className="fm-rnt-field">
         <span className="fm-rnt-legend" id="rnt-chips-label">{c(hourly ? "rentalsStartTimes" : "rentalsFreeDays")}</span>
         {timesFailed ? (
-          <div role="alert"><p className="fm-rnt-error">{c("rentalsLoadError")}</p><button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => setAsked((n) => n + 1)}>{c("rentalsRetry")}</button></div>
+          <div role="alert" className="grid justify-items-start gap-3 mb-3"><p className="fm-rnt-error">{c("rentalsLoadError")}</p><button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => setAsked((n) => n + 1)}>{c("rentalsRetry")}</button></div>
         ) : !times ? (
           <p role="status" className="fm-track-mono"><Loader2 size={14} className="animate-spin inline-block" aria-hidden="true" /> {c("rentalsLoading")}</p>
         ) : hourly ? (
