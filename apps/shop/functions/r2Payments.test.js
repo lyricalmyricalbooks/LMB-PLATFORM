@@ -217,6 +217,36 @@ test('fault 54: a cheaper profile rate cannot stand in for live carrier rates th
   expect(live.cost).toBe(19.5);
 });
 
+test('a live service must still cost the quoted amount including the shop extra', async () => {
+  const docs = shippingSetup();
+  docs['private-integrations'].shippo.liveRateExtra = { enabled: true, amount: 1.25 };
+  const app = harness({ docs, carrierRates: carrier });
+  const order = shipOrder('Canada Post Expedited Parcel');
+  const resolve = () => app.resolveShipping(physical, order, profiles, false, docs.settings.website, 30);
+  for (const cents of [0, 2074, 2076]) {
+    order.fulfillmentSelection.livePriceCents = cents;
+    await expect(resolve()).rejects.toMatchObject({ code: 'shipping_rates_changed' });
+  }
+  order.fulfillmentSelection.livePriceCents = 2075;
+  await expect(resolve()).resolves.toMatchObject({ cost: 20.75 });
+});
+
+test('manual checkout returns a refresh code when the same service changes price', async () => {
+  const docs = shippingSetup({ books: { book: { status: 'published', format: 'Paperback', retailPrice: 30, weight: '400 g' } } });
+  const app = harness({ docs, carrierRates: carrier });
+  const orderDraft = { ...shipOrder('Canada Post Expedited Parcel'), items: [{ id: 'book', quantity: 1 }] };
+  orderDraft.fulfillmentSelection.livePriceCents = 1900;
+  const result = await app.call('createStripeCheckoutSession', { action: 'createManualLocalOrder', manualMethodId: 'cash', orderDraft });
+  expect(result).toMatchObject({ code: 400, value: { code: 'shipping_rates_changed' } });
+});
+
+test('a failed live quote cannot silently switch to a same-name profile', async () => {
+  const app = harness({ docs: shippingSetup(), carrierFails: true });
+  const order = shipOrder('Standard');
+  order.fulfillmentSelection.livePriceCents = 1950;
+  await expect(app.resolveShipping(physical, order, profiles, false, {}, 30)).rejects.toMatchObject({ code: 'shipping_rates_changed' });
+});
+
 test('fault 55: a carrier outage after a live rate was picked says so, not "we do not ship there"', async () => {
   const app = harness({ docs: shippingSetup(), carrierFails: true });
   await expect(app.resolveShipping(physical, shipOrder('Canada Post Expedited Parcel'), profiles, false, app.docs.settings.website, 30)).rejects.toThrow(/temporarily unavailable/);

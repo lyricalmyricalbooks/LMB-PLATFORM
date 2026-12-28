@@ -1209,7 +1209,7 @@ async function resolveShipping(items, order, profiles, freeShipping, settings, d
       }, shippoToken);
       const quoteMoney = await liveQuoteMoney();
       // Ground-only products (perfume, batteries) never take a service that flies (shared/shippingLimits).
-      const carrierQuotes = carrierRatesFor((shipment.rates || []).map(rate => ({
+      const carrierQuotes = carrierRatesFor((shipment.rates || []).filter(Boolean).map(rate => ({
         name: `${rate.provider || ""} ${rate.servicelevel?.name || rate.servicelevel?.token || "Shipping"}`.trim(),
         // Same extra the shopper was shown (getShippoRates), so the charge matches the quote.
         price: withLiveRateExtra(rateAmount(rate, quoteMoney), liveRateExtra(config)),
@@ -1218,16 +1218,15 @@ async function resolveShipping(items, order, profiles, freeShipping, settings, d
       if (!carrierQuotes.length) return null;
       const selectedCarrier = selection?.optionId || order.shippingMethod;
       const pickedCarrier = selection ? carrierQuotes.find(quote => quote.name === selectedCarrier) : pickQuote(carrierQuotes, selectedCarrier);
-      if (pickedCarrier) return { cost: pickedCarrier.price, method: pickedCarrier.name, estimate: pickedCarrier.estimate };
-      // The shopper picked a profile rate (browser fallback) — price it from profiles below.
-      // Live rates exist now, so a cheaper profile rate may not stand in for them: the shop would pay the
-      // carrier's real price for the label and collect the profile price. The profile fallback is only for
-      // when the carrier gave no rates at all (handled above) or could not be reached.
-      // Coded so checkout fetches the live rates again and shows them (it may have fallen back to profile
-      // rates because its own rate request failed or timed out).
-      throw Object.assign(new Error("That live carrier rate is no longer available. Please review the shipping options and try again."), { code: "shipping_rates_changed" });
+      if (!pickedCarrier) throw Object.assign(new Error("That live carrier rate is no longer available. Please review the shipping options and try again."), { code: "shipping_rates_changed" });
+      // Older checkouts send only a service name. The displayed price is a comparison
+      // only, never the source of the charge.
+      if (selection?.livePriceCents !== undefined && selection.livePriceCents !== Math.round(pickedCarrier.price * 100)) {
+        throw Object.assign(new Error("The carrier changed the shipping price. Please review the shipping options and try again."), { code: "shipping_rates_changed" });
+      }
+      return { cost: pickedCarrier.price, method: pickedCarrier.name, estimate: pickedCarrier.estimate };
       })().catch(err => {
-        if (/no longer available/.test(err.message)) throw err;
+        if (err.code === "shipping_rates_changed") throw err;
         console.warn("Live carrier rates unavailable, using profile rates:", err.message);
         return null;
       }) : null;
@@ -1238,6 +1237,8 @@ async function resolveShipping(items, order, profiles, freeShipping, settings, d
   // The shopper picked a carrier rate but the carrier couldn't be reached (or returned nothing): say so,
   // instead of claiming the shop doesn't ship there.
   const carrierUnavailable = () => new Error("Live carrier shipping rates are temporarily unavailable. Please try again in a few minutes.");
+  // A profile sharing the carrier's name cannot replace an explicitly quoted live service.
+  if (selection?.livePriceCents !== undefined) throw Object.assign(carrierUnavailable(), { code: "shipping_rates_changed" });
   if (!hasZones) {
     if (selection) {
       const choices = quoteShipping(physicalItems, address, profiles, { freeAll: !!freeShipping }).filter(quote => quote.type !== 'pickup');
