@@ -1,13 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { buildHarness } from './helpers/extract-decl.js';
+import { expenseValue, saleCadAmounts } from '../src/lib/sale-fx.js';
 
 // The shipping hub's P&L cards, its ledger and the ledger's CSV export all
 // filter orders through one shared check, so the three always count the same
 // orders. These pin that check's rules.
 function harness() {
   return buildHarness({
-    names: ['shipAnalysisWeightBand', 'passesShipAnalysisFilters'],
+    names: ['shipAnalysisWeightBand', 'passesShipAnalysisFilters', 'shopCurrency', 'postageWorth', 'deliveryPaid'],
     deps: {
+      TAX_CENTER: {}, HOME_CURRENCY: 'CAD', _fxRateCache: {}, expenseValue, saleCadAmounts,
       normalizeShippingOrderNumber: (n) => String(n || '').replace(/^#/, ''),
       parseCarrierInfo: (desc) => ({ provider: String(desc).split(' ')[0] }),
       shipmentRegion: (country) => (country === 'CA' ? 'Canada' : 'International'),

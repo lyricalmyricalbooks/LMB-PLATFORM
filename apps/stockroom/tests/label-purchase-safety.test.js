@@ -30,6 +30,8 @@ function form() {
   Object.entries(FIELDS).forEach(([id, v]) => { $(id).value = v; });
   $('ship-prefill-dest').dataset.orderNumber = '#WEB-1';
 }
+/** Made-up rates: CA$1.40 to the US dollar. */
+const resolveExpenseRate = async (from, _day, to) => (from === to ? 1 : { USD_CAD: 1.4, CAD_USD: 0.7 }[`${from}_${to}`] || 0);
 const $ = id => document.getElementById(id);
 
 beforeEach(() => { localStorage.clear(); form(); vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 500 }); });
@@ -45,7 +47,7 @@ function shippo({ confirm = async () => true, names = [] } = {}) {
       'purchaseShippoRate', 'sendShippoPurchase', 'settleEarlierShippoPurchase', 'recordShippoPurchase', 'SHIPPO_RECHECK_MS',
       'SHIPPO_NEVER_ARRIVED_MS', 'fetchShippoTransactionsPageAPI', 'findOrderAcrossBooks', 'buyShippoLabel', 'buyShippoLabelOnce',
       'readShippoShipment', 'shippoQuoteKey', 'clearShippingQuotes', 'calculateShippoRates', 'readShippoDestinationAddress',
-      'isInternationalShipment', 'cadRatesFor', ...names,
+      'isInternationalShipment', 'cadRatesFor', 'shopCurrency', 'valueInShopMoney', ...names,
     ],
     deps: {
       $, TAX_CENTER, states, ...pending, normalizeShippingOrderNumber, findOrderInAnyBook, comparableRatePrice,
@@ -58,7 +60,7 @@ function shippo({ confirm = async () => true, names = [] } = {}) {
       selectedOrderShippingPaid: () => 0, rateCoverageNoteHtml: () => '', rateCoverageTagHtml: () => '', isCanadaPostRate: () => false,
       renderShippoDiagnostics: () => 'No rates', calculateZonosDutiesHandler: async () => {},
       escapeHtml: v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'),
-      fetchLiveRate: async () => ({ rate: 1.4 }), _fxRateCache: {},
+      fetchLiveRate: async () => ({ rate: 1.4 }), _fxRateCache: {}, HOME_CURRENCY: 'CAD', resolveExpenseRate,
     },
     moduleState: 'let _shippoPurchaseInFlight = false; let _shippoQuotedFor = ""; let _shippoQuoteRequest = 0; let _cpQuotedFor = ""; let _cpQuoteRequest = 0;',
     returns: '{ purchaseShippoRate, buyShippoLabel, calculateShippoRates, clearShippingQuotes, findOrderAcrossBooks }',
@@ -117,6 +119,14 @@ describe('a Shippo purchase whose answer is lost', () => {
     vi.setSystemTime(Date.now() + 6 * 60 * 1000);
     await expect(s.purchaseShippoRate({ ...buy, rateId: 'rate3' })).resolves.toMatchObject({ transactionId: 'tx-rate3' });
     expect(calls.sold).toBe(3);
+  });
+
+  it('books a US-dollar label at what was paid in a US-dollar shop', async () => {
+    const s = shippo();
+    s.TAX_CENTER.settings.baseCurrency = 'USD';
+    fakeShippo({ sell: () => json({ ...SOLD }) });
+    await s.purchaseShippoRate({ ...buy, currency: 'USD' });
+    expect(s.TAX_CENTER.businessExpenses[0]).toMatchObject({ amount: 12, baseAmount: 12, baseCurrency: 'USD', fxRate: 1 });
   });
 
   it('a plain refusal is still a refusal, and can be tried again at once', async () => {
@@ -222,7 +232,7 @@ function canadaPost({ confirm = async () => true, buyLabel, settings = {} } = {}
   const refund = vi.fn(async () => ({}));
   const quotes = vi.fn(async () => [{ totalPrice: 15, serviceCode: 'DOM.EP' }]);
   const fns = buildHarness({
-    names: ['buyCanadaPostLabelHandler', 'setCanadaPostPurchaseBusy', 'readCanadaPostParcel', 'canadaPostQuoteKey', 'calculateCanadaPostRatesHandler', 'voidCanadaPostLabelAction'],
+    names: ['buyCanadaPostLabelHandler', 'setCanadaPostPurchaseBusy', 'readCanadaPostParcel', 'canadaPostQuoteKey', 'calculateCanadaPostRatesHandler', 'voidCanadaPostLabelAction', 'shopCurrency', 'valueInShopMoney'],
     deps: {
       $, TAX_CENTER, states, ...pending, normalizeShippingOrderNumber, findOrderInAnyBook, hasNoPostalCodes,
       showToast: m => toasts.push(m), normalizeCountryCode: c => c,
@@ -238,6 +248,7 @@ function canadaPost({ confirm = async () => true, buyLabel, settings = {} } = {}
       shippingFormFingerprint: () => '', getCanadaPostRates: quotes, estimateOfflineCanadaPostRates: () => [], setCarrierTilePrice: noop,
       renderCanadaPostRatesCard: noop, getArchivedShipmentContext: () => null, refundCanadaPostShipment: refund,
       recordLabelRefundRequest: async () => {}, closeCanadaPostLabelModal: noop, showArchivedCanadaPostLabels: noop,
+      HOME_CURRENCY: 'CAD', resolveExpenseRate, rateCoverageNoteHtml: () => '', selectedOrderShippingPaid: () => 0,
     },
     moduleState: 'let _cpPurchaseInFlight = false; let _cpQuotedFor = ""; let _cpQuoteRequest = 0; let _cpLabelContext = { trackingPin: "OTHER", shipmentId: "other-shipment" };',
     returns: '{ buyCanadaPostLabelHandler, calculateCanadaPostRatesHandler, voidCanadaPostLabelAction }',
@@ -281,6 +292,13 @@ describe('buying from Canada Post', () => {
     expect(s.states.a.hist[0].trackingNumber).toBe(PIN.trackingPin);
     expect(s.states.a.hist[1].trackingNumber).toBeUndefined();
     expect(s.TAX_CENTER.businessExpenses[0].shippingOrderNumber).toBe('#WEB-1');
+  });
+
+  it.each([['USD', 10.5], ['CAD', 15]])('books a 15 Canadian dollar label at what it is worth in a %s shop', async (baseCurrency, baseAmount) => {
+    const s = canadaPost({ buyLabel: async () => PIN, settings: { baseCurrency } });
+    await s.calculateCanadaPostRatesHandler();
+    await s.press();
+    expect(s.TAX_CENTER.businessExpenses[0]).toMatchObject({ amount: 15, currency: 'CAD', baseAmount, baseCurrency, fxMissing: false });
   });
 
   it('never calls an unanswered purchase "failed", and warns before the next one', async () => {
@@ -342,4 +360,14 @@ describe('refunding a Canada Post label', () => {
     await s.voidCanadaPostLabelAction('1234');
     expect(s.refund.mock.calls[0][0].isTest).toBe(false);
   });
+});
+
+it('saving the shipping account key in a new US-dollar shop does not start its books in Canadian dollars', () => {
+  const TAX_CENTER = {};
+  const { saveShippoApiKey } = buildHarness({
+    names: ['saveShippoApiKey'], returns: '({ saveShippoApiKey })',
+    deps: { $: () => ({ value: 'made-up' }), TAX_CENTER, HOME_CURRENCY: 'USD', showToast() {}, saveTaxCenter: () => new Promise(() => {}) },
+  });
+  saveShippoApiKey();
+  expect(TAX_CENTER.settings.baseCurrency).toBe('USD');
 });

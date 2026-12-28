@@ -42,7 +42,6 @@ import {
   commitRecoveredWebsiteOrder,
   _fxRateCache,
   addLog,
-  fetchHistoricalRate,
   fetchLiveRate,
   getAllStores,
   isAuthor,
@@ -50,6 +49,7 @@ import {
   orders,
   renderHist,
   renderOrders,
+  resolveExpenseRate,
   saveCatalogWithDeletions,
   saveState,
   sheetsUrl,
@@ -248,7 +248,8 @@ import {
   postageTrackingIndex,
 } from '../lib/postage-intake.js';
 import { parseShippingEmail, shippingEmailQuery, trackingEmailQuery } from '../lib/shipping-email.js';
-import { HOME_COUNTRY, fileStem } from '../lib/shop-profile.js';
+import { HOME_COUNTRY, HOME_CURRENCY, fileStem } from '../lib/shop-profile.js';
+import { datedCadRate, expenseValue, saleCadAmounts } from '../lib/sale-fx.js';
 import {
   assessLiveShippingReadiness,
   inspectZonosAccountKey,
@@ -321,7 +322,7 @@ function renderOrderShippingSummary(order) {
   const customerPaidVal = summary.customerPaid ?? Number(order.shippingPaid || order.shipping_total || 0);
   const parts = [];
   if (customerPaidVal > 0) {
-    parts.push(`Shipping paid ${fmt(customerPaidVal, 'CAD')}`);
+    parts.push(`Shipping paid ${fmt(customerPaidVal, order.shippingCurrency || 'CAD')}`);
   }
   // A website order is packed on the website unless postage was bought here.
   const packedOnWebsite = isWebsiteFulfilled(order) && !summary.linkedCount;
@@ -984,12 +985,12 @@ function dropDuplicatePostage() {
     })),
     ...(TAX_CENTER.removedDuplicatePostage || []),
   ].slice(0, 100);
-  const total = pairs.reduce((sum, { drop }) => sum + (Number(drop.baseAmount ?? drop.amount) || 0), 0);
+  const total = pairs.reduce((sum, { drop }) => sum + postageWorth(drop), 0);
   pushAppAlert({
     id: 'postage-duplicates-removed',
     icon: '📮',
     title: `${pairs.length} shipping cost${pairs.length === 1 ? ' was' : 's were'} counted twice`,
-    detail: `The same label had been filed twice (from an email, or by two devices at once). The extra cost${pairs.length === 1 ? '' : 's'} (${total.toFixed(2)} CAD in all) ${pairs.length === 1 ? 'was' : 'were'} removed; the Shippo or Canada Post record stays, with its order link and receipt.`,
+    detail: `The same label had been filed twice (from an email, or by two devices at once). The extra cost${pairs.length === 1 ? '' : 's'} (${total.toFixed(2)} ${shopCurrency()} in all) ${pairs.length === 1 ? 'was' : 'were'} removed; the Shippo or Canada Post record stays, with its order link and receipt.`,
   });
   TAX_CENTER.discardedPostageRefs = [...new Set([
     ...(TAX_CENTER.discardedPostageRefs || []),
@@ -1364,6 +1365,38 @@ function postageOrderChoices() {
     .filter(choice => choice.number);
 }
 
+// ── The shop's own currency ──
+/** The currency the shop's books are kept in: what every `baseAmount` and shipping profit figure counts. */
+function shopCurrency() {
+  return TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
+}
+
+/** What a postage cost is worth in the shop's own books. With no rate it stays unvalued (filled in later), never 1 for 1. */
+async function valueInShopMoney(currency, amount, date) {
+  const baseCurrency = shopCurrency();
+  const rate = await resolveExpenseRate(currency, date, baseCurrency);
+  return {
+    fxRate: rate || null,
+    baseAmount: rate ? roundCents((Number(amount) || 0) * rate) : null,
+    baseCurrency,
+    fxMissing: !rate,
+  };
+}
+
+/** A postage cost read from an email or a carrier's list, valued like any other. Nothing to value while its price is blank. */
+async function valuePostageExpense(expense) {
+  if (!expense.amountUnknown) Object.assign(expense, await valueInShopMoney(expense.currency, expense.amount, expense.date));
+  return expense;
+}
+
+/** A filed cost, and what a customer paid for delivery, in the shop's own currency (the Tax Centre's rules, lib/sale-fx.js). */
+function postageWorth(expense) {
+  return expenseValue(expense, _fxRateCache, shopCurrency()).amount;
+}
+function deliveryPaid(order) {
+  return saleCadAmounts({ shippingPaid: order.shippingPaid, shippingCurrency: order.shippingCurrency, date: order.date }, 'CAD', _fxRateCache, shopCurrency()).shippingCad;
+}
+
 async function processShippoTxToExpense(tx, token, txId, ref, importedCount, context, knownOrders, invoiceIndex = null) {
   const { amount, currency } = await getShippoTxCost(tx, token);
   if (!Number.isFinite(amount) || amount <= 0) return null;
@@ -1371,15 +1404,7 @@ async function processShippoTxToExpense(tx, token, txId, ref, importedCount, con
   const dateRaw = tx.object_created || tx.object_updated || '';
   const date = localDay(dateRaw) || today();
 
-  let fxRate = currency === 'CAD' ? 1 : 0;
-  if (currency !== 'CAD') {
-    try { const historical = await fetchHistoricalRate(currency, 'CAD', date); fxRate = historical?.rate || 0; } catch (_) { /* continue */ }
-    if (!fxRate) {
-      try { const live = await fetchLiveRate(currency, 'CAD'); fxRate = live?.rate || 0; } catch (_) { /* continue */ }
-    }
-    if (!fxRate) fxRate = _fxRateCache[`${currency}_CAD`] || 0;
-  }
-  const fxMissing = !fxRate;
+  const worth = await valueInShopMoney(currency, amount, date);
 
   const labelUrl = tx.label_url || '';
   const localReceipt = labelUrl ? await saveShippoLabelLocally(labelUrl, txId) : null;
@@ -1399,9 +1424,7 @@ async function processShippoTxToExpense(tx, token, txId, ref, importedCount, con
     amount,
     origCurrency: currency,
     origAmount: amount,
-    fxRate: fxMissing ? null : fxRate,
-    baseAmount: fxMissing ? null : roundCents(amount * fxRate),
-    fxMissing,
+    ...worth,
     date,
     ref,
     receipt: invoiceUrl || label,
@@ -1710,7 +1733,7 @@ async function sweepCanadaPostShipments({ force = false, pins = [] } = {}) {
       // auto-linker would skip it and every one of these would sit in the
       // worklist waiting for a human, which is the whole thing this is meant to
       // remove.
-      const expense = buildPostageExpense(candidate);
+      const expense = await valuePostageExpense(buildPostageExpense(candidate));
       Object.assign(expense, reconcileShippingExpense({
         recipientName: expense.recipientName,
         recipientPostal: expense.recipientPostal,
@@ -2082,6 +2105,9 @@ async function sweepShippingEmails({ force = false, pins = [] } = {}) {
     noteIntegrationSuccess('shipping-email');
 
     if (filed) {
+      for (const expense of TAX_CENTER.businessExpenses) {
+        if (filedRefs.has(expense.ref)) await valuePostageExpense(expense);
+      }
       const linked = applyConfidentShippingLinks();
       // The tracking number belongs on the order too, not only on the expense.
       const stamped = writeTrackingBackToOrders(TAX_CENTER.businessExpenses || []);
@@ -2319,27 +2345,30 @@ function openShippingFromUnshippedAlert(event) {
 function reportPostageLosses() {
   const month = previousMonth(today());
   if (!month || readStamp(POSTAGE_REPORT_MONTH_KEY) === month) return null;
-  const expenses = postageExpenses();
+  const valued = postageExpenses().map(e => {
+    const { amount, missing } = expenseValue(e, _fxRateCache, shopCurrency());
+    return { ...e, baseAmount: missing ? null : amount, fxMissing: missing };
+  });
   // An order for two books is two ledger rows sharing one order number. It is
   // one parcel, so it is one item: the postage is already summed per order, and
   // the customer's shipping charge is the largest on any row, never the sum.
   const orders = new Map();
   websiteLedgerRows().forEach(({ bookId, entry }) => {
     if (entry.voided || entry.excludeFromShipping || String(entry.date || '').slice(0, 7) !== month) return;
-    // Compared in dollars only: mixing a euro-priced book's shipping into a
-    // Canadian-dollar postage total would invent a loss or hide one.
-    if (getBookCurrencyCode(BOOKS[bookId]) !== 'CAD') return;
+    // Compared in the shop's own currency only: mixing a euro-priced book's
+    // shipping into its postage total would invent a loss or hide one.
+    if (getBookCurrencyCode(BOOKS[bookId]) !== shopCurrency()) return;
     const key = normalizeShippingOrderNumber(entry.num) || `row:${bookId}:${orders.size}`;
     const order = orders.get(key);
     if (!order) {
-      orders.set(key, { entry, shippingPaid: Number(entry.shippingPaid) || 0 });
+      orders.set(key, { entry, shippingPaid: deliveryPaid(entry) });
     } else {
-      order.shippingPaid = Math.max(order.shippingPaid, Number(entry.shippingPaid) || 0);
+      order.shippingPaid = Math.max(order.shippingPaid, deliveryPaid(entry));
     }
   });
   const items = [];
   orders.forEach(({ entry, shippingPaid }) => {
-    const summary = linkedShippingSummary({ ...entry, shippingPaid }, expenses, 1);
+    const summary = linkedShippingSummary({ ...entry, shippingPaid }, valued, 1);
     if (summary.postageBase == null || summary.customerBase == null) return;
     items.push({
       date: entry.date,
@@ -2395,12 +2424,12 @@ function websiteOrdersForPricing() {
     if (e.shippingMatchStatus !== 'matched') return;
     const num = normalizeShippingOrderNumber(e.shippingOrderNumber);
     if (!num) return;
-    postageByOrder.set(num, roundCents((postageByOrder.get(num) || 0) + (Number(e.baseAmount) || Number(e.amount) || 0)));
+    postageByOrder.set(num, roundCents((postageByOrder.get(num) || 0) + postageWorth(e)));
   });
   const orders = new Map();
   websiteLedgerRows().forEach(({ bookId, entry }) => {
     if (entry.voided || entry.excludeFromShipping) return;
-    if (getBookCurrencyCode(BOOKS[bookId]) !== 'CAD') return;
+    if (getBookCurrencyCode(BOOKS[bookId]) !== shopCurrency()) return;
     const num = normalizeShippingOrderNumber(entry.num);
     if (!num) return;
     const order = orders.get(num) || {
@@ -2408,7 +2437,7 @@ function websiteOrdersForPricing() {
       qty: 0, paid: 0, manualPostage: 0,
     };
     order.qty += Math.max(1, Number(entry.qty) || 1);
-    order.paid = Math.max(order.paid, Number(entry.shippingPaid) || 0);
+    order.paid = Math.max(order.paid, deliveryPaid(entry));
     if (entry.manualPostagePaid) order.manualPostage = Math.max(order.manualPostage, Number(entry.postagePaid) || 0);
     orders.set(num, order);
   });
@@ -2426,15 +2455,15 @@ function selectedOrderShippingPaid() {
   let foreign = false;
   websiteLedgerRows().forEach(({ bookId, entry }) => {
     if (normalizeShippingOrderNumber(entry.num) !== num) return;
-    if (getBookCurrencyCode(BOOKS[bookId]) !== 'CAD') foreign = true;
-    paid = Math.max(paid, Number(entry.shippingPaid) || 0);
+    if (getBookCurrencyCode(BOOKS[bookId]) !== shopCurrency()) foreign = true;
+    paid = Math.max(paid, deliveryPaid(entry));
   });
   return foreign ? 0 : paid;
 }
 
 /** The small tag beside one rate, saying whether the customer's shipping charge covers it. */
 function rateCoverageTagHtml(price, paid, currency = 'CAD') {
-  if (String(currency || 'CAD').toUpperCase() !== 'CAD') return '';
+  if (String(currency || 'CAD').toUpperCase() !== shopCurrency()) return '';
   const verdict = rateAgainstPaid(price, paid);
   if (!verdict) return '';
   return `<span class="pill ${verdict.losing ? 'red' : 'green'} sm rate-coverage-tag">${verdict.losing ? '▲ ' : '✓ '}${escapeHtml(verdict.text)}</span>`;
@@ -2542,9 +2571,11 @@ function repairInAppCanadaPostExpenses() {
   targets.forEach(e => {
     e.cat = 'Shipping & Postage';
     if (e.baseAmount == null && String(e.currency || 'CAD').toUpperCase() === 'CAD') {
-      e.baseAmount = roundCents(Number(e.amount) || 0);
-      e.fxRate = 1;
-      e.fxMissing = false;
+      const inBooks = shopCurrency() === 'CAD';
+      e.baseAmount = inBooks ? roundCents(Number(e.amount) || 0) : null;
+      e.fxRate = inBooks ? 1 : null;
+      e.baseCurrency = shopCurrency();
+      e.fxMissing = !inBooks; // the Tax Centre fills it in at that day's rate
     }
     const pin = String(e.trackingPin || '').replace(/\s+/g, '');
     if (e.shippingMatchStatus !== 'matched' && pin && orderByPin.has(pin)) {
@@ -2800,7 +2831,7 @@ async function importShippoShippingFromApi({
               const cost = await getShippoTxCost(tx, token).catch(() => null);
               if (cost && cost.currency === 'CAD' && Number.isFinite(cost.amount) && cost.amount > 0) {
                 Object.assign(sameLabel, {
-                  amount: cost.amount, origAmount: cost.amount, baseAmount: roundCents(cost.amount),
+                  amount: cost.amount, origAmount: cost.amount, ...(await valueInShopMoney('CAD', cost.amount, sameLabel.date)),
                   currency: 'CAD', origCurrency: 'CAD', amountUnknown: false,
                 });
                 if (!cpText(sameLabel.receipt) && tx.label_url) sameLabel.receipt = tx.label_url;
@@ -2883,8 +2914,8 @@ async function importShippoShippingFromApi({
     // was spent, and the summary card afterwards reports every line that landed.
     if (imported > 0 && !silent) {
       // Build a cost breakdown so the confirmation reflects what will actually
-      // be written: total CAD, original amounts per currency, and date range.
-      const totalCad = pendingExpenses.reduce((s, e) => s + (e.baseAmount || 0), 0);
+      // be written: the total in the shop's currency, original amounts per currency, and date range.
+      const totalInBooks = pendingExpenses.reduce((s, e) => s + postageWorth(e), 0);
       const byCur = {};
       for (const e of pendingExpenses) byCur[e.currency] = (byCur[e.currency] || 0) + (e.amount || 0);
       const curLines = Object.keys(byCur).sort()
@@ -2900,7 +2931,7 @@ async function importShippoShippingFromApi({
 
       const accept = await confirmDialog(
         `Add ${imported} new Shippo shipping cost${imported === 1 ? '' : 's'} to your master ledger?\n\n` +
-        `Total: ${totalCad.toFixed(2)} CAD\n` +
+        `Total: ${totalInBooks.toFixed(2)} ${shopCurrency()}\n` +
         `Original amounts:\n${curLines}\n` +
         `Dates: ${range}\n` +
         (alreadyImported ? `Already in ledger (skipped): ${alreadyImported}\n` : '') +
@@ -2915,7 +2946,7 @@ async function importShippoShippingFromApi({
           await saveTaxCenter();
           renderTaxCenter();
         }
-        if (statusEl) statusEl.textContent = `Found ${imported} new Shippo transactions (${totalCad.toFixed(2)} CAD). Import cancelled before ledger insertion.`;
+        if (statusEl) statusEl.textContent = `Found ${imported} new Shippo transactions (${totalInBooks.toFixed(2)} ${shopCurrency()}). Import cancelled before ledger insertion.`;
         showToast(
           enrichedCount
             ? `New Shippo expense import cancelled; ${enrichedCount} existing expense${enrichedCount === 1 ? '' : 's'} reconciled`
@@ -3909,7 +3940,7 @@ function saveShippoApiKey() {
   }
 
   if (!TAX_CENTER.settings) {
-    TAX_CENTER.settings = { baseCurrency: 'CAD', geminiKey: '' };
+    TAX_CENTER.settings = { baseCurrency: HOME_CURRENCY, geminiKey: '' };
   }
   TAX_CENTER.settings.shippoKey = token;
 
@@ -5683,6 +5714,7 @@ async function applyChitChatsShipment(shipment, account, orderNumber = '') {
   const quoted = readChitChatsState(account).purchases?.[shipment.id]?.quotedTotal;
   const expense = normalizeChitChatsShipment(shipment, { ...account, quoted });
   if (!expense || account.isTest) return;
+  await valuePostageExpense(expense);
   const expenses = TAX_CENTER.businessExpenses ||= [];
   let existing = expenses.find(item => item.ref === expense.ref || (expense.trackingNumber && !item.simulated && item.trackingNumber === expense.trackingNumber));
   if (!existing) { expenses.unshift(expense); existing = expense; }
@@ -5690,7 +5722,7 @@ async function applyChitChatsShipment(shipment, account, orderNumber = '') {
     // Retain receipt links, refund history, and a manual order match.
     const receipt = existing.receipt; const link = existing.shippingOrderNumber;
     if (expense.amountUnknown && !existing.amountUnknown) {
-      for (const field of ['amount', 'baseAmount', 'origAmount', 'amountUnknown', 'amountConfirmed']) expense[field] = existing[field];
+      for (const field of ['amount', 'baseAmount', 'origAmount', 'fxRate', 'fxMissing', 'baseCurrency', 'amountUnknown', 'amountConfirmed']) expense[field] = existing[field];
     }
     Object.assign(existing, expense, { id: existing.id, receipt: receipt || '', shippingOrderNumber: link || '' });
   }
@@ -6128,7 +6160,7 @@ function renderCanadaPostRatesCard(quotes, { stCountryCode, isOffline, isDisable
   // What the customer paid for shipping on the order being labelled, so each
   // service can say whether it is covered before anything is bought.
   const customerPaid = selectedOrderShippingPaid();
-  const coverageNote = rateCoverageNoteHtml((quotes || []).map(q => q.totalPrice), customerPaid);
+  const coverageNote = shopCurrency() === 'CAD' ? rateCoverageNoteHtml((quotes || []).map(q => q.totalPrice), customerPaid) : '';
 
   const rateRows = (quotes || []).map(q => `
     <div class="cp-rate-row">
@@ -6873,13 +6905,14 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
       // Record business expense into TAX_CENTER ledger
       try {
         if (!TAX_CENTER.businessExpenses) TAX_CENTER.businessExpenses = [];
+        const cpWorth = await valueInShopMoney('CAD', chargedPrice, today());
         const cpRef = `canadapost:${result.trackingPin || result.shipmentId}`;
         const alreadyLogged = TAX_CENTER.businessExpenses.some(e => e && e.ref === cpRef);
         if (!alreadyLogged) {
           TAX_CENTER.businessExpenses.unshift({
             id: `exp_cp_${Date.now()}`,
             date: today(),
-            // Canada Post postage is billed natively in CAD; stored verbatim with no FX conversion.
+            // Canada Post bills in CAD.
             amount: chargedPrice,
             // `cat` is the field every postage reader checks. This row used to
             // carry only `category`, which nothing reads, so a label bought
@@ -6887,9 +6920,7 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
             // postage total. `category` stays for anything that read it.
             cat: 'Shipping & Postage',
             category: 'Shipping & Postage',
-            baseAmount: roundCents(chargedPrice),
-            fxRate: 1,
-            fxMissing: false,
+            ...cpWorth,
             vendor: 'Canada Post',
             desc: `${isSim ? '[SANDBOX TEST — not a real charge] ' : ''}Canada Post ${serviceName} (PIN: ${result.trackingPin || result.shipmentId})${declarationId ? ` · Zonos: ${declarationId}` : ''}`,
             // Marked on the row itself as well as in its description, so a test
@@ -7523,7 +7554,7 @@ async function recordShippoPurchase(shippoKey, data, { provider, serviceName, am
     else delete found.entry.trackingSimulated;
     saveState(found.bookId);
     renderHist();
-    if (String(currency || '').toUpperCase() === 'CAD') {
+    if (String(currency || '').toUpperCase() === shopCurrency()) {
       checkNewPostageLosses({ justBought: { num: selectedOrderNumber, postage: Number(amount) || 0 } });
     }
   }
@@ -7544,15 +7575,7 @@ async function recordShippoPurchase(shippoKey, data, { provider, serviceName, am
     const purchaseAmount = Number(amount);
     const date = today();
 
-    let fxRate = purchaseCurrency === 'CAD' ? 1 : 0;
-    if (purchaseCurrency !== 'CAD') {
-      try { fxRate = (await fetchHistoricalRate(purchaseCurrency, 'CAD', date))?.rate || 0; } catch (_) { /* continue */ }
-      if (!fxRate) {
-        try { fxRate = (await fetchLiveRate(purchaseCurrency, 'CAD'))?.rate || 0; } catch (_) { /* continue */ }
-      }
-      if (!fxRate) fxRate = _fxRateCache[`${purchaseCurrency}_CAD`] || 0;
-    }
-    const fxMissing = !fxRate;
+    const worth = await valueInShopMoney(purchaseCurrency, purchaseAmount, date);
 
     const localReceipt = labelUrl ? await saveShippoLabelLocally(labelUrl, transactionId) : null;
 
@@ -7564,9 +7587,7 @@ async function recordShippoPurchase(shippoKey, data, { provider, serviceName, am
       amount: purchaseAmount,
       origCurrency: purchaseCurrency,
       origAmount: purchaseAmount,
-      fxRate: fxMissing ? null : fxRate,
-      baseAmount: fxMissing ? null : roundCents(purchaseAmount * fxRate),
-      fxMissing,
+      ...worth,
       date,
       ref,
       receipt: localReceipt || labelUrl,
@@ -8535,7 +8556,7 @@ async function calculateShippoRates() {
       // Restore sorted rates for display in UI since we eliminated the explicit sort above
       const ratesForDisplay = [...rates].sort((a, b) => priceOf(a) - priceOf(b) || 0);
       const cadPrices = ratesForDisplay
-        .filter(r => String(r.currency || '').toUpperCase() === 'CAD')
+        .filter(r => String(r.currency || '').toUpperCase() === shopCurrency())
         .map(r => parseFloat(r.amount));
       list.innerHTML = rateCoverageNoteHtml(cadPrices, customerPaid) + ratesForDisplay.map(r => {
         const logoUrl = r.provider_image_75 || '';
@@ -8603,7 +8624,7 @@ async function editPostageCost(bookId, orderIdentifier) {
   if (!h) return;
 
   const current = h.postagePaid || 0;
-  const input = await promptDialog(`What you paid to ship order ${h.num}, in CAD.`, current, { title: 'Postage paid', okLabel: 'Save', inputType: 'number' });
+  const input = await promptDialog(`What you paid to ship order ${h.num}, in ${shopCurrency()}.`, current, { title: 'Postage paid', okLabel: 'Save', inputType: 'number' });
   if (input === null) return;
 
   const val = Number(input);
@@ -8862,6 +8883,9 @@ async function onInlineShippingPaidChange(inputEl) {
   if (!h) return;
 
   h.shippingPaid = val;
+  // Typed in the shop's own currency; unmarked delivery money reads as Canadian dollars everywhere.
+  if (shopCurrency() !== 'CAD') h.shippingCurrency = shopCurrency();
+  else delete h.shippingCurrency;
   h.manualShippingPaid = true;
   await window.saveState(bookId);
   
@@ -8928,7 +8952,7 @@ function openManualShippoLinkModal(orderNum) {
 
   const rows = ranked.map(({ e, score }) => {
     const reference = String(e.ref || '').replace(/^shippo:/, '') || 'No reference';
-    const amount = (Number(e.baseAmount) || Number(e.amount) || 0).toFixed(2);
+    const amount = postageWorth(e).toFixed(2);
     const recipientRaw = postageRecipientName(e);
     const recipient = escapeHtml(recipientRaw || 'Unknown recipient');
     const date = escapeHtml(e.date || '—');
@@ -9787,7 +9811,7 @@ function getSmartShippingRecommendations(allOrders, shippoExpenses, optWeightOve
       if (hasPostage) {
         const cost = o.manualPostagePaid
           ? (Number(o.postagePaid) || 0)
-          : linked.reduce((sum, e) => sum + (Number(e.baseAmount) || Number(e.amount) || 0), 0);
+          : linked.reduce((sum, e) => sum + postageWorth(e), 0);
         if (cost > 0) {
           values.push({ cost, qty: o.qty || 1 });
         }
@@ -9825,7 +9849,10 @@ function getSmartShippingRecommendations(allOrders, shippoExpenses, optWeightOve
       avgInc = getMean(incs.filter(c => c > 0));
     }
 
-    const fallback = getFallbackRates(estimateRegion(region), weightKg);
+    // The estimate table is in Canadian dollars; the real costs beside it are in the shop's own.
+    const estimate = getFallbackRates(estimateRegion(region), weightKg);
+    const toShop = datedCadRate('CAD', today(), _fxRateCache, shopCurrency()).rate;
+    const fallback = toShop === 1 ? estimate : { base: Math.round(estimate.base * toShop), addon: Math.round(estimate.addon * toShop) };
     let recoBase = fallback.base;
     let recoAddon = fallback.addon;
     let confidence = 'Default';
@@ -9913,7 +9940,7 @@ function shipAnalysisWeightBand(weightKg) {
 // order's matched postage, `bookFor(id)` its book.
 function passesShipAnalysisFilters(o, linkedFor, bookFor) {
   if (shipAnalysisMarginFilter !== 'all') {
-    const customerPaidBase = Number(o.shippingPaid) || 0;
+    const customerPaidBase = deliveryPaid(o);
     const linked = linkedFor(normalizeShippingOrderNumber(o.num));
 
     if (shipAnalysisMarginFilter === 'missing') {
@@ -9924,7 +9951,7 @@ function passesShipAnalysisFilters(o, linkedFor, bookFor) {
 
       const postageCostCAD = o.manualPostagePaid
         ? (Number(o.postagePaid) || 0)
-        : linked.reduce((sum, e) => sum + (Number(e.baseAmount) || Number(e.amount) || 0), 0);
+        : linked.reduce((sum, e) => sum + postageWorth(e), 0);
       const margin = customerPaidBase - postageCostCAD;
 
       if (shipAnalysisMarginFilter === 'loss' && margin >= 0) return false;
@@ -9997,7 +10024,7 @@ function buildShippingPnLHtml(allOrders, relevantExpenses, shippoExpenses, bookF
     }
     countAll++;
 
-    const customerPaidBase = Number(o.shippingPaid) || 0;
+    const customerPaidBase = deliveryPaid(o);
     if (customerPaidBase === 0) {
       countMissing++;
     }
@@ -10008,7 +10035,7 @@ function buildShippingPnLHtml(allOrders, relevantExpenses, shippoExpenses, bookF
     if (hasPostage) {
       const postageCostCAD = o.manualPostagePaid
         ? (Number(o.postagePaid) || 0)
-        : linked.reduce((sum, e) => sum + (Number(e.baseAmount) || Number(e.amount) || 0), 0);
+        : linked.reduce((sum, e) => sum + postageWorth(e), 0);
       const margin = customerPaidBase - postageCostCAD;
       if (margin < 0) {
         countLoss++;
@@ -10037,7 +10064,7 @@ function buildShippingPnLHtml(allOrders, relevantExpenses, shippoExpenses, bookF
     let markupCount = 0;
 
     for (const o of kpiOrders) {
-      const customerPaidBase = Number(o.shippingPaid) || 0;
+      const customerPaidBase = deliveryPaid(o);
       totalShippingIncome += customerPaidBase;
 
       const orderNumber = normalizeShippingOrderNumber(o.num);
@@ -10049,7 +10076,7 @@ function buildShippingPnLHtml(allOrders, relevantExpenses, shippoExpenses, bookF
         costRelevant = Number(o.postagePaid) || 0;
       } else {
         for (const e of linkedRelevant) {
-          costRelevant += (Number(e.baseAmount) || Number(e.amount) || 0);
+          costRelevant += postageWorth(e);
         }
       }
       totalPostageCost += costRelevant;
@@ -10063,7 +10090,7 @@ function buildShippingPnLHtml(allOrders, relevantExpenses, shippoExpenses, bookF
           costShippo = Number(o.postagePaid) || 0;
         } else {
           for (const e of linkedShippo) {
-            costShippo += (Number(e.baseAmount) || Number(e.amount) || 0);
+            costShippo += postageWorth(e);
           }
         }
         if (costShippo > 0) {
@@ -10153,17 +10180,17 @@ function buildShippingPnLHtml(allOrders, relevantExpenses, shippoExpenses, bookF
         <div class="shipping-pnl-kpis">
           <article class="shipping-pnl-kpi">
             <span class="shipping-pnl-kpi-label">Shipping revenue</span>
-            <strong>${totalShippingIncome.toFixed(2)} <small>CAD</small></strong>
+            <strong>${totalShippingIncome.toFixed(2)} <small>${shopCurrency()}</small></strong>
             <span>Customer-paid shipping</span>
           </article>
           <article class="shipping-pnl-kpi">
             <span class="shipping-pnl-kpi-label">Postage cost</span>
-            <strong>${totalPostageCost.toFixed(2)} <small>CAD</small></strong>
+            <strong>${totalPostageCost.toFixed(2)} <small>${shopCurrency()}</small></strong>
             <span>All imported Shippo labels</span>
           </article>
           <article class="shipping-pnl-kpi ${marginClass}">
             <span class="shipping-pnl-kpi-label">Net margin</span>
-            <strong>${netMargin >= 0 ? '+' : ''}${netMargin.toFixed(2)} <small>CAD</small></strong>
+            <strong>${netMargin >= 0 ? '+' : ''}${netMargin.toFixed(2)} <small>${shopCurrency()}</small></strong>
             <span>Revenue less actual postage</span>
           </article>
           <article class="shipping-pnl-kpi">
@@ -10248,7 +10275,7 @@ function buildShippingCarrierScorecardHtml(allOrders, relevantExpenses) {
   // A. Process linked Shippo expenses
   relevantExpenses.forEach(e => {
     const { provider, service } = parseCarrierInfo(e.desc);
-    const cost = Number(e.baseAmount) || Number(e.amount) || 0;
+    const cost = postageWorth(e);
     if (!carrierStats[provider]) {
       carrierStats[provider] = { count: 0, totalCost: 0, services: {} };
     }
@@ -10295,8 +10322,8 @@ function buildShippingCarrierScorecardHtml(allOrders, relevantExpenses) {
           ${escapeHtml(provider)}
         </td>
         <td style="text-align:center;">${data.count}</td>
-        <td style="text-align:right;">${data.totalCost.toFixed(2)} CAD</td>
-        <td style="text-align:right; font-weight:600;">${avg.toFixed(2)} CAD</td>
+        <td style="text-align:right;">${data.totalCost.toFixed(2)} ${shopCurrency()}</td>
+        <td style="text-align:right; font-weight:600;">${avg.toFixed(2)} ${shopCurrency()}</td>
       </tr>
     `;
   });
@@ -10331,7 +10358,7 @@ function buildShippingRegionSplitHtml(allOrders, shippoExpenses) {
 
   allOrders.forEach(o => {
     if (o.excludeFromShipping) return;
-    const revenue = Number(o.shippingPaid) || 0;
+    const revenue = deliveryPaid(o);
 
     const orderNumber = normalizeShippingOrderNumber(o.num);
     const linked = orderNumber ? shippoExpenses.filter(e =>
@@ -10340,7 +10367,7 @@ function buildShippingRegionSplitHtml(allOrders, shippoExpenses) {
     
     const cost = o.manualPostagePaid
       ? (Number(o.postagePaid) || 0)
-      : linked.reduce((sum, e) => sum + (Number(e.baseAmount) || Number(e.amount) || 0), 0);
+      : linked.reduce((sum, e) => sum + postageWorth(e), 0);
 
     const destRegion = shipmentRegion(o.shipCountry);
 
@@ -10388,9 +10415,9 @@ function buildShippingRegionSplitHtml(allOrders, shippoExpenses) {
             🇨🇦 Canadian
           </td>
           <td style="text-align:center;">${caCount}</td>
-          <td style="text-align:right;">${caRevenue.toFixed(2)} CAD</td>
-          <td style="text-align:right;">${caCost.toFixed(2)} CAD</td>
-          <td style="text-align:right; font-weight:700; color:${caMargin >= 0 ? 'var(--green)' : 'var(--red)'};">${caMargin >= 0 ? '+' : ''}${caMargin.toFixed(2)} CAD</td>
+          <td style="text-align:right;">${caRevenue.toFixed(2)} ${shopCurrency()}</td>
+          <td style="text-align:right;">${caCost.toFixed(2)} ${shopCurrency()}</td>
+          <td style="text-align:right; font-weight:700; color:${caMargin >= 0 ? 'var(--green)' : 'var(--red)'};">${caMargin >= 0 ? '+' : ''}${caMargin.toFixed(2)} ${shopCurrency()}</td>
         </tr>
         <tr class="insight-clickable-row ${usRowClass}" onclick="toggleShipAnalysisRegionFilter('US')" title="Click to filter ledger by USA">
           <td style="font-weight:600; color:var(--text2); display:flex; align-items:center; gap:8px;">
@@ -10398,9 +10425,9 @@ function buildShippingRegionSplitHtml(allOrders, shippoExpenses) {
             🇺🇸 USA
           </td>
           <td style="text-align:center;">${usCount}</td>
-          <td style="text-align:right;">${usRevenue.toFixed(2)} CAD</td>
-          <td style="text-align:right;">${usCost.toFixed(2)} CAD</td>
-          <td style="text-align:right; font-weight:700; color:${usMargin >= 0 ? 'var(--green)' : 'var(--red)'};">${usMargin >= 0 ? '+' : ''}${usMargin.toFixed(2)} CAD</td>
+          <td style="text-align:right;">${usRevenue.toFixed(2)} ${shopCurrency()}</td>
+          <td style="text-align:right;">${usCost.toFixed(2)} ${shopCurrency()}</td>
+          <td style="text-align:right; font-weight:700; color:${usMargin >= 0 ? 'var(--green)' : 'var(--red)'};">${usMargin >= 0 ? '+' : ''}${usMargin.toFixed(2)} ${shopCurrency()}</td>
         </tr>
         <tr class="insight-clickable-row ${intlRowClass}" onclick="toggleShipAnalysisRegionFilter('intl')" title="Click to filter ledger by International">
           <td style="font-weight:600; color:var(--text2); display:flex; align-items:center; gap:8px;">
@@ -10408,9 +10435,9 @@ function buildShippingRegionSplitHtml(allOrders, shippoExpenses) {
             🌍 International
           </td>
           <td style="text-align:center;">${intlCount}</td>
-          <td style="text-align:right;">${intlRevenue.toFixed(2)} CAD</td>
-          <td style="text-align:right;">${intlCost.toFixed(2)} CAD</td>
-          <td style="text-align:right; font-weight:700; color:${intlMargin >= 0 ? 'var(--green)' : 'var(--red)'};">${intlMargin >= 0 ? '+' : ''}${intlMargin.toFixed(2)} CAD</td>
+          <td style="text-align:right;">${intlRevenue.toFixed(2)} ${shopCurrency()}</td>
+          <td style="text-align:right;">${intlCost.toFixed(2)} ${shopCurrency()}</td>
+          <td style="text-align:right; font-weight:700; color:${intlMargin >= 0 ? 'var(--green)' : 'var(--red)'};">${intlMargin >= 0 ? '+' : ''}${intlMargin.toFixed(2)} ${shopCurrency()}</td>
         </tr>
       </tbody>
     </table>
@@ -10458,9 +10485,9 @@ function buildShippingWeightBandHtml(allOrders, shippoExpenses) {
     if (hasPostage) {
       const cost = o.manualPostagePaid
         ? (Number(o.postagePaid) || 0)
-        : linked.reduce((sum, e) => sum + (Number(e.baseAmount) || Number(e.amount) || 0), 0);
+        : linked.reduce((sum, e) => sum + postageWorth(e), 0);
       
-      const revenue = Number(o.shippingPaid) || 0;
+      const revenue = deliveryPaid(o);
 
       const band = shipAnalysisWeightBand(weightKg);
 
@@ -10484,10 +10511,10 @@ function buildShippingWeightBandHtml(allOrders, shippoExpenses) {
           ${band}
         </td>
         <td style="text-align:center;">${data.count}</td>
-        <td style="text-align:right;">${data.totalCost.toFixed(2)} CAD</td>
-        <td style="text-align:right; font-weight:600;">${avg.toFixed(2)} CAD</td>
+        <td style="text-align:right;">${data.totalCost.toFixed(2)} ${shopCurrency()}</td>
+        <td style="text-align:right; font-weight:600;">${avg.toFixed(2)} ${shopCurrency()}</td>
         <td style="text-align:right; font-weight:700; color:${margin >= 0 ? 'var(--green)' : 'var(--red)'};">${margin >= 0 ? '+' : ''}
-${margin.toFixed(2)} CAD</td>
+${margin.toFixed(2)} ${shopCurrency()}</td>
       </tr>
     `;
   });
@@ -10814,9 +10841,9 @@ function buildShippingLedgerHtml(allOrders, shippoExpenses) {
 
     const postageCostCAD = o.manualPostagePaid
       ? (Number(o.postagePaid) || 0)
-      : linked.reduce((sum, e) => sum + (Number(e.baseAmount) || Number(e.amount) || 0), 0);
+      : linked.reduce((sum, e) => sum + postageWorth(e), 0);
 
-    const customerPaidBase = (Number(o.shippingPaid) || 0);
+    const customerPaidBase = deliveryPaid(o);
     const margin = customerPaidBase - postageCostCAD;
 
     const isUndercharged = isLinked && (margin < 0);
@@ -10947,12 +10974,12 @@ function buildShippingLedgerHtml(allOrders, shippoExpenses) {
             ${o.manualShippingPaid ? `<button class="btn sm ghost" onclick="unlinkManualShippingPaid('${escapeHtml(o.bookId)}', '${escapeHtml(o.id || o.num)}')" title="Clear manual override" aria-label="Clear manual shipping override" style="padding:0 4px; font-size:var(--text-2xs); opacity:0.6; min-width: unset; height: auto;">✕</button>` : ''}
             <input type="number" inputmode="decimal" step="0.01" min="0" 
               class="inline-postage-input" 
-              value="${(Number(o.shippingPaid) || 0).toFixed(2)}" 
+              value="${deliveryPaid(o).toFixed(2)}" 
               data-book-id="${escapeHtml(o.bookId)}" 
               data-order-id="${escapeHtml(o.id || o.num)}" 
               onchange="onInlineShippingPaidChange(this)"
             />
-            <span style="font-size:var(--text-2xs); color: var(--text3); font-weight: 600;">CAD</span>
+            <span style="font-size:var(--text-2xs); color: var(--text3); font-weight: 600;">${shopCurrency()}</span>
           </div>
         </td>
         <td class="shipping-pnl-money" data-label="Postage">
@@ -10964,11 +10991,11 @@ function buildShippingLedgerHtml(allOrders, shippoExpenses) {
               data-order-id="${escapeHtml(o.id || o.num)}" 
               onchange="onInlinePostageChange(this)"
             />
-            <span style="font-size:var(--text-2xs); color: var(--text3); font-weight: 600;">CAD</span>
+            <span style="font-size:var(--text-2xs); color: var(--text3); font-weight: 600;">${shopCurrency()}</span>
           </div>
         </td>
         <td class="shipping-pnl-money ${marginClass}" data-label="Margin">
-          <strong>${margin >= 0 ? '+' : ''}${margin.toFixed(2)} CAD</strong>
+          <strong>${margin >= 0 ? '+' : ''}${margin.toFixed(2)} ${shopCurrency()}</strong>
         </td>
         <td class="shipping-pnl-reference" data-label="Shippo reference">
           ${expenseRefHtml}
@@ -11139,8 +11166,8 @@ function buildShippingInsightsHtml(allOrders, shippoExpenses, carrierTableHtml, 
     }
 
     const confidenceColor = data.confidence === 'High' ? 'var(--green)' : data.confidence === 'Medium' ? 'var(--gold-text)' : 'var(--text3)';
-    const avgCostStr = data.avgCost !== null ? `$${data.avgCost.toFixed(2)} CAD` : '—';
-    const p90CostStr = data.p90Cost !== null ? `$${data.p90Cost.toFixed(2)} CAD` : '—';
+    const avgCostStr = data.avgCost !== null ? `$${data.avgCost.toFixed(2)} ${shopCurrency()}` : '—';
+    const p90CostStr = data.p90Cost !== null ? `$${data.p90Cost.toFixed(2)} ${shopCurrency()}` : '—';
 
     columnsHtml += `
       <div class="shipping-reco-col" style="background:var(--cream2); border-radius:var(--r2); padding:18px; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow:hidden; min-height:330px; transition: all 0.2s ease-in-out; ${borderStyle}">
@@ -11685,7 +11712,7 @@ function downloadFilteredShippingLedgerCSV() {
 
   const esc = csvCell;
 
-  csv += 'Order Number,Recipient,Book Title,Qty,Weight (kg),Status,Customer Paid (CAD),Postage Cost (CAD),Margin (CAD),Carrier,Region,Shippo Ref\n';
+  csv += `Order Number,Recipient,Book Title,Qty,Weight (kg),Status,Customer Paid (${shopCurrency()}),Postage Cost (${shopCurrency()}),Margin (${shopCurrency()}),Carrier,Region,Shippo Ref\n`;
 
   filteredOrders.forEach(o => {
     const orderNumber = normalizeShippingOrderNumber(o.num);
@@ -11693,9 +11720,9 @@ function downloadFilteredShippingLedgerCSV() {
 
     const postageCostCAD = o.manualPostagePaid
       ? (Number(o.postagePaid) || 0)
-      : linked.reduce((sum, e) => sum + (Number(e.baseAmount) || Number(e.amount) || 0), 0);
+      : linked.reduce((sum, e) => sum + postageWorth(e), 0);
 
-    const customerPaidBase = (Number(o.shippingPaid) || 0);
+    const customerPaidBase = deliveryPaid(o);
     const margin = customerPaidBase - postageCostCAD;
 
     const isLinked = linked.length > 0;

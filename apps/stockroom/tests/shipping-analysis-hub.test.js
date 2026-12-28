@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { appSource, extractDecl } from './helpers/extract-decl.js';
 import { pricingRegionOf } from '../src/lib/home-region.js';
+import * as saleFx from '../src/lib/sale-fx.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -294,7 +295,7 @@ describe('Shipping Analysis Hub Functions', () => {
         function normalizeShippingOrderNumber(num) { return num; }
       `;
 
-      getSmartShippingRecommendations = new Function('pricingRegionOf', 'allOrders', 'shippoExpenses', 'weightOverride', 'recoMode', 'recoPercentile', `
+      getSmartShippingRecommendations = new Function('pricingRegionOf', 'saleFx', 'allOrders', 'shippoExpenses', 'weightOverride', 'recoMode', 'recoPercentile', `
         const BOOK_LIST = [{ id: 'book1', title: 'The Hound', shipWeight: 0.8, shipWeightUnit: 'kg' }];
         let shipAnalysisBookFilter = 'all';
         const getShipWeightOverride = () => weightOverride || 'default';
@@ -302,6 +303,10 @@ describe('Shipping Analysis Hub Functions', () => {
         const getShipRecoPercentile = () => recoPercentile || 75;
         function normalizeShippingOrderNumber(num) { return num; }
         const estimateRegion = (region) => region;
+        const { datedCadRate, expenseValue } = saleFx;
+        const TAX_CENTER = {}; const HOME_CURRENCY = 'CAD'; const _fxRateCache = {}; const today = () => '2026-12-28';
+        ${extractDecl('shopCurrency')}
+        ${extractDecl('postageWorth')}
         const pricingRegion = (o) => pricingRegionOf(o, { country: 'CA', code: 'ON', name: 'Ontario' });
 
         ${getPercentileMatch[0]}
@@ -311,7 +316,7 @@ describe('Shipping Analysis Hub Functions', () => {
         ${getWeightInKgMatch[0]}
         ${getSmartRecosMatch[0]}
         return getSmartShippingRecommendations(allOrders, shippoExpenses);
-      `).bind(null, pricingRegionOf);
+      `).bind(null, pricingRegionOf, saleFx);
     });
 
     it('returns weight-based defaults if there are no historical orders', () => {
