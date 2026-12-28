@@ -4,7 +4,7 @@
 import { closingTemplates } from "./closingTemplates.js";
 import { pressTemplates } from "./pressTemplates.js";
 import { TILES, dressed } from "./look.js";
-import { BENTO, FONT, FOOT, MONO, escapeHtml, keepCodes, pillButton, prose, safeLink } from "./look-parts.js";
+import { BENTO, FONT, FOOT, escapeHtml, keepCodes, moment, pillButton, prose, safeLink } from "./look-parts.js";
 import { letterTemplates } from "./letterParts.js";
 
 export { escapeHtml, safeLink };
@@ -14,15 +14,16 @@ const ASKS_FOR_REPLY = /reply to this email|répondez à ce courriel/i;
 
 /**
  * The tile an email opens with: its subject, a round picture beside it and, for money, the amount in large type. The
- * comments let `dressed` (look.js) redraw it for the email's kind. The picture's cell keeps its width with pictures off.
+ * amount shows once: a subject that already says it needs no second copy. The comments let `dressed` (look.js) redraw
+ * the tile for the email's kind. The picture's cell keeps its width with pictures off.
  */
 export const tileHtml = (subject, { tile = TILES.mint, picture = "", figure = "" } = {}) => [
   `<!--colophon-tile--><tr><td bgcolor="${tile}" style="background:${tile};border-radius:24px;padding:26px 28px">`,
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td valign="middle" style="font-family:${FONT};color:${BENTO.ink}">`,
   `<div style="font-family:${FONT};font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;word-break:break-word;color:${BENTO.ink}">${keepCodes(subject)}</div>`,
-  figure ? `<div style="margin-top:16px;font-family:${FONT};font-size:44px;line-height:1;font-weight:700;letter-spacing:-0.03em;color:${BENTO.ink}">${escapeHtml(figure)}</div>` : "",
+  figure && !subject.includes(figure) ? `<div style="margin-top:16px;font-family:${FONT};font-size:44px;line-height:1;font-weight:700;letter-spacing:-0.03em;color:${BENTO.ink}">${escapeHtml(figure)}</div>` : "",
   "</td>",
-  picture ? `<td valign="${figure ? "top" : "middle"}" align="right" width="64" style="width:64px"><img src="${escapeHtml(picture)}" alt="" width="48" height="48" style="display:block;border:0;width:48px;height:48px"></td>` : "",
+  picture ? `<td valign="${figure && !subject.includes(figure) ? "top" : "middle"}" align="right" width="64" style="width:64px"><img src="${escapeHtml(picture)}" alt="" width="48" height="48" style="display:block;border:0;width:48px;height:48px"></td>` : "",
   "</tr></table></td></tr><!--/colophon-tile-->",
 ].join("");
 
@@ -36,12 +37,13 @@ export function layout({ subject, greeting, paragraphs, buttons = [], footer, co
     footer = footer.slice(0, footer.indexOf(". ") + 1) || footer;
   }
   const text = [greeting, ...paragraphs, ...buttons.map(([label, url]) => `${label}: ${safeLink(url)}`), footer].filter(Boolean).join("\n\n");
-  // A "• " line is a list item: it hangs its dot and sits closer to the items around it than a paragraph does.
-  const para = (p) => p.startsWith("• ")
-    ? `<p style="margin:0 0 8px;padding-left:16px;text-indent:-16px;font-family:${FONT};font-size:16px;line-height:1.55;color:${BENTO.ink}">•&nbsp;&nbsp;${prose(p.slice(2))}</p>`
+  // A "• " or "✓ " line is a list item: it hangs its mark and sits closer to the items around it than a paragraph does.
+  const listed = (p) => /^[•✓] /.test(p ?? "");
+  const para = (p, next) => listed(p)
+    ? `<p style="margin:0 0 ${listed(next) ? 8 : 16}px;padding-left:16px;text-indent:-16px;font-family:${FONT};font-size:16px;line-height:1.55;color:${BENTO.ink}">${p[0]}&nbsp;&nbsp;${prose(p.slice(2))}</p>`
     : `<p style="margin:0 0 14px;font-family:${FONT};font-size:16px;line-height:1.55;color:${BENTO.ink}">${prose(p)}</p>`;
   const codeBox = code
-    ? `<div style="margin:6px 0 20px;padding:18px 20px;border-radius:16px;background:${BENTO.page};font-family:${MONO};font-size:32px;line-height:1.2;font-weight:500;letter-spacing:0.18em;color:${BENTO.ink};text-align:center">${escapeHtml(code)}</div>`
+    ? `<div style="margin:6px 0 20px;padding:18px 20px;border-radius:16px;background:${BENTO.page};font-family:${FONT};font-size:32px;line-height:1.2;font-weight:700;letter-spacing:0.14em;text-indent:0.14em;color:${BENTO.ink};text-align:center">${escapeHtml(code)}</div>`
     : "";
   const html = [
     `<div style="background:${BENTO.page};margin:0;padding:0">`,
@@ -55,11 +57,11 @@ export function layout({ subject, greeting, paragraphs, buttons = [], footer, co
     `<tr><td style="height:10px;line-height:10px;font-size:0">&nbsp;</td></tr>`,
     `<tr><td bgcolor="${BENTO.tile}" style="background:${BENTO.tile};border-radius:24px;padding:28px 28px 22px">`,
     greeting ? para(greeting) : "",
-    ...paragraphs.map((p, i) => (i === 0 ? para(p) + codeBox : para(p))),
+    ...paragraphs.map((p, i) => (i === 0 ? para(p, paragraphs[1]) + codeBox : para(p, paragraphs[i + 1]))),
     buttons.length ? `<div style="padding:10px 0 8px">${buttons.map(pillButton).join("")}</div>` : "",
     // Where the owner's own line goes (ownWords.js); ":foot" says a small last line follows it.
     footer ? "<!--own-line:foot-->" : "<!--own-line-->",
-    footer ? `<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid ${BENTO.line};font-family:${FONT};font-size:13px;line-height:1.5;color:${BENTO.muted}">${escapeHtml(footer)}</p>` : "",
+    footer ? `<p style="margin:${buttons.length ? 16 : 24}px 0 0;padding-top:14px;border-top:1px solid ${BENTO.line};font-family:${FONT};font-size:13px;line-height:1.5;color:${BENTO.muted}">${escapeHtml(footer)}</p>` : "",
     `</td></tr>`,
     `<tr><td style="padding:16px 4px 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${BENTO.faint}">${FOOT}</td></tr>`,
     `</table></td></tr></table></div>`,
@@ -238,15 +240,15 @@ export const TEMPLATES = dressed({
     const what = { pages: "pages", checkout: "checkout", webhook: "payment events", errors: "shopper errors", backup: "backups", drill: "backup restore test", spending: "spending", "stuck-signups": "shop opening" }[check];
     if (!what) throw new Error(`the health alert names no known check (${check})`);
     const words = {
-      failing: [`${what} failing`, `The ${what} check for ${pressName} started failing at ${since}.`],
-      "still-failing": [`${what} still failing`, `The ${what} check for ${pressName} has been failing since ${since}.`],
+      failing: [`${what} failing`, `The ${what} check for ${pressName} started failing on ${moment(since)} (UTC).`],
+      "still-failing": [`${what} still failing`, `The ${what} check for ${pressName} has been failing since ${moment(since)} (UTC).`],
       recovered: [`${what} working again`, `The ${what} check for ${pressName} passes again.`],
     }[state];
     if (!words) throw new Error(`the health alert has no known state (${state})`);
     return layout({
       subject: `${pressName} (${shopId}): ${words[0]}`,
       greeting: "",
-      paragraphs: [words[1], ...(detail && state !== "recovered" ? [`What the check saw: ${detail}`] : [])],
+      paragraphs: [words[1], ...(detail && state !== "recovered" ? [`What the check saw: ${moment(detail)}`] : [])],
       footer: `${settings.platformName} health checks`,
     });
   },
@@ -257,7 +259,7 @@ export const TEMPLATES = dressed({
     greeting: "",
     paragraphs: [
       "The card company says these were paid, but the shop's order is still unpaid an hour later. Each shop was emailed by its own check too.",
-      ...orders.map((o) => `${o.pressName} (${o.shopId}): order ${o.orderId}, flagged ${o.at}.`),
+      ...orders.map((o) => `${o.pressName} (${o.shopId}): order ${o.orderId}, flagged on ${moment(o.at)} (UTC).`),
       ...(more ? [`And ${more} more.`] : []),
       "Usually the shop's payment events stopped arriving. Open the shop in the control room, check its payments, and settle each order from Orders once it's confirmed.",
     ],
@@ -307,7 +309,7 @@ export const TEMPLATES = dressed({
   "support-new": ({ ticketId, subject, body, from, followUp }, { settings, pressName }) => layout({
     subject: `${followUp ? "More on" : "New request"} ${ticketId}: ${subject}`,
     greeting: "",
-    paragraphs: [`From ${from}${pressName ? ` (${pressName})` : ""}:`, body, "Answer it in the control room, under Support, so the press gets it by email."],
+    paragraphs: [`From ${from}${pressName ? ` (${pressName})` : ""}:`, body, "Answer it in the control room, under Support, so the shop gets it by email."],
     footer: `${settings.platformName} support inbox`,
   }),
 
@@ -843,7 +845,7 @@ export const TEMPLATES = dressed({
     subject: `New sign-in to your ${settings.platformName} account`,
     greeting: "Hello,",
     paragraphs: [
-      `Your ${settings.platformName} account was just used from a device it hasn't been used from before: ${browser}, at ${at} (UTC).`,
+      `Your ${settings.platformName} account was just used from a device it hasn't been used from before: ${browser}, on ${moment(at)} (UTC).`,
       "If that was you, there's nothing to do.",
       "If it wasn't, sign out everywhere by changing your Google password or the password of the email address you sign in with, then reply to this email so we can help.",
     ],
@@ -911,10 +913,10 @@ export const TEMPLATES = dressed({
       subject: `${settings.platformName} backup access: ${by} ${action}`,
       greeting: "",
       paragraphs: [
-        `${by} ${action} at ${at} (UTC).`,
+        `${by} ${action} on ${moment(at)} (UTC).`,
         ...(reason ? [`Why: ${reason}`] : []),
         ...(detail && detail !== reason ? [detail] : []),
-        ...(until ? [`The access stays open until ${until} (UTC).`] : []),
+        ...(until ? [`The access stays open until ${moment(until)} (UTC).`] : []),
         "Every use is in the emergency log. If you didn't expect this, open the control room and look at once.",
       ],
       footer: `${settings.platformName} control room`,
@@ -950,7 +952,7 @@ export const TEMPLATES = dressed({
     greeting: "",
     paragraphs: [
       `${newEmail} asks to move the account that uses ${oldEmail}.`,
-      accountFound ? `That address has an account and owns ${shopCount} shop(s).` : "No account uses that address.",
+      accountFound ? `That address has an account and owns ${shopCount} shop${shopCount === 1 ? "" : "s"}.` : "No account uses that address.",
       "Review it in the control room, under Account recovery.",
     ],
     footer: `${settings.platformName} account recovery`,
@@ -970,7 +972,7 @@ export const TEMPLATES = dressed({
     greeting: "Hello,",
     paragraphs: [
       `We've approved moving the ${settings.platformName} account that uses ${oldEmail} to ${newEmail}.`,
-      `It will move after ${holdUntil} (UTC). Until then, the owner of ${oldEmail} can stop it from their account page.`,
+      `It will move after ${moment(holdUntil)} (UTC). Until then, the owner of ${oldEmail} can stop it from their account page.`,
     ],
     buttons: [["Open your account", safeLink(`${settings.platformUrl}/accounts/`)]],
     footer: signOff(settings),
@@ -1032,7 +1034,7 @@ export const TEMPLATES = dressed({
       greeting: "Hello,",
       paragraphs: [
         `Here is this month's check-up of ${pressName}. ${fixes.length ? "Each thing that needs you has a button." : "Nothing needs you this month."}`,
-        ...lines.map((l) => `${l.state === "ok" ? "Good: " : "To do: "}${l.words}`),
+        ...lines.map((l) => `${l.state === "ok" ? "✓ " : "• To do: "}${l.words}`),
         `Don't want this email each month? Turn it off here: ${safeLink(offLink)}. Emails about your plan and payments still come.`,
       ],
       buttons: fixes.filter((l) => l.fix).map((l) => [l.fix.label, safeLink(l.fix.link)]),
@@ -1075,7 +1077,7 @@ export const TEMPLATES = dressed({
       subject: `${apps.length} closed app${apps.length === 1 ? "" : "s"} to be deleted this week${stuck ? ` (${stuck} overdue)` : ""}`,
       greeting: "",
       paragraphs: [
-        "These closed apps' records are deleted within the next week. A press that asks in time can still add the app back to its plan, or download everything first.",
+        "These closed apps' records are deleted within the next week. A shop that asks in time can still add the app back to its plan, or download everything first.",
         ...apps.map(line),
         "Open Apps closing in the control room for the whole list. You get this note once a week, and only when something is due.",
       ],
@@ -1097,7 +1099,7 @@ export const TEMPLATES = dressed({
         "This week's look found these words from What can't be sold on Colophon in products shoppers can buy. Many are fine (a novel called The Gun Seller), so nothing was hidden.",
         ...products.map((p) => `${p.pressName} (${p.shopId}): "${p.title}", ${p.groups} (${p.words}).`),
         ...(more ? [`And ${more} more.`] : []),
-        "Open the shop in the control room to clear a flag that's fine, or to write to the press and pause the product.",
+        "Open the shop in the control room to clear a flag that's fine, or to write to the shop and pause the product.",
       ],
       footer: `${settings.platformName} control room`,
     });
@@ -1164,7 +1166,7 @@ export const TEMPLATES = dressed({
       subject: `Chit Chats: ${[refused ? `${refused} shop${refused === 1 ? "" : "s"} refused` : "", late ? `${orders(late)} waiting for tracking` : "", problems ? `${orders(problems)} with a problem` : ""].filter(Boolean).join(", ")}`,
       greeting: "",
       paragraphs: [
-        "This went wrong in Chit Chats in the last day. The press has been emailed too, unless they turned those emails off.",
+        "This went wrong in Chit Chats in the last day. The shop has been emailed too, unless they turned those emails off.",
         ...lines,
         ...(stillLate ? [`${orders(stillLate)} from before ${stillLate === 1 ? "is" : "are"} still waiting too.`] : []),
         "Open App store in the control room for the Chit Chats table. Each order is in this note once, on the day it goes wrong.",
@@ -1181,7 +1183,7 @@ export const TEMPLATES = dressed({
     if ((!Array.isArray(shops) || !shops.length) && (!Array.isArray(paused) || !paused.length)) throw new Error("the stuck-switch note names no shop");
     const name = (p) => ({ stripe: "Stripe", square: "Square" })[p] ?? p ?? "?";
     const lines = shops.map((s) => `${s.pressName} (${s.shopId}): ${name(s.from)} to ${name(s.to)}, started ${s.since}${s.problem ? `. Last try: ${s.problem}` : "."}`);
-    const pausedLines = paused.map((s) => `${s.pressName} (${s.shopId}): payouts paused since ${s.since}${s.pastDue ? ", because Stripe is waiting on overdue details (the press was emailed)." : "."}`);
+    const pausedLines = paused.map((s) => `${s.pressName} (${s.shopId}): payouts paused since ${s.since}${s.pastDue ? ", because Stripe is waiting on overdue details (the shop was emailed)." : "."}`);
     const subject = [
       shops.length ? `Card switch${shops.length === 1 ? "" : "es"} waiting ${days} days: ${shops.map((s) => s.pressName).join(", ")}` : null,
       paused.length ? `Payouts paused ${days} days: ${paused.map((s) => s.pressName).join(", ")}` : null,
@@ -1191,15 +1193,15 @@ export const TEMPLATES = dressed({
       greeting: "",
       paragraphs: [
         ...(shops.length ? [
-          `${shops.length === 1 ? "This press's switch" : "These presses' switches"} between Stripe and Square passed ${days} days without finishing. Their Payments page tells them Colophon is on it. Both accounts take sales meanwhile, so nothing is lost.`,
+          `${shops.length === 1 ? "This shop's switch" : "These shops' switches"} between Stripe and Square passed ${days} days without finishing. Their Payments page tells them Colophon is on it. Both accounts take sales meanwhile, so nothing is lost.`,
           ...lines,
           ...(stillWaiting ? [`${stillWaiting} older switch${stillWaiting === 1 ? " is" : "es are"} still waiting too.`] : []),
-          `Open each press in the control room's Shops list and press Finish the switch. Each switch is in this note once, on the day it passes ${days} days.`,
+          `Open each shop in the control room's Shops list and press Finish the switch. Each switch is in this note once, on the day it passes ${days} days.`,
         ] : []),
         ...(paused.length ? [
-          `Stripe has paused payouts for ${paused.length === 1 ? "this press" : "these presses"} for ${days} days, so their sales aren't reaching their bank.`,
+          `Stripe has paused payouts for ${paused.length === 1 ? "this shop" : "these shops"} for ${days} days, so their sales aren't reaching their bank.`,
           ...pausedLines,
-          `Pick "Payouts paused" under Cards in the Shops list to see them all. Each press is in this note once, on the day it passes ${days} days.`,
+          `Pick "Payouts paused" under Cards in the Shops list to see them all. Each shop is in this note once, on the day it passes ${days} days.`,
         ] : []),
       ],
       footer: `${settings.platformName} control room`,
@@ -1228,12 +1230,12 @@ export const TEMPLATES = dressed({
 
   "job-late": ({ job, words, every, lastRunAt }, { settings }) => {
     if (!job || !Number.isFinite(every)) throw new Error("the late job alert names no job");
-    const gap = every < 60 ? `${every} minute${every === 1 ? "" : "s"}` : every < 1440 ? `${every / 60} hour${every === 60 ? "" : "s"}` : `${every / 1440} day${every === 1440 ? "" : "s"}`;
+    const gap = every === 60 ? "hour" : every === 1440 ? "day" : every < 60 ? `${every} minute${every === 1 ? "" : "s"}` : every < 1440 ? `${every / 60} hours` : `${every / 1440} days`;
     return layout({
       subject: `Job late: ${words ?? job}`,
       greeting: "",
       paragraphs: [
-        `The job "${job}" (${words ?? job}) should run every ${gap}, but its last run started at ${lastRunAt ?? "an unknown time"}.`,
+        `"${words ?? job}" should run every ${gap}, but ${lastRunAt ? `it last started on ${moment(lastRunAt)} (UTC)` : "nothing says when it last ran"}.`,
         "Open the Jobs page in the control room to see its runs, or press Run now. You get this email once; another comes only if it runs on time and then stops again.",
       ],
       footer: `${settings.platformName} jobs`,
