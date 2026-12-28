@@ -310,10 +310,6 @@
 .rp .rp-lh-logo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .rp .rp-lh-logo:focus-within b { box-shadow: var(--rp-focus-ring); }
 
-/* A bill opened from Expenses: its form is the whole page, so the receipts and lists around it step aside. */
-.rp-money[data-one-job] > :not(.rp-bk-tabcard), .rp-money[data-one-job] > .rp-bk-tabcard > :first-child { display: none; }
-.rp-money[data-one-job] > .rp-bk-tabcard { background: transparent; box-shadow: none; border-color: transparent; padding: 0; }
-
 /* Which way a ledger line's money went, and what the year's sales were split into. */
 .rp-money-orig { display: block; margin-top: 2px; font: 400 13px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp-bk-parts { display: grid; margin: 4px 0 0; }

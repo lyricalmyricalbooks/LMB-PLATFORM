@@ -32,7 +32,7 @@ export const gapTitle = (title: string, printed: boolean) => (printed ? title : 
 export function needsYouItems(input: {
   bank: BankLine[]; receipts: ExpenseLine[]; gaps: Array<{ id: string; title: string; category: string; detail: string; estimate: number | null }>;
   checks: Array<Row>; noted: Array<{ item: Row; due: { state: string; label: string } }>; bills: MoneyDueRow[]; currency: string;
-  /** Receipts emailed in, read and waiting to become costs. */ emailed?: WaitingReceipt[];
+  /** Receipts emailed in, read and waiting to become costs. */ emailed?: WaitingReceipt[]; /** One row for all of them: the receipt finder goes through them. */ together?: boolean;
   /** Sales tax returns due or unpaid and states past their limit (salesTaxReturns.ts salesTaxNeeds). */
   salesTax?: Array<{ id: string; title: string; detail: string; amount: number | null }>;
 }): Need[] {
@@ -45,7 +45,9 @@ export function needsYouItems(input: {
     detail: join(b.ref && `Bill ${b.ref}`, b.dueDate ? `${b.late ? "Was due" : "Due"} ${day(b.dueDate)}` : "No due date"), amount: -Math.abs(b.amount), currency: b.code || cur, ref: { ...b } });
   for (const l of input.bank.filter((x) => !x.pending)) out.push({ id: `bank:${l.id}`, kind: "bank", title: l.name || "Bank line",
     detail: join(day(l.date), l.account), amount: l.cents / 100, currency: l.currency || cur, ref: { ...l } });
-  for (const e of (input.emailed || []).filter((x) => x.looksLike)) {
+  const mail = (input.emailed || []).filter((x) => x.looksLike && !x.skip);
+  if (input.together && mail.length) out.push({ id: "emailed:all", kind: "receipt", title: `${mail.length} ${mail.length === 1 ? "receipt" : "receipts"} from your email`, detail: "read and ready to add", amount: null, currency: cur, ref: { emailed: true, finder: true } });
+  else for (const e of mail) {
     const total = Number(String(e.facts?.total || "").replace(/[^0-9.]/g, ""));
     out.push({ id: `emailed:${e.id}`, kind: "receipt", title: e.facts?.vendor || senderName(e.from) || "An emailed receipt",
       detail: join(day(String(e.receivedAt).slice(0, 10)), "emailed in, ready to log"), amount: total > 0 ? -total : null, currency: e.facts?.currency || cur, ref: { ...e, emailed: true } });

@@ -29,7 +29,7 @@ export function pagesIn(menu: Item[], { combined, hidden, w }: { combined: boole
 /** The way around this shop: its pages, the ways to sell that are switched off, and how to open a place. */
 export type Around = { pages: Page[]; off?: string[]; open: (place: string) => void };
 
-type Spot = { name: string; page: string; words: string[]; says?: string; /** The page's own tab (adminRoute.ts SUB_TABS). */ sub?: string; /** Its card, which opens the tab it sits on. */ anchor?: string; /** What to ring: guides.ts selectors, and `@` with a box's name. */ at?: string[]; guide?: string };
+type Spot = { name: string; page: string; words: string[]; says?: string; /** The page's own tab (adminRoute.ts SUB_TABS). */ sub?: string; /** A page inside it, opened by a hand-over (handOver.ts). */ opens?: string; /** Its card, which opens the tab it sits on. */ anchor?: string; /** What to ring: guides.ts selectors, and `@` with a box's name. */ at?: string[]; guide?: string };
 const general = (anchor: string, more: Omit<Spot, "page" | "anchor">): Spot => ({ page: "settings/general", anchor, at: [`#${anchor}`], ...more });
 const box = (anchor: string, label: string, more: Omit<Spot, "page" | "anchor">): Spot => ({ page: "settings/general", anchor, at: [`@${label}`, `#${anchor}`], ...more });
 const card = (page: string, anchor: string, more: Omit<Spot, "page" | "anchor">): Spot => ({ page, anchor, at: [`#${anchor}`], ...more });
@@ -75,6 +75,8 @@ export const SPOTS: Record<string, Spot> = {
   "email-alerts": tab("settings/notifications", "email-alerts", { name: "Emails to you", words: ["order alerts", "email alerts", "notifications", "new order alerts", "sale alerts", "who gets order emails"] }),
   "email-sender": tab("settings/notifications", "email-setup", { name: "Who your emails come from", words: ["email sender", "sender", "sender name", "reply to", "reply-to address", "gmail", "from address", "email logo", "email look", "email colours"] }),
   "sent-emails": tab("settings/notifications", "email-deliveries", { name: "Emails that went out", words: ["sent emails", "email deliveries", "email log", "bounced emails", "email history"] }),
+
+  "receipt-finder": { page: "stockroom/expenses", opens: "receipt-finder", name: "Find receipts in your email", words: ["receipt finder", "find receipts", "find my receipts", "find receipts in my email", "emailed receipts", "gmail receipts", "import receipts", "scan my email for receipts"], says: "Send a year of emailed receipts in one go. Each is read and sorted." },
 
   quickbooks: tab("settings/apps", "quickbooks", { name: "QuickBooks", words: ["quickbooks", "quickbooks sync"] }),
   privacy: card("settings/data", "gs-privacy", { name: "Privacy requests", words: ["privacy requests", "delete customer data", "customer data", "data requests"] }),
