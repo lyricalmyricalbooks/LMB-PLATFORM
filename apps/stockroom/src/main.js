@@ -2,7 +2,6 @@
 import { TEST_PROFILE_ACTIVE } from './test-profile-boot.js';
 import { financialPeriod, artistEarningsInYear } from "./lib/financial-period.js";
 import { HOME_CURRENCY, HOME_SIGN } from './lib/shop-profile.js';
-import { bookCostNeedsRate, businessCostNeedsRate } from './lib/expense-rates.js';
 // Design system foundation (tokens + interaction baseline) loads first so that
 // unlayered legacy rules in style.css keep winning on any conflict.
 import './styles/system.css';
@@ -303,6 +302,7 @@ import {
   setSelectCurrency,
   PICKER_CURRENCIES,
 } from './lib/money.js';
+import { bookCostNeedsRate, businessCostNeedsRate } from './lib/expense-rates.js';
 import { sumMoney } from './lib/cents.js';
 import { localDay, localDayPlus } from './lib/calendar-day.js';
 import {
