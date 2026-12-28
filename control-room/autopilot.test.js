@@ -221,6 +221,42 @@ test("the same trouble, back after it was put right, is put right again", async 
   assert.equal(rowOf("a").tries, 1);
 });
 
+test("an act cut short after its list let go of it is still said when it reaches people, and settled when it doesn't", async () => {
+  for (const [outward, state, needs] of [[true, "unsure", 1], [false, "settled", 0]]) {
+    const { pilot, world, actions, rowOf, later } = setup({ outward });
+    // The act went through, and the server stopped before it could write that down.
+    await actions.update(actionId("tidy", "a"), () => ({ id: actionId("tidy", "a"), job: "tidy", key: "a", title: "Thing a", state: "doing", tries: 1, at: new Date(clock).toISOString(), startedAt: new Date(clock).toISOString(), nonce: "x" }));
+    world.things = [];
+    await pilot.run();
+    assert.equal(rowOf("a").state, "doing", "it may still be on its way");
+    later(HOUR);
+    await pilot.run();
+    assert.equal(rowOf("a").state, state);
+    assert.equal((await pilot.needs()).length, needs);
+    assert.equal(world.acts.length, 0);
+  }
+});
+
+test("something out of sight but not over keeps its count of tries, so it isn't tried for ever", async () => {
+  let over = false;
+  const { pilot, world, rowOf, later } = setup({ rounds: 2, settle: 1, over: async () => over });
+  const round = async (things) => { world.things = things; later(2 * HOUR); await pilot.run(); };
+  await pilot.run();
+  await round([]);
+  await round(["a"]);
+  assert.equal(world.acts.length, 2);
+  await round([]);
+  await round(["a"]);
+  assert.equal(world.acts.length, 2, "two rounds are all it gets");
+  assert.equal(rowOf("a").state, "no-help");
+  // It did work out that time: the same trouble months later is a new one.
+  const well = setup({ rounds: 1, settle: 1, over: async () => over });
+  over = true;
+  await well.pilot.run();
+  for (const things of [[], ["a"]]) { well.world.things = things; well.later(2 * HOUR); await well.pilot.run(); }
+  assert.equal(well.world.acts.length, 2);
+});
+
 test("an act cut short by a restart: tried again when that is harmless, left for a person when it isn't", async () => {
   for (const outward of [false, true]) {
     const { pilot, world, actions, later, rowOf } = setup({ outward });

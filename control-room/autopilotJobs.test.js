@@ -143,6 +143,8 @@ test("a new shop is carried on only once its own tries are over", async () => {
   assert.deepEqual(found.map((i) => i.shopId), ["stuck"]);
   await it.act(found[0]);
   assert.deepEqual(it.calls[0], ["open", BY_ITSELF, { shopId: "stuck" }]);
+  const over = (now_) => one("signup-again", { openAgain: async () => {}, signups: { listByStatus: async () => [], get: async () => now_ } }).job.over({ shopId: "stuck" });
+  assert.deepEqual(await Promise.all([over({ status: "queued" }), over({ status: "making" }), over({ status: "ready" }), over(null)]), [false, false, true, true]);
 });
 
 test("a shop's own address is swapped only when it is its main one, really down, and for two hours", async () => {

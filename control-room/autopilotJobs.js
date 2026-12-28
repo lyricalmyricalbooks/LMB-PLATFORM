@@ -163,6 +163,8 @@ export function autopilotJobs(parts) {
           .map((row) => ({ key: `${row.shopId}|${row.createdAt ?? ""}`, shopId: row.shopId, name: nameOf(row), title: nameOf(row), words: row.message ?? "It stopped part-way." }));
       },
       async act(item, { claims }) { await openAgain(claims, { shopId: item.shopId }); return { words: "Back in line to be made." }; },
+      // In line or being made isn't made: its tries are counted until the shop is ready, or isn't asked for any more.
+      async over(row) { const now_ = await signups.get(row.shopId); return !now_ || now_.status === "ready"; },
     },
     morning && {
       id: "stuck-emails", group: "people", title: "Send stuck emails again", icon: "mail", startsOn: false, touches: "Shoppers get the emails that were due to them.", every: 60, most: 5, tooMany: 5, settle: 12, ownRecord: true, button: "Send again",

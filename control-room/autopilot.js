@@ -19,6 +19,7 @@
 // - A job that finds far more than usual acts on none of it and stops, because then something bigger is wrong. So does
 //   one that fails three times in a row. Stopped, it shows on Today until a person starts it again.
 // - Something done that didn't help is said once, and not done over and over.
+//   `over(row)` on a job says when a thing out of sight is really over, so its tries keep counting until then.
 // - A job that charges, writes to people, closes, sends an update or changes a shop starts switched off (`startsOn`).
 //
 //   platformState/autopilot      { paused, jobs: { <id>: { on, number, by, at } } }              what people choose
@@ -50,6 +51,7 @@ const WAITING_SHOWN = 30;
 const EARLY_MS = 2 * MINUTE;
 /** What a person has to look at. The rest is over or on its way. */
 export const TROUBLE = Object.freeze(["unsure", "gave-up", "no-help"]);
+const CUT_WORDS = "It was cut short, so it may or may not have gone through.";
 const DEFAULTS = { every: 60, most: 10, tooMany: 10, rounds: 1, waits: [30, 120, 720], settle: 24, outward: false, quiet: false, once: false, ownRecord: false, roles: ["super-admin"] };
 
 export const actionId = (job, key) => `${job}.${createHash("sha256").update(String(key)).digest("hex").slice(0, 24)}`;
@@ -145,7 +147,7 @@ export function createAutopilot({ admins, state, actions, jobs: list, registry, 
   }
 
   /** One job's turn: look, and do what it may. */
-  async function turn(job, chosen, before, trouble) {
+  async function turn(job, chosen, before, trouble, doing) {
     const began = nowMs();
     const number = numberOf(chosen, job);
     const on = isOn(chosen, job) && !chosen.paused && !before.stopped;
@@ -165,12 +167,24 @@ export function createAutopilot({ admins, state, actions, jobs: list, registry, 
     const here = new Set(found.map((item) => actionId(job.id, item.key)));
     for (const row of trouble.filter((r) => r.job === job.id && !here.has(r.id) && !(job.outward && r.state === "unsure"))) await actions.update(row.id, (was) => (was && TROUBLE.includes(was.state) ? { ...was, state: "settled", at: iso() } : null));
     // What it did last time and isn't found now helped: if the same thing is found again one day, it is new.
-    const gone = (before.open ?? []).filter((id) => !here.has(id));
+    // `over(row)`: some things go out of sight while they are still being worked on, and only the job knows (a new shop
+    // back in line). Those keep their count of tries. When it can't be asked, the thing counts as not over yet.
+    const gone = [];
+    for (const id of (before.open ?? []).filter((one) => !here.has(one))) {
+      const row = job.over ? await actions.get(id) : null;
+      if (!row || await job.over(row).catch(() => false)) gone.push(id);
+    }
+    // Cut short, and not found any more: it may have been done in full. A harmless one is settled; one that reaches people
+    // or starts something is said, because its own list will never bring it up again.
+    for (const row of doing.filter((r) => r.job === job.id && !here.has(r.id))) {
+      await actions.update(row.id, (was) => (was?.state === "doing" && nowMs() - Date.parse(was.startedAt) >= CUT_SHORT_MS
+        ? { ...was, state: job.outward ? "unsure" : "settled", at: iso(), said: job.outward ? CUT_WORDS : was.said ?? "" } : null));
+    }
     for (const id of gone) await actions.update(id, (was) => (was?.state === "done" && !was.goneAt ? { ...was, goneAt: iso() } : null));
     // Said once: done, and still there. Or cut short part-way, about something that reaches people.
     for (const item of found) {
       const now_ = stands(item);
-      if (now_ === "no-help" || now_ === "cut-short") await actions.update(actionId(job.id, item.key), (was) => (was && standing(job, was) === now_ ? { ...was, state: now_ === "no-help" ? "no-help" : "unsure", at: iso(), said: now_ === "no-help" ? "It was done, and it is still the same." : "It was cut short, so it may or may not have gone through." } : null));
+      if (now_ === "no-help" || now_ === "cut-short") await actions.update(actionId(job.id, item.key), (was) => (was && standing(job, was) === now_ ? { ...was, state: now_ === "no-help" ? "no-help" : "unsure", at: iso(), said: now_ === "no-help" ? "It was done, and it is still the same." : CUT_WORDS } : null));
     }
     const fresh = found.filter((item) => stands(item) === "go" && !item.notNow);
     const waiting = found.filter((item) => !["done", "busy", "over"].includes(stands(item)));
@@ -241,11 +255,11 @@ export function createAutopilot({ admins, state, actions, jobs: list, registry, 
 
   /** Every job whose turn it is. Safe to run twice, and two at once. One job's trouble never stops the others. */
   async function run({ only = null } = {}) {
-    const [chosen, runs, trouble] = await Promise.all([choices(), runsNow(), actions.withState(TROUBLE)]);
+    const [chosen, runs, trouble, doing] = await Promise.all([choices(), runsNow(), actions.withState(TROUBLE), actions.withState(["doing"])]);
     const due = all.filter((job) => (only ? job.id === only : !runs[job.id]?.at || nowMs() - Date.parse(runs[job.id].at) >= job.every * MINUTE - EARLY_MS));
     const out = [];
     for (const job of due) {
-      try { out.push(await turn(job, chosen, runs[job.id] ?? {}, trouble)); } catch (failure) { log(`autopilot: ${job.id}: ${plain(failure)}`); out.push({ id: job.id, error: plain(failure) }); }
+      try { out.push(await turn(job, chosen, runs[job.id] ?? {}, trouble, doing)); } catch (failure) { log(`autopilot: ${job.id}: ${plain(failure)}`); out.push({ id: job.id, error: plain(failure) }); }
     }
     const sum = (field) => out.reduce((n, one) => n + (one[field] ?? 0), 0);
     const broken = out.filter((one) => one.error);
