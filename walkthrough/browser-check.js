@@ -591,6 +591,153 @@ async function checkAccount(browser, walk, log) {
   return errors.map((error) => "Account: " + error);
 }
 
+/** The control room when an answer fails, comes late or is typed over: what you see is always what you picked, and what you typed stays. */
+async function checkRoom(browser, walk, log) {
+  const problems = [];
+  const FAILED = "Made-up trouble. Try again.";
+  const room = async (name, place, work) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await context.route("**/*", (route) => (route.request().url().startsWith(walk.url) ? route.continue() : route.abort()));
+    const page = await context.newPage();
+    page.setDefaultTimeout(15_000);
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(`page error: ${error.message}`));
+    // when(path, body => { fail } | { wait } | { json } | undefined): how one of the room's calls answers this time.
+    const when = (path, answer) => page.route((url) => url.pathname === `/api/control/${path}`, async (route) => {
+      const said = answer(route.request().postDataJSON() ?? {}, route.request().method());
+      if (said?.wait) await new Promise((done) => { setTimeout(done, said.wait); });
+      if (said?.fail) return route.fulfill({ status: 500, json: { ok: false, message: FAILED } });
+      return (said?.json ? route.fulfill({ json: said.json }) : route.fallback()).catch(() => {});
+    });
+    const settled = () => page.waitForFunction(() => !["", "Loading…"].includes(document.querySelector("#shop-count").textContent) && document.querySelector("#status").textContent.trim() !== "Loading…");
+    const said = (words) => page.locator("#status", { hasText: words }).waitFor();
+    const expect = (ok, words) => { if (!ok) errors.push(words); };
+    try {
+      await work({ page, when, said, expect, settled, open: () => page.goto(`${walk.url}/control/#${place}`) });
+    } catch (error) { errors.push(error.message.split("\n")[0]); }
+    log(`${errors.length ? "✗" : "✓"} Control room: ${name}${errors.length ? `\n    ${errors.join("\n    ")}` : ""}`);
+    problems.push(...errors.map((error) => `control room, ${name}: ${error}`));
+    await context.close();
+  };
+
+  await room("one failed answer leaves the rest of the room filled in", "support", async ({ page, when, open }) => {
+    when("test-shop", () => ({ fail: true }));
+    await open();
+    await page.locator("#tickets .cr-mail-row").first().waitFor();
+  });
+  await room("a slow list never lands on the one picked after it", "repairs", async ({ page, when, open, expect }) => {
+    await open();
+    await page.locator("#repairs h2", { hasText: "to repair" }).waitFor();
+    when("repairs", ({ status }) => (status === "fixed" ? { wait: 900 } : undefined));
+    await page.locator("#repair-picks").getByRole("button", { name: "Repaired" }).click();
+    await page.locator("#repair-picks").getByRole("button", { name: "To repair" }).click();
+    await page.waitForTimeout(1500);
+    expect(/to repair/.test(await page.locator("#repairs h2").first().textContent()), "To repair showed the repaired ones");
+  });
+  await room("saved answers that couldn't be read are never written over", "support", async ({ page, when, open, said, expect }) => {
+    let written = false;
+    when("saved-replies", (_, method) => { if (method === "POST") written = true; return { fail: true }; });
+    await open();
+    await page.locator("#tickets summary", { hasText: "Saved answers" }).click();
+    await page.locator("#tickets").getByText("Save an answer").click();
+    await said(FAILED);
+    expect(!written && !(await page.locator(".rp-dialog-root").count()), "the list opened empty, ready to replace the saved ones");
+  });
+  await room("tags that couldn't be read are never written over", "shops", async ({ page, when, open, settled, said, expect }) => {
+    let written = false;
+    when("notes", ({ shopId }) => (shopId ? undefined : { fail: true }));
+    when("tags", () => { written = true; return { fail: true }; });
+    await open();
+    await settled();
+    await page.locator("#shop-view [data-view]:not([data-view=grid])").first().click();
+    await page.locator("#shops tbody input[type=checkbox]").first().check();
+    await page.locator("#bulk-bar").getByRole("button", { name: /tag/i }).click();
+    await page.locator(".cr-ask input").fill("market");
+    await page.locator(".cr-ask").getByRole("button", { name: "Add tag" }).click();
+    await said(FAILED);
+    expect(!written, "the shop's own tags were replaced");
+  });
+  await room("an invite that failed keeps the address, and the button works again", "signups", async ({ page, when, open, settled, said, expect }) => {
+    await open();
+    await settled();
+    let fail = true;
+    when("invite", ({ email }) => (fail ? { fail } : { json: { ok: true, email, sent: true } }));
+    const send = page.locator("#invite-form button");
+    await page.locator("#invite-form [name=email]").fill("new@press.example");
+    await send.click();
+    await said(FAILED);
+    expect(await page.locator("#invite-form [name=email]").inputValue() === "new@press.example", "the address was lost");
+    fail = false;
+    await send.click();
+    await said("Invite sent");
+    await page.waitForTimeout(200);
+    expect(await send.isEnabled(), "a second person can't be invited");
+  });
+  await room("a privacy breach is written down once, however often the button is pressed", "breaches", async ({ page, when, open, settled, expect }) => {
+    await open();
+    await settled();
+    let times = 0;
+    when("breaches/record", () => { times += 1; return { wait: 500, fail: true }; });
+    await page.locator("#breach-form [name=foundOn]").fill("2026-12-20");
+    await page.locator("#breach-form [name=what]").fill("A made-up entry");
+    await page.locator("#breach-form [name=people]").fill("2");
+    await page.locator("#breach-form [type=submit]").dblclick();
+    await page.waitForTimeout(900);
+    expect(times === 1, `sent ${times} times`);
+    expect(await page.locator("#breach-form [type=submit]").isEnabled(), "the button stayed off after the failure");
+  });
+  await room("saving a shop's tags keeps the note being typed", "shop/moth-press", async ({ page, open, said, expect }) => {
+    await open();
+    const note = page.getByPlaceholder(/Something to remember/);
+    await note.fill("Called on Tuesday");
+    await page.getByRole("button", { name: "Save tags" }).click();
+    await said("tags");
+    await page.waitForTimeout(500);
+    expect(await note.inputValue() === "Called on Tuesday", "the typed note was lost");
+  });
+  await room("every test shop's sample products go back after a yes", "test-lab", async ({ page, when, open, said }) => {
+    when("test-shop/reset", () => ({ json: { ok: true } }));
+    await open();
+    await page.locator("#test-lab-reset-all").click();
+    await page.getByRole("button", { name: "Start them again" }).click();
+    await said("back as they started");
+  });
+  await room("a filter shows as many shops as it says, and a version shows its shops", "shops", async ({ page, open, settled, expect }) => {
+    await open();
+    await settled();
+    await page.waitForTimeout(1500);
+    await page.locator("#more-filters-btn").click();
+    await page.getByRole("button", { name: "Custom domains" }).click();
+    const shown = () => page.locator("#summary").textContent();
+    await page.locator("[data-chip=all]").click();
+    expect(!/Showing/.test(await shown()), "All still hid shops behind a saved view");
+    await page.locator("[data-chip=look]").click();
+    const says = await page.locator("[data-chip=look] .cr-chip-n").textContent();
+    expect((await shown()).startsWith(`Showing ${says} of`), `Needs attention said ${says}, then: ${await shown()}`);
+    await page.locator("[data-chip=all]").click();
+    await page.evaluate(() => { location.hash = "updates"; });
+    await page.locator("#fleet-release .cr-row-open").first().click();
+    expect(await page.locator("#shops", { hasText: "No shop matches" }).count() === 0, "pressing a version found no shop");
+  });
+  await room("the keyboard stays in an open panel and Escape closes it; Back takes a question with it", "ideas", async ({ page, open, expect }) => {
+    await open();
+    await page.locator("[data-page=ideas] .cr-row-open").first().click();
+    const panel = page.locator(".rp-dialog-root");
+    const stops = await panel.locator("a[href], button, input, select, textarea, summary").count();
+    for (let i = 0; i < stops + 2; i += 1) await page.keyboard.press("Tab");
+    expect(await panel.evaluate((node) => node.contains(document.activeElement)), "Tab left the panel");
+    await page.keyboard.press("Escape");
+    expect(await panel.count() === 0, "Escape left the panel open");
+    await page.evaluate(() => { location.hash = "shops"; });
+    await page.locator("[data-page=shops] [data-invite]").click();
+    await page.locator(".cr-ask").waitFor();
+    await page.goBack();
+    await page.waitForTimeout(200);
+    expect(await page.locator(".cr-ask").count() === 0, "the question stayed over another page");
+  });
+  return problems;
+}
+
 export async function checkWalkthrough({ log = console.log, shots = process.env.WALKTHROUGH_SHOTS } = {}) {
   const { chromium } = await loadPlaywright();
   if (shots) mkdirSync(shots, { recursive: true });
@@ -664,6 +811,7 @@ export async function checkWalkthrough({ log = console.log, shots = process.env.
       problems.push(...errors.map((error) => `${path}: ${error}`));
       await page.close();
     }
+    problems.push(...(await checkRoom(browser, walk, log)));
     problems.push(...(await checkAccount(browser, walk, log)));
     problems.push(...(await checkOwnShop(browser, walk, log)));
     problems.push(...(await checkFrontDoor(browser, walk, log)));

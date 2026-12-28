@@ -48,7 +48,7 @@ import { testShopKind, testShopServices, testShopWords } from "../setup/testShop
 import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
 import { PLANS } from "../setup/steps.js";
-import { SETTINGS_DOC, isPaused, pausedSettings, restoredSettings } from "./closure.js";
+import { SETTINGS_DOC, isPaused, pausedSettings, restoredSettings, shopEnded } from "./closure.js";
 import { PAYMENT_ROUTES, emergencyPayments } from "./emergencyPayments.js";
 import { providerSwitch, switchWaiting } from "./providerSwitch.js";
 import { activityEntry } from "./activity.js";
@@ -405,7 +405,7 @@ export function createControlRoom({
   // Problems on the platform (plan part 6): which shops hear by email, and telling them. Each email has its own key,
   // so opening or fixing twice never sends a second copy.
   function incidentShops(rows, tell) {
-    const live = rows.filter((row) => row?.status === "live" && row.ownerEmail && !row.testShop);
+    const live = rows.filter((row) => row?.status === "live" && row.ownerEmail && !row.testShop && !shopEnded(row) && row.closing?.stage !== "deleted");
     if (tell === "all") return live;
     if (tell === "trouble") return live.filter((row) => Object.values(row.health?.checks ?? {}).some((check) => check && check.ok === false));
     return [];
@@ -919,17 +919,22 @@ export function createControlRoom({
         await registry.updateShop(shopId, { platformFee: own });
         return { shopId, changed: true, cancelled: true, fee: own };
       }
-      if (pending && pending.basisPoints === basisPoints && pending.refunded === refunded) return { shopId, changed: false, fee: own, next: pending };
+      const tell = async (from) => email.sendPlatform({
+        kind: "platform-fee-changing", to: row.ownerEmail, shopId, idempotencyKey: `platform-fee/${shopId}/${basisPoints}/${refunded}/${from.slice(0, 10)}`,
+        data: { pressName: row.pressName ?? shopId, fromPercent: own.basisPoints / 100, toPercent: basisPoints / 100, refunded, startsOn: dateText(from), link: `${(settings ? await settings() : platformSettings({})).platformUrl}/account/billing?shop=${encodeURIComponent(shopId)}` },
+      });
+      if (pending && pending.basisPoints === basisPoints && pending.refunded === refunded) {
+        // Pressed again because the email failed: it goes now. One that went has the same key, so it never goes twice.
+        if (email && row.ownerEmail) await tell(pending.from);
+        return { shopId, changed: false, fee: own, next: pending };
+      }
       const from = new Date(now().getTime() + FEE_NOTICE_DAYS * 86_400_000).toISOString();
       const next = { basisPoints, refunded, from, by, reason: why };
       if (!email) throw new ControlError(503, "The control room can't email the press here, so the fee wasn't changed.");
       if (!row.ownerEmail) throw new ControlError(409, "That shop has no owner email to tell, so the fee wasn't changed.");
       await log(shopId, "fee-change-scheduled", { by, reason: why, from: own, to: { basisPoints, refunded }, startsAt: from });
       await registry.updateShop(shopId, { platformFee: { ...own, next } });
-      await email.sendPlatform({
-        kind: "platform-fee-changing", to: row.ownerEmail, shopId, idempotencyKey: `platform-fee/${shopId}/${basisPoints}/${refunded}/${from.slice(0, 10)}`,
-        data: { pressName: row.pressName ?? shopId, fromPercent: own.basisPoints / 100, toPercent: basisPoints / 100, refunded, startsOn: dateText(from), link: `${(settings ? await settings() : platformSettings({})).platformUrl}/account/billing?shop=${encodeURIComponent(shopId)}` },
-      });
+      await tell(from);
       return { shopId, changed: true, fee: own, next };
     },
 

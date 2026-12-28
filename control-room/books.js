@@ -115,12 +115,13 @@ export function createBooks({ admins, registry, settings, store, bills = null, c
       mine(claims);
       const nowMs = now().getTime();
       const thisYear = Number(bookDay(nowMs).slice(0, 4));
-      const costs = await store.list();
-      const first = Math.min(thisYear, ...costs.map((c) => Number(c.on.slice(0, 4))));
+      const [costs, rows, runs] = await Promise.all([store.list(), registry.listShops(), quietly(campaigns)]);
+      // The first year with anything in it: a cost, a shop or a campaign.
+      const first = Math.min(thisYear, ...[...costs.map((c) => c.on), ...rows.map((row) => row.testShop !== true && row.createdAt), ...(runs ?? []).map((run) => run.createdAt)].map((on) => Number(String(on || "").slice(0, 4))).filter((y) => y >= 2020));
       const wanted = Number.isInteger(year) && year >= first && year <= thisYear ? year : thisYear;
       // A bill made late in December can be paid in January, so the reading starts a month before.
       const since = new Date(Date.UTC(wanted - 1, 11, 1));
-      const [found, fees, runs, rows, current] = await Promise.all([quietly(bills, { since, limit: 2000 }), quietly(cardFees, { since: new Date(Date.UTC(wanted, 0, 1)), until: new Date(Date.UTC(wanted + 1, 0, 2)) }), quietly(campaigns), registry.listShops(), live()]);
+      const [found, fees, current] = await Promise.all([quietly(bills, { since, limit: 2000 }), quietly(cardFees, { since: new Date(Date.UTC(wanted, 0, 1)), until: new Date(Date.UTC(wanted + 1, 0, 2)) }), live()]);
       const names = new Map(rows.map((row) => [row.shopId, row]));
       const bySubscription = new Map(rows.filter((row) => row.billing?.subscriptionId).map((row) => [row.billing.subscriptionId, row]));
       const real = (found?.bills ?? []).map((bill) => ({ bill, row: names.get(bill.shopId) ?? bySubscription.get(bill.subscriptionId) })).filter(({ row }) => row?.testShop !== true).map(({ bill, row }) => ({ ...bill, name: row?.pressName ?? "A shop that has gone" }));

@@ -4,6 +4,7 @@
 // `protectionSummary`, which only reads what it is given.
 
 import { termsStanding } from "../terms/agreeing.js";
+import { shopEnded } from "./closure.js";
 
 /** What a shop's website needs so shoppers know who they buy from: the words the control room shows for each gap. */
 export const SELLER_PARTS = Object.freeze([
@@ -38,17 +39,19 @@ export const counted = (row) => row?.status === "live" && row.testShop !== true 
  */
 export async function protectionSummary({ rows = [], signupOf = async () => null, incidents = { active: [] }, now = () => new Date() }) {
   const shops = rows.filter(counted);
+  // A shop whose plan ended sells nothing, so there is nothing to fix on it. A card it took before that still counts.
+  const selling = shops.filter((row) => !shopEnded(row));
   const nowMs = now().getTime();
   const name = (row) => row.pressName ?? row.shopId;
   const olderTerms = [];
-  for (const row of shops) {
+  for (const row of selling) {
     const standing = termsStanding({ signup: await signupOf(row.shopId).catch(() => null), shop: row });
     if (!standing.agreed) olderTerms.push({ shopId: row.shopId, pressName: name(row), agreed: standing.earlier });
   }
-  const sellerMissing = shops
+  const sellerMissing = selling
     .filter((row) => Array.isArray(row.sellerCheck?.missing) && row.sellerCheck.missing.length)
     .map((row) => ({ shopId: row.shopId, pressName: name(row), missing: row.sellerCheck.missing, words: gapWords(row.sellerCheck.missing), at: row.sellerCheck.at ?? null }));
-  const products = shops
+  const products = selling
     .filter((row) => (row.bannedScan?.flags ?? []).length)
     .map((row) => ({ shopId: row.shopId, pressName: name(row), count: row.bannedScan.flags.length, titles: row.bannedScan.flags.slice(0, 3).map((f) => f.title) }));
   const failedChecks = shops.filter(row => row.plan !== "stockroom" && row.paymentCheckFailedAt &&
