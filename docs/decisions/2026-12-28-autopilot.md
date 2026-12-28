@@ -34,6 +34,15 @@ are on one page, **Behind the scenes › Autopilot**, run by one scheduled job (
 - **Its own brakes.** A switch each, "Pause all", and only the owner can use them. A job paused half-way through stops
   before its next thing.
 
+## Telling Julian (the second round)
+
+- **A morning email** (`control-room/morningNote.js`, 7:30): what needs him today in Today's own words, and what was done by
+  itself since yesterday. With nothing to say, nothing is sent. One a day, and its switch is on the Emails page.
+- **Two more phone alerts** (`services/ownerAlerts`): someone waiting (a question for over a day, or a new shop whose own
+  tries are over), and Autopilot stopping one of its jobs. No names and nobody's words, as it shows on a locked screen.
+- **A pause for each older job** (Runs by itself, `services/jobs` `JOB_SWITCHES`): nothing calls a paused job and it is never
+  late. The ten that shops or a promise depend on can't be paused (`NEVER_PAUSED`).
+
 ## Left out on purpose
 
 - Trades, refunds, deleting, closing a shop, privacy breaches, launch sign-offs and anything about who may sign in: a person
