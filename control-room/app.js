@@ -65,8 +65,10 @@ import { keepLine, monthBars, PRICE_TILES, renderBills, renderCeiling, renderGoo
 import {
   addressLine, backupLine, JOB_NAMES, renderAddresses, renderAutomatic, renderBackups, renderEmailHealth, renderHistory, renderIfWrong, renderNextUpdate, renderPastUpdates, renderPeople,
   addressSaid, renderProblems, renderRepairs, renderStrips, renderHelper, renderSwitches, renderUpdateRules, renderVersions, renderWatch, shortVersion,
+  autopilotSaid,
 } from "./ui/runUi.js";
 import { renderPlatformRuns } from "./ui/platformRunsUi.js";
+import { boxesOf, changedBoxes, typeAgain } from "./ui/saveBar.js";
 import { BUILTIN_VIEWS, deleteCustomView, openShortcutsModal, readSavedViews, renderSavedViewsBar, saveCustomView } from "./ui/savedViews.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
@@ -2989,13 +2991,23 @@ function settingField(field, { values, defaults }, [label, hint] = [field.label,
 }
 
 let lastSettings = null;
-async function loadSettings() {
+/** Reads the prices. What was typed and not saved yet stays typed, unless this is the read right after a save. */
+async function loadSettings({ saved = false } = {}) {
   try {
-    lastSettings = await api("GET", "/control/settings");
-    settingsFields = lastSettings.fields;
+    const read = await api("GET", "/control/settings");
+    const typed = saved || !lastSettings ? {} : settingsTyped();
+    lastSettings = read;
+    settingsFields = read.fields;
     paintSettings();
+    typeAgain($("#settings-form"), typed);
+    paintSettingsSave();
   } catch (failure) {
-    unread($("#settings-fields"), "The prices couldn’t be read", failure, loadSettings);
+    // Prices read before are out of date once something was saved, so nothing may be drawn or sent from them again.
+    if (!saved && lastSettings && Object.keys(settingsTyped()).length) { status.textContent = failure.message; return; }
+    lastSettings = null;
+    unread($("#settings-fields"), "The prices couldn’t be read", failure, () => loadSettings());
+    settingsAsRead = boxesOf($("#settings-form").elements);
+    paintSettingsSave();
   }
 }
 function paintSettings() {
@@ -3011,10 +3023,22 @@ function paintSettings() {
     return board({ el }, { title: t.title, lead: t.lead }, grid(mine, t.fields));
   });
   fill($("#settings-fields"), ...tiles.filter(Boolean), left.length ? board({ el }, { title: "Everything else" }, grid(left)) : null);
-  const { updatedAt, updatedBy } = lastSettings;
-  $("#settings-updated").textContent = updatedAt ? `Last changed ${dateOnly(updatedAt)} by ${updatedBy}` : "Nothing changed yet.";
+  settingsAsRead = boxesOf($("#settings-form").elements);
+  paintSettingsSave();
 }
 
+// Save shows once something is different, and stays in sight at the bottom of the page until it is saved or undone.
+let settingsAsRead = {};
+const settingsTyped = () => changedBoxes(settingsAsRead, boxesOf($("#settings-form").elements));
+function paintSettingsSave() {
+  const different = Object.keys(settingsTyped()).length > 0;
+  $("#settings-save").toggleAttribute("data-changed", different);
+  for (const b of $("#settings-save").querySelectorAll("button")) b.hidden = !different;
+  const { updatedAt, updatedBy } = lastSettings ?? {};
+  $("#settings-updated").textContent = different ? "Not saved yet." : updatedAt ? `Last changed ${dateOnly(updatedAt)} by ${updatedBy}` : "Nothing changed yet.";
+}
+$("#settings-form").addEventListener("input", paintSettingsSave);
+$("#settings-undo").addEventListener("click", () => { paintSettings(); $("#settings-fields input")?.focus({ preventScroll: true }); });
 $("#settings-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -3023,7 +3047,8 @@ $("#settings-form").addEventListener("submit", async (event) => {
   save.disabled = true;
   try {
     const { changed } = await api("POST", "/control/settings", { values });
-    await Promise.all([loadSettings(), loadMoney(), loadActivity()]);
+    await Promise.all([loadSettings({ saved: true }), loadMoney(), loadActivity()]);
+    $("#settings-fields input")?.focus({ preventScroll: true });
     status.textContent = changed.length ? `Saved: ${changed.map((c) => settingWords(c.path)).join("; ")}.` : "Nothing had changed, so nothing was saved.";
   } catch (failure) {
     status.textContent = failure.message;
@@ -3062,6 +3087,8 @@ function sayEntry(entry) {
   const who = !entry.by ? "Colophon" : entry.by === auth.currentUser?.email ? "You" : entry.by === "autopilot" ? "Autopilot" : entry.by;
   const d = entry.detail ?? {};
   const shown = (path, value) => { const field = settingsFields.find((f) => f.path === path); return typeof value === "boolean" ? (value ? "on" : "off") : field && typeof value === "number" ? toShown(field, value) : String(value ?? "nothing"); };
+  // What Autopilot did is said by the job itself: "Autopilot: fix shops that need a repair". One pressed by hand says who.
+  if (entry.what === "autopilot" && d.title) return { words: autopilotSaid(entry.by === "autopilot" || !entry.by ? null : who, d.title), detail: [d.thing && d.thing !== nameOf(entry.shopId) ? d.thing : null, d.words].filter(Boolean).join(". ") };
   const detail = [d.reason, ...(d.changes ?? []).map((c) => `${settingWords(c.path)}: from ${shown(c.path, c.from)} to ${shown(c.path, c.to)}`), d.email, ...(entry.what.startsWith("autopilot") ? [d.title, d.thing, d.words, Number.isInteger(d.to) ? `From ${d.from} to ${d.to}` : null] : []), entry.what === "job-run" ? JOB_NAMES[d.name] ?? d.name : null, /^update-/.test(entry.what) && d.version ? `Version ${shortVersion(d.version)}` : null];
   return { words: `${who} ${ACTIVITY_WORDS[entry.what] ?? String(entry.what).replace(/-/g, " ")}`, detail: detail.filter(Boolean).join(". ") };
 }
@@ -3154,6 +3181,24 @@ for (const page of PAGES) {
   const pills = tab.pages.length > 1 && !tab.hub ? el("nav", { className: "cr-subtabs", ariaLabel: tab.words, ...only },
     ...tab.pages.map(([to, words]) => el("a", { href: `#${to}`, ...(to === id ? { ariaCurrent: "page" } : {}) }, words, el("span", { className: "cr-tab-count", dataset: { tabCount: to } })))) : null;
   page.querySelector(".rp-page-header").after(...[tabs, back, pills].filter(Boolean));
+}
+// On a phone the menu also opens each place's pages: the tabs under a title run off a narrow screen (room.css hides these
+// on a computer, where every tab fits).
+for (const link of document.querySelectorAll("#nav [data-admin] > [data-nav]")) {
+  const group = GROUPS.find((g) => g.id === link.dataset.nav);
+  if (!group || group.tabs.length < 2) continue;
+  const list = el("ul", { className: "cr-nav-pages", id: `nav-pages-${group.id}`, hidden: true }, ...group.tabs.map((t) => el("li", {}, el("a", { href: `#${t.pages[0][0]}`, dataset: { opens: t.pages[0][0] } }, t.words, el("span", { className: "cr-tab-count", dataset: { tabTotal: t.pages[0][0] } })))));
+  const more = el("button", { type: "button", className: "cr-nav-more", ariaExpanded: "false", ariaLabel: `Pages in ${group.name}` }, icon("down", 20));
+  more.setAttribute("aria-controls", list.id);
+  more.addEventListener("click", () => openPlace(link.dataset.nav, list.hidden));
+  link.after(more, list);
+}
+function openPlace(id, open = true) {
+  for (const list of document.querySelectorAll("#nav .cr-nav-pages")) {
+    const mine = list.id === `nav-pages-${id}`;
+    list.hidden = !(mine && open);
+    list.previousElementSibling.setAttribute("aria-expanded", String(mine && open));
+  }
 }
 for (const [id, n] of Object.entries(pageCounts)) setBadge(id, n);
 
@@ -3301,11 +3346,20 @@ function gateNote(words = "") {
 
 // The menu is a drawer below desktop widths.
 function setMenu(open) {
+  if (open) {
+    // It opens on the place you are in, with the page you are on marked.
+    const here = PAGES.find((p) => !p.hidden)?.dataset.page;
+    const { group, tab } = placeOf(here);
+    openPlace(group.id);
+    for (const a of document.querySelectorAll("#nav .cr-nav-pages a")) { if (a.dataset.opens === tab.pages[0][0]) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+  }
   $("#sidebar").dataset.open = String(open);
   $("#scrim").hidden = !open;
   $("#menu-open").setAttribute("aria-expanded", String(open));
-  if (open) $("#sidebar .rp-nav-item")?.focus();
+  if (open) ($("#nav .rp-nav-item[aria-current]") ?? $("#sidebar .rp-nav-item"))?.focus();
 }
+// The page you are on is in the menu too: picking it only closes the menu, since the address doesn't change.
+$("#nav").addEventListener("click", (event) => { const link = event.target.closest("a"); if (link && link.getAttribute("href") === location.hash) setMenu(false); });
 $("#menu-open").addEventListener("click", () => setMenu(true));
 $("#menu-close").addEventListener("click", () => { setMenu(false); $("#menu-open").focus(); });
 $("#scrim").addEventListener("click", () => setMenu(false));
