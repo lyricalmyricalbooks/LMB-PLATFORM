@@ -3047,7 +3047,7 @@ const ACTIVITY_WORDS = {
   "newsletter-paused": "paused the newsletter", "payments-moved": "moved card payments", "roll-back": "rolled a shop back to an earlier version", "plan-changed": "changed a shop's plan", "trial-started": "started a free trial", "address-live": "put a web address live", "member-deleted-account": "deleted their account", "repair-opened": "opened a repair",
   "address-checked": "checked a web address", "free-address-used": "switched the shop to its free address for now",
   "today-snoozed": "put a line on Today aside", "today-woken": "put a line back on Today", "reminder-set": "set a reminder", "cost-kept": "added a cost to the books", "cost-stopped": "stopped a cost", "cost-removed": "took a cost out of the books", "idea-kept": "kept an idea", "idea-moved": "moved an idea along", "idea-told": "told shops an idea is here", "idea-removed": "took an idea off", "work-planned": "told shops about planned work", "work-longer": "gave planned work more time", "work-done": "finished planned work", "work-off": "called planned work off", "report-asked": "asked a shop about a report", "report-closed": "closed a report", "report-opened": "opened a report again", "trial-longer": "made a shop’s free trial longer", "free-months-given": "gave a shop free months", "money-back": "sent money back on a bill", "plan-kept": "kept a shop’s plan going", "plan-ended": "ended a shop’s plan", "card-tried-again": "tried a shop’s card again", "bill-let-go": "cancelled a bill a shop hadn’t paid", "reminder-cleared": "took a reminder off",
-  autopilot: "did a job on Autopilot", "autopilot-on": "turned on a job on Autopilot", "autopilot-off": "turned off a job on Autopilot", "autopilot-paused": "paused Autopilot", "autopilot-resumed": "started Autopilot again", "autopilot-number": "changed a job on Autopilot", "autopilot-stopped": "stopped a job on Autopilot", "autopilot-again": "started a job on Autopilot again", "autopilot-seen": "took something off Autopilot’s list",
+  "job-paused": "paused a job that runs by itself", "job-started": "started a paused job again", autopilot: "did a job on Autopilot", "autopilot-on": "turned on a job on Autopilot", "autopilot-off": "turned off a job on Autopilot", "autopilot-paused": "paused Autopilot", "autopilot-resumed": "started Autopilot again", "autopilot-number": "changed a job on Autopilot", "autopilot-stopped": "stopped a job on Autopilot", "autopilot-again": "started a job on Autopilot again", "autopilot-seen": "took something off Autopilot’s list",
   "error-fixed": "marked an error as fixed", "error-open": "opened an error again",
   "run-asked": "started one of Colophon’s own runs", "run-back-asked": "took the test shops back a version", "run-cancelled": "took back a run before it started",
   "update-send-asked": "sent the next update to every shop", "update-back-asked": "took every shop back one update", "update-send-cancelled": "took back an update before it left",
@@ -4206,6 +4206,14 @@ async function loadJobs() {
       try {
         const { run } = await api("POST", "/control/jobs/run", { name: job.name });
         status.textContent = run.ok ? `Done${run.summary ? `: ${run.summary}` : ""}.` : `It didn’t work: ${run.error}`;
+        await loadJobs();
+      } catch (failure) { status.textContent = failure.message; }
+    }, onPause: async (job, name) => {
+      const on = job.waitsOn === "you";
+      if (!on && !(await askYes(`Pause “${name}”? Nothing runs it until you start it again.`, { yes: "Pause it" }))) return;
+      try {
+        await api("POST", "/control/jobs/runs", { name: job.name, on });
+        status.textContent = on ? "It runs by itself again." : "Paused.";
         await loadJobs();
       } catch (failure) { status.textContent = failure.message; }
     } }));

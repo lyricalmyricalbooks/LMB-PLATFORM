@@ -169,6 +169,7 @@ import { DRILL_WORKFLOW, askForDrill, startAskedDrill } from "../services/health
 import { createSendUpdate, sendUpdateRoutes } from "../control-room/sendUpdate.js";
 import { createErrorBook } from "../services/errors/errorBook.js";
 import { BY_ITSELF } from "../control-room/controlRoom.js";
+import { createMorningNote } from "../control-room/morningNote.js";
 import { autopilotRoutes, createAutopilot } from "../control-room/autopilot.js";
 import { autopilotJobs } from "../control-room/autopilotJobs.js";
 import { createErrorsDesk, errorsRoutes, shopErrorsReader } from "../control-room/errorsDesk.js";
@@ -194,7 +195,7 @@ import { createSellReady, sellReadyRoutes } from "../control-room/sellReady.js";
 import { rateFilesStatus } from "../control-room/taxReturns.js";
 import { createNotSelling, notSellingRoutes } from "../control-room/notSelling.js";
 import { deliveryReader } from "../control-room/delivery.js";
-import { createJobs } from "../services/jobs/index.js";
+import { createJobs, pausedJobs } from "../services/jobs/index.js";
 import { createLetters, letterPublicRoutes, letterRoutes } from "../control-room/letters.js";
 import { cardPictureRoutes, createPressMessages, messageRoutes } from "../control-room/messages.js";
 import { createWeek, weekRoutes } from "../control-room/week.js";
@@ -574,7 +575,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const timeline = createTimeline({ admins, registry, activity, supportStore, emailLog: sentLog, shopData, now });
   const jobRuns = firestoreJobRuns(platform);
   const whole = {};
-  const jobs = createJobs({ store: jobRuns, email, alertTo: String(env.HEALTH_ALERT_TO ?? "").trim() || null, waiting: waitingJobs(env), now });
+  const jobs = createJobs({ store: jobRuns, email, alertTo: String(env.HEALTH_ALERT_TO ?? "").trim() || null, waiting: waitingJobs(env), paused: pausedJobs(platformState), now });
   const pressMessageStore = firestorePressMessages(platform);
   const pressMessages = createPressMessages({ store: pressMessageStore, registry, auditLog, shopData, email, activity, admins, now });
   const letterRows = firestoreLetters(platform);
@@ -724,6 +725,10 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     freeAddress: domains ? (claims, ask) => room.useFreeAddress(claims, ask)  : null, signups: stores.signups, openAgain: (claims, ask) => room.forceResumeOpening(claims, ask),
     billing, billCare, disputes, waitlist: (claims) => controls.waitlist(claims), invite: (claims, ask) => controls.invite(claims, ask), invites, sendUpdate,
   }) });
+  const morningNote = createMorningNote({
+    today: () => room.today(BY_ITSELF), shops: () => registry.listShops(), doneSince: (since) => autopilot.doneSince(since), email, link: `${settings.platformUrl}/control/`, now,
+    to: people.adminEmail ?? (String(env.HEALTH_ALERT_TO ?? "").trim() || null),
+  });
 
   const runNow = {
     "shop-pages": () => drawing.run(),
@@ -736,6 +741,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     "phone-speed": () => phoneSpeed.run(),
     "morning-look": () => morning.run(),
     autopilot: () => autopilot.run(),
+    "morning-note": () => morningNote.run(),
     "setup-clock": () => setupClock.sweep(),
     "drift-watch": () => driftWatch.sweep(),
     "restore-drill": async () => {
@@ -754,7 +760,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   };
   // The Monday email, sent to the owner now (its own key, so it goes even after this week's one).
   runNow["weekly-summary"] = () => runnerFor({ parts }, "weekly-summary")({ byHand: true });
-  const jobsPage = createJobsPage({ admins, runner: jobs, activity, now, jobs: runNow });
+  const jobsPage = createJobsPage({ admins, runner: jobs, activity, now, state: platformState, jobs: runNow });
   const stories = createShopStories({ admins, registry, supportStore, signups: stores.signups, bills: (shopId) => billing.invoicePage(shopId, { limit: 12 }), now });
 
   // The platform's one web door, with the same routes as the practice one (walkthrough/world.js).
@@ -993,7 +999,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // The jobs autopilot does again need the whole world, so it is filled in last.
   return Object.assign(whole, {
     projectId, errorBook, settings, live, platform, registry, auditLog, shopData, stockroomData, email, billing, paymentWay, payments, signup, frontDoor, shopMaker, accounts, room, controls,
-    appAlerts, chitchats, mailchimp, accounting, social, ads, backup, support, recovery, business, timeline, jobs, autopilot, jobRuns, jobsPage, notes, pressMessages, letters, marketing, starterSites, starterScores, searchWatch, phoneSpeed, morning, costsDesk, dataExports, trialTips, checkups, closing, setupClock, driftWatch,
+    appAlerts, chitchats, mailchimp, accounting, social, ads, backup, support, recovery, business, timeline, jobs, autopilot, morningNote, jobRuns, jobsPage, notes, pressMessages, letters, marketing, starterSites, starterScores, searchWatch, phoneSpeed, morning, costsDesk, dataExports, trialTips, checkups, closing, setupClock, driftWatch,
     routes, door, shopBilling, handle, parts, termsNotice, googleLink,
   });
 }

@@ -61,6 +61,8 @@ export const FIXED_TIMES = Object.freeze({
   // After the search check, so its slow shops are known by the morning look.
   "phone-speed": "15 5 * * *",
   "morning-look": "0 6 * * *",
+  // After the morning look and Autopilot's turn, before the day starts.
+  "morning-note": "30 7 * * *",
   // The first of each month, before anyone is up.
   "restore-drill": "0 4 1 * *",
 });

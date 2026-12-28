@@ -21,6 +21,7 @@
 //           add(name, run) keeps the newest KEEP_RUNS per job; list(name, { limit }) -> runs, newest first;
 //           getState(name) / setState(name, state): whether the late alert was sent
 //   email   sendPlatform(message) (services/email)
+//   paused  () -> { name: { by, at } }: the jobs the owner paused (pausedJobs): never late, and `waitsOn` is "you"
 //   waiting the jobs whose schedule is paused, { name: … } (server/jobs.js waitingJobs): never late
 //   alertTo the platform's alert address; without it nothing is emailed and the page still shows the late jobs
 //
@@ -75,11 +76,18 @@ export const JOBS = Object.freeze([
   { name: "search-watch", words: "Nightly read of what Google reads on every live shop's website (robots file, sitemap, home page, three product pages), shown on Websites › Search", every: DAY, code: "control-room/searchWatch.js run" },
   { name: "phone-speed", words: "Nightly test of how fast shops' home pages open on a phone (Google PageSpeed Insights, free): each shop once a week, a slow one every night, shown on Websites › Speed on phones", every: DAY, code: "control-room/phoneSpeed.js run" },
   { name: "morning-look", words: "Early look at every open shop: its last sale, last email, emails that are stuck and its last backup, shown on Shops › This morning", every: DAY, code: "control-room/morning.js run" },
+  { name: "morning-note", words: "Morning email to the platform owner: what needs them today, and what Autopilot did since yesterday", every: DAY, code: "control-room/morningNote.js run" },
   { name: "autopilot", words: "What the control room does by itself: finds what needs doing, and does the parts that are switched on", every: 15, code: "control-room/autopilot.js run" },
   { name: "banned-scan", words: "Weekly look through live shops' products for things that can't be sold on Colophon, with a note to the platform owner", every: 7 * DAY, code: "control-room/bannedScan.js weeklyBannedScan" },
   { name: "deletion-note", words: "Weekly note to the platform owner listing closed apps about to be deleted", every: 7 * DAY, code: "control-room/deletionNote.js weeklyDeletionNote" },
   { name: "restore-drill", words: "Monthly test that a backup can be restored", every: 30 * DAY, code: "services/health/run.js drill" },
 ]);
+
+/** What the owner may pause from the control room is every job but these: shops stop working, or a promise is broken, without them. */
+export const NEVER_PAUSED = Object.freeze(new Set(["health-checks", "shop-maker", "web-addresses", "nightly-backups", "keep-times", "closing", "terms-notice", "income-record", "usage-meters", "autopilot"]));
+/** platformState/jobSwitches { off: { <job>: { by, at } } }: the jobs the owner paused. */
+export const JOB_SWITCHES = "jobSwitches";
+export const pausedJobs = (state) => async () => Object.fromEntries(Object.entries((await state.get(JOB_SWITCHES))?.off ?? {}).filter(([name, off]) => off && !NEVER_PAUSED.has(name)));
 
 const BY_NAME = new Map(JOBS.map((job) => [job.name, job]));
 export const jobNamed = (name) => BY_NAME.get(name) ?? null;
@@ -118,27 +126,28 @@ export function drillSummary(result) {
  */
 export const onlyEmailOff = (error) => Boolean(error) && String(error).split(/;\s*/).every((one) => one.includes(EMAIL_OFF));
 
-export function createJobs({ store, email = null, alertTo = null, waiting = {}, now = () => new Date() }) {
+export function createJobs({ store, email = null, alertTo = null, waiting = {}, paused = async () => ({}), now = () => new Date() }) {
   if (!store) throw new Error("the jobs page needs its run log");
 
-  const isLate = (job, last, nowMs) => !waiting[job.name] && Boolean(last) && nowMs - Date.parse(last.startedAt) > LATE_TIMES * job.every * 60_000;
-  const waitsOn = (job, last, late) => (waiting[job.name] ? "switch" : last && !late && last.ok === false && onlyEmailOff(last.error) ? "email" : null);
+  const isLate = (job, last, nowMs, off) => !waiting[job.name] && !off[job.name] && Boolean(last) && nowMs - Date.parse(last.startedAt) > LATE_TIMES * job.every * 60_000;
+  const waitsOn = (job, last, late, off) => (waiting[job.name] ? "switch" : off[job.name] ? "you" : last && !late && last.ok === false && onlyEmailOff(last.error) ? "email" : null);
 
   async function statusRows(at, newestOnly, prefetchedSummaries = null) {
     const nowMs = at.getTime();
+    const off = await paused();
     const summaries = prefetchedSummaries ?? (newestOnly && typeof store.getAllSummaries === "function" ? await store.getAllSummaries() : null);
     const rows = [];
     for (const job of JOBS) {
       if (summaries) {
         const entry = summaries[job.name] ?? null;
         const last = entry?.lastRun ?? null;
-        const late = isLate(job, last, nowMs);
+        const late = isLate(job, last, nowMs, off);
         rows.push({
           name: job.name, words: job.words, every: job.every,
           lastRun: last ? { startedAt: last.startedAt, finishedAt: last.finishedAt, ms: last.ms, ok: last.ok, error: last.error ?? null, summary: last.summary ?? "" } : null,
           lastSuccessAt: entry?.lastSuccessAt ?? null,
           late,
-          waitsOn: waitsOn(job, last, late),
+          waitsOn: waitsOn(job, last, late, off), pausedAt: off[job.name]?.at ?? null, pausedBy: off[job.name]?.by ?? null,
           never: !last,
           runs: last ? 1 : 0,
         });
@@ -147,13 +156,13 @@ export function createJobs({ store, email = null, alertTo = null, waiting = {}, 
       const runs = await store.list(job.name, { limit: newestOnly ? 1 : KEEP_RUNS });
       const last = runs[0] ?? null;
       const lastOk = runs.find((run) => run.ok) ?? null;
-      const late = isLate(job, last, nowMs);
+      const late = isLate(job, last, nowMs, off);
       rows.push({
         name: job.name, words: job.words, every: job.every,
         lastRun: last ? { startedAt: last.startedAt, finishedAt: last.finishedAt, ms: last.ms, ok: last.ok, error: last.error ?? null, summary: last.summary ?? "" } : null,
         lastSuccessAt: lastOk?.startedAt ?? null,
         late,
-        waitsOn: waitsOn(job, last, late),
+        waitsOn: waitsOn(job, last, late, off), pausedAt: off[job.name]?.at ?? null, pausedBy: off[job.name]?.by ?? null,
         never: !last,
         runs: runs.length,
       });

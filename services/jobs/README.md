@@ -29,6 +29,8 @@ in Cloud Scheduler. A job whose parts aren't connected yet is made paused (`serv
 | `bookkeeping` | 1 day | `services/accounting/index.js` `nightly()` |
 | `deletion-note` | 7 days | `control-room/deletionNote.js` `weeklyDeletionNote()`: a Monday note to the platform owner listing closed apps deleted within the week |
 | `weekly-summary` | 7 days | `control-room/weeklySummary.js` `weeklySummary()`: a Monday email to the platform owner with income, new shops, shops leaving and what is waiting |
+| `morning-note` | 1 day | `control-room/morningNote.js` `run()`: a morning email to the platform owner with what needs them today and what Autopilot did since yesterday; nothing to say, nothing sent |
+| `autopilot` | 15 minutes | `control-room/autopilot.js` `run()`: what the control room does by itself (docs/decisions/2026-12-28-autopilot.md) |
 | `restore-drill` | 30 days | `services/health/run.js drill` |
 
 Not jobs, so not listed: the tax watch (worked out when the control room opens), support requests and the newsletter

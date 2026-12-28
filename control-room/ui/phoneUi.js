@@ -8,10 +8,12 @@ const WHEN = [
   ["website", "A website is down", "Shoppers can’t open it", "globe", "sky"],
   ["emails", "Emails stop going out", "Receipts and sign-in codes are waiting", "mail", "lilac"],
   ["update", "An update goes wrong", "It stopped by itself, or a check failed", "up", "sky"],
+  ["people", "Someone is waiting", "A question for over a day, or a new shop that got stuck", "chat", "apricot"],
+  ["autopilot", "Autopilot stops a job", "It found far too much, or kept failing", "run", "lilac"],
   ["backup", "A backup is missed", "More than a day since the last good one", "copy", "apricot"],
   ["fixed", "It’s working again", "One note when it’s fixed", "check", "mint"],
 ];
-const WHAT = { checkout: "checkout", website: "website", emails: "Emails", update: "An update", backup: "backup" };
+const WHAT = { checkout: "checkout", website: "website", emails: "Emails", update: "An update", people: "Someone waiting", autopilot: "Autopilot", backup: "backup" };
 const about = ({ kind, name }) => (name ? `${name}, ${WHAT[kind]}` : WHAT[kind]);
 const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 export const lastedWords = (minutes) => (minutes < 90 ? plural(Math.max(1, minutes), "minute") : minutes < 2880 ? plural(Math.round(minutes / 60), "hour") : plural(Math.round(minutes / 1440), "day"));

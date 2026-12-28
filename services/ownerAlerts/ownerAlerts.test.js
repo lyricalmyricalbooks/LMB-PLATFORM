@@ -145,6 +145,26 @@ test("what counts: confirmed failures only, a broken address, and updates that s
   assert.match(troubles({ update: { sending: { state: "failed", version: "2", at, untouched: true } } })[0].detail, /no real shop was touched/);
 });
 
+test("someone waiting and a job Autopilot stopped buzz once each, with nobody's name or words", async () => {
+  const now = new Date("2026-12-23T15:00:00Z");
+  const ago = (h) => new Date(now.getTime() - h * 3_600_000).toISOString();
+  const wait = { now, tickets: [{ status: "open", subject: "Secret", email: "x@example.com", updatedAt: ago(30) }, { status: "open", updatedAt: ago(26) }, { status: "open", updatedAt: ago(2) }],
+    signups: [{ shopId: "s1", pressName: "Secret Press", status: "waiting", canRetry: true, lastTryAt: ago(3) }, { shopId: "s2", status: "waiting", canRetry: true, nextTryAt: ago(-1) }, { shopId: "s3", status: "waiting", canRetry: false }],
+    autopilot: { "errors-tidy": { stopped: { at: ago(1), title: "Clear errors", why: "many" } }, "jobs-again": { stopped: null } } };
+  const found = troubles(wait);
+  assert.deepEqual(found.map((t) => [t.tag, t.since]), [["autopilot-errors-tidy", ago(1)], ["people-question", ago(30)], ["people-shop-s1", ago(3)]]);
+  assert.deepEqual(troubles({ ...wait, tickets: [wait.tickets[2]], signups: [], autopilot: null }), []);
+  const w = await setUp();
+  await w.alerts.sweep(found);
+  await w.alerts.sweep(found);
+  assert.equal(w.heard.length, 3);
+  assert.doesNotMatch(JSON.stringify(w.heard), /Secret|example\.com/);
+  assert.deepEqual(w.heard.map((h) => h.url.split("#")[1]).sort(), ["autopilot", "making", "support"]);
+  // Answered: it is over, and says nothing more.
+  await w.alerts.sweep([]);
+  assert.equal(w.heard.length, 3);
+});
+
 test("the health run's look reads the shops, the emails and the updates together", async () => {
   const w = await setUp();
   const asked = [];

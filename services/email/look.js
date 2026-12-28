@@ -41,7 +41,7 @@ export const LOOKS = Object.freeze({
   "support-new": ["lilac", "chat"], "recovery-new": ["apricot", "shield"], "health-alert": ["apricot", "alert"],
   "paid-no-order": ["apricot", "card"], "release-stopped": ["apricot", "alert"], "job-late": ["apricot", "clock"],
   "backup-access-used": ["apricot", "key"], "apps-deleting-soon": ["apricot", "bin"], "banned-scan": ["apricot", "shield"],
-  "weekly-summary": ["mint", "receipt"], "campaign-limit": ["apricot", "card"], "chitchats-late": ["apricot", "parcel"], "switch-stuck": ["apricot", "card"],
+  "weekly-summary": ["mint", "receipt"], "morning-note": ["apricot", "receipt"], "campaign-limit": ["apricot", "card"], "chitchats-late": ["apricot", "parcel"], "switch-stuck": ["apricot", "card"],
 });
 
 /** The kinds whose good news and bad news share one name: the look follows the news. */

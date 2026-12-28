@@ -14,7 +14,7 @@ import { firestoreClient } from "../../clients/firestore.js";
 import { googleClients } from "../../clients/google.js";
 import { firestoreRegistry } from "../../clients/registry.js";
 import { siteCheckClient } from "../../clients/shop.js";
-import { firestoreJobRuns, firestorePlatformState, firestoreSentLog } from "../../clients/stores.js";
+import { firestoreJobRuns, firestorePlatformState, firestoreSentLog, firestoreSupport } from "../../clients/stores.js";
 import { gcloudToken } from "../../release-check/run.js";
 import { PLATFORM_PROJECT } from "../../setup/real.js";
 import { republishStatus } from "../../status/publish.js";
@@ -27,7 +27,7 @@ import { runBotCheckWatch } from "./botCheck.js";
 import { runNightlyBackups } from "./nightly.js";
 import { runRestoreDrill } from "./restoreDrill.js";
 import { runHealth } from "./runner.js";
-import { createJobs } from "../jobs/index.js";
+import { createJobs, pausedJobs } from "../jobs/index.js";
 import { createOwnerAlerts } from "../ownerAlerts/index.js";
 import { watchForPhone } from "../ownerAlerts/watch.js";
 import { controlRoomAdmins } from "../../control-room/controlRoom.js";
@@ -75,14 +75,14 @@ export async function realHealth({ job, env = process.env, fetch = globalThis.fe
   const state = firestorePlatformState(platform);
   await republishStatus({ registry, platform, state });
   // Today's square on Behind the scenes' 30-day strips (control-room/thirtyDays.js). Never fails the checks.
-  const jobs = await createJobs({ store: firestoreJobRuns(platform), waiting }).jobsStatus({ newestOnly: true }).catch(() => null);
+  const jobs = await createJobs({ store: firestoreJobRuns(platform), waiting, paused: pausedJobs(state) }).jobsStatus({ newestOnly: true }).catch(() => null);
   await recordDay({ rows: await registry.listShops(), jobs, state }).catch((error) => print(`The day's record wasn't kept: ${error.message}`));
   // An update that shops started failing right after stops by itself (releaseGuard.js).
   const guard = await guardRelease({ registry, state, notify, alertTo: env.HEALTH_ALERT_TO }).catch((error) => ({ error: error.message }));
   if (guard?.stopped) print(`Updates paused: ${guard.failing.length} of ${guard.onRelease} shops on ${guard.version} started failing after it.`);
   // Last, so it sees everything this run wrote: what stopped or came back buzzes the owner's phone (services/ownerAlerts).
   const alerts = createOwnerAlerts({ state, admins: controlRoomAdmins(env), fetch, subject: `mailto:${platformSettings(env).supportEmail}`, print });
-  await watchForPhone({ alerts, registry, state, sentLog }).catch((error) => print(`Phone alerts weren't checked: ${error.message}`));
+  await watchForPhone({ alerts, registry, state, sentLog, tickets: firestoreSupport(platform), signups: firestoreSignupStores(platform).signups }).catch((error) => print(`Phone alerts weren't checked: ${error.message}`));
   return result;
 }
 

@@ -176,7 +176,7 @@ export function createAutopilot({ admins, state, actions, jobs: list, registry, 
     const waiting = found.filter((item) => !["done", "busy", "over"].includes(stands(item)));
     const run = { at: iso(), found: found.length, did: 0, tried: 0, failed: 0, error: null, blind: 0, fails: before.fails ?? 0, waiting: waiting.slice(0, WAITING_SHOWN).map(oneLine), more: Math.max(0, waiting.length - WAITING_SHOWN) };
     if (on && fresh.length > Math.max(job.tooMany, before.allow ?? 0)) {
-      run.stopped = { at: iso(), why: "many", count: fresh.length, usual: job.tooMany };
+      run.stopped = { at: iso(), title: job.title, why: "many", count: fresh.length, usual: job.tooMany };
     } else if (on) {
       for (const item of fresh.slice(0, job.most)) {
         // Somebody may have turned it off, or paused everything, since this turn began.
@@ -190,7 +190,7 @@ export function createAutopilot({ admins, state, actions, jobs: list, registry, 
           if (tries === 1) run.fails += 1;
         }
         if (how === "done" || how === "gave-up" || how === "unsure" || how === "no-help") run.waiting = run.waiting.filter((one) => one.key !== String(item.key));
-        if (run.fails >= FAILS) { run.stopped = { at: iso(), why: "fails", count: run.fails, last: (await actions.get(actionId(job.id, item.key)))?.said ?? null }; break; }
+        if (run.fails >= FAILS) { run.stopped = { at: iso(), title: job.title, why: "fails", count: run.fails, last: (await actions.get(actionId(job.id, item.key)))?.said ?? null }; break; }
       }
     }
     if (run.stopped) await record(BY_ITSELF.email, "autopilot-stopped", { job: job.id, title: job.title, why: run.stopped.why, count: run.stopped.count });

@@ -1126,6 +1126,20 @@ export const TEMPLATES = dressed({
     });
   },
 
+  /** The morning email to the platform owner (control-room/morningNote.js). `data`: { count, lines: [{ title, why }], done, did: [words], link }. */
+  "morning-note": ({ count = 0, lines = [], done = 0, did = [], link = null }, { settings }) => layout({
+    subject: count ? `${count === 1 ? "One thing needs" : `${count} things need`} you today` : "Nothing needs you today",
+    greeting: "",
+    paragraphs: [
+      count ? "On your list this morning:" : "Every shop is running, and nothing is waiting for you.",
+      ...lines.map((l) => `• ${l.title}.${l.why ? ` ${l.why}` : ""}`),
+      ...(count > lines.length ? [`And ${count - lines.length} more on Today.`] : []),
+      ...(done ? [`Done by itself since yesterday (${done}):`, ...did.map((words) => `• ${words}`)] : []),
+    ],
+    buttons: link ? [["Open Today", safeLink(link)]] : [],
+    footer: `${settings.platformName} control room. Switch this email off under What shops get, Emails.`,
+  }),
+
   /**
    * The Chit Chats morning note to the platform owner (control-room/chitChatsNote.js). `data`: { shops: [{ shopId,
    * pressName, late: [order], lateCount, problems: [{ order, words }], problemCount, refused }], stillLate, days }.
