@@ -103,11 +103,11 @@
 .shn-reasons .rp-rowpic:not([data-tone]) { background: var(--rp-surface-inset); color: var(--rp-text); }
 .shn-reasons b { align-self: end; font-size: 16px; }
 .shn-reasons small { align-self: start; }
-.shn-copies { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; }
+.shn-copies { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; }
 .shn-copies button { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 62px; padding: 10px 14px; border: 0; border-radius: 16px; background: var(--rp-surface-2); color: var(--rp-text); font: inherit; text-align: left; cursor: pointer; }
 .shn-copies button > span:nth-child(2) { flex: 1; min-width: 0; }
 .shn-copies b { display: block; }
-.shn-copies small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shn-copies small { text-wrap: pretty; }
 .shn-copies .shn-pile .rp-photo { box-shadow: 0 0 0 2px var(--rp-surface-2); }
 .shn-copies .shn-pile[data-none] { background: var(--rp-surface-inset); }
 .shn-copies svg { flex: none; }
@@ -157,8 +157,10 @@
 .shn-in em { flex: none; font-style: normal; font-size: 14px; color: var(--rp-text-subtle); }
 .shn-in input { flex: 1; width: 100%; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--rp-text); font: 600 16px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; }
 .shn-in:focus-within { outline: 2px solid var(--rp-focus); outline-offset: 1px; }
-.shn-field small { margin-top: 4px; }
-.shn-field small[data-bad] { font-weight: 500; color: var(--rp-danger); }
+/* The box wears the ring; the words inside it do not wear a second one. */
+.rp .shn-in input:focus-visible { outline: 0; box-shadow: none; }
+.shn-field small { margin-top: 4px; white-space: nowrap; }
+.shn-field small[data-bad] { white-space: normal; font-weight: 500; color: var(--rp-danger); }
 .shn-gap { display: flex; align-items: center; gap: 10px; color: var(--rp-danger); }
 .shn-gap svg { flex: none; }
 .shn-nowhere { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }

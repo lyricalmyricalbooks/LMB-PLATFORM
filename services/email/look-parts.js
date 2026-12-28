@@ -14,7 +14,6 @@ export function safeLink(url) {
 // since Gmail drops most <style> rules. Corners round everywhere but Outlook on Windows, which shows them square.
 export const BENTO = { page: "#efede8", tile: "#ffffff", ink: "#1f1e1b", muted: "#55524b", faint: "#67635b", line: "#e4e1da" };
 export const FONT = "'Archivo','Helvetica Neue',Helvetica,Arial,sans-serif";
-export const MONO = "'DM Mono','Courier New',Courier,monospace";
 /** Where the identity line goes (withIdentity): just before it, at the foot of the email, outside the tiles. */
 export const FOOT = "<!--colophon-foot-->";
 
@@ -27,6 +26,15 @@ export const pillButton = ([label, url], i) => {
 
 // A reference such as COL-0042 or T-1042 stays on one line instead of breaking at its dash.
 const CODE = String.raw`\b(?=[\w-]*\d)\w+(?:-\w+)+\b`;
+const MOMENT = new RegExp(String.raw`\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z`, "g");
+const momentWords = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+/** Any computer time in the words ("2026-12-08T15:04:00.000Z") as people write it: "December 8, 2026 at 3:04 PM" (UTC). */
+export const moment = (words) => String(words ?? "").replace(MOMENT, (iso) => {
+  if (!Number.isFinite(Date.parse(iso))) return iso;
+  const part = Object.fromEntries(momentWords.formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
+  return `${part.month} ${part.day}, ${part.year} at ${part.hour}:${part.minute} ${part.dayPeriod}`;
+});
+
 const nowrap = (code) => `<span style="white-space:nowrap">${code}</span>`;
 export const keepCodes = (words) => escapeHtml(words).replace(new RegExp(CODE, "g"), nowrap);
 

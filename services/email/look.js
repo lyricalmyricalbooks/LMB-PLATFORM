@@ -45,7 +45,10 @@ export const LOOKS = Object.freeze({
 });
 
 /** The kinds whose good news and bad news share one name: the look follows the news. */
-const TURNED = { "health-alert": (d) => (d.state && d.state !== "failing" ? ["mint", "check"] : null) };
+const TURNED = {
+  "health-alert": (d) => (d.state === "recovered" ? ["mint", "check"] : null),
+  "shop-checkup": (d) => (d.lines?.some((l) => l.state === "fix") ? ["apricot", "shop"] : null),
+};
 
 /** What `layout` needs to draw a kind: { tile, picture, figure }. An unknown kind keeps the plain mint tile. */
 export function lookFor(kind, data = {}, settings = {}) {
