@@ -120,6 +120,7 @@ export function pickCheapestRate(rates = [], toCad = {}) {
   for (let i = 0; i < usable.length; i++) {
     const r = usable[i];
     const amount = priceOf(r);
+    if (!Number.isFinite(amount)) continue; // no exchange rate: it can't be called the cheapest
     const d = days(r);
 
     if (amount < minAmount) {

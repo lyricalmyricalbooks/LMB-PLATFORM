@@ -12,6 +12,8 @@ describe('the cheapest rate', () => {
     expect(pickCheapestRate(rates, { USD: 1.1, CAD: 1 }).object_id).toBe('usd');
     // No rate known: only the price in the shop's own scale can be ranked.
     expect(pickCheapestRate(rates, { CAD: 1 }).object_id).toBe('cad');
+    // No rates at all: nothing can be called the cheapest.
+    expect(pickCheapestRate(rates, {})).toBeNull();
   });
 });
 

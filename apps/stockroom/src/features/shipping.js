@@ -7921,7 +7921,7 @@ async function checkBatchOrders() {
 
       const rates = await fetchBatchRates(shippoKey, origin, row, address);
       const rate = pickCheapestRate(rates, await cadRatesFor(rates));
-      if (!rate) { batchHold(row, 'No carrier offered a rate for this parcel.'); continue; }
+      if (!rate) { batchHold(row, rates.length ? 'Couldn’t compare these prices: today’s exchange rates aren’t available. Try again, or ship it from the form.' : 'No carrier offered a rate for this parcel.'); continue; }
       row.rate = rate;
       row.status = 'ready';
       row.reason = describeParcelPlan(row.plan);
