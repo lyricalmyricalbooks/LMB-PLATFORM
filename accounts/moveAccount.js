@@ -62,6 +62,7 @@ export function createAccountMove({ registry, shopData, memberships, signups, bi
       await registry.updateShop(shopId, { ownerEmail: fresh });
       if (live) await shopData.remove(shopId, `members/${old}`);
     }
+    if (fromAccountId) await billing?.letGoOfCard?.(fromAccountId);
     // Teams the old address was on, the shops above among them. A role the new address already has is kept when it is owner.
     const teams = [];
     for (const member of await memberships.listByEmail(old)) {

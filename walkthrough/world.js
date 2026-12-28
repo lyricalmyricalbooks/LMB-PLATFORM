@@ -338,7 +338,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     taxWatch: async () => watchTaxLines({ invoices: [], now: clock.date().getTime() }),
     delivery: deliveryReader({ deliveryStats, ...weekEmails, now: clock.date }),
   });
-  const controls = createPlatformControls({
+  const controls = createPlatformControls({ openShops: async () => ({ project: "lmb-test-shop", ready: true }),
     admins, settingsStore: platformState, env: settingsEnv, activity, waitlist, signups: stores.signups, now: clock.date,
     // Every key is pretend here, so the Launch page shows them all in place.
     keyEnv: { ...Object.fromEntries([...PAYMENTS_SECRETS, ...BILLING_SECRETS].map((key) => [key.env, "practice"])), [EMAIL_SETTING.env]: EMAIL_SETTING.value },

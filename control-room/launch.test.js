@@ -41,6 +41,15 @@ test("each walkthrough step names only what it still waits for", () => {
   assert.equal(new Set(steps.map((s) => s.id)).size, steps.length);
 });
 
+test("opening a shop's admin is an extra step with the exact boxes to fill in, green once Google says so", () => {
+  const key = { id: "open-shops", label: "Open", optional: true, ready: false, project: "made-up-shops", secret: null };
+  const { extras, required } = launchSteps(launch({ keys: [...keys(["stripe"]), key] }), []);
+  const step = extras.find((s) => s.id === "open-shops");
+  assert.deepEqual(step.how.filter((h) => h.copy).map((h) => h.copy), ["made-up-shops", "13"]);
+  assert.match(step.action.href, /shared-system\.yml$/);
+  assert.ok(!required.some((s) => s.id === "open-shops"), "never something that holds the launch up");
+});
+
 test("ticks survive a reload, and a blocked or broken store reads as none", () => {
   const box = new Map();
   const storage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) };

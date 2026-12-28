@@ -36,3 +36,21 @@ important first. Each round is its own pull request.
   - A flood is counted, not saved one by one, and saving never holds an answer up for more than 1.5 seconds.
 - **In shops this week** reads what shops' own websites and stockrooms wrote down, on request, and shows the same thing in
   several shops as one line: every shop wears one version, so it is one fix.
+
+## Round three: getting in to help
+
+- **Opening a real shop's admin** (`control-room/supportAccess.js sharedSupportAccess`): the visit buttons were built in the
+  spring and never connected for shops in the shared system, so a shop could only be helped by asking its owner to
+  describe the screen. They now sign in on that shop's own sign-in list, checked against the shop's own record each time.
+  - Look only, for 30 minutes, is written in the shop's log before it opens. Changes still wait for the owner's yes.
+  - It needs one permission in Google: the platform's server may sign as the shops' project. That lets a stolen platform
+    server into every shop, so the owner gives it by hand, once: step 13 of the "Shared system" run, which a full run never
+    includes. Until then Launch and each shop say so, and no visit is logged and no owner is emailed.
+- **Turning off two-step sign-in** for somebody who lost their phone and their codes works for shops in the shared system,
+  on that shop's list only. It asks why, and is logged first, as before.
+- **Move the account** (`accounts/moveAccount.js`): an owner who lost their email waited for a person to change a dozen
+  records by hand. The three-day wait, the emails to the old address and the review stay as they were; pressing it now
+  makes the change.
+  - Every shop is checked before the first change, and one that can't be stops it with nothing moved.
+  - Cut short anywhere, the same press finishes it. The test stops it after each write in turn.
+  - The old account lets go of the card, so whoever gets into the old address later can't charge it.

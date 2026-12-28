@@ -89,3 +89,24 @@ test("pressed twice at once, money goes back once", async () => {
   assert.equal(w.stripe.world.creditNotes.size, 1);
   assert.equal(w.mails("money-back").length, 1);
 });
+
+test("a moved account: the bill, its emails and the card go with the shops, and the old account can't charge it again", async () => {
+  const w = await make(["fern-kiln", "moth-press"]);
+  const ada = await w.stores.customers.get("ada");
+  await w.stores.subscriptions.set("fern-kiln", { ...w.row(), billingEmail: "ada@example.com" });
+  await w.stores.subscriptions.set("moth-press", { ...w.row("moth-press"), billingEmail: "books@moth.example" });
+  const to = { from: "ada@example.com", to: "new@example.com", accountId: "ada-2" };
+  assert.deepEqual(await w.billing.moveOwner("fern-kiln", to), { moved: true });
+  assert.deepEqual(await w.billing.letGoOfCard("ada"), { letGo: false }, "the other shop still pays with it");
+  assert.deepEqual(await w.billing.moveOwner("moth-press", to), { moved: true });
+  assert.deepEqual(await w.billing.moveOwner("moth-press", to), { moved: false }, "again changes nothing");
+  assert.deepEqual([w.row().accountId, w.row().billingEmail, w.row("moth-press").accountId, w.row("moth-press").billingEmail], ["ada-2", "new@example.com", "ada-2", "books@moth.example"]);
+  assert.equal(w.row().customerId, ada.customerId, "the same card and dates");
+  assert.equal(await w.billing.paidBy("fern-kiln", { email: "new@example.com" }), true);
+  assert.equal(await w.billing.paidBy("fern-kiln", { accountId: "ada", email: "ada@example.com" }), false);
+  assert.deepEqual(await w.billing.letGoOfCard("ada"), { letGo: true });
+  const old = await w.stores.customers.get("ada");
+  assert.equal(old.customerId, null);
+  assert.ok(old.trialUsedAt && (await w.stores.customers.get("ada-2")).trialUsedAt, "no second free trial, on either");
+  assert.deepEqual(await w.billing.moveOwner("no-bill", to), { moved: false });
+});

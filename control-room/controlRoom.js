@@ -37,6 +37,7 @@ import { regionalReview } from "./region.js";
 //                 changes" asks the press first and opens only on their yes; without it, "Make changes" is refused
 //   delivery      optional: (shopId) -> the last 7 days' payment events and emails (delivery.js deliveryReader, plan
 //                 19.12), shown on the shop's record and in its health
+import { NOT_ALLOWED } from "./supportAccess.js";
 import { setupSummary } from "./setupPresses.js";
 import { sellsFacts, sellsLine } from "./shopSells.js";
 import { sellsOf } from "../shared/sells/sells.js";
@@ -574,6 +575,8 @@ export function createControlRoom({
     async actAs(claims, { shopId, reason, mode = "view", requestId } = {}) {
       const by = adminOf(claims, admins, now().getTime());
       if (!accessActions(shopAccess).visit) throw new ControlError(503, "Support access is unavailable. No request was sent.");
+      // Asked before anything is written down or the press is emailed: a visit that can't open is never recorded.
+      if (await mayOpenIn((await shopOr404(shopId)).projectId) === false) throw new ControlError(503, NOT_ALLOWED);
       // "Make changes" waits for the press's yes (19.6): it asks them, or opens on an approved request, once.
       if (mode === "edit") return editVisit({ requests: accessRequests, shopAccess, log, reasonOf, shopOr404, minutes: ACT_AS_MINUTES, now }, by, { shopId, reason, requestId });
       const why = reasonOf(reason);

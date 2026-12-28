@@ -54,11 +54,25 @@ export function createShopFavours({ call, rowFor, sync, save, subscriptions, cus
       const holder = row.accountId ? await customers.get(row.accountId) : null;
       if (holder?.customerId && holder.customerId === row.customerId) {
         await call("POST", `/v1/customers/${row.customerId}`, { params: { email: to }, idempotencyKey: `owner-moved-${row.customerId}-${to}` });
-        if (!(await customers.get(accountId))?.customerId) await customers.set(accountId, { ...holder, email: to });
+        const theirs = await customers.get(accountId);
+        // One free trial a person: a new address doesn't earn another.
+        if (!theirs?.customerId) await customers.set(accountId, { ...holder, email: to });
+        else if (holder.trialUsedAt && !theirs.trialUsedAt) await customers.set(accountId, { ...theirs, trialUsedAt: holder.trialUsedAt });
       }
       await save(shopId, { accountId, ...(String(row.billingEmail ?? "").toLowerCase() === from ? { billingEmail: to } : {}) });
       await logChange(shopId, "bill-moved", { from, to });
       return { moved: true };
+    },
+
+    /**
+     * The old account lets go of the card once no shop on it is left: anyone who gets into the old address later, and
+     * starts a shop there, starts with a card of their own. That it had its free trial stays.
+     */
+    async letGoOfCard(accountId) {
+      const holder = accountId ? await customers.get(accountId) : null;
+      if (!holder?.customerId || (await subscriptions.list()).some((row) => row.accountId === accountId && !ended(row))) return { letGo: false };
+      await customers.set(accountId, { ...holder, customerId: null });
+      return { letGo: true };
     },
 
     async giveMonths(shopId, months) {

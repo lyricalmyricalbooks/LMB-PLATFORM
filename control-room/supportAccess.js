@@ -115,7 +115,9 @@ export function sharedSupportAccess({ identity, registry, recordsFor, shopData, 
     },
     async removeTwoStep(shopId, email) {
       const row = await verified(shopId);
-      return identity.removeSecondSteps(row.projectId, email, { tenantId: row.tenant });
+      return identity.removeSecondSteps(row.projectId, email, { tenantId: row.tenant }).catch((error) => {
+        throw error?.status === 403 ? refused("Google didn’t let the control room change this sign-in, so nothing was changed.") : error;
+      });
     },
     async signInSafety(shopId, emails) {
       const row = await verified(shopId);
