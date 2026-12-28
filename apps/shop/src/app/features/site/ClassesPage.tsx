@@ -15,7 +15,7 @@ import { TRACKING_CSS } from "./trackingStyle";
 import { CLASSES_CSS } from "./classesStyle";
 import { regionProps } from "./storefrontRegions";
 import { askTimetable } from "./classesAsk";
-import { isBookingPreview } from "./bookTimePreview";
+import { isBookingPreview, subscribePreviewFeature } from "./bookTimePreview";
 import { GlobalSections, TemplateSections } from "../../components/sectionRender";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
 import { bookingLocale, courseDateLines, lengthText, moneyText, timeText } from "./bookTimeRules";
@@ -82,6 +82,13 @@ function Timetable({ c }: { c: Copy }) {
     return () => { stale = true; };
   };
   useEffect(() => load(asked), [asked]);
+  useEffect(() => {
+    let stopLoad = () => {};
+    const stopSub = subscribePreviewFeature("previewClasses", () => {
+      if (!asked) { stopLoad(); stopLoad = load(""); }
+    });
+    return () => { stopSub(); stopLoad(); };
+  }, [asked]);
   // After moving to another week the new dates are read out (not on the first load, which would steal the page's start).
   useEffect(() => {
     if (loading || !info?.from) return;

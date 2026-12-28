@@ -2,13 +2,19 @@
 // opens a card page (supportPreview.ts).
 import { functionFetch } from "../../lib/functionsBase";
 import { shopCurrency } from "../../../lib/shopProfile";
-import { isBookingPreview } from "./bookTimePreview";
+import { isBookingPreview, previewFeatureData } from "./bookTimePreview";
 import { previewGivingAnswer } from "./supportPreview";
 
 export type GivingAnswer = Record<string, any> & { error?: string; code?: string };
 
 export async function askGiving(action: "givingInfo" | "giftStart" | "giftView" | "pledgeView" | "pledgeEnd", body: Record<string, unknown> = {}): Promise<GivingAnswer> {
-  if (isBookingPreview()) return previewGivingAnswer(action, body, shopCurrency());
+  if (isBookingPreview()) {
+    if (action === "givingInfo") {
+      const real = previewFeatureData<GivingAnswer>("previewGiving");
+      if (real?.on) return real;
+    }
+    return previewGivingAnswer(action, body, shopCurrency());
+  }
   const response = await functionFetch("validateDiscountCode", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

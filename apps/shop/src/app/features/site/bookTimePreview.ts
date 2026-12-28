@@ -6,6 +6,7 @@
 import { addDays, dayOf, weekAhead, weekdayOf, zonedTime } from "../../../shared/bookingTimes";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
 import { fitRun, lengthLabel, takesDeposit, upFrontMinor, withCode, type RunVisit, type BookingCode, type BookingInfo, type BookingPackView, type BookingServiceView, type BookingView, type VisitReview } from "./bookTimeRules";
+import { latestPreview, subscribePreview } from "./previewTab";
 
 export const SAMPLE_BOOKING_ID = "sample-booking";
 export const SAMPLE_BOOKING_KEY = "0".repeat(48);
@@ -39,6 +40,25 @@ export type PreviewBookings = Pick<BookingInfo, "services" | "staff" | "hours" |
 export function previewBookings(state: any = previewState()): PreviewBookings | null {
   const sent = state?.settings?.previewBookings;
   return sent && typeof sent === "object" ? sent : null;
+}
+export type PreviewFeatureKey = "previewEvents" | "previewClasses" | "previewGiving" | "previewMemberships" | "previewRentals" | "previewSets";
+export function previewFeatureData<T = any>(
+  key: PreviewFeatureKey,
+  state: any = previewState(),
+): T | null {
+  const sent = state?.settings?.[key];
+  return sent && typeof sent === "object" ? (sent as T) : null;
+}
+export function subscribePreviewFeature(key: PreviewFeatureKey, onChange: () => void): () => void {
+  if (!isBookingPreview()) return () => {};
+  let last = JSON.stringify(previewFeatureData(key, latestPreview()) ?? null);
+  return subscribePreview((message) => {
+    if (message.type !== "STUDIO_PREVIEW_STATE") return;
+    const next = JSON.stringify(previewFeatureData(key, message) ?? null);
+    if (next === last) return;
+    last = next;
+    onChange();
+  });
 }
 export function isShopDemo() {
   return typeof window !== "undefined" && (window as any).__studioPreviewOnly === true

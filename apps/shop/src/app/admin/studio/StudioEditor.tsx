@@ -206,6 +206,7 @@ import "./settingTopics.css";
 import { productHref } from "../../lib/productHref";
 import { followsPageLook, showsPageWords } from "../../features/site/pageWords";
 import {
+  featurePageLink,
   isCopyFieldAvailable,
   isCopyGroupAvailable,
   isRegionAvailable,
@@ -213,12 +214,19 @@ import {
   isStyleFieldAvailable,
   isStyleGroupAvailable,
   isTemplateAvailable,
+  pageTemplateForFeature,
   previewDesignWithFeatures,
   previewSettingsWithFeatures,
+  sectionAdminLink,
   sectionFeatureInfo,
   turnOnShortcuts,
   useStudioFeatures,
+  type StudioFeatureKey,
 } from "./studioFeatures";
+import { useDesignerFeatureData } from "./designerFeatureData";
+import { WAY_IDS } from "../../../shared/waysToSell";
+import { WAYS_CHANGED_EVENT } from "../WaysToSellCard";
+import type { StudioReturn } from "../studioBridge";
 
 type LeftTab = "essentials" | "sections" | "style" | "text" | "menus" | "pages" | "media";
 /** `expect`: the design the toast's Undo belongs to (filled in once the change lands); see `undoAction`. */
@@ -358,7 +366,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   workspace?: Workspace;
   onExit: () => void;
   /** Opens another admin page ("products/<id>", "settings/details", "catalog"). The address bar can't: the dashboard holds it while the designer is open. */
-  onOpenAdmin?: (place: string) => void;
+  onOpenAdmin?: (place: string, from?: StudioReturn) => void;
   /** Called after a successful save so the dashboard's copy of settings stays fresh. */
   onPersisted?: (design: any, published: boolean) => void;
 }) {
@@ -444,6 +452,17 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     return () => media.removeEventListener?.("change", update);
   }, []);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [turningOn, setTurningOn] = useState<string | null>(null);
+  const restoredSectionRef = useRef(false);
+  useEffect(() => {
+    if (restoredSectionRef.current || !initialLocation?.sectionId || showGlobal) return;
+    const found = getSections(design, { kind: "template", id: sectionHome(templateId) }).find(s => s.id === initialLocation.sectionId);
+    restoredSectionRef.current = true;
+    if (found) {
+      setSelectedId(found.id);
+      setMobilePanel("settings");
+    }
+  }, [initialLocation?.sectionId, showGlobal, design, templateId]);
   const [adding, setAdding] = useState<number | null>(null);
   /** Add opened from Find anything › Draft with AI: it starts there. */
   const [addWithAi, setAddWithAi] = useState(false);
@@ -1135,15 +1154,22 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   useEffect(() => () => { cameraRef.current?.dispose(); cameraRef.current = null; }, []);
   const camera = () => (cameraRef.current ??= createPageCamera());
   const pictureState = useRef<(d: any, at?: number, page?: any, products?: any[]) => ReturnType<typeof buildPreviewState>>(null!);
-  // What every preview and picture gets beside the design: the owner's own product details and their booking list.
+  // What every preview and picture gets beside the design: the owner's own product details, bookings, and open feature page data.
   const bookingEngineOn = features.states.bookings === "on" || features.states.classes === "on";
   const bookings = useDesignerBookings(shopSells, bookingEngineOn && effectiveSettings?.bookingsLive === true, String(design?.themeBase?.id || ""));
+  const featurePreviewData = useDesignerFeatureData(template.id, features);
   const previewSettings = useMemo(() => {
     const base = previewSettingsWithFeatures(effectiveSettings, features);
-    return bookFields.length || (bookingEngineOn && bookings)
-      ? { ...base, ...(bookFields.length ? { bookFields } : {}), ...(bookingEngineOn && bookings ? { previewBookings: bookings } : {}) }
+    const hasFeatureData = Object.keys(featurePreviewData).length > 0;
+    return bookFields.length || (bookingEngineOn && bookings) || hasFeatureData
+      ? {
+          ...base,
+          ...(bookFields.length ? { bookFields } : {}),
+          ...(bookingEngineOn && bookings ? { previewBookings: bookings } : {}),
+          ...(hasFeatureData ? featurePreviewData : {}),
+        }
       : base;
-  }, [effectiveSettings, features, bookFields, bookingEngineOn, bookings]);
+  }, [effectiveSettings, features, bookFields, bookingEngineOn, bookings, featurePreviewData]);
   pictureState.current = (d, at, page, products = stageBooks) => buildPreviewState(previewSettings, previewDesignWithFeatures(scheduledPreview(d, at), featuresRef.current), withDraftPage(withDraftPage(pages, draftPage), page), products);
   /** Each part drawn by the shop, alone on the home page, in the draft's look. [] when the list was closed first. */
   const drawParts = useCallback(async (parts: Section[], wanted: () => boolean) => {
@@ -2235,13 +2261,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     () => sections.filter(s => !(isPagePart(s.type) && s.type === "ProductReviewsSection" && features.states.reviews !== "on")),
     [sections, features.states.reviews],
   );
-  const featureNotes = useMemo((): Record<string, { label: string; state: "off" | "turnOn"; settingsPage?: string }> => {
-    const out: Record<string, { label: string; state: "off" | "turnOn"; settingsPage?: string }> = {};
+  const featureNotes = useMemo((): Record<string, { id: StudioFeatureKey; label: string; state: "off" | "turnOn"; settingsPage?: string }> => {
+    const out: Record<string, { id: StudioFeatureKey; label: string; state: "off" | "turnOn"; settingsPage?: string }> = {};
     for (const s of outlineSections) {
       if (isPagePart(s.type)) continue;
       const info = sectionFeatureInfo(features, s.type, s.settings);
       if (info && info.state !== "on") {
-        out[s.id] = { label: info.label, state: info.state, ...(info.settingsPage ? { settingsPage: info.settingsPage } : {}) };
+        out[s.id] = { id: info.id, label: info.label, state: info.state, ...(info.settingsPage ? { settingsPage: info.settingsPage } : {}) };
       }
     }
     return out;
@@ -2949,7 +2975,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (t.type === "action") { runAction(t.id); return; }
     if (t.type === "context") { runContext(t.id); return; }
     if (t.type === "place") { goPlace(t.go, entry.title, t.page); return; }
-    if (t.type === "settings") { openAdmin(`settings/${t.page}`); return; }
+    if (t.type === "settings") {
+      if (t.featureId && features.states[t.featureId as StudioFeatureKey] === "turnOn") {
+        void turnOnFeature(t.featureId as StudioFeatureKey);
+        return;
+      }
+      openAdmin(`settings/${t.page}`);
+      return;
+    }
     if (t.type === "style" && t.key) turnCheckout(t.key.replace(/^regions\./, ""));
     if (t.type === "element") {
       const item = structure && [...structure.header, ...structure.main, ...structure.footer, ...structure.overlay, ...structure.page]
@@ -3189,6 +3222,24 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 }}>Make page text movable</button>
               </div>
             )}
+            {leftTab === "sections" && !blockPicker && !showGlobal && !beforeShop && (() => {
+              const pageLink = featurePageLink(features, template.id);
+              if (!pageLink) return null;
+              return (
+                <div className="studio-feature-live-bar" data-studio-feature-bar role="status">
+                  <div className="studio-feature-live-copy">
+                    <span className="studio-feature-live-head">
+                      <i className="studio-feature-live-dot" data-live={pageLink.live ? "true" : "false"} aria-hidden="true" />
+                      {pageLink.statusLabel}
+                    </span>
+                    <small>{pageLink.hint}</small>
+                  </div>
+                  <button type="button" className="studio-feature-manage-btn" onClick={() => openAdmin(pageLink.adminPlace)}>
+                    {pageLink.manageLabel} →
+                  </button>
+                </div>
+              );
+            })()}
             {leftTab === "sections" && !blockPicker && <StudioStructure structure={structure} hoverKey={hoverKey} selectedKey={selectedElement?.key || null} deviceLabel={REGION_DEVICE_LABELS[device]}
               pageLabel={template.label} showGlobal={showGlobal} group={globalGroup}
               groupCounts={Object.fromEntries(SECTION_GROUP_KEYS.map(k => [k, Array.isArray(design[k]) ? design[k].length : 0]))}
@@ -3514,8 +3565,54 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     design, defaults, policies: settings?.policies, phoneChecked: phoneSeen, healthIssues, siteIssues: site.history.length && site.history[site.history.length - 1].failed === 0 ? site.history[site.history.length - 1].issues : null,
     published: settings?.design || publishedNow ? published : null,
   }), [design, defaults, settings, phoneSeen, healthIssues, site.history, publishedNow, published]);
+  const currentStudioReturn = (): StudioReturn => ({
+    location: {
+      templateId: showGlobal ? undefined : template.id,
+      showGlobal: showGlobal || undefined,
+      productSlug: template.id === "productPage" && productSlug ? productSlug : undefined,
+      collectionSlug: template.id === "collectionPage" && collectionSlug ? collectionSlug : undefined,
+      leftTab,
+      device,
+      sectionId: selectedId || undefined,
+    },
+    label: showGlobal ? "Every page" : template.label,
+  });
   /** Another admin page, once the last change is kept. */
-  const openAdmin = (place: string) => leaving(() => { if (onOpenAdmin) onOpenAdmin(place); else window.location.hash = `#${place}`; });
+  const openAdmin = (place: string) => leaving(() => {
+    const ret = currentStudioReturn();
+    if (onOpenAdmin) onOpenAdmin(place, ret);
+    else window.location.hash = `#${place}`;
+  });
+  const turnOnFeature = async (id: string) => {
+    if (beforeShop || turningOn) return;
+    const key = id as StudioFeatureKey;
+    const isWay = (WAY_IDS as readonly string[]).includes(key);
+    const isExtra = ["repeats", "trade", "points", "countries", "languages"].includes(key);
+    if (!isWay && !isExtra) {
+      openAdmin("settings/general#gs-ways");
+      return;
+    }
+    const label = turnOnShortcuts(features).find(s => s.id === key)?.label || key;
+    setTurningOn(key);
+    try {
+      if (isWay) {
+        await adminApi.updateFirstWeek({ ways: { [key]: true } });
+        window.dispatchEvent(new CustomEvent(WAYS_CHANGED_EVENT, { detail: [key] }));
+      } else {
+        await adminApi.setExtraFeature(key as any, true);
+      }
+      (window as any).__studioOnTurnOn?.(key);
+      const nextTemplate = pageTemplateForFeature(key);
+      say("ok", `${label} is now on.`, nextTemplate ? {
+        label: "Open page",
+        run: () => { setPagesOpen(false); setShowGlobal(false); setTemplateId(nextTemplate); setSelectedId(null); setBlockId(null); setLeftTab("sections"); },
+      } : undefined);
+    } catch {
+      say("err", "Couldn't turn that on right now. Check your connection and try again.");
+    } finally {
+      setTurningOn(null);
+    }
+  };
   const toDos = setupItems.filter(i => !i.done).length;
   const goSetup = (item: SetupItem) => {
     const go = item.go;
@@ -3614,6 +3711,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const inspectorPanel = partPanel || selected && (
           <StudioInspector onWritePage={!showGlobal && template.pageSlug ? writePageWords : undefined} section={selected} blockId={blockId} piece={piece?.sectionId === selected.id ? piece : null} onPhones={() => { if (!narrow) setDevice("mobile"); }}
             featureOff={!isPagePart(selected.type) ? featureNotes[selected.id] : undefined}
+            onTurnOn={beforeShop ? undefined : id => { void turnOnFeature(id); }}
+            turningOn={turningOn}
+            manageLink={!beforeShop && !isPagePart(selected.type) ? sectionAdminLink(features, selected.type, selected.settings) || undefined : undefined}
+            onOpenAdmin={beforeShop ? undefined : openAdmin}
             onPiece={next => afterTyping(() => setPiece(p => next && p ? { ...p, key: next.key } : null))}
             onMatchRest={() => { change(d => matchTheRest(d, [selected.id]), { label: "Match the rest" }); say("ok", "This part follows the website's look again.", undoAction()); }}
             onSaveColours={colours => saveColoursAs(colours, (d, id) => patchPart(d, selected.id, null, { colorSchemeId: id }, getBlocksKey))} showField={sectionField?.sectionId === selected.id ? sectionField.nonce : undefined} showKey={sectionField?.key}
@@ -3642,6 +3743,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const headerView = selectedElement && (structurePath(structure, selectedElement.key)[0] || "Header") === "Header" ? headerViewOf(selectedElement) : null;
   const headerPanel = headerView && (
           <StudioHeaderPart view={headerView} onView={view => openHeader(view)} design={design} settings={effectiveSettings} features={features} pages={pages}
+            onTurnOn={beforeShop ? undefined : id => { void turnOnFeature(id); }} turningOn={turningOn}
             device={device} scope={styleScope} pageLabel={template.label} onScope={setStyleScope} change={change}
             onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)}
             renderField={({ group, field }) => renderStyleField(group, field)} onCopy={(key, value) => setCopy(key, value)}
@@ -3655,7 +3757,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // "Payment icons" and "Social media icons" also name parts of other pages: only the footer's own open here.
   const footerView = selectedElement && !headerView && (selectedElement.footerView || footerPath === "Footer" || selectedElement.label === "Newsletter box") ? footerViewOf(selectedElement) : null;
   const footerPanel = footerView && (
-          <StudioFooterPart view={footerView} onView={view => openFooter(view, true)} onReveal={() => { setTimeout(() => postPreview({ type: "SELECT_NODE", key: "r:footerPanel", scroll: true }), 400); }} design={design} settings={effectiveSettings} features={features} pages={pages}
+          <StudioFooterPart view={footerView} onView={footerView => openFooter(footerView, true)} onReveal={() => { setTimeout(() => postPreview({ type: "SELECT_NODE", key: "r:footerPanel", scroll: true }), 400); }} design={design} settings={effectiveSettings} features={features} pages={pages}
+            onTurnOn={beforeShop ? undefined : id => { void turnOnFeature(id); }} turningOn={turningOn}
             device={device} scope={styleScope} pageLabel={template.label} onScope={setStyleScope} change={change}
             onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)}
             renderField={({ group, field }) => renderStyleField(group, field)} onCopy={(key, value) => setCopy(key, value)} paymentIcons={paymentIconChoices}
@@ -3878,6 +3981,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         {pagesOpen && !addingPage && <StudioAllPages options={pickerList} current={pickerCurrent} beforeShop={beforeShop} picture={pageOf}
           moreInSettings={turnOnShortcuts(features).filter(s => s.hasPage)}
           onOpenSettings={page => { setPagesOpen(false); openAdmin(`settings/${page}`); }}
+          onTurnOn={beforeShop ? undefined : id => { void turnOnFeature(id); }}
+          turningOn={turningOn}
           groups={allPages({ templates, options: pickerList, pages, draft: design, live: published, productSlug, collectionSlug })}
           onPick={pickPage} onClose={() => setPagesOpen(false)}
           whole={narrow ? undefined : { on: wholeSite, onChange: on => { closePanel(); setWholeSite(on); }, phone: device === "mobile", lookOpen: openNow === "look", onLook: openLook,

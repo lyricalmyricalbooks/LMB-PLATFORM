@@ -79,9 +79,25 @@ export type TurnOnShortcut = {
   group: "Ways to sell" | "Extra features";
   description: string;
   keywords: string;
-  settingsPage: "general";
+  settingsAnchor: "gs-ways" | "gs-extras";
+  settingsPage: "general#gs-ways" | "general#gs-extras";
   /** True when the feature adds a dedicated page inside All pages. */
   hasPage?: boolean;
+};
+
+export type FeaturePageLink = {
+  featureId: "bookings" | "events" | "classes" | "giving" | "memberships" | "rentals" | "sets";
+  live: boolean;
+  statusLabel: string;
+  hint: string;
+  manageLabel: string;
+  adminPlace: string;
+};
+
+export type SectionAdminLink = {
+  hint: string;
+  label: string;
+  adminPlace: string;
 };
 
 export type FeatureInput = {
@@ -114,6 +130,9 @@ const EXTRA_KEYS = ["repeats", "trade", "points", "countries", "languages"] as c
 const LIVE_SETTINGS_FIELDS = [
   "featuresOff", "waysClosed", "extras",
   "bookingsLive", "eventsLive", "classesLive", "givingLive", "membershipsLive", "rentalsLive", "setsLive",
+  "social", "contactEmail", "storeName", "policies", "payments", "welcomeOffer", "collections",
+  "shopFilters", "checkoutQuestions", "appBlocks", "languages", "countries", "currencies",
+  "referrals", "linkPage", "accountChoices",
 ] as const;
 
 function mergeLiveSettings(base: any, live: any): any {
@@ -286,7 +305,7 @@ export function sectionFeatureInfo(f: StudioFeatures, type: string, designOrSett
         id: "classes",
         label: "Classes & workshops",
         state: f.states.classes === "turnOn" ? "turnOn" : "off",
-        ...(f.states.classes === "turnOn" ? { settingsPage: "general" } : {}),
+        ...(f.states.classes === "turnOn" ? { settingsPage: "general#gs-ways" } : {}),
       };
     }
     return { id: "bookings", label: "Bookings", state: f.states.bookings };
@@ -320,9 +339,9 @@ export const isSectionAvailable = (f: StudioFeatures, section: { type: string; s
 export function headerPieceState(f: StudioFeatures, id: HeaderPieceId): { state: FeatureState; settingsPage?: string; label: string } {
   switch (id) {
     case "bookings": return { state: f.states.bookings, label: "Bookings" };
-    case "events": return { state: f.states.events, settingsPage: "general", label: "Events & tickets" };
-    case "classes": return { state: f.states.classes, settingsPage: "general", label: "Classes & workshops" };
-    case "support": return { state: f.states.giving, settingsPage: "general", label: "Donations & tips" };
+    case "events": return { state: f.states.events, settingsPage: "general#gs-ways", label: "Events & tickets" };
+    case "classes": return { state: f.states.classes, settingsPage: "general#gs-ways", label: "Classes & workshops" };
+    case "support": return { state: f.states.giving, settingsPage: "general#gs-ways", label: "Donations & tips" };
     case "saved": return { state: f.states.wishlist, label: "Wishlist" };
     // Stays "on" whenever the platform allows accounts so Add a piece › Account can switch customerAccounts back on.
     case "account": return { state: f.states.accounts, label: "Customer accounts" };
@@ -337,7 +356,7 @@ export function footerPieceState(f: StudioFeatures, id: FooterPieceId, design: a
     // English and French side-by-side always stays available (featureSwitches.ts).
     case "language": return isBilingual(design)
       ? { state: "on", label: "Language" }
-      : { state: f.states.languages, settingsPage: "general", label: "More languages" };
+      : { state: f.states.languages, settingsPage: "general#gs-extras", label: "More languages" };
     default: return { state: "on", label: id };
   }
 }
@@ -517,7 +536,96 @@ export function turnOnShortcuts(f: StudioFeatures): TurnOnShortcut[] {
   if (f.beforeShop) return [];
   return SHORTCUT_META
     .filter(m => f.states[m.id] === "turnOn")
-    .map(m => ({ ...m, settingsPage: "general" as const }));
+    .map(m => {
+      const settingsAnchor = m.group === "Ways to sell" ? "gs-ways" as const : "gs-extras" as const;
+      return {
+        ...m,
+        settingsAnchor,
+        settingsPage: `general#${settingsAnchor}` as "general#gs-ways" | "general#gs-extras",
+      };
+    });
+}
+
+// ── Feature page readiness & main-app management links ───────────────────────────────────────
+
+export function pageTemplateForFeature(id: StudioFeatureKey): string | null {
+  switch (id) {
+    case "bookings": return "bookingsPage";
+    case "events": return "eventsPage";
+    case "classes": return "classesPage";
+    case "giving": return "supportPage";
+    case "memberships": return "membershipPage";
+    case "rentals": return "rentalsPage";
+    default: return null;
+  }
+}
+
+export function featurePageLink(f: StudioFeatures, templateId: string): FeaturePageLink | null {
+  const base = templateId.split("~")[0];
+  const s = f.settings || {};
+  switch (base) {
+    case "bookingsPage": {
+      if (f.states.bookings !== "on") return null;
+      const live = s.bookingsLive === true;
+      return { featureId: "bookings", live, statusLabel: live ? "Live on your shop" : "Ready to design", hint: live ? "Showing your booking services." : "Add a service in Bookings so shoppers can see this page.", manageLabel: "Open Bookings", adminPlace: "bookings" };
+    }
+    case "eventsPage": {
+      if (f.states.events !== "on") return null;
+      const live = s.eventsLive === true;
+      return { featureId: "events", live, statusLabel: live ? "Live on your shop" : "Ready to design", hint: live ? "Showing your upcoming events." : "Create your first event so shoppers can see this page.", manageLabel: "Open Events", adminPlace: "events" };
+    }
+    case "classesPage": {
+      if (f.states.classes !== "on") return null;
+      const live = s.classesLive === true;
+      return { featureId: "classes", live, statusLabel: live ? "Live on your shop" : "Ready to design", hint: live ? "Showing your class timetable." : "Add a class so shoppers can see this timetable.", manageLabel: "Open Classes", adminPlace: "classes" };
+    }
+    case "supportPage": {
+      if (f.states.giving !== "on") return null;
+      const live = s.givingLive === true;
+      return { featureId: "giving", live, statusLabel: live ? "Live on your shop" : "Ready to design", hint: live ? "Showing your giving options." : "Set your amounts so shoppers can see this page.", manageLabel: "Open Donations & tips", adminPlace: "giving" };
+    }
+    case "membershipPage": {
+      if (f.states.memberships !== "on") return null;
+      const live = s.membershipsLive === true;
+      return { featureId: "memberships", live, statusLabel: live ? "Live on your shop" : "Ready to design", hint: live ? "Showing your membership plans." : "Create your first plan so shoppers can see this page.", manageLabel: "Open Memberships", adminPlace: "memberships" };
+    }
+    case "rentalsPage": {
+      if (f.states.rentals !== "on") return null;
+      const live = s.rentalsLive === true;
+      return { featureId: "rentals", live, statusLabel: live ? "Live on your shop" : "Ready to design", hint: live ? "Showing your rental items." : "Add a rental item so shoppers can see this page.", manageLabel: "Open Rentals", adminPlace: "rentals" };
+    }
+    case "setsPage": {
+      if (!f.setsOn) return null;
+      const live = s.setsLive === true;
+      return { featureId: "sets", live, statusLabel: live ? "Live on your shop" : "Ready to design", hint: live ? "Showing your active set offers." : "Add a “Pick any three” offer in Discounts so shoppers see this page.", manageLabel: "Open Discounts", adminPlace: "discounts" };
+    }
+    default:
+      return null;
+  }
+}
+
+export function sectionAdminLink(f: StudioFeatures, type: string, settings?: Record<string, any>): SectionAdminLink | null {
+  if (BOOKING_ONLY_SECTIONS.has(type)) {
+    return f.states.bookings === "on" ? { hint: "Services, team, and hours come from Bookings.", label: "Manage in Bookings", adminPlace: "bookings" } : null;
+  }
+  if (type === "BookTimeSection") {
+    const isClassPhotos = Boolean(settings && typeof settings === "object" && settings.design === "photos");
+    if (isClassPhotos && f.states.bookings !== "on" && f.states.classes === "on") {
+      return { hint: "Classes and times come from Classes.", label: "Manage in Classes", adminPlace: "classes" };
+    }
+    return f.states.bookings === "on" ? { hint: "Services and times come from Bookings.", label: "Manage in Bookings", adminPlace: "bookings" } : null;
+  }
+  switch (type) {
+    case "LaunchSection": return f.states.launches === "on" ? { hint: "Launch dates and lists come from Launches.", label: "Manage in Launches", adminPlace: "launches" } : null;
+    case "CollectionListSection":
+    case "FeaturedCollectionSection": return f.states.collections === "on" ? { hint: "Groups of products come from Collections.", label: "Manage in Collections", adminPlace: "collections" } : null;
+    case "ProductReviewsSection":
+    case "ClientReviewsSection": return f.states.reviews === "on" ? { hint: "Approved reviews come from Reviews.", label: "Manage in Reviews", adminPlace: "reviews" } : null;
+    case "NewsletterSection":
+    case "NewsletterPopupSection": return f.states.newsletter === "on" ? { hint: "Sign-ups and emails live in Newsletter.", label: "Manage in Newsletter", adminPlace: "newsletter" } : null;
+    case "AppBlockSection": return f.states.apps === "on" ? { hint: "Connected app blocks live in Settings › Apps.", label: "Open Apps", adminPlace: "settings/apps" } : null;
+    default: return null;
+  }
 }
 
 // ── Non-destructive preview helpers ──────────────────────────────────────────────────────────
