@@ -65,6 +65,8 @@ export async function shoot({ app, browser, map, out, workers, near }) {
           const views = {};
           for (const [view, v] of Object.entries(VIEWS)) {
             if (v.mainOnly && screen.path.length) continue;
+            // A menu is placed where its button was when it opened, so shrinking the window afterwards draws it off screen.
+            if (view === "phone" && screen.kind === "menu") continue;
             await tab.page.setViewportSize({ width: v.width || 1440, height: v.height || 900 });
             if (v.night) await tab.page.evaluate(app.night);
             await settle(tab.page, 1500);
