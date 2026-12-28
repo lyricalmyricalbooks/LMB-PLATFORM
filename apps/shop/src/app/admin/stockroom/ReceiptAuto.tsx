@@ -28,7 +28,7 @@ export function ReceiptAuto({ view, mail, onMail, busy, onCodeUsed, onClose }: {
           <li><b>Choose emails with these words in the subject</b><CopyLine text="receipt, invoice, order confirmation" label="Copy the words" /></li>
           <li><b>Forward them to your receipts address</b><CopyLine text={view.address} label="Copy your receipts address" /></li>
         </ol>}
-        <p className="rp-rf-foot">You can turn this off in your email at any time. Nothing is added to your books until you say so.</p>
+        <p className="rp-rf-foot">You can turn this off in your email at any time. Nothing is added to your costs until you say so.</p>
       </div>
     </Drawer>
   );

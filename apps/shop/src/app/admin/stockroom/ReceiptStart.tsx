@@ -3,7 +3,7 @@ import { Check, ExternalLink, Search } from "lucide-react";
 import { useState } from "react";
 
 import { FilterTabs } from "../riso/board";
-import { GhostButton, PrimaryButton, SecondaryButton, SelectField, TextField } from "../riso/components";
+import { GhostButton, SecondaryButton, SelectField, TextField } from "../riso/components";
 import { usePhone } from "../usePhone";
 import { gmailLink, gmailSearch } from "./receiptSort";
 import type { InboxView } from "./receiptInboxApi";

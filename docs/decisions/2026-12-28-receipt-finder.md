@@ -10,6 +10,7 @@ colophon app, redesigned and improved upon". Julian chose "Build it, owners forw
   (two totals, no tax number, only a link, a closed month) wait under "To check" with the reason.
 - **The limits stay.** 150 emails a day for each shop, and the platform's own ceiling on AI. Notices are left out before
   anything is read, so they cost nothing.
-- **A switch.** `receiptfinder` starts on the test shops only. Off, the earlier "Receipts by email" window is there as before.
+- **A switch.** `receiptfinder` starts off everywhere, like every page that takes another's place; it is turned on in the
+  control room, test shops first. Off, the earlier "Receipts by email" window is there as before.
 - **Not yet tried with a real Gmail account.** Gmail's "Forward as attachment" with 50 emails at a time, its hand-over to
   Google Drive above 25 MB and the imported rule were built from Google's help pages and made-up emails.

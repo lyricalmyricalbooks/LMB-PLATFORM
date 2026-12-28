@@ -76,7 +76,7 @@ export const SPOTS: Record<string, Spot> = {
   "email-sender": tab("settings/notifications", "email-setup", { name: "Who your emails come from", words: ["email sender", "sender", "sender name", "reply to", "reply-to address", "gmail", "from address", "email logo", "email look", "email colours"] }),
   "sent-emails": tab("settings/notifications", "email-deliveries", { name: "Emails that went out", words: ["sent emails", "email deliveries", "email log", "bounced emails", "email history"] }),
 
-  "receipt-finder": { page: "stockroom/expenses", opens: "receipt-finder", name: "Receipt finder", words: ["receipt finder", "receipts by email", "find receipts", "find my receipts", "receipts in my email", "emailed receipts", "gmail receipts", "import receipts", "scan my email for receipts"], says: "Send a year of emailed receipts in one go. Each is read and sorted." },
+  "receipt-finder": { page: "stockroom/expenses", opens: "receipt-finder", name: "Find receipts in your email", words: ["receipt finder", "find receipts", "find my receipts", "find receipts in my email", "emailed receipts", "gmail receipts", "import receipts", "scan my email for receipts"], says: "Send a year of emailed receipts in one go. Each is read and sorted." },
 
   quickbooks: tab("settings/apps", "quickbooks", { name: "QuickBooks", words: ["quickbooks", "quickbooks sync"] }),
   privacy: card("settings/data", "gs-privacy", { name: "Privacy requests", words: ["privacy requests", "delete customer data", "customer data", "data requests"] }),

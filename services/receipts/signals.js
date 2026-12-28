@@ -1,6 +1,6 @@
 // What an email says about itself before any AI is asked: a delivery notice or an email with no amount in it is set
 // aside unread (reading costs money), an order's own hidden facts are kept, and a receipt that is only a link is named
-// as one. The rules come from Lyricalmyrical's own receipt finder, where they were worked out on a real mailbox.
+// as one. The rules come from the publisher's own receipt finder, where they were worked out on a real mailbox.
 // Every pattern is bounded, because it runs on whatever anyone sends in. All pure.
 
 /** A currency beside a number, or a money word followed by an amount with cents. */
