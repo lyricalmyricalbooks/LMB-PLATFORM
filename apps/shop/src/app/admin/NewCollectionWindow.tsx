@@ -68,7 +68,7 @@ export function NewCollectionWindow({ books, categories, busy, onClose, onAdd }:
           <Chips label="What goes in it" hideLabel value={fill} onChange={choose}
             options={[{ value: "hand", label: "I pick them" }, { value: "new", label: "Newly added" }, { value: "sale", label: "On sale" }, { value: "under", label: "Under a price" }]} />
           {fill === "new" && <TextField label="Added in the last (days)" type="number" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} error={needs ? "Enter a number of days." : undefined} />}
-          {fill === "under" && <TextField label={`Costs less than (${MONEY_SIGN})`} type="number" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} error={needs ? "Enter an amount." : undefined} />}
+          {fill === "under" && <TextField label={`Costs less than (${MONEY_SIGN})`} type="number" inputMode="decimal" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} error={needs ? "Enter an amount." : undefined} />}
           {fill !== "hand" && <p className="rp-hint">It fills itself. For a category, a tag or several rules together, open the collection after you add it.</p>}
           {fill === "hand" && <ProductPicks books={books} tick where="in it" inIt={(id) => (ids.includes(id) ? 1 : 0)} onPick={(b) => flip(b.id)} note={priceNote} />}
           {fill === "hand" && ids.length > 1 && <PickedRow books={inside} onTake={flip} empty="" />}

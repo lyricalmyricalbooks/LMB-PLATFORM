@@ -29,6 +29,7 @@ import { Board, BoardTile, FilterTabs, ListCard, PartBar, Photo, RankBars, TileL
 import "./stockroom/boards.css";
 import { shopMoment } from "./shopMoments";
 import { GoToProducts } from "./GoToProducts";
+import { AmountInput } from "./riso/AmountInput";
 
 const TONE: Record<StockStatus, BadgeTone> = {
   out: "danger", low: "warning", reprint: "info", ok: "success", digital: "neutral", untracked: "neutral", bundle: "primary", giftCard: "neutral",
@@ -374,7 +375,7 @@ function InventoryPage({ onEditBook }: InventoryProps) {
           {results[r.id] && <div className="rp-hint" role="status" style={{ color: results[r.id].ok ? "var(--rp-success)" : "var(--rp-danger)" }}>{results[r.id].ok ? "✓ " : "✕ "}{results[r.id].text}</div>}
         </div>) : "—" } as Column<InventoryRow>,
       { key: "cost", header: `Cost / copy (${MONEY_SIGN})`, render: (r: InventoryRow) => firstRowOfBook.has(r.id) && r.kind !== "giftCard" ? (
-        <input className="rp-input rp-mono" style={{ width: 84 }} inputMode="decimal" aria-label={`Cost price per copy for ${r.title}`}
+        <AmountInput className="rp-input rp-mono" style={{ width: 84 }} aria-label={`Cost price per copy for ${r.title}`}
           value={costDrafts[r.bookId] ?? (costs[r.bookId] ? String(costs[r.bookId]) : "")} disabled={bulkSaving}
           onChange={(e) => setCostDrafts((d) => ({ ...d, [r.bookId]: e.target.value }))} />) : "" } as Column<InventoryRow>,
     ] : [

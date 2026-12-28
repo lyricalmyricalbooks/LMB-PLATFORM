@@ -17,6 +17,7 @@ import { Dialog, PageActions, PageHead, PrimaryButton, SecondaryButton, useConfi
 import { FootSum, Pan } from "./riso/popup";
 import { PickedRow, ProductPicks } from "./ProductPicks";
 import { useShopWords } from "./shopWords";
+import { AmountInput } from "./riso/AmountInput";
 
 const NUMBERS: Record<number, string> = { 2: "two", 3: "three", 4: "four", 5: "five" };
 const money = (n: number) => `${MONEY_SIGN}${Number.isInteger(n) ? n.toLocaleString("en-US") : n.toFixed(2)}`;
@@ -85,7 +86,7 @@ export function SetOfferForm({ initial, books, shopName, onClose, onSave }: {
             <FormChoice label="How many they pick" value={String(size)} onChange={(v) => setSizeOf(Number(v))} options={SET_SIZES.map((n) => ({ value: String(n), label: String(n) }))} />
             <FormRow>
               <FormField label="Price for the set" required empty={!(price > 0)} prefix={MONEY_SIGN} error={errors.value}>
-                {(a) => <input {...a} type="number" inputMode="decimal" min={0} step="0.01" value={value} placeholder="60" onChange={(e) => setValue(e.target.value)} />}
+                {(a) => <AmountInput {...a} type="number" inputMode="decimal" min={0} step="0.01" value={value} placeholder="60" onChange={(e) => setValue(e.target.value)} />}
               </FormField>
               <FormField label="Name shoppers see" required empty={!title.trim()} error={errors.title}>
                 {(a) => <input {...a} value={title} maxLength={60} onChange={(e) => setOwnTitle(e.target.value)} />}

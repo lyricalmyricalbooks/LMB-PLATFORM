@@ -1306,7 +1306,7 @@ function ClosePackDialog({ pack: p, onClose, onClosed }: { pack: PackRow; onClos
           ))}
         </fieldset>
         {choice === "part" && (
-          <TextField label={`Amount to refund (${p.currency})`} inputMode="decimal" placeholder="0.00" autoFocus
+          <TextField label={`Amount to refund (${p.currency})`} asTyped inputMode="decimal" placeholder="0.00" autoFocus
             value={part} onChange={(e) => setPart(e.target.value)} error={part ? partProblem || undefined : undefined} />
         )}
         {problem && <p className="bkg-error" role="alert">{problem}</p>}
@@ -2838,7 +2838,7 @@ function CancelDialog({ booking: b, laterVisits = 0, onClose, onCancel }: { book
         {packVisit && !packBack && <p className="bkg-questions-hint">The visit counts as used, as for a late cancel.</p>}
         {gift > 0 && <Toggle label={`Put ${moneyText(gift, b.currency)} back on their gift card (ending ${b.giftCard?.last4 || ""})`} checked={giftBack} onChange={setGiftBack} />}
         {choice === "part" && onCard > 0 && (
-          <TextField label={`Amount to refund (${b.currency})`} hint={`Up to ${paid}. The rest stays with you.`} inputMode="decimal" placeholder="0.00" autoFocus
+          <TextField label={`Amount to refund (${b.currency})`} hint={`Up to ${paid}. The rest stays with you.`} asTyped inputMode="decimal" placeholder="0.00" autoFocus
             value={part} onChange={(e) => setPart(e.target.value)} error={part ? partProblem || undefined : undefined} />
         )}
         {problem && <p className="bkg-error" role="alert">{problem}</p>}

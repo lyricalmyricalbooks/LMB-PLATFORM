@@ -10,6 +10,7 @@ import { limitsOf, saveLimits, shownBars, tidyLimit, type CategoryBar, type Cost
 import { receiptTitle, senderName, type InboxView, type WaitingReceipt } from "./receiptInboxApi";
 import { dayText } from "./CostsList";
 import { EXPENSE_CATEGORIES } from "./taxExpense";
+import { AmountInput } from "../riso/AmountInput";
 
 type Row = Record<string, any>;
 
@@ -58,7 +59,7 @@ export function LimitsDialog({ taxCenter, year, spent, before, money, currency, 
       <form className="rp-ex-limits" onSubmit={(e) => { e.preventDefault(); save(); }}>
         {rows.map((name) => (
           <label key={name}><span><b>{name}</b><small>{[spent.get(name) ? `${money(spent.get(name)!)} so far` : "", before.get(name) ? `${money(before.get(name)!)} in ${Number(year) - 1}` : ""].filter(Boolean).join(", ") || "Nothing spent yet"}</small></span>
-            <span className="rp-ex-money"><input className="rp-input" type="number" inputMode="decimal" min={0} step="any" placeholder="No limit" value={values[name] || ""} onChange={(e) => { const v = e.target.value; setValues((s) => ({ ...s, [name]: v })); }} /><i>{currency}</i></span></label>
+            <span className="rp-ex-money"><AmountInput className="rp-input" type="number" inputMode="decimal" min={0} step="any" placeholder="No limit" value={values[name] || ""} onChange={(e) => { const v = e.target.value; setValues((s) => ({ ...s, [name]: v })); }} /><i>{currency}</i></span></label>
         ))}
         {others.length > 0 && <SelectField label="Add a kind of cost" value="" onChange={(e) => { const c = e.target.value; if (c) setAdded((a) => [...a, c]); }}><option value="">Pick one</option>{others.map((c) => <option key={c} value={c}>{c}</option>)}</SelectField>}
         <button type="submit" hidden />

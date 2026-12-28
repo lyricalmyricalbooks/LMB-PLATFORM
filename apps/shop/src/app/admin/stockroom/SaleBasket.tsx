@@ -20,6 +20,7 @@ import { findItems, tillItems, totalsOf, type TillItem } from "./till";
 import "./stockroom.css";
 import "./sales.css";
 import "./boards.css";
+import { AmountInput } from "../riso/AmountInput";
 
 type Hist = { hist?: Array<{ date?: string; voided?: unknown; sheetsId?: unknown }> } | undefined;
 
@@ -152,7 +153,7 @@ export function SaleLines({ basket }: { basket: SaleBasket }) {
               <div className="sb-line-nums">
                 <Stepper of={String(book.title)} value={l.qty} max={left} invalid={!!e.qty} onChange={(qty) => basket.change(l.id, { qty })} />
                 <label className="rp-pop-each"><span>{cur}</span>
-                  <input type="number" inputMode="decimal" min={0} step="0.01" aria-label={`Price each, ${book.title}`} aria-invalid={!!e.price || undefined} value={l.price} onChange={(ev) => basket.change(l.id, { price: ev.target.value })} />
+                  <AmountInput type="number" inputMode="decimal" min={0} step="0.01" aria-label={`Price each, ${book.title}`} aria-invalid={!!e.price || undefined} value={l.price} onChange={(ev) => basket.change(l.id, { price: ev.target.value })} />
                   <span>each</span></label>
               </div>
               {(e.qty || e.price || e.bookId) && <p className="rp-error-text" role="alert">{e.qty || e.price || e.bookId}</p>}

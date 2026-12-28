@@ -93,7 +93,7 @@ export function BulkChangeDialog({ kind, books, allBooks = books, onClose, onSav
             <option value="down$">Lower by an amount</option>
             <option value="set">Set one price for all</option>
           </SelectField>
-          <TextField label={way.endsWith("%") ? "Percent" : `Amount (${MONEY_SIGN})`} inputMode="decimal" value={amount}
+          <TextField label={way.endsWith("%") ? "Percent" : `Amount (${MONEY_SIGN})`} inputMode="decimal" max={way.endsWith("%") ? 100 : undefined} value={amount}
             onChange={(e) => setAmount(e.target.value)} error={priceProblem || undefined} />
           <Checkbox label="Include each size and colour's price" checked={sizes} onChange={(e) => setSizes(e.target.checked)} />
         </div>

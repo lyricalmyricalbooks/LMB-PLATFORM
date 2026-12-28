@@ -5,6 +5,7 @@
 // so running the same sheet twice adds nothing.
 import { parseCsv } from "./catalogImport";
 import { MAX_SERVICES, serviceGroup } from "../../shared/bookingTimes";
+import { settleCommas } from "./typedAmount";
 
 /** At most this many services in one go (the shop's own limit applies too). */
 export const MAX_IMPORT = MAX_SERVICES;
@@ -53,8 +54,7 @@ export function readPrice(raw: string): number {
   const v = raw.trim().toLowerCase();
   if (!v || v === "free" || v === "0") return 0;
   const digits = v.replace(/[a-z$€£\s]/g, "");
-  // "1.200,50" (comma for cents) and "1,200.50" both read.
-  const normal = /,\d{2}$/.test(digits) && !/\.\d{2}$/.test(digits) ? digits.replace(/\./g, "").replace(",", ".") : digits.replace(/,/g, "");
+  const normal = settleCommas(digits); // "1.200,50" (comma for cents) and "1,200.50" both read
   if (!/^\d+(\.\d{1,2})?$/.test(normal)) return NaN;
   return Math.round(Number(normal) * 100);
 }

@@ -9,6 +9,7 @@ import { Photo } from "./riso/board";
 import { MONEY_SIGN } from "./moneySign";
 import { cellKey, cellValue, realEdits, tableProblems, tableRows, type TableEdits, type TableRow } from "./tableEdit";
 import { writeTableEdits } from "./tableSave";
+import { AmountInput } from "./riso/AmountInput";
 
 export function QuickEditDialog({ book, linked, onClose, onSaved }: {
   book: any;
@@ -52,7 +53,7 @@ export function QuickEditDialog({ book, linked, onClose, onSaved }: {
           <label className="qe-price" data-changed={priceKey in real || undefined}>
             <span className={row.variantId ? "rp-sr-only" : "qe-cap"}>Price{row.variantId ? ` of ${row.edition}` : ""}</span>
             <span aria-hidden>{MONEY_SIGN}</span>
-            <input inputMode="decimal" value={cellValue(row, "price", edits)} aria-invalid={problems[priceKey] ? true : undefined}
+            <AmountInput value={cellValue(row, "price", edits)} aria-invalid={problems[priceKey] ? true : undefined}
               onChange={(e) => set(row, "price", e.target.value)} />
           </label>
         ) : <span className="qe-note">{row.variantId ? "" : price?.note}</span>}

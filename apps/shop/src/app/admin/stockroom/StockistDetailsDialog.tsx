@@ -14,6 +14,7 @@ import { SHOP_CURRENCY, US_SHOP } from "../moneySign";
 import { resaleCertificate } from "./invoiceTax";
 import { usePublicSettings } from "./shopSettingsHook";
 import { salesTaxSetupOf } from "../../../shared/salesTaxSetup";
+import { AmountInput } from "../riso/AmountInput";
 
 type Row = Record<string, any>;
 const KEEP_CHOICES = ["50", "60", "70"];
@@ -104,7 +105,7 @@ export function StockistDetailsDialog({ shop, store, bookIds, books, onClose, on
             <FormChoice label="You keep" value={KEEP_CHOICES.includes(keepPct) ? keepPct : ""} onChange={(v) => set("rate", String(100 - Number(v)))}
               options={KEEP_CHOICES.map((k) => ({ value: k, label: `${k}%` }))} />
             <FormField label="Their commission" suffix="%" required empty={!rateOk} hint={rateOk ? undefined : "Between 0 and 100."}>
-              {(a) => <input {...a} type="number" inputMode="decimal" min={0} max={100} value={form.rate} onChange={(e) => set("rate", e.target.value)} />}
+              {(a) => <AmountInput {...a} type="number" inputMode="decimal" min={0} max={100} value={form.rate} onChange={(e) => set("rate", e.target.value)} />}
             </FormField>
           </FormSection>
 

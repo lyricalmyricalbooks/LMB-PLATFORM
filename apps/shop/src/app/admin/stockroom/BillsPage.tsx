@@ -27,6 +27,7 @@ import "./stockroom.css";
 import "./stockists.css";
 import "./moneyInOut.css";
 import "./expenses.css";
+import { AmountInput } from "../riso/AmountInput";
 
 type Row = Record<string, any>;
 type Note = { tone: "ok" | "warn" | "error" | "busy"; text: string };
@@ -262,7 +263,7 @@ function BillEditor({ start, taxCenter, today, upload, onClose, onSaved, onDelet
           </FormSection>
           <FormSection title="Amount and days" description="You're told three days before it's due.">
             <FormRow>
-              <FormField label="Amount" required empty={!(Number(form.amount) > 0)} error={errors.amount}>{(a) => <input {...a} inputMode="decimal" placeholder="0.00" value={form.amount} onChange={(e) => set({ amount: e.target.value })} />}</FormField>
+              <FormField label="Amount" required empty={!(Number(form.amount) > 0)} error={errors.amount}>{(a) => <AmountInput {...a} placeholder="0.00" value={form.amount} onChange={(e) => set({ amount: e.target.value })} />}</FormField>
               <FormField label="Currency">{(a) => <select {...a} value={form.currency} onChange={(e) => set({ currency: e.target.value })}>{currencies.map((c) => <option key={c} value={c}>{c}</option>)}</select>}</FormField>
             </FormRow>
             <FormRow>

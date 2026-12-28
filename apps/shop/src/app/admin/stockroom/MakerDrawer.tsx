@@ -16,6 +16,7 @@ import { stockistReceiptApi } from "./stockistReceipt";
 import { EMAIL, PAY_KINDS, type MakerDetails, type PayKind } from "./yearSlips";
 import { longDay, type SaveState } from "./MakerWindows";
 import { describeResult, stockroomWriteApi } from "./stockroomWrite";
+import { AmountInput } from "../riso/AmountInput";
 
 export type DrawerTab = "money" | "made" | "details";
 export type Pages = MakerPageLink[] | null | "hidden" | "error";
@@ -83,7 +84,7 @@ function MadeRow({ p, money, src, onOpen, onShare }: { p: MakerProduct; money: (
       <span className="rp-ex-sum"><b>{p.percent != null ? `${p.percent}%` : "Changes"}</b></span>
       {p.percent == null && <small className="rp-mk-wide">{p.share}</small>}
       {editing ? <form className="rp-mk-edit" onSubmit={(e) => { e.preventDefault(); if (n > 0 && n <= 100) void save(n); }}>
-        <FormField label="Their part of each sale" suffix="%" error={error || undefined}>{(f) => <input {...f} autoFocus type="number" inputMode="decimal" min={1} max={100} step="any" value={value} onChange={(e) => setValue(e.target.value)} />}</FormField>
+        <FormField label="Their part of each sale" suffix="%" error={error || undefined}>{(f) => <AmountInput {...f} autoFocus type="number" inputMode="decimal" min={1} max={100} step="any" value={value} onChange={(e) => setValue(e.target.value)} />}</FormField>
         <SecondaryButton type="button" onClick={() => setEditing(false)}>Cancel</SecondaryButton><PrimaryButton type="submit" busy={busy} disabled={!(n > 0 && n <= 100)}>Save</PrimaryButton>
       </form> : (onShare || onOpen) && <span className="rp-mk-wide rp-mk-acts">
         {onShare && <button type="button" className="rp-mo-link" onClick={() => setEditing(true)}>Change the share</button>}

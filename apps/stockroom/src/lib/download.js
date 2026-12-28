@@ -42,7 +42,9 @@ export function downloadText(text, filename, mime = 'text/plain;charset=utf-8;')
  * theirs incrementally with title lines, blank separator rows and a totals
  * footer — shapes that aren't a rectangular row array. Use toCsv() from csv.js
  * for the ones that are.
+ *
+ * The file starts with the UTF-8 mark (once), so Excel shows accents and symbols right; every importer here skips it.
  */
 export function downloadCsv(csv, filename) {
-  downloadText(csv, filename, 'text/csv;charset=utf-8;');
+  downloadText('\uFEFF' + csv.replace(/^\uFEFF/, ''), filename, 'text/csv;charset=utf-8;');
 }
