@@ -6,7 +6,7 @@ import { JOBS } from "../services/jobs/index.js";
 import { JOURNEYS, launchChecks } from "./launch.js";
 import { LAUNCH_WORDS, journeyName, launchRows, shopIdsFrom } from "./ui/launchUi.js";
 import { RUNS } from "../services/release-runner/githubRuns.js";
-import { RUN_WORDS, runLine } from "./ui/platformRunsUi.js";
+import { RUN_WORDS, runLine, runTitle } from "./ui/platformRunsUi.js";
 import { JOB_NAMES, addressLine, addressSaid, agoWords, backupLine, latencyWords, modelName, renderHelper, savedWords, shareWords, shortVersion } from "./ui/runUi.js";
 
 const NOW = Date.parse("2026-12-22T15:00:00Z");
@@ -204,4 +204,7 @@ test("each of Colophon's own runs has its words, says how it went, and never cal
   assert.match(runLine({ known: true, state: "waiting", request: { at, version: "1.2.3-gabc" } }, NOW), /^Going back to 1\.2\.3.*Asked for /);
   assert.match(runLine({ known: true, state: "running", running: null }, NOW), /^Started /);
   assert.equal(runLine({ known: true, state: "none", last: null }, NOW), "");
+  assert.equal(runTitle("Merge pull request #12 from someone/claude/shorter-forms"), "Shorter forms (#12)");
+  assert.equal(runTitle("Merge pull request #12: ask once"), "Ask once (#12)");
+  assert.deepEqual([runTitle("Make the test shop"), runTitle(null), runTitle("Merge pull request #3")], ["Make the test shop", "No name", "Change (#3)"]);
 });

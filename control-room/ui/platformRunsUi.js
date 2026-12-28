@@ -12,7 +12,12 @@ export const RUN_WORDS = Object.freeze({
 });
 const STATE = { worked: ["good", "Worked"], stopped: ["bad", "Stopped"], running: ["warn", "On its way"], waiting: ["warn", "Waiting to start"], none: ["none", "Not run lately"] };
 const TINT = { good: "mint", bad: "alert", warn: "apricot", none: "paper" };
-const clean = (title) => String(title ?? "").replace(/^Merge pull request #(\d+) from \S+$/, "Pull request $1");
+/** What a run carried, in words: GitHub names it "Merge pull request #12 from someone/shorter-forms". */
+export const runTitle = (title) => {
+  const [, number, branch, said] = /^Merge pull request #(\d+)(?: from \S+?\/(\S+))?(?::\s*(.+))?$/.exec(String(title ?? "").trim()) ?? [];
+  const words = said ?? branch?.replace(/^(?:claude|codex)[/-]/, "").replace(/[-_/]+/g, " ");
+  return number ? `${words ? `${words[0].toUpperCase()}${words.slice(1)} ` : "Change "}(#${number})` : String(title ?? "").trim() || "No name";
+};
 
 /** One line on how it went and when. */
 export function runLine(run, now = Date.now()) {
@@ -48,8 +53,8 @@ export function renderPlatformRuns({ el, view, onStart, onCancel, now = Date.now
       mark: words.mark, tint: TINT[level], title: words.name, sub: `${words.sub} ${runLine(run, now)}`.trim(), level, words: run.known || run.state === "waiting" ? state : "Not known",
       action: run.state === "waiting" ? press("Take it back", `Take back: ${words.name}`, () => onCancel(run.id)) : busy ? null : press(words.start, `${words.start}: ${words.name}`, () => onStart(run.id, null, words.ask)),
       more: [
-        run.last ? facts({ el }, [["The last one", clean(run.last.title) || "No name"], ["It", run.last.state === "stopped" ? "stopped before it finished, so things stay as they were" : "finished"],
-          run.lastWorked ? ["The last that worked", `${clean(run.lastWorked.title)}, ${agoWords(run.lastWorked.finishedAt, now)}`] : null]) : null,
+        run.last ? facts({ el }, [["What it carried", runTitle(run.last.title)], ["How it went", run.last.state === "stopped" ? "Stopped before the end" : "Finished"],
+          run.lastWorked ? ["Last one that worked", `${runTitle(run.lastWorked.title)}, ${agoWords(run.lastWorked.finishedAt, now)}`] : null]) : null,
         run.id === "test-shops" && !busy ? goBack() : null,
         el("div", { className: "cr-run-actions" }, away(run.running?.url ?? run.last?.url ?? words.href, run.state === "waiting" ? "Start it on GitHub now" : run.state === "stopped" ? "See what happened" : "See it on GitHub")),
       ].filter(Boolean),
