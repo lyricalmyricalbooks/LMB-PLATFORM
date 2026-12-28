@@ -110,7 +110,7 @@ function SinglePicker({ label, value, options, emptyText, chooseText, searchLabe
 
 /** Link: pick a store page, custom page, shop category or book — or type any address. `ownLink`: a link the owner is
  * adding themselves, so an empty one asks for its address straight away. */
-export function LinkPicker({ label, value, onChange, ownLink = false }: { label: string; value: any; onChange: (v: string) => void; ownLink?: boolean }) {
+export function LinkPicker({ label, value, onChange, ownLink = false, emptyText = "No link yet" }: { label: string; value: any; onChange: (v: string) => void; ownLink?: boolean; /** Where it goes while nothing is picked. */ emptyText?: string }) {
   const data = useStudioPickerData();
   const w = useShopWords();
   const options = useMemo(() => linkOptions(data).map(o => (o.value === "/?catalog=true" ? { ...o, label: w(o.label) } : o)), [data, w]);
@@ -128,7 +128,7 @@ export function LinkPicker({ label, value, onChange, ownLink = false }: { label:
       <FieldLabel htmlFor={showAddress ? inputId : undefined}>{label}</FieldLabel>
       <div className="studio-field-picker-current">
         <span className="studio-field-picker-summary">
-          {where ? <><small>{w(where.group)}</small>{where.label}</> : <em>No link yet</em>}
+          {where ? <><small>{w(where.group)}</small>{where.label}</> : <em>{w(emptyText)}</em>}
         </span>
         <button type="button" className="studio-field-picker-button" aria-expanded={open} aria-label={`Choose link: ${label}`}
           onClick={() => setOpen((o) => !o)}>Choose<ChevronDown size={12} aria-hidden /></button>
@@ -254,7 +254,7 @@ export const isPickerKind = (kind: string): kind is PickerKind => (PICKER_KINDS 
 /** The picker for a section/block field of one of the picker kinds. */
 export function PickerField({ kind, label, value, onChange, emptyText }: { kind: PickerKind; label: string; value: any; onChange: (v: string) => void; emptyText?: string }) {
   switch (kind) {
-    case "link": return <LinkPicker label={label} value={value} onChange={onChange} />;
+    case "link": return <LinkPicker label={label} value={value} onChange={onChange} emptyText={emptyText} />;
     case "book": return <BookPicker label={label} value={value} onChange={onChange} emptyText={emptyText} />;
     case "books": return <BooksPicker label={label} value={value} onChange={onChange} />;
     case "category": return <CategoryPicker label={label} value={value} onChange={onChange} emptyText={emptyText} />;

@@ -17,6 +17,7 @@ const MORE_WORDS: Record<string, string[]> = {
   sales: ["in person", "best seller"], "stockroom/dashboard": ["best seller", "stock value"], "stockroom/pos": ["fair", "market", "in person", "cash"], "stockroom/shipping": ["labels", "post"], "stockroom/consignment": ["bookshops", "shelf"],
   "stockroom/invoices": ["bill a customer"], "stockroom/reconcile": ["bank", "ledger"], "stockroom/expenses": ["mileage", "bills to pay", "suppliers"], "stockroom/taxcenter": ["income tax", "gst return", "hst return"],
   "stockroom/bkreports": ["balance sheet", "cash flow", "accountant"], "stockroom/backups": ["restore", "download"], "stockroom/payouts": ["payouts", "bank", "stripe", "pay link"], "stockroom/intel": ["best seller", "ideas"], "stockroom/todo": ["tasks", "what needs me"], "stockroom/history": ["void a sale", "change a sale"],
+  "spot/status": ["vacation", "holiday", "closed", "close for a while", "away"], "spot/policies": ["terms", "refunds"], "spot/currency": ["dollar sign", "currency symbol", "euros"],
   "settings/move": ["csv", "other shop", "old shop", "bring products", "switch"], "settings/close": ["delete account", "close account"], "settings/team": ["accountant", "roles"], "settings/data": ["errors", "download everything"],
 };
 /** Pages that open only from another page. The search box is the one place that names them. */
@@ -38,7 +39,7 @@ export function searchPlaces(pages: readonly Page[], opts: { combined: boolean; 
     ...linked.map((p) => ({ place: p.id, label: w(p.label), where: w(p.where), keywords: words(p.id) })),
     ...Object.entries(SPOTS).flatMap(([id, s]) => {
       const page = has.get(s.page.startsWith("studio/") || s.page === "settings/designer" ? "design" : s.page);
-      return page ? [{ place: `spot/${id}`, label: w(s.name), where: page.path.split(" › ").at(-1)!, keywords: s.words }] : [];
+      return page ? [{ place: `spot/${id}`, label: w(s.name), where: page.path.split(" › ").at(-1)!, keywords: [...s.words, ...(MORE_WORDS[`spot/${id}`] || [])] }] : [];
     }),
     // Switched off: found all the same, and it opens the switch.
     ...opts.off.map((id) => ({
@@ -47,6 +48,8 @@ export function searchPlaces(pages: readonly Page[], opts: { combined: boolean; 
   ];
 }
 
+/** The parts of pages that are the designer's own: Find in the designer has them already. */
+const inDesigner = (place: string) => place === "design" || /^(studio\/|settings\/designer)/.test(place.startsWith("spot/") ? SPOTS[place.slice(5)]?.page || "" : place);
 const tidy = (s: string) => s.toLowerCase().replace(/’/g, "'").replace(/\bcolor/g, "colour").replace(/\s+/g, " ").trim();
 /** How well a place fits what was typed (smaller is better), or -1. */
 function fit(label: string, keywords: readonly string[], term: string): number {
@@ -70,3 +73,11 @@ export function findPlaces<T extends { label: string; keywords?: readonly string
   return places.map((p, i) => ({ p, i, score: [term, one].map((t) => fit(p.label, p.keywords || [], t)).filter((n) => n >= 0).sort((a, b) => a - b)[0] ?? -1 }))
     .filter((x) => x.score >= 0).sort((a, b) => a.score - b.score || a.i - b.i).slice(0, most).map((x) => x.p);
 }
+/** Whether what was typed is this place's own name or one of its everyday words, not only part of one. */
+function isNamed(place: { label: string; keywords?: readonly string[] }, typed: string): boolean {
+  const term = tidy(typed), names = [place.label, ...(place.keywords || [])].map(tidy);
+  return term.length > 1 && (names.includes(term) || (term.length > 3 && term.endsWith("s") && names.includes(term.slice(0, -1))));
+}
+/** For Find in the designer: what this shop keeps outside it. A switched-off feature has its own row there already. */
+export const outsideDesigner = (places: readonly Place[], typed: string) => findPlaces(places.filter((p) => p.where !== "Switched off" && !inDesigner(p.place)), typed, 3)
+  .map((p) => ({ place: p.place, label: p.label, named: isNamed(p, typed), where: p.place.startsWith("spot/") && SPOTS[p.place.slice(5)].page.startsWith("settings/") ? `Settings › ${p.where}` : p.where }));

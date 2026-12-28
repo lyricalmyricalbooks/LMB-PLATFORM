@@ -70,6 +70,16 @@ const ANSWERS: [RegExp, string[]][] = [
   [/^(whatsapp|tiktok|pinterest|youtube link|facebook|threads)( link| icon)?$/, ["place:footer:social"]],
   [/^round(ed)? corners?$|^square corners?$|^sharp corners?$|^corners?$/, ["style:tokens:siteCorners"]],
   [/^(open|opening|shop|store) (hours|times)$|^hours$/, ["style:footer:showFooterHours"]],
+  [/^(sort|order|arrange|reorder|product|move) (of )?(the )?(products?|books?|items?|order|sort)( order)?$|^(product|book|item) order$/, ["style-list:catalog:order"]],
+  [/^(hide|show|no|without) prices?$/, ["style:products:showPriceOnHover"]],
+  [/^(hamburger|burger|mobile|phone)( menu| navigation| icon)?$|^menu (on )?(phone|mobile)s?$/, ["style-list:header:phoneMenu"]],
+  [/^(round(ed)?|pill|square|sharp) buttons?$|^buttons? (shape|corners?|round(ed)?|radius)$/, ["style:buttons:buttonRadius"]],
+  [/^(too much |too little |more |less |empty |extra |white ?)?(space|spacing|gaps?|white ?space)( between (sections?|parts?))?$/, ["style:layout:sectionGap"]],
+  [/^(make )?(text |words? |letters? )?(bold(er)?|thick(er)?)( text| words?| letters?)?$/, ["style:type:bodyWeight"]],
+  [/^(related|similar|recommended|other) (products?|books?|items?)$|^(you )?(may )?also like$/, ["copy:relatedHeading", "style:productPage:relatedByArtist"]],
+  [/^(sale|promo|promotion|offer|message|notice) (banner|bar|strip)$/, ["place:header:announcement"]],
+  [/^(add|remove|delete|hide|new) (a )?(menu|header|navigation) (link|item|page)s?$|^(add|remove|delete) (link|item|page) (to |from |in )?menu$/, ["place:header:links"]],
+  [/^instagram (feed|photos?|posts?)$/, ["place:footer:social"]],
   [/^signup (box|form)$|^email signup$|^mailing list$/, ["place:footer:signup"]],
 ];
 
