@@ -56,7 +56,8 @@ important first. Each round is its own pull request.
     after each write in turn.
   - The old account lets go of the card, so whoever gets into the old address later can't charge it.
 - An author's books move with them (`accounts/moveBooks.js`): the books in the stockroom that name the old address, and the
-  list its rules trust, so the new address opens them and the old one doesn't.
+  list its rules trust, so the new address opens them and the old one doesn't. So does a place at a shop's front desk
+  (`accounts/moveDesk.js`): their bookings, shifts and time off, and the daily list of clients.
 
 ## Round four: a shop's plan and bills, without opening Stripe
 

@@ -15,8 +15,9 @@
 //                 the new account's own list, which is where its page looks for its shops (accounts.js myShops)
 //   not yet a shop  sign-ups still in line and unfinished set-ups (`presses`), so they are made in the new name
 //   teams         other people's shops the old address helps in: the same role, never a smaller one than the new had, and
-//                 the books it looks after there (moveBooks.js)
+//                 the books it looks after (moveBooks.js) and its place at the front desk there (moveDesk.js)
 import { moveBooks } from "./moveBooks.js";
+import { moveDesk } from "./moveDesk.js";
 
 /** Most access first (accounts/roles.js), for somebody who is on a team at both addresses. */
 const RANK = ["owner", "staff", "bookkeeper", "frontDesk", "fairHelper", "provider", "author"];
@@ -90,6 +91,7 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
       await registry.updateShop(shopId, { ownerEmail: fresh });
       // They may have helped in this shop: that place would make them less than its owner (accounts.js roleIn).
       if (await memberships.get(shopId, fresh)) await memberships.remove(shopId, fresh);
+      if (started(row)) await moveDesk({ shopData, shopId, from: old, to: fresh });
       if (started(row)) await moveBooks({ stockroomData, live: storesOf(row)?.liveSettings ?? null, shopId, from: old, to: fresh, now });
       if (started(row)) await shopData.remove(shopId, `members/${old}`);
     }
@@ -119,7 +121,8 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
           await memberships.set(shopId, fresh, { ...member, email: fresh, role: held.role });
         } else if (there && !has) await memberships.set(shopId, fresh, { ...member, email: fresh, role: there.role });
       }
-      // An author's books name them by address, whatever else they are on this team.
+      // Bookings and an author's books name them by address, whatever else they are on this team.
+      if (alive) await moveDesk({ shopData, shopId, from: old, to: fresh });
       if (alive) await moveBooks({ stockroomData, live: storesOf(row)?.liveSettings ?? null, shopId, from: old, to: fresh, now });
       if (alive) await shopData.remove(shopId, `members/${old}`);
       if (!rows.some((mine) => mine.shopId === shopId)) teams.push(shopId);

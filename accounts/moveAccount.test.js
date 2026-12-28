@@ -9,6 +9,7 @@ import { fakeFrontDoorStores, fakeSignupStores } from "../signup/fakes.js";
 import { platformSettings } from "../services/settings.js";
 import { fakeRegistry } from "../setup/fakes.js";
 import { fakeStockroomData } from "../services/billing/closingFakes.js";
+import { staffMoved } from "./moveDesk.js";
 import { catalogMoved, ownersMoved } from "./moveBooks.js";
 
 const [OLD, NEW] = ["ada@moth.example", "ada.new@moth.example"];
@@ -216,4 +217,21 @@ test("somebody who already helped in the shop they get back becomes its owner, n
   await w.make()(w.ask);
   await assertMoved(w);
   assert.equal(await w.memberships.get("moth", NEW), null);
+});
+
+test("somebody who takes bookings keeps them: their place at the desk, their shifts and their daily list go to the new address", async () => {
+  const w = await world();
+  const people = [{ id: "s1", name: "Ada", email: "Ada@moth.example", active: true }, { id: "s2", name: "Bo", email: "bo@example.com", active: true }];
+  await w.shopData.set("fern", "bookingSettings/main", { staff: people, hours: { mon: 1 } });
+  await w.shopData.set("fern", "timeClock/c1", { email: OLD, day: "2026-12-28", open: true });
+  await w.shopData.set("fern", "rota/r1", { email: OLD, day: "2026-12-29" });
+  await w.shopData.set("fern", "rota/r2", { email: "bo@example.com", day: "2026-12-29" });
+  await w.shopData.set("fern", "timeOff/t1", { email: OLD, status: "waiting" });
+  await w.make()(w.ask);
+  assert.deepEqual(await w.shopData.get("fern", "bookingSettings/main"), { staff: [{ ...people[0], email: NEW }, people[1]], hours: { mon: 1 } });
+  assert.deepEqual(await w.shopData.get("fern", "timeClock/c1"), { email: NEW, day: "2026-12-28", open: true });
+  assert.deepEqual([(await w.shopData.get("fern", "rota/r1")).email, (await w.shopData.get("fern", "rota/r2")).email, (await w.shopData.get("fern", "timeOff/t1")).email], [NEW, "bo@example.com", NEW]);
+  assert.equal(staffMoved(undefined, OLD, NEW), null);
+  assert.equal(staffMoved([people[1]], OLD, NEW), null);
+  assert.deepEqual(staffMoved([{ id: "a", email: OLD }, { id: "b", email: NEW }], OLD, NEW).map((p) => p.email), ["", NEW], "never two people at one address, and no list to the lost one");
 });

@@ -175,6 +175,8 @@ the old account is left with nothing in it.
   teams it was on, who the bill is made out to, and the registry's owner. The old account lets go of the card.
 - Everything is checked before the first change. If it stops half way, the request says **Not finished moving** and can
   only be finished: **Finish the move** goes on where it stopped.
+- At the front desk of a shop that takes bookings: their entry in the shop's people, their shifts, hours and time off
+  (`moveDesk.js`), so they keep their bookings and the daily list of clients never goes to the lost address.
 - In each stockroom: the books that name the old address as their author, and the list its rules trust (`moveBooks.js`), in
   both the places a stockroom can keep them. A stockroom left open on somebody's screen shows it after a reload.
 - Left as they were: invites the old address sent that nobody has answered, and a Gmail password saved for the old address (the
