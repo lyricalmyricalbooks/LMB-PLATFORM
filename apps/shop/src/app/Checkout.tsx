@@ -658,7 +658,6 @@ export function Checkout() {
   useEffect(() => { if (fulfillmentSelection.method === "pickup" && !pickupTimesAsked) setPickupTimesAsked(1); }, [fulfillmentSelection.method]);
   const pickupTimesLoading = fulfillmentSelection.method === "pickup" && pickupTimes === null;
   const pickupTimeNeeded = fulfillmentSelection.method === "pickup" && (pickupTimesLoading || pickupTimes?.on === true);
-  const sentSelection: FulfillmentSelection = fulfillmentSelection.method === "pickup" && pickupAt ? { ...fulfillmentSelection, pickupAt } : fulfillmentSelection;
 
   const shippingItemsForCart = () => cart.map((item) => {
     const book: any = booksMap.get(item.id);
@@ -1130,6 +1129,9 @@ export function Checkout() {
 
   const isFreeShipping  = appliedDiscount ? appliedDiscount.type === "freeship" : Boolean(autoPick?.freeShipping);
   const selectedShippingQuote = availableRates.find(rate => rate.id === fulfillmentSelection.optionId || rate.name === fulfillmentSelection.optionId);
+  const sentSelection = fulfillmentSelection.method === "shipping" && selectedShippingQuote?.carrierEstimate
+    ? { ...fulfillmentSelection, livePriceCents: Math.round(selectedShippingQuote.price * 100) }
+    : fulfillmentSelection.method === "pickup" && pickupAt ? { ...fulfillmentSelection, pickupAt } : fulfillmentSelection;
   const selectedLocalQuote = localQuotes.find(quote => quote.id === fulfillmentSelection.optionId && quote.method === fulfillmentSelection.method);
   const shippingCost = !physicalItems.length ? 0 : fulfillmentSelection.method === "shipping" ? Number(selectedShippingQuote?.price || 0) : Number(selectedLocalQuote?.price || 0);
   const finalShipping   = isFreeShipping ? 0 : shippingCost;
@@ -1276,6 +1278,8 @@ export function Checkout() {
     // The shown rates were profile rates (the browser's carrier request failed or timed out) or old
     // carrier rates: fetch the carrier's rates again and make the shopper pick from them.
     if (shouldRefetchRates(data)) {
+      // Even an automatically selected service now needs an explicit choice.
+      setChosenTerms(shippingTerms(availableRates, fulfillmentSelection.optionId) ?? "");
       setFulfillmentSelection(current => (current.method === "shipping" ? { ...current, optionId: "" } : current));
       setRatesRefresh(n => n + 1);
     }

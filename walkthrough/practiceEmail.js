@@ -10,13 +10,13 @@ import { createPracticeInbox } from "../demo/practiceMail.js";
  * the tests read through `list`), and sends it through the real email service into `inbox`. A template that can't be
  * written (a kind with no template) is only recorded, and `log` says so.
  */
-export function practicePlatformEmail({ env = {}, registry, inbox = createPracticeInbox(), log = () => {}, now = () => new Date() }) {
+export function practicePlatformEmail({ env = {}, registry, inbox = createPracticeInbox(), log = () => {}, ownWords = null, now = () => new Date() }) {
   const recorded = fakePlatformEmail();
   // The control room's sent log for these (control-room/shopEmails.js and the timeline): one line per email, like the
   // real email service's `emailSent` entries marked `platform`.
   const sentLog = new Map();
   // A made-up mailing address, so the walkthrough's launch emails write the way the real ones will (plan 15.8).
-  const real = practiceEmailService({ env: { PLATFORM_MAILING_ADDRESS: "1 Practice Street, Practiceville (practice only, not a real address)", ...env }, registry, deliver: async (body) => ({ id: inbox.send(body).id }) });
+  const real = practiceEmailService({ env: { PLATFORM_MAILING_ADDRESS: "1 Practice Street, Practiceville (practice only, not a real address)", ...env }, registry, ownWords, deliver: async (body) => ({ id: inbox.send(body).id }) });
   return {
     sent: recorded.sent,
     list: recorded.list,

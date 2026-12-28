@@ -12,7 +12,7 @@ import { shopMatches, orderNumber, routeId, shopRoute } from "./shopSearch.js";
 import { findResults, GROUPS, placeOf } from "./palette.js";
 import { morningLine, renderMorning, renderPhoneSpeed, slowNote } from "./ui/morningUi.js";
 import { alertSupport, dropPhone, isPhone, renderPhoneAlerts, signUpPhone, thisPhone } from "./ui/phoneUi.js";
-import { buildTodo, firstShop, greeting, greetingLine, ownerOf } from "./todo.js";
+import { buildTodo, firstShop, greeting, greetingLine, inSentence, moreNeeds, ownerOf } from "./todo.js";
 import { icon, renderFirstSteps, renderGrowth, renderReady, renderSnoozed, renderTodo, renderWaiting } from "./ui/todayUi.js";
 import { sampleRoom } from "./samples/samples.js";
 import { renderTown, townShops } from "./ui/streetUi.js";
@@ -34,18 +34,23 @@ import {
 } from "./ui/offerUi.js";
 import { FEATURES } from "./features.js";
 import { askedExtra, bookingsExtra, createFeaturesPage } from "./ui/featuresUi.js";
+import { newMenus } from "./ui/newMenus.js";
 import { shopPicture, useRealPictures } from "./shopPicture.js";
 import { dayOf, renderDayTile, renderLive } from "./ui/liveUi.js";
 import { createMarketingPage } from "./ui/marketingPage.js";
 import { createAheadPage } from "./ui/aheadPage.js";
 import { createDisputesPage } from "./ui/disputesPage.js";
 import { createBooksPage } from "./ui/booksPage.js";
+import { createErrorsPage } from "./ui/errorsPage.js";
+import { createAutopilotPage } from "./ui/autopilotPage.js";
 import { createIdeasPage } from "./ui/ideasPage.js";
 import { createPlannedWorkBoard } from "./ui/plannedWorkUi.js";
 import { createReportsPage } from "./ui/reportsPage.js";
 import { createBillCareUi } from "./ui/billCareUi.js";
+import { createLaunchSignUi } from "./ui/launchSignUi.js";
 import { dayMonth, momentTile, renderCard, renderWeek } from "./ui/weekUi.js";
 import { createLettersPage } from "./ui/lettersPage.js";
+import { createMessagesDesk } from "./ui/messagesDesk.js";
 import { largePicture, renderWebsitePast } from "./ui/websiteUi.js";
 import { renderProof, termsFact } from "./ui/agreementUi.js";
 import { showClosedShops } from "./ui/closedShopsUi.js";
@@ -60,7 +65,12 @@ import { keepLine, monthBars, PRICE_TILES, renderBills, renderCeiling, renderGoo
 import {
   addressLine, backupLine, JOB_NAMES, renderAddresses, renderAutomatic, renderBackups, renderEmailHealth, renderHistory, renderIfWrong, renderNextUpdate, renderPastUpdates, renderPeople,
   addressSaid, renderProblems, renderRepairs, renderStrips, renderHelper, renderSwitches, renderUpdateRules, renderVersions, renderWatch, shortVersion,
+  autopilotSaid,
 } from "./ui/runUi.js";
+import { renderPlatformRuns } from "./ui/platformRunsUi.js";
+import { boxesOf, changedBoxes, typeAgain } from "./ui/saveBar.js";
+import { ownWordsBox } from "./ui/ownWordsUi.js";
+import { createSiteLinePage } from "./ui/siteLineUi.js";
 import { BUILTIN_VIEWS, deleteCustomView, openShortcutsModal, readSavedViews, renderSavedViewsBar, saveCustomView } from "./ui/savedViews.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
@@ -1035,7 +1045,7 @@ async function loadTestShop() {
     return;
   }
   const lastUpdate = testShops[0].lastUpdate;
-  todayExtras.update = lastUpdate && !lastUpdate.ok ? { kind: "update", words: `Last update to shops failed: ${lastUpdate.version ?? "the newest update"} didn't pass on the test shops`, go: "#updates" } : null;
+  todayExtras.update = moreNeeds({ testShops }).update;
   testLabShops = testShops;
   renderToday();
   $("#test-lab-reset-all").hidden = !testShops.some((shop) => shop.status === "live");
@@ -1169,6 +1179,7 @@ function testShopAdminButton(shop, variant = "secondary", words = "Open admin") 
 }
 
 let launchState = null;
+const launchSign = createLaunchSignUi({ el, api, day: dateOnly, openDrawer, closeDrawer, askYes, say: (words) => { status.textContent = words; }, again: () => { loadLaunch(); loadActivity(); } });
 async function loadLaunch() {
   const checks = $("#launch-checks");
   let launch;
@@ -1194,7 +1205,7 @@ async function loadLaunch() {
   launch.canOpen = report.every((check) => check.id === "signup" || check.ready);
   const body = (step, main) => stepBody(step, launch, main);
   fill(checks, renderLaunchList({
-    el, launch, checks: report, steps, coverage, testShops, stepBody: body,
+    el, launch, checks: report, steps, coverage, testShops, stepBody: body, sign: launchSign,
     onDownload: () => downloadCsv("colophon-journeys.csv",
       ["Project", "Revision", "Mode", "Journey", "Reference", "Verified", "Testers", "Independent", "Within one hour"],
       coverage.rows.map(({ id, evidence }) => [launch.project ?? "", launch.revision ?? "", launch.mode, id, evidence?.reference ?? "",
@@ -1361,6 +1372,8 @@ const deskTools = {
   waiting: () => el("div", { className: "cr-tile" }, renderStoryWaiting({ el })), openShop: (shopId, tab) => inspectShop(shopId, tab),
   me: () => myName(), writeTo: (shop, written, sent) => writeTo({ ...shop, owner: lastToday?.owners?.[shop.shopId] ?? "" }, written, sent), changed: () => { loadToday().catch(() => {}); },
 };
+const errorsPage = createErrorsPage({ ...deskTools, host: $("#errors") });
+const autopilotPage = createAutopilotPage({ ...deskTools, host: $("#autopilot") });
 const reportsPage = createReportsPage({ ...deskTools, host: $("#reports") });
 const ideasPage = createIdeasPage({ ...deskTools, host: $("#ideas"), addButton: $("#idea-add") });
 const booksPage = createBooksPage({ ...deskTools, host: $("#books"), addButton: $("#book-add"), moreSlot: $("#book-more"), moreMenu, downloadCsv });
@@ -1518,7 +1531,7 @@ function reminderControl(item) {
 }
 
 // The kinds of line Today lets the owner put aside (today.js SNOOZABLE).
-const TODAY_SNOOZABLE = new Set(["shop", "payment", "move", "newsletter", "domain", "switch", "parcels", "payouts", "google"]);
+const TODAY_SNOOZABLE = new Set(["shop", "payment", "billed", "move", "newsletter", "domain", "switch", "parcels", "payouts", "google"]);
 const myName = () => auth.currentUser?.displayName?.trim().split(/\s+/)[0] ?? "";
 
 /** The "…" on a line: a note to yourself, the shop's page, and putting it aside. */
@@ -1548,6 +1561,7 @@ const FIXES = {
     const { outcome } = await api("POST", "/control/google-run-again", { shopId, step });
     return outcome.state === "done" ? { done: true, words: "That worked." } : { done: false, words: outcome.state === "waiting" ? "Google is still working on it." : `It didn’t work this time.${outcome.detail ? ` ${outcome.detail}` : ""}` };
   },
+  "end-plan": async (shopId, args, step) => { await api("POST", "/control/bill-care/end", { shopId, when: "today" }); return { done: true, words: step.done }; },
   "finish-switch": async (shopId, args, step) => { await api("POST", "/control/payments/finish-switch", { shopId }); return { done: true, words: step.done }; },
   "newsletter-on": async (shopId, { repairId } = {}) => {
     await api("POST", "/control/newsletter/resume", { shopId });
@@ -1991,6 +2005,7 @@ function shopTabs(shop, page) {
     { id: "people", label: "People and access", render: () => {
       if (live && shop.accessActions?.visit) showAccess(shop, accessSlot);
       return [twoColumns({ el }, [recordPart((found) => recordView(found, "people"))], [
+        live && !shop.testShop && shop.accessActions?.visitWaits ? box("Help inside its admin", el("p", { className: "cr-todo-why", textContent: "You can look inside this shop to help, once you say yes to it on Launch. It takes two minutes." }), el("div", { className: "cr-actions" }, el("a", { className: "rp-btn rp-btn-secondary rp-btn-sm", href: "#launch", textContent: "See how" }))) : null,
         shop.accessActions?.visit ? box("Make changes in its admin", accessSlot, el("div", { className: "cr-actions" }, change)) : null,
         live && shop.accessActions?.safety ? box("Sign-in safety", signInSafetySection(shop)) : null,
         box("Took their data", tookDataSection(shop)),
@@ -2668,7 +2683,7 @@ function ticketAsker(ticket) {
   return renderAsker({ el }, { shop, name: askerName(ticket), none: setupNote(ticket) ? "Still signing up, so there’s no shop to open yet." : "Not a shop owner yet.", lines: [ticket.email], actions: askerActions(shop) });
 }
 
-// ── Lost access (accounts/recovery.js): check it's them, say yes or no; after three days, record that it has moved. ──
+// ── Lost access (accounts/recovery.js): check it's them, say yes or no; after three days, move it (accounts/moveAccount.js). ──
 const RECOVERY_DONE = { applied: "Moved", denied: "You said no", cancelled: "Stopped by the old address", withdrawn: "They took it back" };
 async function loadRecoveries() {
   const box = mail.recoveries;
@@ -2679,7 +2694,7 @@ async function loadRecoveries() {
     if (box.status === "waiting") sayWaiting("recoveries", box.items.length);
     paintMail("recoveries", {
       label: "People who lost access",
-      lines: (r) => { const shop = shopOf(r.shops?.[0]); return { id: r.id, name: shop?.pressName ?? r.requesterEmail, website: shop?.website, at: r.askedAt, line: RECOVERY_DONE[r.status] ?? `Can’t get into ${r.oldEmail}` }; },
+      lines: (r) => { const shop = shopOf(r.shops?.[0]); return { id: r.id, name: shop?.pressName ?? r.requesterEmail, website: shop?.website, at: r.askedAt, line: r.status === "moving" ? "Not finished moving" : RECOVERY_DONE[r.status] ?? `Can’t get into ${r.oldEmail}` }; },
       top: () => picks({ el }, [{ id: "waiting", words: "To check" }, { id: "approved", words: "You said yes" }, { id: "done", words: "Finished" }], box.status, (to) => { box.status = to; box.picked = ""; loadRecoveries(); }, "Which requests"),
       empty: () => (box.status === "waiting" ? { title: "Nobody is locked out", words: "People who lose the email they sign in with show up here." } : { title: "Nothing here", words: box.status === "approved" ? "Once you say yes, it waits here for three days." : "Finished requests are kept here." }),
       talk: (request) => ({ middle: recoveryTalk(request), side: recoveryAsker(request) }),
@@ -2693,10 +2708,11 @@ function recoveryTalk(request) {
   const decide = async (clicked, path, body, done) => {
     clicked.disabled = true;
     try {
-      await api("POST", path, { id: request.id, ...body });
+      const answer = await api("POST", path, { id: request.id, ...body });
+      const unsent = (answer?.request?.history ?? []).findLast((h) => h.what === "applied")?.result?.invited?.failed ?? [];
       mail.recoveries.picked = "";
       mail.recoveries.reading = false;
-      status.textContent = done;
+      status.textContent = unsent.length ? `${done} The invite to join ${unsent.map(nameOf).join(", ")} couldn’t be emailed to the new address. Ask the owner there to send it again.` : done;
       await loadRecoveries();
       loadToday().catch(() => {});
     } catch (failure) {
@@ -2706,6 +2722,13 @@ function recoveryTalk(request) {
   };
   const { status: at } = request;
   let foot = null;
+  if (at === "moving") {
+    const finish = button("Finish the move", "primary");
+    finish.addEventListener("click", async () => {
+      if (await askYes(`Finish moving ${(request.shops ?? []).map(nameOf).join(", ") || "the account"} to ${request.requesterEmail}? It goes on from where it stopped.`, { yes: "Finish it" })) decide(finish, "/control/recovery/apply", {}, "Moved. Both addresses are told.");
+    });
+    foot = el("div", { className: "cr-answer" }, el("div", { className: "cr-answer-foot cr-answer-only" }, el("p", { className: "cr-answer-hint", textContent: "This move stopped part of the way. It goes on from there, and can’t be stopped any more." }), el("div", { className: "cr-answer-actions" }, finish)));
+  }
   if (at === "waiting" || at === "approved") {
     const words = answerBox({ el }, { label: "How you checked it’s them, or why not", placeholder: at === "waiting" ? "How you checked it’s them. If you say no, this is emailed to them." : "Changed your mind? Say why. It is emailed to them.", hint: at === "waiting" ? "The move waits three days, so the old address can stop it." : "", actions: [] });
     const no = button("Say no", "secondary");
@@ -2717,11 +2740,13 @@ function recoveryTalk(request) {
       yes.addEventListener("click", () => decide(yes, "/control/recovery/approve", { note: words.field.value }, "Both addresses are told. It can move in three days."));
       actions.append(yes);
     } else {
-      const byHand = el("input", { type: "checkbox" });
       const early = Date.now() < Date.parse(request.holdUntil);
-      const moved = button("Record as moved", "primary", { disabled: early });
-      moved.addEventListener("click", () => decide(moved, "/control/recovery/apply", { doneByHand: byHand.checked }, "Both addresses are told the account has moved."));
-      words.hint.replaceChildren(early ? `Can move after ${when(request.holdUntil)}.` : el("label", { className: "rp-check" }, byHand, "I’ve moved it by hand"));
+      const moved = button("Move the account", "primary", { disabled: early });
+      moved.addEventListener("click", async () => {
+        const shops = (request.shops ?? []).map(nameOf);
+        if (await askYes(`Move ${shops.length ? shops.join(", ") : "the account"} from ${request.oldEmail} to ${request.requesterEmail}? The old address can’t get in any more, and both are told. Invites still waiting there are sent to the new one, and its calendar is unlinked.`, { yes: "Move it", danger: true })) decide(moved, "/control/recovery/apply", {}, "Moved. Both addresses are told.");
+      });
+      words.hint.replaceChildren(early ? `Can move after ${when(request.holdUntil)}.` : "Three days have passed and nobody stopped it.");
       actions.append(moved);
     }
     foot = words.box;
@@ -2968,13 +2993,23 @@ function settingField(field, { values, defaults }, [label, hint] = [field.label,
 }
 
 let lastSettings = null;
-async function loadSettings() {
+/** Reads the prices. What was typed and not saved yet stays typed, unless this is the read right after a save. */
+async function loadSettings({ saved = false } = {}) {
   try {
-    lastSettings = await api("GET", "/control/settings");
-    settingsFields = lastSettings.fields;
+    const read = await api("GET", "/control/settings");
+    const typed = saved || !lastSettings ? {} : settingsTyped();
+    lastSettings = read;
+    settingsFields = read.fields;
     paintSettings();
+    typeAgain($("#settings-form"), typed);
+    paintSettingsSave();
   } catch (failure) {
-    unread($("#settings-fields"), "The prices couldn’t be read", failure, loadSettings);
+    // Prices read before are out of date once something was saved, so nothing may be drawn or sent from them again.
+    if (!saved && lastSettings && Object.keys(settingsTyped()).length) { status.textContent = failure.message; return; }
+    lastSettings = null;
+    unread($("#settings-fields"), "The prices couldn’t be read", failure, () => loadSettings());
+    settingsAsRead = boxesOf($("#settings-form").elements);
+    paintSettingsSave();
   }
 }
 function paintSettings() {
@@ -2990,10 +3025,22 @@ function paintSettings() {
     return board({ el }, { title: t.title, lead: t.lead }, grid(mine, t.fields));
   });
   fill($("#settings-fields"), ...tiles.filter(Boolean), left.length ? board({ el }, { title: "Everything else" }, grid(left)) : null);
-  const { updatedAt, updatedBy } = lastSettings;
-  $("#settings-updated").textContent = updatedAt ? `Last changed ${dateOnly(updatedAt)} by ${updatedBy}` : "Nothing changed yet.";
+  settingsAsRead = boxesOf($("#settings-form").elements);
+  paintSettingsSave();
 }
 
+// Save shows once something is different, and stays in sight at the bottom of the page until it is saved or undone.
+let settingsAsRead = {};
+const settingsTyped = () => changedBoxes(settingsAsRead, boxesOf($("#settings-form").elements));
+function paintSettingsSave() {
+  const different = Object.keys(settingsTyped()).length > 0;
+  $("#settings-save").toggleAttribute("data-changed", different);
+  for (const b of $("#settings-save").querySelectorAll("button")) b.hidden = !different;
+  const { updatedAt, updatedBy } = lastSettings ?? {};
+  $("#settings-updated").textContent = different ? "Not saved yet." : updatedAt ? `Last changed ${dateOnly(updatedAt)} by ${updatedBy}` : "Nothing changed yet.";
+}
+$("#settings-form").addEventListener("input", paintSettingsSave);
+$("#settings-undo").addEventListener("click", () => { paintSettings(); $("#settings-fields input")?.focus({ preventScroll: true }); });
 $("#settings-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -3002,7 +3049,8 @@ $("#settings-form").addEventListener("submit", async (event) => {
   save.disabled = true;
   try {
     const { changed } = await api("POST", "/control/settings", { values });
-    await Promise.all([loadSettings(), loadMoney(), loadActivity()]);
+    await Promise.all([loadSettings({ saved: true }), loadMoney(), loadActivity()]);
+    $("#settings-fields input")?.focus({ preventScroll: true });
     status.textContent = changed.length ? `Saved: ${changed.map((c) => settingWords(c.path)).join("; ")}.` : "Nothing had changed, so nothing was saved.";
   } catch (failure) {
     status.textContent = failure.message;
@@ -3020,24 +3068,32 @@ const ACTIVITY_WORDS = {
   "newsletter-resumed": "turned the newsletter back on", "fee-change-scheduled": "changed the fee on each order (starts in 30 days)",
   "fee-change-cancelled": "cancelled a waiting fee change", "new-shop-switch": "changed what new shops start with", "signup-retry": "tried making the shop again", "plan-change-retry": "tried the plan change again",
   "access-asked": "asked the shop for a yes to make changes",
+  "launch-signed": "signed off a launch check", "launch-tried": "wrote down a kind of shop that was tried", "launch-taken-back": "took back a launch sign-off", "test-card-key": "added Stripe’s test key to the test shops",
 
   "note-added": "added a private note", "note-deleted": "deleted a private note", "tags-set": "changed the shop's tags", "job-run": "ran a job by hand",
   "drift-snoozed": "put a quiet shop aside", "drift-woken": "put a quiet shop back on the list",
   "test-shop-open": "opened a test shop's admin", "bookings-set": "switched Bookings on or off", "ways-set": "switched a way to sell on or off",
   "newsletter-paused": "paused the newsletter", "payments-moved": "moved card payments", "roll-back": "rolled a shop back to an earlier version", "plan-changed": "changed a shop's plan", "trial-started": "started a free trial", "address-live": "put a web address live", "member-deleted-account": "deleted their account", "repair-opened": "opened a repair",
   "address-checked": "checked a web address", "free-address-used": "switched the shop to its free address for now",
-  "today-snoozed": "put a line on Today aside", "today-woken": "put a line back on Today", "reminder-set": "set a reminder", "cost-kept": "added a cost to the books", "cost-stopped": "stopped a cost", "cost-removed": "took a cost out of the books", "idea-kept": "kept an idea", "idea-moved": "moved an idea along", "idea-told": "told shops an idea is here", "idea-removed": "took an idea off", "work-planned": "told shops about planned work", "work-longer": "gave planned work more time", "work-done": "finished planned work", "work-off": "called planned work off", "report-asked": "asked a shop about a report", "report-closed": "closed a report", "report-opened": "opened a report again", "trial-longer": "made a shop’s free trial longer", "free-months-given": "gave a shop free months", "money-back": "sent money back on a bill", "plan-kept": "kept a shop’s plan going", "reminder-cleared": "took a reminder off",
+  "today-snoozed": "put a line on Today aside", "today-woken": "put a line back on Today", "reminder-set": "set a reminder", "cost-kept": "added a cost to the books", "cost-stopped": "stopped a cost", "cost-removed": "took a cost out of the books", "idea-kept": "kept an idea", "idea-moved": "moved an idea along", "idea-told": "told shops an idea is here", "idea-removed": "took an idea off", "work-planned": "told shops about planned work", "work-longer": "gave planned work more time", "work-done": "finished planned work", "work-off": "called planned work off", "report-asked": "asked a shop about a report", "report-closed": "closed a report", "report-opened": "opened a report again", "trial-longer": "made a shop’s free trial longer", "free-months-given": "gave a shop free months", "money-back": "sent money back on a bill", "plan-kept": "kept a shop’s plan going", "plan-ended": "ended a shop’s plan", "card-tried-again": "tried a shop’s card again", "bill-let-go": "cancelled a bill a shop hadn’t paid", "reminder-cleared": "took a reminder off",
+  "job-paused": "paused a job that runs by itself", "job-started": "started a paused job again", autopilot: "did a job on Autopilot", "autopilot-on": "turned on a job on Autopilot", "autopilot-off": "turned off a job on Autopilot", "autopilot-paused": "paused Autopilot", "autopilot-resumed": "started Autopilot again", "autopilot-number": "changed a job on Autopilot", "autopilot-stopped": "stopped a job on Autopilot", "autopilot-again": "started a job on Autopilot again", "autopilot-seen": "took something off Autopilot’s list",
+  "error-fixed": "marked an error as fixed", "error-open": "opened an error again",
+  "run-asked": "started one of Colophon’s own runs", "run-back-asked": "took the test shops back a version", "run-cancelled": "took back a run before it started",
   "update-send-asked": "sent the next update to every shop", "update-back-asked": "took every shop back one update", "update-send-cancelled": "took back an update before it left",
+  "email-paused": "paused one of Colophon’s emails", "email-resumed": "started one of Colophon’s emails again", "email-words": "put their own words in one of Colophon’s emails", "email-words-usual": "went back to an email’s usual words",
+  "site-line-on": "put a line on Colophon’s website", "site-line-off": "took the line off Colophon’s website",
   "opening-force-resume": "started a stuck shop opening again", "opening-resend-welcome": "resent a shop's welcome email",
 };
 
 let lastActivityEntries = [];
 /** One line of the history in words: who, what they did, and what changed. */
 function sayEntry(entry) {
-  const who = !entry.by ? "Colophon" : entry.by === auth.currentUser?.email ? "You" : entry.by;
+  const who = !entry.by ? "Colophon" : entry.by === auth.currentUser?.email ? "You" : entry.by === "autopilot" ? "Autopilot" : entry.by;
   const d = entry.detail ?? {};
   const shown = (path, value) => { const field = settingsFields.find((f) => f.path === path); return typeof value === "boolean" ? (value ? "on" : "off") : field && typeof value === "number" ? toShown(field, value) : String(value ?? "nothing"); };
-  const detail = [d.reason, ...(d.changes ?? []).map((c) => `${settingWords(c.path)}: from ${shown(c.path, c.from)} to ${shown(c.path, c.to)}`), d.email, entry.what === "job-run" ? JOB_NAMES[d.name] ?? d.name : null, /^update-/.test(entry.what) && d.version ? `Version ${shortVersion(d.version)}` : null];
+  // What Autopilot did is said by the job itself: "Autopilot: fix shops that need a repair". One pressed by hand says who.
+  if (entry.what === "autopilot" && d.title) return { words: autopilotSaid(entry.by === "autopilot" || !entry.by ? null : who, d.title), detail: [d.thing && d.thing !== nameOf(entry.shopId) ? d.thing : null, d.words].filter(Boolean).join(". ") };
+  const detail = [d.reason, ...(d.changes ?? []).map((c) => `${settingWords(c.path)}: from ${shown(c.path, c.from)} to ${shown(c.path, c.to)}`), d.email, /^(email|site-line)-/.test(entry.what) ? d.name ?? d.words : null, ...(entry.what.startsWith("autopilot") ? [d.title, d.thing, d.words, Number.isInteger(d.to) ? `From ${d.from} to ${d.to}` : null] : []), entry.what === "job-run" ? JOB_NAMES[d.name] ?? d.name : null, /^update-/.test(entry.what) && d.version ? `Version ${shortVersion(d.version)}` : null];
   return { words: `${who} ${ACTIVITY_WORDS[entry.what] ?? String(entry.what).replace(/-/g, " ")}`, detail: detail.filter(Boolean).join(". ") };
 }
 
@@ -3130,6 +3186,24 @@ for (const page of PAGES) {
     ...tab.pages.map(([to, words]) => el("a", { href: `#${to}`, ...(to === id ? { ariaCurrent: "page" } : {}) }, words, el("span", { className: "cr-tab-count", dataset: { tabCount: to } })))) : null;
   page.querySelector(".rp-page-header").after(...[tabs, back, pills].filter(Boolean));
 }
+// On a phone the menu also opens each place's pages: the tabs under a title run off a narrow screen (room.css hides these
+// on a computer, where every tab fits).
+for (const link of document.querySelectorAll("#nav [data-admin] > [data-nav]")) {
+  const group = GROUPS.find((g) => g.id === link.dataset.nav);
+  if (!group || group.tabs.length < 2) continue;
+  const list = el("ul", { className: "cr-nav-pages", id: `nav-pages-${group.id}`, hidden: true }, ...group.tabs.map((t) => el("li", {}, el("a", { href: `#${t.pages[0][0]}`, dataset: { opens: t.pages[0][0] } }, t.words, el("span", { className: "cr-tab-count", dataset: { tabTotal: t.pages[0][0] } })))));
+  const more = el("button", { type: "button", className: "cr-nav-more", ariaExpanded: "false", ariaLabel: `Pages in ${group.name}` }, icon("down", 20));
+  more.setAttribute("aria-controls", list.id);
+  more.addEventListener("click", () => openPlace(link.dataset.nav, list.hidden));
+  link.after(more, list);
+}
+function openPlace(id, open = true) {
+  for (const list of document.querySelectorAll("#nav .cr-nav-pages")) {
+    const mine = list.id === `nav-pages-${id}`;
+    list.hidden = !(mine && open);
+    list.previousElementSibling.setAttribute("aria-expanded", String(mine && open));
+  }
+}
 for (const [id, n] of Object.entries(pageCounts)) setBadge(id, n);
 
 const RECENT_KEY = "cr:recent-pages";
@@ -3186,7 +3260,7 @@ function pageFor(hash) {
   if (id === "shop") id = "shops";
   if (id.startsWith("shop/")) id = "shop";
   if (id.startsWith("ticket/")) id = "support";
-  if (/^(messages|campaigns|posts|flags)\//.test(id)) id = id.split("/")[0];
+  if (/^(messages|campaigns|posts|flags|ideas|reports|ahead|errors)\//.test(id)) id = id.split("/")[0];
   id = ALIASES[id] ?? id;
   const page = PAGES.find((p) => p.dataset.page === id) ?? document.getElementById(id)?.closest("[data-page]");
   return page && (shellRole !== "backup" || page.dataset.page === "runbook") ? page : null;
@@ -3237,7 +3311,7 @@ function route() {
   }
 }
 window.addEventListener("hashchange", route);
-const ON_OPEN = { flags: () => openFeatures(), live: () => openLive(), ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates() };
+const ON_OPEN = { "messages-auto": () => messagesDesk.openAutos(), "messages-readers": () => messagesDesk.openReaders(), "messages-site": () => siteLinePage.open(), flags: () => openFeatures(), live: () => openLive(), ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 
@@ -3276,11 +3350,20 @@ function gateNote(words = "") {
 
 // The menu is a drawer below desktop widths.
 function setMenu(open) {
+  if (open) {
+    // It opens on the place you are in, with the page you are on marked.
+    const here = PAGES.find((p) => !p.hidden)?.dataset.page;
+    const { group, tab } = placeOf(here);
+    openPlace(group.id);
+    for (const a of document.querySelectorAll("#nav .cr-nav-pages a")) { if (a.dataset.opens === tab.pages[0][0]) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+  }
   $("#sidebar").dataset.open = String(open);
   $("#scrim").hidden = !open;
   $("#menu-open").setAttribute("aria-expanded", String(open));
-  if (open) $("#sidebar .rp-nav-item")?.focus();
+  if (open) ($("#nav .rp-nav-item[aria-current]") ?? $("#sidebar .rp-nav-item"))?.focus();
 }
+// The page you are on is in the menu too: picking it only closes the menu, since the address doesn't change.
+$("#nav").addEventListener("click", (event) => { const link = event.target.closest("a"); if (link && link.getAttribute("href") === location.hash) setMenu(false); });
 $("#menu-open").addEventListener("click", () => setMenu(true));
 $("#menu-close").addEventListener("click", () => { setMenu(false); $("#menu-open").focus(); });
 $("#scrim").addEventListener("click", () => setMenu(false));
@@ -3893,7 +3976,9 @@ async function switchAi(on) {
 }
 
 // ── What shops get › Features (ui/featuresUi.js): one switch for every feature. #flags/<shop> opens it on that shop. ──
+const wearNewMenus = newMenus({ root: $("#room"), button: $("#more-filters-btn"), panel: $("#more-filters"), onClear: () => { for (const name of FILTER_NAMES) $("#shop-filters")[name].value = ""; showShops(); } });
 const featuresPage = createFeaturesPage({
+  onView: wearNewMenus,
   el, api, host: $("#flags-board"), room: $("#room"), websiteOf: (shopId) => websiteOf(shopId), openShop: (shopId) => inspectShop(shopId),
   extra: async (feature) => {
     if (feature.how !== "desk") return null;
@@ -4005,7 +4090,7 @@ async function loadBackups() {
     fill(host, ...renderBackups({
       el, data, siteOf, onOpen: inspectShop,
       onTry: async () => {
-        if (!(await askYes("Open one shop’s copy somewhere separate and count what’s in it? The real shop isn’t touched. It starts within a few hours and costs a few cents.", { yes: "Try one" }))) return;
+        if (!(await askYes("Open one shop’s copy somewhere separate and count what’s in it? The real shop isn’t touched. It costs a few cents, and the answer shows here.", { yes: "Try one" }))) return;
         try {
           const { run } = await api("POST", "/control/jobs/run", { name: "restore-drill" });
           status.textContent = run.ok ? "Asked for. The answer shows here once it’s done." : run.error || run.summary || "It didn’t work.";
@@ -4116,18 +4201,40 @@ async function sendUpdate(back) {
   const shops = plural(view.shops, "shop");
   const version = back ? view.before.version : view.test.version;
   const quiet = view.quiet?.reason ? ` It’s ${view.quiet.reason}.` : "";
-  const words = back ? `Take ${view.shops === 1 ? "the shop" : `all ${shops}`} back from ${shortVersion(view.live?.version)} to ${shortVersion(version)}? Nothing shops saved is lost.` : `Send version ${shortVersion(version)} to ${view.shops === 1 ? "your shop" : `all ${shops}`}?${quiet} It starts within 15 minutes and stops by itself if a check fails.`;
+  const words = back ? `Take ${view.shops === 1 ? "the shop" : `all ${shops}`} back from ${shortVersion(view.live?.version)} to ${shortVersion(version)}? Nothing shops saved is lost.` : `Send version ${shortVersion(version)} to ${view.shops === 1 ? "your shop" : `all ${shops}`}?${quiet} It ${view.atOnce ? "starts now" : "starts the next time GitHub looks"} and stops by itself if a check fails.`;
   if (!(await askYes(words, { yes: back ? "Take them back" : "Send it", danger: back }))) return;
   try {
-    await api("POST", "/control/send-update", { version, back });
-    status.textContent = back ? "Asked for. Every shop goes back within the hour." : "Asked for. It starts within 15 minutes.";
+    const answer = await api("POST", "/control/send-update", { version, back });
+    const state = answer.sending?.state;
+    status.textContent = answer.slow ? `${answer.slow} It waits, and starts the next time GitHub looks.` : state === "unsure" ? "GitHub didn’t say whether it started. Look there before you send it again." : state === "started" ? (back ? "Started. Every shop goes back within the hour." : "Started. Your test shops get it first.") : "Asked for. It starts the next time GitHub looks.";
   } catch (failure) { status.textContent = failure.message; }
   await loadNextUpdate();
 }
-async function cancelUpdate(sending) {
+/** The platform's own runs (platformRuns.js): how each went, and a button that asks yes or no first. */
+async function loadPlatformRuns(seen = null) {
+  const host = $("#platform-runs");
+  const answer = async (step, body, said) => {
+    try {
+      const view = await api("POST", `/control/platform-runs/${step}`, body);
+      status.textContent = view.slow ? `${view.slow} It waits, and starts the next time GitHub looks.` : said(view.runs.find((run) => run.id === body.id));
+      await loadPlatformRuns(view);
+    } catch (failure) { status.textContent = failure.message; }
+  };
+  try {
+    fill(host, renderPlatformRuns({
+      el, view: seen ?? await api("GET", "/control/platform-runs"),
+      onStart: async (id, version, words) => {
+        if (!(await askYes(words, { yes: version ? "Go back" : "Start it", danger: Boolean(version) }))) return;
+        await answer("start", { id, ...(version ? { version } : {}) }, (run) => (run.state === "running" ? "Started. This page says how it goes." : run.state === "unsure" ? "GitHub didn’t say whether it started. Look there before you try again." : "Asked for. It starts the next time GitHub looks."));
+      },
+      onCancel: (id, byHand) => answer("cancel", { id }, () => (byHand ? "Taken back here, so it can’t start twice. On GitHub, press Run workflow." : "Taken back. Nothing was started.")),
+    }));
+  } catch (failure) { unread(host, "Colophon’s own runs couldn’t be read", failure, () => loadPlatformRuns()); }
+}
+async function cancelUpdate(sending, { byHand = false } = {}) {
   try {
     await api("POST", "/control/send-update-cancel", { id: sending.id });
-    status.textContent = "Taken back. Nothing was sent.";
+    status.textContent = byHand ? "Taken back here, so it can’t go out twice. On GitHub, press Run workflow." : "Taken back. Nothing was sent.";
   } catch (failure) { status.textContent = failure.message; }
   await loadNextUpdate();
 }
@@ -4137,6 +4244,7 @@ async function loadUpdates() {
   const parts = await Promise.allSettled([api("GET", "/control/fleet"), loadEmergency(), api("GET", "/control/shared-releases")]);
   const [fleet, emergency, past] = parts;
   const wrong = (part, host) => part.status === "rejected" && (unread($(host), "This couldn’t be read", part.reason, loadUpdates), true);
+  void loadPlatformRuns();
   if (!wrong(emergency, "#updates-to-shops")) fill($("#updates-to-shops"), renderUpdateRules({ el, emergency: emergency.value, fleet: fleet.value, nameOf, onPause: () => flipSwitch("pause"), onResume: () => flipSwitch("resume") }));
   if (!wrong(fleet, "#fleet-release")) fill($("#fleet-release"), renderVersions({ el, fleet: fleet.value, onPick: (version) => {
     $("#shop-q").value = version === "none" ? "" : version;
@@ -4158,6 +4266,14 @@ async function loadJobs() {
       try {
         const { run } = await api("POST", "/control/jobs/run", { name: job.name });
         status.textContent = run.ok ? `Done${run.summary ? `: ${run.summary}` : ""}.` : `It didn’t work: ${run.error}`;
+        await loadJobs();
+      } catch (failure) { status.textContent = failure.message; }
+    }, onPause: async (job, name) => {
+      const on = job.waitsOn === "you";
+      if (!on && !(await askYes(`Pause “${name}”? Nothing runs it until you start it again.`, { yes: "Pause it" }))) return;
+      try {
+        await api("POST", "/control/jobs/runs", { name: job.name, on });
+        status.textContent = on ? "It runs by itself again." : "Paused.";
         await loadJobs();
       } catch (failure) { status.textContent = failure.message; }
     } }));
@@ -4240,12 +4356,14 @@ Object.assign(ACTIVITY_WORDS, {
 const audienceWords = (audience) => (audience.all ? "every shop" : audience.tests ? "your test shops" : audience.sells ? `shops that ${audience.sells === "services" ? "take bookings" : "sell products"}` : audience.shopIds ? (audience.shopIds.length > 2 ? plural(audience.shopIds.length, "shop") : audience.shopIds.map(nameOf).join(" and ")) : audience.plan ? `every shop on ${PLAN_WORDS[audience.plan] ?? audience.plan}` : nameOf(audience.shopId));
 const NOTICE_WORDS = { "price-rise": "a price rise", "new-helper": "a new helper company", "terms-change": "a change to the terms" };
 
-// ── Inbox › Emails and news (control-room/letters.js, ui/lettersPage.js). ──
+// ── Messages (control-room/letters.js, ui/lettersPage.js, ui/messagesDesk.js). ──
 const lettersPage = createLettersPage({
   el, api, askYes, openDrawer, closeDrawer, audienceWords, unread, dateOnly, nameOf, noticeWords: NOTICE_WORDS, host: $("#letters"), page: $("#letters").closest("[data-page]"), say: (words) => { status.textContent = words; },
 });
 $("#letters-new").addEventListener("click", (event) => lettersPage.begin("new", event.currentTarget));
-Object.assign(ACTIVITY_WORDS, { "letter-approved": "sent an email to shops", "letter-held": "held an email to shops", "letter-thrown-away": "threw away an unfinished email", "mailing-address-saved": "saved the mailing address" });
+const messagesDesk = createMessagesDesk({ ...deskTools, autosHost: $("#letters-auto"), readersHost: $("#letters-readers"), begin: (...args) => lettersPage.begin(...args) });
+const siteLinePage = createSiteLinePage({ ...deskTools, host: $("#site-line"), stateWords });
+Object.assign(ACTIVITY_WORDS, { "letter-approved": "sent an email to shops", "letter-held": "held an email to shops", "letter-thrown-away": "threw away an unfinished email", "letter-auto-on": "switched on an email that sends itself", "letter-auto-off": "switched off an email that sends itself", "letters-paused": "stopped every message", "letters-resumed": "let messages go again", "letters-pace": "changed how much news a week", "letter-tried-again": "tried emails that didn’t arrive again", "letter-taken-down": "took a message down from shops’ admins", "mailing-address-saved": "saved the mailing address" });
 Object.assign(ACTIVITY_WORDS, {
   "campaign-made": "made a campaign", "campaign-changed": "changed a campaign", "campaign-spend": "wrote down what a campaign cost", "campaign-stopped": "stopped a campaign", "campaign-started": "started a campaign again", "campaign-removed": "threw away a campaign",
   "story-asked": "asked a shop to be shown on the website", "story-on-site": "put a shop’s story on the website", "story-off-site": "took a shop’s story off the website",
@@ -4483,7 +4601,10 @@ $("#starters-more").append(moreMenu("starter websites", [{ words: "Change the or
 
 // ── Emails › From Colophon and From shops (control-room/emailsDesk.js; control room Emails plan, 8 December 2026): every
 // automatic email, with when it goes, who gets it, how many went out in 30 days, and the real email drawn with sample
-// words. Only the friendly extras can pause; the words change through code. Shops' emails are counts only. ──
+// words. Only the friendly extras can pause. A line, and for a few a subject, can be the owner's own (ownWordsUi.js); the
+// rest changes through code. Shops' emails are counts only. ──
+/** Words typed into an email's boxes and not kept, so closing the panel doesn't lose them. */
+const ownTyped = new Map();
 /** Filter chips: one per section, then Other for anything not listed (shown only when something is). */
 const EMAIL_CHIPS = { colophon: [["signing-up", "Signing up"], ["bills", "Trial & bills"], ["address", "Web address"], ["safety", "Account safety"], ["notices", "Notices"], ["tips", "Tips"], ["you", "To you"]],
   shops: [["orders", "Orders"], ["payments", "Payments & gift cards"], ["bookings", "Bookings"], ["ways", "Ways to sell"], ["customers", "Customers & news"], ["team", "To the shop's team"]] };
@@ -4532,18 +4653,38 @@ function openColophonEmail(row, page) {
   let width = "desktop";
   const view = el("div", { className: "cr-email-preview" }, el("p", { className: "rp-hint", textContent: "Drawing the email…" }));
   const subject = el("span", { textContent: row.subject ?? "" });
+  let own = null;
+  let drawing = 0;
   const drawPreview = async () => {
+    const mine = ++drawing;
     try {
-      const mail = await api("POST", "/control/emails/preview", { kind: row.kind, language });
+      const mail = await api("POST", "/control/emails/preview", { kind: row.kind, language, ...(own ? { words: own.words() } : {}) });
+      if (mine !== drawing) return; // Typed on since: a newer one is on its way.
       subject.textContent = mail.subject;
       fill(view, emailFrame(mail.html, width));
     } catch (failure) {
-      fill(view, emptyState("Couldn't draw this email.", failure.message));
+      if (mine === drawing) fill(view, emptyState("Couldn't draw this email.", failure.message));
     }
   };
+  const reopen = async () => {
+    const fresh = await loadEmails();
+    const again = fresh?.emails.find((e) => e.kind === row.kind);
+    if (again) openColophonEmail(again, fresh);
+  };
+  if (row.own) own = ownWordsBox({
+    el, row, typed: ownTyped.get(row.kind),
+    onType: (words) => { if (own.unkept()) ownTyped.set(row.kind, words); else ownTyped.delete(row.kind); drawPreview(); },
+    save: async (words) => {
+      const { words: kept } = await api("POST", "/control/emails/words", { kind: row.kind, words });
+      ownTyped.delete(row.kind);
+      status.textContent = kept ? "Kept. The next one goes out with your words." : "Back to the usual words.";
+      await reopen();
+    },
+  });
   const note = el("p", { className: "rp-hint", role: "status" });
   const test = button("Send a test to me", "primary", { disabled: !page.sending });
   test.addEventListener("click", async () => {
+    if (own?.unkept()) { note.textContent = "Keep your words first, so the test has them in it."; return; }
     test.disabled = true;
     note.textContent = "Sending…";
     try {
@@ -4561,9 +4702,7 @@ function openColophonEmail(row, page) {
     pause.disabled = true;
     try {
       await api("POST", "/control/emails/pause", { kind: row.kind, paused: !row.paused });
-      const fresh = await loadEmails();
-      const again = fresh?.emails.find((e) => e.kind === row.kind);
-      if (again) openColophonEmail(again, fresh);
+      await reopen();
     } catch (failure) {
       pause.disabled = false;
       note.textContent = failure.message;
@@ -4577,11 +4716,12 @@ function openColophonEmail(row, page) {
       emailFact("Subject", subject),
       emailFact(`Sent in ${page.days} days`, `${row.sent}${row.failed ? `, ${row.failed} didn't go out` : ""}`),
       emailFact("Last sent", row.lastAt ? when(row.lastAt) : "Never")),
+    own?.node,
     el("div", { className: "cr-email-controls" },
       emailToggle("Width", [["desktop", "Desktop"], ["phone", "Phone"]], width, (value) => { width = value; const frame = view.querySelector("iframe"); if (frame) frame.dataset.width = value; }),
-      row.french ? emailToggle("Language", [["en", "English"], ["fr", "French"]], language, (value) => { language = value; drawPreview(); }) : el("span", { className: "rp-hint", textContent: "English only" })),
+      row.french ? emailToggle("Language", [["en", "English"], ["fr", "French"]], language, (value) => { language = value; own?.speak(value); drawPreview(); }) : el("span", { className: "rp-hint", textContent: "English only" })),
     view,
-    el("p", { className: "rp-hint", textContent: "Filled with sample words for a made-up shop, Moth Press. The words change through the code, French too." }),
+    el("p", { className: "rp-hint", textContent: row.own ? "Filled with sample words for a made-up shop, Moth Press. Dates, amounts and buttons always stay in." : "Filled with sample words for a made-up shop, Moth Press. This one always goes in its usual words." }),
     el("div", { className: "cr-mail-test" },
       el("div", { className: "cr-actions" }, test, pause),
       el("p", { className: "rp-hint", textContent: page.sending ? `Goes to ${me}, marked [Test].` : "Tests go out once the notifications mailbox is switched on." }),
@@ -4609,7 +4749,7 @@ async function loadEmails() {
           el("p", { className: "cr-banner-words", textContent: "Switch on the notifications mailbox. Sign-in codes and bills wait until then." })),
         el("a", { className: "rp-btn rp-btn-primary rp-btn-sm", href: "#launch", textContent: "How to switch it on" })));
     lineOf("emails", !page.sending ? "Nothing goes out until the mailbox is on" : page.totals.failed ? `${plural(page.totals.failed, "email")} didn’t go out this month, and ${page.totals.failed === 1 ? "is" : "are"} tried again` : `${plural(page.totals.sent, "email")} went out in ${page.days} days`);
-    todayExtras.emails = page.stopped ? [{ kind: "emails", words: `Colophon's emails have stopped going out: ${plural(page.stopped.failed, "email")} didn't go out since ${when(page.stopped.since)}`, go: "#emails" }] : [];
+    todayExtras.emails = moreNeeds({ emails: page, when }).emails;
     renderToday();
     setBadge("emails", page.stopped ? 1 : 0);
     fill(slot, mailBoard({
@@ -4619,7 +4759,7 @@ async function loadEmails() {
       rowOf: (r) => {
         const [level, words] = colophonEmailState(r, page.sending);
         // "Going out" on every line says nothing: only what is different gets a word.
-        return { sub: r.when, end: r.sent ? `${r.sent.toLocaleString()} sent` : "None yet", ...(level === "good" || !page.sending ? {} : { level, words }) };
+        return { sub: r.when, end: r.sent ? `${r.sent.toLocaleString()} sent` : "None yet", ...(level === "good" || !page.sending ? (r.own?.words ? { level: "none", words: "Your own words" } : {}) : { level, words }) };
       },
     }));
     return page;
@@ -4724,7 +4864,6 @@ function bookingsBetaSection(shop) {
 // Products that need a check (control-room/productApproval.js): alcohol, supplements and CBD stay drafts in a shop until
 // you say yes here. A yes is a plain confirm; a no asks for one sentence the owner reads under the product.
 /** A type's name inside a sentence: "wine, beer and spirits", "supplements", but "CBD and hemp" stays. */
-const inSentence = (name) => name.replace(/^[A-Z][a-z]/, (m) => m.toLowerCase());
 function productApprovalSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the shop's asks…" }));
   const name = shop.pressName ?? shop.shopId;
@@ -4763,9 +4902,7 @@ function productApprovalSection(shop) {
 async function loadApprovals() {
   try {
     const { asks } = await api("GET", "/control/approvals/waiting");
-    todayExtras.approvals = asks.map((a) => ({ kind: "approval", shopId: a.shopId, words: a.typeId
-      ? `${a.pressName} asks to sell ${inSentence(a.name)}: ${a.note ? `“${a.note}”` : "no note"}${a.askedAt ? `, asked ${dateOnly(a.askedAt)}` : ""}`
-      : `${a.pressName}: couldn't read its product checks` }));
+    todayExtras.approvals = moreNeeds({ asks, dateOnly }).approvals;
   } catch {
     todayExtras.approvals = [];
   }
@@ -5047,7 +5184,7 @@ function emailCopy(m) {
     el("div", { className: "cr-email-actions" }, copy));
 }
 /** Your notes from Today's lines about this shop ("called them, waiting"), so they show where you look at the shop too. */
-const NOTE_KIND_WORDS = { payment: "Plan payment", drift: "Drifting", shop: "Health", google: "Google setup", move: "Moving over", newsletter: "Newsletter", domain: "Web address", search: "Google search" };
+const NOTE_KIND_WORDS = { payment: "Plan payment", billed: "Closed, still billed", drift: "Drifting", shop: "Health", google: "Google setup", move: "Moving over", newsletter: "Newsletter", domain: "Web address", search: "Google search" };
 function shopTodayNotes(shop) {
   const slot = el("div", { className: "cr-shop-notes" });
   const paint = () => {

@@ -13,11 +13,14 @@
 //   8    Photos readable from the admin (bucket CORS, GET/HEAD only), so "Download your shop" can copy a shop's pictures
 //   9    A one-day cleanup rule on the server code's old builds (setup/upkeep.js), once the first deploy made them
 //   10–11  Thirty days of nightly backups, and the bot check
+//   13   Only when asked for by its number (`identity` given): the control room may sign in to a shop here to help. It
+//        lets the platform's server act in every shop of the project, so the owner gives it by hand, once
 //   12   The storage rules' permission to read a shop's record: without it every photo and file upload is refused
 //
 // `google` is clients/google.js (fakes.js has the shape). The project is passed to the steps as `{ shopId, plan }`, the
 // shape projectSteps reads: a shared project holds both apps for every shop.
 import { REGION, WEB_APP_NAME, projectSteps } from "./steps.js";
+import { projectSigner } from "../clients/identity.js";
 import { SERVICE_KEY_SECRET, sharedServiceKeyHash } from "./serviceKey.js";
 import { MAX_TOKEN_MINUTES, botCheckStep } from "./botCheck.js";
 
@@ -31,7 +34,11 @@ export async function signInReady(google, projectId) {
   return Boolean(googleSignIn?.enabled && googleSignIn.clientId && googleSignIn.clientSecret);
 }
 
-export function sharedProjectSteps({ google, region = REGION }) {
+/** The account the platform's web door runs as (setup/make-test-shop.js PLATFORM_SERVER_ACCOUNT). */
+const PLATFORM_SERVER = "platform-api@lmb-platform-prod.iam.gserviceaccount.com";
+export const OPEN_SHOPS_STEP = 13;
+
+export function sharedProjectSteps({ google, region = REGION, identity = null }) {
   const [firebase, services, stores] = projectSteps({ google, region });
   return [
     { ...firebase, number: 1 },
@@ -100,6 +107,12 @@ export function sharedProjectSteps({ google, region = REGION }) {
       check: ({ shop }) => google.storageRules.hasPermission(shop.shopId),
       act: ({ shop }) => google.storageRules.grantPermission(shop.shopId),
     },
+    ...(identity ? [{
+      number: OPEN_SHOPS_STEP,
+      name: "Let the control room open a shop's admin to help",
+      check: ({ shop }) => identity.signingAllowed(projectSigner(shop.shopId), `serviceAccount:${PLATFORM_SERVER}`),
+      act: ({ shop }) => identity.allowSigning(projectSigner(shop.shopId), `serviceAccount:${PLATFORM_SERVER}`),
+    }] : []),
   ];
 }
 

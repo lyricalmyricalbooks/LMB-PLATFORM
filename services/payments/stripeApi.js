@@ -31,11 +31,13 @@ export const isStripeApiVersion = (value) => typeof value === "string" && /^\d{4
 
 /** A refusal from Stripe, with Stripe's own type, code and HTTP status kept for the caller. */
 export class StripeApiError extends Error {
-  constructor({ message, type, code, param, statusCode, retryAfterMs = null, shouldRetry = null }) {
+  constructor({ message, type, code, declineCode = null, param, statusCode, retryAfterMs = null, shouldRetry = null }) {
     super(message || "Stripe refused the request.");
     this.name = "StripeApiError";
     this.type = type || "api_error";
     this.code = code || null;
+    // The bank's own reason behind a "card_declined".
+    this.declineCode = declineCode || null;
     this.param = param || null;
     this.statusCode = statusCode || 500;
     this.retryAfterMs = retryAfterMs;
@@ -112,7 +114,7 @@ export function createStripeApi({ fetch, keys, apiVersion = DEFAULT_STRIPE_API_V
       try { data = await response.json(); } catch { data = null; }
       if (!response.ok) {
         const error = data?.error ?? {};
-        throw new StripeApiError({ message: error.message, type: error.type, code: error.code, param: error.param, statusCode: response.status, ...parseRetryHeaders(response.headers) });
+        throw new StripeApiError({ message: error.message, type: error.type, code: error.code, declineCode: error.decline_code, param: error.param, statusCode: response.status, ...parseRetryHeaders(response.headers) });
       }
       return data;
     },

@@ -20,7 +20,9 @@ import { EMAIL_SETTING } from "../services/email/index.js";
 import { RECEIPT_MAIL_SETTING } from "../services/receipts/index.js";
 import { BANK_FEED_SETTING } from "../services/bankfeed/config.js";
 import { TEXTS_SETTING } from "../services/texts/config.js";
-import { JOURNEYS, launchChecks } from "./launch.js";
+import { GITHUB_START_SECRETS } from "../services/release-runner/githubRuns.js";
+import { launchChecks } from "./launch.js";
+import { EVIDENCE, evidenceFor } from "./launchEvidence.js";
 import { LIVE_PAYMENT_SECRETS, PAYMENTS_SECRETS } from "../services/payments/index.js";
 import { BILLING_SECRETS } from "../services/billing/index.js";
 import { WAIT_FOR_A_PERSON_MS } from "../signup/shopMaker.js";
@@ -44,6 +46,8 @@ const LAUNCH_KEYS = Object.freeze([
     gives: "Shops add the bank feed to their plan and connect their bank through Plaid. Optional: shops see \"Opening soon\" until it is on." },
   { id: "texts", label: "Text-message reminders", optional: true, setting: TEXTS_SETTING, getIt: "https://console.twilio.com/",
     gives: "Services shops send booking reminders by text, billed to each shop at cost. Optional: shops see \"Opening soon\" until it is on." },
+  { id: "start-now", label: "Start updates at once", optional: true, key: GITHUB_START_SECRETS[0], getIt: "https://github.com/settings/personal-access-tokens/new",
+    gives: "The buttons on Updates start in seconds. Without it GitHub picks them up a few times a day." },
 ]);
 
 /** Where Support's saved replies live in the platform's records, and how many are kept. */
@@ -55,7 +59,7 @@ const MAX_TODAY_NOTES = 200;
 
 const reasonOf = noteOf;
 
-export function createPlatformControls({ admins, settingsStore, env = process.env, activity, waitlist, invites, signups, project = null, testShops = async () => [], shopMaking = true, keyEnv = env, now = () => new Date() }) {
+export function createPlatformControls({ admins, settingsStore, env = process.env, activity, waitlist, invites, signups, project = null, testShops = async () => [], shopMaking = true, keyEnv = env, openShops = null, now = () => new Date() }) {
   const at = () => now().toISOString();
   const record = async (entry) => (activity ? activity.record(activityEntry({ at: at(), ...entry })) : null);
 
@@ -127,49 +131,30 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
       const current = await liveSettings({ env, store: settingsStore });
       const platformUrl = current.platformUrl;
       const production = env.BILLING_MODE === "live";
-      const evidence = production ? await settingsStore.get("launchEvidence") : null;
-      // Only dated review references for this project and deployed revision may leave the server.
-      const reviews = {};
-      const journeys = {};
-      if (production && project && env.K_REVISION && evidence?.project === project && evidence.revision === env.K_REVISION) {
-        for (const { id } of JOURNEYS) {
-          const item = evidence.journeys?.cases?.[id];
-          if (item?.passed !== true || typeof item.reference !== "string" || !/^[a-zA-Z0-9_-]{1,60}$/.test(item.reference)) continue;
-          const time = Date.parse(item.verifiedAt);
-          if (typeof item.verifiedAt !== "string" || !Number.isFinite(time) || time > now().getTime()) continue;
-          const { testers, independent, withinHour } = item;
-          if (![testers, independent, withinHour].every(n => Number.isSafeInteger(n) && n >= 0)
-            || !testers || independent > testers || withinHour > testers) continue;
-          journeys[id] = { reference: item.reference, verifiedAt: new Date(time).toISOString(), testers, independent, withinHour };
-        }
-        for (const id of ["transactions", "journeys", "recovery", "reviews", "monitoring", "owner"]) {
-          const item = evidence[id];
-          const time = Date.parse(item?.verifiedAt);
-          if (typeof item?.reference !== "string" || typeof item.verifiedAt !== "string") continue;
-          if (!Number.isFinite(time) || time > now().getTime() || !/^[a-zA-Z0-9_-]{1,60}$/.test(item?.reference ?? "")) continue;
-          if (id === "monitoring" && !(time - Date.parse(item.startedAt) >= 7 * 86400000 && item.criticalIncidents === 0)) continue;
-          if (id === "journeys" && Object.values(journeys).some(row => Date.parse(row.verifiedAt) > time)) continue;
-          if (id === "owner" && Object.values(reviews).some(row => Date.parse(row.verifiedAt) > time)) continue;
-          reviews[id] = { verifiedAt: new Date(time).toISOString(), reference: item.reference };
-        }
-      }
+      const evidence = production ? await settingsStore.get(EVIDENCE) : null;
+      // Only dated review references for this project and the version that is live may leave the server (launchEvidence.js).
+      const { reviews, journeys, signedBefore } = evidenceFor(evidence, { project, revision: production ? env.K_REVISION : null, nowMs: now().getTime() });
       return {
         project,
         platformUrl,
-        checkedAt: at(), mode: production ? "live" : "test", revision: env.K_REVISION ?? null, reviews, journeys,
+        checkedAt: at(), mode: production ? "live" : "test", revision: env.K_REVISION ?? null, reviews, journeys, signedBefore,
         servicesOpen: current.servicesShops === true, countries: current.openCountries,
         livePayments: production && LIVE_PAYMENT_SECRETS.every(({ env: name }) => Boolean(keyEnv[name]?.trim()))
           && Boolean(keyEnv[BILLING_SECRETS[0].env]?.trim()),
         signupOpen: current.signupOpen === true,
         invites: Boolean(invites),
         shopMaking: shopMaking === true,
-        keys: LAUNCH_KEYS.map(({ id, label, key, setting, getIt, events, gives, optional }) => ({
+        keys: [...LAUNCH_KEYS.map(({ id, label, key, setting, getIt, events, gives, optional }) => ({
           id, label, gives, ...(optional ? { optional: true } : {}),
           ...(setting
             ? { secret: null, setting: `${setting.env}: "${setting.value}"`, ready: String(keyEnv[setting.env] ?? "").trim().toLowerCase() === setting.value }
             : { secret: key.secret, ready: String(keyEnv[key.env] ?? "").trim() !== "" }),
           getIt: getIt ?? null, events: events ? `${platformUrl}${events}` : null,
-        })),
+        })), ...(openShops ? [await openShops().then(({ project: at, ready }) => ({
+          // A permission in Google, not a key: one yes from the owner, given outside this room on purpose.
+          id: "open-shops", label: "Open a shop's admin from here", optional: true, secret: null, ready: ready === true, project: at, getIt: null, events: null,
+          gives: "Look inside a shop's admin to help, or change it once its owner says yes.",
+        }))] : [])],
       };
     },
 
@@ -182,7 +167,7 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
         people.push({
           email: row.email, name: row.name ?? "", press: row.press ?? "", plan: row.plan ?? "unsure",
           joinedAt: row.firstSignedUpAt ?? row.at ?? null,
-          invited: invites ? await invites.isInvited(row.email) : false,
+          invited: invites ? await (invites.wasSent ?? invites.isInvited)(row.email) : false,
         });
       }
       people.sort((a, b) => String(b.joinedAt ?? "").localeCompare(String(a.joinedAt ?? "")));

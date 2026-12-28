@@ -94,7 +94,13 @@ export function createSharedSystemDesk({ admins, registry, meters = null, texts 
       adminOf(claims, admins, now().getTime());
       if (!helper) return { connected: false };
       const [health, misses] = await Promise.all([helper.health(), helper.misses()]);
-      return { connected: true, ...health, open: misses };
+      const hasTelemetry = Boolean(health && ("byModel" in health || "savedMicros" in health || "circuit" in health));
+      return {
+        connected: true,
+        ...(hasTelemetry ? { savedMicros: 0, byModel: {}, circuit: null } : {}),
+        ...health,
+        open: misses,
+      };
     },
     /** One wrong answer is now part of the helper's test. */
     async helperMissDone(claims, { id } = {}) {

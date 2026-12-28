@@ -111,10 +111,65 @@ test("the step presses the button once, for a real version, and not when paused 
 test("a button that can't be pressed leaves the request waiting for the next look", async () => {
   const state = fakePlatformState();
   await state.set(SEND_REQUEST, { id: "r", version: "1.2.3", at: "2026-12-22T14:55:00Z", state: "waiting" });
-  await assert.rejects(startAskedUpdate({ state, now: () => NOW, dispatch: workflowDispatch({ token: "t", repository: "o/r", fetch: async () => ({ ok: false, status: 403 }) }) }), /403/);
+  await assert.rejects(startAskedUpdate({ state, now: () => NOW, dispatch: workflowDispatch({ workflow: "send-to-shops.yml", token: "t", repository: "o/r", fetch: async () => ({ ok: false, status: 403 }) }) }), /403/);
   assert.equal(state.docs.get(SEND_REQUEST).state, "waiting");
   let sent = null;
-  await workflowDispatch({ token: "t", repository: "o/r", fetch: async (url, init) => { sent = { url, body: JSON.parse(init.body) }; return { ok: true }; } })({ version: "1.2.3" });
+  await workflowDispatch({ workflow: "send-to-shops.yml", token: "t", repository: "o/r", fetch: async (url, init) => { sent = { url, body: JSON.parse(init.body) }; return { ok: true }; } })({ version: "1.2.3" });
   assert.deepEqual(sent, { url: "https://api.github.com/repos/o/r/actions/workflows/send-to-shops.yml/dispatches", body: { ref: "main", inputs: { version: "1.2.3" } } });
-  assert.throws(() => workflowDispatch({ token: "", repository: "o/r" }), /needed/);
+  assert.throws(() => workflowDispatch({ workflow: "send-to-shops.yml", token: "", repository: "o/r" }), /needed/);
+});
+
+test("two presses at the same moment, or a press and the scheduled look, send one update", async () => {
+  const { platformState } = await room();
+  const registry = fakeRegistry();
+  for (const r of RUNS) await registry.recordRelease(r);
+  const pressed = [];
+  const dispatch = async (inputs) => { await new Promise((done) => setTimeout(done, 5)); pressed.push(inputs.version); };
+  const look = () => startAskedUpdate({ state: platformState, dispatch, now: () => NOW });
+  const desk = createSendUpdate({ admins: ["admin@example.com"], registry, platformState, now: () => NOW, atOnce: () => true, startNow: look });
+  const presses = await Promise.allSettled([desk.send(admin, { version: "1.2.3" }), desk.send(admin, { version: "1.2.3" }), look()]);
+  assert.deepEqual(pressed, ["1.2.3"]);
+  assert.equal(presses.filter((p) => p.status === "rejected").length, 1);
+  assert.equal(platformState.docs.get(SEND_REQUEST).state, "started");
+});
+
+test("a refused start waits and says why; no clear answer is never pressed again", async () => {
+  const start = async (error) => {
+    const { platformState } = await room();
+    const registry = fakeRegistry();
+    for (const r of RUNS) await registry.recordRelease(r);
+    const press = () => startAskedUpdate({ state: platformState, dispatch: async () => { throw error; }, now: () => NOW });
+    const desk = createSendUpdate({ admins: ["admin@example.com"], registry, platformState, now: () => NOW, atOnce: () => true, startNow: press });
+    return { answer: await desk.send(admin, { version: "1.2.3" }), again: () => startAskedUpdate({ state: platformState, dispatch: async () => "pressed", now: () => NOW }) };
+  };
+  const refused = await start(Object.assign(new Error("401"), { status: 401, refused: true }));
+  assert.match(refused.answer.slow, /start key/);
+  assert.equal(refused.answer.sending.state, "waiting");
+  assert.equal((await refused.again()).started, true);
+  const unclear = await start(new Error("fetch failed"));
+  assert.deepEqual([unclear.answer.slow, unclear.answer.sending.state], [null, "unsure"]);
+  assert.equal((await unclear.again()).started, false);
+});
+
+test("started by hand on GitHub meanwhile: the request is answered, and never goes out again", async () => {
+  const request = { id: "r", version: "1.2.3", at: "2026-12-22T14:00:00Z", state: "waiting" };
+  const byHand = run("1.2.3", "2026-12-22T14:20:00Z", ["shipped", "shipped"]);
+  assert.equal(at({ runs: [...RUNS, byHand], request }).sending.state, "done");
+  const state = fakePlatformState();
+  await state.set(SEND_REQUEST, request);
+  const result = await startAskedUpdate({ state, releases: async () => [byHand], now: () => NOW, dispatch: async () => assert.fail("not sent twice") });
+  assert.match(result.why, /already went out/);
+});
+
+test("test shops that were taken back are never offered to every shop", () => {
+  const back = at({ runs: [...RUNS, run("1.2.3", "2026-12-21T10:00:00Z", ["shipped", "shipped"]), run("1.2.2", "2026-12-22T10:00:00Z", ["shipped"])] });
+  assert.deepEqual([back.test.version, back.live.version, back.behind, back.fresh, back.canSend], ["1.2.2", "1.2.3", true, false, false]);
+});
+
+test("an update that was asked for once is marked, taken back or failed on the shops alike, so nothing sends it again by itself", () => {
+  assert.equal(at().askedBefore, false);
+  assert.equal(at({ request: { id: "r", version: "1.2.3", state: "cancelled", at: "2026-12-21T10:00:00Z" } }).askedBefore, true);
+  assert.equal(at({ request: { id: "r", version: "1.2.2", state: "cancelled", at: "2026-12-08T10:00:00Z" } }).askedBefore, false);
+  const failed = at({ runs: [...RUNS, run("1.2.3", "2026-12-21T10:00:00Z", ["already-on", "failed"], { ok: false })] });
+  assert.deepEqual([failed.canSend, failed.askedBefore], [true, true], "a person still may");
 });

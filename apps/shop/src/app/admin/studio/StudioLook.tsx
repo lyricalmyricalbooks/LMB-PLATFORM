@@ -43,7 +43,7 @@ function LookCards({ looks, current, label, design, change, picture }: { looks: 
   return <div className="studio-look-cards" role="radiogroup" aria-label={label}>
     {keyed.map(l => <button key={l.id} type="button" role="radio" aria-checked={l.id === current} className="studio-look-card" data-look={l.id} disabled={!l.apply}
       onClick={() => l.apply && change(l.apply, { label: `Use the ${l.name} look` })}>
-      <span className="studio-look-shot" style={{ background: l.colors.paper, color: l.colors.ink }}>
+      <span className="studio-look-shot" data-waiting={(picture && !pictures[l.key]) || undefined} style={{ background: l.colors.paper, color: l.colors.ink }}>
         {pictures[l.key] ? <PagePicture snap={pictures[l.key]} /> : <b aria-hidden style={{ fontFamily: l.font ? `"${l.font}", serif` : undefined, fontWeight: l.weight || undefined }}>{l.name}</b>}
       </span>
       <span className="studio-look-name"><strong>{l.name}</strong>{l.id === current && <small>In use</small>}

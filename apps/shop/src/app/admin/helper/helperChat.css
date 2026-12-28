@@ -295,3 +295,24 @@
   .rp .hp-next button { justify-content: space-between; min-height: 46px; padding-inline: 16px; border-radius: 16px; text-align: start; }
   .hp-suggest li { min-height: 46px; }
 }
+
+/* Sidebar: New chat, Playbooks, Past chats, and Saved shortcuts. */
+.hp-new-chat { width: 100%; margin-bottom: 10px; }
+.hp-playbooks, .hp-shortcuts, .hp-threads { display: grid; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rp-border); font-size: var(--rp-text-sm); }
+.hp-playbooks h3, .hp-shortcuts h3 { margin: 0; font: 600 13px/1.3 var(--rp-font-body); color: var(--rp-text-muted); }
+.hp-playbooks ul, .hp-threads ul, .hp-shortcuts ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.hp-playbook-btn { width: 100%; display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--rp-border); border-radius: 12px; background: var(--rp-surface); color: var(--rp-text); text-align: left; cursor: pointer; font: inherit; }
+.hp-playbook-btn:hover { background: var(--rp-surface-2); }
+.hp-playbook-btn:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
+.hp-playbook-btn strong { font-size: 13px; font-weight: 600; }
+.hp-playbook-btn span { font-size: 12px; color: var(--rp-text-muted); }
+.hp-threads summary { cursor: pointer; font-weight: 600; color: var(--rp-text); }
+.hp-threads li, .hp-shortcuts li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.hp-threads li[data-active="true"] .hp-thread-open { font-weight: 700; }
+.hp-thread-open { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.hp-thread-del { flex: none; font-size: 12px; color: var(--rp-text-muted); }
+.hp-shortcut-form { display: grid; gap: 6px; margin-top: 4px; }
+@media (max-width: 900px) {
+  .hp-playbook-btn { min-height: 44px; }
+  .hp-new-chat { min-height: 44px; }
+}

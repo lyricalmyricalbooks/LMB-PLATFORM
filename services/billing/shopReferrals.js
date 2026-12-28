@@ -95,7 +95,8 @@ export function createShopReferrals({ call, save, logChange, ownPrice, cur, mone
     const cents = Math.min(creditLeft(row), ownPrice(row).amount);
     if (here || cents <= 0) return false;
     const credit = nextCredit(row);
-    const number = (row.feeCreditLines ?? []).length + 1;
+    // Counts every line ever made, so one that a cancelled bill gave back isn't mistaken for the next (shopEndings.js).
+    const number = Math.max((row.feeCreditLines ?? []).length, row.feeCreditTries ?? 0) + 1;
     const item = await call("POST", "/v1/invoiceitems", {
       params: {
         customer: row.customerId, subscription: row.subscriptionId, amount: -cents, currency: cur(row).toLowerCase(),
@@ -106,7 +107,7 @@ export function createShopReferrals({ call, save, logChange, ownPrice, cur, mone
       },
       idempotencyKey: `free-month-${shopId}-${row.subscriptionId}-${number}`,
     });
-    await save(shopId, { feeCreditLines: [...(row.feeCreditLines ?? []), { itemId: item.id, cents, at: at() }] }, null);
+    await save(shopId, { feeCreditLines: [...(row.feeCreditLines ?? []), { itemId: item.id, cents, at: at() }], ...(row.feeCreditTries ? { feeCreditTries: number } : {}) }, null);
     await logChange(shopId, "free-month-on-bill", { cents, name: credit.name });
     return true;
   }

@@ -10,6 +10,7 @@
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import { listCovers } from "./ciCoverage.mjs";
+import { walkStarter } from "./starterWalk.mjs";
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -46,7 +47,7 @@ let checkNo = 0;
 // The long ones start first so no machine ends on a single slow check. A check that fails beside others gets one more
 // go on its own at the end: only a check that also fails alone is a failure.
 const queue = [];
-const LONG = /^(every part's|Check every page|every Show on page)/;
+const LONG = /^(every part's|walk through \S+: |Check every page|every Show on page)/;
 // Studio opens in Essentials (plan 1.27). Checks start in Page, as they were written for, unless they name a
 // workspace; FIRST_VISIT opens Studio exactly as a new press sees it.
 const FIRST_VISIT = "first-visit";
@@ -892,7 +893,7 @@ await check("right-click a section to move it to another page, and Undo brings i
   await expectText(page, "Home · 1 section");
   await showList(page);
   await page.locator(".studio-outline .studio-tree-row").first().click({ button: "right" });
-  await page.getByRole("button", { name: "Move to another page…" }).click();
+  await page.getByRole("menuitem", { name: "Move to another page…" }).click();
   const dialog = page.getByRole("dialog", { name: /Move section to another page/ });
   await dialog.getByLabel("Page").selectOption({ label: "About" });
   await dialog.getByRole("button", { name: "Move", exact: true }).click();
@@ -984,7 +985,7 @@ await check("Text & labels: a group is a list of things, a thing opens on its ow
   await topic.locator("[data-read-aloud] > button").click();
   if (!(await topic.locator("[data-copy-key]").count() > before)) throw new Error("Read aloud opened no words");
   // The path's group name goes back to the list of things.
-  await page.locator("[data-studio-breadcrumb]").getByRole("link", { name: "Checkout", exact: true }).click();
+  await page.locator("[data-studio-breadcrumb]").getByRole("button", { name: "Checkout", exact: true }).click();
   await list("Pay button").waitFor({ timeout: 5000 });
   await barButton(page, "Find").click();
   await page.getByRole("combobox", { name: "Find a setting, text, page, section or action" }).fill("Wishlist empty message");
@@ -2317,7 +2318,7 @@ await check("sections go below, between and above the product page's own parts, 
   await showList(page);
   const row = page.locator(".studio-tree-row", { hasText: "Message strip" }).first();
   await row.locator("summary").click();
-  await row.getByRole("button", { name: "Move up" }).click();
+  await row.getByRole("menuitem", { name: "Move up" }).click();
   await frame.waitForFunction(x => document.querySelector("[data-section-id]") && [...document.querySelectorAll("[data-section-id]")].findIndex(n => n.getAttribute("data-section-id") === x) < [...document.querySelectorAll("[data-section-id]")].findIndex(n => n.getAttribute("data-section-id") === "pdp-main"), id, { timeout: 8000 })
     .catch(async () => { throw new Error(`not above: ${await order()}`); });
   if (shots) await page.screenshot({ path: `${shots}/product-section-above.png` });
@@ -2890,6 +2891,22 @@ for (const starter of STARTERS) for (const sells of ["books", "clothing", "hair"
     await page.waitForTimeout(1500);
     await look("phone");
   }, `?starter=${starter}&sells=${sells}#designer`);
+}
+
+// And gone through the way its owner does (starterWalk.mjs): click, type, move, undo, save, come back, publish, and the page
+// being edited looks as shoppers see it. Then how it opens for a shop with nothing to sell yet, a few things, or services.
+for (const starter of STARTERS) {
+  const own = `?starter=${starter}&goods=${starter}&starterPages=1`;
+  const go = (query, how) => async page => {
+    await previewReady(page);
+    const { faults, typed } = await walkStarter(page, { base, query, ...how });
+    if (process.env.STUDIO_WALK_SAY) console.log(`  ${starter} ${query}: ${typed} lines typed, ${faults.length} faults\n${faults.map(f => `    · ${f}`).join("\n")}`);
+    if (faults.length) throw new Error(`${faults.length} faults: ${faults.join(" | ")}`);
+  };
+  await check(`walk through ${starter}: every part can be clicked, typed in, moved and undone, it's all there after coming back, and shoppers get what the designer shows`, desktop, go(own), `${own}#designer`);
+  await check(`walk through ${starter} on a phone: words in every part can be changed`, { width: 390, height: 844, touch: true }, go(own, { quick: true }), `${own}#designer`);
+  for (const [shop, query] of [["an empty shop", "&empty=1"], ["two products", "&own=2"], ["services", "&sells=hair&bookings=1"]])
+    await check(`walk through ${starter} with ${shop}: no holes in the page shoppers get`, desktop, go(`?starter=${starter}&starterPages=1${query}`, { edit: false }), `?starter=${starter}&starterPages=1${query}#designer`);
 }
 
 await check("Version history › Compare with the starter keeps the owner's own changes apart, and Use the starter's puts one back", desktop, async page => {
@@ -3960,7 +3977,7 @@ await check("a page that lists things: a photo on top comes into view, and a sma
   await page.frameLocator('iframe[title="Live preview"]').getByRole("heading", { name: /what.s on/i }).first().click();
   await page.locator("[data-page-panel]").click();
   await page.locator("[data-page-choice=top][aria-pressed=true]").waitFor({ timeout: 5000 });
-});
+}, "?events=1");
 
 await check("the blog: its list and each post in pictures, sample posts until there is one, and one shop header", desktop, async page => {
   await openPage(page, "journalPage");
@@ -4493,7 +4510,7 @@ await check("a Book a time section added to the home page shows sample services 
   const href = await cards.first().locator("a").getAttribute("href");
   if (!/\/book\?service=sample-visit/.test(href || "")) throw new Error(`the Book button points at ${href}`);
   if (process.env.STUDIO_SHOTS) await frame.locator(".fm-booktime-grid").locator("xpath=ancestor::section[1]").screenshot({ path: `${process.env.STUDIO_SHOTS}/booktime-section.png` });
-});
+}, "?bookings=1");
 
 await check("the four services sections (price list, team, big Book button, hours) draw sample answers that link to booking", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
@@ -4518,7 +4535,7 @@ await check("the four services sections (price list, team, big Book button, hour
   await days.first().waitFor({ timeout: 10000 });
   if (await days.count() !== 7) throw new Error(`the hours list shows ${await days.count()} days`);
   if (process.env.STUDIO_SHOTS) for (const [, part] of picks) await frame.locator(`.fm-svc-${part}`).first().screenshot({ path: `${process.env.STUDIO_SHOTS}/services-${part}.png` });
-});
+}, "?bookings=1");
 
 await check("the Client reviews section shows sample reviews of visits with stars and the owner's reply", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
@@ -4837,7 +4854,7 @@ await check("a button for something kept in Settings goes there", desktop, async
   await barButton(page, "Find").click();
   await page.locator("[data-place]", { hasText: "Social" }).first().click();
   await page.locator("[data-settings-link]").first().click();
-  await openedPlace(page, "settings/general");
+  await openedPlace(page, "settings/general#gs-social");
 }, "?starter=starter-denim&goods=starter-denim&sells=clothing#designer");
 
 await check("the website check calls no working link and no filled part broken", desktop, async page => {
@@ -5091,6 +5108,119 @@ for (const [where, viewport] of [["computer", { width: 1440, height: 900 }], ["p
     await page.waitForTimeout(800);
     if (await frame.locator(".fm-card").count()) throw new Error("a shopper would see the samples");
   }, "?starter=starter-denim&sells=clothing&empty=1#designer");
+
+// Connected main-app feature gating checks (27 December 2026):
+await check("feature gating: default shop hides Bookings pages, sections, header pieces, and redirects stale booking deep links", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  const board = page.locator("[data-studio-all-pages]");
+  await board.waitFor({ timeout: 10000 });
+  if (await board.locator('[data-page-card="bookingsPage"]').count()) throw new Error("bookingsPage showed when Bookings is off");
+  await board.getByRole("button", { name: "Close" }).click().catch(() => page.keyboard.press("Escape"));
+  await board.waitFor({ state: "detached", timeout: 5000 });
+  await openAdd(page);
+  await page.getByLabel("Find a part").fill("book");
+  if (await page.locator("[data-library-type=ServiceMenuSection], [data-library-type=BookTimeSection]").count()) throw new Error("booking sections showed when Bookings is off");
+  await page.getByLabel("Find a part").fill("service");
+  if (await page.locator("[data-library-type=ServiceMenuSection]").count()) throw new Error("ServiceMenuSection showed when Bookings is off");
+  await page.keyboard.press("Escape");
+  await showList(page);
+  await openHeaderPanel(page);
+  await page.locator(".studio-piece-add").click();
+  if (await page.locator(".studio-piece-choices").getByText("Book a time").count()) throw new Error("Book a time header piece showed when Bookings is off");
+  // Stale deep link redirects cleanly to Home with notice.
+  const baseUrl = page.url().split("#")[0];
+  await page.goto(`${baseUrl}#designer?t=bookingsPage`);
+  await page.reload();
+  await expectText(page, "Preview connected", 30000);
+  await expectText(page, "That feature is off, so we opened your Home page.", 10000);
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  await page.locator('[data-page-card="heroPage"][aria-current="page"]').waitFor({ timeout: 8000 });
+});
+
+await check("feature gating: turn-on ways show only in quiet All pages footer and Find anything", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  const board = page.locator("[data-studio-all-pages]");
+  await board.waitFor({ timeout: 10000 });
+  if (await board.locator('[data-page-card="eventsPage"]').count()) throw new Error("eventsPage showed as an active card before owner turned it on");
+  const footer = board.locator("[data-all-pages-more]");
+  await footer.waitFor({ timeout: 5000 });
+  if (!/Events & tickets/.test(await footer.innerText())) throw new Error(`quiet footer did not mention Events & tickets: ${await footer.innerText()}`);
+  await page.keyboard.press("Escape");
+  await board.waitFor({ state: "detached", timeout: 5000 });
+  await barButton(page, "Find").click();
+  await page.getByRole("combobox", { name: "Find a setting, text, page, section or action" }).fill("events");
+  await page.getByText("Turn on Events & tickets").first().waitFor({ timeout: 5000 });
+}, "?waysAllowed=events");
+
+await check("feature gating: Classes unlocks Classes page and class photos without unlocking Bookings", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  const board = page.locator("[data-studio-all-pages]");
+  await board.waitFor({ timeout: 10000 });
+  await board.locator('[data-page-card="classesPage"]').waitFor({ timeout: 5000 });
+  if (await board.locator('[data-page-card="bookingsPage"]').count()) throw new Error("bookingsPage unlocked when only Classes is on");
+  await page.keyboard.press("Escape");
+  await board.waitFor({ state: "detached", timeout: 5000 });
+  await openAdd(page);
+  await page.getByLabel("Find a part").fill("class");
+  await page.locator('[data-library-design="BookTimeSection~photos"]').waitFor({ timeout: 5000 });
+  await page.getByLabel("Find a part").fill("service");
+  if (await page.locator("[data-library-type=ServiceMenuSection]").count()) throw new Error("ServiceMenuSection unlocked when only Classes is on");
+}, "?classes=1");
+
+await check("feature gating: turning a feature off live hides its section in preview without deleting draft data", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openAdd(page);
+  await page.locator("[data-library-type=BookTimeSection] .studio-library-card").first().click();
+  const frame = page.frameLocator("iframe").first();
+  await frame.locator(".fm-booktime-grid").waitFor({ timeout: 15000 });
+  await page.evaluate(() => window.__studioSetFeatures({ bookings: false, bookingsLive: false }));
+  await frame.locator(".fm-booktime-grid").waitFor({ state: "detached", timeout: 10000 });
+  await showList(page);
+  const offRow = page.locator('.studio-tree-row[data-feature-off="true"]').first();
+  await offRow.waitFor({ timeout: 8000 });
+  await offRow.locator(".studio-feature-off-pill").waitFor({ timeout: 5000 });
+  await offRow.click();
+  await page.locator("[data-studio-feature-off-banner]").waitFor({ timeout: 8000 });
+  await page.evaluate(() => window.__studioSetFeatures({ bookings: true, bookingsLive: true }));
+  await frame.locator(".fm-booktime-grid").waitFor({ timeout: 15000 });
+}, "?bookings=1");
+
+await check("designer bridge: feature page readiness strip and section manage link open the matching admin screen", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  await page.locator('[data-page-card="bookingsPage"]').click();
+  const bar = page.locator("[data-studio-feature-bar]");
+  await bar.waitFor({ timeout: 10000 });
+  const barText = await bar.innerText();
+  if (!/Live on your shop/.test(barText)) throw new Error(`Expected live readiness label, got: ${barText}`);
+  await bar.getByRole("button", { name: /Open Bookings/ }).click();
+  const opened = await page.evaluate(() => window.__studioOpened);
+  if (opened !== "bookings") throw new Error(`Expected __studioOpened === "bookings", got: ${opened}`);
+  // Design-ahead state when the feature is switched on without live content yet.
+  await page.evaluate(() => window.__studioSetFeatures({ bookingsLive: false }));
+  await page.waitForFunction(() => /Ready to design/.test(document.querySelector("[data-studio-feature-bar]")?.textContent || ""), null, { timeout: 8000 });
+  await page.evaluate(() => window.__studioSetFeatures({ bookingsLive: true }));
+  await openAdd(page);
+  await page.locator("[data-library-type=BookTimeSection] .studio-library-card").first().click();
+  const manage = page.locator("[data-studio-manage-link]");
+  await manage.waitFor({ timeout: 10000 });
+  if (!/Manage in Bookings/.test(await manage.innerText())) throw new Error(`Unexpected manage link text: ${await manage.innerText()}`);
+}, "?bookings=1");
+
+await check("designer bridge: inline Turn on in All pages footer unlocks Events live without leaving the designer", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  const board = page.locator("[data-studio-all-pages]");
+  await board.waitFor({ timeout: 10000 });
+  const chip = board.locator('[data-all-pages-more] [data-turn-on="events"]');
+  await chip.waitFor({ timeout: 5000 });
+  await chip.click();
+  await expectText(page, "Events & tickets is now on.", 8000);
+  await board.locator('[data-page-card="eventsPage"]').waitFor({ timeout: 8000 });
+}, "?waysAllowed=events");
 
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));

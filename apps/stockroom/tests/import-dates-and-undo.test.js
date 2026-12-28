@@ -146,4 +146,27 @@ describe('importing a file, then undoing it', () => {
     expect(st().hist.find(h => h.num === 'W-1').voided).toBeFalsy();
     expect(st().hist.find(h => h.num === 'W-2').voided).toBe(true);
   });
+
+  it('keeps quoted tabs, reads decimal commas, and skips non-sale quantities', async () => {
+    const csv = 'Order #,Date,Channel,Qty,Unit price,Notes\n'
+      + 'C-1,2026-01-01,Website,2,"12,50","gift\twrap"\n'
+      + 'C-2,2026-01-01,Website,0,10,\nC-3,2026-01-01,Website,-2,20,\n'
+      + 'C-4,2026-01-01,Website,1,"1.234,50",\n';
+    await importCsv(csv);
+    expect(document.getElementById('import-summary').textContent).toContain('Skipped 2');
+    app.window.confirmImport();
+    expect(st().hist.find(h => h.num === 'C-1')).toMatchObject({ qty: 2, price: 12.5, notes: 'gift\twrap' });
+    expect(st().hist.find(h => h.num === 'C-4').price).toBe(1234.5);
+    expect(st().hist.some(h => ['C-2', 'C-3'].includes(h.num))).toBe(false);
+  });
+
+  it('keeps distinct unnumbered sales across files, including older imports and repeats', async () => {
+    const header = 'Order #,Date,Channel,Qty,Unit price,Notes\n';
+    const row = note => ',2026-01-02,Website,1,20,' + note + '\n';
+    for (const rows of [row('second'), row('first') + row('second'), row('second') + row('first')]) {
+      await importCsv(header + rows);
+      app.window.confirmImport();
+    }
+    expect(st().hist.filter(h => h.date === '2026-01-02').map(h => h.notes).sort()).toEqual(['first', 'second']);
+  });
 });

@@ -90,3 +90,19 @@ test("the page offers the same reasons as the service, as an optional question o
   assert.match(app, /type: "radio", name: "reason"/);
   assert.doesNotMatch(app, /window\.confirm\(billingWords/, "the cancel asks on the page, not in a pop-up");
 });
+
+test("our record of a plan is compared with Stripe's by what it is, not by the words for it", async () => {
+  const w = await make();
+  assert.equal(await w.billing.compareWithStripe(SHOP), null);
+  await w.billing.cancel({ shopId: SHOP });
+  assert.equal(await w.billing.compareWithStripe(SHOP), null, "leaving, and both say so");
+  const [sub] = [...w.stripe.world.subscriptions.values()];
+  // Still leaving, but no longer paid for: the same words on both sides once hid this one.
+  sub.status = "unpaid";
+  assert.deepEqual(await w.billing.compareWithStripe(SHOP), { ours: "a free trial", theirs: "not paid" });
+  await w.billing.refresh(SHOP);
+  assert.equal((await w.stores.subscriptions.get(SHOP)).status, "unpaid");
+  assert.equal(await w.billing.compareWithStripe(SHOP), null);
+  sub.cancel_at_period_end = false;
+  assert.deepEqual(await w.billing.compareWithStripe(SHOP), { ours: "it ends with the time it has paid for", theirs: "not paid" });
+});

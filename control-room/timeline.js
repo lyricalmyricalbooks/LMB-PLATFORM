@@ -36,6 +36,11 @@ const cut = (value, max = 200) => {
 const why = (reason) => (reason ? ` (${cut(reason, 160)})` : "");
 
 const BILLING_SOURCES = new Set(["billing", "billing-door", "closing", "payment-service", "accounting-service"]);
+/** What was done to a shop's plan or a bill from the control room (services/billing/shopEndings.js). */
+const BILLING_WORDS = {
+  "plan-ended-by-us": "You ended its plan, and the shop closed", "bill-let-go": "You cancelled a bill it hadn’t paid", "card-tried-again-paid": "You tried its card again, and the bill was paid",
+  "card-declined-again": "You tried its card again, and it was declined", "card-needs-confirming": "You tried its card again. The bank wants its owner to confirm it", "card-tried-again": "You tried its card again",
+};
 const EMAIL_SOURCES = new Set(["email", "email-service"]);
 const HEALTH_KINDS = new Set(["health", "backup", "restore-drill", "spending"]);
 
@@ -94,6 +99,7 @@ export function eventLine(e) {
   }
   if (e.source === "accounts" && e.what === "member-deleted-account") return line("other", `${e.email ?? "A team member"}${e.role ? ` (${plain(e.role)})` : ""} deleted their own Colophon account and left the team`);
   if (e.source === "run-book") return line("release", `Rolled back to version ${e.version ?? "?"} from the run book${why(e.reason)}`);
+  if (e.source === "billing" && BILLING_WORDS[e.what]) return line("billing", BILLING_WORDS[e.what]);
   if (BILLING_SOURCES.has(e.source)) return line("billing", `${e.source === "closing" ? "Closing: " : e.source === "payment-service" ? "Payments: " : ""}${plain(e.what ?? e.kind) || "billing changed"}${e.status ? ` (${plain(e.status)})` : ""}`);
   if (EMAIL_SOURCES.has(e.source)) return line("email", plain(e.what ?? e.kind) || "email changed");
   if (e.source === "trial-tips") return line("email", `Sent a setup tip${e.day ? ` (day ${e.day})` : ""}`);

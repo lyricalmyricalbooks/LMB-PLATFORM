@@ -19,9 +19,12 @@ const TITLE = "Your services";
  * step does (`bring`), always as `skipped`: nothing came over from another shop, so Your move so far (moveProgress.ts)
  * stays away. `bookings` is undefined while Home is still reading, and null when Bookings couldn't be read.
  */
-export function ServicesStage({ bookings, onDone, onOpen, onBringAll }: {
+export function ServicesStage({ bookings, onDone, onOpen, onBringAll, adding = false }: {
   bookings?: BookingsFacts | null;
-  onDone: (marker: BringMarker) => Promise<void>;
+  /** `made` is the service just added here, for the new way's "is in your shop" page. */
+  onDone: (marker: BringMarker, made?: BookingService) => Promise<void>;
+  /** Opens on adding a service, whatever is there already. */
+  adding?: boolean;
   onOpen?: (tab: string) => void;
   onBringAll?: () => void;
 }) {
@@ -30,10 +33,10 @@ export function ServicesStage({ bookings, onDone, onOpen, onBringAll }: {
   const [created, setCreated] = useState<BookingService>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const finish = async () => {
+  const finish = async (made?: BookingService) => {
     if (busy) return;
     setBusy(true); setError("");
-    try { await onDone({ at: new Date().toISOString(), skipped: true }); }
+    try { await onDone({ at: new Date().toISOString(), skipped: true }, made); }
     catch (e) { setError(friendlyError(e, "save this step")); setBusy(false); }
   };
 
@@ -41,9 +44,9 @@ export function ServicesStage({ bookings, onDone, onOpen, onBringAll }: {
   const ready = [...bookable(bookings)];
   if (created && !ready.some((s) => s.id === created.id)) ready.push(created);
   const later = { label: LATER_LABEL, busy, onClick: () => void finish() };
-  if (bookings && !ready.length) {
+  if (bookings && (!ready.length || (adding && !created))) {
     return <>
-      <QuickFirstService onSaved={async (s) => { setCreated(s); await finish(); }} onCalendar={() => onOpen?.("bookings")} later={later} onBringAll={onBringAll} />
+      <QuickFirstService onSaved={async (s) => { setCreated(s); await finish(s); }} onCalendar={() => onOpen?.("bookings")} later={later} onBringAll={onBringAll} />
       {error && <div style={{ marginTop: 16 }}><StageError>{error}</StageError></div>}
     </>;
   }

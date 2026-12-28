@@ -85,15 +85,15 @@ export const TEMPLATES_FR = dressed({
   ...PRESS_TEMPLATES_FR,
 
   /** French twin of "shop-closed". */
-  "shop-closed": ({ date, on, link }, { settings, pressName, wFr = sameFr }) => {
+  "shop-closed": ({ date, on, link, sooner, barred }, { settings, pressName, wFr = sameFr }) => {
     const day = dateFr(on, date);
     return layout({
       subject: `${pressName} est fermée. Téléchargez tout d'ici le ${day}`,
       greeting: "Bonjour,",
       paragraphs: [
-        `${pressName} est en pause depuis un moment, elle est donc maintenant fermée. Les clients voient une page de fermeture et aucune commande n'arrive.`,
+        sooner || barred ? `${pressName} est maintenant fermée, et son forfait a pris fin. Votre carte ne sera plus débitée. Les clients voient une page de fermeture et aucune commande n'arrive.` : `${pressName} est en pause depuis un moment, elle est donc maintenant fermée. Les clients voient une page de fermeture et aucune commande n'arrive.`,
         wFr(`Tout est conservé jusqu'au ${day} : vos livres, commandes, clients et stocks. Connectez-vous à votre administration et appuyez sur Télécharger votre boutique (Download your shop) : vous obtenez un seul fichier zip, prêt pour un autre système de boutique.`),
-        `Après le ${day}, la boutique et tout son contenu seront supprimés pour de bon. Reprenez un forfait d'ici là et elle rouvrira telle que vous l'avez laissée.`,
+        `Après le ${day}, la boutique et tout son contenu seront supprimés pour de bon. ${barred ? "Si vous pensez qu'elle devrait être ouverte, répondez à ce courriel." : "Reprenez un forfait d'ici là et elle rouvrira telle que vous l'avez laissée."}`,
       ],
       buttons: [["Voir votre forfait", safeLink(link)]],
       footer: signOff(settings),

@@ -5,11 +5,12 @@
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE, SETUP_ADMIN_URL } from "../signup/config.js";
 import { COUNTRIES, UNNAMED_SHOP, countryFromTimeZone, isEmail, isServiceSells, shopZoneChoices } from "../signup/form.js";
 import { KINDS, SECOND, anyBooked, answersFor, kindText, kindsOf } from "../signup/kinds.js";
-import { ROW_WORDS, makingView, nextCheckMs } from "../signup/making.js";
+import { MAKING_ROWS, makingView, nextCheckMs, ROW_WORDS, SLOW_WORDS } from "../signup/making.js";
 import { clearOnboardingDraft, loadOnboardingDraft, normalizeCodeInput, resolveStoreEntry, shouldFallbackFromPopup, syncSetupDraft } from "../signup/signInAssist.js";
 import { takeHandOff } from "../waitlist/frontPage.js";
 import { MAX_FILE_BYTES, MAX_ROWS, keepFile, parseCsv, productsIn, withoutProducts } from "./bring.js";
 import { drawHome } from "./home.js";
+import { drawFront, drawNewMaking, siteOf, turnOn } from "./start.js";
 import { drawInvited, forgetInvite, invitedFrom, inviteWords } from "./invite.js";
 import { bringProducts, doneKeeping, drawKept, keptShop } from "./keep.js";
 import { campaignIn, countVisit } from "../waitlist/visit.js";
@@ -44,6 +45,10 @@ let press = null;
 // Whether the person signed in on this visit. Coming back already signed in, the page doesn't move focus on its own.
 let signedInHere = false;
 let plans = null;
+/** The new way to start a shop (start.js): on once the control room gives it to every shop; `&start=new` shows it on a preview. */
+let fresh = false;
+/** The website this shop starts with there, once the ones on offer are known: { id, name, style }. */
+let offeredSites = [];
 // The answers so far. Consent stays on this page and is never saved with them.
 const answers = { kinds: [], other: "", name: "", country: "" };
 let bookedOpen = false;
@@ -82,7 +87,22 @@ const inviteRead = FROM ? api("GET", `/invite?from=${encodeURIComponent(FROM)}`)
   drawInvited(document, invite.name, french);
   drawSignIn();
 }).catch(() => { /* sign-up goes on; the invite is still saved with the answers */ }) : Promise.resolve();
-const websiteChange = () => (WEBSITE && !press?.design ? { look: WEBSITE.look, lookStyle: WEBSITE.lookStyle || "" } : {});
+/** The website that fits their answers, for the new start: never over one they picked themselves. */
+const fittingSite = () => (fresh && !WEBSITE && !press?.design && !pickedBefore() ? siteOf(answers.kinds, offeredSites) : null);
+/** A website saved with their answers that isn't the one we would have given them: they picked it, maybe on another device. */
+const pickedBefore = () => Boolean(press?.look) && press.look !== siteOf(kindsOf(press), offeredSites)?.id && offeredSites.length > 0;
+/** The website the new shop will have, to show while it is made. */
+const comingSite = () => {
+  if (WEBSITE) return { id: WEBSITE.look, style: WEBSITE.lookStyle || "", name: WEBSITE.name ?? "" };
+  if (press?.design) return null;
+  const site = offeredSites.find((s) => s.id === press?.look);
+  return site ? { id: site.id, name: site.name, style: press.lookStyle || site.styles?.[0]?.id || "" } : fittingSite();
+};
+const websiteChange = () => {
+  if (WEBSITE && !press?.design) return { look: WEBSITE.look, lookStyle: WEBSITE.lookStyle || "" };
+  const site = fittingSite();
+  return site ? { look: site.id, lookStyle: site.style } : {};
+};
 
 // Test-shop preview (?preview=<testShopId>): walks the screens without calling sign-up or making a shop.
 const PREVIEW_SHOP = /^[a-z0-9-]+$/.test(query.get("preview") ?? "") ? query.get("preview") : null;
@@ -109,6 +129,7 @@ function show(view, { focus = true } = {}) {
   ($(`#view-${view} [data-focus]`) ?? $(`#view-${view} h1`)).focus({ preventScroll: true });
 }
 function drawBeside() {
+  if (fresh) return drawFront(document, { at: main.dataset.at, name: answers.name.trim(), booked: anyBooked(answers.kinds), things: !anyBooked(answers.kinds) || answersFor(answers.kinds).sellsProducts });
   const picks = answers.kinds, booked = anyBooked(picks);
   const change = answersFor(picks);
   drawHome($("#home"), { name: answers.name.trim(), booked, things: !booked || change.sellsProducts, productsFirst: change.leadSide === "products" },
@@ -179,6 +200,8 @@ function drawCountry() {
 $("#country-change").addEventListener("click", () => { openCountry(); country.focus(); });
 country.addEventListener("change", () => { $("#country-error").hidden = true; answers.country = country.value; drawCountry(); if (invite) drawSignIn(); remember(); });
 agree.addEventListener("change", () => { if (agree.checked) $("#agree-error").hidden = true; });
+/** The first screen asks for the small print only when it is there: the new start asks beside the shop's name. */
+const signInSettled = () => fresh || printSettled();
 /** True when the small print is settled; else says what is missing. */
 function printSettled() {
   $("#agree-error").hidden = inAgreed();
@@ -189,6 +212,7 @@ function printSettled() {
 }
 /** Shown on the name step for anyone who hasn't agreed on this page. */
 function placeFinePrint() {
+  if (fresh) return;
   const settled = agree.checked && answers.country;
   $(settled || !auth.currentUser ? "#fine-in" : "#fine-name").append($("#fine"));
 }
@@ -203,7 +227,8 @@ if (browserAdvice.fallback) {
 }
 const emailForm = $("#email-form"), codeForm = $("#code-form");
 function drawSignIn() {
-  $("#fine").hidden = signInOnly;
+  $("#fine").hidden = signInOnly && !fresh;
+  $("#in-again").hidden = signInOnly;
   $("#invite-note").hidden = !invite || signInOnly;
   for (const pill of document.querySelectorAll(".invited")) pill.hidden = signInOnly;
   $("#to-sign-in").textContent = signInOnly ? word("Start a shop") : word("Sign in");
@@ -224,7 +249,7 @@ $("#to-sign-in").addEventListener("click", () => {
 });
 
 $("#google").addEventListener("click", async () => {
-  if (!printSettled()) return;
+  if (!signInSettled()) return;
   try {
     signedInHere = true;
     await signInWithPopup(auth, new GoogleAuthProvider());
@@ -271,7 +296,7 @@ emailForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const typed = emailForm.email.value.trim();
   if (!isEmail(typed)) return fail($("#email-error"), word("Enter your email address."), emailForm.email);
-  if (!printSettled()) return undefined;
+  if (!signInSettled()) return undefined;
   return busy("in", $("#email-error"), async () => {
     email = typed.toLowerCase();
     await sendCode();
@@ -309,13 +334,24 @@ $("#closed-form").addEventListener("submit", (event) => {
 });
 $("#closed-invite").addEventListener("click", () => { emailForm.email.value ||= $("#closed-form").email.value; show("in"); });
 
-const plansRead = api("GET", "/plans").then((answer) => {
+/** The page turns into the new start; the websites on offer are read then, and only then. */
+function startFresh() {
+  if (fresh) return;
+  fresh = true;
+  turnOn(document);
+  $("#fine").hidden = false;
+  api("GET", "/starters/gallery").then((answer) => { offeredSites = answer.starters ?? []; remember(); }).catch(() => { /* the shop picks the fitting one itself */ });
+}
+// Looking at it before it is on, in a preview that makes no shop.
+if (PREVIEW_SHOP && query.get("start") === "new") startFresh();
+const plansRead = api("GET", `/plans${CAMPAIGN ? `?go=${CAMPAIGN}` : ""}`).then((answer) => {
   plans = answer;
+  if (plans.newStart === true) startFresh();
   kept?.words({ trialDays: Number.isInteger(plans.trialDays) ? plans.trialDays : 14, opening: plans.openingAvailable !== false });
   if (Array.isArray(plans.openCountries)) for (const option of country.options) {
     if (option.value && !plans.openCountries.includes(option.value)) option.textContent = say(`${countryName(option.value)} (opening later)`, `${countryName(option.value)} (à venir)`);
   }
-  $("#name-go").textContent = canOpen() ? word("Go to my shop") : word("Save my answers");
+  $("#name-go").textContent = canOpen() ? word(fresh ? "Make my shop" : "Go to my shop") : word("Save my answers");
   drawSignIn();
   drawCountry();
   drawKinds();
@@ -375,7 +411,7 @@ $("#booked-tick").addEventListener("change", (e) => (e.target.checked ? swap("ot
 $("#other").addEventListener("input", (e) => { answers.other = e.target.value; remember(); });
 $("#ask-form").addEventListener("submit", (event) => { event.preventDefault(); if (answers.kinds.length) toName(); });
 $("#ask-skip").addEventListener("click", () => { setKinds([]); toName(); });
-$("#to-bring").addEventListener("click", () => show("bring"));
+for (const id of ["#to-bring", "#to-bring-new"]) $(id).addEventListener("click", () => show("bring"));
 
 // ── Bringing an old shop's products ──
 
@@ -435,10 +471,16 @@ async function showFound(read) {
       Object.assign(document.createElement("b"), { textContent: p.title }), Object.assign(document.createElement("span"), { textContent: p.price === null ? "" : price.format(p.price) }));
     return row;
   }));
-  $("#found-go").disabled = false;
+  drawFoundGo();
   show("found");
 }
-$("#found-list").addEventListener("change", () => { $("#found-go").disabled = !$("#found-list input:checked"); });
+/** "Bring these 42": the button says how many are ticked on the new start. */
+function drawFoundGo() {
+  const n = document.querySelectorAll("#found-list input:checked").length;
+  $("#found-go").disabled = !n;
+  if (fresh) $("#found-go").textContent = n ? say(`Bring these ${n.toLocaleString("en")}`, `Apporter ces ${n.toLocaleString("fr-CA")} produits`) : word("Bring these");
+}
+$("#found-list").addEventListener("change", drawFoundGo);
 $("#found-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const left = new Set([...document.querySelectorAll("#found-list input:not(:checked)")].map((i) => i.value));
@@ -451,7 +493,16 @@ async function bringAll({ name, csv, rows, products = null, left }) {
   bringing = null;
   coming = products ? say(count === 1 ? "1 product is coming with you." : `${count.toLocaleString("en")} products are coming with you.`, count === 1 ? "1 produit vous suit." : `${count.toLocaleString("fr-CA")} produits vous suivent.`)
     : say(`${name} is coming with you.`, `${name} vous suit.`);
+  // The question they left from still waits for its answer, and now says what comes along.
+  if (fresh && !answers.kinds.length) { drawComing(); return show("ask"); }
   toName();
+}
+
+/** The new start's row for an old shop says what already comes along. */
+function drawComing() {
+  if (!coming) return;
+  $("#bring-new-title").textContent = coming.replace(/\.$/, "");
+  $("#bring-new-note").textContent = word("Change what comes over");
 }
 
 // ── 3. Its name ──
@@ -461,6 +512,7 @@ function toName() {
   placeFinePrint();
   $("#coming").textContent = coming;
   $("#coming").hidden = !coming;
+  drawComing();
   show("name");
 }
 nameForm.pressName.addEventListener("input", () => {
@@ -568,9 +620,10 @@ function fillAnswers() {
   answers.name = (Object.values(UNNAMED_SHOP).includes(name) ? "" : name) || (KEPT?.name ?? "");
   nameForm.pressName.value = answers.name;
   $("#name-go").disabled = !answers.name.trim();
-  $("#name-go").textContent = canOpen() ? word("Go to my shop") : word("Save my answers");
+  $("#name-go").textContent = canOpen() ? word(fresh ? "Make my shop" : "Go to my shop") : word("Save my answers");
   // The country picked a moment ago on the first screen stands; else the saved one, else the guess.
   if (!signedInHere || signInOnly || !agree.checked) setCountry(saved?.country || press.country || answers.country);
+  if (fresh && press.stagedImport) queueMicrotask(drawComing);
   if (press.stagedImport && !coming) coming = say(`${press.stagedImport.rows.toLocaleString("en")} ${press.stagedImport.rows === 1 ? "product is" : "products are"} coming with you.`, `${press.stagedImport.rows.toLocaleString("fr-CA")} ${press.stagedImport.rows === 1 ? "produit vous suit" : "produits vous suivent"}.`);
   drawKinds();
   if (mine) remember();
@@ -581,6 +634,7 @@ function fillAnswers() {
 
 let following = 0, followRun = 0, watched = false;
 function drawMaking(view) {
+  const start = fresh ? drawNewMaking(document, view, { name: answers.name.trim(), address: press?.freeAddress ?? "", booked: anyBooked(answers.kinds), site: comingSite(), country: answers.country, french, word, say }) : null;
   const { phase } = view, ready = phase === "ready", stuck = phase === "stuck";
   $("#making-rows").replaceChildren(...view.rows.map((row) => {
     const item = document.createElement("li");
@@ -592,10 +646,12 @@ function drawMaking(view) {
   // "soon": nothing is being made yet, so no rows or bar that look like work.
   $("#making-rows").hidden = $("#making-track").hidden = phase === "soon";
   $("#making-title").textContent = word(ready ? "Your shop is ready" : phase === "soon" ? "Your shop is saved" : phase === "securing" ? "Securing your web address" : stuck ? "Your shop is taking a while" : "Making your shop");
+  if (start?.title && ["making", "queued"].includes(phase)) $("#making-title").textContent = start.title;
   $("#making-hint").textContent = ready ? word("Taking you in.")
     : phase === "soon" || view.slow ? (french ? "Nous vous écrirons dès que votre boutique sera prête." : view.message)
       : phase === "securing" ? word("It's built. We'll email you the moment it opens.")
-        : stuck ? "" : phase === "queued" ? word("It's next in line. You can close this page: we'll email you the way in.")
+        : stuck ? (fresh ? word("Everything you told us is saved. You can close this page: we'll email you the way in.") : "")
+        : fresh && phase === "making" ? word("It opens by itself when it's ready.") : phase === "queued" ? word("It's next in line. You can close this page: we'll email you the way in.")
           : word("About a minute. You can close this page: we'll email you the way in.");
   const error = $("#making-error");
   error.textContent = stuck && !view.slow ? view.message : "";
@@ -649,10 +705,24 @@ $("#making-go").addEventListener("click", (event) => {
   goInside(press?.shopId, event.currentTarget.getAttribute("href"));
 });
 function previewMaking() {
+  if (fresh) return previewFreshMaking();
   const rows = (states) => ["Your web address", "Your store", "Your stockroom"].map((label, i) => ({ label, state: states[i] }));
   drawMaking({ phase: "making", percent: 45, rows: rows(["done", "working", "waiting"]) });
   show("making");
   setTimeout(() => drawMaking({ phase: "ready", percent: 100, openUrl: `${ACCOUNT_PAGE}?shop=${encodeURIComponent(PREVIEW_SHOP)}`, rows: rows(["done", "done", "done"]) }), 900);
+}
+
+/** The new start on a preview: each line in its turn, slowly enough to look at, and it stays at the end. */
+function previewFreshMaking() {
+  const at = (states, more = {}) => drawMaking({ phase: "making", percent: 45, rows: MAKING_ROWS.map((row, i) => ({ id: row.id, label: row.label, state: states[i] })), ...more });
+  at(["working", "waiting", "waiting"]);
+  show("making");
+  const stop = query.get("making");
+  if (stop === "slow") return at(["done", "working", "waiting"], { phase: "stuck", slow: true, canRetry: true, message: SLOW_WORDS });
+  setTimeout(() => at(["done", "working", "waiting"]), 1600);
+  setTimeout(() => at(["done", "done", "working"]), 6000);
+  if (stop !== "hold") setTimeout(() => at(["done", "done", "done"], { phase: "ready", percent: 100, openUrl: `${ACCOUNT_PAGE}?shop=${encodeURIComponent(PREVIEW_SHOP)}` }), 9000);
+  return undefined;
 }
 
 // ── Signed in: back to where they left off ──
@@ -684,7 +754,11 @@ async function carryOn(chosen) {
   // Saved at once, so the shop that sent the invite sees it was opened. It changes none of the answers.
   if (FROM && !PREVIEW_SHOP && press.from !== FROM) inviteRead.then(() => (invite ? api("POST", "/press/setup", { pressId: press.pressId, from: FROM }) : null)).catch(() => {});
   // How they found Colophon, kept once with the sign-up and only as one word of a short list (waitlist/cameBy.js).
-  else if (CAME_BY && !PREVIEW_SHOP && !press.cameBy) api("POST", "/press/setup", { pressId: press.pressId, cameBy: CAME_BY, ...(CAMPAIGN ? { go: CAMPAIGN } : {}) }).catch(() => {});
+  else if (CAME_BY && !PREVIEW_SHOP && !press.cameBy) api("POST", "/press/setup", { pressId: press.pressId, cameBy: CAME_BY }).catch(() => {});
+  // The campaign whose link opened this visit, on its own: it may give a longer trial, also to somebody who was here before
+  // or came by a shop's invite. Said on every visit by it, as it may give more by now; what they were already promised is
+  // never lost (frontDoor.js).
+  if (CAMPAIGN && !PREVIEW_SHOP) api("POST", "/press/setup", { pressId: press.pressId, go: CAMPAIGN }).catch(() => {});
   await Promise.race([plansRead, new Promise((done) => setTimeout(done, 1500))]);
   bringing ??= KEPT && !PREVIEW_SHOP ? bringProducts({ look: KEPT, press, api }) : null;
   const answered = fillAnswers();

@@ -38,9 +38,12 @@ const covers = (rows: { photo: string; title: string }[]): ReactNode => (
  * here is mistaken for new. `kept` is the product file the press kept while setting up (code plan 18.9): it goes
  * straight into the move. A move already under way opens on it.
  */
-export function BringShopStage({ books, onDone, kept = null, sells = null, settings = null, kind = "products", onBookCreated, onChanged }: {
+export function BringShopStage({ books, onDone, kept = null, sells = null, settings = null, kind = "products", onBookCreated, onChanged, startAt }: {
   books: any[] | null;
-  onDone: (bring: BringMarker) => Promise<void>;
+  /** `made` is the one product just added by hand, for the new way's "is in your shop" page. */
+  onDone: (bring: BringMarker, made?: { book: any; drawing: boolean }) => Promise<void>;
+  /** Opens on adding one product, or on bringing a list, whatever is in the shop already. */
+  startAt?: "first" | "start";
   kept?: KeptFile | null;
   sells?: string | null;
   /** Undefined while the shop's own details load. */
@@ -55,7 +58,7 @@ export function BringShopStage({ books, onDone, kept = null, sells = null, setti
   const move = useMove();
   useEffect(() => { void openMove(); }, []);
   const own = (books || []).filter((b) => !b.isExample);
-  const [view, setView] = useState<View | null>(null);
+  const [view, setView] = useState<View | null>(startAt ?? null);
   const moving = !!move && move.stage !== "where";
   const at: View = kind === "services" ? "start" : view ?? (kept || moving ? "start" : own.length ? "have" : "first");
   const [each, setEach] = useState("1");
@@ -70,9 +73,9 @@ export function BringShopStage({ books, onDone, kept = null, sells = null, setti
   const eachId = useId();
 
   const go = (next: View) => { setView(next); setError(""); };
-  const finish = async (skipped: boolean) => {
+  const finish = async (skipped: boolean, made?: { book: any; drawing: boolean }) => {
     setBusy(true); setError("");
-    try { await onDone(bringMarker(new Date().toISOString(), "", skipped)); }
+    try { await onDone(bringMarker(new Date().toISOString(), "", skipped), made); }
     catch (e) { setError(friendlyError(e, "save this step")); setBusy(false); }
   };
   const later = { label: LATER_LABEL, disabled: busy, onClick: () => void finish(true) };
@@ -87,7 +90,7 @@ export function BringShopStage({ books, onDone, kept = null, sells = null, setti
 
   if (at === "first") {
     return <QuickFirstProduct sells={sells} later={later} onBringAll={() => go("start")} error={error}
-      onCreated={async (book) => { onBookCreated?.(book); setView("have"); await finish(false); }} />;
+      onCreated={async (book, more) => { onBookCreated?.(book); setView("have"); await finish(false, { book, drawing: more?.drawing === true }); }} />;
   }
 
   if (at === "have") {

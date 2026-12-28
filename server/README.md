@@ -67,6 +67,7 @@ Not connected yet (`notConnected.js`). Each answers in plain words, never with m
 | shop-pages | every 5 minutes | on (starts a drawing run on Google when a shop changed: `services/release-runner/drawing.js`) |
 | web-addresses | every 10 minutes | paused until the shared system is on |
 | press-messages | every hour, at 7 past | on |
+| letters | every 5 minutes | on (one small read unless a message was just approved) |
 | nightly-backups | 01:00 | on |
 | keep-times | 01:30 | on |
 | closing | 02:00 | on |
@@ -79,6 +80,8 @@ Not connected yet (`notConnected.js`). Each answers in plain words, never with m
 | shop-checkup | 10:00 (each shop gets one a month) | on |
 | deletion-note | 08:00 on Mondays (only when a closed app's records go that week) | on |
 | weekly-summary | 08:10 on Mondays | on |
+| morning-note | 07:30 | on |
+| autopilot | every 15 minutes | on |
 | restore-drill | 04:00 on the 1st of each month | on (only asks for it: GitHub's "Shared system" workflow does it, `services/health/drillRequest.js`) |
 
 A daily or monthly job is tried twice more if Google can't reach it; a frequent one just waits for its next turn. A late
@@ -220,6 +223,17 @@ Julian, once:
 
 Prices are settings, in millionths of a dollar per text part: `TEXT_PART_MICROS_CAD` (16000) and
 `TEXT_PART_MICROS_USD` (11600). Change them if Twilio's price changes.
+
+## Start updates at once
+
+Optional. The control room's Updates page starts Colophon's own runs on GitHub: an update to every shop, the test shops,
+putting the platform live (`services/release-runner/githubRuns.js`). Without this key a request waits for a job GitHub
+runs a few times a day; with it, the run starts in seconds. The Launch page has the same steps, with buttons.
+
+1. **Make the key** on GitHub: Settings › Developer settings › Fine-grained tokens. Only this repository, only
+   **Actions: Read and write**. It can start and read runs, and can't change code, settings or anything else.
+2. **Keep it** in Google's secret store as `github-start-key`, then put the platform live again. The server alone reads it.
+3. **When it runs out** (GitHub allows a year), the page says GitHub didn't take the key, and requests wait as before.
 
 ## Private CSV imports
 

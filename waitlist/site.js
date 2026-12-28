@@ -2,7 +2,7 @@
 // right if the control room's differ from the built ones, swaps the last tile for the waitlist while sign-up is closed,
 // says so when making new shops is paused, and works the menu and the Helper's examples.
 import { PLANS_URL, SAMPLE_PRESS_URL, SIGNUP_URL, WAITLIST_FIREBASE } from "./config.js";
-import { countVisit } from "./visit.js";
+import { campaignIn, countVisit } from "./visit.js";
 import { EMAIL } from "./frontPage.js";
 import { amounts, loadPlans, statusOf } from "./pricing.js";
 
@@ -10,6 +10,19 @@ const french = document.documentElement.lang === "fr-CA";
 const t = (en, fr) => (french ? fr : en);
 const $ = (id) => document.getElementById(id);
 countVisit();
+
+// ── One line from Colophon across the top (control room › Messages › On your website). Nothing is up: the page as built. ──
+fetch("/api/site-line").then((answer) => (answer.ok ? answer.json() : null)).then((answer) => {
+  const said = answer?.line?.[french ? "fr" : "en"];
+  const bar = document.querySelector(".bar");
+  if (!said?.words || !bar) return;
+  const line = document.createElement("p");
+  line.className = `say ${{ sky: "sky", lilac: "lil", apricot: "apr" }[answer.line.tint] ?? "mint"}`;
+  line.append(Object.assign(document.createElement("span"), { textContent: said.words }));
+  // Only ever one of our own pages.
+  if (said.label && /^\/(?!\/)/.test(said.href ?? "")) line.append(Object.assign(document.createElement("a"), { href: said.href, textContent: said.label }));
+  bar.before(line);
+}).catch(() => {});
 
 // ── The menu on a phone: closes on Escape and on a press anywhere else ──
 const menu = document.querySelector(".menu");
@@ -45,7 +58,7 @@ if (stories) fetch(stories.dataset.from).then((answer) => (answer.ok ? answer.js
 }).catch(() => {}); // Without an answer the page is as built.
 
 // ── What the platform says now ──
-if (PLANS_URL && SIGNUP_URL) loadPlans({ fetch, url: PLANS_URL }).then((plans) => {
+if (PLANS_URL && SIGNUP_URL) loadPlans({ fetch, url: campaignIn(location.search) ? `${PLANS_URL}?go=${campaignIn(location.search)}` : PLANS_URL }).then((plans) => {
   if (!plans) return; // No answer: the page as built.
   showPrices(plans);
   const status = statusOf(plans, document.body.dataset.kind);

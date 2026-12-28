@@ -58,16 +58,38 @@ Plan with pictures: "Build it all, with The street (A)". The decision is in `doc
   `apps/shop/src/app/admin/overview/NewsTile.tsx`; it keeps what its owner saw and pressed, which "Sent" counts. A new
   page for the button goes in `newsArt.js`.
 
+## Messages (28 December 2026): everything written to everybody
+
+Why it works this way: `docs/decisions/2026-12-28-messages.md`.
+
+- **Write** (`#messages`), **Sends by itself** (`#messages-auto`) and **Who hears from you** (`#messages-readers`). The two
+  new pages are `ui/messagesDesk.js`; all three read `/control/letters`.
+- **Who can be reached**: `letterPeople.js`. Shops, and people on the waiting list (`w-…`, shaped like a shop so one letter
+  reads for both). Never a shop's own customers.
+- **News needs a yes** (`accounts/news.js`). `leftOut` in `letterWords.js` is the one rule for who the email skips and why;
+  the page, the sending and the result all use it. `isService` letters ("About their shop", "A change they must know")
+  go whatever an owner chose, and carry no stop link: never put an offer in one.
+- **Nothing leaves for five minutes** (`UNDO_MS`). `letters.tick` (job `letters`) is one small read unless something was
+  just approved; the hourly `press-messages` job does the chosen days and the ones that send themselves.
+- **A few first** (`few`): the rest wait in `held` for a second yes, and Today says so (`needs`).
+- **Sends by itself**: a letter with `auto: { when, days }`. On is state `auto`, off is `draft`. `MOMENTS` and `momentDue`
+  decide who is due; it never writes about anything from before it was switched on, and looks again just before it sends.
+- **A question** is the block `ask`; `letterAnswers.js` is its public page and its count. Opening the link counts nothing.
+- **On your website** (`#messages-site`; `siteLine.js`, `siteLineWords.js`, `ui/siteLineUi.js`): one line across the top of
+  Colophon's public website, drawn by `waitlist/site.js` from `GET /api/site-line`. It leads only to the pages in `PLACES`,
+  comes down by itself after its last day in Toronto, and shows on the French pages only when it was written in French.
+- **Stop every message** is `platformState/letterPause`. Bills, sign-in and order emails don't go through here.
+
 ## Round three (24 December 2026): emails to shops, and Marketing
 
 Plan with pictures: "Build it all". Why it works this way: `docs/decisions/2026-12-24-emails-to-shops.md`.
 
-- **Emails and news** (Inbox; `letters.js` on the server, `letterWords.js` shared with the page, `ui/lettersPage.js`,
+- **Messages** (its own place in the menu since 28 December 2026, see "Messages" below; `letters.js` on the server, `letterWords.js` shared with the page, `ui/lettersPage.js`,
   `ui/lettersUi.js`, `ui/letterWriter.js`, `ui/letterView.js`, `letters.css`). One letter is a list of blocks. The page
   draws them in `letterView.js`; the real email draws the same shapes in `services/email/letterParts.js`: **change both
   together**. A new block also needs `keepBlocks`, `missing` and `blocksFor` in `letterWords.js`.
 - **Who**: `GROUPS` in `letterWords.js`, joined with "and". The list is fixed the moment it is sent or set.
-- **When**: each shop's own clock (`shopClock`). The ten-minute job sends what is due, 200 a run and 800 a day, so sign-in
+- **When**: each shop's own clock (`shopClock`). The hourly job sends what is due, and the five-minute one what was just approved, 200 a run and 800 a day, so sign-in
   codes and order emails always have room.
 - **Pressed**, never opened: links go through `/n/go`, `/n/stop` stops the news and brings it back. Neither says who
   the owner is; the key in it is random.
@@ -80,6 +102,12 @@ Plan with pictures: "Build it all". Why it works this way: `docs/decisions/2026-
   `?go=` through the website to sign-up or the waitlist (`waitlist/visit.js`, `join/`), which is how a shop is counted
   under it. A name is fixed once made: flyers carry it. Its code is drawn here (`qr.js`). Spend is typed in; the
   ten-minute job emails the owner once when it reaches the limit they set. No ad account is connected.
+- **A longer free trial** (28 December 2026): a campaign's `trialDays` (`TRIALS` in `marketingWords.js`). Its page, the
+  pricing page and sign-up say those days (`/api/plans?go=`), and `signup/frontDoor.js` writes them on the person's setup
+  the day they come (`goTrial`), so they keep them if the campaign ends first; `waitlist/invites.js` does the same for
+  somebody on the waiting list, from the campaign's `trialLog`. `startTrial` never gives fewer than the usual
+  days, or more than `MOST_TRIAL_DAYS`. Any words about free days on its page show the days sign-up
+  gives today (`withDays`).
 - **Posts and ads** (`ui/postMaker.js`): drawn in the browser and saved from there; nothing is stored or sent.
   **Prices** (25 December) are three posts and a card for a fair, with the numbers from `waitlist/bill.js` and today's fee,
   so they always match the pricing page. "Give it its own link" makes a campaign that opens the pricing page (`opens`).
@@ -139,14 +167,18 @@ Today or in its counts, except before the first real shop.
   Costs also has **Turn AI off**, the one switch for every shop's AI and for Ask here (`switchAi`, the flag `shop-helper-calls`).
 - **Behind the scenes** (`ui/runUi.js`): Right now has the last 30 days as strips (`thirtyDays.js`, written by the health
   checks, only when there is news) and the next update. **Send to all shops** and **Take every shop back one update**
-  write one request (`sendUpdate.js`); `services/release-runner/run-send-request.js` starts it (docs/updating.md). A new
+  write one request (`sendUpdate.js`); `services/release-runner/run-send-request.js` starts it (docs/updating.md).
+  **Start it from here** on Updates (`platformRuns.js`, `ui/platformRunsUi.js`) does the same for the platform and the test shops. A new
   daily job gets its plain name in `JOB_NAMES`, a new launch check in `LAUNCH_WORDS` (`ui/launchUi.js`); tests ask for both.
   The **Shop helper** tile under them (`GET /api/control/helper-health`) has this month's answers and how many failed,
   each AI's score on the repeat test and whether it may make changes, and the answers owners marked "Not right?". Add each
   to `apps/shop/scripts/askTasks.mjs` by hand, then press Done.
+- **Errors** (`errorsDesk.js`, `ui/errorsPage.js`), under Behind the scenes: what broke on the platform
+  (`services/errors/errorBook.js`, written by the web door, the shop's plan door and the server itself) and in shops. A
+  code somebody was shown finds its error, here or in the find bar.
 - **Inbox** (`ui/inboxUi.js`): who waits, the conversation, and the shop it came from, side by side; Questions and Lost
   access are the same page. **Draft an answer** (`draftAnswers.js`, `POST /api/control/support/draft`) writes from the help
-  pages and the shop's own state; nothing is sent until you press Send. Saved answers and **Write to shops** open beside it.
+  pages and the shop's own state; nothing is sent until you press Send. Saved answers open beside it. Writing to shops has its own place, Messages.
 - **Ask** (`ask.js`, `ui/askUi.js`): one button on every page. It looks things up and writes drafts through the one AI door
   (`services/helper`), and suggests buttons; it never presses one. It reads the same facts Today and the shop pages show.
 - **Reminders** (`reminders.js`): pick a day and the shop comes back to the to-do list then.
@@ -213,6 +245,12 @@ change the source there, never the copies. Day or night is kept in the browser.
 
 New trials can't take real money before Stripe has checked the press: the payment service refuses a live payment
 until the account's `charges_enabled` is true (`services/payments/service.js` `liveChargesAllowed`).
+
+**Easier pages (28 December 2026).** Every page was looked at on a computer and a phone; the last block of `room.css` holds
+what came of it. On a phone: a page's button stands beside its title; the menu (More) opens each place's pages
+(`.cr-nav-pages`, made in `app.js` from `GROUPS`; its links carry `data-opens`, never `data-page`, which marks a page); a
+row whose line is long gets the whole width and its button goes under it (`rows.js` `LONG`). What waits for a yes comes
+first (new starters), what no shop uses folds away (`usedFirst`), and Save on Prices shows only once something changed.
 
 ## One shop's record and its fee (plan 9.3, 9.6)
 
@@ -334,8 +372,8 @@ for a person; the self-checks report the rest.
 **Account recovery** lists requests from people who lost the email address their account uses
 (`accounts/recovery.js`): to check, approved and waiting, moved, denied or stopped. Each shows what the person wrote,
 whether the old address has an account and which shops it owns. **Approve** needs a note on how you checked; **Deny**
-needs the reason the person is sent. An approved request can be recorded as moved only after its 72-hour wait, and only
-with **I've moved it by hand** ticked: the steps are in `accounts/README.md`, "Recovery: applying". The calls are
+needs the reason the person is sent. After its 72-hour wait, **Move the account** moves every shop, bill and team place to
+the new address (`accounts/moveAccount.js`; `accounts/README.md`, "Recovery: applying"). The calls are
 `POST /api/control/recovery`, `/approve`, `/deny` and `/apply` (`accounts/recoveryRoutes.js`).
 
 ## Emergency payments (`emergencyPayments.js`, plan 8.5)
@@ -690,7 +728,11 @@ health moved here from Messages; Messages keeps Messages to brands and the Launc
   on a line whose email the shop no longer sends. Test sends stay unnamed so they're never counted.
 - **Today**: when a Colophon email failed in the last day and none has gone out since, a red line and a banner say
   emails have stopped (`stopped` in `summarizePlatformEmails`).
-- Words change through code only (templates.js / templatesFr.js, French too); the control room never edits an email.
+- **Your own words** (28 December 2026; `services/email/ownWords.js`, `ui/ownWordsUi.js`): a line near the end of most
+  emails, and a subject on the six in `SUBJECT_KINDS`, each in English and French. Kept in `platformState/emailWords`; the
+  email service asks `ownWords(kind)` before each send and goes on with the usual words when it can't be read. Sign-in,
+  safety, notices and handwritten emails never take any (`NEVER`). Everything else in an email still changes through code
+  (templates.js / templatesFr.js), so a date, an amount or a button can't be lost.
 
 ## Shops past their date (`closedShops.js`)
 
@@ -715,3 +757,16 @@ What still meant leaving the control room, one round at a time. Why: `docs/decis
   three days or less left comes to Today, and each deadline is on Coming up.
 - **Money › Books** (`books.js`, kinds in `bookWords.js`, `ui/booksPage.js`): Colophon's own year, read from Stripe and Marketing plus the costs typed here.
 - **Ideas** (`ideas.js`, `ui/ideasPage.js`), **answer times** (`services/support/speed.js`) and **planned work** (`plannedWork.js`, words in `plannedWords.js`, `ui/plannedWorkUi.js`; shown by `status/page.js`).
+
+## Autopilot (`autopilot.js`, `autopilotJobs.js`, `ui/autopilotPage.js`, 28 December 2026)
+
+Behind the scenes › Autopilot: what the control room does by itself, why and how safely in
+`docs/decisions/2026-12-28-autopilot.md`. `autopilotJobs.js` says what each job finds and does; `autopilot.js` decides when
+one may act and keeps the record (`platformState/autopilot` what people chose, `platformState/autopilotRuns` what each last
+found, `autopilotActions/<id>` each thing it did, kept a year). The scheduled job `autopilot` runs it every 15 minutes.
+
+To add a job: one entry in `autopilotJobs.js` whose `find` only reads and whose `act` calls the desk of its own page.
+`startsOn` is false, with `touches` saying why, for anything that bills, writes to people, closes, sends an update or
+changes a shop. `outward` is true when doing it twice would be noticed. Give each thing a `key` with the day its trouble
+began, and add its failures and its repeats to `autopilotJobs.test.js`. A new scheduled job goes in `SAFE_AGAIN`,
+`CAREFUL_AGAIN` or the test's own list of neither.

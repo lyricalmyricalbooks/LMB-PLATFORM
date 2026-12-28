@@ -12,10 +12,13 @@
 <link rel="stylesheet" href="../signup/look/colophon.css">
 <link rel="stylesheet" href="../signup/look/brand-logos.css">
 <link rel="stylesheet" href="./join.css">
+<link rel="stylesheet" href="./start.css">
 <script src="../signup/look/platform-look.js"></script>
 </head>
 <!-- The new path to creating a shop (approved 23 December 2026): sign in, what you sell, its name, then the shop is made.
-     One question on a screen on the left; the shop's own Home beside it on the right (home.js), filling in as they answer. -->
+     One question on a screen on the left; the shop's own Home beside it on the right (home.js), filling in as they answer.
+     The new way to start (27 December 2026, start.js) is the same page with `data-start="new"` on it, once the control room
+     has it on for every shop: `new-only` shows then, `old-only` goes. -->
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
@@ -50,7 +53,7 @@
         <p class="note" id="invite-note" hidden></p>
       </div>
     </div>
-  </div></section>
+  </div><p class="foot note new-only" id="in-again">Already have a shop? The same two ways take you back to it.</p></section>
 
   <!-- The code from the email, on the same page. -->
   <section id="view-code" aria-labelledby="code-title" hidden><form id="code-form" novalidate><div class="f mid">
@@ -78,7 +81,8 @@
       <label class="fl"><span>What is it?</span><input class="in" id="other" maxlength="80" placeholder="Say it in a word or two" autocomplete="off"></label>
       <label class="ln" id="booked-line"><input type="checkbox" id="booked-tick"><span>People book a time for it</span></label>
     </div>
-    <p class="links"><button type="button" class="lnk" id="to-bring">I already sell online</button></p>
+    <p class="links old-only"><button type="button" class="lnk" id="to-bring">I already sell online</button></p>
+    <button type="button" class="oldshop new-only" id="to-bring-new"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9.500h13M13 5l4.500 4.500L13 14M20 14.500H7M11 10l-4.500 4.500L11 19"/></svg></i><span><b id="bring-new-title">I already sell online</b><small id="bring-new-note">Bring your products with you. Your old shop stays as it is.</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
   </div><div class="ft"><span class="sp"></span><button type="button" class="lk" id="ask-skip">Skip</button><button type="submit" class="btn" id="ask-go" disabled>Continue</button></div></form></section>
 
   <!-- An old shop's products come along. -->
@@ -106,14 +110,15 @@
     <p class="note" id="coming" hidden></p>
     <div id="fine-name"></div>
     <p class="err" id="name-error" role="alert" hidden></p>
-  </div><div class="ft"><button type="button" class="lk" data-to="ask">Back</button><span class="sp"></span><button type="button" class="lk" id="name-later">Decide later</button><button type="submit" class="btn" id="name-go" disabled>Go to my shop</button></div></form></section>
+  </div><div class="ft"><button type="button" class="lk" data-to="ask">Back</button><span class="sp"></span><button type="button" class="lk" id="name-later"><span class="old-only">Decide later</span><span class="new-only">Name it later</span></button><button type="submit" class="btn" id="name-go" disabled>Go to my shop</button></div></form></section>
 
   <!-- The shop is being made: about a minute, then they are inside. -->
   <section id="view-making" aria-labelledby="making-title" hidden><div class="f mid">
     <h1 id="making-title" tabindex="-1">Making your shop</h1>
     <p class="sub" id="making-hint" aria-live="polite"></p>
-    <div class="bar" id="making-track" aria-hidden="true"><i id="making-bar"></i></div>
-    <ul class="made" id="making-rows"></ul>
+    <div class="bar old-only" id="making-track" aria-hidden="true"><i id="making-bar"></i></div>
+    <ul class="made old-only" id="making-rows"></ul>
+    <ul class="start-rows new-only" id="start-rows"></ul>
     <p class="err" id="making-error" role="alert" hidden></p>
   </div><div class="ft"><span class="sp"></span><a class="lk" id="making-close" href="/" hidden>Close</a><button type="button" class="btn o" id="making-retry" hidden>Try again</button><a class="btn" id="making-go" hidden>Go to my shop</a></div></section>
 
@@ -146,7 +151,7 @@
 
   <p id="status" class="note" role="status" aria-live="polite"></p>
 </div>
-<div class="beside" id="beside" aria-hidden="true"><div class="mh" id="home" lang="en" inert></div></div>
+<div class="beside" id="beside" aria-hidden="true"><div class="mh old-only" id="home" lang="en" inert></div><div class="front new-only" id="front" inert></div></div>
 </main>
 <script type="module" src="./app.js"></script>
 </body>

@@ -236,7 +236,7 @@ $("#link-form").addEventListener("submit", async (event) => {
     for (const key of ["shop", "subject", "supportLanguage"]) {
       if (params.has(key)) destination.set(key, params.get(key));
     }
-    store(RETURN_KEY, ["#account", "#get-help"].includes(location.hash)
+    store(RETURN_KEY, ["#account", "#news", "#get-help"].includes(location.hash)
       ? "?" + destination + location.hash : "");
     $("#check-email").textContent = email;
     show("check");
@@ -559,8 +559,10 @@ function accountLanguage() {
     ["#open-recovery", "Account recovery", "Récupération du compte"],
     ["#account-recovery", "Recover an account from a lost email address", "Récupérer un compte sans accès à l’adresse courriel"],
     ["#sign-out, #account-logout", "Sign out", "Se déconnecter"],
-    ["#view-account h3", "Delete account", "Suppression du compte"],
-    ["#view-account .hint", "Review your shops and what will be permanently deleted before you confirm.", "Vérifiez vos boutiques et les données qui seront supprimées définitivement avant de confirmer."],
+    ["#news-title", "Our news by email", "Nos nouvelles par courriel"],
+    ["#news-hint", "What’s new in your shop, once or twice a month. Off unless you turn it on. Bills and messages about your shop always come.", "Les nouveautés de votre boutique, une ou deux fois par mois. Rien n’est envoyé sans votre accord. Les factures et les messages au sujet de votre boutique arrivent toujours."],
+    ["#view-account #delete-account-title", "Delete account", "Suppression du compte"],
+    ["#view-account #delete-account-hint", "Review your shops and what will be permanently deleted before you confirm.", "Vérifiez vos boutiques et les données qui seront supprimées définitivement avant de confirmer."],
     ["#delete-back", "← Your account", "← Votre compte"],
     ["#delete-title", "Delete my account", "Supprimer mon compte"],
     ["#view-delete .cp-grid2 > div:first-child h3", "What happens", "Ce qui sera supprimé"],
@@ -971,6 +973,25 @@ dayPicker.addEventListener("change", () => {
 });
 dayRefresh.addEventListener("click", refreshDay);
 
+/** Colophon's own news by email, for each shop under this address (accounts/news.js). Nothing comes until it is ticked. */
+function renderNews(shops) {
+  const mine = shops.filter((shop) => typeof shop.news === "boolean");
+  $("#account-news").hidden = !mine.length;
+  $("#news-shops").replaceChildren(...mine.map((shop) => {
+    const box = el("input", { type: "checkbox", checked: shop.news });
+    box.addEventListener("change", async () => {
+      const on = box.checked;
+      box.disabled = true;
+      try {
+        await api("POST", "/accounts/news", { shopId: shop.shopId, on });
+        shop.news = on;
+        status.textContent = on ? dayText("You’ll get our news by email.", "Vous recevrez nos nouvelles par courriel.") : dayText("You won’t get our news by email.", "Vous ne recevrez pas nos nouvelles par courriel.");
+      } catch (failure) { box.checked = !on; showFailure(status, failure); } finally { box.disabled = false; }
+    });
+    return el("label", {}, box, el("span", { textContent: mine.length > 1 ? shop.pressName : dayText("Yes, send me the news", "Oui, envoyez-moi les nouvelles") }));
+  }));
+}
+
 async function loadShops() {
   const user = auth.currentUser;
   const { email, shops, exportAvailable } = await api("GET", "/accounts/shops");
@@ -985,6 +1006,7 @@ async function loadShops() {
   addIcons();
   renderLedger(shops);
   configureDay(shops);
+  renderNews(shops);
   indexTasks(shops);
   taskFilters();
   ready = true;
@@ -1254,7 +1276,10 @@ function openHelpFromLink() {
   if (!ready || !auth.currentUser) return;
   if (location.hash === "#main") return;
   if (location.hash !== "#get-help") {
-    show(location.hash === "#account" ? "account" : "shops");
+    show(["#account", "#news"].includes(location.hash) ? "account" : "shops");
+    // "Yes, send it to me" on the shop's Home lands here (control-room/letterWords.js).
+    const news = $("#account-news");
+    if (location.hash === "#news" && !news.hidden) { news.scrollIntoView({ block: "center" }); news.focus({ preventScroll: true }); }
     return;
   }
   const params = new URLSearchParams(location.search);
@@ -1446,7 +1471,7 @@ $("#help-form").addEventListener("submit", async (event) => {
 });
 
 // ── Account recovery (accounts/recovery.js) ──
-const RECOVERY_WORDS = { waiting: "Waiting for a person to check", approved: "Approved, waiting", denied: "Not moved", cancelled: "Stopped by the old address", withdrawn: "You withdrew it", applied: "Moved" };
+const RECOVERY_WORDS = { waiting: "Waiting for a person to check", approved: "Approved, waiting", moving: "Moving now", denied: "Not moved", cancelled: "Stopped by the old address", withdrawn: "You withdrew it", applied: "Moved" };
 const day = (at) => new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 $("#open-recovery").addEventListener("click", () => openRecovery().catch((failure) => { showFailure(status, failure); }));
 $("#recovery-back").addEventListener("click", returnToAccount);
@@ -1514,7 +1539,7 @@ async function loadRecoveries() {
 }
 
 const recoveryDate = at => new Date(at).toLocaleString(dayText("en-CA", "fr-CA"), { dateStyle: "medium", timeStyle: "short" });
-const recoveryFrench = { waiting: "En attente de vérification", approved: "Transfert approuvé, en attente", denied: "Transfert refusé", cancelled: "Annulée depuis l’ancienne adresse", withdrawn: "Demande retirée", applied: "Compte transféré" };
+const recoveryFrench = { waiting: "En attente de vérification", approved: "Transfert approuvé, en attente", moving: "Transfert en cours", denied: "Transfert refusé", cancelled: "Annulée depuis l’ancienne adresse", withdrawn: "Demande retirée", applied: "Compte transféré" };
 
 function recoveryCard(request) {
   const card = el("div", { className: "card" },

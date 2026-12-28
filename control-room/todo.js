@@ -11,25 +11,32 @@
 // `action` is what the row's button does: { label, open: "fix" } opens the panel, { label, href } goes to a page.
 import { REPORT_KINDS } from "../waitlist/reportKinds.js";
 import { launchChecks, launchSteps } from "./launch.js";
+import { runTitle } from "./ui/platformRunsUi.js";
 
 const DAY = 86_400_000;
 
 /** "Kestrel Books'" / "Moth Press'" / "Paper Bird's": a name that ends in s only takes the mark. */
 export const ownerOf = (name) => `${name}${/s$/i.test(name) ? "’" : "’s"}`;
 
+/** "Prints and posters" inside a sentence: "prints and posters". */
+export const inSentence = (name) => name.replace(/^[A-Z][a-z]/, (m) => m.toLowerCase());
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const sentence = (words) => { const t = String(words ?? "").trim(); return t ? `${t[0].toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}` : ""; };
+
+// The page says days in the clock of whoever is looking. The server has no such clock, so buildTodo is told one there
+// (`zone`), for as long as it runs.
+let zoneNow;
+const dayOf = (d) => Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: zoneNow }).format(d));
 
 /** "today", "yesterday", "on Monday", "on December 3": when something started, or "" without a date. */
 export function sinceWhen(iso, now = new Date()) {
   const at = new Date(iso ?? "");
   if (Number.isNaN(at.getTime())) return "";
-  const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round((midnight(now) - midnight(at)) / DAY);
+  const days = Math.round((dayOf(now) - dayOf(at)) / DAY);
   if (days <= 0) return "today";
   if (days === 1) return "yesterday";
-  if (days < 7) return `on ${at.toLocaleDateString("en", { weekday: "long" })}`;
-  return `on ${at.toLocaleDateString("en", { month: "long", day: "numeric" })}`;
+  if (days < 7) return `on ${at.toLocaleDateString("en", { weekday: "long", timeZone: zoneNow })}`;
+  return `on ${at.toLocaleDateString("en", { month: "long", day: "numeric", timeZone: zoneNow })}`;
 }
 
 /** "9:00 AM" from an email's "09:00". */
@@ -130,6 +137,10 @@ const PARTS = {
       note: need.noBillingEmail || paused ? (owner, me) => ({ subject: "Your Colophon payment", body: `${hello(owner)}\n\nYour last payment didn’t go through${paused ? ", so your shop is paused" : ""}. Add a card that works in Settings, Billing, and everything carries on as before.\n\n${me}` }) : null }];
   },
 
+  billed: (need, { name, now }) => [{ id: "billed", rank: 9, need, title: `${name} is closed, and still billed`, short: "Closed, still billed", why: `You closed it${space(sinceWhen(need.since, now))}. Its plan still runs.`,
+    happened: `You closed ${name}${space(sinceWhen(need.since, now))}. That stops its sales, not its plan, so ${need.trial ? "it would be billed when the free trial ends" : "its card is still charged each month"}.`,
+    steps: [{ do: "end-plan", title: "End its plan", words: "Nothing is charged again. Its owner has 90 days to download everything, then it can be deleted.", label: "End it", main: true, ask: `End ${ownerOf(name)} plan today? Its card isn’t charged again, and its owner gets an email.`, done: "Its plan has ended." }] }],
+
   payouts: (need, { name, now }) => [{ id: "payouts", rank: 8, need, title: `Stripe stopped paying ${name}`, short: "Payouts stopped", why: need.pastDue ? "Stripe is waiting for details from them." : "Their sales aren’t reaching their bank.",
     happened: `Stripe stopped sending ${ownerOf(name)} money to their bank${space(sinceWhen(need.since, now))}.${need.pastDue ? " It needs details they haven’t given yet." : ""} Only they can fix it, in Stripe.`,
     steps: [], note: (owner, me) => ({ subject: "Stripe has paused your payouts", body: `${hello(owner)}\n\nStripe has stopped sending your sales to your bank${need.pastDue ? " because it’s waiting for some details from you" : ""}. Your shop still takes orders. Open Settings, Payments in your shop and follow Stripe’s link to finish it.\n\n${me}` }) }],
@@ -175,20 +186,50 @@ const PARTS = {
 /** Things that aren't about one shop: each keeps a page to go to. */
 const PLATFORM = {
   update: (n) => ({ rank: 4, title: "The newest update didn’t pass", why: sentence(n.words.split(": ").slice(1).join(": ") || n.words), action: "See why", mark: "run" }),
+  platform: (n) => (n.what === "stopped"
+    ? { rank: 7, title: "Colophon’s newest work isn’t live", why: `${n.title ? `“${runTitle(n.title)}” stopped on its way.` : "It stopped on its way."} Everything keeps running as it was before it.`, action: "See why", mark: "run" }
+    : { rank: 18, title: "What you asked for hasn’t started", why: "GitHub hasn’t picked it up yet. You can start it there yourself.", action: "Open", mark: "clock" }),
+  error: (n) => ({ rank: n.back ? 7 : 12, title: n.count === 1 ? n.back ? "Something you fixed broke again" : "Something keeps going wrong" : `${n.count} things keep going wrong`, why: !n.hits ? "It was marked as fixed, and people met it again yesterday." : `People met ${n.count === 1 ? "it" : "them"} ${n.hits === 1 ? "once" : `${n.hits} times`} today.`, action: "See what", mark: "flag" }),
+  autopilot: (n) => ({ rank: n.what === "left" ? 13 : 8, action: "Look", mark: "run",
+    title: n.what === "left" ? `Autopilot left ${n.count === 1 ? "something" : plural(n.count, "thing")} for you` : n.what === "blind" ? "Autopilot can’t look at something" : "Autopilot stopped one of its jobs",
+    why: n.what === "left" ? sentence(n.title) : n.what === "blind" ? `“${n.title}” couldn’t read what it needs, three times in a row.` : `“${n.title}” ${n.why === "many" ? "found far more than usual, so it did nothing." : "failed three times in a row."}` }),
+  letter: (n) => ({ rank: n.what === "lost" ? 10 : 16, action: n.what === "look" ? "Look" : "Open", mark: "inbox",
+    title: n.what === "look" ? "The first few have your message" : n.what === "lost" ? "Some of your message didn’t arrive" : "Every message is stopped",
+    why: n.what === "look" ? `“${n.title}” waits for your yes to go to the other ${n.count}.` : n.what === "lost" ? `${plural(n.count, "email")} of “${n.title}” couldn’t be delivered.` : `${plural(n.count, "message")} ${n.count === 1 ? "is" : "are"} held back until you let them go.` }),
   emails: (n) => ({ rank: 0, title: "Emails have stopped going out", why: sentence(n.words.split(": ").slice(1).join(": ") || n.words), action: "See why", mark: "inbox" }),
   recovery: (n) => ({ rank: 9, title: n.count === 1 ? "Someone lost their way in" : `${n.count} people lost their way in`, why: "Check it’s really them, then let them back in.", action: "Check", mark: "inbox" }),
   signup: (n) => ({ rank: 5, title: n.count === 1 ? "A new shop is stuck being made" : `${n.count} new shops are stuck being made`, why: "They signed up and are waiting.", action: "See it", mark: "shops" }),
   reach: (n) => ({ rank: 33, title: `Write to ${n.name}${n.first ? "" : " again"}`, why: n.note ? sentence(n.note) : "You asked to be reminded today.", action: "Open", mark: "inbox" }),
   date: (n) => ({ rank: 19, title: n.words, why: n.note ? sentence(n.note) : "One of your dates, from Coming up.", action: "Open", mark: "clock" }),
   report: (n) => { const k = REPORT_KINDS.find((one) => one.id === n.about); return { rank: k?.first ? 6 : 17, title: `Someone reported ${n.name}`, why: sentence(k?.desk ?? "Something else"), action: "Look", mark: "flag" }; },
-  bank: (n) => ({ rank: 8, title: `${n.name} has to answer a bank by ${new Date(n.dueAt).toLocaleDateString("en", { weekday: "long" })}`, why: "If it doesn’t, the shopper keeps the money.", action: "See it", mark: "card" }),
+  bank: (n) => ({ rank: 8, title: `${n.name} has to answer a bank by ${new Date(n.dueAt).toLocaleDateString("en", { weekday: "long", timeZone: zoneNow })}`, why: "If it doesn’t, the shopper keeps the money.", action: "See it", mark: "card" }),
   opening: (n) => ({ rank: 11, title: `${n.words.split(": ")[0]} is still waiting for a shop`, why: sentence(n.words.split(": ").slice(1).join(": ")), action: "See it", mark: "shops" }),
 };
 
 const URGENT = 9;
 
+/**
+ * What Today adds from three other pages, in the same words for the page and the morning email (morningNote.js): the last
+ * update on the test shops, the platform's emails, and shops asking to sell something new. Leave one out to leave it out.
+ */
+export function moreNeeds({ testShops = null, emails = null, asks = null, when, dateOnly }) {
+  const last = testShops?.[0]?.lastUpdate;
+  return {
+    update: last && !last.ok ? { kind: "update", words: `Last update to shops failed: ${last.version ?? "the newest update"} didn't pass on the test shops`, go: "#updates" } : null,
+    emails: emails?.stopped ? [{ kind: "emails", words: `Colophon's emails have stopped going out: ${plural(emails.stopped.failed, "email")} didn't go out since ${when(emails.stopped.since)}`, go: "#emails" }] : [],
+    approvals: (asks ?? []).map((a) => ({ kind: "approval", shopId: a.shopId, words: a.typeId
+      ? `${a.pressName} asks to sell ${inSentence(a.name)}: ${a.note ? `“${a.note}”` : "no note"}${a.askedAt ? `, asked ${dateOnly(a.askedAt)}` : ""}`
+      : `${a.pressName}: couldn't read its product checks` })),
+  };
+}
+
 /** One line per shop with its worst problem, most urgent first. See the top of this file. */
-export function buildTodo({ needs = [], shops = [], owners = {}, now = new Date() } = {}) {
+export function buildTodo({ zone, ...ask } = {}) {
+  zoneNow = zone;
+  try { return listTodo(ask); } finally { zoneNow = undefined; }
+}
+
+function listTodo({ needs = [], shops = [], owners = {}, now = new Date() }) {
   const byId = new Map(shops.map((s) => [s.shopId, s]));
   const items = new Map();
   const loose = [];
@@ -271,7 +312,8 @@ export function firstShop({ launch, testShops, waiting = 0 }, { steps = launchSt
   const purchase = report.find((check) => check.id === "test-purchase" && !check.ready);
   const rows = [
     ...left.filter((step) => !step.signup).map(row),
-    ...(purchase ? [{ id: "test-purchase", title: "Buy something from a test shop", why: "A practice card purchase shows that checkout, emails and refunds work.", label: "Start", href: "#test-lab" }] : []),
+    ...(purchase && (testShops ?? []).some?.((shop) => shop.cardKey === false) ? [{ id: "test-purchase", title: "Add Stripe’s test key", why: "Your test shops can’t take a practice card until it’s in.", label: "Add it", href: "#launch" }]
+      : purchase ? [{ id: "test-purchase", title: "Buy something from a test shop", why: "A practice card purchase shows that checkout, emails and refunds work.", label: "Start", href: "#test-lab" }] : []),
     ...left.filter((step) => step.signup).map((step) => ({ ...row(step), why: "Invites only is the safe way to begin." })),
   ].slice(0, 3);
   // Everything left beyond these is checks to pass (reviews, practice drills, a calm week): one line for all of them.

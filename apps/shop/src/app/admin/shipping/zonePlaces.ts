@@ -153,8 +153,8 @@ export function findPlaces(query: string, limit = 30): Hit[] {
 
 export type QuickPick = { id: string; label: string; state: Tri; disabled?: string };
 
-const FAR: Record<RegionCountry, string[]> = { US: ["US-AK", "US-HI", "US-PR"], CA: ["CA-NT", "CA-NU", "CA-YT"] };
-const FAR_LABEL: Record<RegionCountry, string> = { US: "Alaska, Hawaii & Puerto Rico", CA: "The territories" };
+export const FAR: Record<RegionCountry, string[]> = { US: ["US-AK", "US-HI", "US-PR"], CA: ["CA-NT", "CA-NU", "CA-YT"] };
+export const FAR_LABEL: Record<RegionCountry, string> = { US: "Alaska, Hawaii & Puerto Rico", CA: "The territories" };
 
 function regionsState(p: Picks, codes: string[], taken: Taken): Tri {
   const open = codes.filter((r) => !taken.regions.has(r));

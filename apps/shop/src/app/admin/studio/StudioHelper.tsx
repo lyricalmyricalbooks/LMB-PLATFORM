@@ -84,9 +84,11 @@ export function StudioHelper(p: Props) {
   const keepWaiting = (m: HelperMessage) => { const { edits: list } = m.site!; return { apply: (d: any) => applySite(d, list, now.current.ctx), label: `Helper: ${listed(list)}` }; };
   const keep = (m: HelperMessage) => { const { apply, label } = keepWaiting(m); p.onKeep(apply, label); patchSite(m.id, { ...m.site!, status: "kept" }); };
   const publish = async (m: HelperMessage) => {
-    const now = siteWaiting();
-    if (now) patchSite(now.id, { ...now.site!, status: "kept" });
-    patchPublish(m.id, await p.onPublish(now ? keepWaiting(now) : null));
+    const waiting = siteWaiting();
+    let result: "done" | "no" | "look" = "no";
+    try { result = await p.onPublish(waiting ? keepWaiting(waiting) : null); } catch { result = "no"; }
+    if (waiting && (result === "done" || result === "look")) patchSite(waiting.id, { ...waiting.site!, status: "kept" });
+    patchPublish(m.id, result);
   };
 
   const card = (m: HelperMessage) => {

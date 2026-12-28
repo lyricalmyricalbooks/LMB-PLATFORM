@@ -4,7 +4,7 @@
 import { useAdminFeatures } from "./featuresApi";
 import { recordMoveStep } from "./moveProgress";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Plus, Upload } from "lucide-react";
+import { Copy, Palette, Plus, Upload } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { copyText } from "./clipboard";
@@ -24,6 +24,7 @@ import { FirstRows, SheetChoice } from "./SheetChoice";
 import { MONEY_SIGN } from "./moneySign";
 import { timeZoneWords } from "../features/site/shopTime";
 import { MoreMenu } from "./riso/calm";
+import { openInDesigner } from "./studioBridge";
 import { Board, BoardTile, FilterTabs, Initials, Meter, PartBar, RankBars, TileList, TileRow } from "./riso/board";
 import { giftCardNudge, giftCardNudges, giftCardTotals } from "./giftCardBoard";
 import "./stockroom/boards.css";
@@ -439,7 +440,13 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
   // sky ones brought over. A card that can't be spent is white and says why. Opening one shows its code and history.
   return (
     <div className="rp-stack">
-      {cards.length > 0 && !noNew && <PageActions><MoreMenu actions={[{ label: "Bring gift cards over", onSelect: () => setImporting(true) }]} /><PrimaryButton onClick={() => setIssuing(true)}>Give a gift card</PrimaryButton></PageActions>}
+      <PageActions>
+        <MoreMenu actions={[
+          ...(cards.length > 0 && !noNew ? [{ label: "Bring gift cards over", onSelect: () => setImporting(true) }] : []),
+          { label: "Design product page", icon: <Palette size={16} aria-hidden />, onSelect: () => openInDesigner({ templateId: "productPage", leftTab: "sections" }) },
+        ]} />
+        {cards.length > 0 && !noNew && <PrimaryButton onClick={() => setIssuing(true)}>Give a gift card</PrimaryButton>}
+      </PageActions>
       {cards.length === 0 ? (
         <SectionCard>
           <EmptyState sketch="cards" icon="🎁" title="No gift cards yet"

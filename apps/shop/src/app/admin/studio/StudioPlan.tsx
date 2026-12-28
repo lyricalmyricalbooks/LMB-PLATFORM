@@ -4,7 +4,7 @@
 // place of the Schedule publishing dialog and keeps everything that had.
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowLeft, CalendarPlus, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { PrimaryButton, SecondaryButton, StatusBadge } from "../riso/components";
+import { PrimaryButton, SecondaryButton, StatusBadge, useFocusTrap } from "../riso/components";
 import { SHOP_TZ } from "../../features/site/shopTime";
 import { friendlyError } from "./friendlyError";
 import type { Snap } from "./pageCamera";
@@ -75,14 +75,16 @@ export function DesignShot({ load, against, of, picture, at, label }: { load: ()
     return () => { open = false; window.clearTimeout(timer); };
   }, [of, at]);
   return <div className="studio-plan-shot" role="img" aria-label={label} data-plan-shot data-waiting={snap === undefined || undefined} data-drawn={!!snap || undefined}>
-    {snap ? <PagePicture snap={snap} /> : snap === null ? <p>This page couldn’t be pictured just now.</p> : null}
+    {snap ? <PagePicture snap={snap} /> : snap === null ? <p>This page couldn’t be pictured just now.</p> : <span className="studio-shot-status">Drawing…</span>}
   </div>;
 }
 
 type Form = { id: string | null; started: boolean; source: string; start: string; ends: boolean; end: string; name: string };
 
 export function StudioPlan(p: PlanProps) {
-  return <section className="studio-all-pages studio-plan" aria-label="Plan changes" data-studio-plan={p.tab} onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); p.onClose(); } }}>
+  const root = useRef<HTMLElement>(null);
+  useFocusTrap(root, true, p.onClose);
+  return <section ref={root} role="dialog" aria-modal="true" className="studio-all-pages studio-plan" aria-label="Plan changes" data-studio-plan={p.tab} onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); p.onClose(); } }}>
     <header className="studio-all-pages-head">
       <div className="studio-all-pages-title"><h2>Plan changes</h2><p>{p.tab === "calendar" ? "Choose a day to see your website on it." : "Half your shoppers see a change, and you see which half bought more."}</p></div>
       <div className="studio-segments" role="group" aria-label="What to plan">

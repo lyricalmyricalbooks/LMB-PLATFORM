@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { shopActionsApi, type HelperFinish, type HelperOpen, type HelperChange, type HelperJob, type HelperJobOp, type HelperLine, type HelperNotice, type HelperRule } from "../shopHelper";
-import { bestReport, leftReport, named, needsReport, quickAsk, reportSaid, salesReport } from "./quickAsks";
+import { bestReport, bookedReport, codesReport, goalsReport, leftReport, linkPageReport, named, needsReport, onSaleReport, priceReport, quickAsk, reportSaid, rulesReport, salesReport, soldOutReport, waitingYesReport } from "./quickAsks";
+import { PLAYBOOKS, matchPlaybook, runPlaybook, type PlaybookId } from "./playbooks";
+import { clearChatStore, deleteThread, loadShortcuts, loadThreads, removeShortcut, saveShortcut, upsertThread, type OwnerShortcut, type SavedThread } from "./chatStore";
 import { askAi, bookAiInput, photoAiUrl, runPool } from "../aiWriter";
 import { needsDescribing } from "../photoStartAlt";
 import { designPhotos, pagePhotos } from "./sitePhotos";
@@ -74,17 +76,25 @@ let pending = "";
 /** Finds the help article for a question (helper/howTo.ts); `loose` is the second try when the server has nothing. */
 export type FindHelp = (words: string, loose?: boolean) => HelpEntry | null;
 let owner: string | null = null;
-let snapshot: { messages: HelperMessage[]; thinking: boolean; notices: HelperNotice[]; wantsOpen: boolean; importing: Importing | null } = { messages, thinking, notices, wantsOpen, importing };
+let threadId = "";
+let threads: SavedThread[] = [];
+let shortcuts: OwnerShortcut[] = [];
+let snapshot: { messages: HelperMessage[]; thinking: boolean; notices: HelperNotice[]; wantsOpen: boolean; importing: Importing | null; threadId: string; threads: SavedThread[]; shortcuts: OwnerShortcut[] } = { messages, thinking, notices, wantsOpen, importing, threadId, threads, shortcuts };
 const listeners = new Set<() => void>();
 const KEPT = "colophon-helper-chat";
 const KEPT_MESSAGES = 30;
-const emit = () => { snapshot = { messages, thinking, notices, wantsOpen, importing }; listeners.forEach((l) => l()); keep(); };
+const makeThreadId = () => `t-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+const emit = () => { keep(); snapshot = { messages, thinking, notices, wantsOpen, importing, threadId, threads, shortcuts }; listeners.forEach((l) => l()); };
 
 /** Photos (they die with the page) and writing jobs (their page is gone) aren't kept. */
 function keep() {
   if (owner === null) return;
   const kept = messages.slice(-KEPT_MESSAGES).map(({ photos: _photos, write, ...m }) => (write ? { ...m, text: `${m.text || ""} ${write.status === "used" ? "You used it." : "That page was reloaded, so ask again from it."}`.trim() } : m));
-  try { sessionStorage.setItem(KEPT, JSON.stringify({ owner, messages: kept })); } catch { /* Full or blocked: the chat just isn't kept. */ }
+  try { sessionStorage.setItem(KEPT, JSON.stringify({ owner, threadId, messages: kept })); } catch { /* Full or blocked: the chat just isn't kept. */ }
+  if (owner && messages.length > 0) {
+    if (!threadId) threadId = makeThreadId();
+    threads = upsertThread(owner, { id: threadId, messages });
+  }
 }
 
 const UNSURE = "This was interrupted, so I can’t say if it went through. Look on its page before you do it again.";
@@ -100,15 +110,23 @@ function settled({ busy, ...m }: HelperMessage): HelperMessage {
 }
 
 function restore() {
-  if (typeof sessionStorage === "undefined") return;
   const who = helperData.who();
   if (who === owner) return;
   owner = who;
+  threads = loadThreads(who);
+  shortcuts = loadShortcuts(who);
   let kept: HelperMessage[] = [];
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(KEPT) || "null");
-    if (saved?.owner === who && Array.isArray(saved.messages)) kept = saved.messages.map(settled);
-  } catch { /* Unreadable: start again. */ }
+  let savedId = "";
+  if (typeof sessionStorage !== "undefined") {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(KEPT) || "null");
+      if (saved?.owner === who && Array.isArray(saved.messages)) {
+        kept = saved.messages.map(settled);
+        if (typeof saved.threadId === "string") savedId = saved.threadId;
+      }
+    } catch { /* Unreadable: start again. */ }
+  }
+  threadId = savedId || makeThreadId();
   messages = kept;
   next = Math.max(0, ...kept.map((m) => m.id)) + 1;
   notices = []; askedNotices = false; thinking = false; seoWritten = new Set();
@@ -120,9 +138,63 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 
 /** Forgets what is in memory (tests; `kept` too forgets the saved copy). */
 export function resetChat(kept = true) {
+  const currentOwner = owner || helperData.who();
   seoWritten = new Set();
   messages = []; thinking = false; notices = []; askedNotices = false; wantsOpen = false; importing = null; pending = ""; owner = null;
-  if (kept && typeof sessionStorage !== "undefined") sessionStorage.removeItem(KEPT);
+  threadId = ""; threads = []; shortcuts = [];
+  if (kept) {
+    if (typeof sessionStorage !== "undefined") sessionStorage.removeItem(KEPT);
+    clearChatStore(currentOwner);
+  }
+  emit();
+}
+
+/** Starts a fresh empty thread while keeping saved past chats intact. */
+export function newThread() {
+  restore();
+  seoWritten = new Set();
+  messages = []; thinking = false; threadId = makeThreadId();
+  if (typeof sessionStorage !== "undefined") sessionStorage.removeItem(KEPT);
+  emit();
+}
+
+/** Opens one of the saved threads in the active chat. */
+export function openThread(id: string) {
+  restore();
+  const found = threads.find((t) => t.id === id);
+  if (!found) return;
+  seoWritten = new Set();
+  threadId = found.id;
+  messages = found.messages.map(settled);
+  next = Math.max(0, ...messages.map((m) => m.id)) + 1;
+  thinking = false;
+  emit();
+}
+
+/** Deletes a saved thread; if it is currently open, switches to a fresh empty thread. */
+export function removeThread(id: string) {
+  restore();
+  if (!owner) return;
+  threads = deleteThread(owner, id);
+  if (id === threadId) {
+    seoWritten = new Set();
+    messages = []; thinking = false; threadId = makeThreadId();
+    if (typeof sessionStorage !== "undefined") sessionStorage.removeItem(KEPT);
+  }
+  emit();
+}
+
+export function saveOwnerShortcut(label: string, prompt: string) {
+  restore();
+  if (!owner) return;
+  shortcuts = saveShortcut(owner, { label, prompt });
+  emit();
+}
+
+export function removeOwnerShortcut(id: string) {
+  restore();
+  if (!owner) return;
+  shortcuts = removeShortcut(owner, id);
   emit();
 }
 
@@ -160,6 +232,27 @@ export function prepareNotice(notice: HelperNotice) {
   });
 }
 
+async function loadPlaybookInputs() {
+  const [books, orders, discounts, settings, noticesReply, routinesReply] = await Promise.all([
+    helperData.books().catch(() => []),
+    helperData.orders().catch(() => []),
+    helperData.discounts ? helperData.discounts().catch(() => []) : Promise.resolve([]),
+    helperData.settings().catch(() => ({})),
+    shopActionsApi.call({ op: "notices" }).catch(() => ({ items: [] })),
+    shopActionsApi.call({ op: "routines" }).catch(() => ({ routines: undefined })),
+  ]);
+  return { books, orders, discounts, settings, notices: noticesReply.items || [], routines: routinesReply.routines || null };
+}
+
+/** Runs one of the zero-AI workflow playbooks directly from the shop's records. */
+export function runPlaybookInChat(id: PlaybookId, asked?: string) {
+  const text = (asked || PLAYBOOKS.find((p) => p.id === id)?.ask || "Run playbook").trim();
+  return job({ text }, async () => {
+    const inputs = await loadPlaybookInputs();
+    return { report: runPlaybook(id, inputs), asked: text, quick: text };
+  });
+}
+
 /** `around`: the pages of this shop and how to open one, so directions are answered here and never sent to the AI. */
 export async function say(words: string, find?: FindHelp, around?: Around) {
   const text = words.trim();
@@ -167,6 +260,8 @@ export async function say(words: string, find?: FindHelp, around?: Around) {
   restore();
   const report = reportFor(text);
   if (report) { await start(report, text); return; }
+  const pb = matchPlaybook(text);
+  if (pb) { await runPlaybookInChat(pb, text); return; }
   add({ from: "you", text });
   const quick = await quickAnswer(text);
   if (quick) { add({ from: "helper", ...quick, asked: text, quick: text }); return; }
@@ -206,6 +301,25 @@ async function quickAnswer(text: string): Promise<{ report: Report } | null> {
   try {
     if (asked.kind === "needs") return { report: needsReport((await shopActionsApi.call({ op: "notices" })).items || []) };
     if (asked.kind === "left") { const report = leftReport(await helperData.books(), asked.name); return report && { report }; }
+    if (asked.kind === "price") { const report = priceReport(await helperData.books(), asked.name); return report && { report }; }
+    if (asked.kind === "on_sale") return { report: onSaleReport(await helperData.books()) };
+    if (asked.kind === "sold_out") return { report: soldOutReport(await helperData.books()) };
+    if (asked.kind === "codes") return helperData.discounts ? { report: codesReport(await helperData.discounts()) } : null;
+    if (asked.kind === "waiting_yes") return { report: waitingYesReport((await shopActionsApi.call({ op: "activity", filter: "waiting" })).activity || []) };
+    if (asked.kind === "goals") return { report: goalsReport((await shopActionsApi.call({ op: "jobs" })).jobs || []) };
+    if (asked.kind === "rules") return { report: rulesReport((await shopActionsApi.call({ op: "rules" })).rules || []) };
+    if (asked.kind === "booked") {
+      if (!helperData.bookings) return null;
+      const start = new Date();
+      start.setUTCHours(0, 0, 0, 0);
+      const end = new Date(start.getTime() + (asked.span === "today" ? 1 : 7) * 86400000 - 1);
+      return { report: bookedReport(await helperData.bookings(start.toISOString(), end.toISOString()), asked.span) };
+    }
+    if (asked.kind === "link_page") {
+      if (!helperData.linkPageCounts) return null;
+      const [settings, counts] = await Promise.all([helperData.settings(), helperData.linkPageCounts()]);
+      return { report: linkPageReport(settings, counts) };
+    }
     const orders = await helperData.orders(), counter = helperData.counter();
     return { report: asked.kind === "sales" ? salesReport(orders, asked.span, { counter }) : bestReport(orders, asked.span, { counter }) };
   } catch { return null; } finally { thinking = false; emit(); }

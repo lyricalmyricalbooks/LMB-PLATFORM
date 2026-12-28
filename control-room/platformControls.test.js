@@ -130,6 +130,20 @@ test("the waitlist comes newest first; an invite emails once, is found by sign-u
   await assert.rejects(w.controls.invite(ADMIN, { email: "not an email" }), { status: 400 });
 });
 
+test("an invite counts for the week its email went out, not the week it was first tried", async () => {
+  const w = world();
+  let at = new Date("2026-10-01T10:00:00Z");
+  let down = true;
+  const invites = createInvites({ invites: w.inviteStore, email: { sendPlatform: async () => { if (down) throw new Error("no mail"); } }, settings: platformSettings({}), now: () => at });
+  await assert.rejects(invites.invite({ by: "admin@example.com", to: "ada@example.com" }));
+  assert.deepEqual(await invites.recent("2026-09-24T00:00:00.000Z"), [], "never sent, so never counted");
+  [at, down] = [new Date("2026-10-28T10:00:00Z"), false];
+  await invites.invite({ by: "admin@example.com", to: "ada@example.com" });
+  await w.inviteStore.set("old", { email: "old@example.com", at: "2026-10-27T10:00:00.000Z" });
+  assert.deepEqual((await invites.recent("2026-10-21T00:00:00.000Z")).map((row) => row.email), ["ada@example.com", "old@example.com"]);
+  assert.deepEqual(await invites.recent("2026-10-29T00:00:00.000Z"), []);
+});
+
 test("sign-up marks an invite used once", async () => {
   const w = world();
   const invites = createInvites({ invites: w.inviteStore, email: w.email, settings: platformSettings({}) });
@@ -195,8 +209,8 @@ test("the Launch page says which keys are in place, never their values, and foll
   });
   const launch = await controls.launch(ADMIN);
   assert.ok(!JSON.stringify(launch).includes(secretValue));
-  assert.deepEqual(launch.keys.map((k) => [k.id, k.ready]), [["stripe", true], ["connect-events", false], ["billing-events", false], ["email", false], ["receipt-mail", false], ["bank-feed", false], ["texts", false]]);
-  assert.deepEqual(launch.keys.map((k) => k.secret), ["stripe-platform-test-key", "stripe-connect-webhook-secret-test", "stripe-billing-webhook-secret", null, null, null, null]);
+  assert.deepEqual(launch.keys.map((k) => [k.id, k.ready]), [["stripe", true], ["connect-events", false], ["billing-events", false], ["email", false], ["receipt-mail", false], ["bank-feed", false], ["texts", false], ["start-now", false]]);
+  assert.deepEqual(launch.keys.map((k) => k.secret), ["stripe-platform-test-key", "stripe-connect-webhook-secret-test", "stripe-billing-webhook-secret", null, null, null, null, "github-start-key"]);
   assert.equal(launch.keys.find((k) => k.id === "email").setting, 'GMAIL_SENDING: "on"');
   assert.equal(launch.keys.find((k) => k.id === "billing-events").events, "https://platform.example/api/billing/events");
   assert.equal(launch.keys.find((k) => k.id === "connect-events").events, "https://platform.example/api/payments/stripe/events");

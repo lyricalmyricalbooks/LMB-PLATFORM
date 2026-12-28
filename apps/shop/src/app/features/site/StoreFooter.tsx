@@ -86,8 +86,9 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
   const socialHere = socialInBrand && socialIcons.length > 0;
   const showBrand = signupHere || showNameWords || showLocation || (contactLines && Boolean(email)) || socialHere;
   const giantName = shopName(d);
-  const drawing = drawingIn(d, "footerDrawing");
   const photo = footerPhoto(d);
+  // A footer with a photo behind it has its picture already: a drawing on top would run through the words.
+  const drawing = !photo && drawingIn(d, "footerDrawing");
   const ownBg = elementScheme(d, "footer") ? "" : String(d?.footerBg || "");
   const smallWords = [getCopy(d, "footerCopyright"), soldBy, d.showCookieBanner !== false ? getCopy(d, "footerCookieSettings") : ""].filter(Boolean).join(" · ");
   // The bottom bar's pieces, each drawn once: in the ordinary bar, or where the owner put them (footerPlaces.ts).

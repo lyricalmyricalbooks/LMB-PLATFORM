@@ -18,16 +18,16 @@ export const GRID_ARRANGE_SOURCE = String.raw`
     gridLayer=overlay('group','Arrange blocks on the grid');gridLayer.setAttribute('data-studio-grid','');
     gridLayer.style.cssText='position:absolute;left:'+(m.rect.left+scrollX)+'px;top:'+(m.rect.top+scrollY)+'px;width:'+m.width+'px;height:'+Math.max(m.rect.height,40)+'px;z-index:2147482000;pointer-events:none;';
     var colW=(m.width-m.gap*(m.columns-1))/m.columns;
-    for(var i=0;i<m.columns;i++){var c=document.createElement('div');c.style.cssText='position:absolute;top:0;bottom:0;left:'+(i*(colW+m.gap))+'px;width:'+colW+'px;background:rgba(37,99,235,.07);outline:1px dashed rgba(37,99,235,.45);';gridLayer.appendChild(c);}
+    for(var i=0;i<m.columns;i++){var c=document.createElement('div');c.style.cssText='position:absolute;top:0;bottom:0;left:'+(i*(colW+m.gap))+'px;width:'+colW+'px;background:rgba(31,30,27,.06);outline:1px dashed rgba(31,30,27,.38);';gridLayer.appendChild(c);}
     Array.from(grid.children).forEach(function(el){
       var id=el.getAttribute('data-fm-block');if(!id)return;
       var rect=gridRel(el,m);
       var label=(el.textContent||'').trim().slice(0,32)||'Block';
       var box=document.createElement('div');box.tabIndex=0;box.setAttribute('role','button');box.setAttribute('data-grid-block',id);
       box.setAttribute('aria-label','Move '+label+' on the grid. Arrow keys move it, Shift with arrow keys resizes it.');
-      box.style.cssText='position:absolute;left:'+rect.x+'px;top:'+rect.y+'px;width:'+rect.w+'px;height:'+rect.h+'px;pointer-events:auto;cursor:move;outline:2px solid #2563eb;background:rgba(37,99,235,.06);touch-action:none;';
+      box.style.cssText='position:absolute;left:'+rect.x+'px;top:'+rect.y+'px;width:'+rect.w+'px;height:'+rect.h+'px;pointer-events:auto;cursor:move;outline:2px solid #1f1e1b;box-shadow:0 0 0 1px rgba(255,255,255,.85);background:rgba(31,30,27,.06);touch-action:none;';
       var corner=document.createElement('span');corner.setAttribute('data-grid-resize','');corner.setAttribute('aria-hidden','true');
-      corner.style.cssText='position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:#2563eb;border:2px solid #fff;cursor:nwse-resize;';
+      corner.style.cssText='position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;border-radius:3px;background:#1f1e1b;border:2px solid #fff;box-shadow:0 2px 6px rgba(31,30,27,.25);cursor:nwse-resize;';
       box.appendChild(corner);
       function start(e,kind){
         if(e.button!==0)return;e.preventDefault();e.stopPropagation();
@@ -37,8 +37,10 @@ export const GRID_ARRANGE_SOURCE = String.raw`
         function up(){done(false);}
         function key(ev){if(ev.key==='Escape'){ev.preventDefault();done(true);}}
         function done(cancel){if(!gridDrag)return;gridDrag=null;box.removeEventListener('pointermove',move);box.removeEventListener('pointerup',up);box.removeEventListener('pointercancel',up);document.removeEventListener('keydown',key,true);
+          var moved=!cancel&&(next.x!==base.x||next.y!==base.y||next.w!==base.w||next.h!==base.h);
+          if(moved)gridPlace(id,next,m);
           send({type:'TEXT_EDIT_END',cancelled:!!cancel});
-          if(!cancel&&(next.x!==base.x||next.y!==base.y||next.w!==base.w||next.h!==base.h))gridPlace(id,next,m);else drawGrid();}
+          if(!moved)drawGrid();}
         box.addEventListener('pointermove',move);box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);document.addEventListener('keydown',key,true);
       }
       box.addEventListener('pointerdown',function(e){start(e,e.target===corner?'resize':'move');});

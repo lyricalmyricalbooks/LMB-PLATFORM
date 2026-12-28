@@ -53,7 +53,7 @@ another admin call takes it from its own small file the same way. `adminApiImpor
 - Bookings, events, rentals, giving, memberships and ticket records are server-only: read and change them only through their admin action (`bookingsAdmin`, `eventsAdmin`, `rentalsAdmin`, `givingAdmin`…), never Firestore. The page follows the server's answer; money rules come from the shared helpers (`moneyKept`, `refundMinorFor`, `teamPay`), never re-derived.
 - The `*Live` website hints (`bookingsLive`, `eventsLive`, `classesLive`, `rentalsLive`, `givingTips`) are the server's; `adminApi.updateSettings` never writes them. Flipping a way in Ways to sell sends op `hint`.
 - Stockroom link: only `functions/inventoryLinkStore.js` touches the `stockroom` database (never `(default)`); sales counts come from `orderFootprint`; editions of one product may share a stockroom book, other products may not (`validateLinks`). The contract doc changes together with the stockroom's copy.
-- Shipping zones save ISO codes only; profile edits are drafts turned into writes by `savePlan`.
+- Shipping zones save ISO codes only; profile edits are drafts turned into writes by `savePlan` (in shops with the `newshipping` switch, by `shipping/ShipDesk.tsx`, which reads what is saved now before it writes).
 - Money pages read due items through `moneyDue.ts` and service sales through `stockroom/moneyRecords.ts`; never save bookings into the stockroom.
 
 ### Roles and access

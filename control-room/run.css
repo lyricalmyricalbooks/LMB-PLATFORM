@@ -101,3 +101,44 @@
 .rp.cl .cr-book-key li[data-side="in"]::before { background: var(--rp-primary); }
 .rp.cl .cr-keep[data-short] { background: var(--cl-apricot); }
 .rp.cl .cr-keep[data-short] .cr-keep-bar [data-part="run"] { background: var(--rp-surface); color: var(--rp-text); }
+
+/* Behind the scenes › Updates: taking the test shops back, a list and its button */
+.rp.cl .cr-run-back { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 14px 0; }
+.rp.cl .cr-run-back .rp-field { display: grid; gap: 6px; flex: 0 1 340px; min-width: 0; text-align: start; }
+.rp.cl .cr-run-back .rp-select { background-color: var(--rp-surface); }
+.rp.cl .cr-run-back .rp-btn { min-height: 44px; padding-inline: 18px; }
+@media (max-width: 640px) { .rp.cl .cr-run-back > * { flex: 1 1 100%; justify-content: center; } }
+
+/* Behind the scenes › Errors: the code box, two weeks as bars, and the lines of code behind a fold */
+.rp.cl .cr-error-find { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px 24px; }
+.rp.cl .cr-error-find .rp-field { display: grid; gap: 4px; margin: 0; }
+.rp.cl .cr-error-find .cr-fix-said { grid-column: 1 / -1; margin: 0; }
+.rp.cl .cr-error-find .cr-fix-said:empty { display: none; }
+.rp.cl .cr-error-line { display: flex; align-items: center; gap: 10px; }
+.rp.cl .cr-error-line .rp-input { flex: 0 1 200px; min-width: 0; height: 44px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.rp.cl .cr-error-line .rp-btn { height: 44px; flex: none; }
+@media (max-width: 640px) { .rp.cl .cr-error-find { grid-template-columns: minmax(0, 1fr); } .rp.cl .cr-error-line .rp-input { flex: 1 1 0; } }
+.rp.cl .cr-error-days { display: flex; align-items: end; gap: 4px; height: 64px; }
+.rp.cl .cr-error-days span { flex: 1; min-height: 3px; height: calc(var(--h) * 100%); border-radius: 4px; background: var(--rp-text); }
+.rp.cl .cr-error-days span[data-none] { background: var(--rp-divider); }
+.rp.cl .cr-error-where ul { margin: 8px 0 0; font-size: 14px; padding: 0; list-style: none; display: grid; gap: 6px; color: var(--rp-text-muted); overflow-wrap: anywhere; }
+
+/* An answer that is only words and a button (Lost access, a move to finish). */
+.rp.cl .cr-answer-only.cr-answer-only { padding: 14px 14px 14px 18px; }
+
+/* Behind the scenes › Launch: what a sign-off covers, its button, and the box for the test key */
+.rp.cl .cr-sign { display: grid; gap: 12px; justify-items: start; }
+.rp.cl .cr-sign > * { margin: 0; max-width: 100%; }
+.rp.cl .cr-sign > .cr-rows { justify-self: stretch; }
+.rp.cl .cr-key-form .cr-error-line { margin-top: 8px; }
+.rp.cl .cr-key-form .cr-error-line .rp-input { flex: 1 1 380px; background: var(--rp-canvas); }
+.rp.cl .cr-key-form .cr-how { justify-self: stretch; }
+
+/* Autopilot (ui/autopilotPage.js): the week's figure beside two weeks of bars, and a job's own switch and number in its panel. */
+.rp.cl .cr-auto-days { margin-top: 20px; }
+.rp.cl .cr-auto-switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 0; }
+.rp.cl .cr-auto-switch .rp-label { margin: 0; }
+.rp.cl .cr-auto-number { display: flex; align-items: center; gap: 10px; }
+.rp.cl .cr-auto-number .rp-input { flex: 0 0 76px; height: 44px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.rp.cl .cr-auto-number label { flex: 1; font-size: 15px; }
+.rp.cl .cr-cal-day[data-next] b { color: var(--rp-text-muted); }

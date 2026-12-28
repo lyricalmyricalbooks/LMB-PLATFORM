@@ -11,7 +11,9 @@ import { plainError } from "../plainError";
 import { usePhotoFinder } from "../productPhotos";
 import { BigFigure, BoardTile, FilterTabs, InitialsStack, ListCard, Photo } from "../riso/board";
 import { MoreMenu, NotesLine } from "../riso/calm";
-import { EmptyState, ErrorState, LoadingState, PrimaryButton, SearchField, SecondaryButton, useConfirm } from "../riso/components";
+import { Palette } from "lucide-react";
+import { openInDesigner } from "../studioBridge";
+import { EmptyState, ErrorState, LoadingState, PageActions, PrimaryButton, SearchField, SecondaryButton, useConfirm } from "../riso/components";
 import { repeatsApi, type RepeatChange, type RepeatList, type RepeatRow } from "./repeatsApi";
 import { beads, cardLine, monthly, nextWeek, refusedWords, shownRows, tabOf, whatText, type RepeatTab } from "./repeatsView";
 import "./repeats.css";
@@ -92,6 +94,9 @@ export function RepeatDeliveries({ onOpenOrder, onOpenOrders, onOpenProducts }: 
   const seeCards = () => { setTab("card"); setSearch(""); rowsAt.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   return (
     <div className="rd-page">
+      <PageActions>
+        <SecondaryButton size="sm" icon={<Palette size={15} aria-hidden />} onClick={() => openInDesigner({ templateId: "productPage", leftTab: "sections" })}>Design product page</SecondaryButton>
+      </PageActions>
       <div className="rd-lead" data-alone={!card.people || undefined}>
         <BoardTile tone="mint" className="rd-week" title="Next 7 days">
           <div className="rd-weekhead">

@@ -24,7 +24,7 @@ test("asked for once, started once, by pressing the restore-drill button", async
 test("a button that can't be pressed leaves it waiting, and an old request is left alone", async () => {
   const state = fakePlatformState();
   await askForDrill({ state, now: at("2027-01-01T09:00:00Z") });
-  await assert.rejects(startAskedDrill({ state, now: at("2027-01-01T10:00:00Z"), dispatch: async () => { throw new Error("403"); } }), /403/);
+  await assert.rejects(startAskedDrill({ state, now: at("2027-01-01T10:00:00Z"), dispatch: async () => { throw Object.assign(new Error("403"), { refused: true }); } }), /403/);
   assert.equal(state.docs.get(DRILL_REQUEST).state, "waiting");
   assert.equal((await startAskedDrill({ state, now: at("2027-01-20T10:00:00Z"), dispatch: async () => assert.fail("not pressed") })).started, false);
 });

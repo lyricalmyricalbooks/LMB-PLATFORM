@@ -1,16 +1,17 @@
 // Products › Prices by country (24 December 2026): what shoppers pay in US dollars, euros, pounds and Australian dollars.
 // The rule is shared/countryPrices, the same one checkout charges by; everything saved is settings/website countryPrices.
 import { useEffect, useMemo, useState } from "react";
-import { Globe, Pencil, Plus } from "lucide-react";
+import { Globe, Palette, Pencil, Plus } from "lucide-react";
 import toast from "react-hot-toast";
 import { cleanCountryPrice, MAX_OWN_PRICES, MAX_PERCENT, MIN_PERCENT, PRICE_ENDINGS, conversionPercent, endPrice, reachesYou, type CountryCurrency, type CountryPrice, type PriceEnding } from "../../../shared/countryPrices";
 import { loadRates, type Rates } from "../../features/site/exchangeRates";
 import { adminApi } from "../api";
+import { openInDesigner } from "../studioBridge";
 import { amountText, MONEY_NAME, MONEY_SIGN, SHOP_CURRENCY } from "../moneySign";
 import { plainError } from "../plainError";
 import { usePhotoFinder } from "../productPhotos";
 import { Photo } from "../riso/board";
-import { Dialog, ErrorState, LoadingState, PrimaryButton, SearchField, SecondaryButton } from "../riso/components";
+import { Dialog, ErrorState, LoadingState, PageActions, PrimaryButton, SearchField, SecondaryButton } from "../riso/components";
 import { Chips } from "../riso/popup";
 import { abroad, compared, COUNTRY, local, ownLine, priceRows, rowPrice, ruleLine, typedPrice, type PriceRow } from "./countriesView";
 import "./countries.css";
@@ -61,6 +62,9 @@ export function CountriesPage({ settings, onSaved }: { settings: any; onSaved: (
 
   return (
     <div className="cp-page rp-board" data-n={added.length}>
+      <PageActions>
+        <SecondaryButton size="sm" icon={<Palette size={15} aria-hidden />} onClick={() => openInDesigner({ templateId: "heroPage", leftTab: "sections" })}>Design shop header</SecondaryButton>
+      </PageActions>
       <section className="cp-home" aria-labelledby="cp-home">
         <span>Home</span><h2 id="cp-home">{COUNTRY[SHOP_CURRENCY].name}</h2><p>The prices you type on each product.</p>
         <div><Sample photo={photo} row={samples[0]} price={samples[0] ? home(samples[0].home) : ""} /></div>

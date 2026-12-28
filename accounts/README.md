@@ -157,25 +157,36 @@ For someone who has lost the email address their account uses. Nothing moves on 
    the move. The person asking can withdraw.
 3. **Check.** A platform admin approves (with a note on how they checked) or denies (with the reason the person is
    sent) from the control room's **Account recovery**. Approving starts a 72-hour wait, and both addresses are told.
-4. **Move.** After the wait, the admin moves the account by hand (below), ticks **I've moved it by hand** and records
-   it. Both addresses are told. The shops the old address owns are looked up again at this point.
+4. **Move.** After the wait, the admin presses **Move the account** (below). Both addresses are told. The shops the old
+   address owns are looked up again at this point.
 
 Every step is kept on the request (`recoveries/<id>`) and logged in the registry and the audit log of each shop the
 old address owns.
 
 ### Recovery: applying
 
-Until the move is automatic (`recoveryByHand` stands in for it), the admin does this, in order:
+**Move the account** in the control room does it (`accounts/moveAccount.js`), once the three days are over and nobody
+stopped it. The new address signed in to ask, so it has its own account: every shop the old address owns moves to it, and
+the old account is left with nothing in it.
 
-1. In the platform project's Firebase Authentication, change the account's email (the request's account id) to the
-   new address, and mark it confirmed. If the new address already has its own account, move the shops to that one
-   instead and leave the old account alone.
-2. In the registry, set `ownerEmail` to the new address on each shop the old address owns, and update the platform's
-   `memberships` rows for the old address.
-3. In each of those shops' own databases, add `members/<new address>` as owner, then remove `members/<old address>`.
-4. Redeploy each of those shops' rules and settings file at their current release (`services/release-runner`), so the
-   new owner address is the one the shop trusts.
-5. Record it in the control room (**I've moved it by hand**, then **Record as moved**).
+- In each shop: the new address is added as owner, the shop's own record names it (what the shop's rules, server and
+  stockroom trust), and the old one is taken off.
+- On the platform: the new account's own list of shops, the sign-up row, sign-ups and set-ups that aren't a shop yet, the
+  teams it was on, who the bill is made out to, and the registry's owner. The old account lets go of the card.
+- Everything is checked before the first change. If it stops half way, the request says **Not finished moving** and can
+  only be finished: **Finish the move** goes on where it stopped.
+- At the front desk of a shop that takes bookings: their entry in the shop's people, their shifts, hours and time off
+  (`moveDesk.js`), so they keep their bookings and the daily list of clients never goes to the lost address.
+- In each stockroom: the books that name the old address as their author, and the list its rules trust (`moveBooks.js`), in
+  both the places a stockroom can keep them. A stockroom left open on somebody's screen shows it after a reload.
+- Their own things: conversations with support, which are answered by email, and any apps they registered
+  (`movePapers.js`).
+- Invites to a team that were waiting at the old address (`moveInvites.js`): cancelled before anything else moves, and offered
+  again at the new one for the days they had left. The control room says when that email couldn't go out. Invites the old address sent stop working by themselves, because it owns nothing any more.
+- The calendars linked with the old address, where a shop that takes bookings reads busy times: forgotten
+  (`google/service.js` `forgetAccount`). They link their calendar again from the shop.
+- Left as they were: a shop's own Gmail or Google connected with the old address, so nothing the shop relies on stops
+  (the email about the move says to connect them again).
 
 ## Support asks before making changes (`accessRequestRoutes.js`, plan 19.6)
 
@@ -200,7 +211,6 @@ admin once, for 30 minutes.
   transaction for `update`).
 - The real stores (Firestore in the platform project: `memberships`, `invites`) and the real `shopData` writes into
   each shop's project.
-- Moving a recovered account automatically (`applyRecovery` is `recoveryByHand` for now).
 - Wiring the device and recovery stores (`clients/stores.js` `firestoreDevices`, `firestoreRecoveries`) and the
   Firebase account lookup (`findAccount`) into the hosted web door.
 - Hosting the team door and running `syncAll` on a schedule (each night, to catch a missed notice), then writing

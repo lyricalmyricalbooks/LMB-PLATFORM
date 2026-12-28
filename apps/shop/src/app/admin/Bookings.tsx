@@ -48,6 +48,9 @@ import { Bars, FilterTabs, Initials, InitialsStack, Meter, PicName } from "./ris
 import { TileArt } from "./riso/tileArt";
 import { DayBar, HoursTop, PacksTop, PayTop, ServiceArt, ServicesTop, ServiceTime, SetupPart, TeamTop, TileTitle, WeekDots } from "./BookingSetupTops";
 import { MoreMenu, NotesLine } from "./riso/calm";
+import { Palette } from "lucide-react";
+import { openInDesigner } from "./studioBridge";
+import { WebsiteVisibilityBar } from "./WebsiteVisibilityBar";
 import { AddToClassDialog, extraLabel, MoveBookingDialog, NewBookingDialog, OverWarning, PersonPick, TimeDialog, type BookAgain } from "./BookingWindows";
 import { copyService, EMPTY_SERVICE, ORDERED_DAYS, rebookSpan, ServiceDialog } from "./ServiceWindow";
 import { StartWindow } from "./riso/makeWindow";
@@ -61,7 +64,7 @@ const ZONE = shopTimeZone();
 const today = () => dayOf(Date.now(), ZONE);
 const bookPageUrl = () => new URL(`${(import.meta.env.BASE_URL || "/").replace(/\/?$/, "/")}book`, window.location.origin).toString();
 
-export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
+export function Bookings({ shopName = "", settings }: { shopName?: string; settings?: any } = {}) {
   const [tab, setTab] = useState<Tab>("calendar");
   // The empty Calendar's "Add a service" opens the form straight away, not just the tab.
   const [adding, setAdding] = useState(false);
@@ -179,6 +182,7 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
           { label: "Figures", onSelect: () => setTab("figures") },
           !noServices && { label: "Share your booking page", icon: <QrCode size={16} aria-hidden />, onSelect: () => setSharing(true) },
           { label: "View your booking page", icon: <ExternalLink size={16} aria-hidden />, onSelect: () => { window.open(bookPageUrl(), "_blank", "noopener"); } },
+          { label: "Design this page", icon: <Palette size={16} aria-hidden />, onSelect: () => openInDesigner({ templateId: "bookingsPage", leftTab: "sections" }) },
         ]} />
         <ActionMenu label="Set up bookings" text="Set up"
           actions={SETUP_TABS.map((t) => ({ label: t.label, checked: tab === t.id, onSelect: () => setTab(t.id) }))} />
@@ -328,6 +332,8 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
       <TabPanel tabId="hours" active={tab === "hours"}>
         <HoursPanel settings={setup.settings} services={setup.services} shopName={shopName} saved={setup.saved} onSaved={reloadSetup} active={tab === "hours"} />
       </TabPanel>
+
+      <WebsiteVisibilityBar feature="bookings" settings={settings} />
 
       {open && <BookingDrawer booking={open} services={setup.services} settings={setup.settings} onClose={() => setOpen(null)} onRebook={(init) => { setOpen(null); setRebookData(init); setCreating(true); }} />}
       {waitlistOpen && <WaitlistDrawer services={setup.services} settings={setup.settings} rows={waitlistRows} state={waitState} onChanged={reloadWaitlist} onClose={() => setWaitlistOpen(false)} />}

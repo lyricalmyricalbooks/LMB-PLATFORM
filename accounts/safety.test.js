@@ -9,7 +9,7 @@ import { platformSettings } from "../services/settings.js";
 import { fakeAuditLog, fakeRegistry } from "../setup/fakes.js";
 import { MAX_DEVICES, browserWords, deviceWatch } from "./devices.js";
 import { fakeDeviceStore, fakeRecoveryStore } from "./fakes.js";
-import { HOLD_HOURS, MAX_REQUESTS_PER_WEEK, createRecovery, recoveryByHand } from "./recovery.js";
+import { HOLD_HOURS, MAX_REQUESTS_PER_WEEK, createRecovery } from "./recovery.js";
 import { recoveryRoutes } from "./recoveryRoutes.js";
 
 const settings = platformSettings({});
@@ -121,7 +121,7 @@ function recoveryWorld({ applyRecovery } = {}) {
   const recovery = createRecovery({
     store, email, registry, auditLog, settings, admins: ["team@platform.example"],
     findAccount: async (address) => (address === "ada@moth.example" ? { accountId: "uid-ada" } : null),
-    applyRecovery: applyRecovery ?? (async (move) => { applied.push(move); return recoveryByHand(move); }),
+    applyRecovery: applyRecovery ?? (async (move) => { applied.push(move); return { moved: move.shops }; }),
     now: () => new Date(clock), newId: () => `rec${String((n += 1)).padStart(4, "0")}`,
   });
   const api = createApi({ signup: {}, verifyIdToken: fakeVerifyIdToken, settings, routes: recoveryRoutes(recovery) });
@@ -181,8 +181,8 @@ test("the old address's owner sees the request and stops it", async () => {
   assert.deepEqual((await ask(ADA, "GET", "/api/recovery/mine")).body.againstMe, []);
 });
 
-test("only platform admins review; approving holds the move, and applying needs the wait and the by-hand step", async () => {
-  const { ask, email, applied, tick, store, auditLog } = recoveryWorld();
+test("only platform admins review; approving holds the move, and applying needs the wait, then moves everything", async () => {
+  const { ask, email, applied, tick, store, auditLog, registry } = recoveryWorld();
   const { request } = (await ask(NEW_ADA, "POST", "/api/recovery/ask", { oldEmail: "ada@moth.example", details: DETAILS })).body;
   assert.equal((await ask(NEW_ADA, "POST", "/api/control/recovery", {})).status, 403);
   const queue = await ask(ADMIN, "POST", "/api/control/recovery", {});
@@ -195,24 +195,47 @@ test("only platform admins review; approving holds the move, and applying needs 
   assert.equal(approved.body.request.holdUntil, "2026-10-31T12:00:00.000Z");
   assert.deepEqual(email.list().slice(3).map((m) => [m.kind, m.to]), [["recovery-approved", "ada@moth.example"], ["recovery-approved", "ada.new@moth.example"]]);
 
-  const early = await ask(ADMIN, "POST", "/api/control/recovery/apply", { id: request.id, doneByHand: true });
+  const early = await ask(ADMIN, "POST", "/api/control/recovery/apply", { id: request.id });
   assert.equal(early.status, 409);
   assert.match(early.body.message, /to object/);
   tick(HOLD_HOURS);
   // Days later the admin signs in again: the control room refuses a sign-in more than 12 hours old.
   const later = { ...ADMIN, auth_time: (Date.parse("2026-10-28T12:00:00Z") + HOLD_HOURS * 3600_000) / 1000 };
-  const notByHand = await ask(later, "POST", "/api/control/recovery/apply", { id: request.id });
-  assert.equal(notByHand.status, 409);
-  assert.equal(store.rows.get(request.id).status, "approved", "nothing is recorded until it's done");
-
-  const done = await ask(later, "POST", "/api/control/recovery/apply", { id: request.id, doneByHand: true });
+  // A shop handed to the old address while the request waited is moved too.
+  registry.shops.set("late-press", { shopId: "late-press", pressName: "Late", ownerEmail: "ada@moth.example", status: "live" });
+  const done = await ask(later, "POST", "/api/control/recovery/apply", { id: request.id });
   assert.equal(done.status, 200);
   assert.equal(done.body.request.status, "applied");
-  assert.deepEqual(applied.at(-1), { from: "ada@moth.example", to: "ada.new@moth.example", accountId: "uid-ada", shops: ["moth-press"], doneByHand: true });
-  assert.deepEqual(store.rows.get(request.id).history.map((h) => h.what), ["asked", "approved", "applied"]);
-  assert.equal(auditLog.entries.get("moth-press").size, 3);
+  assert.deepEqual(applied.at(-1), { from: "ada@moth.example", to: "ada.new@moth.example", accountId: "uid-ada", toAccountId: "uid-ada2", shops: ["moth-press", "late-press"] });
+  assert.deepEqual(store.rows.get(request.id).history.map((h) => h.what), ["asked", "approved", "moving", "applied"]);
+  assert.equal(auditLog.entries.get("moth-press").size, 4);
   assert.deepEqual(email.list().slice(5).map((m) => [m.kind, m.to]), [["recovery-applied", "ada.new@moth.example"], ["recovery-applied", "ada@moth.example"]]);
   assert.equal((await ask(ADA, "POST", "/api/recovery/cancel", { id: request.id })).status, 409, "too late to stop once applied");
+});
+
+test("a move that couldn't start can be tried again or stopped; one that stopped half way can only be finished", async () => {
+  let tries = 0;
+  const { ask, store, tick, email } = recoveryWorld({ applyRecovery: async () => { tries += 1; if (tries === 1) throw Object.assign(new Error("Moth Press couldn’t be checked, so nothing was moved."), { status: 409, nothingMoved: true }); if (tries === 2) throw new Error("the line dropped"); return {}; } });
+  const { request } = (await ask(NEW_ADA, "POST", "/api/recovery/ask", { oldEmail: "ada@moth.example", details: DETAILS })).body;
+  await ask(ADMIN, "POST", "/api/control/recovery/approve", { id: request.id, note: "Checked the order number." });
+  tick(HOLD_HOURS);
+  const later = { ...ADMIN, auth_time: (Date.parse("2026-10-28T12:00:00Z") + HOLD_HOURS * 3600_000) / 1000 };
+  const failed = await ask(later, "POST", "/api/control/recovery/apply", { id: request.id });
+  assert.equal(failed.status, 409);
+  assert.match(failed.body.message, /nothing was moved/);
+  assert.equal(store.rows.get(request.id).status, "approved");
+  const sent = email.list().length;
+  assert.equal((await ask(later, "POST", "/api/control/recovery/apply", { id: request.id })).status, 500);
+  assert.equal(store.rows.get(request.id).status, "moving");
+  assert.equal((await ask(later, "POST", "/api/control/recovery", { status: "approved" })).body.requests[0].status, "moving", "still on the list to finish");
+  for (const [who, path, body] of [[ADA, "/api/recovery/cancel", {}], [NEW_ADA, "/api/recovery/cancel", {}], [later, "/api/control/recovery/deny", { reason: "Changed our minds about it." }]]) {
+    const refusal = await ask(who, "POST", path, { id: request.id, ...body });
+    assert.equal(refusal.status, 409);
+    assert.match(refusal.body.message, /being moved right now/);
+  }
+  assert.equal((await ask(NEW_ADA, "POST", "/api/recovery/ask", { oldEmail: "ada@moth.example", details: DETAILS })).body.request.id, request.id, "asking again is the same request");
+  assert.equal((await ask(later, "POST", "/api/control/recovery/apply", { id: request.id })).body.request.status, "applied");
+  assert.equal(email.list().length, sent + 2, "the emails go once, after the move");
 });
 
 test("a denied request tells the person why, and the owner can still stop an approved one", async () => {
@@ -229,7 +252,7 @@ test("a denied request tells the person why, and the owner can still stop an app
   await ask(ADMIN, "POST", "/api/control/recovery/approve", { id: second.id, note: "Checked the order number." });
   const stopped = await ask(ADA, "POST", "/api/recovery/cancel", { id: second.id });
   assert.equal(stopped.body.request.status, "cancelled");
-  assert.equal((await ask(ADMIN, "POST", "/api/control/recovery/apply", { id: second.id, doneByHand: true })).status, 409);
+  assert.equal((await ask(ADMIN, "POST", "/api/control/recovery/apply", { id: second.id })).status, 409);
 });
 
 test("every account-safety email renders, escapes what people typed and links only to https", () => {

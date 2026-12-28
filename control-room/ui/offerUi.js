@@ -32,6 +32,15 @@ export const bars = ({ el }, list) => el("ul", { className: "cr-compare" }, ...l
   el("span", { className: "cr-meter", ariaHidden: "true" }, el("i", { style: `width: ${row.of ? Math.min(100, (row.n / row.of) * 100) : 0}%` })),
   row.note ? el("p", { textContent: row.note }) : null)));
 
+/** The same, the most used first, with what nobody uses folded away under them. */
+export function usedFirst({ el }, list, unread = 0) {
+  // A row with something to say under it stays in sight, whatever its count.
+  const used = list.filter((row) => row.n > 0 || row.note).sort((a, b) => b.n / (b.of || 1) - a.n / (a.of || 1));
+  const none = list.filter((row) => !(row.n > 0 || row.note));
+  if (!used.length) return nothing({ el }, unread ? "None of the shops we could read use these yet" : "No shop uses these yet", `${none.map((row) => row.words).join(", ")}.`);
+  return el("div", {}, bars({ el }, used), none.length ? el("details", { className: "cr-row-fold cr-fold-plain" }, el("summary", { textContent: none.length === 1 ? "One that no shop uses yet" : `${none.length} that no shop uses yet` }), el("p", { className: "cr-board-lead", textContent: `${none.map((row) => row.words).join(", ")}.` })) : null);
+}
+
 // ── Websites ──
 /** Under a starter's name: who wears it, or that it waits for a yes. */
 export function starterLine(starter, wearing) {
@@ -55,7 +64,8 @@ export const startersToSave = (starters, decided = null) => starters.map((s) => 
 const ownStyle = (starter) => (starter.styles.find((x) => x.own) ?? starter.styles[0]).id;
 
 export function renderStarters({ el, starters, wearersOf, scores, onOpen, onShow }) {
-  const cards = starters.map((s) => {
+  // What waits for a yes comes first; the rest keep the order shops see them in.
+  const cards = [...starters].sort((a, b) => Number(b.state === "waiting") - Number(a.state === "waiting")).map((s) => {
     const wearing = wearersOf(s.id);
     const name = el("button", { type: "button", className: "cr-row-open", textContent: s.name });
     name.addEventListener("click", () => onOpen(s));
@@ -187,7 +197,7 @@ export function renderShopTypes({ el, view, dateOnly, onOpen }) {
 /** The product tools and how many shops use each. */
 export function renderProductFeatures({ el, totals: t, filterShops = [], unread }) {
   return board({ el }, { title: "Product tools in use", aside: plural(t.shops, "shop") },
-    bars({ el }, [
+    usedFirst({ el }, [
       { words: "Collections", n: t.collections, of: t.shops },
       { words: "Shoppers can filter the shop", n: t.filters, of: t.shops, note: filterShops.length ? namesLine(filterShops, 3) : null },
       { words: "Filters the owner arranged", n: t.filtersChanged, of: t.shops },
@@ -209,7 +219,7 @@ export function renderProductFeatures({ el, totals: t, filterShops = [], unread 
       { words: "Answered a customer's bank", n: t.banks || 0, of: t.shops },
       { words: "A limit per order", n: t.limits, of: t.shops },
       { words: "Products with a kind picked", n: t.withKind, of: t.products, end: t.products ? `${t.withKind} of ${plural(t.products, "product")}` : "No products yet" },
-    ]),
+    ], unread.length),
     unread.length ? el("p", { className: "cr-board-lead", textContent: `${namesLine(unread.map((u) => u.pressName))} couldn’t be read, so ${unread.length === 1 ? "it isn’t" : "they aren’t"} counted.` }) : null);
 }
 
@@ -218,16 +228,16 @@ export function renderMarketingFeatures({ el, view }) {
   const places = view.channels ?? [];
   const row = (words, names) => ({ words, n: names.length, of: view.shops, note: names.length ? namesLine(names, 3) : null });
   return [pair({ el }, "even", board({ el }, { title: "Marketing tools in use", aside: plural(view.shops, "shop") },
-    bars({ el }, [
+    usedFirst({ el }, [
       row("Newsletters to a group", view.tools.groups),
       row("More than one cart reminder", view.tools.reminders),
       row("Welcome offer", view.tools.welcome),
       row("Campaign links", view.tools.links),
       row("Link page", view.tools.linkpage),
-    ]),
+    ], view.unread.length),
     view.unread.length ? el("p", { className: "cr-board-lead", textContent: `${namesLine(view.unread.map((u) => u.pressName))} couldn’t be read, so ${view.unread.length === 1 ? "it isn’t" : "they aren’t"} counted.` }) : null),
   places.length ? board({ el }, { title: "Places shops added", aside: "Added by hand on Channels" },
-    bars({ el }, places.map((p) => ({ ...row(p.name, p.added), note: [p.added.length ? namesLine(p.added) : null, p.ads ? `${plural(p.ads, "shop counts", "shops count")} sales from its ads` : null].filter(Boolean).join(". ") || null })))) : null),
+    usedFirst({ el }, places.map((p) => ({ ...row(p.name, p.added), note: [p.added.length ? namesLine(p.added) : null, p.ads ? `${plural(p.ads, "shop counts", "shops count")} sales from its ads` : null].filter(Boolean).join(". ") || null })))) : null),
   view.ads?.length ? board({ el }, { title: "Ads shops are running", aside: "Paid by each shop to each company" }, rows({ el }, view.ads.map(adRow), { label: "Ads shops are running", shown: 5 })) : null];
 }
 

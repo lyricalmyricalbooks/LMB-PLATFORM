@@ -1,3 +1,5 @@
+import { toCents as cents } from './cents.js';
+import { roundCents as round2 } from './money.js';
 // An invoice bills a STORE, not a book — one invoice can list copies of several
 // titles (see the "Un Fantastico Altrove + The Hound" case). But state is stored
 // per book, so an invoice physically lives in exactly one book's document.
@@ -152,7 +154,7 @@ export function otherBookTitles(inv, ownerBookId, bookId, books) {
 // know what each title earned — that is what each author's share is worked out
 // from. Splitting by hand off the line items is the step this removes.
 
-const cents = n => Math.round((Number(n) || 0) * 100);
+
 
 // Split `amount` across `weights` so the parts are whole cents that add back up
 // to `amount` exactly. Plain per-share rounding leaves the parts a cent or two
@@ -403,7 +405,6 @@ export function billToPersonFrom(inv) {
 // printed page, the emailed copy and the per-title split can never disagree
 // about a figure the customer is being asked to pay.
 
-const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
 const nonNeg = n => Math.max(0, Number(n) || 0);
 
 // A number as people actually type it: "12,5" and "12.5" are both twelve and
@@ -452,7 +453,7 @@ export function invoiceLineGross(item) {
 export function invoiceLineAmount(item) {
   const gross = nonNeg(item && item.qty) * nonNeg(item && item.unitPrice);
   const pct = clampPercent(item && item.discountPct);
-  return round2(gross * (1 - pct / 100));
+  return round2(gross * (100 - pct) / 100);
 }
 
 // True when any line on the invoice carries its own discount — the printed
