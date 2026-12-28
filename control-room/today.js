@@ -9,6 +9,7 @@
 import { shopHealth, shopProblems } from "./controlRoom.js";
 import { switchWaiting } from "./providerSwitch.js";
 import { mainAddress, ownAddress } from "../services/domains/names.js";
+import { shopEnded } from "./closure.js";
 import { reminderDue } from "./reminders.js";
 import { ownerOf } from "./todo.js";
 import { CONNECT_STEPS } from "../google/connect.js";
@@ -134,17 +135,17 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
     needs.push({ kind: "drift", shopId: row.shopId, words: `${row.pressName ?? row.shopId} may be drifting away: ${row.drift.reasons.join("; ")}${row.drift.checkedInAt ? " (check-in email sent)" : ""}`, go: "#shops", reasons: row.drift.reasons, checkedInAt: row.drift.checkedInAt ?? null });
   }
   // A press part-way through moving its old shop over, with nothing ticked for a week (driftWatch.js moveStuck).
-  for (const row of shops.filter((r) => r.moveStuck && r.status === "live" && !r.closure)) {
+  for (const row of shops.filter((r) => r.moveStuck && r.status === "live" && !shopEnded(r))) {
     const m = row.moveStuck;
     needs.push({ kind: "move", shopId: row.shopId, words: `${row.pressName ?? row.shopId} is part-way through moving from their old shop: ${m.done} of ${m.of} parts done, still to do ${m.left.map((t) => t.toLowerCase()).join(", ")} (last part done ${m.days} days ago${m.remindedAt ? `; the shop emailed them a reminder ${String(m.remindedAt).slice(0, 10)}` : ""})`, go: "#shops", done: m.done, of: m.of, left: m.left, days: m.days });
   }
   // A newsletter that stopped part-way (driftWatch.js keeps `newsletterPaused` on the row once a day).
-  for (const row of shops.filter((r) => r.newsletterPaused && r.status === "live" && !r.closure)) {
+  for (const row of shops.filter((r) => r.newsletterPaused && r.status === "live" && !shopEnded(r))) {
     const n = row.newsletterPaused;
     needs.push({ kind: "newsletter", shopId: row.shopId, words: `${ownerOf(row.pressName ?? row.shopId)} newsletter${n.subject ? ` "${n.subject}"` : ""} stopped part-way${n.lastError ? `: ${n.lastError}` : ""}`, go: "#shops", subject: n.subject ?? "", why: n.lastError ?? "" });
   }
   // A website Google can't see (searchWatch.js keeps `searchHidden` on the row each night).
-  for (const row of shops.filter((r) => r.searchHidden && r.status === "live" && !r.closure)) {
+  for (const row of shops.filter((r) => r.searchHidden && r.status === "live" && !shopEnded(r))) {
     needs.push({ kind: "search", shopId: row.shopId, words: `${ownerOf(row.pressName ?? row.shopId)} website is hidden from Google: ${String(row.searchHidden.words).replace(/^./, (c) => c.toLowerCase())}`, go: "#search" });
   }
   // Web addresses (services/domains, the daily watch): one that stopped opening its shop, or runs out within two weeks.

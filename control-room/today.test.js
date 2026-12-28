@@ -187,3 +187,13 @@ test("a shop deleted for good leaves Today, whatever was wrong with it on its la
   const here = todaySummary({ rows: [shop("here", { status: "active", access: "open" }, wrong)], open: { here: open["own-gone"] }, settings, now: NOW });
   assert.deepEqual(here.needs.map((n) => n.kind), ["shop", "domain", "repairs"]);
 });
+
+test("nobody is told to fix the closed website of a shop whose plan ended", () => {
+  const left = { searchHidden: { words: "The home page is closed." }, newsletterPaused: { count: 1, subject: "June" }, moveStuck: { done: 2, of: 5, left: ["Orders"], days: 9 } };
+  const at = (access, status) => todaySummary({ rows: [shop("fern", { status, access }, left)], settings, now: NOW });
+  const kinds = (today) => today.needs.map((n) => n.kind).filter((k) => ["search", "newsletter", "move"].includes(k));
+  const ended = at("closed", "canceled");
+  assert.deepEqual(kinds(ended), []);
+  const open = at("open", "active");
+  assert.deepEqual(kinds(open), ["move", "newsletter", "search"]);
+});
