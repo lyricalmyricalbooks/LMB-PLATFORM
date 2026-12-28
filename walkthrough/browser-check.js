@@ -695,6 +695,12 @@ async function checkRoom(browser, walk, log) {
     await page.waitForTimeout(500);
     expect(await note.inputValue() === "Called on Tuesday", "the typed note was lost");
   });
+  await room("a pick-list at the end of a row leaves room for the row's words", "shop/moth-press", async ({ page, open, expect }) => {
+    await open();
+    await page.locator("#shop-page").getByText("Setup", { exact: true }).click();
+    const wide = await page.locator("#shop-page .cr-row-line:has(> .cr-row-pick) .cr-row-words").evaluate((node) => node.getBoundingClientRect().width);
+    expect(wide > 80, `the words are ${wide} pixels wide`);
+  });
   await room("every test shop's sample products go back after a yes", "test-lab", async ({ page, when, open, said }) => {
     when("test-shop/reset", () => ({ json: { ok: true } }));
     await open();
