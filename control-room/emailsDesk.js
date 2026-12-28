@@ -196,8 +196,8 @@ export function createEmailsDesk({ admins, sentLog, email, sending = () => false
     async pause(claims, { kind, paused } = {}) {
       const by = adminOf(claims, admins, now().getTime());
       if (!PAUSABLE_KINDS.has(kind)) throw new ControlError(400, "Only tips, check-ins and the weekly summary can be paused.");
-      const record = await state.get(PAUSES_RECORD).catch(() => null);
-      const kinds = { ...pausesOf(record) };
+      // Read plainly: a record that can't be read must not be written over, or everything else paused would start again.
+      const kinds = { ...pausesOf(await state.get(PAUSES_RECORD)) };
       const at = now().toISOString();
       if (paused === true) kinds[kind] = { at, by };
       else delete kinds[kind];

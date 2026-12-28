@@ -210,3 +210,13 @@ test("a record that can't be read is never written over with one email's words",
   assert.equal(await broken.ownWords("bill-paid"), null, "an email goes as usual");
   assert.equal((await desk.ownWords("bill-paid")).line, "Kept");
 });
+
+test("pausing one email while the record can't be read keeps the others paused", async () => {
+  const saved = { kinds: { "trial-tip": { at: ago(3), by: "admin@example.com" } } };
+  let written = null;
+  const desk = createEmailsDesk({ admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" }), now: () => new Date(NOW),
+    state: { get: async () => { throw new Error("no answer"); }, set: async (_name, value) => { written = value; } } });
+  const other = [...PAUSABLE_KINDS].find((kind) => !saved.kinds[kind]);
+  await assert.rejects(desk.pause(ADMIN, { kind: other, paused: true }));
+  assert.equal(written, null);
+});
