@@ -14,6 +14,7 @@ import { useSuggestions } from "./Composer";
 import type { Around } from "./goTo";
 import { HelpAnswer, type HelperHelp } from "./HelpAnswer";
 import { articlesFor } from "@help/articles.js";
+import { useWrittenHelp, withWritten } from "../writtenHelp";
 import { howTo } from "./howTo";
 import type { HelpEntry } from "../helpAnswers";
 import { ReportCard } from "./ReportCard";
@@ -358,7 +359,8 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
     onDrop: (e: DragEvent) => { if (!carries(e)) return; e.preventDefault(); setOver(false); void takeFiles([...e.dataTransfer.files]); },
   };
   useEffect(() => { readNotices(); }, []);
-  const list = useMemo<HelpEntry[]>(() => (help ? articlesFor(help.combined ? "both" : "shop", help.sells, help.kind) : []), [help?.combined, help?.sells, help?.kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  const written = useWrittenHelp(Boolean(help) && words.length > 0);
+  const list = useMemo<HelpEntry[]>(() => (help ? withWritten(articlesFor(help.combined ? "both" : "shop", help.sells, help.kind), written.pages) : []), [help?.combined, help?.sells, help?.kind, written.pages]); // eslint-disable-line react-hooks/exhaustive-deps
   const find: FindHelp = (text, loose) => howTo(list, text, loose);
   // A question carried over from the Help page is asked as soon as the chat is open.
   useEffect(() => { const carried = takePending(); if (carried) tell(carried); }, [wantsOpen]); // eslint-disable-line react-hooks/exhaustive-deps

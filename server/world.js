@@ -158,6 +158,7 @@ import { createDisputes, disputeRoutes } from "../control-room/disputes.js";
 import { createReports, reportPublicRoutes, reportRoutes } from "../control-room/reports.js";
 import { bookRoutes, createBooks } from "../control-room/books.js";
 import { createIdeas, ideaRoutes } from "../control-room/ideas.js";
+import { createHelpPages, helpPageRoutes } from "../control-room/helpPages.js";
 import { createPlannedWork, plannedWorkRoutes } from "../control-room/plannedWork.js";
 import { aheadRoutes, createAhead } from "../control-room/ahead.js";
 import { billCareRoutes, createBillCare } from "../control-room/billCare.js";
@@ -227,7 +228,7 @@ import {
   firestoreApps, firestoreAppCodes, firestoreAppInstalls, firestoreAppAlerts, firestoreAppAlertState, firestoreChitChats, firestoreConnectors, firestoreMailchimp,
 } from "../clients/stores.js";
 import {
-  firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreDataExports, firestoreFeeLedger, firestoreLetterPhotos, firestoreLetters, firestoreMarketing, firestoreShopReports, firestoreBankDisputes, firestoreShopIdeas, firestoreOwnCosts, firestorePressMessages,
+  firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreDataExports, firestoreFeeLedger, firestoreLetterPhotos, firestoreLetters, firestoreMarketing, firestoreShopReports, firestoreHelpPages, firestoreBankDisputes, firestoreShopIdeas, firestoreOwnCosts, firestorePressMessages,
   firestoreAutopilot, firestoreErrors, firestoreFrontDoorStores, firestoreShopRecords, firestoreSignupStores, firestoreThrottle,
 } from "../clients/platformStores.js";
 import { createFrontDoor, frontDoorPublicRoutes, frontDoorRoutes } from "../signup/frontDoor.js";
@@ -600,6 +601,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const reports = createReports({ admins, registry, store: reportStore, email, activity, now });
   const disputes = createDisputes({ admins, registry, store: disputeStore, now });
   const ideas = createIdeas({ admins, registry, store: firestoreShopIdeas(platform), ticketOf: (id) => supportStore.get(id), inbox: support, activity, now: now });
+  const helpPages = createHelpPages({ admins, registry, ...firestoreHelpPages(platform), tickets: supportStore, inbox: support, on: async () => (await live()).helpPages !== false, activity, now });
   const plannedWork = createPlannedWork({ admins, registry, state: platformState, email, settings, republish: () => republishStatus({ registry, platform, state: platformState, now }), activity, now: now });
   const books = createBooks({ admins, registry, settings: live, store: firestoreOwnCosts(platform), bills: (page) => billing.recentBills(page), cardFees: (page) => billing.cardFees(page), campaigns: () => marketingStores.campaigns.list(), activity, now });
   const ahead = createAhead({ admins, registry, renewals: () => books.renewals(), planned: () => plannedWork.upcoming(), disputes: () => disputes.toAnswer(), state: platformState, letters: () => letterRows.list(), people: () => marketing.people(), now });
@@ -793,7 +795,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...businessRoutes(business),
     ...timelineRoutes(timeline),
     ...sitePictureRoutes(createSitePictures({ admins, registry, now })),
-    ...sharedSystemRoutes(createSharedSystemDesk({ admins, registry, meters: usageMeters, texts, helper, now })),
+    ...sharedSystemRoutes(createSharedSystemDesk({ admins, registry, meters: usageMeters, texts, helper, helpPages, now })),
     ...jobsRoutes(jobsPage),
     ...notesRoutes(notes),
     ...setupRoutes(setupDesk),
@@ -816,6 +818,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...disputeRoutes(disputes),
     ...reportRoutes(reports),
     ...ideaRoutes(ideas),
+    ...helpPageRoutes(helpPages),
     ...bookRoutes(books),
     ...plannedWorkRoutes(plannedWork),
     ...launchDeskRoutes(createLaunchDesk({ admins, state: platformState, registry, recordsFor, activity, env, testAccount: platformTestAccount(env), project: projectId, now })),
@@ -831,7 +834,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...errorsRoutes(errorsDesk),
     ...shopStoryRoutes(stories),
     ...askRoutes(createAsk({ admins, room, registry, stories, helper, now })),
-    ...draftAnswerRoutes(createDraftAnswers({ admins, store: supportStore, registry, signups: stores.signups, helper, now })),
+    ...draftAnswerRoutes(createDraftAnswers({ admins, store: supportStore, registry, signups: stores.signups, helper, helpPages, now })),
     ...findOrderRoutes(createFindOrders({ admins, registry, shopData, now })),
     ...reminderRoutes(createReminders({ admins, registry, auditLog, activity, now })),
     ...signupFunnelRoutes(signupFunnel),
@@ -869,7 +872,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const door = createApi({
     openingAvailable: Boolean(sharedRun),
     newStart: async () => (await rollout.scope("newstart")) === "all",
-    signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, trialOf: (go, when) => marketing.trialOf(go, when), plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...marketingPublicRoutes(marketing), ...siteLinePublicRoutes(siteLine), ...reportPublicRoutes(reports), ...visitPublicRoutes(createVisits({ store: siteVisits, now, log })), ...shopLookPublicRoutes(createShopLook()), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors, shippo: shippoLink })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...helperShopDoorRoutes(helper), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
+    signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, trialOf: (go, when) => marketing.trialOf(go, when), plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...marketingPublicRoutes(marketing), ...siteLinePublicRoutes(siteLine), ...reportPublicRoutes(reports), ...visitPublicRoutes(createVisits({ store: siteVisits, now, log })), ...shopLookPublicRoutes(createShopLook()), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors, shippo: shippoLink, help: helpPages.shopSide })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...helperShopDoorRoutes(helper), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
     onSignedIn: deviceWatch({ devices: firestoreDevices(platform), email, now }),
     limits: apiLimits,
     onError: errorBook.record,

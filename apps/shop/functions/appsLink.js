@@ -9,8 +9,15 @@
 //        checks and seals it: it is never saved or logged in the shop.
 //        signIn answers the company's own sign-in page; it comes back with a one-use ticket that finish hands over.
 
+//   body { action: "apps", step: "helpPages" | "helpLooked" | "helpVoted", text?, id?, helped? }
+//        Help pages Colophon wrote since this version, what the owner looked for and didn't find, and Did this help?
+//        (LMB-PLATFORM control-room/helpPages.js). A support visit reads them and is never counted.
+
+const { supportOf } = require("./roles");
+
 const STEPS = Object.freeze({ installed: "apps.installed", store: "apps.store", connections: "apps.connections", remove: "apps.remove",
-  connect: "apps.connect", signIn: "apps.signIn", finish: "apps.finish", choose: "apps.choose", test: "apps.test", disconnect: "apps.disconnect", phrase: "apps.phrase" });
+  connect: "apps.connect", signIn: "apps.signIn", finish: "apps.finish", choose: "apps.choose", test: "apps.test", disconnect: "apps.disconnect", phrase: "apps.phrase",
+  helpPages: "help.pages", helpLooked: "help.looked", helpVoted: "help.voted" });
 /** Everything that changes a connection, or shows something private, is the owner's; staff may look. */
 const OWNER_STEPS = new Set(["remove", "connect", "signIn", "finish", "choose", "test", "disconnect", "phrase"]);
 const APP = /^[a-z]{2,20}$/;
@@ -18,7 +25,12 @@ const ID = /^app_[a-f0-9]{12,32}$/;
 const TICKET = /^[0-9a-f]{48}$/;
 const CATEGORY = /^[a-z-]{2,40}$/;
 
+/** What counts what an owner did, so a support visit's own clicks never do. */
+const COUNTED_STEPS = new Set(["helpLooked", "helpVoted"]);
+
 function argsFor(step, body, who) {
+  if (step === "helpLooked") return typeof body.text === "string" && body.text.trim() ? { text: body.text.trim().slice(0, 80) } : null;
+  if (step === "helpVoted") return typeof body.id === "string" && /^[a-z0-9-]{2,64}$/.test(body.id) && typeof body.helped === "boolean" ? { id: body.id, helped: body.helped } : null;
   if (step === "remove") return typeof body.appId === "string" && ID.test(body.appId) ? { appId: body.appId, by: who } : null;
   if (OWNER_STEPS.has(step)) {
     if (typeof body.app !== "string" || !APP.test(body.app)) return null;
@@ -48,6 +60,10 @@ function appsLinkActions({ url, shopId, serviceKey, requireAdmin, requireOwner =
     const args = Object.hasOwn(STEPS, step) ? argsFor(step, req.body, String(admin.email || "")) : null;
     if (!args) {
       res.status(400).json({ error: "Unknown step.", code: "bad_request" });
+      return;
+    }
+    if (COUNTED_STEPS.has(step) && supportOf(admin)) {
+      res.json({ kept: false });
       return;
     }
     const key = typeof serviceKey === "function" ? serviceKey() : "";

@@ -22,6 +22,7 @@ export const READERS = Object.freeze({
   "payAsYouSell.on": [["services/billing/paymentWay.js", /payAsYouSellShare\(settingsNow\)/], ["signup/api.js", /payAsYouSellShare\(now\)/]],
   "payAsYouSell.basisPoints": [["services/billing/paymentWay.js", /payAsYouSellShare\(settingsNow\)/], ["signup/api.js", /payAsYouSellShare\(now\)/]],
   trialEstimate: [["services/billing/billing.js", /await live\(\)\) : settings\)\?\.trialEstimate === false/]],
+  helpPages: [["server/world.js", /\(await live\(\)\)\.helpPages !== false/]],
   "referrals.on": [["services/billing/shopReferrals.js", /\(await live\(\)\)\.referrals : settings\.referrals\)\?\.on !== false/]],
   "referrals.months": [["services/billing/shopReferrals.js", /\(await live\(\)\)\.referrals/]],
   "referrals.cents": [["services/billing/shopReferrals.js", /\(await live\(\)\)\.referrals/]],

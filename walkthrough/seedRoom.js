@@ -423,6 +423,15 @@ export async function seedRoom(world) {
     ["Sell gift cards", "", "here", asked(70, "kestrel", "driftwood", "fieldnote")],
     ["A phone app for the stockroom", "The website already works like one on a phone.", "no", asked(55, "lantern-zines")],
   ].entries()) await world.ideaStore.create(`walk-idea-${i + 1}`, { id: `walk-idea-${i + 1}`, title, note, state, at: daysAgo(75 - i), by: "admin@example.com", stateAt: daysAgo(6), asks });
+  // What owners looked for in Help, what didn't help, and one page already written (control-room/helpPages.js).
+  const looked = (days, ...ids) => Object.fromEntries(ids.map((shopId, i) => [shopId, daysAgo(days + i * 2)]));
+  for (const [i, [words, shops]] of [["gift wrap", looked(1, "kestrel", "fieldnote", "moth-press", "lantern-zines")], ["change my email", looked(3, "driftwood", "fieldnote")], ["afterpay", looked(9, "moth-press")]].entries())
+    await world.helpStores.looks.create(`walk-look-${i + 1}`, { id: `walk-look-${i + 1}`, words, shops, lastAt: Object.values(shops)[0], doneAt: null, pageId: null });
+  const votes = (days, no, yes) => Object.fromEntries([...Array(no + yes)].map((_, i) => [`walk-shop-${i}`, { helped: i >= no, at: daysAgo(days + i) }]));
+  await world.helpStores.votes.create("own-address", { id: "own-address", shops: votes(2, 3, 6) });
+  await world.helpStores.votes.create("page-walk-1", { id: "page-walk-1", shops: votes(1, 1, 7) });
+  await world.helpStores.pages.create("walk-1", { id: "walk-1", about: null, question: "Can I print a price list for a fair?", answer: "Yes. It prints on one page, with a code people can scan to pay.\n\n1. Open Products and press More.\n2. Pick Print a price list.", questionFr: "", answerFr: "", place: "catalog",
+    also: ["price list"], asked: [{ shopId: "moth-press", at: daysAgo(30), toldAt: daysAgo(20) }], on: true, at: daysAgo(21), by: "admin@example.com", changedAt: daysAgo(21) });
   // What Colophon itself costs (control-room/books.js).
   for (const [i, [what, kind, cents, days, every, until]] of [
     ["Google Workspace", "tools", 1010, 160, "month"], ["Claude", "tools", 2800, 128, "month"], ["colophon.example, the domain", "hosting", 2400, 330, "year"],

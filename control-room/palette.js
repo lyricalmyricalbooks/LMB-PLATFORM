@@ -29,6 +29,7 @@ export const GROUPS = [
     { words: "Ideas", pages: [["ideas"]] },
     { words: "Reports", pages: [["reports"]] },
     { words: "Lost access", pages: [["recovery"]] },
+    { words: "Help pages", pages: [["help-pages"]] },
   ] },
   { id: "messages", name: "Messages", tabs: [
     { words: "Write", pages: [["messages"]] },
@@ -94,6 +95,7 @@ export const PLACES = Object.freeze([
   { words: "Test shops", go: "test-lab", group: "Shops", keywords: "test lab shop day-1 onboarding billing preview emails sandbox scenario" },
   { words: "Your four test shops", go: "test-shop", group: "Shops", keywords: "test shop sandbox sample data reset" },
   { words: "Questions from shops", go: "support", group: "Inbox", keywords: "support tickets replies saved" },
+  { words: "Help pages", go: "help-pages", group: "Inbox", keywords: "write answer article looked for not found search missing did not help faq guide" },
   { words: "Ideas shops ask for", go: "ideas", group: "Inbox", keywords: "feature request wish wanted vote roadmap suggestion missing feedback" },
   { words: "Reports about a shop", go: "reports", group: "Inbox", keywords: "report abuse complaint copied copyright stolen scam fake illegal banned order never arrived" },
   { words: "Colophon’s own books", go: "books", group: "Money", keywords: "bookkeeping profit loss expenses spending income year accounts accountant insurance domain subscription export spreadsheet" },

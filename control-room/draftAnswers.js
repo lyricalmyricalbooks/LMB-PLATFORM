@@ -9,6 +9,7 @@
 //   store     get(id): the support tickets
 //   registry  getShop(shopId): its plan and what it sells, so it gets the help pages it sees itself
 //   signups   optional: get(shopId), for the owner's first name and what the shop sells
+//   helpPages optional: articles(french), the pages written in the control room
 //   helper    askForRoom(request) (services/helper)
 import { ControlError, adminOf } from "./controlRoom.js";
 import { articlesFor, searchArticles } from "../help/articles.js";
@@ -30,7 +31,7 @@ function frenchArticles(list) {
   });
 }
 
-export function createDraftAnswers({ admins, store, registry, signups = null, helper = null, now = () => new Date() }) {
+export function createDraftAnswers({ admins, store, registry, signups = null, helper = null, helpPages = null, now = () => new Date() }) {
   return {
     async draft(claims, { id } = {}) {
       adminOf(claims, admins, now().getTime());
@@ -43,10 +44,12 @@ export function createDraftAnswers({ admins, store, registry, signups = null, he
       const asked = `${ticket.subject}\n${ticket.messages.filter((m) => m.from === "press").slice(-2).map((m) => m.body).join("\n")}`.slice(0, 6000);
       const signup = ticket.shopId && signups?.get ? await signups.get(ticket.shopId).catch(() => null) : null;
       const language = ticket.language === "fr" || (!ticket.language && (row?.mailLanguage ?? row?.language) === "fr") ? "fr" : "en";
-      const english = articlesFor(row?.plan ?? "both", signup?.publishes ?? row?.publishes ?? null);
+      // The help pages written here count too (helpPages.js); one that adds to an answer is read with it.
+      const written = (await helpPages?.articles(language === "fr").catch(() => [])) ?? [];
+      const english = [...articlesFor(row?.plan ?? "both", signup?.publishes ?? row?.publishes ?? null), ...written];
       let pages;
       if (language === "fr") {
-        const french = frenchArticles(english);
+        const french = [...frenchArticles(english), ...written];
         pages = searchArticles(asked, french, { related: true }).slice(0, 4);
         if (!pages.length) {
           const byId = new Map(french.map((article) => [article.id, article]));
