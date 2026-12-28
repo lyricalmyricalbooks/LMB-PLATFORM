@@ -805,7 +805,9 @@ async function uploadReceiptToCloud(file, subfolderName = 'General') {
   if (typeof window._fbUploadReceipt !== 'function') {
     throw new Error('Cloud receipt storage is unavailable');
   }
-  const stamp = new Date().getTime();
+  // The time alone is not enough: every photo from a phone's camera arrives as
+  // "image.jpg", and a second one in the same moment would replace the first.
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const cleanName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, '');
   const safeFolder = (subfolderName || 'General').replace(/[^a-zA-Z0-9.\-_]/g, '_');
   // Bound it so the submit button can never hang on a stalled upload.
@@ -1370,10 +1372,11 @@ async function reclaimCloudReceipts({ interactive = false } = {}) {
   let failed = 0;
   const problems = [];
 
-  for (const { exp, subfolder, scope, bid } of owners) {
+  for (const { exp: listed, subfolder, scope, bid } of owners) {
+    let exp = listed;
     const refs = receiptRefsOf(exp);
     const next = [];
-    let changed = false;
+    const movedTo = new Map();
     // Book expenses file under their title; Tax Centre ones don't need the
     // extra level, since 'General' would only ever be one folder.
     const meta = {
@@ -1394,8 +1397,8 @@ async function reclaimCloudReceipts({ interactive = false } = {}) {
       const localRef = await reclaimOneReceipt(ref, { ...meta, index: next.length }, problems, { keepCloud: true });
       if (localRef) {
         next.push(localRef);
+        movedTo.set(ref, localRef);
         cloudToDelete.push(ref);
-        changed = true;
         moved++;
       } else {
         // Keep the cloud reference — a receipt that didn't come down is still
@@ -1405,11 +1408,18 @@ async function reclaimCloudReceipts({ interactive = false } = {}) {
       }
     }
 
-    if (!changed) continue;
+    if (!movedTo.size) continue;
+    // Another device's copy of the books may have replaced this one while the
+    // files came down. The new places go onto the expense as it is now: written
+    // on the old copy they would be saved nowhere, and the cloud copy deleted.
+    const current = cloudReceiptOwners();
+    exp = (current.find(o => o.exp === listed)
+      || current.find(o => o.scope === scope && o.bid === bid && String(o.exp.id) === String(listed.id)))?.exp;
+    if (!exp) continue;
     const prevFiles = Array.isArray(exp.receiptFiles) ? exp.receiptFiles.slice() : exp.receiptFiles;
     const prevReceipt = exp.receipt;
     const prevCloudAt = exp.receiptCloudAt;
-    writeReceiptRefs(exp, next);
+    writeReceiptRefs(exp, receiptRefsOf(exp).map(ref => movedTo.get(ref) || ref));
     // Once nothing of this expense is left in the cloud, its wait is over and
     // the age stamp would otherwise keep ageing forever.
     if (!cloudReceiptRefs(exp).length) delete exp.receiptCloudAt;
@@ -1437,6 +1447,9 @@ async function reclaimCloudReceipts({ interactive = false } = {}) {
       continue;
     }
     for (const url of cloudToDelete) {
+      // One file can back several expenses (an email with two receipts in it).
+      // It goes when the last of them has its own copy.
+      if (cloudReceiptOwners().some(o => cloudReceiptRefs(o.exp).includes(url))) continue;
       try { await window._fbDeleteReceipt(url); }
       catch (e) { console.warn('Receipt reclaim: cloud copy not deleted', e, url); }
     }
@@ -2273,9 +2286,11 @@ const EXPENSE_CATEGORIES = [
 
 function inferReceiptCategory(vendor, description) {
   const hay = `${vendor || ''} ${description || ''}`.toLowerCase();
+  // Where a word starts, not inside one: "cups" is not UPS and "drinks" is not ink.
+  const names = (kw) => new RegExp(`(?:^|[^a-z0-9])${kw}`).test(hay);
   if (typeof TAX_CATEGORIES === 'object' && TAX_CATEGORIES) {
     for (const kw in TAX_CATEGORIES) {
-      if (hay.includes(kw)) return TAX_CATEGORIES[kw];
+      if (names(kw)) return TAX_CATEGORIES[kw];
     }
   }
   // Extra heuristics for common online vendors
@@ -2320,7 +2335,7 @@ function inferReceiptCategory(vendor, description) {
     ['strata', 'Home Office'],
     ['property tax', 'Home Office']
   ];
-  for (const [kw, cat] of map) if (hay.includes(kw)) return cat;
+  for (const [kw, cat] of map) if (names(kw)) return cat;
   return 'Other';
 }
 
@@ -3915,6 +3930,11 @@ async function _runReceiptScan(cfg) {
     const parsed = await _extractReceiptFromFile(apiKey, file, {
       signal: ac.signal, asOf, home: _receiptScanHome(cfg.dest),
     });
+    // The expense was logged, or its receipt changed, while this was being read:
+    // the answer belongs to a receipt no longer on the form.
+    const nowOn = Array.from(fileInput.files || []);
+    if (![].concat(file).every((f, i) => nowOn[i] && nowOn[i].name === f.name && nowOn[i].size === f.size && nowOn[i].lastModified === f.lastModified)) return;
+
     const applied = [];
     const warnings = [];
 
@@ -4320,13 +4340,15 @@ function renderBatchExpenseModal() {
 function setBatchExpenseDest(dest) {
   if (_batchExpenseBusy) { showToast('⚠ Finish the batch first', 'warn'); return; }
   if (dest === _batchExpenseDest) return;
+  const oldCur = _batchExpenseDefaultCurrency();
   _batchExpenseDest = dest;
   // The two ledgers keep money in different currencies and use different
   // category lists, so re-point anything still holding the old defaults.
   const fallbackCur = _batchExpenseDefaultCurrency();
   const cats = _batchExpenseCategories();
   _batchExpenseRows.forEach(r => {
-    if (!r.currency) r.currency = fallbackCur;
+    // Not one that was read off its receipt, or already has a price in it.
+    if (!r.currency || (r.currency === oldCur && r.status !== 'scanned' && !(Number(r.amount) > 0))) r.currency = fallbackCur;
     if (r.category && !cats.includes(r.category)) r.category = '';
   });
   renderBatchExpenseModal();
@@ -4772,12 +4794,13 @@ async function scanAllBatchExpenses(force) {
 async function rescanBatchExpenseRow(uid) {
   const row = _batchExpenseRow(uid);
   if (!row || !row.file) return;
-  if (_batchScanAbort) { showToast('⚠ A scan is already running', 'warn'); return; }
+  if (_batchScanAbort || _batchExpenseBusy) { showToast('⚠ Still working — hang on', 'warn'); return; }
   const apiKey = TAX_CENTER.settings?.geminiKey || '';
   if (!apiKey && !TAX_CENTER.settings?.openRouterKey?.trim()) { showToast('⚠ Gemini or OpenRouter API key required in Config', 'err'); return; }
 
   const ac = new AbortController();
   _batchScanAbort = ac;
+  _batchExpenseBusy = true; // the row can't be logged while its reading is on the way
   row.status = 'scanning'; row.error = '';
   _repaintBatchExpenseStatuses();
   try {
@@ -4793,6 +4816,7 @@ async function rescanBatchExpenseRow(uid) {
     _repaintBatchExpenseStatuses();
   } finally {
     _batchScanAbort = null;
+    _batchExpenseBusy = false;
   }
 }
 
@@ -4935,21 +4959,24 @@ async function _postBatchToBusinessLedger(rows) {
 
   // Newest-first, matching how a single submit lands them.
   entries.reverse().forEach(e => TAX_CENTER.businessExpenses.unshift(e));
-  await saveTaxCenter();
+  if ((await saveTaxCenter()) === false) {
+    // Taken back off the screen, so trying again doesn't log them twice.
+    TAX_CENTER.businessExpenses = TAX_CENTER.businessExpenses.filter(e => !entries.includes(e));
+    throw new Error('The business books could not be saved');
+  }
   if (typeof renderTaxCenter === 'function') renderTaxCenter();
   return { logged, failed: 0, failedUids: new Set(), receiptsLost, pending: false };
 }
 
 /** Post the batch into the active book's own expense ledger. */
 async function _postBatchToProjectLedger(rows) {
+  const bid = activeBook;
   const book = getBook();
   const native = getBookCurrencyCode(book);
   await _warmBatchExpenseRates(rows.map(r => r.currency), native);
   const baseCurrency = (TAX_CENTER.settings?.baseCurrency || 'CAD').toUpperCase();
 
   const author = isAuthor();
-  const s = getState();
-  if (!s.expenses) s.expenses = [];
 
   let logged = 0, receiptsLost = 0, done = 0;
   const failedUids = new Set();
@@ -4970,8 +4997,9 @@ async function _postBatchToProjectLedger(rows) {
     let fxNote = '';
     let fxRate = null;
     if (origCurrency !== native) {
-      const rate = _fxRateCache[`${origCurrency}_${native}`];
-      if (rate) { amount = origAmount * rate; fxRate = rate; fxNote = ` (Paid ${origCurrency} ${origAmount.toFixed(2)})`; }
+      // The rate for the receipt's own date, as on the single form.
+      const rate = await resolveExpenseRate(origCurrency, row.date || today(), native).catch(() => 0);
+      if (rate) { amount = roundCents(origAmount * rate); fxRate = rate; fxNote = ` (Paid ${origCurrency} ${origAmount.toFixed(2)})`; }
       else { currency = origCurrency; }
     }
     const desc = _batchExpenseDescription(row) + fxNote;
@@ -4980,7 +5008,7 @@ async function _postBatchToProjectLedger(rows) {
     if (row.file) {
       if (author) {
         try {
-          receipt = await uploadReceiptToCloud(row.file, activeBook);
+          receipt = await uploadReceiptToCloud(row.file, bid);
         } catch (e) {
           console.error('Batch receipt upload failed', e);
         }
@@ -5010,7 +5038,7 @@ async function _postBatchToProjectLedger(rows) {
 
     if (author) {
       try {
-        await window._fbSubmitActivity(activeBook, 'expenses', entry);
+        await window._fbSubmitActivity(bid, 'expenses', entry);
         addLog('log-expenses', `${cat}: ${desc} — ${fmt(amount, currency)} (Submitted)`, 'ok');
         logged++;
       } catch (e) {
@@ -5028,8 +5056,12 @@ async function _postBatchToProjectLedger(rows) {
   }
 
   if (entries.length) {
+    // Read now, not before the uploads: another device's copy may have replaced
+    // this book on screen since, and rows put on the old one would be lost.
+    const s = bid === activeBook ? getState() : states[bid];
+    if (!s.expenses) s.expenses = [];
     entries.reverse().forEach(e => s.expenses.unshift(e));
-    await saveState(activeBook);
+    await saveState(bid);
   }
   if (author && logged) {
     // One alert for the pile. Sending the publisher an email per receipt is
@@ -6449,8 +6481,19 @@ function populateExpenseCategoryDropdown() {
   if (last && EXPENSE_CATEGORIES.includes(last)) sel.value = last;
 }
 
+// True while an expense is being logged, so a second press can't log it again.
+let _expenseSubmitting = false;
 async function submitExpense() {
+  if (_expenseSubmitting) return;
+  _expenseSubmitting = true;
+  try { await _logExpense(); } finally { _expenseSubmitting = false; }
+}
+
+async function _logExpense() {
   if (!activeBook) { showToast('⚠ Error: No active book selected', 'err'); return; }
+  // The book on screen when it was pressed: another can be opened while the
+  // receipts upload.
+  const bid = activeBook;
   const desc = ($('exp-desc').value || '').trim();
   const cat = $('exp-cat').value;
   const date = $('exp-date').value || today();
@@ -6466,17 +6509,17 @@ async function submitExpense() {
   let currency = native;
   let fxNote = "";
 
-  // Only a rate that belongs to the currency now selected may convert the
-  // amount — the previous currency's rate can still be sitting there while a
-  // new lookup is in flight, and the form can open on a remembered foreign
-  // currency without ever having fetched one. In that case look it up now.
-  let expenseFxRate = (_expenseFxRateCur === cur) ? _expenseFxRate : null;
-  if (cur !== native && !expenseFxRate && rawAmount) {
+  // The rate for the expense's own date. The one shown beside the amount is
+  // today's, and stands in only when no other can be had — and only if it
+  // belongs to the currency now selected.
+  let expenseFxRate = null;
+  if (cur !== native && rawAmount) {
     try { expenseFxRate = (await resolveExpenseRate(cur, date, native)) || null; } catch (_) { expenseFxRate = null; }
+    if (!expenseFxRate && _expenseFxRateCur === cur) expenseFxRate = _expenseFxRate;
   }
 
   if (cur !== native && expenseFxRate) {
-    amount = rawAmount * expenseFxRate;
+    amount = roundCents(rawAmount * expenseFxRate);
     fxNote = ` (Paid ${cur} ${rawAmount.toFixed(2)})`;
   } else {
     currency = cur; // If no FX used, use the selected currency (should match native anyway)
@@ -6487,10 +6530,13 @@ async function submitExpense() {
   if (!desc) { showToast('⚠ Please enter a description', 'warn'); $('exp-desc').focus(); return; }
   if (!rawAmount) { showToast('⚠ Please enter an amount', 'warn'); $('exp-amount').focus(); return; }
 
-  const existingExpenses = (getState().expenses || []);
+  const existingExpenses = (states[bid]?.expenses || []);
+  // A foreign expense is stored with "(Paid USD 20.00)" after its description.
+  const plain = (text) => String(text || '').replace(/ \(Paid [A-Z]{3} [\d.]+\)$/, '').trim().toLowerCase();
   const isDuplicate = existingExpenses.some(e =>
     e.date === date &&
-    e.desc.trim().toLowerCase() === desc.toLowerCase() &&
+    plain(e.desc) === desc.toLowerCase() &&
+    String(e.origCurrency || e.currency || native).toUpperCase() === cur &&
     Math.abs((e.origAmount ?? e.amount) - rawAmount) < 0.005
   );
   if (isDuplicate) {
@@ -6530,7 +6576,7 @@ async function submitExpense() {
       } else {
         submitBtn.textContent = `Uploading receipt${of}…`;
         try {
-          const url = await uploadReceiptToCloud(file, activeBook);
+          const url = await uploadReceiptToCloud(file, bid);
           if (url) { receiptRefs.push(url); anyCloud = true; } else lost++;
         } catch (e) {
           console.error(e);
@@ -6548,9 +6594,6 @@ async function submitExpense() {
     }
   }
 
-  const s = getState();
-  if (!s.expenses) s.expenses = [];
-
   // Store original payment info for ledger display
   const origAmount = rawAmount;
   const origCurrency = cur;
@@ -6565,7 +6608,7 @@ async function submitExpense() {
 
   if (isAuthor()) {
     try {
-      await window._fbSubmitActivity(activeBook, 'expenses', newExpense);
+      await window._fbSubmitActivity(bid, 'expenses', newExpense);
       addLog('log-expenses', `${cat}: ${desc} — ${fmt(amount, currency)} (Submitted)`, 'ok');
       showToast('✓ Expense submitted for approval');
       notifyPublisherSubmission('Expense', newExpense, `${cat}: ${desc} — ${fmt(amount, currency)}`);
@@ -6575,12 +6618,13 @@ async function submitExpense() {
       showToast(isPermissionDenied(e)
         ? '⚠ Permission denied — this book is not linked to your account. Nothing was submitted.'
         : '⚠ Could not submit the expense — nothing was recorded. Check your connection and try again.', 'err', 6000);
+      return; // what was typed and attached stays, to try again
     }
   } else {
-    const s = getState();
+    const s = states[bid];
     if (!s.expenses) s.expenses = [];
     s.expenses.unshift(newExpense);
-    saveState(activeBook);
+    saveState(bid);
     addLog('log-expenses', `${cat}: ${desc} — ${fmt(amount, currency)}`, 'ok');
     showToast('✓ Expense logged');
   }
@@ -6598,18 +6642,20 @@ async function submitExpense() {
 // The ✕ on an expense is small and one stray tap used to delete it outright —
 // a receipt needed at tax time simply vanished. Ask first, naming it.
 async function voidExpense(id) {
-  const s = getState();
-  const target = (s.expenses || []).find(e => e.id === id);
+  const bid = activeBook;
+  const target = (getState().expenses || []).find(e => e.id === id);
   if (!target) return;
   const ok = await confirmDialog(
     `Remove “${target.desc || 'this expense'}” (${fmt(target.amount, target.currency)})? It comes off this book's expenses and totals.`,
     { title: 'Remove expense', okLabel: 'Remove', cancelLabel: 'Keep it', danger: true },
   );
   if (!ok) return;
+  // Read again: another device's copy may have arrived while this asked.
+  const s = states[bid];
   s.expenses = (s.expenses || []).filter(e => e.id !== id);
   renderExpenses();
   updateDash();
-  saveState(activeBook);
+  saveState(bid);
   showToast('Expense removed', 'warn');
 }
 // Rows the author can select for a bulk reimbursement request (unreceived,

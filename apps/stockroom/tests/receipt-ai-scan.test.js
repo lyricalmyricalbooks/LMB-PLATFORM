@@ -131,6 +131,22 @@ describe('AI receipt scan — field application', () => {
     expect(form.el('amount').valueAsNumber).toBeCloseTo(1234.56, 2);
   });
 
+  it('leaves the form alone when the receipt it was reading is no longer on it', async () => {
+    // Logged (or swapped) while the AI was still reading: the late answer used
+    // to fill the empty form for the next expense.
+    const form = mountForm();
+    const h = scanHarness({
+      reply: () => {
+        Object.defineProperty(form.el('file'), 'files', { value: [], configurable: true });
+        return okReply({ vendor: 'Ingram', date: '2026-03-04', amount: 20, currency: 'CAD' });
+      }
+    });
+    await h.run(form.cfg);
+    expect(form.el('desc').value).toBe('');
+    expect(form.el('amount').value).toBe('');
+    expect(form.el('btn').disabled).toBe(false);
+  });
+
   it('normalizes a human-readable date instead of blanking the date input', async () => {
     const form = mountForm();
     const h = scanHarness({
