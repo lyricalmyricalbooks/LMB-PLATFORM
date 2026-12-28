@@ -18,6 +18,8 @@
 // plus the Windows device names, and lengths are bounded well under the 255-byte
 // limit every common filesystem shares.
 
+import { localDay } from './calendar-day.js';
+
 /** Longest a single path segment may be, leaving room for a `-2` suffix. */
 export const MAX_SEGMENT_LENGTH = 120;
 
@@ -116,9 +118,7 @@ export function datePart(date, now = new Date()) {
   const raw = String(date || '').trim();
   const iso = raw.match(/^(\d{4}-\d{2}-\d{2})/);
   if (iso) return iso[1];
-  const parsed = raw ? new Date(raw) : null;
-  if (parsed && !isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
-  return now.toISOString().slice(0, 10);
+  return (raw && localDay(raw)) || localDay(now);
 }
 
 /** The year a receipt files under — the tax year, so the expense date wins. */

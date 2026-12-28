@@ -24,7 +24,9 @@
 //
 // Pure — no DOM, no network, no storage.
 
+import { localDay } from './calendar-day.js';
 import { carrierFromTracking, normalizeTrackingNumber } from './postage-matching.js';
+import { parseScannedAmount } from './receipt-scan-checks.js';
 
 const clean = (value) => String(value ?? '').trim();
 
@@ -52,9 +54,7 @@ export const POSTAGE_SOURCE_RANK = Object.freeze({
  */
 export function readMoney(value) {
   if (value == null || value === '') return null;
-  const amount = typeof value === 'number'
-    ? value
-    : Number.parseFloat(clean(value).replace(/[^0-9.\-]/g, ''));
+  const amount = parseScannedAmount(value);
   if (!Number.isFinite(amount) || amount <= 0) return null;
   return Math.round(amount * 100) / 100;
 }
@@ -65,8 +65,7 @@ export function readDate(value) {
   if (!text) return '';
   const iso = text.match(/^(\d{4}-\d{2}-\d{2})/);
   if (iso) return iso[1];
-  const parsed = new Date(text);
-  return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
+  return localDay(text);
 }
 
 function candidate(fields) {

@@ -32,9 +32,12 @@ export function parseScannedAmount(value) {
   if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
   const raw = str(value);
   if (!raw) return 0;
-  // A leading minus (or the Unicode one), or accounting brackets.
-  const negative = /^[-−]|^\(.*\)$/.test(raw);
-  let text = raw.replace(/[^\d.,]/g, '');
+  // A minus in front (before or after the currency: "-$12", "CAD -12"), one
+  // straight behind the figure ("12.00-"), or accounting brackets. The European
+  // "12,-" means twelve even, so a dash after a separator is not a minus.
+  const negative = /^[^\d.,(−-]*[−-]\s*[^\d\s.,−-]?\s*[\d.,]|\d\s*[−-]$|^[^\d(]*\([^)]*\)/.test(raw);
+  // The dot in "Rs. 500" belongs to the letters, and one left at the end is a full stop.
+  let text = raw.replace(/\p{L}\./gu, ' ').replace(/[^\d.,]/g, '').replace(/[.,]+$/, '');
   if (!/\d/.test(text)) return 0;
 
   const lastDot = text.lastIndexOf('.');
