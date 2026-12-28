@@ -297,3 +297,15 @@ test("conversations with support and registered apps go with them, so no answer 
   const app = await apps.get("app_1");
   assert.deepEqual([app.makerEmail, app.makerAccountId, app.name], [NEW, "uid-new", "Labels"]);
 });
+
+test("a deleted shop, or one still being made, on a server of its own never holds the rest of the move back", async () => {
+  const w = await world();
+  await w.registry.createShop("gone", { shopId: "gone", pressName: "Gone", ownerEmail: OLD, status: "deleted" });
+  await w.registry.createShop("soon", { shopId: "soon", pressName: "Soon", ownerEmail: OLD, status: "creating" });
+  await w.make({ needsRecord: true })({ ...w.ask, shops: ["gone", "soon", "moth"] });
+  await assertShopsMoved(w, ["gone", "soon", "moth"]);
+});
+async function assertShopsMoved(w, shops) {
+  for (const shopId of shops) assert.equal((await w.registry.getShop(shopId)).ownerEmail, NEW, shopId);
+  assert.equal(await w.shopData.get("soon", `members/${NEW}`), null, "nothing is written into a shop that isn't there yet");
+}

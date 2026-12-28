@@ -57,7 +57,7 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
   async function recordOf(row, stores, old, fresh) {
     if (needsRecord && !stores && started(row)) throw new MoveError(`${nameOf(row)} runs on a server of its own, where its owner can’t be changed from here, so nothing was moved.`);
     // The stockroom's live database trusts its own copy of the owner, so a shop where it can't be reached is refused too.
-    if (needsRecord && !stores.liveRecords && started(row)) throw new MoveError(`${nameOf(row)}’s stockroom can’t be reached from here, so nothing was moved.`);
+    if (needsRecord && !stores?.liveRecords && started(row)) throw new MoveError(`${nameOf(row)}’s stockroom can’t be reached from here, so nothing was moved.`);
     if (!stores || erased(row)) return null;
     const record = await stores.records.get(row.shopId);
     if (!record && !started(row)) return null;
