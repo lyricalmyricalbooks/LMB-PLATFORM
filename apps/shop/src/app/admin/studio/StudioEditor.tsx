@@ -1675,7 +1675,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // so its controls change something the owner can see; leaving the category closes it again.
   const [wordOverlay, setWordOverlay] = useState<{ group: string; overlay: ShowsOn["overlay"] } | null>(null); // a word picked in Find that is inside the bag, the search or the cookie notice
   const categoryOverlay = leftTab === "style" && styleCategory ? CATEGORY_PAGES[styleCategory]?.overlay
-    : leftTab === "text" && wordOverlay?.group === textCategory ? wordOverlay.overlay : undefined;
+    : leftTab !== "text" ? undefined : wordOverlay?.group === textCategory ? wordOverlay.overlay : askedSample === "emptyBag" ? "cart" : undefined;
   useEffect(() => {
     if (previewStatus !== "ready") return;
     if (editingPopup) { postPreview({ type: "OPEN_OVERLAY", overlay: "popup" }); return; }

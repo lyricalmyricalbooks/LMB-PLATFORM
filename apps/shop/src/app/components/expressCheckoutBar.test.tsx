@@ -43,4 +43,13 @@ describe("ExpressCheckoutBar", () => {
     );
     expect(checkoutHtml).toContain('data-testid="express-checkout-divider"');
   });
+
+  it("wears the shop's own button corners, and its capitals only where the shop uses them", () => {
+    const html = (design: any) => renderToStaticMarkup(
+      <ExpressCheckoutBar design={design} stripeEnabled items={[{ id: "b1", quantity: 1 }]} totalCents={2000} source="cart" onExpressCheckout={vi.fn()} />,
+    );
+    expect(html({})).toContain("border-radius:var(--btn-radius, 0px)");
+    expect(html({ buttonUppercase: true })).toContain("uppercase");
+    expect(html({ buttonUppercase: false })).not.toContain("uppercase");
+  });
 });

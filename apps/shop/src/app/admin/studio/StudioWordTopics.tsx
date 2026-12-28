@@ -7,6 +7,7 @@ import { useShopWords } from "../shopWords";
 import type { CopyField } from "../../features/site/storeCopy";
 import { TopicRow } from "./StudioMoreChoices";
 import { changedCopyCount } from "./settingsMap";
+import { SampleNote, samplesForKeys } from "./settingSamples";
 import { fieldName } from "./fieldName";
 import { isReadAloud, textSubsectionsFor, wordSets, wordsHint, type WordSet } from "./wordTopics";
 
@@ -39,8 +40,10 @@ export function WordTopics({ group, topic, onTopic, design, focus, shown, render
   const open = lists.length === 1 ? lists[0] : lists.find(l => l.title === topic);
   if (open) {
     const sets = wordSets(open.fields, open.title);
+    const samples = samplesForKeys(open.fields.map(f => f.key));
     const draw = (set: WordSet<CopyField>) => set.words.map(word => renderWord(word.field, word.name));
     return <div className="studio-topic studio-words-page" data-words-topic={open.title || group.group}>
+      {samples && <SampleNote choices={samples} />}
       {sets.map((set, i) => set.aloud ? <ReadAloud key="aloud" set={set} open={sets.length === 1} focus={focus} draw={draw} />
         : <section key={set.title || i} className="studio-topic-set">{set.title && <h3>{w(set.title)}</h3>}{draw(set)}</section>)}
     </div>;

@@ -6,7 +6,7 @@ import { displayPrice } from "./displayPrice";
 import { shopDate } from "./preorder";
 import { isBookKind, productKind } from "../../../shared/productOptions";
 
-export const PRODUCT_SAMPLES = ["soldOut", "sale", "preorder", "soon", "lowStock", "choiceGone", "choices", "addOns", "giftCard", "boxSet", "tags"] as const;
+export const PRODUCT_SAMPLES = ["soldOut", "sale", "preorder", "soon", "lowStock", "choiceGone", "choices", "addOns", "giftCard", "boxSet", "tags", "emptyBag"] as const;
 export type ProductSample = (typeof PRODUCT_SAMPLES)[number];
 export const isProductSample = (v: unknown): v is ProductSample => (PRODUCT_SAMPLES as readonly unknown[]).includes(v);
 
@@ -39,6 +39,8 @@ function withChoices(book: any): any {
 export function sampleProduct(book: any, sample: ProductSample, now = Date.now(), books: any[] = []): any {
   if (!book) return book;
   switch (sample) {
+    // Not a product at all: the bag itself is drawn empty (components/CartDrawer.tsx).
+    case "emptyBag": return book;
     case "soldOut": return withStock(book, 0);
     case "sale": case "tags": return wearing(book, [onSale], now);
     case "lowStock": return withStock(book, 1);

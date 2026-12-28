@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 import { emptyBagPicks, emptyBagPicksCount, emptyBagPicksOn } from "./emptyBagPicks";
 
 describe("empty bag suggestions", () => {
-  it("is off unless switched on", () => {
-    expect(emptyBagPicksOn({})).toBe(false);
-    expect(emptyBagPicksOn({ cartDrawerEmptyPicks: "true" })).toBe(false);
+  it("is on unless switched off", () => {
+    expect(emptyBagPicksOn({})).toBe(true);
+    expect(emptyBagPicksOn({ cartDrawerEmptyPicks: false })).toBe(false);
     expect(emptyBagPicksOn({ cartDrawerEmptyPicks: true })).toBe(true);
   });
 
-  it("offers 1–4 books, 3 when unset", () => {
-    expect(emptyBagPicksCount({})).toBe(3);
-    expect(emptyBagPicksCount({ cartDrawerEmptyPicksCount: 0 })).toBe(3);
+  it("offers 1–4 books, 4 when unset", () => {
+    expect(emptyBagPicksCount({})).toBe(4);
+    expect(emptyBagPicksCount({ cartDrawerEmptyPicksCount: 0 })).toBe(4);
     expect(emptyBagPicksCount({ cartDrawerEmptyPicksCount: 1 })).toBe(1);
     expect(emptyBagPicksCount({ cartDrawerEmptyPicksCount: 9 })).toBe(4);
   });
