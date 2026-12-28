@@ -71,7 +71,7 @@ import {
   unshipOrderForRefund, describeRefundRefusal,
 } from '../lib/carriers/label-refunds.js';
 import {
-  BATCH_LOOKBACK_DAYS, isBatchCandidate, scaledParcel, batchCustomsDeclaration, pickCheapestRate,
+  BATCH_LOOKBACK_DAYS, isBatchCandidate, scaledParcel, batchCustomsDeclaration, comparableRatePrice, pickCheapestRate,
   originBlocker, preflightBlocker, addressVerdictBlocker, describeBatchTotal, buildLabelPrintPage,
 } from '../lib/batch-shipping.js';
 import { openM, closeM, confirmDialog, promptDialog, validateFields, clearFieldErrors, fieldError, _prefersReducedMotion } from '../lib/modal.js';
@@ -96,6 +96,7 @@ import {
   countryIsUnrecognized,
   countryName,
   countryOptions,
+  hasNoPostalCodes,
   resolveCountryCode,
   shipmentRegion,
 } from '../lib/countries.js';
@@ -247,7 +248,7 @@ import {
   postageTrackingIndex,
 } from '../lib/postage-intake.js';
 import { parseShippingEmail, shippingEmailQuery, trackingEmailQuery } from '../lib/shipping-email.js';
-import { fileStem } from '../lib/shop-profile.js';
+import { HOME_COUNTRY, fileStem } from '../lib/shop-profile.js';
 import {
   assessLiveShippingReadiness,
   inspectZonosAccountKey,
@@ -281,7 +282,7 @@ function savedShippingOrigin() {
     city: read('lm-shippo-origin-city'),
     state: read('lm-shippo-origin-state'),
     zip: read('lm-shippo-origin-zip'),
-    country: read('lm-shippo-origin-country') || 'CA'
+    country: read('lm-shippo-origin-country') || HOME_COUNTRY
   };
 }
 
@@ -560,7 +561,7 @@ function printShippingLabel() {
   const doc = buildHandLabelDocument({
     to: {
       name: h.shipName, addr1: h.shipAddr1, addr2: h.shipAddr2, city: h.shipCity,
-      province: h.shipProvince, postal: h.shipPostal, country: h.shipCountry,
+      province: h.shipProvince, postal: h.shipPostal, country: h.shipCountry || HOME_COUNTRY,
     },
     from,
     orderNum: h.num || '',
@@ -3187,7 +3188,7 @@ function initShippingTab() {
   $('sf-city').value = savedOrigin.city || '';
   $('sf-state').value = savedOrigin.state || '';
   $('sf-zip').value = savedOrigin.zip || '';
-  $('sf-country').value = savedOrigin.country || 'CA';
+  $('sf-country').value = savedOrigin.country;
   syncShipFolds();
 
   // Populate pre-fill dropdowns
@@ -3324,7 +3325,7 @@ function storeShippingAddress(st) {
     city: st.city || '',
     state: st.region || '',
     zip: st.postal || '',
-    country: st.country ? resolveCountryCode(st.country) : 'CA',
+    country: st.country ? resolveCountryCode(st.country) : HOME_COUNTRY,
     countryRaw: st.country || '',
   };
 }
@@ -3344,7 +3345,7 @@ function recentOrderShippingAddress(h, parcelLines) {
     city: h.shipCity,
     state: h.shipProvince,
     zip: h.shipPostal,
-    country: h.shipCountry ? resolveCountryCode(h.shipCountry) : 'CA',
+    country: h.shipCountry ? resolveCountryCode(h.shipCountry) : HOME_COUNTRY,
     countryRaw: h.shipCountry || '',
   };
 }
@@ -4079,6 +4080,10 @@ async function maybeAutoQuoteRates(state) {
  */
 async function applyOrderPrefill({ orderNumber = '', parcelLines = [] } = {}) {
   const plan = orderParcelPlan(parcelLines, BOOKS);
+  // Another order may be picked while the exchange rate loads; its parcel wins.
+  const chosen = $('ship-prefill-dest')?.value;
+  await planCustomsInCad(plan);
+  if ($('ship-prefill-dest')?.value !== chosen) return { plan, applied: null, quoted: false };
   const applied = applyOrderParcelPlan(plan);
   const state = { orderNumber, plan, presetSource: applied?.source || '', quoting: false };
   renderOrderPrefillSummary(state);
@@ -4481,6 +4486,17 @@ function onShippoBookPresetChange({ silent = false } = {}) {
     customsValue.value = (book.shipCustomsVal != null)
       ? parseFloat(book.shipCustomsVal).toFixed(2)
       : Math.max(1, parseFloat(book.listPrice || book.price || customsValue.value || 25)).toFixed(2);
+    // The box is in CAD; a list price is in the book's own currency.
+    const priceCurrency = getBookCurrencyCode(book);
+    if (book.shipCustomsVal == null && (book.listPrice || book.price) && priceCurrency !== 'CAD') {
+      const placed = customsValue.value;
+      planCustomsInCad({ customsUnitValue: Number(placed), customsCurrency: priceCurrency }).then(inCad => {
+        // Leave anything typed, or filled in from an order, since then.
+        if (inCad.customsCurrency !== 'CAD' || customsValue.value !== placed || select.value !== book.id) return;
+        customsValue.value = inCad.customsUnitValue.toFixed(2);
+        updateShippoCustomsTotalHint();
+      });
+    }
   }
   const customsDescription = $('sp-customs-description');
   if (customsDescription) {
@@ -5913,6 +5929,11 @@ async function calculateCanadaPostRatesHandler() {
   const parcel = readCanadaPostParcel();
   if (parcel.missing) { showToast(`⚠ ${parcel.missing}`, 'warn'); return; }
   const { sfZip, stCountryCode, stZip, lengthCm, widthCm, heightCm, weightKg } = parcel;
+  if (!stZip && ['CA', 'US'].includes(stCountryCode) && navigator.onLine) {
+    showToast('Add the recipient’s postal or ZIP code first. The price depends on it.', 'warn');
+    $('st-zip')?.focus();
+    return;
+  }
   const quoteKey = canadaPostQuoteKey(parcel);
   const request = ++_cpQuoteRequest;
   _cpQuotedFor = '';
@@ -6527,11 +6548,12 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
   const stZip = $('st-zip')?.value?.trim() || '';
   const stCountryCode = normalizeCountryCode($('st-country')?.value) || 'CA';
 
-  if (!stAddr || !stCity || !stZip) {
+  const needsZip = !hasNoPostalCodes(stCountryCode);
+  if (!stAddr || !stCity || (!stZip && needsZip)) {
     showToast('⚠ Please fill in recipient street address, city, and postal/zip code before buying a label', 'warn');
     if (!stAddr) $('st-street1')?.focus();
     else if (!stCity) $('st-city')?.focus();
-    else if (!stZip) $('st-zip')?.focus();
+    else $('st-zip')?.focus();
     return;
   }
 
@@ -7728,6 +7750,25 @@ function batchHold(row, reason) {
   row.selected = false;
 }
 
+/** Exchange rates to CAD for prices in more than one currency; {} when they already share one. */
+async function cadRatesFor(rates = []) {
+  const currencies = [...new Set(rates.map(r => String(r?.currency || '').toUpperCase()))];
+  if (currencies.length < 2) return {};
+  const found = await Promise.all(currencies.map(async c => [c, c === 'CAD' ? 1 : (await fetchLiveRate(c, 'CAD').catch(() => null))?.rate]));
+  return Object.fromEntries(found);
+}
+
+/** Customs forms are in CAD: turns a value the order or book holds in another currency into CAD, when a rate is known. */
+async function planCustomsInCad(plan) {
+  if (!plan || !(plan.customsUnitValue > 0) || (plan.customsCurrency || 'CAD') === 'CAD') return plan;
+  const rate = (await fetchLiveRate(plan.customsCurrency, 'CAD').catch(() => null))?.rate;
+  if (rate) {
+    plan.customsUnitValue = roundCents(plan.customsUnitValue * rate);
+    plan.customsCurrency = 'CAD';
+  }
+  return plan;
+}
+
 async function fetchBatchRates(shippoKey, origin, row, address) {
   const { specs } = resolveBookPresetSpecs(BOOKS[row.plan.presetBookId]);
   const parcel = scaledParcel(specs, row.plan.totalQty);
@@ -7751,6 +7792,7 @@ async function fetchBatchRates(shippoKey, origin, row, address) {
       qty: row.plan.totalQty,
       unitValue: row.plan.customsUnitValue,
       description: row.plan.customsDescription,
+      hsCode: BOOKS[row.plan.presetBookId]?.shipHsCode || undefined,
     });
   }
   const resp = await fetch('https://api.goshippo.com/shipments/', {
@@ -7795,6 +7837,11 @@ async function checkBatchOrders() {
       const countryProblem = countryFallbackWarning(row.entry.shipCountry, address.country);
       row.plan = orderParcelPlan(parcelLinesFromLedgerEntry(row.entry, row.bookId, BOOKS), BOOKS);
       const existing = findExistingLabel(row.orderNumber, { hist: history, expenses: TAX_CENTER.businessExpenses || [] });
+      await planCustomsInCad(row.plan);
+      if (row.plan.customsCurrency !== 'CAD' && address.country !== originCountry) {
+        batchHold(row, `Couldn’t get today’s ${row.plan.customsCurrency} exchange rate for the customs value. Try again, or ship it from the form.`);
+        continue;
+      }
       const early = countryProblem || preflightBlocker({
         address,
         plan: row.plan,
@@ -7809,7 +7856,8 @@ async function checkBatchOrders() {
       const addressProblem = verified.skipped ? verified.blocker : addressVerdictBlocker(verified.result);
       if (addressProblem) { batchHold(row, addressProblem); continue; }
 
-      const rate = pickCheapestRate(await fetchBatchRates(shippoKey, origin, row, address));
+      const rates = await fetchBatchRates(shippoKey, origin, row, address);
+      const rate = pickCheapestRate(rates, await cadRatesFor(rates));
       if (!rate) { batchHold(row, 'No carrier offered a rate for this parcel.'); continue; }
       row.rate = rate;
       row.status = 'ready';
@@ -8443,8 +8491,9 @@ async function calculateShippoRates() {
       return;
     }
 
+    const priceOf = comparableRatePrice(rates, await cadRatesFor(rates));
+    if (request !== _shippoQuoteRequest) return;
     _shippoQuotedFor = quoteKey;
-    renderShippingChargePrediction(rates);
 
     // ⚡ Bolt Optimization: Use a single O(N) imperative loop to find cheapest and fastest rates instead of O(N log N) multiple sorts
     let cheapestRate = null;
@@ -8454,7 +8503,7 @@ async function calculateShippoRates() {
 
     for (let i = 0; i < rates.length; i++) {
       const r = rates[i];
-      const amount = parseFloat(r.amount);
+      const amount = priceOf(r);
       if (amount < minAmount) {
         minAmount = amount;
         cheapestRate = r;
@@ -8469,6 +8518,8 @@ async function calculateShippoRates() {
       }
     }
 
+    // One currency only: the suggested charge is worked out from these amounts.
+    renderShippingChargePrediction(rates.filter(r => r.currency === cheapestRate?.currency));
     setCarrierTilePrice('shippo', cheapestRate ? [cheapestRate.amount] : [], {
       currency: String(cheapestRate?.currency || 'CAD').toUpperCase(), fingerprint: quotedFor,
     });
@@ -8482,7 +8533,7 @@ async function calculateShippoRates() {
     if (list) {
       const customerPaid = selectedOrderShippingPaid();
       // Restore sorted rates for display in UI since we eliminated the explicit sort above
-      const ratesForDisplay = [...rates].sort((a, b) => parseFloat(a.amount) - parseFloat(b.amount));
+      const ratesForDisplay = [...rates].sort((a, b) => priceOf(a) - priceOf(b) || 0);
       const cadPrices = ratesForDisplay
         .filter(r => String(r.currency || '').toUpperCase() === 'CAD')
         .map(r => parseFloat(r.amount));

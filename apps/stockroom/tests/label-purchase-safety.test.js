@@ -6,6 +6,8 @@ import { buildHarness, extractDecl } from './helpers/extract-decl.js';
 import { normalizeShippingOrderNumber } from '../src/lib/shipping-reconciliation.js';
 import { findOrderInAnyBook } from '../src/lib/ship-queue.js';
 import { findExistingLabel } from '../src/lib/carriers/label-duplicate-guard.js';
+import { comparableRatePrice } from '../src/lib/batch-shipping.js';
+import { hasNoPostalCodes } from '../src/lib/countries.js';
 import * as pending from '../src/lib/carriers/pending-purchases.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
@@ -43,10 +45,10 @@ function shippo({ confirm = async () => true, names = [] } = {}) {
       'purchaseShippoRate', 'sendShippoPurchase', 'settleEarlierShippoPurchase', 'recordShippoPurchase', 'SHIPPO_RECHECK_MS',
       'SHIPPO_NEVER_ARRIVED_MS', 'fetchShippoTransactionsPageAPI', 'findOrderAcrossBooks', 'buyShippoLabel', 'buyShippoLabelOnce',
       'readShippoShipment', 'shippoQuoteKey', 'clearShippingQuotes', 'calculateShippoRates', 'readShippoDestinationAddress',
-      'isInternationalShipment', ...names,
+      'isInternationalShipment', 'cadRatesFor', ...names,
     ],
     deps: {
-      $, TAX_CENTER, states, ...pending, normalizeShippingOrderNumber, findOrderInAnyBook,
+      $, TAX_CENTER, states, ...pending, normalizeShippingOrderNumber, findOrderInAnyBook, comparableRatePrice,
       isShippoTestKey: () => false, today: () => '2026-12-28', saveState: noop, renderHist: noop, checkNewPostageLosses: noop,
       saveShippoLabelLocally: async () => null, roundCents: n => n, enrichShippoExpense: e => e, getShippingReconciliationOrders: () => [],
       saveTaxCenter: async () => {}, renderTaxCenter: noop, renderShippingAnalysisHub: noop, renderExpenses: noop,
@@ -153,6 +155,13 @@ describe('Shippo prices belong to the parcel they were quoted for', () => {
     expect(s.states.a.hist[1].shipped).toBeUndefined();
   });
 
+  it('marks the cheapest price across currencies', async () => {
+    const s = shippo();
+    fakeShippo({ sell: () => json(SOLD), quote: () => json({ rates: [{ ...RATE, object_id: 'usd', amount: '10.00', currency: 'USD' }, RATE] }) });
+    await s.calculateShippoRates();
+    expect(document.querySelector('.rate-card').textContent).toMatch(/Cheapest[\s\S]*12\.00 CAD/);
+  });
+
   it('drops a slow answer that lands after a newer one', async () => {
     const s = shippo();
     const waiting = [];
@@ -215,7 +224,7 @@ function canadaPost({ confirm = async () => true, buyLabel, settings = {} } = {}
   const fns = buildHarness({
     names: ['buyCanadaPostLabelHandler', 'setCanadaPostPurchaseBusy', 'readCanadaPostParcel', 'canadaPostQuoteKey', 'calculateCanadaPostRatesHandler', 'voidCanadaPostLabelAction'],
     deps: {
-      $, TAX_CENTER, states, ...pending, normalizeShippingOrderNumber, findOrderInAnyBook,
+      $, TAX_CENTER, states, ...pending, normalizeShippingOrderNumber, findOrderInAnyBook, hasNoPostalCodes,
       showToast: m => toasts.push(m), normalizeCountryCode: c => c,
       resolveCanadaPostCredentials: () => ({ apiKey: 'k', apiSecret: 's', customerNumber: '0007654321', contractId: '' }),
       validateCanadaPostAccount: () => ({ ok: true, errors: [], customerNumber: '0007654321' }),
@@ -285,6 +294,22 @@ describe('buying from Canada Post', () => {
     agree = false;
     await s.press();
     expect(s.dialogs.at(-1)[1].title).toBe('You may already have this label');
+    expect(buyLabel).toHaveBeenCalledTimes(1);
+  });
+
+  it('never prices a Canadian parcel without its postal code', async () => {
+    const s = canadaPost({ buyLabel: vi.fn() });
+    $('st-zip').value = '';
+    await s.calculateCanadaPostRatesHandler();
+    expect(s.quotes).not.toHaveBeenCalled();
+  });
+
+  it('ships to a country that has no postal codes', async () => {
+    const buyLabel = vi.fn(async () => PIN);
+    const s = canadaPost({ buyLabel });
+    $('st-zip').value = ''; $('st-country').value = 'HK';
+    await s.calculateCanadaPostRatesHandler();
+    await s.press();
     expect(buyLabel).toHaveBeenCalledTimes(1);
   });
 
