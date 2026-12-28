@@ -151,7 +151,7 @@ export function fakeErrorStore() {
   return {
     rows, codes,
     get: async (id) => structuredClone(rows.get(id) ?? null),
-    list: async ({ since, limit = 200 }) => structuredClone([...rows.values()].filter((row) => row.lastAt >= since).sort((a, b) => (a.lastAt < b.lastAt ? 1 : -1)).slice(0, limit)),
+    list: async ({ since, before = null, limit = 200 }) => structuredClone([...rows.values()].filter((row) => row.lastAt >= since && (!before || row.lastAt <= before)).sort((a, b) => (a.lastAt < b.lastAt ? 1 : -1)).slice(0, limit)),
     update: async (id, fn) => {
       const next = fn(structuredClone(rows.get(id) ?? null)) ?? null;
       if (next) rows.set(id, structuredClone(next));

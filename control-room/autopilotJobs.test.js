@@ -121,6 +121,9 @@ test("errors: only one that was quiet long enough is cleared, and one that came 
   assert.deepEqual(it.calls[0], ["state", BY_ITSELF, { id: "a", fixed: true, seenAt: ago(15 * DAY) }]);
   store.rows.set("a", { ...store.rows.get("a"), lastAt: ago(14.5 * DAY) });
   assert.notEqual((await it.find())[0].key, found[0].key);
+  // Hundreds of newer ones, and hundreds already fixed, don't hide it.
+  for (let i = 0; i < 300; i += 1) for (const [id, days, state] of [["new", 1, "open"], ["done", 14.2, "fixed"]]) store.rows.set(`${id}-${i}`, { id: `${id}-${i}`, message: "x", lastAt: ago(days * DAY), state });
+  assert.deepEqual((await it.find()).map((i) => i.error), ["a"]);
 });
 
 test("questions: closed when they are answered and quiet, never when the last word is theirs", async () => {

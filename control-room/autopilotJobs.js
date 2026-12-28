@@ -145,7 +145,9 @@ export function autopilotJobs(parts) {
       number: { start: 14, min: 7, max: 25, words: "days with nothing new" },
       words: "An error nobody has met for a while is marked fixed. It opens again by itself, and comes to Today, if it returns.",
       async find({ number, now }) {
-        return (await errorStore.list({ since: new Date(now.getTime() - 30 * DAY).toISOString() })).filter((row) => row.state !== "fixed" && age(row.lastAt, now) >= number * DAY)
+        const daysAgo = (days) => new Date(now.getTime() - days * DAY).toISOString();
+        // Asked by date, with room for all of them: newer errors and ones already fixed never hide a quiet open one.
+        return (await errorStore.list({ since: daysAgo(30), before: daysAgo(number), limit: 2000 })).filter((row) => row.state !== "fixed")
           .map((row) => ({ key: `${row.id}|${row.lastAt}`, error: row.id, seenAt: row.lastAt, title: row.message || "An error with no words", words: `Last seen on ${dayWords(row.lastAt)}` }));
       },
       async act(item, { claims }) { await errorsDesk.setState(claims, { id: item.error, fixed: true, seenAt: item.seenAt }); return { words: "Marked fixed." }; },
@@ -192,7 +194,7 @@ export function autopilotJobs(parts) {
       number: { start: 14, min: 3, max: 60, words: "days with no word back" },
       words: "A question you answered, with nothing more from the owner, leaves the list. Nobody is told, and it opens again if they write.",
       async find({ number, now }) {
-        return (await tickets.list({ status: "answered", limit: 200 })).filter((t) => t.messages?.at(-1)?.from === "support" && age(t.updatedAt, now) >= number * DAY)
+        return (await tickets.list({ status: "answered", limit: 1000 })).filter((t) => t.messages?.at(-1)?.from === "support" && age(t.updatedAt, now) >= number * DAY)
           .map((t) => ({ key: `${t.id}|${t.messages.length}`, ticket: t.id, messages: t.messages.length, shopId: t.shopId ?? null, name: t.pressName ?? null, title: t.subject, words: `Answered on ${dayWords(t.updatedAt)}${t.pressName ? `, ${t.pressName}` : ""}` }));
       },
       async act(item, { claims }) { await inbox.close(claims, { id: item.ticket, seen: item.messages }); return { words: "Closed." }; },
