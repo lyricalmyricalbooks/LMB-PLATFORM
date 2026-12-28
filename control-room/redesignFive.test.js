@@ -46,10 +46,12 @@ test("a sign-up whose free trial hasn't started says so in plain words, with no 
   const node = (tag, props = {}, ...kids) => ({ tag, ...props, dataset: {}, style: { setProperty() {} }, classList: { add() {} }, setAttribute() {}, addEventListener() {}, kids: kids.flat().filter(Boolean), append(...more) { this.kids.push(...more); } });
   const button = (words) => node("button", { textContent: words });
   const text = (n) => (typeof n === "string" ? n : `${n?.textContent ?? ""} ${(n?.kids ?? []).map(text).join(" ")}`);
-  const shown = (status) => text(renderMaking({ el: node, button, when: () => "today", onRetry() {}, shops: [{ shopId: "moth", pressName: "Moth Press", ownerEmail: "owner@example.com", createdAt: "2026-12-28", status }] }));
+  const shown = (status, more = {}) => text(renderMaking({ el: node, button, when: () => "today", onRetry() {}, shops: [{ shopId: "moth", pressName: "Moth Press", ownerEmail: "owner@example.com", createdAt: "2026-12-28", status, ...more }] }));
   for (const [status, label] of [["starting", "Trial not started"], ["in-line", "Waiting for its day"], ["later", "Country not open yet"]]) {
     assert.ok(shown(status).includes(label), `${status}: ${shown(status)}`);
     assert.doesNotMatch(shown(status), /Try again/, status);
   }
   assert.match(shown("failed"), /Stopped[\s\S]*Try again|Try again[\s\S]*Stopped/);
+  for (const [status, label] of [["needs-help", "Needs your help"], ["abandoned", "Given up"], ["waiting", "Waiting"]]) assert.ok(shown(status).includes(label), `${status}: ${shown(status)}`);
+  assert.ok(shown("waiting", { canRetry: true }).includes("Hit a snag"), "one that stopped and waits for a press doesn't read as one that goes on by itself");
 });
