@@ -52,8 +52,13 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
   const record = (by, what, detail) => (activity ? activity.record(activityEntry({ at: at(), by, what, detail })) : null);
   /** The free trial everybody gets, as Money › Prices has it now. */
   const usualDays = async () => { const days = await quietly(usualTrial); return Number.isInteger(days) && days >= 0 ? days : settings.trialDays ?? 0; };
+  /** Running once more: a last day that has passed is gone. */
+  const startedAgain = (row) => { const until = row.until && row.until < dayOf(nowMs()) ? null : row.until; return { ...row, state: "running", until, trialLog: logged(row, row.trialDays ?? 0, until ?? null) }; };
   /** What a campaign's longer trial was, and from when: someone keeps what was promised the day they came (`trialAt`). */
-  const logged = (row, days) => { const log = row?.trialLog ?? []; return (log.at(-1)?.days ?? 0) === days ? log : [...log, { at: at(), days }].slice(-60); };
+  const logged = (row, days, until) => {
+    const log = row?.trialLog ?? [], last = log.at(-1);
+    return (last?.days ?? 0) === days && (!days || (last?.until ?? null) === until) ? log : [...log, { at: at(), days, until }].slice(-60);
+  };
   const newId = () => random(6).toString("hex");
   const campaignOf = async (id) => (GO_NAME.test(String(id ?? "")) ? campaigns.get(id) : null);
   const find = async (id) => { const found = await campaignOf(id); if (!found) throw new ControlError(404, "That campaign isn’t here any more."); return found; };
@@ -155,14 +160,14 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
         headline: oneLine(asked.headline ?? was?.headline, 70) || audience.headline, line: oneLine(asked.line ?? was?.line, 160) || DEFAULT_LINE,
       };
       if (was) {
-        const next = await campaigns.update(was.id, (row) => (row ? { ...row, ...fields, toldAt: limitCents > spentCents(row, nowMs()) ? null : row.toldAt ?? null, trialLog: logged(row, row.state === "stopped" ? 0 : fields.trialDays) } : null));
+        const next = await campaigns.update(was.id, (row) => (row ? { ...row, ...fields, toldAt: limitCents > spentCents(row, nowMs()) ? null : row.toldAt ?? null, trialLog: logged(row, row.state === "stopped" ? 0 : fields.trialDays, until) } : null));
         await record(by, "campaign-changed", { id: was.id, title });
         return { id: next.id };
       }
       const wish = linkName(asked.link || title) || "hello";
       for (let n = 1; n < 40; n += 1) {
         const id = n === 1 ? wish : `${wish}-${n}`;
-        if (await campaigns.create(id, { id, ...fields, spent: [], perDayCents: 0, perDaySince: null, state: "running", days: {}, toldAt: null, trialLog: logged(null, fields.trialDays), createdAt: at(), by })) {
+        if (await campaigns.create(id, { id, ...fields, spent: [], perDayCents: 0, perDaySince: null, state: "running", days: {}, toldAt: null, trialLog: logged(null, fields.trialDays, until), createdAt: at(), by })) {
           await record(by, "campaign-made", { id, title });
           return { id };
         }
@@ -200,7 +205,7 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
       const by = adminOf(claims, admins, nowMs());
       const was = await find(id);
       if (!["running", "stopped"].includes(wanted)) throw new ControlError(400, "Stop it or start it.");
-      await campaigns.update(id, (row) => (wanted === "stopped" ? { ...settled(row, nowMs(), newId()), perDayCents: 0, perDaySince: null, state: "stopped", trialLog: logged(row, 0) } : { ...row, state: "running", trialLog: logged(row, row.trialDays ?? 0), until: row.until && row.until < dayOf(nowMs()) ? null : row.until }));
+      await campaigns.update(id, (row) => (wanted === "stopped" ? { ...settled(row, nowMs(), newId()), perDayCents: 0, perDaySince: null, state: "stopped", trialLog: logged(row, 0, null) } : startedAgain(row)));
       if (was.state !== wanted) await record(by, wanted === "stopped" ? "campaign-stopped" : "campaign-started", { id, title: was.title });
       return { id };
     },

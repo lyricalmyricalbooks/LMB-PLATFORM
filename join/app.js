@@ -756,8 +756,9 @@ async function carryOn(chosen) {
   // How they found Colophon, kept once with the sign-up and only as one word of a short list (waitlist/cameBy.js).
   else if (CAME_BY && !PREVIEW_SHOP && !press.cameBy) api("POST", "/press/setup", { pressId: press.pressId, cameBy: CAME_BY }).catch(() => {});
   // The campaign whose link opened this visit, on its own: it may give a longer trial, also to somebody who was here before
-  // or came by a shop's invite. What they were already promised is never lost (frontDoor.js).
-  if (CAMPAIGN && !PREVIEW_SHOP && press.go !== CAMPAIGN) api("POST", "/press/setup", { pressId: press.pressId, go: CAMPAIGN }).catch(() => {});
+  // or came by a shop's invite. Said on every visit by it, as it may give more by now; what they were already promised is
+  // never lost (frontDoor.js).
+  if (CAMPAIGN && !PREVIEW_SHOP) api("POST", "/press/setup", { pressId: press.pressId, go: CAMPAIGN }).catch(() => {});
   await Promise.race([plansRead, new Promise((done) => setTimeout(done, 1500))]);
   bringing ??= KEPT && !PREVIEW_SHOP ? bringProducts({ look: KEPT, press, api }) : null;
   const answered = fillAnswers();

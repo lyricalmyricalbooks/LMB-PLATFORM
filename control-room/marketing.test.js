@@ -215,10 +215,22 @@ test("a longer free trial: said on the campaign's page, given while it runs, and
   await w.ask("campaigns/save", { title: "Fair", audience: "makers", trialDays: 30, until: "2027-01-06" });
   w.pass(3);
   assert.equal(await w.marketing.trialOf("fair"), 0);
+  // Given more days to run: from now on, not for the days it was over.
+  const over = new Date(START + 3 * DAY).toISOString();
+  w.pass(1);
+  await w.ask("campaigns/save", { id: "fair", until: "2027-01-20" });
+  assert.equal(await w.marketing.trialOf("fair"), 30);
+  assert.equal(await w.marketing.trialOf("fair", over), 0);
+  assert.equal(await w.marketing.trialOf("fair", new Date(START + DAY).toISOString()), 30);
+  // Stopped, then started again after its last day: it runs with no last day.
+  await w.ask("campaigns/state", { id: "fair", state: "stopped" });
+  w.pass(30);
+  await w.ask("campaigns/state", { id: "fair", state: "running" });
+  assert.equal(await w.marketing.trialOf("fair"), 30);
   // Said in other words, or in the big words: still the days somebody coming now gets, and said once.
   await w.ask("campaigns/save", { title: "Print", headline: "60 days free for printers", line: "Your first 60 days are free. Open in 2 days.", trialDays: 60 });
   assert.doesNotMatch((await go(w, "print")).html, /go-free">/);
-  const monday = new Date(START + 3 * DAY).toISOString();
+  const monday = new Date(w.claims().auth_time * 1000).toISOString();
   w.pass(1);
   await w.ask("campaigns/state", { id: "print", state: "stopped" });
   assert.match((await go(w, "print")).html, /14 days free for printers[\s\S]*Your first 14 days are free\. Open in 2 days\./);

@@ -44,10 +44,10 @@ export const saysDays = (text) => (String(text).match(SENTENCE) ?? []).some((one
 /** The words with the free days somebody coming now really gets, wherever they say how many. */
 export const withDays = (text, days) => (days > 0 ? String(text).replace(SENTENCE, (one) => (ABOUT_TRIAL.test(one) ? one.replace(DAYS_IN, String(days)) : one)) : text);
 
-/** The longer trial a campaign gave at a moment, in days, or 0: what it was set to then, until its last day (`trialLog`). */
+/** The longer trial a campaign gave at a moment, in days, or 0: what it was set to then, up to the last day it had then (`trialLog`). */
 export const trialAt = (campaign, ms) => {
-  if (campaign.until && dayMs(campaign.until) + DAY <= ms) return 0;
-  return (campaign.trialLog ?? []).filter((one) => Date.parse(one.at) <= ms).at(-1)?.days ?? 0;
+  const then = (campaign.trialLog ?? []).filter((one) => Date.parse(one.at) <= ms).at(-1);
+  return !then || (then.until && dayMs(then.until) + DAY <= ms) ? 0 : then.days;
 };
 
 export const DEFAULT_LINE = "Pick a website, add what you sell and open. Free for 14 days, no card needed.";
