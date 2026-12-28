@@ -649,13 +649,13 @@ export const TEMPLATES = dressed({
     footer: signOff(settings),
   }),
 
-  /** A bill that hadn't been paid is cancelled (control room). `data`: { amount, billDate, number, link }. */
-  "bill-let-go": ({ amount, billDate, number, link }, { settings, pressName }) => layout({
+  /** A bill that hadn't been paid is cancelled (control room). `data`: { amount, billDate, number, nextBill, link }. */
+  "bill-let-go": ({ amount, billDate, number, nextBill, link }, { settings, pressName }) => layout({
     subject: `You don't need to pay ${amount}`,
     greeting: "Hello,",
     paragraphs: [
       `We cancelled the bill of ${billDate} for ${pressName}${number ? ` (${number})` : ""}. You owe nothing on it, and your card won't be tried for it again.`,
-      "Your next bill comes on its usual day.",
+      ...(nextBill ? ["Your next bill comes on its usual day."] : []),
     ],
     buttons: [["See your bills", safeLink(link)]],
     footer: signOff(settings),

@@ -132,7 +132,7 @@ const PARTS = {
   },
 
   billed: (need, { name, now }) => [{ id: "billed", rank: 9, need, title: `${name} is closed, and still billed`, short: "Closed, still billed", why: `You closed it${space(sinceWhen(need.since, now))}. Its plan still runs.`,
-    happened: `You closed ${name}${space(sinceWhen(need.since, now))}. That stops its sales, not its plan, so ${need.trial ? "its card would be charged when the free trial ends" : "its card is still charged each month"}.`,
+    happened: `You closed ${name}${space(sinceWhen(need.since, now))}. That stops its sales, not its plan, so ${need.trial ? "it would be billed when the free trial ends" : "its card is still charged each month"}.`,
     steps: [{ do: "end-plan", title: "End its plan", words: "Nothing is charged again. Its owner has 90 days to download everything, then it can be deleted.", label: "End it", main: true, ask: `End ${ownerOf(name)} plan today? Its card isn’t charged again, and its owner gets an email.`, done: "Its plan has ended." }] }],
 
   payouts: (need, { name, now }) => [{ id: "payouts", rank: 8, need, title: `Stripe stopped paying ${name}`, short: "Payouts stopped", why: need.pastDue ? "Stripe is waiting for details from them." : "Their sales aren’t reaching their bank.",

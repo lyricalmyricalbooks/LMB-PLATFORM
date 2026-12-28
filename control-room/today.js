@@ -43,7 +43,7 @@ export function paymentReminder(billing = {}) {
 }
 
 /** The lines about one shop the owner can snooze from Today (a drifting press has its own snooze, driftWatch.js). */
-export const SNOOZABLE = Object.freeze(["shop", "payment", "move", "newsletter", "domain", "switch", "parcels", "payouts", "google"]);
+export const SNOOZABLE = Object.freeze(["shop", "payment", "billed", "move", "newsletter", "domain", "switch", "parcels", "payouts", "google"]);
 export const SNOOZE_DAYS = 7;
 export const MAX_SNOOZE_DAYS = 30;
 /** Whether the owner snoozed this kind of line for this shop (`todaySnoozes` on the registry row) and it hasn't ended. */

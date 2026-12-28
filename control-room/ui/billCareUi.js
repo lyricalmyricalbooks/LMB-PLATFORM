@@ -73,11 +73,11 @@ export function createBillCareUi({ el, api, money, day, openDrawer, closeDrawer,
     return [
       el("p", { className: "rp-hint", textContent: `${owed} is still owed on it.` }),
       el("div", { className: "cr-actions" },
-        bill.status === "open" ? act("Try the card again", async (b) => {
-          if (await askYes(`Charge ${ownerOf(name)} card ${owed} now? If it’s declined again, its owner gets the usual email.`, { yes: "Try it" })) go(b, "/control/bill-care/try-card", (done) => (done.paid ? `It went through. ${name} paid ${done.amount}.` : `The card didn’t go through. ${done.why}`));
+        bill.status === "open" && bill.card ? act("Try the card again", async (b) => {
+          if (await askYes(`Charge ${ownerOf(name)} card ${owed} now? If it’s declined again, its owner gets the usual email${bill.backup ? ", and their backup card is tried" : ""}.`, { yes: "Try it" })) go(b, "/control/bill-care/try-card", (done) => (done.paid ? `It went through. ${name} paid ${done.amount}.` : `The card didn’t go through. ${done.why}`));
         }) : "",
         act("Cancel this bill", async (b) => {
-          if (await askYes(`Cancel this bill? ${name} won’t owe the ${owed}, and its owner gets an email that says so. It can’t be undone.`, { yes: "Cancel the bill", danger: true })) go(b, "/control/bill-care/let-go", (done) => `${name} owes nothing on that bill.`);
+          if (await askYes(`Cancel this bill? ${name} won’t owe the ${owed}, and its owner gets an email that says so. That goes for everything on the bill, and can’t be undone.`, { yes: "Cancel the bill", danger: true })) go(b, "/control/bill-care/let-go", (done) => `${name} owes nothing on that bill.${done.access === "paused" ? " The shop is still paused." : ""}`);
         })),
     ];
   }
@@ -110,15 +110,15 @@ export function createBillCareUi({ el, api, money, day, openDrawer, closeDrawer,
     const now = await api("POST", "/control/bill-care", { shopId });
     if (!now.plan) return null;
     const list = [
-      now.closedByUs && now.canEndToday ? { mark: "alert", tint: "apricot", title: "You closed this shop, and its plan still runs", sub: "Its card is still charged until the plan ends.", action: act("End its plan", () => endForm({ shopId, name, ...now })) } : null,
-      now.canKeep ? { mark: "heart", tint: "apricot", title: `Its owner cancelled${now.leavesOn ? `, it closes ${day(now.leavesOn)}` : ""}`, sub: "If they changed their mind, you can keep it going for them.", action: act("Keep it", async (b) => {
+      now.closedByUs && now.canEndToday && !now.leavesOn ? { mark: "alert", tint: "apricot", title: "You closed this shop, and its plan still runs", sub: "Its card is still charged until the plan ends.", action: act("End its plan", () => endForm({ shopId, name, ...now })) } : null,
+      now.canKeep ? { mark: "heart", tint: "apricot", title: `${now.endsByUs ? "You set its plan to end" : "Its owner cancelled"}${now.leavesOn ? `, it closes ${day(now.leavesOn)}` : ""}`, sub: now.endsByUs ? "You can keep it going until then." : "If they changed their mind, you can keep it going for them.", action: act("Keep it", async (b) => {
         if (!(await askYes(`Keep ${ownerOf(name)} plan going? It’s billed as before, and its owner gets an email that says so.`, { yes: "Keep it" }))) return;
         b.disabled = true;
         try { await api("POST", "/control/bill-care/keep", { shopId }); say(`${name} stays open.`); again(); } catch (failure) { say(failure.message); b.disabled = false; }
       }) } : null,
       now.canTrial ? { mark: "clock", tint: "mint", title: `${now.daysLeft === 0 ? "Its free trial ends today" : `${plural(now.daysLeft, "day")} of free trial left`}`, sub: `It ends ${day(now.trialEnd)}.`, action: now.daysLeft < 83 ? act("Make it longer", () => trialForm({ shopId, name, ...now })) : null } : null,
       now.canMonths ? { mark: "gift", tint: "lilac", title: "Free months", sub: now.freeCents ? `${money(now.freeCents, now.currency)} still to come off its bills.` : "The fee off, for a mishap or a thank-you.", action: act("Give some", () => monthsForm({ shopId, name })) } : null,
-      !now.closedByUs && (now.canEnd || now.canEndToday) ? { mark: "pause", tint: "paper", title: now.canEnd ? "End its plan" : "Close it sooner", sub: now.canEnd ? "For a shop that asked to stop, or can’t stay." : "Today, instead of on its last paid day.", action: act("Choose when", () => endForm({ shopId, name, ...now })) } : null,
+      !(now.closedByUs && now.canEndToday && !now.leavesOn) && (now.canEnd || now.canEndToday) ? { mark: "pause", tint: "paper", title: now.leavesOn ? "Close it sooner" : "End its plan", sub: now.leavesOn ? "Today, instead of on its last paid day." : "For a shop that asked to stop, or can’t stay.", action: act("Choose when", () => endForm({ shopId, name, ...now })) } : null,
     ].filter(Boolean);
     return list.length ? rows({ el }, list, { label: "Look after its bill" }) : null;
   }

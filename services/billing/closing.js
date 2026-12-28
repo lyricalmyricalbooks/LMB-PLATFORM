@@ -142,7 +142,7 @@ export function createClosingSweep({ registry, auditLog, billing, email, project
   // What a stage still owes once it is recorded (`pending` on the row): the stage's email and the shop's plan copy.
   // Each is done in order and taken off the list once it worked, so one that failed is tried again on the next run.
   const OWED = {
-    "shop-closed": (shop, c) => send(shop, "shop-closed", { date: dateText(c.downloadUntil), on: c.downloadUntil }, `closed/${c.closedAt}`),
+    "shop-closed": (shop, c) => send(shop, "shop-closed", { date: dateText(c.downloadUntil), on: c.downloadUntil, ...(c.sooner ? { sooner: true } : {}), ...(shop.closure ? { barred: true } : {}) }, `closed/${c.closedAt}`),
     plan: (shop) => billing.publishPlan(shop.shopId),
     "shop-deleted": (shop, c) => send(shop, "shop-deleted", {}, `deleted/${c.closedAt}`),
   };
@@ -162,14 +162,15 @@ export function createClosingSweep({ registry, auditLog, billing, email, project
     return true;
   }
 
-  async function close(shop, closing) {
+  /** `sooner`: closed today by a press of a button, not after a long pause, so the email doesn't say it was. */
+  async function close(shop, closing, { sooner = false } = {}) {
     const at = now();
     // The plan ends in Stripe first, so no card can bill a closed shop. A plan Stripe already ended is left as it is.
     if (shop.billing?.access !== "closed") await billing.endPlan({ shopId: shop.shopId });
     const downloadUntil = iso(at + DOWNLOAD_DAYS * DAY);
     const next = await setClosing(shop.shopId, {
       stage: "closed", pausedAt: closing?.pausedAt ?? null, closedAt: iso(at), downloadUntil, deleteAfter: downloadUntil,
-      warned30At: null, warned7At: null, hooks: {}, problem: null, pending: ["shop-closed", "plan"],
+      warned30At: null, warned7At: null, hooks: {}, problem: null, pending: ["shop-closed", "plan"], ...(sooner ? { sooner } : {}),
     });
     await log(shop.shopId, "closed", { downloadUntil });
     if (await settle(shop, next)) await runHooks(shop, (await registry.getShop(shop.shopId)).closing, "onClose");
@@ -363,8 +364,10 @@ export function createClosingSweep({ registry, auditLog, billing, email, project
       const shop = await registry.getShop(shopId);
       if (!shop) throw new Error(`no shop called ${shopId}`);
       const stage = shop.closing?.stage;
-      if (stage === "closed" || stage === "deleted") return stage;
-      await close(shop, shop.closing ?? null);
+      // "closed" can be from before: a plan started again since has to end, and its 90 days start again.
+      const running = shop.billing && shop.billing.access !== "closed";
+      if (stage === "deleted" || (stage === "closed" && !running)) return stage;
+      await close(shop, stage === "closed" ? null : shop.closing ?? null, { sooner: true });
       return (await registry.getShop(shopId)).closing?.stage ?? null;
     },
     /** Every shop in the registry. One shop's failure is recorded on its row and never stops the others. */

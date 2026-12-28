@@ -2,6 +2,7 @@
 import { TIERED_PRICES_ENV } from "../services/billing/fakes.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { monthlyCents, needSnoozed, SNOOZABLE, todaySummary } from "./today.js";
 import { platformSettings } from "../services/settings.js";
 
@@ -50,6 +51,9 @@ test("needs you: broken shops, failed payments, the queues and stuck sign-ups, e
   assert.equal(needs.find((n) => n.kind === "support").words, "2 support requests waiting");
   assert.equal(needs.find((n) => n.kind === "signup").go, "#making");
   assert.equal(needs.find((n) => n.kind === "billed").shopId, "abuse", "closed from here, and its card is still charged");
+  // Every line the page offers to put aside can be (app.js TODAY_SNOOZABLE).
+  const offered = readFileSync(new URL("./app.js", import.meta.url), "utf8").match(/const TODAY_SNOOZABLE = new Set\(\[(.*?)\]\)/)[1];
+  assert.deepEqual([...offered.matchAll(/"(\w+)"/g)].map((m) => m[1]).sort(), [...SNOOZABLE].sort());
   // The queues carry their count, for the badges in the side menu.
   assert.equal(needs.find((n) => n.kind === "support").count, 2);
   assert.deepEqual(todaySummary({ rows: [], settings, now: NOW }).needs, []);

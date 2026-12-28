@@ -63,7 +63,7 @@ const ROWS = [
   ["trial-longer", "Trial made longer", "bills", "You give a shop more days to try", "owner", { days: 14, date: day(17), hasCard: false, price: "$5.00", link: L }],
   ["free-months", "Free months", "bills", "You give a shop free months", "owner", { months: 2, worth: "$10.00", trialing: false, link: L }],
   ["money-back", "Money back", "bills", "You send back all or part of a bill", "owner", { amount: "$5.65", whole: true, billDate: day(-3), number: "COL-0042", link: L }],
-  ["bill-let-go", "Bill cancelled", "bills", "You cancel a bill it hasn't paid", "owner", { amount: "$7.40", billDate: day(-20), number: "COL-0043", link: L }],
+  ["bill-let-go", "Bill cancelled", "bills", "You cancel a bill it hasn't paid", "owner", { amount: "$7.40", billDate: day(-20), number: "COL-0043", nextBill: true, link: L }],
   ["season-pause-started", "Season break started", "bills", "The owner pauses the shop for a season", "owner", { date: day(60), fee: "$1.48", link: L }],
   ["season-pause-ended", "Season break over", "bills", "A season's break ends, or the owner opens early", "owner", { price: "$7.40", link: L }],
   ["subscription-cancelled", "Shop will close", "bills", "The owner cancels; the shop stays open to the end of the paid month", "owner", { date: day(23), link: L }],

@@ -719,7 +719,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     }
     const terms = { ...row.payAsYouSell, until };
     if (await registry.getShop(shopId)) await registry.updateShop(shopId, { payAsYouSell: terms });
-    const saved = await save(shopId, { ...fields, payAsYouSell: terms, leaving }, null);
+    const saved = await save(shopId, { ...fields, payAsYouSell: terms, leaving, endsByUs: byUs }, null);
     await logChange(shopId, "cancel-requested", { status: saved.status, plan: saved.plan, access: saved.access, paymentWay: "payAsYouSell", until, ...(byUs ? { byUs } : {}), ...(leaving ? { reason: leaving.reason, words: leaving.words } : {}) });
     await notify(shopId, "subscription-cancelled", { date: dateText(until), byUs }, `${shopId}/cancel/pays/${until}/${at()}`);
     return saved;
@@ -767,7 +767,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
   });
 
   // Ending a plan, trying a card again and letting a bill go, each pressed in the control room (shopEndings.js).
-  const endings = createShopEndings({ call, rowFor, sync, save, logChange, notify, cur, money: moneyText, dateText, BillingError, now, ended: (row) => ENDED.has(row.status), cancel: (ask) => api.cancel(ask) });
+  const endings = createShopEndings({ call, rowFor, sync, save, logChange, notify, cur, money: moneyText, dateText, BillingError, now, ended: (row) => ENDED.has(row.status), cancel: (ask) => api.cancel(ask), endPlan: (ask) => api.endPlan(ask), publishPlan: (shopId) => api.publishPlan(shopId), settleCredits: (shopId) => refer.settle(shopId) });
 
   // Named, so a call can use another (keepClosingApps goes through changePlan).
   const api = {
@@ -853,7 +853,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         ...fromSubscription(sub), accountId: account.accountId, billingEmail: account.email, pressName: pressName ?? "", starts, planChanges: 0, currency,
         // The fee this plan started on, which it keeps (ownPrice).
         feeCents,
-        seasonPause: null,
+        seasonPause: null, endsByUs: false,
         ...invited,
         // The language is the person's, like setEmailLanguage: one chosen now is the account's; none keeps the account's.
         ...(chosen ? { language: chosen } : languageOf(others, customer.customerId)),
@@ -905,7 +905,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       const sub = await call("POST", `/v1/subscriptions/${row.subscriptionId}`, { params: { cancel_at_period_end: true } });
       const fields = fromSubscription(sub);
       if (!fields.plan) delete fields.plan;
-      const saved = await save(shopId, { ...fields, leaving }, null);
+      const saved = await save(shopId, { ...fields, leaving, endsByUs: byUs }, null);
       await logChange(shopId, "cancel-requested", { status: saved.status, plan: saved.plan, access: saved.access, ...(byUs ? { byUs } : {}), ...(leaving ? { reason: leaving.reason, words: leaving.words } : {}) });
       const until = saved.status === "trialing" ? saved.trialEnd : saved.currentPeriodEnd;
       await notify(shopId, "subscription-cancelled", { date: dateText(until), byUs }, `${shopId}/cancel/${saved.subscriptionId}/${at()}`);
@@ -947,6 +947,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     async endPlan({ shopId }) {
       const row = await rowFor(shopId);
       if (ENDED.has(row.status)) return row;
+      // The closing sends its own email, with the same news and the day it is deleted, so Stripe's event sends no second one.
+      await save(shopId, { closedPlanId: row.subscriptionId }, null);
       const sub = await call("DELETE", `/v1/subscriptions/${row.subscriptionId}`);
       if (row.seasonPause) await save(shopId, { seasonPause: null }, null);
       return sync(shopId, sub, "plan-ended");
@@ -962,14 +964,14 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         if (now() >= Date.parse(until)) return row;
         const terms = { ...row.payAsYouSell, until: null };
         if (await registry.getShop(shopId)) await registry.updateShop(shopId, { payAsYouSell: terms });
-        const kept = await save(shopId, { payAsYouSell: terms, ...(row.leaving ? { leaving: { ...row.leaving, keptAt: at() } } : {}) }, "cancel-undone");
+        const kept = await save(shopId, { payAsYouSell: terms, endsByUs: false, ...(row.leaving ? { leaving: { ...row.leaving, keptAt: at() } } : {}) }, "cancel-undone");
         await notify(shopId, "cancel-undone", {}, `${shopId}/kept/pays/${at()}`);
         return kept;
       }
       if (!row.cancelAtPeriodEnd || ENDED.has(row.status)) return row;
       const sub = await call("POST", `/v1/subscriptions/${row.subscriptionId}`, { params: { cancel_at_period_end: false } });
       // The press's answer stays, marked as one who stayed (19.8).
-      if (row.leaving) await save(shopId, { leaving: { ...row.leaving, keptAt: at() } }, null);
+      if (row.leaving || row.endsByUs) await save(shopId, { endsByUs: false, ...(row.leaving ? { leaving: { ...row.leaving, keptAt: at() } } : {}) }, null);
       const kept = await sync(shopId, sub, "cancel-undone");
       await notify(shopId, "cancel-undone", {}, `${shopId}/kept/${row.subscriptionId}/${at()}`);
       return kept;
@@ -984,6 +986,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       const row = await subscriptions.get(shopId);
       if (!row?.accountId || !row.billingEmail) throw new BillingError(404, "This shop has no plan to start again. Ask us and we'll open it for you.");
       if (!ENDED.has(row.status)) return row;
+      // Closed by Colophon (control-room/closure.js): paying doesn't open it, so nothing is taken.
+      if ((await registry.getShop(shopId))?.closure) throw new BillingError(409, "We closed this shop, so starting a plan won't open it. Write to us and we'll look at it with you.");
       return api.startTrial({ account: { accountId: row.accountId, email: row.billingEmail }, shopId, pressName: row.pressName ?? "", ...(isPlan(row.plan) ? { plan: row.plan } : {}) });
     },
 
@@ -1183,6 +1187,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
           canGoBackCents: refundable(invoice),
           // Still waiting to be paid: what can be done about it (shopEndings.js).
           owedCents: ["open", "uncollectible"].includes(invoice.status) ? invoice.amount_remaining ?? invoice.amount_due ?? 0 : 0,
+          card: Boolean(row.hasCard && row.card?.id), backup: Boolean(row.backupCard),
           back: invoice.post_payment_credit_notes_amount ? moneyText(invoice.post_payment_credit_notes_amount, invoice.currency ?? cur(row)) : "",
           amount: moneyText(invoice.total ?? invoice.amount_due ?? 0, invoice.currency ?? cur(row)),
           tax: invoiceTax(invoice) ? moneyText(invoiceTax(invoice), invoice.currency ?? cur(row)) : "",
@@ -1722,7 +1727,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
           await notify(shopId, "trial-ending", { date: dateText(saved.trialEnd), hasCard: saved.hasCard, ...(await trialEstimate(shopId, object.trial_start)) }, event.id);
         } else if (event.type === "customer.subscription.paused") {
           await notify(shopId, "card-needed", {}, event.id);
-        } else if (event.type === "customer.subscription.deleted") {
+        } else if (event.type === "customer.subscription.deleted" && saved.closedPlanId !== object.id) {
           await notify(shopId, "subscription-ended", {}, event.id);
         }
         return saved.status;
@@ -1835,7 +1840,7 @@ const TROUBLE = new Set(["past_due", "unpaid", "incomplete", "paused"]);
 const inTrouble = (row) => TROUBLE.has(row?.status) && row?.paymentWay !== "payAsYouSell";
 
 /** Stripe doesn't promise the order of events: a failure arriving after its bill was paid is old news. */
-const paidAlready = (row, invoice) => invoice?.status === "paid" || (Boolean(invoice?.id) && row.lastPaidInvoiceId === invoice.id);
+const paidAlready = (row, invoice) => invoice?.status === "paid" || (Boolean(invoice?.id) && row.lastPaidInvoiceId === invoice.id) || (row.letGoBills ?? []).includes(invoice?.id);
 
 const httpsOrNull = (url) => (typeof url === "string" && url.startsWith("https://") ? url : null);
 

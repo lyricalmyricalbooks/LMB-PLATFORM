@@ -57,7 +57,7 @@ test("ending a plan: at the end of the paid time or today, once, with the shop c
   const mail = world.email.list().filter((m) => m.kind === "subscription-cancelled").at(-1);
   assert.equal(mail.data.byUs, true, "the email doesn't say its owner cancelled");
   const after = (await ask("", { shopId: "kestrel" })).body;
-  assert.deepEqual([after.canEnd, after.canEndToday, after.canKeep], [false, true, true]);
+  assert.deepEqual([after.canEnd, after.canEndToday, after.canKeep, after.endsByUs], [false, true, true, true]);
   assert.equal((await ask("/end", { shopId: "kestrel" })).status, 409);
   assert.equal((await ask("/keep", { shopId: "kestrel" })).status, 200, "and it can be kept until then");
 
@@ -72,10 +72,23 @@ test("ending a plan: at the end of the paid time or today, once, with the shop c
   const plan = [...world.stripe.world.subscriptions.values()].find((sub) => sub.metadata.lmb_shop_id === "kestrel");
   assert.equal(plan.status, "canceled", "so no card can be charged again");
   assert.equal((await ask("/end", { shopId: "kestrel", when: "today" })).status, 409);
+  const closed = world.email.list().filter((m) => m.kind === "shop-closed").at(-1);
+  assert.deepEqual([closed.data.sooner, closed.data.barred], [true, true], "not said to have been paused, nor to open again by paying");
+
+  await assert.rejects(world.billing.reopen({ shopId: "kestrel" }), { status: 409, message: /We closed this shop/ });
+
+  // Its plan started again before the nightly look: ending it today ends that one too, never only says so.
+  const again = { ...plan, id: "sub_again", status: "active" };
+  world.stripe.world.subscriptions.set(again.id, again);
+  const held = await world.subscriptions.get("kestrel");
+  await world.subscriptions.set("kestrel", { ...held, subscriptionId: again.id, status: "active", access: "open", cancelAtPeriodEnd: false });
+  await world.registry.updateShop("kestrel", { billing: { ...(await world.registry.getShop("kestrel")).billing, status: "active", access: "open" } });
+  assert.equal((await ask("/end", { shopId: "kestrel", when: "today" })).status, 200);
+  assert.equal(world.stripe.world.subscriptions.get("sub_again").status, "canceled");
   for (const path of ["/end", "/try-card", "/let-go"]) {
     assert.ok([401, 403].includes((await ask(path, { shopId: "lantern-zines", invoiceId: "in_1" }, person("uid-lou", "lou@example.com", "Lou"))).status), path);
     assert.equal((await ask(path, { shopId: "nobody-here", invoiceId: "in_1" })).status, 404, path);
   }
   const { body } = await world.ask(admin, "POST", "/api/control/activity", {});
-  assert.equal((body.entries ?? body.activity ?? []).filter((e) => e.what === "plan-ended").length, 2);
+  assert.ok((body.entries ?? body.activity ?? []).filter((e) => e.what === "plan-ended").length >= 2);
 });

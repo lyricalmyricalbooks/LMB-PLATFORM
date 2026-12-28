@@ -665,12 +665,12 @@ export const PRESS_TEMPLATES_FR = {
   }),
 
   /** French twin of "bill-let-go". */
-  "bill-let-go": ({ amount, billDate, number, link }, { settings, pressName }) => layout({
+  "bill-let-go": ({ amount, billDate, number, nextBill, link }, { settings, pressName }) => layout({
     subject: `Vous n'avez pas à payer ${frenchMoney(amount)}`,
     greeting: "Bonjour,",
     paragraphs: [
       `Nous avons annulé la facture du ${frenchDay(billDate)} pour ${pressName}${number ? ` (${number})` : ""}. Vous ne devez rien pour celle-ci, et votre carte ne sera plus débitée pour elle.`,
-      "Votre prochaine facture arrive à la date habituelle.",
+      ...(nextBill ? ["Votre prochaine facture arrive à la date habituelle."] : []),
     ],
     buttons: [["Voir vos factures", safeLink(link)]],
     footer: signOff(settings),

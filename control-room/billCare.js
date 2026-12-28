@@ -14,6 +14,8 @@
 import { ControlError, adminOf, requireRole } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
 import { BillingError } from "../services/billing/billing.js";
+import { cancelEndsAt } from "../services/billing/paymentWayState.js";
+import { endingsOf } from "../services/billing/shopEndings.js";
 import { creditLeft } from "../services/billing/shopReferrals.js";
 
 const MONEY_ROLES = ["super-admin", "billing"];
@@ -34,7 +36,8 @@ export function createBillCare({ admins, registry, billing, subscriptions, closi
     } catch (failure) {
       // Billing's own words are for people; anything else is Stripe being away.
       if (failure instanceof BillingError) throw new ControlError(failure.status, failure.message);
-      throw new ControlError(502, `Stripe didn't take that, so nothing changed: ${failure?.message ?? "no reason given"}`);
+      if (failure?.type === "api_connection_error" || (failure?.statusCode ?? 0) >= 500) throw new ControlError(502, "Stripe didn’t answer, so it may or may not have gone through. Look at its bills before you press again.");
+      throw new ControlError(502, `Stripe didn't take that: ${failure?.message ?? "no reason given"}`);
     }
     const at = now().toISOString();
     if (activity) await activity.record(activityEntry({ at, by, what, shopId, detail: { by, ...done } }));
@@ -49,7 +52,7 @@ export function createBillCare({ admins, registry, billing, subscriptions, closi
       const row = await subscriptions.get(shopId);
       if (!row?.subscriptionId) return { shopId, plan: false };
       const open = ["trialing", "active", "past_due"].includes(row.status);
-      const running = !["canceled", "incomplete_expired"].includes(row.status);
+      const ends = endingsOf(row, { ended: (one) => ["canceled", "incomplete_expired"].includes(one.status), nowMs: now().getTime() });
       const pays = row.paymentWay !== "payAsYouSell";
       const daysLeft = row.status === "trialing" && row.trialEnd ? Math.max(0, Math.ceil((Date.parse(row.trialEnd) - now().getTime()) / DAY)) : null;
       const given = (row.feeCredits ?? []).filter((credit) => credit.kind === "gift").reduce((sum, credit) => sum + (credit.months ?? 0), 0);
@@ -58,8 +61,9 @@ export function createBillCare({ admins, registry, billing, subscriptions, closi
         canTrial: row.status === "trialing" && !row.cancelAtPeriodEnd, canMonths: open && pays && !row.cancelAtPeriodEnd, canKeep: open && pays && row.cancelAtPeriodEnd === true,
         leavesOn: row.cancelAtPeriodEnd ? row.endsAt ?? (row.status === "trialing" ? row.trialEnd : row.currentPeriodEnd) ?? null : null,
         // `closedByUs`: closed from this room (closure.js), which stops its sales and never its plan.
-        canEnd: running && !row.cancelAtPeriodEnd, canEndToday: running && Boolean(closing), closedByUs: Boolean(shop.closure),
-        paidUntil: (row.status === "trialing" ? row.trialEnd : row.currentPeriodEnd) ?? null,
+        canEnd: ends.period, canEndToday: ends.today && Boolean(closing), closedByUs: Boolean(shop.closure), endsByUs: row.endsByUs === true,
+        card: row.hasCard === true, backup: Boolean(row.backupCard),
+        paidUntil: cancelEndsAt(row, now().getTime()),
         freeCents: creditLeft(row), currency: row.currency ?? "CAD", given,
       };
     },
