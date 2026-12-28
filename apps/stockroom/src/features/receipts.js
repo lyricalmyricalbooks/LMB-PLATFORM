@@ -1845,7 +1845,7 @@ async function organizerReadUnclear() {
       const file = await plan.source.handle.getFile();
       const upload = await _prepareReceiptUpload(file);
       const out = await _callAiForReceipts(apiKey, [
-        { text: _buildReceiptScanPrompt() },
+        { text: _buildReceiptScanPrompt({ asOf: today(), home: _receiptScanHome('business') }) },
         { inline_data: { mime_type: upload.mime, data: upload.base64 } },
       ], { schema: RECEIPT_SCAN_SCHEMA, maxOutputTokens: 2048 });
       const parsed = _parseReceiptJson(out?.text || '') || {};
@@ -1856,7 +1856,7 @@ async function organizerReadUnclear() {
         name: plan.source.name,
         date: parsed.date || '',
         vendor: parsed.vendor || parsed.merchant || parsed.desc || '',
-        amount: Number(parsed.amount) || undefined,
+        amount: _parseReceiptAmount(parsed.amount) || undefined,
         currency: parsed.currency || '',
         cat: parsed.category && TC_CATEGORIES.includes(parsed.category) ? parsed.category : '',
       };
@@ -3493,8 +3493,8 @@ const RECEIPT_SCAN_SCHEMA = {
 // filled, used only when nothing on the receipt says otherwise.
 function _buildReceiptScanPrompt({ asOf = '', home = 'CAD', pages = 1 } = {}) {
   const intro = pages > 1
-    ? `These ${pages} images are parts of ONE purchase (e.g. an invoice and its payment receipt, or the pages of one bill) for a book publisher's bookkeeping. Read them together and answer once for the purchase; the total may be on any of them. Never add up the same total printed on two of them.`
-    : 'Read this ONE receipt or invoice for a book publisher\'s bookkeeping.';
+    ? `These ${pages} images are parts of ONE purchase (e.g. an invoice and its payment receipt, or the pages of one bill) for a small business's bookkeeping. Read them together and answer once for the purchase; the total may be on any of them. Never add up the same total printed on two of them.`
+    : 'Read this ONE receipt or invoice for a small business\'s bookkeeping.';
   return `${intro}${asOf ? ` Today is ${asOf}.` : ''}
 amount: the grand total actually charged, incl. tax, tip and shipping; prefer "Balance due", "Amount paid" or "Total charged". Never the subtotal, a line item, or a pre-discount figure.
 subtotal, tax, tip, shipping, discount: as printed, else 0. tax = all sales taxes together (GST, PST, HST, QST, VAT). discount as a positive number.
