@@ -44,7 +44,7 @@ export const samplesOf = (piece: string | undefined, topic: string | null | unde
 };
 
 /** Given by the editor: puts a sample on the page (null = the real products), and whether this page can show it. */
-export const SampleOnPage = createContext<{ show: (sample: ProductSample | null) => void; fits: (sample: ProductSample) => boolean; hidden: boolean; onHidden: (hidden: boolean) => void } | null>(null);
+export const SampleOnPage = createContext<{ show: (sample: ProductSample | null) => void; offer: (sample: ProductSample | null) => void; fits: (sample: ProductSample) => boolean; hidden: boolean; onHidden: (hidden: boolean) => void } | null>(null);
 
 /** The strip itself. The sample is on the page for as long as the strip is. */
 export function SampleNote({ choices: all }: { choices: SampleChoice[] }) {
@@ -64,6 +64,13 @@ export function SampleNote({ choices: all }: { choices: SampleChoice[] }) {
     show(now.sample);
     return () => show(null);
   }, [on, now.sample, show]);
+  // What is on offer stays known while the example is hidden, so the bag its words belong to stays open.
+  const offer = page?.offer;
+  useEffect(() => {
+    if (!fits || !offer) return;
+    offer(now.sample);
+    return () => offer(null);
+  }, [fits, now.sample, offer]);
   if (!page || !fits) return null;
   return <div className="studio-sample" data-studio-sample={on ? now.sample : "off"}>
     <div className="studio-sample-line">

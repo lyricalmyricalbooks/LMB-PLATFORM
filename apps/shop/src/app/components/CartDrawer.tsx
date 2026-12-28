@@ -553,6 +553,9 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
 
                 {askTerms && <CartTermsAgree ref={termsBox} design={design} policies={(settings as any)?.policies} agreed={agreedTerms}
                   showError={termsError} onChange={agreeTerms} onLinkClick={() => setIsCartOpen(false)} />}
+                <button onClick={goCheckout} className="fm-bag-cta w-full flex items-center justify-center gap-3">
+                  {getCopy(design, "cartCheckoutButton")} {showArrow && <ArrowRight size={16} aria-hidden="true" />}
+                </button>
                 {design.cartDrawerShowExpress !== false && <ExpressCheckoutBar
                   design={design}
                   stripeEnabled={Boolean((settings as any)?.payments?.stripe?.enabled !== false && !(settings as any)?.payments?.square?.enabled)}
@@ -570,9 +573,6 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
                     navigate("/checkout?express=1");
                   }}
                 />}
-                <button onClick={goCheckout} className="fm-bag-cta w-full flex items-center justify-center gap-3">
-                  {getCopy(design, "cartCheckoutButton")} {showArrow && <ArrowRight size={16} aria-hidden="true" />}
-                </button>
                 {showDeliveryNote && <p className="fm-bag-meta text-center" style={{ textTransform: "none", letterSpacing: "0.02em" }}>{getCopy(design, "cartDeliveryNote")}</p>}
                 </>}
               </div>

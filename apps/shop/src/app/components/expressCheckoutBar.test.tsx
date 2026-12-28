@@ -52,4 +52,12 @@ describe("ExpressCheckoutBar", () => {
     expect(html({ buttonUppercase: true })).toContain("uppercase");
     expect(html({ buttonUppercase: false })).not.toContain("uppercase");
   });
+
+  it("is an outline beside another button, and filled at the top of checkout", () => {
+    const html = (source: "cart" | "pdp" | "checkout") => renderToStaticMarkup(
+      <ExpressCheckoutBar design={{}} stripeEnabled items={[{ id: "b1", quantity: 1 }]} totalCents={2000} source={source} onExpressCheckout={vi.fn()} />,
+    );
+    for (const beside of ["cart", "pdp"] as const) expect(html(beside)).toContain("background-color:transparent");
+    expect(html("checkout")).toContain("background-color:var(--btn-bg, #ffffff)");
+  });
 });
