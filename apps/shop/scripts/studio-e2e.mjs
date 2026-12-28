@@ -4040,6 +4040,37 @@ await check("Find says where a thing is when it isn't in the designer, and opens
   await page.waitForFunction(() => window.__studioOpened === "spot/phone", null, { timeout: 6000 });
 });
 
+// The admin and the designer, both ways (admin/connections.ts), in the real admin with the designer inside it.
+await check("An admin page opens its exact setting in the designer, which leads back to the page it came from", desktop, async page => {
+  const at = () => page.evaluate(() => location.hash);
+  const open = place => page.goto(`${base}/admin-fixture.html?designer=1&page=${encodeURIComponent(place)}`);
+  await open("settings/shipping");
+  const list = page.locator("[data-on-your-website='settings/shipping']");
+  await list.waitFor({ timeout: 20000 });
+  if (shots) { await list.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${shots}/on-your-website.png` }); }
+  await list.getByRole("button", { name: /^Free shipping bar/ }).click();
+  await page.locator("[data-style-topic=freeShip]").waitFor({ timeout: 30000 });
+  const kept = page.locator("[data-kept-in='settings/shipping']");
+  await kept.waitFor({ timeout: 5000 });
+  if (shots) await page.screenshot({ path: `${shots}/kept-in-shipping.png` });
+  await kept.getByRole("button", { name: "Open Shipping" }).click();
+  await page.getByRole("button", { name: /Back to designer/ }).click({ timeout: 10000 });
+  await page.locator("[data-style-topic=freeShip]").waitFor({ timeout: 30000 });
+  await page.getByRole("button", { name: "Exit" }).click();
+  await list.waitFor({ timeout: 10000 });
+  if (await at() !== "#settings/shipping") throw new Error(`Exit went to ${await at()}`);
+  // The top search hands its words to the designer's Find, and Exit goes back to where it was typed.
+  await open("orders");
+  await page.getByRole("combobox", { name: /^Search/ }).first().fill("sale badge");
+  await page.getByText("Look for “sale badge” in the designer").click({ timeout: 15000 });
+  const box = page.getByRole("combobox", { name: /^Find a setting/ });
+  await box.waitFor({ timeout: 30000 });
+  if (await box.inputValue() !== "sale badge") throw new Error("Find opened without the words");
+  await page.getByRole("listbox", { name: "Results" }).getByRole("option").first().click();
+  await page.getByRole("button", { name: "Exit" }).click();
+  await page.waitForFunction(() => location.hash === "#orders", null, { timeout: 10000 });
+});
+
 await check("Empty bag settings and words show the bag empty, and the products come back after", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await showList(page);

@@ -27,7 +27,7 @@ const openInApp = (url: string = INVENTORY_APP_URL) => { if (!openInventoryApp(w
 /** One menu item in the "everything" panel; one with a single page is just its own name. */
 export type BrowseGroup = { id: string; label: string; icon?: ComponentType<any>; tone?: string; pages: { id: string; label: string; run: () => void }[] };
 
-export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCustomer, shortcut = true, appBooks = null, appConnected = false, request, onJob, waysOffered = false, browse }: {
+export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCustomer, shortcut = true, appBooks = null, appConnected = false, request, onJob, onDesigner, waysOffered = false, browse }: {
   destinations: Array<{ id: string; label: string; /** Where it is ("Marketing"), shown beside it. */ where?: string; keywords?: readonly string[]; run: () => void }>;
   onOpenBook: (book: any) => void;
   onOpenOrder?: (id: string) => void;
@@ -42,6 +42,8 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
   request?: { q: string; n: number } | null;
   /** Search that does things (simpler admin, change 10): runs a job typed in the box ("add product", "refund 1042"). */
   onJob?: (job: SearchJob, order?: any) => void;
+  /** Looks for the same words in the designer (its settings, words and parts of pages). */
+  onDesigner?: (words: string) => void;
   /** Some way to sell can be switched on (Settings › Your shop shows the card): offer "turn on …". */
   waysOffered?: boolean;
   /** Everything in this shop by menu item, shown before anything is typed (`browse` in Dashboard.tsx). */
@@ -127,10 +129,14 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
       if ((job.kind === "order" && !order) || (job.kind === "waysToSell" && !waysOffered)) return [];
       return [{ key: `do-${job.kind}-${job.kind === "order" ? job.number : ""}`, label: jobLabel(job.kind === "order" && order ? { ...job, number: String(order.orderId || order.id).replace(/^#/, "") } : job, w("product")), kind: "Do", run: () => onJob(job, order) }];
     }) : [];
-    return [...jobs, ...nav, ...bk, ...ord, ...cust, ...inApp];
-  }, [q, books, booksState, orders, destinations, onOpenBook, onOpenOrder, onOpenCustomer, appBooks, appConnected, onJob, waysOffered, w]);
+    // The website's own settings are too many to list here: hand the words to the designer's Find. Last, and only once the
+    // books are in, so Enter never leaves this page while they load.
+    const designer = onDesigner && term.length > 1 && booksState !== "loading" && booksState !== "idle"
+      ? [{ key: "designer", label: `Look for “${q.trim()}” in the designer`, kind: DESIGNER_KIND, where: "Website", run: () => onDesigner(q.trim()) }] : [];
+    return [...jobs, ...nav, ...bk, ...ord, ...cust, ...designer, ...inApp];
+  }, [q, books, booksState, orders, destinations, onOpenBook, onOpenOrder, onOpenCustomer, appBooks, appConnected, onJob, onDesigner, waysOffered, w]);
   // What this admin found itself (the inventory app rows don't count as "something found").
-  const ownCount = results.filter((r) => r.kind !== APP_KIND).length;
+  const ownCount = results.filter((r) => r.kind !== APP_KIND && r.kind !== DESIGNER_KIND).length;
 
   useEffect(() => setActive(0), [q]);
   useEffect(() => {
@@ -222,8 +228,8 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
   );
 }
 
-const APP_KIND = "Inventory app";
-const GROUP_LABEL: Record<string, string> = { "Go to": "Admin pages", Book: "Books", Order: "Orders", Customer: "Customers", Do: "Quick actions", [APP_KIND]: "In the inventory app" };
+const APP_KIND = "Inventory app", DESIGNER_KIND = "Designer";
+const GROUP_LABEL: Record<string, string> = { "Go to": "Admin pages", Book: "Books", Order: "Orders", Customer: "Customers", Do: "Quick actions", [APP_KIND]: "In the inventory app", [DESIGNER_KIND]: "In the designer" };
 
 /* ── Shop status (top bar) ───────────────────────────────────────────── */
 

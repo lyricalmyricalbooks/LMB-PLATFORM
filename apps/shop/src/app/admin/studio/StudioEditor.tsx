@@ -85,6 +85,7 @@ import { inSiteStyle, matchTheRest } from "./siteStyle";
 import { ownFonts, ownFontsCss } from "../../features/site/ownFonts";
 import { websiteColours } from "./colourMath";
 import { StudioSearch, type Elsewhere } from "./StudioSearch.tsx";
+import type { Connection } from "../connections";
 import { HOW_TO_NEXT, buildStudioIndex, contextCommands, searchedDevice, searchStudio, suggestSearches, type SearchEntry, type StudioActionId } from "./studioSearch";
 import { SHOP_ONLY_ACTIONS } from "./studioPlaces";
 import { resolveProductRoutes } from "../../features/site/productRoutes";
@@ -112,7 +113,7 @@ import { lastPickShows } from "./lastPick";
 import { QUIET_ONCE_CSS, quietSetting } from "./quietSettings";
 import { StudioPageOverrides, fieldPageOverride, shown as shownValue } from "./StudioPageOverrides";
 import { fineTuneConflict } from "./fineTuneConflicts";
-import { OpenSettingsContext } from "./SettingsLink";
+import { KeptInAdmin, OpenSettingsContext } from "./SettingsLink";
 import { ClickedProductContext, clickedProduct } from "./StudioProductRow";
 import { WORKSPACES, WorkspaceSwitch, railHome, workspaceLabel } from "./StudioRail";
 import { MediaPickerDialog, StudioMediaPanel, StudioPhotoPanel, useMediaLibrary } from "./StudioMedia";
@@ -353,7 +354,7 @@ const switchFor = (field: { kind?: string; label?: string }, query: string) => f
 
 const NO_SAMPLES: any[] = [];
 
-export function StudioEditor({ settings, onExit, onPersisted, appearance = "light", workspace: openedWorkspace, initialLocation, beforeShop = false, helper, onOpenAdmin, findElsewhere }: {
+export function StudioEditor({ settings, onExit, onPersisted, appearance = "light", workspace: openedWorkspace, initialLocation, beforeShop = false, helper, onOpenAdmin, findElsewhere, keptIn }: {
   /** The shop helper's chat, where the shop has it switched on: "Ask the Helper" beside the page. */
   helper?: HelperHost;
   appearance?: "light" | "dark";
@@ -372,6 +373,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   onOpenAdmin?: (place: string, from?: StudioReturn) => void;
   /** What the shop keeps outside the designer, for Find. */
   findElsewhere?: (words: string) => Elsewhere[];
+  /** Where the shop keeps what a page of settings is about (connections.ts), for the button at its foot. */
+  keptIn?: (topics: (string | undefined)[]) => Connection | null;
   /** Called after a successful save so the dashboard's copy of settings stays fresh. */
   onPersisted?: (design: any, published: boolean) => void;
 }) {
@@ -611,6 +614,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [moveDialog, setMoveDialog] = useState<null | { kind: "sections"; ids: string[] } | { kind: "block"; sectionId: string; blockId: string }>(null);
   const [moveDest, setMoveDest] = useState("");
   const [findOpen, setFindOpen] = useState(false);
+  const goToRef = useRef<(entry: SearchEntry) => void>(() => {});
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [openPage, setOpenPage] = useState<{ slug: string; nonce: number } | null>(null);
   const [fillSeoRequest, setFillSeoRequest] = useState(0);
@@ -1463,6 +1467,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     openTarget("copy:Site & sharing");
     const timer = setTimeout(() => flashPanelRef.current('[data-copy-key="siteDefaultTitle"]'), 900);
     return () => clearTimeout(timer);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // An admin page's "On your website", or its search, sent the owner to one setting or to Find.
+  useEffect(() => {
+    if (initialLocation?.find) setFindOpen(true);
+    if (!initialLocation?.setting) return;
+    const [groupId, list, key] = initialLocation.setting.split("/");
+    goToRef.current({ id: "from-admin", kind: "style", title: "", where: "", keywords: "", target: { type: "style", groupId, list, key } });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Page structure rows: a built-in region opens its own controls, anything else its click-to-edit settings.
   // Open a built-in part in the inspector (Words · Style · Layout · Visibility); the preview outlines it.
@@ -3007,7 +3018,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (page) { setShowGlobal(false); setTemplateId(page); }
     setWordOverlay(kind === "copy" && shows.overlay ? { group, overlay: shows.overlay } : null);
   };
-  const goToResult = (entry: SearchEntry, query = "") => {
+  const goToResult = goToRef.current = (entry: SearchEntry, query = "") => {
     if (placeTimerRef.current) { clearTimeout(placeTimerRef.current); placeTimerRef.current = null; }
     const t = entry.target;
     // All pages and the calendar cover the panel and the page: what was asked for would open unseen behind them.
@@ -3616,6 +3627,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     design, defaults, policies: settings?.policies, phoneChecked: phoneSeen, healthIssues, siteIssues: site.history.length && site.history[site.history.length - 1].failed === 0 ? site.history[site.history.length - 1].issues : null,
     published: settings?.design || publishedNow ? published : null,
   }), [design, defaults, settings, phoneSeen, healthIssues, site.history, publishedNow, published]);
+  const settingOpen = (): StudioLocation["setting"] => {
+    const open = leftTab === "style" && styleCategory && !styleFocus && !styleSearch && !selectedId ? openTopic(topicsIn(styleCategory, null), styleList) : undefined;
+    return open && `${styleCategory}/${open.id}`;
+  };
   const currentStudioReturn = (): StudioReturn => ({
     location: {
       templateId: showGlobal ? undefined : template.id,
@@ -3625,6 +3640,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       leftTab,
       device,
       sectionId: selectedId || undefined,
+      // The page of settings that was open, so coming back lands on it and not on the whole list.
+      setting: settingOpen(),
     },
     label: showGlobal ? "Every page" : template.label,
   });
@@ -4022,7 +4039,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         </div>
       )}
 
-      <OpenSettingsContext.Provider value={beforeShop ? null : page => openAdmin(`settings/${page}`)}>
+      <OpenSettingsContext.Provider value={beforeShop ? null : page => openAdmin(`settings/${page}`)}><KeptInAdmin.Provider value={beforeShop || !keptIn ? null : { find: keptIn, open: openAdmin }}>
       <ClickedProductContext.Provider value={productRow}>
       <CopyTargetContext.Provider value={openTarget}>
       <MediaPickerContext.Provider value={mediaLib.pickerApi}>
@@ -4082,7 +4099,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       </MediaPickerContext.Provider>
       </CopyTargetContext.Provider>
       </ClickedProductContext.Provider>
-      </OpenSettingsContext.Provider>
+      </KeptInAdmin.Provider></OpenSettingsContext.Provider>
       {addHere?.service !== undefined && <StudioAddService spot={addHere} places={bookings.services.find(s => s.id === addHere.service)?.places} photos={bookings.services.some(s => s.id === addHere.service && s.photo && (s.places || 1) > 1)} settings={bookings.settings} live={effectiveSettings?.bookingsLive === true} narrow={narrow}
         onSaved={(made, turnedOn) => void serviceAdded(made, turnedOn)} onClose={() => setAddHere(null)}
         onLook={addHere.clicked ? () => { setAddHere(null); setMobilePanel("settings"); } : null} onHide={bookings.services.length ? hideSamples : null} />}
@@ -4118,7 +4135,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           </section>)}
         </div>}
       </Dialog>
-      <StudioSearch open={findOpen} onClose={() => setFindOpen(false)} index={searchIndex} context={paletteContext} beforeShop={beforeShop} features={features} parts={SECTION_REGISTRY} elsewhere={beforeShop ? undefined : findElsewhere} onPick={goToResult} />
+      <StudioSearch open={findOpen} start={initialLocation?.find} onClose={() => setFindOpen(false)} index={searchIndex} context={paletteContext} beforeShop={beforeShop} features={features} parts={SECTION_REGISTRY} elsewhere={beforeShop ? undefined : findElsewhere} onPick={goToResult} />
       <StudioShareLink share={shareDraft} onClose={() => setShareDraft(null)}
         links={{ create: (d, name, days) => adminApi.createPreviewLink(d, name, days), list: () => adminApi.listPreviewLinks(), revoke: token => adminApi.revokePreviewLink(token) }}
         askConfirm={askConfirm} say={(kind, text) => say(kind, text)} />

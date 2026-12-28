@@ -1,6 +1,9 @@
 // Links that open the Design studio at a particular place: `/admin#designer?t=productPage&b=night-pages&tab=style`.
 // Used by What's new and the book editor.
 
+/** One page of settings under Look (`group/topic`), or one exact setting on it (`group/topic/key`). */
+export type SettingAddress = `${string}/${string}`;
+
 export type StudioLocation = {
   templateId?: string; showGlobal?: boolean; productSlug?: string; collectionSlug?: string;
   leftTab?: "essentials" | "sections" | "style" | "text" | "menus" | "pages" | "media"; device?: "desktop" | "tablet" | "mobile";
@@ -14,6 +17,10 @@ export type StudioLocation = {
   helper?: boolean;
   /** Focus a specific section inside the page (`s=<sectionId>`). */
   sectionId?: string;
+  /** Open one page of settings, or one exact setting on it (`o=checkout/ways`): where an admin page shows on the website. */
+  setting?: SettingAddress;
+  /** Open Find with these words (`q=logo`): the admin's own search handed them over. */
+  find?: string;
 };
 
 const TABS = new Set(["essentials", "sections", "style", "text", "menus", "pages", "media"]);
@@ -22,6 +29,7 @@ const RETIRED_TABS: Record<string, StudioLocation["leftTab"]> = { shared: "secti
 const DEVICES = new Set(["desktop", "tablet", "mobile"]);
 const TEMPLATE = /^(heroPage|storefront|productPage|collectionPage|cartPage|page|page404|wishlistPage|accountPage|trackingPage|bookingsPage|eventsPage|classesPage|supportPage|membershipPage|rentalsPage|setsPage|journalPage|page:[\w-]{1,120})$/;
 const SLUG = /^[\w-]{1,160}$/;
+const SETTING = /^[a-z]\w{0,40}\/[a-z]\w{0,40}(\/[a-z][\w.]{0,80})?$/i;
 const SECTION_ID = /^[\w-]{1,120}$/;
 
 /** Read `#designer?…` (or just its query). Unknown or malformed values are ignored. */
@@ -41,6 +49,8 @@ export function parseStudioLocation(hashOrQuery: string): StudioLocation | null 
   if (q.get("helper") === "1") loc.helper = true;
   if (q.get("words") === "site") { loc.siteWords = true; loc.leftTab = "text"; }
   const s = q.get("s"); if (s && SECTION_ID.test(s)) loc.sectionId = s;
+  const o = q.get("o"); if (o && SETTING.test(o)) { loc.setting = o as SettingAddress; loc.leftTab = "style"; }
+  const find = q.get("q")?.trim().slice(0, 80); if (find) loc.find = find;
   return loc;
 }
 
@@ -57,6 +67,8 @@ export function studioHash(loc: StudioLocation): string {
   if (loc.helper) q.set("helper", "1");
   if (loc.siteWords) q.set("words", "site");
   if (loc.sectionId) q.set("s", loc.sectionId);
+  if (loc.setting) q.set("o", loc.setting);
+  if (loc.find) q.set("q", loc.find);
   const query = q.toString();
   return `#designer${query ? "?" + query : ""}`;
 }

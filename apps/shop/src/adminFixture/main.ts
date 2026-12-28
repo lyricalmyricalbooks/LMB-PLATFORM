@@ -3567,6 +3567,16 @@ if (new URLSearchParams(location.search).get("empty") === "1") {
   api.getAccountEmails = async () => new Set<string>();
 }
 
+// ── The designer inside the admin (`?designer=1`): its draft and everything it saves stay in memory, as in studio-fixture.html,
+// so a check can walk from an admin page into the designer and back (scripts/studio-e2e.mjs). ──
+if (new URLSearchParams(window.location.search).has("designer")) {
+  const { createStudioFixture, installFakeStudioApi } = await import("../app/admin/studio/fixture/fakeStudioApi");
+  const fixture = createStudioFixture();
+  installFakeStudioApi(adminApi, fixture);
+  localStorage.setItem((await import("../app/admin/studio/StudioTour")).TOUR_KEY, "1");
+  (adminApi as any).getSettings = async () => structuredClone(fixture.settings);
+}
+
 if (!helperShown) {
   const page = new URLSearchParams(location.search).get("page") || "";
   // The admin walkthrough's welcome opens by itself on a first visit; screens and scripts here skip it unless the
