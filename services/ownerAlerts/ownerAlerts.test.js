@@ -148,21 +148,44 @@ test("what counts: confirmed failures only, a broken address, and updates that s
 test("someone waiting and a job Autopilot stopped buzz once each, with nobody's name or words", async () => {
   const now = new Date("2026-12-23T15:00:00Z");
   const ago = (h) => new Date(now.getTime() - h * 3_600_000).toISOString();
-  const wait = { now, tickets: [{ status: "open", subject: "Secret", email: "x@example.com", updatedAt: ago(30) }, { status: "open", updatedAt: ago(26) }, { status: "open", updatedAt: ago(2) }],
+  const wait = { now, tickets: [{ id: "T1", status: "open", subject: "Secret", email: "x@example.com", updatedAt: ago(30) }, { id: "T2", status: "open", updatedAt: ago(2) }],
     signups: [{ shopId: "s1", pressName: "Secret Press", status: "waiting", canRetry: true, lastTryAt: ago(3) }, { shopId: "s2", status: "waiting", canRetry: true, nextTryAt: ago(-1) }, { shopId: "s3", status: "waiting", canRetry: false }],
     autopilot: { "errors-tidy": { stopped: { at: ago(1), title: "Clear errors", why: "many" } }, "jobs-again": { stopped: null } } };
   const found = troubles(wait);
-  assert.deepEqual(found.map((t) => [t.tag, t.since]), [["autopilot-errors-tidy", ago(1)], ["people-question", ago(30)], ["people-shop-s1", ago(3)]]);
-  assert.deepEqual(troubles({ ...wait, tickets: [wait.tickets[2]], signups: [], autopilot: null }), []);
+  assert.deepEqual(found.map((t) => [t.tag, t.since]), [["autopilot-errors-tidy", ago(1)], ["people-question-T1", ago(30)], ["people-shop-s1", ago(3)]]);
+  assert.deepEqual(troubles({ ...wait, tickets: [wait.tickets[1]], signups: [], autopilot: null }), []);
   const w = await setUp();
   await w.alerts.sweep(found);
   await w.alerts.sweep(found);
   assert.equal(w.heard.length, 3);
   assert.doesNotMatch(JSON.stringify(w.heard), /Secret|example\.com/);
   assert.deepEqual(w.heard.map((h) => h.url.split("#")[1]).sort(), ["autopilot", "making", "support"]);
+  // A second question a day old buzzes too, while the first is still open.
+  await w.alerts.sweep(troubles({ ...wait, tickets: [wait.tickets[0], { ...wait.tickets[1], updatedAt: ago(25) }] }));
+  assert.equal(w.heard.length, 4);
   // Answered: it is over, and says nothing more.
   await w.alerts.sweep([]);
-  assert.equal(w.heard.length, 3);
+  assert.equal(w.heard.length, 4);
+});
+
+test("when who is waiting can't be read, a shop that is down still buzzes and nothing about the waiting changes", async () => {
+  const w = await setUp();
+  const rows = [];
+  let away = false;
+  const read = (answer) => async () => { if (away) throw new Error("away"); return answer; };
+  const look = () => watchForPhone({
+    alerts: w.alerts, registry: { listShops: async () => rows }, state: w.state, sentLog: {}, now: () => w.at,
+    tickets: { list: read([{ id: "T1", status: "open", updatedAt: "2026-12-22T09:00:00Z" }]) }, signups: { listByStatus: read([]) },
+  });
+  await look();
+  assert.equal(w.heard.length, 1);
+  away = true;
+  rows.push({ shopId: "down", pressName: "Down", status: "live", health: { checks: { checkout: { ok: false, failures: 2, since: "2026-12-23T14:30:00Z" } } } });
+  await look();
+  assert.deepEqual(w.heard.length, 2, "the checkout");
+  away = false;
+  await look();
+  assert.equal(w.heard.length, 2, "the question was never taken for answered, so it doesn't buzz again");
 });
 
 test("the health run's look reads the shops, the emails and the updates together", async () => {

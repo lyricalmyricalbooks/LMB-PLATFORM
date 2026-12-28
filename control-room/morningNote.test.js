@@ -50,3 +50,33 @@ test("on the practice platform it is what Today shows", async () => {
   assert.equal(run.sent, true);
   assert.equal(world.email.list().filter((m) => m.kind === "morning-note").length, 1);
 });
+
+test("it says so when part of Today couldn't be read, and never that all is well then", async () => {
+  const sent = [];
+  const make = (over) => createMorningNote({ today: async () => ({ needs: [], owners: {} }), shops: async () => [], doneSince: async () => [], to: "admin@example.com", now: () => NOW, email: { sendPlatform: async (mail) => void sent.push(mail) }, ...over });
+  await make({ more: { asks: async () => { throw new Error("away"); } } }).run();
+  await make({ today: async () => ({ needs: [], owners: {}, unread: ["errors"] }) }).run();
+  assert.equal(sent.length, 2);
+  for (const mail of sent) {
+    const { subject, text } = TEMPLATES["morning-note"](mail.data, { settings });
+    assert.match(subject, /couldn't be read/);
+    assert.doesNotMatch(text, /Nothing is waiting/);
+  }
+});
+
+test("a failed update, stopped emails and a shop asking to sell something new are in it too; a test shop's troubles aren't", () => {
+  const more = {
+    testShops: [{ lastUpdate: { ok: false, version: "2026.12.28" } }], emails: { stopped: { failed: 3, since: "2026-12-28T02:00:00Z" } },
+    asks: [{ shopId: "moth", pressName: "Moth Press", typeId: "candles", name: "Candles", note: "", askedAt: "2026-12-28T02:00:00Z" }],
+  };
+  const { count, lines } = noteOf({ today: { needs: [{ kind: "approval", shopId: "try", words: "Try asks to sell x" }], owners: {} }, more, shops: [{ shopId: "try", testShop: true }, { shopId: "moth", pressName: "Moth Press" }], now: NOW });
+  assert.equal(count, 3);
+  assert.match(lines[0].why, /3 emails didn't go out since Dec 27, 9:00/, "in the owner's own time, not the server's");
+  assert.deepEqual(lines.map((l) => l.title), ["Emails have stopped going out", "The newest update didn’t pass", "Moth Press asked to sell something new"]);
+});
+
+test("days are the owner's: nine at night in Toronto is yesterday by the morning, wherever the server is", () => {
+  const needs = [{ kind: "domain", shopId: "moth", domain: "moth.example", main: true, own: "moth.colophon.example", brokeAt: "2026-12-28T02:00:00Z" }];
+  const { lines } = noteOf({ today: { needs, owners: {} }, shops: [{ shopId: "moth", pressName: "Moth Press" }], now: NOW });
+  assert.match(lines[0].why, /yesterday/);
+});

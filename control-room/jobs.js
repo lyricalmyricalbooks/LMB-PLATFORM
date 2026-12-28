@@ -29,12 +29,14 @@ export function createJobsPage({ admins, runner, jobs = {}, state = null, activi
       const { email: by } = requireRole(claims, admins, ["super-admin"], now().getTime());
       if (typeof name !== "string" || !jobNamed(name)) throw new ControlError(404, "There's no job with that name.");
       if (typeof on !== "boolean") throw new ControlError(400, "Say on or off.");
-      if (!state || NEVER_PAUSED.has(name)) throw new ControlError(409, "Shops need this one, so it can’t be paused.");
+      if (!state || NEVER_PAUSED.has(name)) throw new ControlError(409, "Shops or their bills need this one, so it can’t be paused.");
       let changed = false;
       await state.change(JOB_SWITCHES, (was) => {
         changed = Boolean(was?.off?.[name]) === on;
+        const at = now().toISOString();
         const { [name]: _gone, ...rest } = was?.off ?? {};
-        return changed ? { ...(was ?? {}), off: on ? rest : { ...rest, [name]: { by, at: now().toISOString() } } } : null;
+        const { [name]: _before, ...others } = was?.started ?? {};
+        return changed ? { ...(was ?? {}), off: on ? rest : { ...rest, [name]: { by, at } }, started: on ? { ...others, [name]: at } : others } : null;
       });
       if (changed && activity) await activity.record(activityEntry({ at: now().toISOString(), by, what: on ? "job-started" : "job-paused", detail: { job: name } }));
       return this.list(claims);

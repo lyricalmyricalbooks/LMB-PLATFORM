@@ -12,7 +12,7 @@ import { shopMatches, orderNumber, routeId, shopRoute } from "./shopSearch.js";
 import { findResults, GROUPS, placeOf } from "./palette.js";
 import { morningLine, renderMorning, renderPhoneSpeed, slowNote } from "./ui/morningUi.js";
 import { alertSupport, dropPhone, isPhone, renderPhoneAlerts, signUpPhone, thisPhone } from "./ui/phoneUi.js";
-import { buildTodo, firstShop, greeting, greetingLine, ownerOf } from "./todo.js";
+import { buildTodo, firstShop, greeting, greetingLine, inSentence, moreNeeds, ownerOf } from "./todo.js";
 import { icon, renderFirstSteps, renderGrowth, renderReady, renderSnoozed, renderTodo, renderWaiting } from "./ui/todayUi.js";
 import { sampleRoom } from "./samples/samples.js";
 import { renderTown, townShops } from "./ui/streetUi.js";
@@ -1040,7 +1040,7 @@ async function loadTestShop() {
     return;
   }
   const lastUpdate = testShops[0].lastUpdate;
-  todayExtras.update = lastUpdate && !lastUpdate.ok ? { kind: "update", words: `Last update to shops failed: ${lastUpdate.version ?? "the newest update"} didn't pass on the test shops`, go: "#updates" } : null;
+  todayExtras.update = moreNeeds({ testShops }).update;
   testLabShops = testShops;
   renderToday();
   $("#test-lab-reset-all").hidden = !testShops.some((shop) => shop.status === "live");
@@ -2703,10 +2703,11 @@ function recoveryTalk(request) {
   const decide = async (clicked, path, body, done) => {
     clicked.disabled = true;
     try {
-      await api("POST", path, { id: request.id, ...body });
+      const answer = await api("POST", path, { id: request.id, ...body });
+      const unsent = (answer?.request?.history ?? []).findLast((h) => h.what === "applied")?.result?.invited?.failed ?? [];
       mail.recoveries.picked = "";
       mail.recoveries.reading = false;
-      status.textContent = done;
+      status.textContent = unsent.length ? `${done} The invite to join ${unsent.map(nameOf).join(", ")} couldn’t be emailed to the new address. Ask the owner there to send it again.` : done;
       await loadRecoveries();
       loadToday().catch(() => {});
     } catch (failure) {
@@ -4665,7 +4666,7 @@ async function loadEmails() {
           el("p", { className: "cr-banner-words", textContent: "Switch on the notifications mailbox. Sign-in codes and bills wait until then." })),
         el("a", { className: "rp-btn rp-btn-primary rp-btn-sm", href: "#launch", textContent: "How to switch it on" })));
     lineOf("emails", !page.sending ? "Nothing goes out until the mailbox is on" : page.totals.failed ? `${plural(page.totals.failed, "email")} didn’t go out this month, and ${page.totals.failed === 1 ? "is" : "are"} tried again` : `${plural(page.totals.sent, "email")} went out in ${page.days} days`);
-    todayExtras.emails = page.stopped ? [{ kind: "emails", words: `Colophon's emails have stopped going out: ${plural(page.stopped.failed, "email")} didn't go out since ${when(page.stopped.since)}`, go: "#emails" }] : [];
+    todayExtras.emails = moreNeeds({ emails: page, when }).emails;
     renderToday();
     setBadge("emails", page.stopped ? 1 : 0);
     fill(slot, mailBoard({
@@ -4780,7 +4781,6 @@ function bookingsBetaSection(shop) {
 // Products that need a check (control-room/productApproval.js): alcohol, supplements and CBD stay drafts in a shop until
 // you say yes here. A yes is a plain confirm; a no asks for one sentence the owner reads under the product.
 /** A type's name inside a sentence: "wine, beer and spirits", "supplements", but "CBD and hemp" stays. */
-const inSentence = (name) => name.replace(/^[A-Z][a-z]/, (m) => m.toLowerCase());
 function productApprovalSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the shop's asks…" }));
   const name = shop.pressName ?? shop.shopId;
@@ -4819,9 +4819,7 @@ function productApprovalSection(shop) {
 async function loadApprovals() {
   try {
     const { asks } = await api("GET", "/control/approvals/waiting");
-    todayExtras.approvals = asks.map((a) => ({ kind: "approval", shopId: a.shopId, words: a.typeId
-      ? `${a.pressName} asks to sell ${inSentence(a.name)}: ${a.note ? `“${a.note}”` : "no note"}${a.askedAt ? `, asked ${dateOnly(a.askedAt)}` : ""}`
-      : `${a.pressName}: couldn't read its product checks` }));
+    todayExtras.approvals = moreNeeds({ asks, dateOnly }).approvals;
   } catch {
     todayExtras.approvals = [];
   }

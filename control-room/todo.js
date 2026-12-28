@@ -18,19 +18,25 @@ const DAY = 86_400_000;
 /** "Kestrel Books'" / "Moth Press'" / "Paper Bird's": a name that ends in s only takes the mark. */
 export const ownerOf = (name) => `${name}${/s$/i.test(name) ? "’" : "’s"}`;
 
+/** "Prints and posters" inside a sentence: "prints and posters". */
+export const inSentence = (name) => name.replace(/^[A-Z][a-z]/, (m) => m.toLowerCase());
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const sentence = (words) => { const t = String(words ?? "").trim(); return t ? `${t[0].toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}` : ""; };
+
+// The page says days in the clock of whoever is looking. The server has no such clock, so buildTodo is told one there
+// (`zone`), for as long as it runs.
+let zoneNow;
+const dayOf = (d) => Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: zoneNow }).format(d));
 
 /** "today", "yesterday", "on Monday", "on December 3": when something started, or "" without a date. */
 export function sinceWhen(iso, now = new Date()) {
   const at = new Date(iso ?? "");
   if (Number.isNaN(at.getTime())) return "";
-  const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round((midnight(now) - midnight(at)) / DAY);
+  const days = Math.round((dayOf(now) - dayOf(at)) / DAY);
   if (days <= 0) return "today";
   if (days === 1) return "yesterday";
-  if (days < 7) return `on ${at.toLocaleDateString("en", { weekday: "long" })}`;
-  return `on ${at.toLocaleDateString("en", { month: "long", day: "numeric" })}`;
+  if (days < 7) return `on ${at.toLocaleDateString("en", { weekday: "long", timeZone: zoneNow })}`;
+  return `on ${at.toLocaleDateString("en", { month: "long", day: "numeric", timeZone: zoneNow })}`;
 }
 
 /** "9:00 AM" from an email's "09:00". */
@@ -193,14 +199,34 @@ const PLATFORM = {
   reach: (n) => ({ rank: 33, title: `Write to ${n.name}${n.first ? "" : " again"}`, why: n.note ? sentence(n.note) : "You asked to be reminded today.", action: "Open", mark: "inbox" }),
   date: (n) => ({ rank: 19, title: n.words, why: n.note ? sentence(n.note) : "One of your dates, from Coming up.", action: "Open", mark: "clock" }),
   report: (n) => { const k = REPORT_KINDS.find((one) => one.id === n.about); return { rank: k?.first ? 6 : 17, title: `Someone reported ${n.name}`, why: sentence(k?.desk ?? "Something else"), action: "Look", mark: "flag" }; },
-  bank: (n) => ({ rank: 8, title: `${n.name} has to answer a bank by ${new Date(n.dueAt).toLocaleDateString("en", { weekday: "long" })}`, why: "If it doesn’t, the shopper keeps the money.", action: "See it", mark: "card" }),
+  bank: (n) => ({ rank: 8, title: `${n.name} has to answer a bank by ${new Date(n.dueAt).toLocaleDateString("en", { weekday: "long", timeZone: zoneNow })}`, why: "If it doesn’t, the shopper keeps the money.", action: "See it", mark: "card" }),
   opening: (n) => ({ rank: 11, title: `${n.words.split(": ")[0]} is still waiting for a shop`, why: sentence(n.words.split(": ").slice(1).join(": ")), action: "See it", mark: "shops" }),
 };
 
 const URGENT = 9;
 
+/**
+ * What Today adds from three other pages, in the same words for the page and the morning email (morningNote.js): the last
+ * update on the test shops, the platform's emails, and shops asking to sell something new. Leave one out to leave it out.
+ */
+export function moreNeeds({ testShops = null, emails = null, asks = null, when, dateOnly }) {
+  const last = testShops?.[0]?.lastUpdate;
+  return {
+    update: last && !last.ok ? { kind: "update", words: `Last update to shops failed: ${last.version ?? "the newest update"} didn't pass on the test shops`, go: "#updates" } : null,
+    emails: emails?.stopped ? [{ kind: "emails", words: `Colophon's emails have stopped going out: ${plural(emails.stopped.failed, "email")} didn't go out since ${when(emails.stopped.since)}`, go: "#emails" }] : [],
+    approvals: (asks ?? []).map((a) => ({ kind: "approval", shopId: a.shopId, words: a.typeId
+      ? `${a.pressName} asks to sell ${inSentence(a.name)}: ${a.note ? `“${a.note}”` : "no note"}${a.askedAt ? `, asked ${dateOnly(a.askedAt)}` : ""}`
+      : `${a.pressName}: couldn't read its product checks` })),
+  };
+}
+
 /** One line per shop with its worst problem, most urgent first. See the top of this file. */
-export function buildTodo({ needs = [], shops = [], owners = {}, now = new Date() } = {}) {
+export function buildTodo({ zone, ...ask } = {}) {
+  zoneNow = zone;
+  try { return listTodo(ask); } finally { zoneNow = undefined; }
+}
+
+function listTodo({ needs = [], shops = [], owners = {}, now = new Date() }) {
   const byId = new Map(shops.map((s) => [s.shopId, s]));
   const items = new Map();
   const loose = [];

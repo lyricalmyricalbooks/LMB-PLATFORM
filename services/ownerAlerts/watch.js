@@ -37,9 +37,9 @@ export function troubles({ rows = [], emailsSince = null, update = null, pause =
   if (emailsSince) found.push({ tag: "emails", kind: "emails", since: emailsSince });
   // Autopilot stopped one of its jobs (control-room/autopilot.js): it acts on nothing until a person starts it again.
   for (const [id, run] of Object.entries(autopilot ?? {})) if (run?.stopped) found.push({ tag: `autopilot-${id}`, kind: "autopilot", name: run.stopped.title ?? "One of them", since: run.stopped.at, detail: run.stopped.why === "many" ? "found far more than usual, so it did nothing. Tap to see." : "failed three times in a row. Tap to see." });
-  // Someone waiting: the oldest question, and each new shop whose own tries are over (signup/shopMaker.js).
-  const asked = tickets.filter((t) => t.status === "open" && now.getTime() - Date.parse(t.updatedAt) >= WAITS_MS).map((t) => t.updatedAt).sort()[0];
-  if (asked) found.push({ tag: "people-question", kind: "people", about: "question", since: asked });
+  // Someone waiting: each question, and each new shop whose own tries are over (signup/shopMaker.js).
+  // One each, so a new question buzzes while an older one is still open.
+  for (const t of tickets) if (t.status === "open" && now.getTime() - Date.parse(t.updatedAt) >= WAITS_MS) found.push({ tag: `people-question-${t.id}`, kind: "people", about: "question", since: t.updatedAt });
   for (const row of signups) if (row.status === "needs-help" || (row.status === "waiting" && row.canRetry === true && !row.nextTryAt)) found.push({ tag: `people-shop-${row.shopId}`, kind: "people", about: "shop", since: row.lastTryAt ?? row.createdAt });
   if (pause?.paused && pause.automatic) found.push({ tag: `update-${pause.version}`, kind: "update", since: pause.at, detail: "It stopped by itself, because shops started failing after it. Tap to see what to do." });
   else if (update?.sending?.state === "failed") found.push({ tag: `update-${update.sending.version}`, kind: "update", since: update.sending.finishedAt ?? update.sending.at, detail: update.sending.untouched ? "It stopped on your test shops, so no real shop was touched." : "It stopped part-way. Tap to see what to do." });
@@ -55,7 +55,11 @@ export async function watchForPhone({ alerts, registry, state, sentLog, tickets 
     registry.listShops(),
     sentLog.listSince ? sentLog.listSince(openSince && openSince < hourAgo ? openSince : hourAgo) : [],
     state.get("releasePause"), state.get(SEND_REQUEST), registry.listReleases ? registry.listReleases() : [],
-    state.get("autopilotRuns"), tickets ? tickets.list({ status: "open", limit: 200 }) : [], ...["waiting", "needs-help"].map((status) => (signups ? signups.listByStatus(status) : [])),
+    state.get("autopilotRuns"), tickets ? tickets.list({ status: "open", limit: 200 }).catch(() => null) : [], ...["waiting", "needs-help"].map((status) => (signups ? signups.listByStatus(status).catch(() => null) : [])),
   ]);
-  return alerts.sweep(troubles({ rows, emailsSince: emailsStopped(entries, openSince), pause, autopilot, tickets: open_, signups: [...stuck, ...helpless], now: now(), update: nextUpdate({ runs, request, rows, now: now() }) }));
+  // Who is waiting couldn't be read: those stay as they were, and a shop that is down still buzzes.
+  const unread = (about) => Object.entries(open).filter(([, one]) => one.kind === "people" && (one.about ?? "question") === about).map(([tag, one]) => ({ ...one, tag }));
+  const kept = [...(open_ ? [] : unread("question")), ...(stuck && helpless ? [] : unread("shop"))];
+  const found = troubles({ rows, emailsSince: emailsStopped(entries, openSince), pause, autopilot, tickets: open_ ?? [], signups: [...(stuck ?? []), ...(helpless ?? [])], now: now(), update: nextUpdate({ runs, request, rows, now: now() }) });
+  return alerts.sweep([...found, ...kept.filter((one) => !found.some((other) => other.tag === one.tag))]);
 }

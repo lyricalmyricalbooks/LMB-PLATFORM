@@ -4,7 +4,7 @@
 // The person asking signed in with the new address, so it already has its own account: the shops move to that one, and the
 // old account is left as it is, with nothing in it.
 //
-//   createAccountMove(clients)({ from, to, toAccountId, fromAccountId, shops }) -> { moved: [shopId], teams: [shopId], invited: { again, cancelled } }
+//   createAccountMove(clients)({ from, to, toAccountId, fromAccountId, shops }) -> { moved: [shopId], teams: [shopId], invited: { again, failed, cancelled } }
 //
 // Safe to run again after stopping anywhere: the new address is let in everywhere first, then each record names it, then
 // the old one is taken off. `shops` must still name the shops of an earlier try, so a shop already in the new name is
@@ -94,6 +94,9 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
       if (row && started(row) && !storesOf(row)?.liveSettings) throw new MoveError(`${nameOf(row)}’s stockroom can’t be reached from here, and this person’s books are in it, so nothing was moved.`);
     }
 
+    // Before anything else is written: whoever holds the lost address can no longer use an invite waiting there.
+    await invites?.stop({ from: old, at: at() });
+
     /** The bill, the sign-up row and the new account's own list, for a shop or a sign-up that isn't one yet. */
     async function moveHolder(shopId, signup) {
       await billing?.moveOwner?.(shopId, { from: old, to: fresh, accountId: toAccountId, fromAccountId });
@@ -154,7 +157,7 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
     }
     await movePapers({ support, apps, from: old, to: fresh, toAccountId });
     // Last: by now the new address is on every team it should be, so none of those is offered to it again.
-    const invited = await invites?.({ from: old, to: fresh, at: at() });
+    const invited = await invites?.again({ from: old, to: fresh, at: at() });
     return { moved: rows.map((row) => row.shopId), teams, ...(invited ? { invited } : {}) };
   };
 }

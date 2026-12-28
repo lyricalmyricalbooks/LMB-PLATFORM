@@ -10,7 +10,7 @@ import { freeAddressTaken } from "../services/domains/freeAddress.js";
 import { accountRoutes, deletionRoutes } from "../accounts/routes.js";
 import { createAccountDeletion } from "../accounts/deleteAccount.js";
 import { billingPublicRoutes, billingRoutes } from "../accounts/billingRoutes.js";
-import { createAccounts, inviteEmail } from "../accounts/accounts.js";
+import { createAccounts, inviteEmail, teamLog } from "../accounts/accounts.js";
 import { fakeAccountStores, fakeAuthUsers, fakeDeviceStore } from "../accounts/fakes.js";
 import { controlRoutes } from "../control-room/routes.js";
 import { controlRoomAdmins, createControlRoom, profilePublisher } from "../control-room/controlRoom.js";
@@ -169,7 +169,7 @@ import { fakeConnections, fakeSent, fakeStates } from "../services/social/fakes.
 import { createDriftDesk, createDriftWatch, driftRoutes } from "../control-room/driftWatch.js";
 import { deliveryReader } from "../control-room/delivery.js";
 import { fakeDeliveryStats, fakeShopNotes } from "../control-room/visibilityFakes.js";
-import { createJobs, pausedJobs } from "../services/jobs/index.js";
+import { createJobs, jobSwitches } from "../services/jobs/index.js";
 import { fakeJobRuns } from "../services/jobs/fakes.js";
 import { createLetters, letterPublicRoutes, letterRoutes } from "../control-room/letters.js";
 import { fakeLetterPhotos, fakeLetters } from "../control-room/lettersFakes.js";
@@ -382,7 +382,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
       for (const [accountId, row] of stores.accounts.rows) if (String(row.email ?? "").toLowerCase() === address) return { accountId };
       return null;
     },
-    applyRecovery: (() => { const invitesAgain = moveInvites({ invites: accountStores.invites, memberships: accountStores.memberships, registry, sendInvite: async ({ invite, secret, row }) => email.sendPlatform(inviteEmail({ invite, secret, pressName: row.pressName ?? row.shopId, platformUrl: settings.platformUrl, days: Math.max(1, Math.ceil((Date.parse(invite.expiresAt) - clock.date().getTime()) / 86400_000)) })) }); const move = createAccountMove({ registry, invites: invitesAgain, shopData, stockroomData, support: supportStore, apps: appStore, accounts: stores.accounts, memberships: accountStores.memberships, signups: stores.signups, presses: frontDoorStores.presses, billing, now: clock.date }); return ({ accountId, ...rest }) => move({ ...rest, fromAccountId: accountId }); })(),
+    applyRecovery: (() => { const invitesAgain = moveInvites({ invites: accountStores.invites, memberships: accountStores.memberships, registry, log: teamLog({ registry, auditLog, now: clock.date }), sendInvite: async ({ invite, secret, row }) => email.sendPlatform(inviteEmail({ invite, secret, pressName: row.pressName ?? row.shopId, platformUrl: settings.platformUrl, days: Math.max(1, Math.ceil((Date.parse(invite.expiresAt) - clock.date().getTime()) / 86400_000)) })) }); const move = createAccountMove({ registry, invites: invitesAgain, shopData, stockroomData, support: supportStore, apps: appStore, accounts: stores.accounts, memberships: accountStores.memberships, signups: stores.signups, presses: frontDoorStores.presses, billing, now: clock.date }); return ({ accountId, ...rest }) => move({ ...rest, fromAccountId: accountId }); })(),
   });
 
   // The business side of Today (19.7-19.9): income records written by the nightly run, read with the registry.
@@ -392,7 +392,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   // hand are the ones with nothing outside it; the rest answer "only on the server".
   const timeline = createTimeline({ admins, registry, activity, supportStore, emailLog: email.emailLog, shopData, now: clock.date });
   const jobRuns = fakeJobRuns();
-  const jobs = createJobs({ store: jobRuns, email, alertTo: ADMIN_EMAIL, paused: pausedJobs(platformState), now: clock.date });
+  const jobs = createJobs({ store: jobRuns, email, alertTo: ADMIN_EMAIL, switches: jobSwitches(platformState), now: clock.date });
   // Paying presses drifting away (24.4): the practice shops' own orders and sign-ins.
   const driftWatch = createDriftWatch({ registry, shopData, stockroomData, shopAccess, memberships: accountStores.memberships, email, settings, liveSales, reports: { forget: () => reports.forget() }, now: clock.date });
   const jobsPage = createJobsPage({
@@ -532,7 +532,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     billing, billCare, disputes, waitlist: (claims) => controls.waitlist(claims), invite: (claims, ask) => controls.invite(claims, ask), invites: waitlistInvites, sendUpdate,
   }) });
   const morningNote = createMorningNote({
-    today: () => room.today(BY_ITSELF), shops: () => registry.listShops(), doneSince: (since) => autopilot.doneSince(since), email, link: `${settings.platformUrl}/control/`, now: clock.date, to: ADMIN_EMAIL,
+    today: () => room.today(BY_ITSELF), more: { testShops: async () => (await room.testShop(BY_ITSELF)).testShops, emails: () => emailsDesk.platform(BY_ITSELF), asks: async () => (await productApproval.waiting(BY_ITSELF)).asks }, shops: () => registry.listShops(), doneSince: (since) => autopilot.doneSince(since), email, link: `${settings.platformUrl}/control/`, now: clock.date, to: ADMIN_EMAIL,
   });
 
   const routes = {

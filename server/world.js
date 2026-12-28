@@ -45,7 +45,7 @@ import { identityClient, platformAuthUsers } from "../clients/identity.js";
 import { sharedSupportAccess, testShopOwnerAccess } from "../control-room/supportAccess.js";
 import { billingPublicRoutes, billingRoutes } from "../accounts/billingRoutes.js";
 import { createShopBillingDoor, SHOP_BILLING_PREFIX } from "../accounts/shopBillingDoor.js";
-import { createAccounts, inviteEmail } from "../accounts/accounts.js";
+import { createAccounts, inviteEmail, teamLog } from "../accounts/accounts.js";
 import { controlRoutes } from "../control-room/routes.js";
 import { controlRoomAdmins, createControlRoom, profilePublisher, sharedPublisher, zoneWriter } from "../control-room/controlRoom.js";
 import { readFeeSettings } from "../services/payments/fees.js";
@@ -196,7 +196,7 @@ import { createSellReady, sellReadyRoutes } from "../control-room/sellReady.js";
 import { rateFilesStatus } from "../control-room/taxReturns.js";
 import { createNotSelling, notSellingRoutes } from "../control-room/notSelling.js";
 import { deliveryReader } from "../control-room/delivery.js";
-import { createJobs, pausedJobs } from "../services/jobs/index.js";
+import { createJobs, jobSwitches } from "../services/jobs/index.js";
 import { createLetters, letterPublicRoutes, letterRoutes } from "../control-room/letters.js";
 import { cardPictureRoutes, createPressMessages, messageRoutes } from "../control-room/messages.js";
 import { createWeek, weekRoutes } from "../control-room/week.js";
@@ -567,7 +567,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
       const row = await stores.accounts.findByEmail(address);
       return row ? { accountId: row.accountId } : null;
     },
-    applyRecovery: (() => { const invitesAgain = moveInvites({ invites: accountStores.invites, memberships: accountStores.memberships, registry, sendInvite: async ({ invite, secret, row }) => email.sendPlatform(inviteEmail({ invite, secret, pressName: row.pressName ?? row.shopId, platformUrl: settings.platformUrl, days: Math.max(1, Math.ceil((Date.parse(invite.expiresAt) - now().getTime()) / 86400_000)) })) }); const calendars = { forgetAccount: async (shopId, address) => googleLink?.link?.service.forgetAccount(shopId, address) }; const move = createAccountMove({ registry, invites: invitesAgain, calendars, shopData, stockroomData, support: supportStore, apps: appStore, accounts: stores.accounts, memberships: accountStores.memberships, signups: stores.signups, presses, billing, storesOf, needsRecord: true, now }); return ({ accountId, ...rest }) => move({ ...rest, fromAccountId: accountId }); })(),
+    applyRecovery: (() => { const invitesAgain = moveInvites({ invites: accountStores.invites, memberships: accountStores.memberships, registry, log: teamLog({ registry, auditLog, now }), sendInvite: async ({ invite, secret, row }) => email.sendPlatform(inviteEmail({ invite, secret, pressName: row.pressName ?? row.shopId, platformUrl: settings.platformUrl, days: Math.max(1, Math.ceil((Date.parse(invite.expiresAt) - now().getTime()) / 86400_000)) })) }); const calendars = { forgetAccount: async (shopId, address) => googleLink?.link?.service.forgetAccount(shopId, address) }; const move = createAccountMove({ registry, invites: invitesAgain, calendars, shopData, stockroomData, support: supportStore, apps: appStore, accounts: stores.accounts, memberships: accountStores.memberships, signups: stores.signups, presses, billing, storesOf, needsRecord: true, now }); return ({ accountId, ...rest }) => move({ ...rest, fromAccountId: accountId }); })(),
   });
 
   // The business side, the timeline, the jobs page, notes, messages to presses, costs and a press's data.
@@ -576,7 +576,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const timeline = createTimeline({ admins, registry, activity, supportStore, emailLog: sentLog, shopData, now });
   const jobRuns = firestoreJobRuns(platform);
   const whole = {};
-  const jobs = createJobs({ store: jobRuns, email, alertTo: String(env.HEALTH_ALERT_TO ?? "").trim() || null, waiting: waitingJobs(env), paused: pausedJobs(platformState), now });
+  const jobs = createJobs({ store: jobRuns, email, alertTo: String(env.HEALTH_ALERT_TO ?? "").trim() || null, waiting: waitingJobs(env), switches: jobSwitches(platformState), now });
   const pressMessageStore = firestorePressMessages(platform);
   const pressMessages = createPressMessages({ store: pressMessageStore, registry, auditLog, shopData, email, activity, admins, now });
   const letterRows = firestoreLetters(platform);
@@ -727,7 +727,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     billing, billCare, disputes, waitlist: (claims) => controls.waitlist(claims), invite: (claims, ask) => controls.invite(claims, ask), invites, sendUpdate,
   }) });
   const morningNote = createMorningNote({
-    today: () => room.today(BY_ITSELF), shops: () => registry.listShops(), doneSince: (since) => autopilot.doneSince(since), email, link: `${settings.platformUrl}/control/`, now,
+    today: () => room.today(BY_ITSELF), more: { testShops: async () => (await room.testShop(BY_ITSELF)).testShops, emails: () => emailsDesk.platform(BY_ITSELF), asks: async () => (await productApproval.waiting(BY_ITSELF)).asks }, shops: () => registry.listShops(), doneSince: (since) => autopilot.doneSince(since), email, link: `${settings.platformUrl}/control/`, now,
     to: people.adminEmail ?? (String(env.HEALTH_ALERT_TO ?? "").trim() || null),
   });
 

@@ -341,61 +341,73 @@ async function inviteWorld(rows) {
   for (const [shopId, ownerEmail] of [["fern", "bea@fern.example"], ["moth", NEW]]) await registry.createShop(shopId, { shopId, pressName: shopId, ownerEmail, status: "live" });
   const { memberships, invites } = fakeAccountStores();
   for (const row of rows) await invites.set(row.id, { ...INVITE, ...row });
-  const sent = [];
+  const [sent, logged] = [[], []];
   let n = 0;
-  const make = (over = {}) => moveInvites({ registry, memberships, invites, token: () => `secret-${n += 1}`, log: () => {}, sendInvite: async (one) => void sent.push(one), ...over });
-  const run = (over) => make(over)({ from: OLD, to: NEW, at: "2026-12-28T12:00:00.000Z" });
+  const at = "2026-12-28T12:00:00.000Z";
+  const make = (over = {}) => moveInvites({ registry, memberships, invites, token: () => `secret-${n += 1}`, log: async (shopId, what, detail) => void logged.push([shopId, what, detail.email]), sendInvite: async (one) => void sent.push(one), ...over });
+  const run = async (over) => { await make(over).stop({ from: OLD, at }); return make(over).again({ from: OLD, to: NEW, at }); };
   const open = async (email) => (await invites.listByEmail(email)).filter((i) => !i.cancelledAt && !i.acceptedAt);
-  return { registry, memberships, invites, sent, run, open };
+  return { registry, memberships, invites, sent, logged, run, open, make, at };
 }
 
 test("an invite waiting at the lost address stops working there and is offered to the new one, once", async () => {
   const w = await inviteWorld([{ id: "a" }]);
-  assert.deepEqual(await w.run(), { again: ["fern"], cancelled: [] });
+  assert.deepEqual(await w.run(), { again: ["fern"], failed: [], cancelled: [] });
   assert.equal((await w.invites.get("a")).cancelledBy, "address-lost");
   const [again] = await w.open(NEW);
   assert.deepEqual([again.role, again.invitedBy, again.expiresAt, again.insteadOf], ["bookkeeper", "bea@fern.example", INVITE.expiresAt, "a"], "the same place, for no longer than before");
   assert.equal(w.sent.length, 1);
   assert.equal(w.sent[0].invite.email, NEW);
   assert.ok(!JSON.stringify([...w.invites.rows.values()]).includes(w.sent[0].secret), "the link's secret is only in the email");
-  assert.deepEqual(await w.run(), { again: [], cancelled: [] }, "a second run finds nothing left");
+  assert.deepEqual(w.logged, [["fern", "invite-cancelled", OLD], ["fern", "invite-sent", NEW]], "the shop's own record says so");
+  assert.deepEqual(await w.run(), { again: [], failed: [], cancelled: [] }, "a second run finds nothing left");
   assert.equal(w.sent.length, 1);
 });
 
 test("invites that are used, over, or not needed at the new address are never sent again", async () => {
   const w = await inviteWorld([
-    { id: "used", acceptedAt: "2026-12-27T11:00:00.000Z" }, { id: "over", expiresAt: "2026-12-28T11:00:00.000Z" },
+    { id: "used", acceptedAt: "2026-12-27T11:00:00.000Z" }, { id: "over", expiresAt: "2026-12-28T11:00:00.000Z" }, { id: "taken", cancelledAt: "2026-12-27T11:00:00.000Z", cancelledBy: "bea@fern.example" },
     { id: "mine", shopId: "moth" }, { id: "left", invitedBy: "gone@fern.example" }, { id: "nowhere", shopId: "erased" },
   ]);
   assert.deepEqual((await w.run()).cancelled.sort(), ["erased", "fern", "moth"], "their own shop, a sender who no longer owns it, a shop that isn't there");
   assert.equal((await w.invites.get("used")).cancelledAt, undefined);
+  assert.equal((await w.invites.get("taken")).cancelledBy, "bea@fern.example");
   const team = await inviteWorld([{ id: "a" }]);
   await team.memberships.set("fern", NEW, { shopId: "fern", email: NEW, role: "staff" });
-  assert.deepEqual(await team.run(), { again: [], cancelled: ["fern"] });
+  assert.deepEqual((await team.run()).cancelled, ["fern"]);
   const asked = await inviteWorld([{ id: "a" }, { id: "b", email: NEW, role: "owner" }]);
-  assert.deepEqual(await asked.run(), { again: [], cancelled: ["fern"] });
+  assert.deepEqual((await asked.run()).cancelled, ["fern"]);
   assert.equal((await asked.open(NEW))[0].id, "b", "the invite they already had stays");
   assert.equal(w.sent.length + team.sent.length + asked.sent.length, 0);
 });
 
-test("an invite email that fails leaves no invite nobody can open, and a try cut short is finished by the next", async () => {
+test("an invite email that fails is said out loud, and a try cut short is finished by the next", async () => {
   const w = await inviteWorld([{ id: "a" }]);
-  assert.deepEqual(await w.run({ sendInvite: async () => { throw new Error("no mail"); } }), { again: [], cancelled: ["fern"] });
-  assert.equal((await w.open(NEW)).length + (await w.open(OLD)).length, 0);
+  assert.deepEqual(await w.run({ sendInvite: async () => { throw new Error("no mail"); } }), { again: [], failed: ["fern"], cancelled: [] });
+  assert.equal((await w.open(OLD)).length, 0);
+  assert.equal((await w.open(NEW)).length, 1, "still good if the email did arrive, and the owner can send another");
+  assert.deepEqual(await w.run(), { again: [], failed: [], cancelled: [] });
 
-  const cut = await inviteWorld([{ id: "a" }, { id: "half", email: NEW, insteadOf: "a" }]);
-  assert.deepEqual(await cut.run(), { again: ["fern"], cancelled: [] });
+  // Stopped after the old ones were cancelled, and once more after the new invite was written but not sent.
+  const cut = await inviteWorld([{ id: "a" }]);
+  await cut.make().stop({ from: OLD, at: cut.at });
+  await cut.invites.set("half", { ...INVITE, id: "half", email: NEW, insteadOf: "a" });
+  assert.deepEqual(await cut.run(), { again: ["fern"], failed: [], cancelled: [] });
   assert.ok((await cut.invites.get("half")).cancelledAt, "its link was never sent, so nobody could open it");
   assert.equal((await cut.open(NEW)).length, 1);
 });
 
-test("a move clears the lost address's calendars in every shop it was in, and its invites last", async () => {
+test("a move stops the lost address's invites first, clears its calendars in every shop, and offers the invites again last", async () => {
   const w = await world();
   const order = [];
   const calendars = { forgetAccount: async (shopId, email) => void order.push(["calendar", shopId, email]) };
-  const result = await w.make({ calendars, invites: async (ask) => { order.push(["invites", ask.from, ask.to, (await w.memberships.get("fern", NEW))?.role]); return { again: ["oak"], cancelled: [] }; } })(w.ask);
-  assert.deepEqual(order, [["calendar", "moth", OLD], ["calendar", "fern", OLD], ["invites", OLD, NEW, "staff"]]);
-  assert.deepEqual(result.invited, { again: ["oak"], cancelled: [] });
+  const invites = {
+    stop: async ({ from }) => void order.push(["stop", from, (await w.registry.getShop("moth")).ownerEmail]),
+    again: async (ask) => { order.push(["again", ask.from, ask.to, (await w.memberships.get("fern", NEW))?.role]); return { again: ["oak"], failed: [], cancelled: [] }; },
+  };
+  const result = await w.make({ calendars, invites })(w.ask);
+  assert.deepEqual(order, [["stop", OLD, "Ada@Moth.example"], ["calendar", "moth", OLD], ["calendar", "fern", OLD], ["again", OLD, NEW, "staff"]]);
+  assert.deepEqual(result.invited, { again: ["oak"], failed: [], cancelled: [] });
   // The calendar can't be reached: the place on the team is still in the old name, so the next try finds it again.
   const stuck = await world();
   await assert.rejects(stuck.make({ calendars: { forgetAccount: async () => { throw new Error("not now"); } } })(stuck.ask));

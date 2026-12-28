@@ -21,7 +21,8 @@
 //           add(name, run) keeps the newest KEEP_RUNS per job; list(name, { limit }) -> runs, newest first;
 //           getState(name) / setState(name, state): whether the late alert was sent
 //   email   sendPlatform(message) (services/email)
-//   paused  () -> { name: { by, at } }: the jobs the owner paused (pausedJobs): never late, and `waitsOn` is "you"
+//   switches () -> { off: { name: { by, at } }, started: { name: when } } (jobSwitches): a paused job is never late and its
+//           `waitsOn` is "you"; one started again counts from then
 //   waiting the jobs whose schedule is paused, { name: … } (server/jobs.js waitingJobs): never late
 //   alertTo the platform's alert address; without it nothing is emailed and the page still shows the late jobs
 //
@@ -83,11 +84,17 @@ export const JOBS = Object.freeze([
   { name: "restore-drill", words: "Monthly test that a backup can be restored", every: 30 * DAY, code: "services/health/run.js drill" },
 ]);
 
-/** What the owner may pause from the control room is every job but these: shops stop working, or a promise is broken, without them. */
-export const NEVER_PAUSED = Object.freeze(new Set(["health-checks", "shop-maker", "web-addresses", "nightly-backups", "keep-times", "closing", "terms-notice", "income-record", "usage-meters", "autopilot"]));
-/** platformState/jobSwitches { off: { <job>: { by, at } } }: the jobs the owner paused. */
+/**
+ * What the owner may pause from the control room is every job but these: shops stop working, a promise is broken, or a
+ * month is never billed without them (the last four bill the month before, and only that one).
+ */
+export const NEVER_PAUSED = Object.freeze(new Set(["health-checks", "shop-maker", "web-addresses", "nightly-backups", "keep-times", "closing", "terms-notice", "income-record", "usage-meters", "autopilot", "running-costs", "bank-feed", "texts", "helper"]));
+/** platformState/jobSwitches { off: { <job>: { by, at } }, started: { <job>: when it was started again } }. */
 export const JOB_SWITCHES = "jobSwitches";
-export const pausedJobs = (state) => async () => Object.fromEntries(Object.entries((await state.get(JOB_SWITCHES))?.off ?? {}).filter(([name, off]) => off && !NEVER_PAUSED.has(name)));
+export const jobSwitches = (state) => async () => {
+  const { off = {}, started = {} } = (await state.get(JOB_SWITCHES)) ?? {};
+  return { off: Object.fromEntries(Object.entries(off).filter(([name, one]) => one && !NEVER_PAUSED.has(name))), started };
+};
 
 const BY_NAME = new Map(JOBS.map((job) => [job.name, job]));
 export const jobNamed = (name) => BY_NAME.get(name) ?? null;
@@ -126,22 +133,25 @@ export function drillSummary(result) {
  */
 export const onlyEmailOff = (error) => Boolean(error) && String(error).split(/;\s*/).every((one) => one.includes(EMAIL_OFF));
 
-export function createJobs({ store, email = null, alertTo = null, waiting = {}, paused = async () => ({}), now = () => new Date() }) {
+export function createJobs({ store, email = null, alertTo = null, waiting = {}, switches = async () => ({ off: {}, started: {} }), now = () => new Date() }) {
   if (!store) throw new Error("the jobs page needs its run log");
 
-  const isLate = (job, last, nowMs, off) => !waiting[job.name] && !off[job.name] && Boolean(last) && nowMs - Date.parse(last.startedAt) > LATE_TIMES * job.every * 60_000;
+  /** A job started again counts from then, not from its last run before the pause: it gets its usual time to run. */
+  const isLate = (job, last, nowMs, { off, started }) => !waiting[job.name] && !off[job.name] && Boolean(last)
+    && nowMs - Math.max(Date.parse(last.startedAt), Date.parse(started?.[job.name] ?? "") || 0) > LATE_TIMES * job.every * 60_000;
   const waitsOn = (job, last, late, off) => (waiting[job.name] ? "switch" : off[job.name] ? "you" : last && !late && last.ok === false && onlyEmailOff(last.error) ? "email" : null);
 
   async function statusRows(at, newestOnly, prefetchedSummaries = null) {
     const nowMs = at.getTime();
-    const off = await paused();
+    const flips = await switches();
+    const { off } = flips;
     const summaries = prefetchedSummaries ?? (newestOnly && typeof store.getAllSummaries === "function" ? await store.getAllSummaries() : null);
     const rows = [];
     for (const job of JOBS) {
       if (summaries) {
         const entry = summaries[job.name] ?? null;
         const last = entry?.lastRun ?? null;
-        const late = isLate(job, last, nowMs, off);
+        const late = isLate(job, last, nowMs, flips);
         rows.push({
           name: job.name, words: job.words, every: job.every,
           lastRun: last ? { startedAt: last.startedAt, finishedAt: last.finishedAt, ms: last.ms, ok: last.ok, error: last.error ?? null, summary: last.summary ?? "" } : null,
@@ -156,7 +166,7 @@ export function createJobs({ store, email = null, alertTo = null, waiting = {}, 
       const runs = await store.list(job.name, { limit: newestOnly ? 1 : KEEP_RUNS });
       const last = runs[0] ?? null;
       const lastOk = runs.find((run) => run.ok) ?? null;
-      const late = isLate(job, last, nowMs, off);
+      const late = isLate(job, last, nowMs, flips);
       rows.push({
         name: job.name, words: job.words, every: job.every,
         lastRun: last ? { startedAt: last.startedAt, finishedAt: last.finishedAt, ms: last.ms, ok: last.ok, error: last.error ?? null, summary: last.summary ?? "" } : null,

@@ -20,7 +20,13 @@ test("a job is paused and started again by the owner, written down once, and is 
   const paused = await row();
   assert.deepEqual([paused.late, paused.waitsOn, paused.pausedBy], [false, "you", "admin@example.com"]);
   assert.equal((await flip("search-watch", true)).status, 200);
-  assert.equal((await row()).late, true);
+  assert.equal((await row()).late, false, "started just now: it gets its usual time to run");
+  const mails = () => world.email.list().filter((m) => m.kind === "job-late").length;
+  const before = mails();
+  await world.jobs.alertLate({ now: world.clock.date() });
+  assert.equal(mails(), before, "nobody is told a job is late because it was paused");
+  world.clock.tick(3 * DAY);
+  assert.equal((await row()).late, true, "and is late when it doesn't come");
   const { body } = await world.ask(claims(), "POST", "/api/control/activity", {});
   assert.deepEqual(body.entries.map((e) => e.what).filter((w) => w.startsWith("job-")).sort(), ["job-paused", "job-started"]);
   assert.equal((await flip("search-watch", "yes")).status, 400);

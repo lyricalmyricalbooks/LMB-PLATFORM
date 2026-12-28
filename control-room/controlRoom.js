@@ -946,6 +946,9 @@ export function createControlRoom({
         open[row.shopId] = fact.open;
       }
       const asked = signups ? await signups.list() : [];
+      // A part that can't be read leaves its lines out, and is named in `unread` so nobody is told that all is well.
+      const unread = [];
+      const part = async (name, read) => (read ? await read().catch(() => { unread.push(name); return []; }) : []);
       const summary = todaySummary({
         rows, profiles, checks, open, now: now(),
         settings: settings ? await settings() : platformSettings({}),
@@ -954,14 +957,14 @@ export function createControlRoom({
         making: asked.filter((s) => s.status !== "ready"),
         // Presses that pressed Open my shop over a day ago with no live shop yet (setupPresses.js "stuck").
         // Chit Chats orders late for tracking or with a problem (chitChats.js shops); a failed read leaves Today as it was.
-        parcels: parcels ? await parcels().catch(() => []) : [],
-        toReach: toReach ? await toReach().catch(() => []) : [],
-        ownDates: ownDates ? await ownDates().catch(() => []) : [],
-        platform: platformNeeds ? await platformNeeds().catch(() => []) : [],
-        errors: errorNeeds ? await errorNeeds().catch(() => []) : [],
-        autopilot: autopilotNeeds ? await autopilotNeeds().catch(() => []) : [],
-        reports: reports ? await reports().catch(() => []) : [],
-        bankDisputes: bankDisputes ? await bankDisputes().catch(() => []) : [],
+        parcels: await part("parcels", parcels),
+        toReach: await part("toReach", toReach),
+        ownDates: await part("ownDates", ownDates),
+        platform: await part("platform", platformNeeds),
+        errors: await part("errors", errorNeeds),
+        autopilot: await part("autopilot", autopilotNeeds),
+        reports: await part("reports", reports),
+        bankDisputes: await part("bankDisputes", bankDisputes),
         opening: presses?.list ? setupSummary({ records: await presses.list(), rows, now: now().getTime() }).presses.filter((p) => p.flag === "stuck") : [],
       });
       const role = admins && !Array.isArray(admins) && typeof admins === "object"
@@ -973,7 +976,7 @@ export function createControlRoom({
       const level = (row) => shopHealth({ row, profile: profiles[row.shopId], checks: checks[row.shopId], repairs: open[row.shopId] }).level;
       const faces = rows.filter((row) => row.testShop !== true && !row.closure && row.billing?.access !== "closed")
         .map((row) => ({ shopId: row.shopId, name: row.pressName ?? row.shopId, website: row.website ?? null, live: row.status === "live", health: level(row), createdAt: row.createdAt ?? null, week: salesOf(row, now().getTime())?.thisWeek.orders ?? null, firstOrderOn: row.sales?.firstOrderOn ?? null }));
-      return { ...summary, owners, faces, role };
+      return { ...summary, owners, faces, role, unread };
     },
 
     /**

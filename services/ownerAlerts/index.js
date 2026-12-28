@@ -63,6 +63,7 @@ const clock = (at, zone) => new Intl.DateTimeFormat("en-GB", { timeZone: zoneOf(
 /** Three or more shops in the same trouble at once are one buzz, not a phone that won't stop. */
 export const TOGETHER = 3;
 const MANY = {
+  people: { start: (n) => [`${n} people are waiting for you`, "Tap to see what is on your list."] },
   checkout: { start: (n) => [`${n} shops can’t take orders`, "Tap to see which ones."], back: (n) => [`${n} shops can take orders again`, "Checkout works again."] },
   website: { start: (n) => [`${n} shops’ websites are down`, "Tap to see which ones."], back: (n) => [`${n} shops are back`, "Their websites open again."] },
   backup: { start: (n) => [`${n} shops missed their backup`, "More than a day since the last good ones."], back: (n) => [`${n} shops are backed up again`, "The newest backups worked."] },
