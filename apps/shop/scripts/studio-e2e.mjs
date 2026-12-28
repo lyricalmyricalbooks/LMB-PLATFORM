@@ -4854,7 +4854,7 @@ await check("a button for something kept in Settings goes there", desktop, async
   await barButton(page, "Find").click();
   await page.locator("[data-place]", { hasText: "Social" }).first().click();
   await page.locator("[data-settings-link]").first().click();
-  await openedPlace(page, "settings/general");
+  await openedPlace(page, "settings/general#gs-social");
 }, "?starter=starter-denim&goods=starter-denim&sells=clothing#designer");
 
 await check("the website check calls no working link and no filled part broken", desktop, async page => {
@@ -5187,6 +5187,40 @@ await check("feature gating: turning a feature off live hides its section in pre
   await page.evaluate(() => window.__studioSetFeatures({ bookings: true, bookingsLive: true }));
   await frame.locator(".fm-booktime-grid").waitFor({ timeout: 15000 });
 }, "?bookings=1");
+
+await check("designer bridge: feature page readiness strip and section manage link open the matching admin screen", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  await page.locator('[data-page-card="bookingsPage"]').click();
+  const bar = page.locator("[data-studio-feature-bar]");
+  await bar.waitFor({ timeout: 10000 });
+  const barText = await bar.innerText();
+  if (!/Live on your shop/.test(barText)) throw new Error(`Expected live readiness label, got: ${barText}`);
+  await bar.getByRole("button", { name: /Open Bookings/ }).click();
+  const opened = await page.evaluate(() => window.__studioOpened);
+  if (opened !== "bookings") throw new Error(`Expected __studioOpened === "bookings", got: ${opened}`);
+  // Design-ahead state when the feature is switched on without live content yet.
+  await page.evaluate(() => window.__studioSetFeatures({ bookingsLive: false }));
+  await page.waitForFunction(() => /Ready to design/.test(document.querySelector("[data-studio-feature-bar]")?.textContent || ""), null, { timeout: 8000 });
+  await page.evaluate(() => window.__studioSetFeatures({ bookingsLive: true }));
+  await openAdd(page);
+  await page.locator("[data-library-type=BookTimeSection] .studio-library-card").first().click();
+  const manage = page.locator("[data-studio-manage-link]");
+  await manage.waitFor({ timeout: 10000 });
+  if (!/Manage in Bookings/.test(await manage.innerText())) throw new Error(`Unexpected manage link text: ${await manage.innerText()}`);
+}, "?bookings=1");
+
+await check("designer bridge: inline Turn on in All pages footer unlocks Events live without leaving the designer", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  const board = page.locator("[data-studio-all-pages]");
+  await board.waitFor({ timeout: 10000 });
+  const chip = board.locator('[data-all-pages-more] [data-turn-on="events"]');
+  await chip.waitFor({ timeout: 5000 });
+  await chip.click();
+  await expectText(page, "Events & tickets is now on.", 8000);
+  await board.locator('[data-page-card="eventsPage"]').waitFor({ timeout: 8000 });
+}, "?waysAllowed=events");
 
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));

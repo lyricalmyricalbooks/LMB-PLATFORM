@@ -3,13 +3,19 @@
 import type { User } from "firebase/auth";
 import { functionFetch } from "../../lib/functionsBase";
 import { shopCurrency } from "../../../lib/shopProfile";
-import { isBookingPreview } from "./bookTimePreview";
+import { isBookingPreview, previewFeatureData } from "./bookTimePreview";
 import { previewEventsAnswer } from "./eventsPreview";
 
 export type EventsAnswer = Record<string, any> & { error?: string; code?: string };
 
 export async function askEvents(action: "eventsInfo" | "eventStart" | "eventView" | "eventCode", body: Record<string, unknown> = {}, user?: User | null): Promise<EventsAnswer> {
-  if (isBookingPreview()) return previewEventsAnswer(action, body, shopCurrency());
+  if (isBookingPreview()) {
+    if (action === "eventsInfo") {
+      const real = previewFeatureData<EventsAnswer>("previewEvents");
+      if (real?.on && Array.isArray(real.events) && real.events.length > 0) return real;
+    }
+    return previewEventsAnswer(action, body, shopCurrency());
+  }
   // A signed-in member's proof, for tickets members book first (the server checks the membership).
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;

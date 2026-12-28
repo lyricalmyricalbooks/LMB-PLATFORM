@@ -192,6 +192,15 @@ if (new URLSearchParams(location.search).has("audit")) Object.assign(fixture.set
     for (const fn of waysChosenSubs) fn([...state.waysChosen]);
     for (const fn of extrasSubs) fn(e);
   };
+  (window as any).__studioOnTurnOn = (id: string) => {
+    if (isWayId(id)) {
+      const nextAllowed = state.waysAllowed.includes(id) ? state.waysAllowed : [...state.waysAllowed, id];
+      const nextChosen = state.waysChosen.includes(id) ? state.waysChosen : [...state.waysChosen, id];
+      (window as any).__studioSetFeatures({ waysAllowed: nextAllowed, waysChosen: nextChosen });
+    } else if (isExtraKey(id)) {
+      (window as any).__studioSetFeatures({ extras: { [id]: true } });
+    }
+  };
 }
 // Version history starts with the published design kept once (Studio › Studio actions › Version history).
 fixture.versions = [{ id: "v-published", kind: "published", label: "Published 8 Oct 2026", createdAt: "2026-10-08T15:00:00.000Z", design: JSON.parse(JSON.stringify(fixture.settings.design)) }];

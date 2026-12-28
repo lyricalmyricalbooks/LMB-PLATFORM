@@ -3,11 +3,13 @@
 // The owner switches one off, renames it, moves it, or puts a shade under another colour. Saved by
 // adminApi.saveShopFilters (settings/website.shopFilters); only what the owner changed is kept.
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ExternalLink } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, Palette } from "lucide-react";
 import toast from "react-hot-toast";
 import "./filters.css";
 import { adminApi } from "./api";
 import { EmptyState, ErrorState, LoadingState, PageActions, PrimaryButton, SaveBar, SecondaryButton, SectionCard } from "./riso/components";
+import { MoreMenu } from "./riso/calm";
+import { openInDesigner } from "./studioBridge";
 import { FILTER_NAME_MAX, NO_FILTER_SETTINGS, filterRowsIn, priceBounds, shadesIn, shopFilterSettings, type FilterRow, type ShopFilterSettings } from "../features/site/catalogFilters";
 import { COLOUR_GROUPS, OWN_NAME, groupDot, isColourGroup, shadeKey } from "../features/site/colourGroups";
 import { filterLabels } from "../features/site/FilterGroups";
@@ -71,7 +73,10 @@ export default function Filters({ onOpenProducts }: { onOpenProducts?: () => voi
 
   return (
     <div className="fl-page">
-      {on && <PageActions><a className="rp-btn rp-btn-secondary" href={`${import.meta.env.BASE_URL || "/"}collections/all`} target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden /> View on website</a></PageActions>}
+      <PageActions>
+        <MoreMenu actions={[{ label: "Design shop page", icon: <Palette size={16} aria-hidden />, onSelect: () => openInDesigner({ templateId: "storefront", leftTab: "sections" }) }]} />
+        {on && <a className="rp-btn rp-btn-secondary" href={`${import.meta.env.BASE_URL || "/"}collections/all`} target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden /> View on website</a>}
+      </PageActions>
       {!on && (
         <div className="fl-off" role="status">
           <div><strong>Your website doesn't show filters yet</strong><p>Turn them on and shoppers can search, sort and filter your shop page.</p></div>

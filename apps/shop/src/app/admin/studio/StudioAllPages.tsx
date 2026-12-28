@@ -29,6 +29,8 @@ export function StudioAllPages(p: {
   /** Owner-toggleable features allowed by the platform but not yet switched on in Settings. */
   moreInSettings?: TurnOnShortcut[];
   onOpenSettings?: (page: string) => void;
+  onTurnOn?: (id: TurnOnShortcut["id"]) => void;
+  turningOn?: string | null;
   /** The picture of a page as the draft has it now, or null when it can't be drawn. */
   picture: (card: PageCard, wanted: () => boolean) => Promise<Snap | null>;
   onPick: (option: PickerOption) => void; onAddPage: () => void; onClose: () => void;
@@ -108,13 +110,27 @@ export function StudioAllPages(p: {
       {!p.beforeShop && p.moreInSettings && p.moreInSettings.length > 0 && (
         <footer className="studio-all-pages-more" data-all-pages-more>
           <p className="studio-hint">
-            More pages available in Settings: {p.moreInSettings.map(item => item.label).join(", ")}.
+            More pages available: {p.moreInSettings.map(item => item.label).join(", ")}.
           </p>
-          {p.onOpenSettings && (
-            <button type="button" className="studio-text-button" onClick={() => p.onOpenSettings!("general")}>
-              Open Settings
-            </button>
-          )}
+          <div className="studio-turnon-chips">
+            {p.onTurnOn && p.moreInSettings.map(item => (
+              <button
+                key={item.id}
+                type="button"
+                className="studio-turnon-chip"
+                data-turn-on={item.id}
+                disabled={p.turningOn === item.id}
+                onClick={() => p.onTurnOn!(item.id)}
+              >
+                {p.turningOn === item.id ? `Turning on ${item.label}…` : `Turn on ${item.label}`}
+              </button>
+            ))}
+            {p.onOpenSettings && (
+              <button type="button" className="studio-text-button" onClick={() => p.onOpenSettings!("general#gs-ways")}>
+                Open Settings
+              </button>
+            )}
+          </div>
         </footer>
       )}
     </>}

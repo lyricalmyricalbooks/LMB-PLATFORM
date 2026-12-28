@@ -16,7 +16,7 @@ import { TRACKING_CSS } from "./trackingStyle";
 import { SUPPORT_CSS } from "./supportStyle";
 import { regionProps } from "./storefrontRegions";
 import { askGiving } from "./supportAsk";
-import { isBookingPreview } from "./bookTimePreview";
+import { isBookingPreview, subscribePreviewFeature } from "./bookTimePreview";
 import { GlobalSections, TemplateSections } from "../../components/sectionRender";
 import { moneyText } from "./bookTimeRules";
 import { amountForReward, amountProblem, chargeFor, fundraiserFacts, giftFromSearch, pledgeFromSearch, rewardStock, storyParagraphs, typedMinor, type GiftView, type GivingInfo, type PledgeView } from "./supportRules";
@@ -106,6 +106,7 @@ function Give({ c }: { c: Copy }) {
   });
   const load = () => { setFailed(false); fetchInfo().catch(() => setFailed(true)); };
   useEffect(load, []);
+  useEffect(() => subscribePreviewFeature("previewGiving", load), []);
   useEffect(() => { if (error) errorRef.current?.focus(); }, [error]);
 
   if (failed) {
