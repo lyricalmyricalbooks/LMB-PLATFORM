@@ -260,7 +260,15 @@ function recalcWriteOffValue() {
   }
 }
 
+let _writingOff = false;
+/** Record the adjustment once: a second press while the first is saving is ignored. */
 async function submitInventoryWriteOff() {
+  if (_writingOff) return;
+  _writingOff = true;
+  try { await recordInventoryWriteOff(); } finally { _writingOff = false; }
+}
+
+async function recordInventoryWriteOff() {
   if (!window.IS_PUBLISHER || isAuthor()) return;
   const item = _selectedInventoryValuationItem();
   if (!item) return showToast('Choose an inventory title', 'err');

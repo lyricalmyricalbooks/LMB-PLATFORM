@@ -75,16 +75,16 @@ export function amountFromName(name) {
   // Scan every currency-code-shaped run rather than only the first: a name like
   // "Invoice-FKJTGVYE-0001" contains uppercase triples that are not currencies,
   // and stopping at the first one would miss a real "CAD-13.93" later on.
-  const re = new RegExp(`${NOT_ALNUM}([A-Z]{3})[\\s_-]*\\$?\\s*(\\d{1,7})(?:[.,](\\d{2}))?(?!\\d)`, 'g');
+  const re = new RegExp(`${NOT_ALNUM}([A-Z]{3})[\\s_-]*\\$?\\s*(\\d{1,3}(?:,\\d{3})+|\\d{1,7})(?:[.,](\\d{2}))?(?!\\d)`, 'g');
   let m;
   while ((m = re.exec(s)) !== null) {
     if (CURRENCY_CODES.test(m[1])) {
-      return { amount: Number(`${m[2]}.${m[3] || '00'}`), currency: m[1] };
+      return { amount: Number(`${m[2].replace(/,/g, '')}.${m[3] || '00'}`), currency: m[1] };
     }
   }
 
-  const dollar = s.match(/\$\s*(\d{1,7})(?:[.,](\d{2}))?/);
-  if (dollar) return { amount: Number(`${dollar[1]}.${dollar[2] || '00'}`), currency: '' };
+  const dollar = s.match(/\$\s*(\d{1,3}(?:,\d{3})+(?!\d)|\d{1,7})(?:[.,](\d{2}))?/);
+  if (dollar) return { amount: Number(`${dollar[1].replace(/,/g, '')}.${dollar[2] || '00'}`), currency: '' };
   return null;
 }
 
@@ -153,7 +153,10 @@ export function scoreMatch(fileInfo, expense, precomputed = {}) {
       : amountFromName(fileInfo.name));
   if (money) {
     const expAmount = Number(expense.origAmount ?? expense.amount);
-    if (Number.isFinite(expAmount) && Math.abs(expAmount - money.amount) < 0.01) {
+    // 45 US dollars is not 45 Canadian ones. A currency nobody named still counts.
+    const expCurrency = String(expense.origCurrency || expense.currency || '').toUpperCase();
+    const sameCurrency = !money.currency || !expCurrency || expCurrency === String(money.currency).toUpperCase();
+    if (sameCurrency && Number.isFinite(expAmount) && Math.abs(expAmount - money.amount) < 0.01) {
       score += 0.45;
       reasons.push('amount matches');
     }

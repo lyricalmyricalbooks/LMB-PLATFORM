@@ -134,7 +134,7 @@ describe('parcelLinesFromLedgerEntry', () => {
   it('turns a history row into one parcel line', () => {
     const lines = parcelLinesFromLedgerEntry({ qty: 2, price: 29 }, 'altrove', BOOKS);
     expect(lines).toEqual([
-      { title: 'Altrove', bookId: 'altrove', qty: 2, unitPrice: 29, confidence: 'exact' },
+      { title: 'Altrove', bookId: 'altrove', qty: 2, unitPrice: 29, currency: 'CAD', confidence: 'exact' },
     ]);
   });
 

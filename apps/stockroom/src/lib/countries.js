@@ -242,3 +242,12 @@ export function countryIsUnrecognized(value) {
     : String(value ?? '').trim();
   return !!text && !resolveCountryCode(text);
 }
+
+// Places whose addresses have no postal code (Universal Postal Union members without a national system).
+const NO_POSTAL_CODE = new Set(('AE AG AO AW BF BI BJ BO BS BW BZ CD CF CG CI CK CM DJ DM ER FJ GA GD GH GM GQ GY HK JM KI KM KN KP '
+  + 'LC ML MO MR MW NR NU QA RW SB SC SL SR ST SY TG TK TL TO TT TV UG VU YE ZW').split(' '));
+
+/** Whether an address there can be complete without a postal code. */
+export function hasNoPostalCodes(country) {
+  return NO_POSTAL_CODE.has(resolveCountryCode(country));
+}

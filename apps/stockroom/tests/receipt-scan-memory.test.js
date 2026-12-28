@@ -31,6 +31,7 @@ function memoryHarness({ reply, prepare } = {}) {
     ],
     deps: {
       EXPENSE_CATEGORIES: CATS,
+      HOME_CURRENCY: 'CAD',
       TAX_CENTER: { settings: { geminiKey: 'k' } },
       localStorage: globalThis.localStorage,
       DOMException,

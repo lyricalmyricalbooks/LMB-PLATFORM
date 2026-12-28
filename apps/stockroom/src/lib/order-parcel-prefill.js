@@ -20,6 +20,8 @@
 // good enough to pre-fill a form a publisher is looking at and NOT good enough
 // to deduct stock without being asked. Only 'exact' lines clear that bar.
 
+import { getBookCurrencyCode } from './money.js';
+
 const clean = (value) => String(value ?? '').trim();
 
 const GENERIC_CUSTOMS_VALUE = 25;
@@ -62,6 +64,7 @@ export function parcelLinesFromLedgerEntry(entry = {}, bookId = '', rawBooks = {
     bookId: id,
     qty: positiveQty(row.qty) || 1,
     unitPrice: Number.isFinite(price) && price >= 0 ? price : null,
+    currency: getBookCurrencyCode({ currency: row.cur || books[id].currency }),
     confidence: 'exact',
   }];
 }
@@ -88,13 +91,25 @@ function chooseParcelBook(lines, books) {
   return best;
 }
 
-/** What one copy is worth to customs, preferring what the buyer actually paid. */
+/**
+ * What one copy is worth to customs, preferring what the buyer actually paid,
+ * and the currency that figure is in. Customs forms here are in CAD, so the
+ * caller converts anything else first.
+ */
 function customsUnitValue(line, book) {
   const paid = Number.parseFloat(line?.unitPrice);
-  if (Number.isFinite(paid) && paid > 0) return Math.round(paid * 100) / 100;
+  if (Number.isFinite(paid) && paid > 0) {
+    return { customsUnitValue: Math.round(paid * 100) / 100, customsCurrency: line.currency || 'CAD' };
+  }
   const listed = Number.parseFloat(book?.shipCustomsVal ?? book?.listPrice ?? book?.price);
-  if (Number.isFinite(listed) && listed > 0) return Math.round(listed * 100) / 100;
-  return GENERIC_CUSTOMS_VALUE;
+  if (Number.isFinite(listed) && listed > 0) {
+    return {
+      customsUnitValue: Math.round(listed * 100) / 100,
+      // The saved customs value is typed into a CAD box; a list price is in the book's own currency.
+      customsCurrency: book?.shipCustomsVal != null ? 'CAD' : getBookCurrencyCode(book),
+    };
+  }
+  return { customsUnitValue: GENERIC_CUSTOMS_VALUE, customsCurrency: 'CAD' };
 }
 
 /**
@@ -164,6 +179,7 @@ export function orderParcelPlan(rawLines = [], rawBooks = {}) {
     distinctBooks: distinctBooksSet.size,
     unmatchedTitles,
     customsUnitValue: 0,
+    customsCurrency: 'CAD',
     customsDescription: '',
     confidence: 'none',
     autoSafe: false,
@@ -188,7 +204,7 @@ export function orderParcelPlan(rawLines = [], rawBooks = {}) {
     matchedQty,
     distinctBooks,
     unmatchedTitles,
-    customsUnitValue: customsUnitValue(primary, book),
+    ...customsUnitValue(primary, book),
     customsDescription: clean(book.shipCustomsDesc)
       || `${clean(book.title) || 'Printed books'} - printed books`.slice(0, 80),
     confidence,

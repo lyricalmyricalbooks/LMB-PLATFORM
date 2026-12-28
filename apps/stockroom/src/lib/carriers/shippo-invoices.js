@@ -166,6 +166,7 @@ export function refundExpense(refund, original, idSeed = Date.now()) {
     origAmount: -amount,
     fxRate: original.fxRate ?? null,
     baseAmount: original.baseAmount != null ? -original.baseAmount : null,
+    ...(original.baseCurrency ? { baseCurrency: original.baseCurrency } : {}),
     date: refund.date || original.date,
     ref: `shippo-refund:${refund.id}`,
     refundOf: original.ref || '',

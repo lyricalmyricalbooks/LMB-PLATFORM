@@ -15,6 +15,7 @@ import { canonicalExpenseCategory } from './expense-categories.js';
 import { fmt, getBookCurrencyCode, roundCents } from './money.js';
 import { datedCadRate, saleCadAmounts, expenseValue } from './sale-fx.js';
 import { isTestItem } from './test-book.js';
+import { HOME_CURRENCY } from './shop-profile.js';
 
 /**
  * Every sale, expense, artist payout and business expense of a period as one list, plus the headline totals.
@@ -24,7 +25,7 @@ export function buildTaxLedger(sources, selectedYear) {
   const BOOKS = sources?.books || {};
   const states = sources?.states || {};
   const TAX_CENTER = sources?.taxCenter || {};
-  const base = TAX_CENTER.settings?.baseCurrency || 'CAD';
+  const base = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
   const _fxRateCache = sources?.fxRateCache || {};
   const allLedger = [];
 
@@ -77,7 +78,9 @@ export function buildTaxLedger(sources, selectedYear) {
           ...(sources.includeHeldSales ? { record: h } : {}),
           sourceType: 'sale',
           sourceId: bid,
-          itemId: h.id || h.num
+          itemId: h.id || h.num,
+          // Which sale the row's own buttons act on: an order number is free text and can repeat.
+          saleKey: h.sheetsId || h.id || h.num
         });
 
         // Customer shipping is recorded in CAD whatever the book's currency.
@@ -101,6 +104,7 @@ export function buildTaxLedger(sources, selectedYear) {
             sourceType: 'shippingIncome',
             sourceId: bid,
             itemId: `${h.id || h.num}-shipping-income`,
+            saleKey: `${h.sheetsId || h.id || h.num}-shipping-income`,
           });
         }
       }
@@ -252,7 +256,7 @@ export function buildTaxLedger(sources, selectedYear) {
  * for the expense's own date, else 0 (the ledger flags those until the rates are filled in) - never today's rate or a
  * silent 1:1.
  */
-export function expenseBaseAmount(e, fxRateCache = {}, base = 'CAD') {
+export function expenseBaseAmount(e, fxRateCache = {}, base = HOME_CURRENCY) {
   return expenseValue(e, fxRateCache, base).amount;
 }
 

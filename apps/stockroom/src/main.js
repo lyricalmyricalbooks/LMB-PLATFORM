@@ -1,7 +1,7 @@
 // Must stay the first import: isolates the Test Profile before anything else runs.
 import { TEST_PROFILE_ACTIVE } from './test-profile-boot.js';
 import { financialPeriod, artistEarningsInYear } from "./lib/financial-period.js";
-import { HOME_CURRENCY, HOME_SIGN } from './lib/shop-profile.js';
+import { HOME_CURRENCY, HOME_SIGN, withHomeCurrency } from './lib/shop-profile.js';
 // Design system foundation (tokens + interaction baseline) loads first so that
 // unlayered legacy rules in style.css keep winning on any conflict.
 import './styles/system.css';
@@ -302,6 +302,7 @@ import {
   setSelectCurrency,
   PICKER_CURRENCIES,
 } from './lib/money.js';
+import { bookCostNeedsRate, businessCostNeedsRate } from './lib/expense-rates.js';
 import { sumMoney } from './lib/cents.js';
 import { localDay, localDayPlus } from './lib/calendar-day.js';
 import {
@@ -4833,7 +4834,7 @@ export async function loadTaxCenter({ ratesInBackground = false } = {}) {
         if (res.conflicts.length) console.warn('[TaxCenter] changed on two devices while loading, this device\'s version kept', res.conflicts);
       }
       _taxCenterPreviewBase = null;
-      TAX_CENTER = loaded;
+      TAX_CENTER = withHomeCurrency(loaded, HOME_CURRENCY);
       if (TAX_CENTER.settings?.claudeKey && !TAX_CENTER.settings?.geminiKey) {
         TAX_CENTER.settings.geminiKey = TAX_CENTER.settings.claudeKey;
       }
@@ -9884,57 +9885,34 @@ function refreshTaxCentreRates() {
 }
 
 /**
- * Fill in the CAD value of Tax Centre expenses saved without one (`fxMissing`,
- * logged offline), and correct foreign-currency ones an older build booked at
- * 1:1 because no rate was cached (their CAD value equals the foreign amount).
- * Uses each expense's own date's rate. Business expenses, plus gifted-copy
- * book expenses (which never carry an fxRate); other book expenses are left
- * alone because their `fxRate` can mean "to the book's currency" rather than
- * "to CAD". Returns how many were updated.
+ * Give every foreign cost still waiting for its rate (which ones:
+ * src/lib/expense-rates.js) its value in the shop's own currency, at its own
+ * date's rate. Returns how many were updated.
  */
 export async function healExpenseRates() {
   if (isAuthor()) return 0;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return 0;
   const base = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
-  const needsRate = (e) => {
-    const cur = String(e.currency || base).toUpperCase();
-    if (cur === base || e.amountUnknown || !(Number(e.amount) > 0)) return false;
-    if (e.fxMissing === true || e.baseAmount == null) return true;
-    return Number(e.fxRate) === 1 && Math.abs(Number(e.baseAmount) - Number(e.amount)) < 0.005;
-  };
+  const ledgers = [
+    { rows: () => TAX_CENTER.businessExpenses, waiting: businessCostNeedsRate, setsRate: true, save: () => window._fbSaveSettings('taxCenter', TAX_CENTER) },
+    ...Object.keys(states || {}).filter(id => !isTestBookId(id))
+      .map(id => ({ rows: () => states[id]?.expenses, waiting: bookCostNeedsRate, setsRate: false, save: () => saveState(id) })),
+  ];
   let fixed = 0;
-  for (const e of (TAX_CENTER.businessExpenses || [])) {
-    if (!needsRate(e)) continue;
-    const rate = await resolveExpenseRate(e.currency, e.date || today());
-    if (!rate || rate === 1) continue;
-    e.fxRate = rate;
-    e.baseAmount = roundCents((Number(e.amount) || 0) * rate);
-    e.fxMissing = false;
-    fixed++;
-  }
-  if (fixed) await window._fbSaveSettings('taxCenter', TAX_CENTER);
-  // Gifted-copy expenses on a foreign-currency book: amount is in the book's
-  // currency and no fxRate is stored, so "booked 1:1" shows as a CAD value
-  // equal to the amount. Older builds did that whenever no rate was cached.
-  const needsGiftRate = (e) => {
-    if (!e || e.gratuity !== true || e.voided) return false;
-    const cur = String(e.currency || base).toUpperCase();
-    if (cur === base || !(Number(e.amount) > 0) || e.fxRate != null) return false;
-    if (e.fxMissing === true || e.baseAmount == null) return true;
-    return Math.abs(Number(e.baseAmount) - Number(e.amount)) < 0.005;
-  };
-  for (const [bookId, st] of Object.entries(states || {})) {
-    if (isTestBookId(bookId)) continue;
-    let bookFixed = 0;
-    for (const e of (st && st.expenses) || []) {
-      if (!needsGiftRate(e)) continue;
-      const rate = await resolveExpenseRate(e.currency, e.date || today());
-      if (!rate || rate === 1) continue;
-      e.baseAmount = roundCents((Number(e.amount) || 0) * rate);
-      e.fxMissing = false;
-      bookFixed++;
+  for (const { rows, waiting, setsRate, save } of ledgers) {
+    const rates = new Map();
+    const keyOf = e => `${e.currency}|${e.date || today()}`;
+    for (const e of (rows() || []).filter(e => waiting(e, base))) {
+      if (!rates.has(keyOf(e))) rates.set(keyOf(e), await resolveExpenseRate(e.currency, e.date || today(), base));
     }
-    if (bookFixed) { fixed += bookFixed; saveState(bookId); }
+    // Read again: another device's copy may have arrived during the lookups.
+    const healed = (rows() || []).filter(e => waiting(e, base) && rates.get(keyOf(e)) > 0);
+    for (const e of healed) {
+      const rate = rates.get(keyOf(e));
+      if (setsRate) e.fxRate = rate; // on a book's cost it is the rate to the book's own currency
+      Object.assign(e, { baseCurrency: base, baseAmount: roundCents((Number(e.amount) || 0) * rate), fxMissing: false });
+    }
+    if (healed.length) { fixed += healed.length; await save(); }
   }
   return fixed;
 }
@@ -13202,12 +13180,17 @@ async function convertKeptAllToReceived() {
 }
 
 // A store's sale is recorded under that store, in Consignment, so the order window doesn't offer it as a channel: typed
-// in here it had no store and never came off the copies on hand. A row that already has it keeps the choice.
-function showConsignmentChannel(on) {
-  const select = $('edit-chan');
-  const option = [...select.options].find(o => o.value === 'Consignment');
-  if (on && !option) select.add(new Option('Consignment'), [...select.options].find(o => o.value === 'Other') || null);
-  else if (!on && option) option.remove();
+// in here it had no store and never came off the copies on hand. A row that already has it keeps the choice, as does one
+// with any other channel the list doesn't offer ("Direct" from an import): it showed as an empty box, and saving wiped it.
+function showSavedChannel(chan) {
+  const select = $('edit-chan'), saved = chan || '';
+  select.querySelector('option[data-saved]')?.remove();
+  if (![...select.options].some(o => o.value === saved)) {
+    const option = new Option(chanLabel(saved), saved);
+    option.dataset.saved = '';
+    select.add(option, [...select.options].find(o => o.value === 'Other') || null);
+  }
+  select.value = saved;
 }
 
 export function openEditHist(idx) {
@@ -13225,7 +13208,7 @@ export function openEditHist(idx) {
   }
   editCtx = { kind: 'hist', idx, snapshot: JSON.parse(JSON.stringify(h)) };
   $('edit-modal-title').textContent = 'Edit order entry';
-  $('edit-modal-type-badge').textContent = h.chan + ' order';
+  $('edit-modal-type-badge').textContent = chanLabel(h.chan) + ' order';
   $('edit-order-fields').style.display = '';
   $('edit-ledger-fields').style.display = 'none';
   $('edit-sym').textContent = book.currency;
@@ -13233,8 +13216,7 @@ export function openEditHist(idx) {
   $('edit-date').value = h.date;
   $('edit-qty').value = h.qty;
   $('edit-price').value = h.price.toFixed(2);
-  showConsignmentChannel(h.chan === 'Consignment');
-  $('edit-chan').value = h.chan;
+  showSavedChannel(h.chan);
   $('edit-notes').value = h.notes || '';
   $('edit-diff-preview').style.display = 'none';
   // Direct-to-artist "kept all" entries can be reconciled later if the artist
@@ -19551,7 +19533,7 @@ async function showStartupPreview(user, publisherAccount) {
   // The Tax Centre's own load replaces this object, and the mark with it,
   // merging in anything logged while it showed (keepPreviewEdits).
   if (taxCenter && typeof taxCenter === 'object') {
-    TAX_CENTER = { businessExpenses: [], recurring: [], settings: { baseCurrency: HOME_CURRENCY, geminiKey: '' }, ...taxCenter };
+    TAX_CENTER = withHomeCurrency({ businessExpenses: [], recurring: [], settings: { baseCurrency: HOME_CURRENCY, geminiKey: '' }, ...taxCenter }, HOME_CURRENCY);
     if (TAX_CENTER.settings?.rates) Object.assign(_fxRateCache, TAX_CENTER.settings.rates);
     Object.defineProperty(TAX_CENTER, '_preview', { value: true, enumerable: false, configurable: true });
     _taxCenterPreviewBase = JSON.stringify(TAX_CENTER);

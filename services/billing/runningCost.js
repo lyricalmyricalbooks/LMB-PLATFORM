@@ -9,7 +9,8 @@
 // - runningCostCents({ meters, exportCents }): the meters when there are any, else the shop's own project's net cost
 //   from Google's billing export (services/costs `costPerShop`), which is what a shop costs while each shop still has
 //   its own project.
-// - paidShare(...): the part of a month the plan was paid for. A month the press spent in its free trial costs nothing.
+// - paidShare(...): the part of a month the plan was paid for. Time in the free trial, or paused for not paying
+//   (stoppedTimes), costs nothing.
 // - EXAMPLE_SHOPS / examples(settings): a quiet, a typical and a busy shop, priced the same way, for the pricing page.
 //   The page's numbers come from here, so they move with the prices.
 // - projectedCents(...): where a month is heading from its cost so far (a straight line), when only cents are known.
@@ -84,14 +85,33 @@ export const monthWords = (month) => new Intl.DateTimeFormat("en-CA", { timeZone
 
 /**
  * The part of a month (0 to 1) the plan was paid for: from the later of the month's start and `paidFrom` (the trial's
- * end, or the plan's start when there was no trial) to the earlier of the month's end and `endedAt`.
+ * end, or the plan's start when there was no trial) to the earlier of the month's end and `endedAt`, less the time the
+ * shop was paused for not paying (`pauses`, stoppedTimes).
  */
-export function paidShare({ month, paidFrom, endedAt }) {
+export function paidShare({ month, paidFrom, endedAt, pauses = [] }) {
   const { start, end } = monthBounds(month);
   const from = Math.max(start, Number.isFinite(Date.parse(paidFrom ?? "")) ? Date.parse(paidFrom) : start);
   const to = Math.min(end, Number.isFinite(Date.parse(endedAt ?? "")) ? Date.parse(endedAt) : end);
   if (to <= from) return 0;
-  return Math.round(((to - from) / (end - start)) * 1000) / 1000;
+  const stopped = pauses.reduce((sum, pause) => sum + Math.max(0, Math.min(to, pause.to ? Date.parse(pause.to) : to) - Math.max(from, Date.parse(pause.from))), 0);
+  return Math.round((Math.max(0, to - from - stopped) / (end - start)) * 1000) / 1000;
+}
+
+const UNPAID = new Set(["paused", "incomplete", "unpaid"]);
+/** Is this plan paused for not paying (or waiting for its first card)? A season's break the press chose is not, while it pays. */
+export const stoppedForPay = (row) => row?.access === "paused" && (!row.seasonPause || UNPAID.has(row.status));
+
+/**
+ * When a shop was paused for not paying, oldest first: [{ from, to }], the last with `to: null` while it still is
+ * (Julian, 28 December 2026: no running costs build up then). `before` is the billing row as it was, `row` as it is
+ * saved now. A pause from before this was kept starts at the row's `troubleSince`.
+ */
+export function stoppedTimes(before, row, at) {
+  const times = before?.stoppedTimes ?? [];
+  const running = times.length > 0 && !times.at(-1).to;
+  if (stoppedForPay(row)) return running ? times : [...times, { from: (stoppedForPay(before) && before.troubleSince) || at, to: null }].slice(-24);
+  if (running) return [...times.slice(0, -1), { ...times.at(-1), to: at }];
+  return stoppedForPay(before) && before.troubleSince ? [...times, { from: before.troubleSince, to: at }] : times;
 }
 
 /** Where a month's running cost is heading from its use so far, in cents (a straight line from the days gone by). */

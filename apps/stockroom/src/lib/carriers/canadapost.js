@@ -2054,7 +2054,7 @@ export function buildNonContractShipmentJson({
   const ph = (value, stand) => (allowPlaceholders ? (value || stand) : (value || ''));
   const cleanOriginZip = ph(cleanPostalCode(sender.postalCode), 'M4B1B3');
   const destCountry = String(destination.countryCode || 'CA').toUpperCase().trim();
-  const cleanDestZip = destCountry === 'CA' ? cleanPostalCode(destination.postalCode) : (destination.postalCode || destination.zip || '90210');
+  const cleanDestZip = destCountry === 'CA' ? cleanPostalCode(destination.postalCode) : (destination.postalCode || destination.zip || (destCountry === 'US' ? '90210' : ''));
 
   const cleanDeclId = formatDeclarationId(declarationId || customs?.declarationId || '');
 
@@ -2125,6 +2125,9 @@ export function buildNonContractShipmentJson({
   // in it (or, while rehearsing, the stand-in).
   const destPhone = ph(destination.phone, '5555555555');
   if (destPhone) deliverySpec.destination.clientVoiceNumber = destPhone;
+
+  // Hong Kong, the UAE and others have no postal codes; the spec asks for one only where they exist.
+  if (!cleanDestZip) delete deliverySpec.destination.addressDetails.postalZipCode;
 
   if (sender.address2) deliverySpec.sender.addressDetails.addressLine2 = sender.address2;
   if (destination.address2) deliverySpec.destination.addressDetails.addressLine2 = destination.address2;

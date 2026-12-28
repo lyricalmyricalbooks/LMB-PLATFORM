@@ -7,7 +7,11 @@
 // (settings/taxCentreForBookkeeper, firebase.js _fbSaveSettings, and the shop admin's stockroomWrite.ts), and that copy
 // is the one Tax Centre document the bookkeeper's rules open (firestore.rules isBookkeeper, database.rules.json). The bookkeeper's screen
 // (features/bookkeeper-view.js) only reads it.
+import { toCents } from './cents.js';
 import { csvRow } from './csv.js';
+import { roundCents } from './money.js';
+import { expenseValue } from './sale-fx.js';
+import { HOME_CURRENCY } from './shop-profile.js';
 
 export const BOOKKEEPER_COPY_KEY = 'taxCentreForBookkeeper';
 
@@ -51,7 +55,7 @@ function figuresOf(taxCenter) {
 export function bookkeeperTaxCopy(taxCenter, at = new Date().toISOString()) {
   const expenses = Array.isArray(taxCenter?.businessExpenses) ? taxCenter.businessExpenses : [];
   return {
-    baseCurrency: String(taxCenter?.settings?.baseCurrency || 'CAD'),
+    baseCurrency: String(taxCenter?.settings?.baseCurrency || HOME_CURRENCY),
     rates: ratesOf(taxCenter),
     at,
     ...figuresOf(taxCenter),
@@ -71,11 +75,9 @@ export function bookkeeperCopyKey(copy) {
   return JSON.stringify({ ...copy, at: undefined });
 }
 
-/** An expense in the base currency: its converted amount, or its own amount when it was already in that currency. */
-export function baseAmountOf(expense, baseCurrency = 'CAD') {
-  if (expense?.amountUnknown) return 0;
-  if (typeof expense?.baseAmount === 'number') return expense.baseAmount;
-  return (expense?.currency || baseCurrency) === baseCurrency && typeof expense?.amount === 'number' ? expense.amount : 0;
+/** An expense in the base currency, valued as the owner's own ledger values it. 0 while its exchange rate is still to come. */
+export function baseAmountOf(expense, baseCurrency = HOME_CURRENCY, rates = {}) {
+  return !expense || expense.amountUnknown ? 0 : expenseValue(expense, rates, baseCurrency).amount;
 }
 
 /** The years with expenses, newest first. */
@@ -85,14 +87,14 @@ export function copyYears(copy) {
 
 /** One year's expenses, newest first, with the total per category and overall (in the base currency, cents). */
 export function yearSummary(copy, year) {
-  const base = copy?.baseCurrency || 'CAD';
+  const base = copy?.baseCurrency || HOME_CURRENCY;
   const rows = (copy?.businessExpenses || []).filter(e => e.date.startsWith(String(year)))
     .sort((a, b) => b.date.localeCompare(a.date));
   const byCategory = new Map();
   let totalCents = 0;
   let unconverted = 0;
   for (const e of rows) {
-    const cents = Math.round(baseAmountOf(e, base) * 100);
+    const cents = toCents(baseAmountOf(e, base, copy?.rates));
     if (!cents && !e.amountUnknown && (e.currency || base) !== base) unconverted++;
     totalCents += cents;
     const cat = e.cat || 'Other';
@@ -108,7 +110,7 @@ export function yearCsv(copy, year) {
   const lines = [csvRow(['Date', 'Description', 'Vendor', 'Category', 'Trip', `Amount (${baseCurrency})`, 'Amount as charged', 'Currency as charged'])];
   for (const e of rows) {
     lines.push(csvRow([e.date, e.desc || '', e.vendor || '', e.cat || '', e.trip || '',
-      e.amountUnknown ? '' : baseAmountOf(e, baseCurrency).toFixed(2),
+      e.amountUnknown ? '' : roundCents(baseAmountOf(e, baseCurrency, copy?.rates)).toFixed(2),
       e.amountUnknown || typeof e.amount !== 'number' ? '' : e.amount.toFixed(2), e.currency || baseCurrency]));
   }
   return lines.join('\n');

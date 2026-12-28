@@ -25,8 +25,13 @@ export function findExistingLabel(orderNumber, { hist = [], expenses = [] } = {}
   const wanted = normalizeShippingOrderNumber(orderNumber);
   if (!wanted) return null;
 
-  const order = hist.find(h => normalizeShippingOrderNumber(h?.num) === wanted && !h?.voided)
-    || hist.find(h => normalizeShippingOrderNumber(h?.num) === wanted);
+  // An order with several titles is several rows, and only one of them carries
+  // the tracking number: prefer that one, then any live row.
+  const rows = hist.filter(h => normalizeShippingOrderNumber(h?.num) === wanted);
+  const live = rows.filter(h => !h.voided);
+  const sent = h => String(h.trackingNumber || h.webTracking || '').trim()
+    || (h.webOrderId && WEBSITE_SHIPPED_STATES.has(h.webFulfillmentStatus));
+  const order = live.find(sent) || live[0] || rows[0];
   const tracking = String(order?.trackingNumber || '').trim();
   const websiteTracking = String(order?.webTracking || '').trim();
   const websiteShipped = !!order?.webOrderId && WEBSITE_SHIPPED_STATES.has(order.webFulfillmentStatus);
