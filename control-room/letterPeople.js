@@ -15,6 +15,7 @@ import { PLANS } from "../setup/steps.js";
 import { monthBefore, monthOrders } from "./letterWords.js";
 
 const DAY = 86_400_000;
+const UNREAD = Symbol("not read");
 const NEW_DAYS = 30;
 const QUIET_DAYS = 30;
 const HTTPS = /^https:\/\/[^\s<>"']+$/;
@@ -22,8 +23,8 @@ export const STOPS_RECORD = "letterStops";
 export const OPENED_RECORD = "shopsOpened";
 export const isPerson = (id) => /^w-[0-9a-f]{32}$/.test(String(id ?? ""));
 
-/** The last day with an order in the shop's daily count, or null. The count is about a year long. */
-const lastOrder = (sales) => Object.entries(sales?.days ?? {}).filter(([, d]) => d?.orders > 0).map(([day]) => day).sort().at(-1) ?? null;
+/** The last day with an order, online or at the till, in the shop's daily count, or null. The count is about a year long. */
+const lastOrder = (sales) => [sales?.days, sales?.fair].flatMap((list) => Object.entries(list ?? {})).filter(([, d]) => d?.orders > 0).map(([day]) => day).sort().at(-1) ?? null;
 
 export function createLetterPeople({ registry, shopData, state, signups = null, waitlist = null, invites = null, now = () => new Date() }) {
   const quietly = (read, otherwise = null) => Promise.resolve().then(read).catch(() => otherwise);
@@ -38,16 +39,20 @@ export function createLetterPeople({ registry, shopData, state, signups = null, 
     const thisMonth = at().slice(0, 7);
     const ago = (days) => new Date(nowMs() - days * DAY).toISOString();
     return Promise.all(rows.map(async (row) => {
-      const [start, website, profile] = await Promise.all([quietly(() => shopData.get(row.shopId, START_DOC)), quietly(() => shopData.get(row.shopId, "settings/website")), quietly(() => registry.getProfile(row.shopId))]);
+      const [begun, site, profile] = await Promise.all([quietly(() => shopData.get(row.shopId, START_DOC), UNREAD), quietly(() => shopData.get(row.shopId, "settings/website"), UNREAD), quietly(() => registry.getProfile(row.shopId))]);
+      // Not read is not "not open": such a shop is in neither group, and nothing is sent because of it.
+      const unread = begun === UNREAD || site === UNREAD;
+      const start = begun === UNREAD ? null : begun;
+      const website = site === UNREAD ? null : site;
       const sells = shopTypeOf(start, row);
-      const open = website?.design?.showUnderConstruction === false || funnelStage(start, website) === "open";
-      const sold = Boolean(row.sales?.firstOrderOn || start?.done?.firstSale);
+      const open = website?.design?.showUnderConstruction === false || funnelStage(start, website) === "open" ? true : unread ? null : false;
+      const sold = row.sales?.firstOrderOn || start?.done?.firstSale ? true : begun === UNREAD ? null : false;
       const language = shopMailLanguage(row);
       const test = row.testShop === true;
       const news = newsChoice(row);
       const last = lastOrder(row.sales);
       const groups = test ? ["tests"] : ["every", sells !== "services" && "products", sells !== "products" && "bookings", row.billing?.status === "trialing" && "trial", row.billing?.status === "active" && "paying",
-        open && !sold && "nosale", !open && !sold && "closed", row.createdAt > ago(NEW_DAYS) && "newcomer", sold && last && last < ago(QUIET_DAYS).slice(0, 10) && "gonequiet",
+        open && sold === false && "nosale", open === false && sold === false && "closed", row.createdAt > ago(NEW_DAYS) && "newcomer", sold && last && last < ago(QUIET_DAYS).slice(0, 10) && "gonequiet",
         (row.country ?? "CA") === "CA" && "canada", row.country === "US" && "us", news === "yes" && "asked", language !== "en" && "french"].filter(Boolean);
       const url = String(profile?.siteUrl ?? "").replace(/\/+$/, "");
       return {
@@ -60,10 +65,13 @@ export function createLetterPeople({ registry, shopData, state, signups = null, 
     }));
   }
 
-  /** People still waiting: on the list, not invited yet, and with no shop. Shaped like a shop, so one letter reads for both. */
+  /**
+   * A list of stops that can't be read is an error, never "nobody stopped": the run leaves them for its next turn.
+   * People still waiting: on the list, not invited yet, and with no shop. Shaped like a shop, so one letter reads for both.
+   */
   async function waitingNow() {
     if (!waitlist?.list) return [];
-    const [rows, stops, shops] = await Promise.all([waitlist.list(), quietly(() => state.get(STOPS_RECORD)), registry.listShops()]);
+    const [rows, stops, shops] = await Promise.all([waitlist.list(), state.get(STOPS_RECORD), registry.listShops()]);
     const owners = new Set(shops.map((row) => String(row.ownerEmail ?? "").toLowerCase()).filter(Boolean));
     const waiting = rows.filter((row) => row?.email && !owners.has(String(row.email).toLowerCase()));
     const invited = await Promise.all(waiting.map((row) => (invites?.get ? invites.get(inviteId(row.email)) : null)));
@@ -81,10 +89,13 @@ export function createLetterPeople({ registry, shopData, state, signups = null, 
   return {
     shopsNow, waitingNow,
 
-    /** Notes the day each shop was first seen open. The first look only marks who was open already. */
+    /**
+     * Notes the day each shop was first seen open. The first look only marks who was open already, and any that couldn't be
+     * read then counts as one of those, so it is never taken for a shop that opened later.
+     */
     async noteOpened(shops) {
       const before = await state.get(OPENED_RECORD);
-      const fresh = shops.filter((shop) => shop.open && !Object.hasOwn(before?.shops ?? {}, shop.shopId));
+      const fresh = shops.filter((shop) => (shop.open || (!before && shop.open === null)) && !Object.hasOwn(before?.shops ?? {}, shop.shopId));
       if (before && !fresh.length) return before;
       const next = { at: before?.at ?? at(), shops: { ...before?.shops, ...Object.fromEntries(fresh.map((shop) => [shop.shopId, before ? at() : null])) } };
       await state.set(OPENED_RECORD, next);
@@ -95,10 +106,18 @@ export function createLetterPeople({ registry, shopData, state, signups = null, 
     async personStops(id, stopped) {
       await state.change(STOPS_RECORD, (row) => {
         const people = { ...row?.people };
-        if (stopped) people[id] ??= at(); else delete people[id];
+        if (stopped) people[id] = at(); else delete people[id];
         return { people };
       });
     },
-    personStopped: async (id) => Boolean((await state.get(STOPS_RECORD))?.people?.[id]),
+    /** When they last pressed Stop, or null. `waitingNow` weighs it against joining again. */
+    stoppedAt: async (id) => (await state.get(STOPS_RECORD))?.people?.[id] ?? null,
+    /** Whether they are stopped now: joining the list again after a stop undoes it. */
+    async personStopped(id) {
+      const stoppedAt = (await state.get(STOPS_RECORD))?.people?.[id];
+      if (!stoppedAt) return false;
+      const row = (waitlist?.list ? await waitlist.list() : []).find((one) => one?.email && `w-${inviteId(one.email)}` === id);
+      return !(row?.lastSignedUpAt > stoppedAt);
+    },
   };
 }

@@ -17,7 +17,7 @@
 //   { id, start, subject, line, blocks, fr, who: { groups, shopIds }, when: { now } | { day, time }, byEmail, onHome,
 //     onBar, homeDays, first, auto?: { when, days, since? }, notice?, takesEffect?, month?, again?,
 //     state: draft | waiting | sent | held | auto | gone, list: [shopId], few?: [shopId], goAt?, usedBefore: [shopId],
-//     to: { [shopId]: { key, at?, tries, skipped?, why?, due? } }, pressed: { [shopId]: at },
+//     to: { [shopId]: { key, at?, tries, takenAt?, nextAt?, who?, skipped?, why? } }, pressed: { [shopId]: at },
 //     answers: { [shopId]: { [blockId]: { i, words, at } } }, createdAt, savedAt, by, approvedAt?, finishedAt? }
 // `shopId` is a shop's, or "w-…" for someone on the waiting list. An email that sends itself stays "auto" while it is on:
 // its list grows as each shop's day comes, and it never writes about anything from before it was switched on.
@@ -35,6 +35,7 @@ import { NOTICE_DAYS, NOTICE_KINDS, reachable } from "./messages.js";
 import { createLetterPeople, isPerson } from "./letterPeople.js";
 import { answerOf, answerPages, answersOf } from "./letterAnswers.js";
 import { newsChoice, setNews } from "../accounts/news.js";
+import { shopMailLanguage } from "../services/email/templatesFr.js";
 import { ALONE, GROUPS, HOME_DAYS, aboutPlace, blocksFor, goesTo, isDue, isService, keepBlocks, keepFrench, keepLine, keepSubject, leftOut, missing, momentDue, momentNamed, monthBefore, monthName, personal, reaches, readyLetter, shopClock, startingPoint, toWaiting } from "./letterWords.js";
 
 const DAY = 86_400_000;
@@ -42,6 +43,10 @@ const DAY = 86_400_000;
 export const DAY_MOST = 800;
 export const RUN_MOST = 200;
 export const MOST_TRIES = 5;
+/** Minutes before an email that failed is tried again: a bad hour, or a day's limit, loses nobody's. */
+const TRY_AGAIN = [10, 60, 360, 1200];
+/** Another server that took this one less than this long ago is still sending it. */
+const TAKEN_FOR = 3 * 60_000;
 /** Mail filters open every link the moment an email lands; a press this soon after isn't a person. */
 const TOO_SOON = 20_000;
 /** After the yes, nothing leaves for this long, so a mistake can be stopped before anybody reads it. */
@@ -74,6 +79,8 @@ const escape = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;",
 const page = (title, inner) => ({ status: 200, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }, html: `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escape(title)}</title><body style="margin:0;background:#f5f2ec;color:#111"><main style="font:17px/1.55 Archivo,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:72px 20px"><p style="margin:0 0 14px"><span style="display:inline-block;padding:7px 14px;border-radius:999px;background:#111;color:#f5f2ec;font-size:14px;font-weight:700">Colophon</span></p><div style="background:#fff;border-radius:28px;padding:32px 30px"><h1 style="margin:0 0 10px;font-size:32px;line-height:1.1;letter-spacing:-0.03em;font-weight:600">${escape(title)}</h1>${inner}</div></main></body></html>` });
 const press = (href, words) => `<form method="post" action="${escape(href)}" style="margin:22px 0 0"><button style="font:inherit;font-weight:600;min-height:48px;padding:0 24px;border:0;border-radius:999px;background:#111;color:#fff;cursor:pointer">${escape(words)}</button></form>`;
 
+/** Whose address an email went to, without keeping it: a link in it is only theirs while the shop still is. */
+const readerKey = (email) => (email ? createHash("sha256").update(String(email).trim().toLowerCase()).digest("hex").slice(0, 16) : null);
 const aboutOf = (letter) => aboutPlace(letter.blocks, Object.keys(USES));
 
 export function createLetters({ store, photos, state, registry, shopData, auditLog, email = null, messages = null, signups = null, waitlist = null, invites = null, activity = null, admins, settings, undoMs = UNDO_MS, now = () => new Date(), random = randomBytes, log = console.error }) {
@@ -167,7 +174,7 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
 
   /** The same news as a tile on the shops' Home, growing as each shop's turn comes (messages.js). */
   async function toHome(letter, shopIds) {
-    if (!messages?.fromLetter || !inAdmin(letter) || !shopIds.length) return;
+    if (!messages?.fromLetter || !inAdmin(letter) || letter.takenDownAt || !shopIds.length) return;
     const top = letter.blocks.find((b) => b.kind === "tile");
     const two = letter.blocks.find((b) => b.kind === "two")?.items[0];
     const button = letter.blocks.find((b) => b.kind === "button");
@@ -192,20 +199,30 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
     if (!waiting.length) return none;
     const since = new Date(nowMs() - DAY).toISOString();
     let room = Math.min(RUN_MOST, DAY_MOST - all.reduce((n, l) => n + Object.values(l.to ?? {}).filter((to) => to.at > since && !to.skipped).length, 0));
-    // News each owner had in the last seven days, so nobody gets it all in one week.
+    // The news messages each owner had in the last seven days, by their address, so nobody gets it all in one week. An
+    // owner of three shops gets one message for each, and it counts once.
     const week = new Date(nowMs() - 7 * DAY).toISOString();
     const weekMost = await mostAWeek();
-    const had = new Map();
-    for (const l of all) if (!isService(l)) for (const [id, to] of Object.entries(l.to ?? {})) if (to.at > week && !to.skipped) had.set(id, (had.get(id) ?? 0) + 1);
     const shops = new Map((await shopsNow()).map((shop) => [shop.shopId, shop]));
-    if (waiting.some(toWaiting)) for (const person of await waitingNow()) shops.set(person.shopId, person);
+    if (waiting.some(toWaiting)) {
+      try { for (const person of await waitingNow()) shops.set(person.shopId, person); } catch (error) {
+        log(`the waiting list couldn't be read, so its messages wait: ${error?.message ?? error}`);
+        for (let i = waiting.length - 1; i >= 0; i -= 1) if (toWaiting(waiting[i])) waiting.splice(i, 1);
+      }
+    }
+    const had = new Map();
+    const gets = (key, letter) => { if (key) had.set(key, (had.get(key) ?? new Set()).add(letter.id)); };
+    for (const l of all) if (!isService(l)) for (const [id, to] of Object.entries(l.to ?? {})) if (to.at > week && !to.skipped) gets(to.who ?? readerKey(shops.get(id)?.email), l);
+    const full = (key, letter) => { const mine = had.get(key); return Boolean(mine) && !mine.has(letter.id) && mine.size >= weekMost; };
     const opened = waiting.some((l) => l.state === "auto") ? await quietly(() => people.noteOpened([...shops.values()].filter((s) => !s.person))) : null;
     const totals = { sent: 0, failed: 0 };
+    let halted = false;
     for (const letter of waiting) {
+      if (halted) break;
       const live = letter.state === "auto" ? await joinAuto(letter, shops, opened) : letter;
       if (live) await sendOne(live);
     }
-    return totals;
+    return halted ? { ...totals, paused: true } : totals;
 
     async function sendOne(letter) {
       let live = letter;
@@ -213,19 +230,24 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
       const auto = letter.state === "auto";
       for (const shopId of letter.few ?? letter.list) {
         const was = live.to[shopId];
-        if (was?.at || (was?.tries ?? 0) >= MOST_TRIES) continue;
-        const shop = shops.get(shopId);
+        if (was?.at || (was?.tries ?? 0) >= MOST_TRIES || Date.parse(was?.nextAt ?? "") > nowMs()) continue;
+        let shop = shops.get(shopId);
         if (shop && !isDue(letter.when, nowMs(), shop.zone)) continue;
         if (auto && shop) { const { time } = shopClock(nowMs(), shop.zone); if (time < AUTO_HOURS[0] || time >= AUTO_HOURS[1]) continue; }
         // Asked again at the moment of sending: what they chose, and for one that sends itself, that it is still true of them.
+        if (shop && letter.byEmail !== false) {
+          // A press on "Stop every message", or on the stop link in another email, counts from that moment, also halfway.
+          if ((await state.get(PAUSE_RECORD))?.on) { halted = true; break; }
+          shop = await asNow(shop);
+        }
         const why = !shop ? "gone" : leftOut(letter, shop) ?? (auto && !momentDue(letter.auto.when, letter.auto.days, shop, { since: letter.auto.since, now: nowMs(), opened: opened?.shops?.[shopId], late: true }) ? "passed" : null);
         const skipped = Boolean(why) || letter.byEmail === false;
         if (!skipped && room <= 0) continue;
-        if (!skipped && !isService(letter) && !shop.test && (had.get(shopId) ?? 0) >= weekMost) continue;
+        if (!skipped && !isService(letter) && !shop.test && full(readerKey(shop.email), letter)) continue;
         const key = was?.key ?? random(8).toString("hex");
         // The key is kept before the email goes, so a link in it always works. A letter held meanwhile stops here.
-        const mine = await store.update(letter.id, (row) => (row?.state === letter.state && !row.to[shopId]?.at ? { ...row, to: { ...row.to, [shopId]: { ...row.to[shopId], key, tries: (row.to[shopId]?.tries ?? 0) + 1, ...(skipped ? { at: at(), skipped: true, ...(why ? { why } : {}) } : {}) } } } : null));
-        if (!mine) { live = (await store.get(letter.id)) ?? live; if (live.state !== letter.state) break; continue; }
+        const mine = await store.update(letter.id, (row) => (same(row, letter) && !row.to[shopId]?.at && !(nowMs() - Date.parse(row.to[shopId]?.takenAt ?? "") < TAKEN_FOR) ? { ...row, to: { ...row.to, [shopId]: { ...row.to[shopId], key, tries: (row.to[shopId]?.tries ?? 0) + 1, takenAt: at(), nextAt: null, who: readerKey(shop?.email), ...(skipped ? { at: at(), skipped: true, ...(why ? { why } : {}) } : {}) } } } : null));
+        if (!mine) { live = (await store.get(letter.id)) ?? live; if (!same(live, letter)) break; continue; }
         live = mine;
         changed = true;
         if (skipped) continue;
@@ -233,10 +255,12 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
         try {
           await email.sendPlatform({ ...mail(letter, shop, key), to: shop.email, ...(shop.person ? {} : { shopId }), idempotencyKey: `shop-news/${letter.id}/${shopId}` });
           live = await store.update(letter.id, (row) => ({ ...row, to: { ...row.to, [shopId]: { ...row.to[shopId], at: at() } } }));
-          if (!isService(letter)) had.set(shopId, (had.get(shopId) ?? 0) + 1);
+          if (!isService(letter)) gets(readerKey(shop.email), letter);
           totals.sent += 1;
         } catch (error) {
           totals.failed += 1;
+          const next = TRY_AGAIN[(live.to[shopId]?.tries ?? 1) - 1];
+          live = (await store.update(letter.id, (row) => (row?.to[shopId] && !row.to[shopId].at ? { ...row, to: { ...row.to, [shopId]: { ...row.to[shopId], takenAt: null, nextAt: next ? new Date(nowMs() + next * 60_000).toISOString() : null } } } : null))) ?? live;
           log(`letter ${letter.id} to ${shopId} failed: ${error?.message ?? error}`);
         }
       }
@@ -248,12 +272,23 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
     }
   }
 
+  /** Still the same yes: a letter stopped, changed and sent again meanwhile is another one, with its own five minutes. */
+  const same = (row, letter) => row?.state === letter.state && row.approvedAt === letter.approvedAt && (row.goAt ?? null) === (letter.goAt ?? null);
+  /** The reader with what they chose a moment ago, or null when the shop has gone. */
+  async function asNow(shop) {
+    if (shop.person) { const stoppedAt = await people.stoppedAt(shop.shopId); return { ...shop, stopped: stoppedAt && !(shop.askedAt > stoppedAt) ? stoppedAt : null }; }
+    const row = await registry.getShop(shop.shopId);
+    return row ? { ...shop, email: row.ownerEmail ?? null, stopped: row.newsStoppedAt ?? null, asked: shop.test || newsChoice(row) === "yes" } : null;
+  }
+
   /** Adds the shops whose day has come to one that sends itself. Each is added once, ever. */
   async function joinAuto(letter, shops, opened) {
     const due = reaches(letter.who, [...shops.values()]).filter((shop) => !letter.list.includes(shop.shopId) && !leftOut(letter, shop)
       && momentDue(letter.auto.when, letter.auto.days, shop, { since: letter.auto.since, now: nowMs(), opened: opened?.shops?.[shop.shopId] })).map((shop) => shop.shopId);
     if (!due.length) return letter;
-    return store.update(letter.id, (row) => (row?.state === "auto" ? { ...row, list: [...new Set([...row.list, ...due])] } : null));
+    const about = toWaiting(letter) ? null : aboutOf(letter);
+    const users = about ? await usersOf(about, due.map((id) => shops.get(id))) : [];
+    return store.update(letter.id, (row) => (row?.state === "auto" ? { ...row, usedBefore: [...new Set([...row.usedBefore, ...users])], list: [...new Set([...row.list, ...due])] } : null));
   }
   const mostAWeek = async () => { const most = (await quietly(() => state.get(PACE_RECORD)))?.most; return Number.isInteger(most) && most >= 1 && most <= 7 ? most : WEEK_MOST; };
 
@@ -296,7 +331,7 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
 
   const shown = ({ to = {}, ...letter }) => {
     const got = Object.entries(to).filter(([, t]) => t.at && !t.skipped);
-    return { undoUntil: letter.state === "waiting" && Date.parse(letter.goAt ?? "") > nowMs() ? letter.goAt : null, ...letter, got: got.length, skippedCount: Object.values(to).filter((t) => t.skipped).length, failed: letter.list.filter((id) => !to[id]?.at && (to[id]?.tries ?? 0) >= MOST_TRIES).length, left: letter.list.filter((id) => !to[id]?.at).length, firstAt: got.map(([, t]) => t.at).sort()[0] ?? null, pressedCount: Object.keys(letter.pressed ?? {}).length, answerCount: Object.keys(letter.answers ?? {}).length };
+    return { undoUntil: letter.state === "waiting" && !letter.when?.day && Date.parse(letter.goAt ?? "") > nowMs() ? letter.goAt : null, ...letter, got: got.length, skippedCount: Object.values(to).filter((t) => t.skipped).length, failed: letter.list.filter((id) => !to[id]?.at && (to[id]?.tries ?? 0) >= MOST_TRIES).length, left: letter.list.filter((id) => !to[id]?.at).length, firstAt: got.map(([, t]) => t.at).sort()[0] ?? null, pressedCount: Object.keys(letter.pressed ?? {}).length, answerCount: Object.keys(letter.answers ?? {}).length };
   };
   // An owner's address stays here. The waiting list's own page shows theirs, so a person with no name shows by it here too.
   const forPage = ({ email: _email, ...shop }) => ({ ...shop, email: Boolean(_email), canEmail: Boolean(_email) });
@@ -314,6 +349,11 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
     if (!letter.byEmail && letter.blocks.some((b) => b.kind === "ask")) throw new ControlError(400, "A question is answered from the email. Turn the email on, or take the question out.");
     if (letter.byEmail && !email) throw new ControlError(503, "Emails can’t be sent from here.");
     if (letter.byEmail && !isService(letter) && (await needsAddress())) throw new ControlError(400, "Add your mailing address first. It goes at the foot of every news email.");
+  }
+  /** The names and language one reader's page needs. */
+  async function readerOf(shopId) {
+    const row = isPerson(shopId) ? null : await quietly(() => registry.getShop(shopId));
+    return { name: null, shop: row?.pressName ?? null, french: row ? shopMailLanguage(row) !== "en" : false };
   }
   /** Someone pressed something in it, once a shop; one sent again counts for the first too. */
   async function pressedBy(letter, shopId) {
@@ -427,8 +467,10 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
       if (letter.auto) throw new ControlError(400, "This one sends itself. Turn it on instead.");
       await mustBeReady(letter);
       const today = at().slice(0, 10);
-      if (letter.when.day && (letter.when.day < shopClock(nowMs(), EASTERN_TIME).day || letter.when.day > new Date(nowMs() + 90 * DAY).toISOString().slice(0, 10))) throw new ControlError(400, "Choose a day from today to three months away.");
-      if (isMust(letter) && letter.notice) {
+      const resumed = letter.state === "held";
+      if (resumed && letter.takenDownAt && !letter.byEmail) throw new ControlError(409, "You took this one down. Write another like it instead.");
+      if (!resumed && letter.when.day && (letter.when.day < shopClock(nowMs(), EASTERN_TIME).day || letter.when.day > new Date(nowMs() + 90 * DAY).toISOString().slice(0, 10))) throw new ControlError(400, "Choose a day from today to three months away.");
+      if (isMust(letter) && letter.notice && !resumed) {
         if (!letter.takesEffect) throw new ControlError(400, "Give the day the change takes effect.");
         if (Date.parse(letter.takesEffect) < Date.parse(letter.when.day ?? today) + (NOTICE_DAYS + 1) * DAY) throw new ControlError(400, `The terms promise shops ${NOTICE_DAYS} days’ notice. Choose a later day, or send it sooner.`);
       }
@@ -442,9 +484,9 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
       if (Number.isInteger(count) && letter.state !== "held" && count !== list.length) throw new ControlError(409, `It’s ${list.length} ${toWaiting(letter) ? (list.length === 1 ? "person" : "people") : list.length === 1 ? "shop" : "shops"} now, not ${count}. Look again, then send.`);
       const from = readers.length ? readers : list;
       const few = letter.state === "draft" && letter.first && list.length > FEW_FROM ? from.slice(0, Math.max(FEW_LEAST, Math.ceil(list.length * FEW_SHARE))) : null;
-      const next = await store.update(id, (row) => (["draft", "held"].includes(row?.state) ? { ...row, state: "waiting", list, few, goAt: letter.when.day ? null : new Date(nowMs() + undoMs).toISOString(), usedBefore: row.state === "held" ? row.usedBefore : users, approvedAt: row.approvedAt ?? at(), by } : null));
-      await record(by, "letter-approved", { id, subject: letter.subject, shops: list.length, when: letter.when.day ?? "now", ...(few ? { first: few.length } : {}) });
-      if (!letter.when.day) { await openQueue(); if (!undoMs) await run(); }
+      const next = await store.update(id, (row) => (["draft", "held"].includes(row?.state) ? { ...row, state: "waiting", list, few, ...(row.state === "held" ? { when: { now: true } } : {}), goAt: new Date(nowMs() + undoMs).toISOString(), usedBefore: row.state === "held" ? row.usedBefore : users, approvedAt: row.approvedAt ?? at(), by } : null));
+      await record(by, "letter-approved", { id, subject: letter.subject, shops: list.length, when: (!resumed && letter.when.day) || "now", ...(few ? { first: few.length } : {}) });
+      if (resumed || !letter.when.day) { await openQueue(); if (!undoMs) await run(); }
       return { letter: shown((await store.get(id)) ?? next) };
     },
 
@@ -500,12 +542,25 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
       const letter = await find(id);
       if (!inAdmin(letter) || !letter.approvedAt) throw new ControlError(409, "This one isn’t showing in any shop.");
       if (isMust(letter)) throw new ControlError(409, "A change they must know stays up until its day has passed.");
-      if (["waiting", "held"].includes(letter.state)) throw new ControlError(409, "Some of it hasn’t gone yet. Stop it, or let it finish, then take it down.");
+      if (letter.state === "waiting") throw new ControlError(409, "Some of it hasn’t gone yet. Stop it, or let it finish, then take it down.");
       if (letter.takenDownAt) return { letter: shown(letter), already: true };
       await messages.end(claims, { id: `letter-${id}`, reason: "Taken down in Messages" });
       const next = await store.update(id, (row) => ({ ...row, takenDownAt: at() }));
       await record(by, "letter-taken-down", { id });
       return { letter: shown(next) };
+    },
+
+    /** Tries the ones whose email never arrived once more, after the five minutes. */
+    async retry(claims, { id } = {}) {
+      const by = adminOf(claims, admins, nowMs());
+      const letter = await find(id);
+      const lost = (row) => row.list.filter((one) => !row.to[one]?.at && (row.to[one]?.tries ?? 0) >= MOST_TRIES);
+      if (letter.state !== "sent" || !lost(letter).length) throw new ControlError(409, "Every email of this one has arrived.");
+      const next = await store.update(id, (row) => (row?.state === "sent" ? { ...row, state: "waiting", when: { now: true }, goAt: new Date(nowMs() + undoMs).toISOString(), approvedAt: at(), to: { ...row.to, ...Object.fromEntries(lost(row).map((one) => [one, { ...row.to[one], tries: 0, takenAt: null, nextAt: null }])) } } : null));
+      await openQueue();
+      await record(by, "letter-tried-again", { id, shops: lost(letter).length });
+      if (!undoMs) await run();
+      return { letter: shown((await store.get(id)) ?? next) };
     },
 
     async remove(claims, { id } = {}) {
@@ -574,12 +629,18 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
     async stop(query) {
       const { letter, shopId } = await keyOf(query);
       const back = query.back === "1";
+      if (shopId && !isPerson(shopId)) {
+        // The email went to whoever had the shop then. Someone who has handed it on can't choose for the owner of today.
+        const who = letter.to[shopId].who ?? null;
+        const mine = who === readerKey((await registry.getShop(shopId))?.ownerEmail);
+        if (who ? !mine : back) return page("This link has run out", "<p style=\"margin:0\">The shop’s owner can turn our news on or off on their account page.</p>");
+      }
       if (isPerson(shopId)) await people.personStops(shopId, !back);
       else if (shopId) await setNews({ registry, auditLog, shopId, on: back, how: "email", at: at(), more: { letter: letter.id } });
       if (back && shopId) return page("You’re back on the list", "<p style=\"margin:0\">You’ll get the next news from Colophon.</p>");
       return this.stopPage(query);
     },
-    ...answerPages({ page, escape, keyOf, store, pressedBy: (letter, shopId) => pressedBy(letter, shopId), at }),
+    ...answerPages({ page, escape, keyOf, readerOf, store, pressedBy: (letter, shopId) => pressedBy(letter, shopId), at }),
     photoFor: async (id) => (/^[0-9a-f]{24}$/.test(String(id ?? "")) ? photos.get(id) : null),
     /** A shop's website, the picture the control room keeps: its Home page is public, so this is too. */
     async sitePicture({ s, p } = {}) {
@@ -599,7 +660,7 @@ const bodyOf = (request) => (request.body && typeof request.body === "object" ? 
 export function letterRoutes(letters) {
   return {
     "GET /api/control/letters": (claims) => letters.list(claims),
-    ...Object.fromEntries(Object.entries({ start: "start", open: "open", save: "save", photo: "photo", address: "address", uses: "uses", test: "test", send: "send", hold: "hold", remove: "remove", result: "result", again: "again", auto: "auto", pause: "pause", pace: "pace", "take-down": "takeDown" })
+    ...Object.fromEntries(Object.entries({ start: "start", open: "open", save: "save", photo: "photo", address: "address", uses: "uses", test: "test", send: "send", hold: "hold", remove: "remove", result: "result", again: "again", auto: "auto", pause: "pause", pace: "pace", "take-down": "takeDown", retry: "retry" })
       .map(([path, name]) => [`POST /api/control/letters/${path}`, (claims, request) => letters[name](claims, bodyOf(request))])),
   };
 }

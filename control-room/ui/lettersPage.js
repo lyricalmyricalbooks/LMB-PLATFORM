@@ -110,12 +110,13 @@ export function createLettersPage({ el, api, host, page, say, askYes, openDrawer
   async function result(letter, mine) {
     const answer = await post("result", { id: letter.id });
     if (mine !== turn) return;
-    const showing = answer.inAdmin && !["waiting", "held"].includes(answer.letter.state) && answer.letter.start !== "must";
+    const showing = answer.inAdmin && answer.letter.state !== "waiting" && answer.letter.start !== "must";
     const once = async (everyone) => { try { fresh = (await post("again", { id: letter.id, everyone })).letter; fresh.kept = true; go(fresh.id); } catch (failure) { say(failure.message); } };
     draw(true, ...renderResult({
       el, letter: answer.letter, result: answer, shops: toWaiting(letter) ? view.people : view.shops, placeWords: view.places.find((p) => p.id === answer.about)?.words ?? null,
       onAgain: () => once(false), onLike: () => once(true), onHold: () => hold(answer.letter),
       onResume: async () => { if (!(await askYes(`Send it to the other ${readersWords(letter, answer.letter.left)}? It leaves in ${plural(view.undoMinutes, "minute")}, and you can stop it until then.`, { yes: "Send it" }))) return; try { await post("send", { id: letter.id }); await open(); } catch (failure) { say(failure.message); } },
+      onRetry: async () => { try { await post("retry", { id: letter.id }); say(`They go again in ${plural(view.undoMinutes, "minute")}.`); await open(); } catch (failure) { say(failure.message); } },
       onTakeDown: showing ? async () => { if (!(await askYes("Take it down in every shop?", { yes: "Take it down" }))) return; try { await post("take-down", { id: letter.id }); say("It’s down."); await open(); } catch (failure) { say(failure.message); } } : null,
       onAuto: async (on) => { if (!(await askYes("Turn it off? Nobody else gets it. You can change it and turn it on again.", { yes: "Turn it off" }))) return; try { await post("auto", { id: letter.id, on }); say("It’s off."); await open(); } catch (failure) { say(failure.message); } },
     }));

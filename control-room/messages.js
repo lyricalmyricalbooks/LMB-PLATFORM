@@ -387,7 +387,7 @@ export function createPressMessages({ store, registry, auditLog, shopData, email
       const text = String(words || title).slice(0, MAX_WORDS);
       const message = {
         id, letter: true, words: notice && !text.includes(dateText(notice.takesEffect)) ? `${text.slice(0, MAX_WORDS - 60)} This takes effect on ${dateText(notice.takesEffect)}.` : text, level: notice ? "important" : "info", audience: { shopIds: [...new Set([...(before?.audience?.shopIds ?? []), ...shopIds])] },
-        startsAt, endsAt: before?.endsAt ?? new Date(nowMs() + days * DAY).toISOString(), by, reason: "", createdAt: before?.createdAt ?? at(), endedAt: null, emailed, ...(notice ? { notice } : {}), ...(card ? { card } : {}), ...(onBar ? { bar: true } : {}),
+        startsAt, endsAt: notice && before?.endsAt ? before.endsAt : [before?.endsAt, shopIds.some((one) => !before?.audience?.shopIds?.includes(one)) ? new Date(nowMs() + days * DAY).toISOString() : null].filter(Boolean).sort().at(-1), by, reason: "", createdAt: before?.createdAt ?? at(), endedAt: null, emailed, ...(notice ? { notice } : {}), ...(card ? { card } : {}), ...(onBar ? { bar: true } : {}),
       };
       await store.set(id, message);
       const all = await store.list();

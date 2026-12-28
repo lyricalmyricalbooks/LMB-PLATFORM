@@ -27,7 +27,7 @@ export async function world({ undoMs = 0, asked = true, waiting = [], address = 
   const shopData = fakeShopData();
   const shops = [
     ["northline", { country: "CA", timeZone: "America/Vancouver", billing: { status: "active" }, sales: { at: "x", earlier: 0, firstOrderOn: "2026-11-02", days: { "2026-11-02": { orders: 2 }, "2026-12-10": { orders: 7 } } }, sitePictures: { id: "20261201000000" } }],
-    ["moth", { country: "CA", billing: { status: "trialing" }, language: "fr" }],
+    ["moth", { country: "CA", billing: { status: "trialing", language: "fr" }, language: "fr" }],
     ["harbor", { country: "US", timeZone: "America/New_York", billing: { status: "active" } }],
     ["tester", { testShop: true }],
     ["making", { status: "creating" }],
@@ -47,10 +47,11 @@ export async function world({ undoMs = 0, asked = true, waiting = [], address = 
   const store = fakeLetters();
   const state = fakePlatformState();
   const invites = fakeInviteStore();
-  const letters = createLetters({
+  const parts = {
     store, photos: fakeLetterPhotos(), state, undoMs, waitlist: fakeWaitlist(waiting), invites, registry, shopData, auditLog, email, messages, activity: fakeActivity(), admins, now, log: () => {},
     signups: { list: async () => [{ shopId: "northline", ownerName: "Maya Chen" }] }, settings: { platformUrl: "https://platform.example", mailingAddress: address },
-  });
+  };
+  const letters = createLetters(parts);
   const api = createApi({ signup: {}, verifyIdToken: fakeVerifyIdToken, settings: platformSettings({}), routes: letterRoutes(letters), publicRoutes: letterPublicRoutes(letters), log: () => {} });
   const claims = () => ({ uid: "a", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(clock / 1000) });
   const ask = async (path, body, who = claims()) => (await api({ method: body === undefined ? "GET" : "POST", path: `/api/control/letters${path}`, body, headers: { Authorization: `Bearer ${JSON.stringify(who)}` } }));
@@ -59,5 +60,5 @@ export async function world({ undoMs = 0, asked = true, waiting = [], address = 
     return (await ask("/save", { ...letter, subject: "Sell gift cards", blocks: [TILE, WORDS, BUTTON], ...more })).body.letter;
   };
   const open = (path, headers = {}, method = "GET") => api({ method, path, headers });
-  return { state, invites, registry, shopData, auditLog, sent, store, pressStore, letters, ask, write, open, now, pass: (ms) => { clock += ms; }, claims };
+  return { parts, state, invites, registry, shopData, auditLog, sent, store, pressStore, letters, ask, write, open, now, pass: (ms) => { clock += ms; }, claims };
 }

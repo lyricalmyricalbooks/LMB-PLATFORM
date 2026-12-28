@@ -72,7 +72,7 @@ export function createMessagesDesk({ el, api, say, askYes, unread, autosHost, re
           picks({ el }, [{ id: "none", words: "Haven’t said", n: of.none.length }, { id: "asked", words: "Get news", n: of.asked.length }, { id: "stopped", words: "Stopped", n: of.stopped.length }], first, show, "Which shops"), list),
         pair({ el }, "even",
           board({ el }, { title: "How often", lead: "News to one owner in seven days. The rest waits its turn." }, most),
-          board({ el }, { title: "The waiting list", lead: "Asked for a place, and not invited yet." }, people.length ? rows({ el }, people.map((p) => ({ picture: face({ el }, p.name), title: p.name, sub: `Joined ${day(p.joinedAt)}`, level: p.stopped ? "bad" : "good", words: p.stopped ? "Stopped" : "Gets emails" })), { label: "The waiting list", shown: 6 }) : nothing({ el }, "Nobody is waiting"))),
+          board({ el }, { title: "The waiting list", lead: "Asked for a place, and not invited yet." }, people.length ? rows({ el }, people.map((p) => ({ picture: face({ el }, p.name), title: p.name, sub: `Joined ${day(p.joinedAt)}`, level: p.stopped ? "bad" : "good", words: p.stopped ? "Stopped" : "Gets emails" })), { label: "The waiting list", shown: 6 }) : nothing({ el }, view.peopleUnread ? "The list couldn’t be read" : "Nobody is waiting", view.peopleUnread ? "Press refresh at the top to try again." : ""))),
       ].filter(Boolean));
     } catch (failure) { unread(readersHost, "Who hears from you couldn’t be read", failure, openReaders); }
   }

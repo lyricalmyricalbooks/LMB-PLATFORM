@@ -95,7 +95,7 @@ test("a failed email is tried again, then given up on, and never holds up the re
   const letter = await w.write();
   await w.ask("/send", { id: letter.id, count: 3 });
   assert.equal(w.sent.length, 2);
-  for (let i = 0; i < 5; i += 1) await w.letters.run();
+  for (let i = 0; i < 5; i += 1) { w.pass(DAY); await w.letters.run(); }
   const { body } = await w.ask("/result", { id: letter.id });
   assert.equal(body.letter.state, "sent");
   assert.equal(body.rows.find((r) => r.shopId === "moth").failed, true);

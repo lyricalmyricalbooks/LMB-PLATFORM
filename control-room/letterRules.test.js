@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { BUTTON, DAY, TILE, WORDS, world } from "./letterWorldFakes.js";
 import { MOMENTS, READY, leftOut, missing, momentDue, readyLetter, unfilled } from "./letterWords.js";
 import { MESSAGES_DOC } from "./messages.js";
-import { UNDO_MS, WEEK_MOST } from "./letters.js";
+import { UNDO_MS, WEEK_MOST, createLetters } from "./letters.js";
 import { newsChoice, setNews } from "../accounts/news.js";
 import { inviteId } from "../waitlist/invites.js";
 
@@ -307,6 +307,190 @@ test("Today says when the first few have it, when many were lost, and when a sto
   await w.ask("/send", { id: letter.id });
   assert.deepEqual((await w.letters.needs()).map((n) => n.what), ["stopped"]);
   await w.ask("/pause", { on: false });
-  for (let i = 0; i < 6; i += 1) await w.letters.run();
+  for (let i = 0; i < 6; i += 1) { w.pass(DAY); await w.letters.run(); }
   assert.deepEqual((await w.letters.needs()).map((n) => [n.what, n.count]), [["lost", 5]]);
+  assert.equal((await w.ask("/retry", { id: letter.id })).body.letter.state, "waiting");
+  assert.equal((await w.letters.needs()).length, 0);
+});
+
+// What a second reader found before this went live (28 December 2026).
+test("someone waiting who stops, joins again and stops again is stopped", async () => {
+  const people = structuredClone(waiting.slice(0, 1));
+  const w = await world({ waiting: people });
+  const send = async () => { const { letter } = (await w.ask("/start", { kind: "waiting" })).body; await w.ask("/save", { ...letter, subject: "News", blocks: [WORDS] }); return w.ask("/send", { id: letter.id }); };
+  await send();
+  const stop = hrefOf(w.sent[0]);
+  await w.open(stop, {}, "POST");
+  w.pass(DAY);
+  people[0].lastSignedUpAt = w.now().toISOString();
+  assert.match((await w.open(stop)).html, /Stop the news\?/);
+  await send();
+  assert.equal(w.sent.length, 2);
+  w.pass(DAY);
+  await w.open(stop, {}, "POST");
+  await send();
+  assert.equal(w.sent.length, 2);
+});
+
+test("a list of stops that can't be read sends nothing to the waiting list, and holds up nobody else", async () => {
+  const w = await world({ waiting });
+  const { letter } = (await w.ask("/start", { kind: "waiting" })).body;
+  await w.ask("/save", { ...letter, subject: "News", blocks: [WORDS], when: { day: "2027-01-05", time: "20:00" } });
+  await w.ask("/send", { id: letter.id });
+  w.pass(DAY);
+  const get = w.state.get;
+  w.state.get = async (name) => { if (name === "letterStops") throw new Error("down"); return get(name); };
+  const shops = await w.write();
+  await w.ask("/send", { id: shops.id });
+  assert.deepEqual([...new Set(w.sent.map((m) => m.kind))], ["shop-news"]);
+  w.state.get = get;
+  await w.letters.run();
+  assert.ok(w.sent.some((m) => m.kind === "waitlist-news"));
+});
+
+test("two servers sending at the same moment send each one once", async () => {
+  const slow = [];
+  const w = await world({ undoMs: UNDO_MS });
+  await manyShops(w, 20);
+  const make = () => createLetters({ ...w.parts, email: { sendPlatform: async (m) => { await new Promise((r) => setTimeout(r, 2)); slow.push(m.shopId); } } });
+  const letter = await w.write();
+  await w.ask("/send", { id: letter.id });
+  w.pass(UNDO_MS + 1);
+  await Promise.all([make().run(), make().run()]);
+  await make().run();
+  assert.equal(slow.length, 23);
+  assert.equal(new Set(slow).size, 23);
+});
+
+test("a stop counts from that moment, halfway too: everybody's, and one owner's own", async () => {
+  let w;
+  let n = 0;
+  w = await world({ emailFails: () => { n += 1; if (n === 3) w.state.docs.set("letterPause", { on: true, at: "x", by: "y" }); return false; } });
+  await manyShops(w, 20);
+  const letter = await w.write();
+  await w.ask("/send", { id: letter.id });
+  assert.equal(w.sent.length, 3);
+  const other = await world({ emailFails: (m) => { if (m.shopId === "northline") other.registry.updateShop("moth", { newsStoppedAt: "2027-01-05T13:00:00.000Z" }); return false; } });
+  const second = await other.write();
+  await other.ask("/send", { id: second.id });
+  assert.deepEqual(other.sent.map((m) => m.shopId).sort(), ["harbor", "northline"]);
+});
+
+test("stopped, changed and sent again during a run: the old words never go", async () => {
+  let w;
+  let b;
+  const hook = async () => { await w.ask("/hold", { id: b.id }); await w.ask("/save", { id: b.id, subject: "New words" }); await w.ask("/send", { id: b.id }); };
+  let done = false;
+  w = await world({ undoMs: UNDO_MS });
+  const send = w.parts.email.sendPlatform;
+  w.parts.email.sendPlatform = async (m) => { if (!done) { done = true; await hook(); } return send(m); };
+  const a = await w.write({ subject: "First", who: { groups: [], shopIds: ["moth"] } });
+  await w.ask("/send", { id: a.id });
+  w.pass(1);
+  b = await w.write({ subject: "Old words", who: { groups: [], shopIds: ["harbor"] } });
+  await w.ask("/send", { id: b.id });
+  w.pass(UNDO_MS + 1);
+  await w.letters.run();
+  assert.deepEqual(w.sent.map((m) => m.data.subject), ["First"]);
+  w.pass(UNDO_MS + 1);
+  await w.letters.run();
+  assert.deepEqual(w.sent.map((m) => m.data.subject), ["First", "New words"]);
+});
+
+test("a few first on a chosen day: the second yes works the next day, with its own five minutes", async () => {
+  const w = await world({ undoMs: UNDO_MS });
+  await manyShops(w, 20);
+  const letter = await w.write({ first: true, onHome: true, homeDays: 1, when: { day: "2027-01-05", time: "06:00" } });
+  await w.ask("/send", { id: letter.id });
+  await w.letters.run();
+  assert.equal(w.sent.length, 0, "an hour already past still waits its five minutes");
+  w.pass(4 * 3_600_000);
+  await w.letters.run();
+  assert.equal(w.sent.length, 3);
+  w.pass(2 * DAY);
+  assert.equal((await w.ask("/send", { id: letter.id })).status, 200);
+  await w.letters.run();
+  assert.equal(w.sent.length, 3);
+  w.pass(UNDO_MS + 1);
+  await w.letters.tick();
+  assert.equal(w.sent.length, 23);
+  assert.equal((await w.shopData.get("more19", MESSAGES_DOC)).messages.length, 1, "a card for one day shows for the shops that got it later");
+});
+
+test("a message with a mistake can be taken down after stopping the rest", async () => {
+  const w = await world();
+  await manyShops(w, 20);
+  const letter = await w.write({ first: true, onHome: true, onBar: true });
+  await w.ask("/send", { id: letter.id });
+  assert.equal((await w.ask("/take-down", { id: letter.id })).status, 200);
+  assert.equal((await w.shopData.get(w.sent[0].shopId, MESSAGES_DOC)).messages.length, 0);
+  await w.ask("/send", { id: letter.id });
+  assert.equal(w.sent.length, 23);
+  assert.equal((await w.shopData.get("more19", MESSAGES_DOC))?.messages?.length ?? 0, 0);
+});
+
+test("an hour of trouble loses nobody's email", async () => {
+  let down = true;
+  const w = await world({ emailFails: () => down });
+  const letter = await w.write();
+  await w.ask("/send", { id: letter.id });
+  for (let i = 0; i < 12; i += 1) { w.pass(5 * MIN); await w.letters.tick(); }
+  down = false;
+  for (let i = 0; i < 8; i += 1) { w.pass(60 * MIN); await w.letters.run(); }
+  assert.equal(w.sent.length, 3);
+});
+
+test("a shop that can't be read is never told it isn't open", async () => {
+  const w = await world();
+  const get = w.shopData.get;
+  w.shopData.get = async (id, path) => { if (id === "moth") throw new Error("down"); return get(id, path); };
+  const moth = (await w.letters.shopsNow()).find((s) => s.shopId === "moth");
+  assert.equal(moth.open, null);
+  assert.ok(!moth.groups.includes("closed") && !moth.groups.includes("nosale"));
+  await w.letters.noteOpened();
+  w.shopData.get = get;
+  await w.letters.noteOpened();
+  assert.equal((await w.state.get("shopsOpened")).shops.moth, null);
+});
+
+test("someone who handed their shop on can't choose for the new owner", async () => {
+  const w = await world();
+  const letter = await w.write();
+  await w.ask("/send", { id: letter.id });
+  const stop = hrefOf(w.sent.find((m) => m.shopId === "moth"));
+  await w.open(stop, {}, "POST");
+  await w.registry.updateShop("moth", { ownerEmail: "new@example.com" });
+  assert.match((await w.open(`${stop}&back=1`, {}, "POST")).html, /run out/);
+  assert.equal(newsChoice(await w.registry.getShop("moth")), "stopped");
+});
+
+test("the question reads as it did in the email", async () => {
+  const w = await world();
+  const ASK = { id: "q", kind: "ask", text: "What would help {shop}?", answers: ["One", "Two"] };
+  const letter = await w.write({ blocks: [WORDS, ASK], fr: { subject: "Bonjour", line: "", blocks: { q: { text: "Qu’est-ce qui aiderait {shop} ?", answers: ["Un", "Deux"] } } } });
+  await w.ask("/send", { id: letter.id });
+  assert.match((await w.open(hrefOf(w.sent.find((m) => m.shopId === "northline"), 0))).html, /What would help Northline\?/);
+  const french = (await w.open(hrefOf(w.sent.find((m) => m.shopId === "moth"), 1))).html;
+  assert.match(french, /aiderait Moth/);
+  assert.match(french, /Deux/);
+});
+
+test("the week's most is for a person, not a shop: three shops of one owner count as one reader", async () => {
+  const w = await world();
+  for (const shopId of ["moth", "harbor", "northline"]) await w.registry.updateShop(shopId, { ownerEmail: "all@example.com", newsAskedBy: "all@example.com" });
+  const send = async (who) => { const letter = await w.write({ who }); await w.ask("/send", { id: letter.id }); };
+  await send({ groups: ["every"] });
+  assert.equal(w.sent.length, 3);
+  await send({ groups: [], shopIds: ["moth"] });
+  assert.equal(w.sent.length, 4);
+  await send({ groups: [], shopIds: ["harbor"] });
+  assert.equal(w.sent.length, 4, "the third message this week waits, whichever shop it is for");
+});
+
+test("a shop that sold at the till today isn't quiet", async () => {
+  const w = await world();
+  await w.registry.updateShop("harbor", { sales: { at: "x", earlier: 0, firstOrderOn: "2026-10-02", days: { "2026-10-02": { orders: 1 } }, fair: { "2027-01-04": { orders: 3 } } } });
+  const harbor = (await w.letters.shopsNow()).find((s) => s.shopId === "harbor");
+  assert.equal(harbor.lastOrderOn, "2027-01-04");
+  assert.ok(!harbor.groups.includes("gonequiet"));
 });
