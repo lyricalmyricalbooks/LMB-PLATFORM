@@ -57,7 +57,7 @@ import { styledName } from "./starterStyles";
 import { useCatalogWords, useShopSells, useShopWords } from "../shopWords";
 import { starterPhotos } from "./starterPhotos";
 import { bookingsAdmin } from "../bookingsApi";
-import { showsBookings, useDesignerBookings } from "./designerBookings";
+import { publishServices, useDesignerBookings } from "./designerBookings";
 import { ownEdits, resetToLook, starterName as starterNameOf, starterUpdate, styleDefaults, updateLookKeepingEdits, type SwitchItem } from "./themeSwitch";
 import { ESSENTIALS, essentialCopyField, essentialStyleField } from "./essentials";
 import { StudioMakeItYours } from "./StudioMakeItYours";
@@ -3113,6 +3113,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Every shop has a published design, the plain one it was made with; a website is the owner’s once a starter is live.
   const starterLive = Boolean(published?.themeBase?.id);
   const servicesShop = shopKind(shopSells) === "services";
+  const aboutServices = confirmAction === "publish" ? publishServices(bookings, design, effectiveSettings?.bookingsLive === true) : null;
   const yours = useMemo(() => yoursItems({ design, live: starterLive ? published : null, words: shopWords, lookSeen, service: servicesShop,
     product: beforeShop || features.states.starterproducts !== "on" ? undefined : servicesShop ? (bookings.settings ? bookings.own > 0 : undefined) : booksRead ? ownProducts(books).length > 0 : undefined }), [design, starterLive, published, shopWords, lookSeen, beforeShop, booksRead, books, servicesShop, bookings.settings, bookings.own, features.states.starterproducts]);
   const yoursLeft = yours.some(i => !i.done);
@@ -3922,7 +3923,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     ...(narrow ? [{ group: "See it", label: "See it as a shopper", icon: <MousePointer2 size={14} />, onSelect: () => afterTyping(seeAsShopper) }]
       : [{ group: "See it", label: device === "tablet" ? "Back to the computer size" : "Tablet preview", icon: <Tablet size={14} />, onSelect: () => setDevice(device === "tablet" ? "desktop" : "tablet") },
         { group: "See it", label: "Screen width and zoom", icon: <Monitor size={14} />, onSelect: () => setViewTools(true) }]),
-    ...(allSamples.length || bookings.waiting ? [{ group: "See it", label: samplesOff ? "Show the samples" : "Hide the samples", icon: <Package size={14} />, onSelect: () => setSamplesOff(off => !off) }] : []),
+    ...(allSamples.length || bookings.waiting || bookings.waitingPeople ? [{ group: "See it", label: samplesOff ? "Show the samples" : "Hide the samples", icon: <Package size={14} />, onSelect: () => setSamplesOff(off => !off) }] : []),
     ...(narrow && hist.future.length ? [{ group: "History and help", label: "Redo", icon: <Redo2 size={14} />, onSelect: () => stepHistory("redo") }] : []),
     ...(!beforeShop ? [{ group: "History and help", label: "Version history", icon: <History size={14} />, onSelect: () => { setHistoryOnStarter(false); setHistoryOpen(true); loadVersions(); } }] : []),
     { group: "History and help", label: "Take the tour", icon: <CircleHelp size={14} />, onSelect: () => setTipsNonce(n => n + 1) },
@@ -4120,7 +4121,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         warning={liveCheckFailed ? "Couldn't check the live shop just now. The changes above compare with the last version the designer saw, so they may miss changes made elsewhere." : null}
         check={checkChanges} onFix={showNewProblem}
         products={allSamples.length ? { samples: samples.length > 0, own: ownProducts(books).length, add: () => { setConfirmAction(null); askToAdd(); } } : null}
-        services={bookings.waiting && showsBookings(design) ? { samples: bookings.services.length > 0 || bookings.people.length > 0, own: bookings.own, closed: effectiveSettings?.bookingsLive !== true, add: () => { setConfirmAction(null); askToAdd(true); }, open: () => { setConfirmAction(null); openAdmin("bookings"); } } : null}
+        services={aboutServices ? { ...aboutServices, add: () => { setConfirmAction(null); askToAdd(true); }, open: () => { setConfirmAction(null); openAdmin("bookings"); } } : null}
         busy={busy !== null && busy !== "draft"} onSchedule={() => { setConfirmAction(null); openPlan("calendar", ""); }} onTry={() => { setConfirmAction(null); openPlan("try"); }} trying={trying}
         onPublish={() => { setConfirmAction(null); void publish(); }} onClose={() => setConfirmAction(null)} />}
       <Dialog open={confirmAction === "discard"} onClose={() => setConfirmAction(null)} title="Discard this draft?">

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cleanBookingSettings, cleanService, type BookingService } from "../../../shared/bookingTimes";
 import { SAMPLE_SERVICES } from "../../features/site/bookTimePreview";
-import { showsBookings, standInBookings, tradeSamples } from "./designerBookings";
+import { publishServices, showsBookings, standInBookings, tradeSamples } from "./designerBookings";
 import { missingFromService } from "./StudioAddService";
 import { applyStarter } from "./starterDesign";
 import { THEME_LIBRARY } from "./themeLibrary";
@@ -36,6 +36,16 @@ describe("a starter's sample services in the designer", () => {
   });
   it("hides them when asked, and says how many are waiting", () => {
     expect(ask({ hidden: true })).toMatchObject({ services: [], people: [], waiting: trade.services!.length, stage: { services: [], staff: [] } });
+  });
+  it("Publish keeps saying what stays hidden once no sample service is left", () => {
+    const page = (...types: string[]) => ({ heroPage: { sections: types.map(type => ({ type })) } });
+    const four = ask({ setup: shop(mine(4)) });
+    expect(publishServices(four, page("ServiceMenuSection"), false)).toEqual({ samples: null, own: 4, closed: true });
+    expect(publishServices(four, page("ServiceMenuSection"), true)).toBeNull();
+    expect(publishServices(four, page("ServiceMenuSection", "BookingTeamSection"), true)).toEqual({ samples: "people", own: 4, closed: false });
+    expect(publishServices(ask(), page("ServiceMenuSection"), false)).toEqual({ samples: "services", own: 0, closed: true });
+    expect(publishServices(ask(), page("HeroSection"), false)).toBeNull();
+    expect(publishServices(ask({ setup: null }), page("ServiceMenuSection"), false)).toBeNull();
   });
   it("changes nothing until the shop's services are read, or with the switch off", () => {
     const before = ask({ setup: null });

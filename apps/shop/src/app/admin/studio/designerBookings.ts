@@ -43,7 +43,7 @@ export type SampleService = Pick<BookingServiceView, "id" | "name" | "group" | "
 export type DesignerBookings = {
   /** What the page being designed shows, and what shoppers get. */ stage?: PreviewBookings; shopper?: PreviewBookings;
   /** The samples standing in on the page now, and how many there would be if they weren't hidden. */
-  services: SampleService[]; people: string[]; waiting: number;
+  services: SampleService[]; people: string[]; waiting: number; waitingPeople: number;
   /** How many services the shop has. */ own: number;
 };
 type Setup = { services: BookingService[]; settings: BookingSettings };
@@ -52,7 +52,7 @@ type Setup = { services: BookingService[]; settings: BookingSettings };
 export function standInBookings({ setup, info, live, trade, hidden }: {
   setup: Setup | null; info: BookingInfo | null; /** Shoppers can book. */ live: boolean; trade?: PreviewBookings; /** The owner hid the samples. */ hidden: boolean;
 }): DesignerBookings {
-  if (!setup) { const shown = ownBookings(info, trade); return { stage: shown, shopper: shown, services: [], people: [], waiting: 0, own: 0 }; }
+  if (!setup) { const shown = ownBookings(info, trade); return { stage: shown, shopper: shown, services: [], people: [], waiting: 0, waitingPeople: 0, own: 0 }; }
   // The website's own answer when it has one (with tax and people's prices), else what the admin keeps.
   const own = (live && info?.on && info.services?.length ? info.services : setup.services.filter(s => s.active !== false)) as BookingServiceView[];
   const left = own.length >= ENOUGH_OF_THEIR_OWN ? [] : [...(trade?.services ?? SAMPLE_SERVICES)];
@@ -71,7 +71,7 @@ export function standInBookings({ setup, info, live, trade, hidden }: {
   return {
     stage: { ...real, services: [...own, ...services], staff: team ?? shownPeople, ...(info?.reviews?.length ? { reviews: info.reviews } : {}) },
     shopper: { ...real, reviews: info?.reviews ?? [], ...(live && own.length ? {} : { off: true }) },
-    services, people: shownPeople.map(p => p.id), waiting: left.length, own: own.length,
+    services, people: shownPeople.map(p => p.id), waiting: left.length, waitingPeople: people.length, own: own.length,
   };
 }
 
@@ -109,3 +109,15 @@ export function useDesignerBookings({ sells, live, starter, standIn, hidden }: {
 
 /** The website has a part with services or the team in it. */
 export const showsBookings = (design: any): boolean => /"type":"(ServiceMenu|BookTime|BookingTeam)Section"/.test(JSON.stringify(design ?? {}));
+
+/**
+ * What Publish says about a price list and a team: which samples shoppers won't see, and that the shop's own services stay
+ * hidden while online booking is off (also once it has enough of its own for no sample to be left). Null: nothing to say.
+ */
+export function publishServices(b: Pick<DesignerBookings, "services" | "people" | "waiting" | "waitingPeople" | "own">, design: any, live: boolean) {
+  if (!showsBookings(design)) return null;
+  const team = /"type":"BookingTeamSection"/.test(JSON.stringify(design));
+  const people = team && b.people.length > 0, closed = !live;
+  if (!b.waiting && !(team && b.waitingPeople) && !(closed && b.own)) return null;
+  return { samples: (b.services.length ? "services" : people ? "people" : null) as "services" | "people" | null, own: b.own, closed };
+}

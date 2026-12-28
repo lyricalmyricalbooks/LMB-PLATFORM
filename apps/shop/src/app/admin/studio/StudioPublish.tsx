@@ -21,7 +21,7 @@ export function StudioPublish({ items, firstTime, picture, sample, onFixSample, 
   /** The starter's sample products are standing in: whether they show in the designer, and how many the shop has of its own. */
   products?: { samples: boolean; own: number; add: () => void } | null;
   /** The same for the services on a price list; `closed` while online booking is off, so shoppers see none of them. */
-  services?: { samples: boolean; own: number; closed: boolean; add: () => void; open: () => void } | null;
+  services?: { samples: "services" | "people" | null; own: number; closed: boolean; add: () => void; open: () => void } | null;
   warning?: string | null;
   /** Checks the pages the changes touch, on a computer and a phone, and says what is new (publishCheck.ts). */
   check: (wanted: () => boolean) => Promise<NewProblem[]>;
@@ -83,7 +83,7 @@ export function StudioPublish({ items, firstTime, picture, sample, onFixSample, 
             {!products.own && <SecondaryButton onClick={products.add}>Add your first</SecondaryButton>}
           </div>}
           {services && <div className="studio-publish-sample" data-tone="mint" data-publish-services={services.own}>
-            <p>{services.samples && `Shoppers won’t see the sample ${products ? "services" : "prices or people"}. `}{!services.own ? "None of your own services are ready yet." : services.closed ? `Online booking is off, so your own ${services.own === 1 ? "service stays" : `${services.own} services stay`} hidden too.` : `${services.own} of your own ${services.own === 1 ? "service is" : "services are"} ready.`}</p>
+            <p>{services.samples && `Shoppers won’t see the sample ${services.samples === "people" ? "people" : products ? "services" : "prices or people"}. `}{!services.own ? "None of your own services are ready yet." : services.closed ? `Online booking is off, so your own ${services.own === 1 ? "service stays" : `${services.own} services stay`} hidden too.` : `${services.own} of your own ${services.own === 1 ? "service is" : "services are"} ready.`}</p>
             {!services.own ? <SecondaryButton onClick={services.add}>Add your first</SecondaryButton> : services.closed && <SecondaryButton onClick={services.open}>Open Bookings</SecondaryButton>}
           </div>}
           {sample && <div className="studio-publish-sample" data-publish-samples>

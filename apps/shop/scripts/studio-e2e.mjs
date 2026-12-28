@@ -5164,6 +5164,9 @@ await check("a new shop's sample prices: Publish adds a service from any page, a
   await frame.getByText("Braids").first().waitFor({ timeout: 10000 });
   await page.locator("[data-studio-editor]").getByRole("button", { name: /shopper/i }).first().click();
   await frame.getByText("Bookings aren't open right now").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "Back to editing" }).click();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expectText(page, "Shoppers won’t see the sample people. Online booking is off, so your own 4 services stay hidden too.", 10000);
 }, "?starter=starter-salon&sells=hair&empty=1&bookings=1&closed=bookings#designer");
 
 // Connected main-app feature gating checks (27 December 2026):
