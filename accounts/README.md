@@ -179,8 +179,10 @@ the old account is left with nothing in it.
   (`moveDesk.js`), so they keep their bookings and the daily list of clients never goes to the lost address.
 - In each stockroom: the books that name the old address as their author, and the list its rules trust (`moveBooks.js`), in
   both the places a stockroom can keep them. A stockroom left open on somebody's screen shows it after a reload.
-- Left as they were: invites the old address sent that nobody has answered, and a Gmail password saved for the old address (the
-  email about the move says to connect it again).
+- Their own things: conversations with support, which are answered by email, and any apps they registered
+  (`movePapers.js`).
+- Left as they were: invites the old address sent that nobody has answered, and a Gmail or Google Calendar connected with the old address (the
+  email about the move says to connect them again).
 
 ## Support asks before making changes (`accessRequestRoutes.js`, plan 19.6)
 

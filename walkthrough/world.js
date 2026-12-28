@@ -376,7 +376,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
       for (const [accountId, row] of stores.accounts.rows) if (String(row.email ?? "").toLowerCase() === address) return { accountId };
       return null;
     },
-    applyRecovery: (() => { const move = createAccountMove({ registry, shopData, stockroomData, accounts: stores.accounts, memberships: accountStores.memberships, signups: stores.signups, presses: frontDoorStores.presses, billing, now: clock.date }); return ({ accountId, ...rest }) => move({ ...rest, fromAccountId: accountId }); })(),
+    applyRecovery: (() => { const move = createAccountMove({ registry, shopData, stockroomData, support: supportStore, apps: appStore, accounts: stores.accounts, memberships: accountStores.memberships, signups: stores.signups, presses: frontDoorStores.presses, billing, now: clock.date }); return ({ accountId, ...rest }) => move({ ...rest, fromAccountId: accountId }); })(),
   });
 
   // The business side of Today (19.7-19.9): income records written by the nightly run, read with the registry.

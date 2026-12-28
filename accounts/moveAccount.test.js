@@ -10,6 +10,8 @@ import { platformSettings } from "../services/settings.js";
 import { fakeRegistry } from "../setup/fakes.js";
 import { fakeStockroomData } from "../services/billing/closingFakes.js";
 import { staffMoved } from "./moveDesk.js";
+import { fakeSupportStore } from "../services/support/fakes.js";
+import { fakeAppStore } from "../services/apps/fakes.js";
 import { catalogMoved, ownersMoved } from "./moveBooks.js";
 
 const [OLD, NEW] = ["ada@moth.example", "ada.new@moth.example"];
@@ -272,4 +274,26 @@ test("a shop whose stockroom's live database can't be reached is refused before 
   const { liveRecords: _live, ...stores } = w.stores;
   await assert.rejects(w.make({ needsRecord: true, storesOf: () => stores })(w.ask), (error) => error.nothingMoved === true && /can’t be reached/.test(error.message));
   assert.equal((await w.registry.getShop("moth")).ownerEmail, "Ada@Moth.example");
+});
+
+test("conversations with support and registered apps go with them, so no answer and no secret is left with the lost address", async () => {
+  const w = await world();
+  const support = fakeSupportStore();
+  const apps = fakeAppStore();
+  await support.put("t1", { id: "t1", email: OLD, subject: "Help", messages: [{ from: "press", by: OLD, body: "Hi" }], revision: 3 });
+  await support.put("t2", { id: "t2", email: "bo@example.com", messages: [] });
+  await apps.put("app_1", { appId: "app_1", makerEmail: OLD, makerAccountId: "uid-old", name: "Labels" });
+  // Answered at the very moment it moves: the answer is kept.
+  const save = support.saveRevision;
+  let first = true;
+  support.saveRevision = async (id, ticket, expected) => {
+    if (first) { first = false; await save(id, { ...(await support.get(id)), answered: true, revision: 4 }, 3); }
+    return save(id, ticket, expected);
+  };
+  await w.make({ support, apps })(w.ask);
+  const moved = await support.get("t1");
+  assert.deepEqual([moved.email, moved.answered, moved.messages[0].by, moved.revision], [NEW, true, OLD, 5]);
+  assert.deepEqual([(await support.listByEmail(OLD)).length, (await support.get("t2")).email], [0, "bo@example.com"]);
+  const app = await apps.get("app_1");
+  assert.deepEqual([app.makerEmail, app.makerAccountId, app.name], [NEW, "uid-new", "Labels"]);
 });

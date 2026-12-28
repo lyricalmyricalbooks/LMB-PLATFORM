@@ -16,8 +16,10 @@
 //   not yet a shop  sign-ups still in line and unfinished set-ups (`presses`), so they are made in the new name
 //   teams         other people's shops the old address helps in: the same role, never a smaller one than the new had, and
 //                 the books it looks after (moveBooks.js) and its place at the front desk there (moveDesk.js)
+//   its own       conversations with support and apps it registered (movePapers.js)
 import { moveBooks } from "./moveBooks.js";
 import { moveDesk } from "./moveDesk.js";
+import { movePapers } from "./movePapers.js";
 
 /** Most access first (accounts/roles.js), for somebody who is on a team at both addresses. */
 const RANK = ["owner", "staff", "bookkeeper", "frontDesk", "fairHelper", "provider", "author"];
@@ -40,7 +42,7 @@ export class MoveError extends Error {
   constructor(message) { super(message); this.status = 409; this.nothingMoved = true; }
 }
 
-export function createAccountMove({ registry, shopData, accounts, memberships, signups, presses = null, billing = null, stockroomData = null, storesOf = () => null, needsRecord = false, now = () => new Date() }) {
+export function createAccountMove({ registry, shopData, accounts, memberships, signups, presses = null, billing = null, stockroomData = null, support = null, apps = null, storesOf = () => null, needsRecord = false, now = () => new Date() }) {
   const at = () => now().toISOString();
   const nameOf = (row) => row.pressName ?? row.shopId;
   /** Deleted shops keep a row with nothing behind it; one still being made has no record until the maker writes it. */
@@ -138,6 +140,7 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
       if (!rows.some((mine) => mine.shopId === shopId)) teams.push(shopId);
       await memberships.remove(shopId, old);
     }
+    await movePapers({ support, apps, from: old, to: fresh, toAccountId });
     return { moved: rows.map((row) => row.shopId), teams };
   };
 }
