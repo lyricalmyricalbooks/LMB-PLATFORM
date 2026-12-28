@@ -1,6 +1,6 @@
 // Messages › On your website (control-room/siteLine.js): the line across the top of Colophon's own website. The page shows
 // the line as visitors see it, on a computer's width and a phone's, while it is written; one button puts it up.
-import { LINE_LETTERS, PLACES, TINTS, lineIn } from "../siteLineWords.js";
+import { LINE_LETTERS, PLACES, TINTS, lineDay, lineIn } from "../siteLineWords.js";
 import { board } from "./rows.js";
 
 const day = (iso) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString("en", { day: "numeric", month: "long" });
@@ -28,7 +28,7 @@ export function createSiteLinePage({ el, api, say, askYes, unread, host, stateWo
   function draw(kept) {
     const start = { words: "", wordsFr: "", place: "none", tint: "mint", until: "", ...(kept.line ? { ...kept.line, until: kept.line.until ?? "" } : {}) };
     // A last day that has passed isn't offered again.
-    if (!kept.shows && start.until) start.until = "";
+    if (start.until && start.until < lineDay(Date.now())) start.until = "";
     const now = { ...start, ...(typed ?? {}) };
     const changed = () => ["words", "wordsFr", "place", "tint", "until"].some((key) => String(now[key]).trim() !== String(start[key]).trim());
 
@@ -75,7 +75,7 @@ export function createSiteLinePage({ el, api, say, askYes, unread, host, stateWo
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (up.disabled) return;
-      if (!kept.shows && !(await askYes(`Put this on every page of Colophon’s website? Everyone who visits sees it: “${now.words.trim()}”`, { yes: "Put it up" }))) return;
+      if (!kept.shows && !(await askYes(`Put this at the top of Colophon’s website? Everyone who visits sees it: “${now.words.trim()}”`, { yes: "Put it up" }))) return;
       up.disabled = true; said.textContent = "";
       try {
         const next = await api("POST", "/control/site-line", { words: now.words, wordsFr: now.wordsFr, place: now.place, tint: now.tint, until: now.until || null });
@@ -87,7 +87,7 @@ export function createSiteLinePage({ el, api, say, askYes, unread, host, stateWo
       try { const next = await api("POST", "/control/site-line/off", {}); say("It’s down within a minute. The words stay here."); draw(next); } catch (failure) { said.textContent = failure.message; down.disabled = false; }
     });
     show();
-    host.replaceChildren(el("div", { className: "cr-site-desk" }, form, board({ el }, { title: "How it looks", lead: "Across the top of every page of Colophon’s website. Shops’ own websites never show it." }, looks)));
+    host.replaceChildren(el("div", { className: "cr-site-desk" }, form, board({ el }, { title: "How it looks", lead: "At the top of the front page, Pricing, Websites and the pages for each kind of shop. Sign-up, Help and shops’ own websites don’t show it." }, looks)));
   }
   return { open };
 }

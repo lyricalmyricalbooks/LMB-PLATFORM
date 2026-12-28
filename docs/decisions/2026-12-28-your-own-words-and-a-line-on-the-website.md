@@ -15,5 +15,9 @@ features to the control". Built after the Messages place, from what the platform
   built. No "close" button: remembering that somebody closed it would mean keeping something on their device, and the website
   keeps nothing there.
 - **A longer trial belongs to a campaign, not to everybody.** The usual days are in Money, Prices. A promise on a flyer has to
-  hold, so the days are written down when the person arrives, by the server, never from what the page sends. After a campaign
-  ends its link still opens (flyers can't be called back) and says the usual days.
+  hold, so a campaign keeps what it gave and from when (`trialLog`), and a person gets what it gave the day they came: at
+  sign-up, when they were here before, by a shop's invite, or through the waiting list (the invite email says those days).
+  Never from what the page sends, and never fewer than the usual days. After a campaign ends its link still opens (flyers
+  can't be called back) and any words about free days on its page say the usual ones.
+- **The setup tips count from the day the trial really started** (`trialStart`, from Stripe). They used to count back from its
+  end, so a longer trial would have kept them quiet for weeks.

@@ -40,7 +40,7 @@ export function drawCampaignPage({ campaign, starter, style, site }) {
   const picture = `/control/pictures/${starter.id}-${style}.jpg`;
   const title = escape(campaign.headline);
   const line = escape(campaign.line);
-  const free = campaign.trialDays && !saysDays(campaign.line) ? `<small class="go-free">Free for ${Number(campaign.trialDays)} days. No card needed.</small>` : "";
+  const free = campaign.trialDays && !saysDays(campaign.headline) && !saysDays(campaign.line) ? `<small class="go-free">Free for ${Number(campaign.trialDays)} days. No card needed.</small>` : "";
   return {
     status: 200,
     headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": POLICY },

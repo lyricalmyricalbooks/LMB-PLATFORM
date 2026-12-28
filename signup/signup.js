@@ -19,7 +19,7 @@
 //   email      sendPlatform({ kind, to, data, idempotencyKey }) (services/email)
 //   auth       signInLink(email, { url }) -> link (Firebase Admin's generateSignInWithEmailLink, in the platform project)
 //   throttle   count(key, sinceIso) -> number; add(key, atIso)
-//   invites    optional: isInvited(email) -> boolean; markUsed(email, shopId) (the control room's waitlist invites,
+//   invites    optional: isInvited(email) -> boolean; markUsed(email, shopId); trialDays(email) -> days (the control room's waitlist invites,
 //              waitlist/invites.js createInvites)
 //   live       optional: () -> liveSettings (the daily cap, `signupDailyCap`; services/settings.js)
 //   admins     optional: the platform admins' emails (PLATFORM_ADMIN_EMAILS). They count as invited, so the owner can
@@ -131,6 +131,9 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
   /** Starts the trial (once) and makes the person the shop's owner on their account (once). */
   async function begin(row, person) {
     if (!row.trialStartedAt) {
+      // A longer trial promised by the campaign that brought them, straight to sign-up or by way of the waiting list.
+      const listed = row.invited && invites?.trialDays ? await invites.trialDays(person.email) : 0;
+      if (listed > (row.trialDays ?? 0)) row = { ...row, trialDays: listed };
       const plan = await billing.startTrial({ account: person, shopId: row.shopId, pressName: row.pressName, plan: row.plan, country: row.country, ...(row.language ? { language: row.language } : {}), ...(row.from ? { from: row.from } : {}), ...(row.trialDays ? { trialDays: row.trialDays } : {}) });
       row = { ...row, trialStartedAt: at(), billingStatus: plan.status, trialEnd: plan.trialEnd ?? null };
       await signups.set(row.shopId, row);

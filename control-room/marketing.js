@@ -20,7 +20,7 @@ import { randomBytes } from "node:crypto";
 import { activityEntry } from "./activity.js";
 import { drawCampaignPage } from "./campaignPage.js";
 import { ControlError, adminOf } from "./controlRoom.js";
-import { DEFAULT_LINE, FALLBACK, FOR, REACH_KINDS, REACH_STEPS, RUNS_ON, TRIALS, dayOf, withDays, isRunning, linkName, settled, spentCents } from "./marketingWords.js";
+import { DEFAULT_LINE, FALLBACK, FOR, REACH_KINDS, REACH_STEPS, RUNS_ON, TRIALS, dayOf, withDays, trialAt, isRunning, linkName, settled, spentCents } from "./marketingWords.js";
 import { reachable } from "./messages.js";
 import { STARTERS, STARTERS_RECORD, starterRows } from "./starterSites.js";
 import { GO_NAME } from "../waitlist/cameBy.js";
@@ -52,6 +52,8 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
   const record = (by, what, detail) => (activity ? activity.record(activityEntry({ at: at(), by, what, detail })) : null);
   /** The free trial everybody gets, as Money › Prices has it now. */
   const usualDays = async () => { const days = await quietly(usualTrial); return Number.isInteger(days) && days >= 0 ? days : settings.trialDays ?? 0; };
+  /** What a campaign's longer trial was, and from when: someone keeps what was promised the day they came (`trialAt`). */
+  const logged = (row, days) => { const log = row?.trialLog ?? []; return (log.at(-1)?.days ?? 0) === days ? log : [...log, { at: at(), days }].slice(-60); };
   const newId = () => random(6).toString("hex");
   const campaignOf = async (id) => (GO_NAME.test(String(id ?? "")) ? campaigns.get(id) : null);
   const find = async (id) => { const found = await campaignOf(id); if (!found) throw new ControlError(404, "That campaign isn’t here any more."); return found; };
@@ -69,7 +71,7 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
   const shown = (campaign, people, opened) => {
     const mine = people.filter((p) => p.go === campaign.id);
     const shopIds = mine.flatMap((p) => p.shopIds);
-    const { days = {}, ...rest } = campaign;
+    const { days = {}, trialLog: _log, ...rest } = campaign;
     return { ...rest, link: linkOf(campaign.id), running: isRunning(campaign, nowMs()), pressed: Object.values(days).reduce((a, b) => a + b, 0), days, asked: mine.length, shops: shopIds.length, opened: shopIds.filter((id) => opened.has(id)).length, waiting: shopIds.filter((id) => !opened.has(id)), spentCents: spentCents(campaign, nowMs()) };
   };
 
@@ -153,14 +155,14 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
         headline: oneLine(asked.headline ?? was?.headline, 70) || audience.headline, line: oneLine(asked.line ?? was?.line, 160) || DEFAULT_LINE,
       };
       if (was) {
-        const next = await campaigns.update(was.id, (row) => (row ? { ...row, ...fields, toldAt: limitCents > spentCents(row, nowMs()) ? null : row.toldAt ?? null } : null));
+        const next = await campaigns.update(was.id, (row) => (row ? { ...row, ...fields, toldAt: limitCents > spentCents(row, nowMs()) ? null : row.toldAt ?? null, trialLog: logged(row, row.state === "stopped" ? 0 : fields.trialDays) } : null));
         await record(by, "campaign-changed", { id: was.id, title });
         return { id: next.id };
       }
       const wish = linkName(asked.link || title) || "hello";
       for (let n = 1; n < 40; n += 1) {
         const id = n === 1 ? wish : `${wish}-${n}`;
-        if (await campaigns.create(id, { id, ...fields, spent: [], perDayCents: 0, perDaySince: null, state: "running", days: {}, toldAt: null, createdAt: at(), by })) {
+        if (await campaigns.create(id, { id, ...fields, spent: [], perDayCents: 0, perDaySince: null, state: "running", days: {}, toldAt: null, trialLog: logged(null, fields.trialDays), createdAt: at(), by })) {
           await record(by, "campaign-made", { id, title });
           return { id };
         }
@@ -198,7 +200,7 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
       const by = adminOf(claims, admins, nowMs());
       const was = await find(id);
       if (!["running", "stopped"].includes(wanted)) throw new ControlError(400, "Stop it or start it.");
-      await campaigns.update(id, (row) => (wanted === "stopped" ? { ...settled(row, nowMs(), newId()), perDayCents: 0, perDaySince: null, state: "stopped" } : { ...row, state: "running", until: row.until && row.until < dayOf(nowMs()) ? null : row.until }));
+      await campaigns.update(id, (row) => (wanted === "stopped" ? { ...settled(row, nowMs(), newId()), perDayCents: 0, perDaySince: null, state: "stopped", trialLog: logged(row, 0) } : { ...row, state: "running", trialLog: logged(row, row.trialDays ?? 0), until: row.until && row.until < dayOf(nowMs()) ? null : row.until }));
       if (was.state !== wanted) await record(by, wanted === "stopped" ? "campaign-stopped" : "campaign-started", { id, title: was.title });
       return { id };
     },
@@ -230,13 +232,14 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
       // The days this page promises are the ones sign-up gives today, also after the campaign's longer trial is over.
       const longer = isRunning(campaign, nowMs()) ? campaign.trialDays ?? 0 : 0;
       const days = Math.max(longer, await usualDays());
-      return drawCampaignPage({ campaign: { ...campaign, line: withDays(campaign.line, days), trialDays: longer ? days : 0 }, starter, style, site });
+      return drawCampaignPage({ campaign: { ...campaign, headline: withDays(campaign.headline, days), line: withDays(campaign.line, days), trialDays: longer ? days : 0 }, starter, style, site });
     },
 
-    /** The longer free trial this campaign gives while it runs, in days, or 0 (signup/frontDoor.js, signup/api.js). */
-    async trialOf(name) {
+    /** The longer free trial this campaign gives somebody who came at `when` (now), in days, or 0 (signup/, waitlist/invites.js). */
+    async trialOf(name, when = null) {
       const campaign = await campaignOf(name);
-      return campaign && isRunning(campaign, nowMs()) ? campaign.trialDays ?? 0 : 0;
+      const ms = Math.min(when ? Date.parse(when) : nowMs(), nowMs());
+      return campaign && Number.isFinite(ms) ? trialAt(campaign, ms) : 0;
     },
 
     /** Emails the owner once when a campaign reaches the limit they set. Safe to run as often as you like. */

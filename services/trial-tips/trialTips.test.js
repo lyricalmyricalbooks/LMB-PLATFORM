@@ -118,6 +118,8 @@ test("an owner who never opened the admin gets the general order; a stockroom-on
 test("the trial starts at the first trial end minus the trial's length, else when the shop was made", () => {
   assert.equal(trialStart({ billing: { trialEnd: "2026-11-15T09:00:00.000Z" } }, 14), "2026-11-01T09:00:00.000Z");
   assert.equal(trialStart({ createdAt: START }, 14), START);
+  // A campaign's 60 days, or a trial made longer: day 1 is still the day after the shop was made.
+  assert.equal(trialStart({ billing: { trialStart: "2026-11-01T09:00:00.000Z", trialEnd: "2026-12-31T09:00:00.000Z" } }, 14), "2026-11-01T09:00:00.000Z");
   assert.throws(() => createTrialTips({ secret: "short" }), /signing secret/);
 });
 

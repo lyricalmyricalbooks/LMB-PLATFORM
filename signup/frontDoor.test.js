@@ -946,6 +946,25 @@ test("a campaign's longer trial is theirs from the day they came, and never take
   assert.equal(opened.status, 200, JSON.stringify(opened.body));
   assert.deepEqual(w.trials.map((t) => t.trialDays), [60]);
 
+  // Here before (by Google, or a shop's invite), then back by a flyer; and a later campaign that gives less takes nothing away.
+  const y = world({ trialOf: async (go) => ({ flyer: 60, small: 0, big: 90 })[go] ?? 0 });
+  const known = await readyPress(y);
+  await y.ask("POST", "/api/press/setup", { pressId: known, cameBy: "google", from: "fern-kiln" }, ADA);
+  for (const go of ["flyer", "small"]) await y.ask("POST", "/api/press/setup", { pressId: known, go }, ADA);
+  await y.ask("POST", "/api/press/open", { pressId: known, ...OPEN }, ADA);
+  assert.equal(y.trials[0].trialDays, 60);
+
+  // Not read the day they came: asked again, for that day, as they open.
+  let down = true;
+  const asked = [];
+  const z = world({ trialOf: async (go, when) => { if (down) throw new Error("no answer"); asked.push([go, when]); return 60; } });
+  const slow = await readyPress(z);
+  await z.ask("POST", "/api/press/setup", { pressId: slow, go: "flyer" }, ADA);
+  down = false;
+  z.tick(5 * 86_400_000);
+  await z.ask("POST", "/api/press/open", { pressId: slow, ...OPEN }, ADA);
+  assert.deepEqual([z.trials[0].trialDays, asked], [60, [["flyer", "2026-11-03T09:00:00.000Z"]]]);
+
   for (const go of ["broken", "nothing-here", ""]) {
     const x = world({ trialOf: async () => { if (go === "broken") throw new Error("no answer"); return 0; } });
     const id = await readyPress(x);

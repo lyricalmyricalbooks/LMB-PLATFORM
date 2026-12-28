@@ -210,6 +210,8 @@ export function fromSubscription(sub) {
     access: ACCESS[sub.status] ?? "paused",
     plan: isPlan(sub.metadata?.lmb_plan) ? sub.metadata.lmb_plan : null,
     trialEnd: iso(sub.trial_end),
+    // Only while Stripe says so: the setup tips and the trial bar count from here, whatever the trial's length.
+    ...(sub.trial_start ? { trialStart: iso(sub.trial_start) } : {}),
     // Newer Stripe versions keep the period on the item; older ones on the subscription.
     currentPeriodEnd: iso(sub.current_period_end ?? item?.current_period_end),
     cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end),
@@ -317,7 +319,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     const { plan, status, access, trialEnd, currentPeriodEnd, hasCard } = row;
     // "Cancelled" is the press's own choice: Stripe's cancel of a pay-as-you-sell plan is the switch (paymentWayState.js).
     const { cancelling: cancelAtPeriodEnd, endsAt } = planEnding(row);
-    await registry.updateShop(shopId, { billing: { plan, status, access, trialEnd, currentPeriodEnd, cancelAtPeriodEnd, endsAt, hasCard, appsClosing: row.appsClosing ?? null, appDrops: row.appDrops ?? [], seasonPause: row.seasonPause ?? null, hasBackupCard: !!row.backupCard, billsCopied: !!row.billCopyTo, billsToBookkeeper: !!row.bookkeeperEmail, updatedAt: row.updatedAt, leaving: row.leaving ?? null, troubleSince: row.troubleSince ?? null, remindedAt: row.remindedAt ?? null, noBillingEmail: !row.billingEmail, language: row.language ?? null, province: row.province ?? null, lastRunningCost: row.lastRunningCost ?? null, currency: cur(row), ...(Number.isInteger(row.feeCents) ? { amount: row.feeCents } : {}) } });
+    await registry.updateShop(shopId, { billing: { plan, status, access, trialEnd, ...(row.trialStart ? { trialStart: row.trialStart } : {}), currentPeriodEnd, cancelAtPeriodEnd, endsAt, hasCard, appsClosing: row.appsClosing ?? null, appDrops: row.appDrops ?? [], seasonPause: row.seasonPause ?? null, hasBackupCard: !!row.backupCard, billsCopied: !!row.billCopyTo, billsToBookkeeper: !!row.bookkeeperEmail, updatedAt: row.updatedAt, leaving: row.leaving ?? null, troubleSince: row.troubleSince ?? null, remindedAt: row.remindedAt ?? null, noBillingEmail: !row.billingEmail, language: row.language ?? null, province: row.province ?? null, lastRunningCost: row.lastRunningCost ?? null, currency: cur(row), ...(Number.isInteger(row.feeCents) ? { amount: row.feeCents } : {}) } });
   }
 
   // The shop's own platform/plan and platform/status (shopPlan.js), once its database exists.
@@ -1236,7 +1238,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       const nextPaymentAt = ended || row.cancelAtPeriodEnd || !row.hasCard ? null : row.status === "trialing" ? row.trialEnd : PAID.has(row.status) ? row.currentPeriodEnd : null;
       return {
         plan: row.plan, planName: price?.name ?? "", price: price?.priceText ?? "", plusTax: tax, currency: cur(row), status: row.status, access: row.access,
-        trialEnd: row.trialEnd, trialDaysLeft, currentPeriodEnd: row.currentPeriodEnd, nextPaymentAt,
+        trialEnd: row.trialEnd, trialDaysLeft, ...(row.trialStart && row.trialEnd ? { trialLength: Math.round((Date.parse(row.trialEnd) - Date.parse(row.trialStart)) / DAY) } : {}), currentPeriodEnd: row.currentPeriodEnd, nextPaymentAt,
         // Cancelled by the press (never Stripe's cancel that is a switch to pay as you sell), and the day a cancel (asked
         // for, or asked for now) closes the shop.
         cancelAtPeriodEnd: planEnding(row).cancelling, cancelEndsAt: cancelEndsAt(row, now()),

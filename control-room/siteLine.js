@@ -1,4 +1,4 @@
-// Messages › On your website: one line across the top of every page of Colophon's public website, for a price that
+// Messages › On your website: one line across the top of Colophon's public website (the pages site/pages/layout.js draws), for a price that
 // changes, a day off, or something new. Kept as the platform's small record `siteLine`: { on, words, wordsFr, place, tint,
 // until, at, by }. The website's own script (waitlist/site.js) reads `GET /api/site-line` and draws it; when nothing is up,
 // or the answer can't be read, the page is as built.

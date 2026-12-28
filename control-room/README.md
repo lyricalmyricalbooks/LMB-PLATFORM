@@ -104,8 +104,10 @@ Plan with pictures: "Build it all". Why it works this way: `docs/decisions/2026-
   ten-minute job emails the owner once when it reaches the limit they set. No ad account is connected.
 - **A longer free trial** (28 December 2026): a campaign's `trialDays` (`TRIALS` in `marketingWords.js`). Its page, the
   pricing page and sign-up say those days (`/api/plans?go=`), and `signup/frontDoor.js` writes them on the person's setup
-  the day they come (`goTrial`), so they keep them if the campaign ends first. `startTrial` never gives fewer than the usual
-  days, or more than `MOST_TRIAL_DAYS`. A line saying "Free for N days" always shows the days sign-up gives today.
+  the day they come (`goTrial`), so they keep them if the campaign ends first; `waitlist/invites.js` does the same for
+  somebody on the waiting list, from the campaign's `trialLog`. `startTrial` never gives fewer than the usual
+  days, or more than `MOST_TRIAL_DAYS`. Any words about free days on its page show the days sign-up
+  gives today (`withDays`).
 - **Posts and ads** (`ui/postMaker.js`): drawn in the browser and saved from there; nothing is stored or sent.
   **Prices** (25 December) are three posts and a card for a fair, with the numbers from `waitlist/bill.js` and today's fee,
   so they always match the pricing page. "Give it its own link" makes a campaign that opens the pricing page (`opens`).

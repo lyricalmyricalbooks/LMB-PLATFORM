@@ -105,8 +105,12 @@ export function trialDay(start, now) {
   return Number.isFinite(t) ? Math.floor((now.getTime() - t) / DAY) : null;
 }
 
-/** When the shop's trial started: its first trial end minus the trial's length, else when the row was made. */
+/**
+ * When the shop's trial started, as Stripe says (a campaign's trial is longer than the usual one, and any trial can be made
+ * longer later); for a row from before that was kept, its trial end minus the usual length; else when the row was made.
+ */
 export function trialStart(row, trialDays) {
+  if (Number.isFinite(Date.parse(row?.billing?.trialStart ?? ""))) return row.billing.trialStart;
   const end = Date.parse(row?.billing?.trialEnd ?? "");
   if (Number.isFinite(end) && trialDays > 0) return new Date(end - trialDays * DAY).toISOString();
   return row?.trialStartedAt ?? row?.createdAt ?? null;

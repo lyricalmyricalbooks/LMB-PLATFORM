@@ -215,6 +215,18 @@ test("a longer free trial: said on the campaign's page, given while it runs, and
   await w.ask("campaigns/save", { title: "Fair", audience: "makers", trialDays: 30, until: "2027-01-06" });
   w.pass(3);
   assert.equal(await w.marketing.trialOf("fair"), 0);
+  // Said in other words, or in the big words: still the days somebody coming now gets, and said once.
+  await w.ask("campaigns/save", { title: "Print", headline: "60 days free for printers", line: "Your first 60 days are free. Open in 2 days.", trialDays: 60 });
+  assert.doesNotMatch((await go(w, "print")).html, /go-free">/);
+  const monday = new Date(START + 3 * DAY).toISOString();
+  w.pass(1);
+  await w.ask("campaigns/state", { id: "print", state: "stopped" });
+  assert.match((await go(w, "print")).html, /14 days free for printers[\s\S]*Your first 14 days are free\. Open in 2 days\./);
+  assert.equal(await w.marketing.trialOf("print"), 0);
+  assert.equal(await w.marketing.trialOf("print", monday), 60, "somebody who came while it ran");
+  assert.equal(await w.marketing.trialOf("print", new Date(START).toISOString()), 0, "nobody from before it was made");
+  assert.equal(await w.marketing.trialOf("print", "soon"), 0);
+  assert.equal((await w.read()).campaigns.find((c) => c.id === "print").trialLog, undefined);
   assert.equal(withDays(DEFAULT_LINE, 30), "Pick a website, add what you sell and open. Free for 30 days, no card needed.");
   assert.equal(withDays("No days here", 30), "No days here");
 });

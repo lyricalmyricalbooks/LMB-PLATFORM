@@ -30,7 +30,8 @@ export const namesShop = (kind) => {
 };
 
 const clean = (value, max) => String(value ?? "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max + 1);
-const HAS_LINK = /https?:|www\.|\b[a-z0-9-]+\.(?:com|ca|net|org|app|shop|store|io|co|info|link|fr|me|ly)\b/i;
+// "https:", "www.", "colophon.com" and "colophon.ca/help". Endings in small letters only, so a missed space ("Merci.Me") isn't one.
+const HAS_LINK = /https?:|www\.|\b[A-Za-z0-9-]+\.(?:com|ca|net|org|app|shop|store|io|co|info|link|fr|me|ly)\b|\b[A-Za-z0-9-]+\.[a-z]{2,}\//;
 
 /** What was typed for one kind, tidied: { words } to keep (null when every box is empty) or { problem } in plain words. */
 export function readOwnWords(kind, asked = {}) {
@@ -50,7 +51,7 @@ export function readOwnWords(kind, asked = {}) {
   return { words: Object.values(words).some(Boolean) ? words : null };
 }
 
-const filled = (words, pressName) => (words.includes(SHOP_NAME) ? (pressName ? words.replaceAll(SHOP_NAME, pressName) : "") : words);
+const filled = (words, pressName) => (words.includes(SHOP_NAME) ? (pressName ? words.replaceAll(SHOP_NAME, () => pressName) : "") : words);
 
 /**
  * One language's email with the owner's own subject and line in it. `words` is what is kept for the kind, or nothing. Words

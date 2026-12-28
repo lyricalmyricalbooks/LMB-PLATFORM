@@ -36,6 +36,7 @@ test("nothing kept, or nothing in that language, leaves the email exactly as it 
     assert.deepEqual(drawn(kind, "fr", { ...WORDS, subjectFr: "", lineFr: "" }), previewEmail(kind, { settings, language: "fr" }));
   }
   const nameless = withOwnWords(previewEmail("owner-welcome", { settings }), { subject: "Hi {shop}", line: "For {shop}." }, {});
+  assert.equal(withOwnWords(previewEmail("owner-welcome", { settings }), { subject: "Hi {shop}" }, { pressName: "Cash $& Carry $$" }).subject, "Hi Cash $& Carry $$", "a name with signs in it stays itself");
   assert.ok(!nameless.text.includes("{shop}") && !nameless.subject.includes("{shop}"), "nobody ever reads {shop}");
 });
 
@@ -53,6 +54,8 @@ test("what is typed is tidied, and web addresses, long lines and stray brackets 
   assert.equal(readOwnWords("bill-paid", { line: "  " }).words, null);
   assert.match(readOwnWords("bill-paid", { line: "See https://x.example/a" }).problem, /web addresses/);
   assert.match(readOwnWords("bill-paid", { line: "See colophon.com" }).problem, /web addresses/);
+  assert.match(readOwnWords("bill-paid", { line: "See photos.pro/x" }).problem, /web addresses/);
+  assert.equal(readOwnWords("bill-paid", { lineFr: "Merci.Me voilà." }).problem, undefined);
   assert.equal(readOwnWords("bill-paid", { line: "Thank you.It means a lot, e.g. to me." }).problem, undefined);
   assert.match(readOwnWords("bill-paid", { line: "x".repeat(LINE_MAX + 1) }).problem, /under 280 letters/);
   assert.match(readOwnWords("owner-welcome", { line: "Hi {name}" }).problem, /Only \{shop\}/);

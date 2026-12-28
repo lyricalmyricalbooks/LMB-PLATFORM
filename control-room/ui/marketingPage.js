@@ -47,7 +47,7 @@ export function createMarketingPage({ el, api, money, askYes, openDrawer, closeD
     const title = text(c?.title ?? ready.title, { maxLength: 60, placeholder: "Potters, on Instagram" });
     const where = select(RUNS_ON.map((p) => [p.id, p.words]), c?.place ?? ready.place ?? "instagram");
     const other = text(c?.placeOther, { maxLength: 40 });
-    const headline = text(c?.headline ?? start.headline, { maxLength: 70 });
+    const headline = text(withDays(c?.headline ?? start.headline, Math.max(c?.trialDays ?? 0, view.trialDays ?? 0)), { maxLength: 70 });
     const line = el("textarea", { className: "rp-textarea", rows: 2, maxLength: 160, value: withDays(c?.line ?? DEFAULT_LINE, Math.max(c?.trialDays ?? 0, view.trialDays ?? 0)) });
     const offered = view.starters;
     const site = select(offered.map((s) => [s.id, s.name]), "");
@@ -81,7 +81,7 @@ export function createMarketingPage({ el, api, money, askYes, openDrawer, closeD
     opens.addEventListener("change", showPage);
     showPage();
     const trial = select(TRIALS, c?.trialDays ?? 0);
-    trial.addEventListener("change", () => { line.value = withDays(line.value, Math.max(Number(trial.value), view.trialDays ?? 0)); });
+    trial.addEventListener("change", () => { for (const box of [headline, line]) box.value = withDays(box.value, Math.max(Number(trial.value), view.trialDays ?? 0)); });
     const until = text(c?.until ?? "", { type: "date", min: today() });
     const limit = text(c?.limitCents ? String(c.limitCents / 100) : "", { inputMode: "decimal", placeholder: "150" });
     return form(c ? "Change this campaign" : "New campaign", [
