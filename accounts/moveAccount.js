@@ -14,7 +14,10 @@
 //   the platform  the bill's holder (services/billing moveOwner), the sign-up row, the registry's owner, and the shop on
 //                 the new account's own list, which is where its page looks for its shops (accounts.js myShops)
 //   not yet a shop  sign-ups still in line and unfinished set-ups (`presses`), so they are made in the new name
-//   teams         other people's shops the old address helps in: the same role, never a smaller one than the new had
+//   teams         other people's shops the old address helps in: the same role, never a smaller one than the new had, and
+//                 the books it looks after there (moveBooks.js)
+import { moveBooks } from "./moveBooks.js";
+
 /** Most access first (accounts/roles.js), for somebody who is on a team at both addresses. */
 const RANK = ["owner", "staff", "bookkeeper", "frontDesk", "fairHelper", "provider", "author"];
 const lasts = (doc) => (doc?.until ? Date.parse(doc.until) : Infinity);
@@ -34,7 +37,7 @@ export class MoveError extends Error {
   constructor(message) { super(message); this.status = 409; this.nothingMoved = true; }
 }
 
-export function createAccountMove({ registry, shopData, accounts, memberships, signups, presses = null, billing = null, storesOf = () => null, now = () => new Date() }) {
+export function createAccountMove({ registry, shopData, accounts, memberships, signups, presses = null, billing = null, stockroomData = null, storesOf = () => null, now = () => new Date() }) {
   const at = () => now().toISOString();
   const nameOf = (row) => row.pressName ?? row.shopId;
   /** Deleted shops keep a row with nothing behind it; one still being made has no record until the maker writes it. */
@@ -85,6 +88,7 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
       if (record) await moveRecord(row, record, stores, fresh);
       await moveHolder(shopId, await signups.get(shopId));
       await registry.updateShop(shopId, { ownerEmail: fresh });
+      if (started(row)) await moveBooks({ stockroomData, shopId, from: old, to: fresh, now });
       if (started(row)) await shopData.remove(shopId, `members/${old}`);
     }
     if (fromAccountId) {
@@ -113,6 +117,8 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
           await memberships.set(shopId, fresh, { ...member, email: fresh, role: held.role });
         } else if (there && !has) await memberships.set(shopId, fresh, { ...member, email: fresh, role: there.role });
       }
+      // An author's books name them by address, whatever else they are on this team.
+      if (alive) await moveBooks({ stockroomData, shopId, from: old, to: fresh, now });
       if (alive) await shopData.remove(shopId, `members/${old}`);
       if (!rows.some((mine) => mine.shopId === shopId)) teams.push(shopId);
       await memberships.remove(shopId, old);

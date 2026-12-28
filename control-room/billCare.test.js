@@ -75,6 +75,15 @@ test("ending a plan: at the end of the paid time or today, once, with the shop c
   const closed = world.email.list().filter((m) => m.kind === "shop-closed").at(-1);
   assert.deepEqual([closed.data.sooner, closed.data.barred], [true, true], "not said to have been paused, nor to open again by paying");
 
+  // The plan ended and the press was cut short before the shop closed: it says so, and the next press finishes it.
+  await world.registry.updateShop("kestrel", { closing: null });
+  const half = (await ask("", { shopId: "kestrel" })).body;
+  assert.deepEqual([half.planOver, half.canEnd, half.canEndToday], [true, false, true]);
+  const finished = await ask("/end", { shopId: "kestrel", when: "today" });
+  assert.equal(finished.status, 200, JSON.stringify(finished.body));
+  assert.equal((await world.registry.getShop("kestrel")).closing.stage, "closed");
+  assert.equal((await ask("", { shopId: "kestrel" })).body.canEndToday, false);
+
   await assert.rejects(world.billing.reopen({ shopId: "kestrel" }), { status: 409, message: /We closed this shop/ });
 
   // Its plan started again before the nightly look: ending it today ends that one too, never only says so.

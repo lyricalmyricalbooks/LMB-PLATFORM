@@ -52,9 +52,9 @@ test("two presses at once are one try; a decline says why in plain words and cha
   w.stripe.world.payFails = { code: "card_declined", declineCode: "insufficient_funds" };
   w.clock.now += 61_000;
   assert.equal((await w.billing.tryCardAgain("fern-kiln", { invoiceId: w.bill.id })).why, "There isn’t enough money on it.");
-  // With a new card a minute later it is really tried, not answered from before.
+  // With a new card, in the same minute even, it is really tried, not answered from before.
   w.stripe.world.payFails = null;
-  w.clock.now += 61_000;
+  w.stores.subscriptions.rows.set("fern-kiln", { ...w.row(), card: { id: "pm_new", brand: "visa", last4: "1111" } });
   assert.equal((await w.billing.tryCardAgain("fern-kiln", { invoiceId: w.bill.id })).paid, true);
   // Stripe being down is not a decline.
   const x = await make();

@@ -55,13 +55,14 @@ export function createShopEndings({ call, rowFor, sync, save, logChange, notify,
   }
 
   return {
-    async endPlanForShop(shopId, { when = "period", closeNow = null } = {}) {
+    async endPlanForShop(shopId, { when = "period", closeNow = null, stillOpen = false } = {}) {
       if (!["period", "today"].includes(when)) throw new BillingError(400, "Pick when it ends.");
       const row = await rowFor(shopId);
       const can = endingsOf(row, { ended, nowMs: now() });
       if (when === "today") {
         if (row.paymentWay === "payAsYouSell" || currentPaymentWay(row, now()) === "payAsYouSell") throw new BillingError(409, "This shop pays as it sells, so its plan can only end with the month.");
-        if (!can.today) throw new BillingError(409, "This shop's plan has ended already.");
+        // A plan that has ended with its shop not closed yet (a press cut short): this press finishes the closing.
+        if (!can.today && !stillOpen) throw new BillingError(409, "This shop's plan has ended already.");
         if (!closeNow) throw new BillingError(503, "Ending a plan today isn't switched on here.");
         await closeNow(shopId);
         // Never said to be over while a card could still be charged.
@@ -84,8 +85,8 @@ export function createShopEndings({ call, rowFor, sync, save, logChange, notify,
       const say = (paid, why = null) => ({ invoiceId, paid, amount, ...(why ? { why } : {}) });
       let answer;
       try {
-        // One try a minute: a double press is one try, and a new card added since is really tried.
-        answer = await call("POST", `/v1/invoices/${invoiceId}/pay`, { params: { payment_method: row.card.id }, idempotencyKey: `try-again-${invoiceId}-${Math.floor(now() / 60_000)}` });
+        // One try a minute for each card: a double press is one try, and a new card added since is really tried.
+        answer = await call("POST", `/v1/invoices/${invoiceId}/pay`, { params: { payment_method: row.card.id }, idempotencyKey: `try-again-${invoiceId}-${row.card.id}-${Math.floor(now() / 60_000)}` });
       } catch (failure) {
         const confirm = CONFIRM.has(failure?.code) || CONFIRM.has(failure?.declineCode);
         if (!confirm && failure?.type !== "card_error" && failure?.statusCode !== 402) throw failure;

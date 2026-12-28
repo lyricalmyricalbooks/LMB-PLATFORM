@@ -20,6 +20,9 @@ import { creditLeft } from "../services/billing/shopReferrals.js";
 
 const MONEY_ROLES = ["super-admin", "billing"];
 const DAY = 86_400_000;
+const ended = (row) => ["canceled", "incomplete_expired"].includes(row.status);
+/** Its plan is over and the shop hasn't been closed yet: the nightly look does it, or a press here. */
+const notClosed = (shop) => !["closed", "deleted"].includes(shop?.closing?.stage);
 
 export function createBillCare({ admins, registry, billing, subscriptions, closing = null, activity = null, now = () => new Date() }) {
   async function shopOr404(shopId) {
@@ -52,7 +55,7 @@ export function createBillCare({ admins, registry, billing, subscriptions, closi
       const row = await subscriptions.get(shopId);
       if (!row?.subscriptionId) return { shopId, plan: false };
       const open = ["trialing", "active", "past_due"].includes(row.status);
-      const ends = endingsOf(row, { ended: (one) => ["canceled", "incomplete_expired"].includes(one.status), nowMs: now().getTime() });
+      const ends = endingsOf(row, { ended, nowMs: now().getTime() });
       const pays = row.paymentWay !== "payAsYouSell";
       const daysLeft = row.status === "trialing" && row.trialEnd ? Math.max(0, Math.ceil((Date.parse(row.trialEnd) - now().getTime()) / DAY)) : null;
       const given = (row.feeCredits ?? []).filter((credit) => credit.kind === "gift").reduce((sum, credit) => sum + (credit.months ?? 0), 0);
@@ -61,7 +64,7 @@ export function createBillCare({ admins, registry, billing, subscriptions, closi
         canTrial: row.status === "trialing" && !row.cancelAtPeriodEnd, canMonths: open && pays && !row.cancelAtPeriodEnd, canKeep: open && pays && row.cancelAtPeriodEnd === true,
         leavesOn: row.cancelAtPeriodEnd ? row.endsAt ?? (row.status === "trialing" ? row.trialEnd : row.currentPeriodEnd) ?? null : null,
         // `closedByUs`: closed from this room (closure.js), which stops its sales and never its plan.
-        canEnd: ends.period, canEndToday: ends.today && Boolean(closing), closedByUs: Boolean(shop.closure), endsByUs: row.endsByUs === true,
+        canEnd: ends.period, canEndToday: (ends.today || (pays && ended(row) && notClosed(shop))) && Boolean(closing), closedByUs: Boolean(shop.closure), endsByUs: row.endsByUs === true, planOver: ended(row),
         card: row.hasCard === true, backup: Boolean(row.backupCard),
         paidUntil: cancelEndsAt(row, now().getTime()),
         freeCents: creditLeft(row), currency: row.currency ?? "CAD", given,
@@ -71,7 +74,7 @@ export function createBillCare({ admins, registry, billing, subscriptions, closi
     freeMonths: (claims, { shopId, months } = {}) => press(claims, shopId, "free-months-given", () => billing.giveMonths(shopId, months)),
     moneyBack: (claims, { shopId, invoiceId, cents = null } = {}) => press(claims, shopId, "money-back", () => billing.refundBill(shopId, { invoiceId, cents })),
     keep: (claims, { shopId } = {}) => press(claims, shopId, "plan-kept", async () => { await billing.keep({ shopId }); return { kept: true }; }),
-    end: (claims, { shopId, when = "period" } = {}) => press(claims, shopId, "plan-ended", () => billing.endPlanForShop(shopId, { when, closeNow: closing ? (id) => closing.closeNow(id) : null })),
+    end: (claims, { shopId, when = "period" } = {}) => press(claims, shopId, "plan-ended", async () => billing.endPlanForShop(shopId, { when, closeNow: closing ? (id) => closing.closeNow(id) : null, stillOpen: notClosed(await registry.getShop(shopId)) })),
     tryCard: (claims, { shopId, invoiceId } = {}) => press(claims, shopId, "card-tried-again", () => billing.tryCardAgain(shopId, { invoiceId })),
     letGo: (claims, { shopId, invoiceId } = {}) => press(claims, shopId, "bill-let-go", () => billing.letBillGo(shopId, { invoiceId })),
   };
