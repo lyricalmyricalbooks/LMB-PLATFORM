@@ -74,14 +74,19 @@ export function createLetterPeople({ registry, shopData, state, signups = null, 
     };
   }
 
+  /** Every owner's address, read again when it is older than `age`. */
+  let owned = null;
+  async function ownersNow(age) {
+    if (!owned || nowMs() - owned.at > age || age === 0) owned = { at: nowMs(), emails: new Set((await registry.listShops()).map((row) => String(row.ownerEmail ?? "").toLowerCase()).filter(Boolean)) };
+    return owned.emails;
+  }
   /**
    * A list of stops that can't be read is an error, never "nobody stopped": the run leaves them for its next turn.
    * People still waiting: on the list, not invited yet, and with no shop. Shaped like a shop, so one letter reads for both.
    */
   async function waitingNow() {
     if (!waitlist?.list) return [];
-    const [rows, stops, shops] = await Promise.all([waitlist.list(), state.get(STOPS_RECORD), registry.listShops()]);
-    const owners = new Set(shops.map((row) => String(row.ownerEmail ?? "").toLowerCase()).filter(Boolean));
+    const [rows, stops, owners] = await Promise.all([waitlist.list(), state.get(STOPS_RECORD), ownersNow(0)]);
     const waiting = rows.filter((row) => row?.email && !owners.has(String(row.email).toLowerCase()));
     const invited = await Promise.all(waiting.map((row) => (invites?.get ? invites.get(inviteId(row.email)) : null)));
     return waiting.filter((_, i) => !invited[i]).map((row) => {
@@ -99,6 +104,13 @@ export function createLetterPeople({ registry, shopData, state, signups = null, 
     shopsNow, waitingNow,
     /** One of `shopsNow`, read again; null when it has gone. */
     async shopAgain(shop) { const row = await registry.getShop(shop.shopId); return row && reachable(row) ? shopOf(row, shop.owner) : null; },
+
+    /** One of `waitingNow`, just before their email goes: whether they stopped it, and whether their place has come up. */
+    async personAgain(person) {
+      const [stops, invite, owners] = await Promise.all([state.get(STOPS_RECORD), invites?.get ? invites.get(person.shopId.slice(2)) : null, ownersNow(60_000)]);
+      const stoppedAt = stops?.people?.[person.shopId] ?? null;
+      return { ...person, stopped: stoppedAt && !(person.askedAt > stoppedAt) ? stoppedAt : null, placed: Boolean(invite) || owners.has(String(person.email).toLowerCase()) };
+    },
 
     /**
      * Notes the day each shop was first seen open. The first look only marks who was open already, and any that couldn't be
@@ -121,8 +133,6 @@ export function createLetterPeople({ registry, shopData, state, signups = null, 
         return { people };
       });
     },
-    /** When they last pressed Stop, or null. `waitingNow` weighs it against joining again. */
-    stoppedAt: async (id) => (await state.get(STOPS_RECORD))?.people?.[id] ?? null,
     /** Whether they are stopped now: joining the list again after a stop undoes it. */
     async personStopped(id) {
       const stoppedAt = (await state.get(STOPS_RECORD))?.people?.[id];

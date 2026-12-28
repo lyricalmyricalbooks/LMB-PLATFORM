@@ -251,7 +251,7 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
           if ((await state.get(PAUSE_RECORD))?.on || !(await take())) { halted = true; break; }
           shop = await (auto && !shop.person ? people.shopAgain(shop) : asNow(shop));
         }
-        const why = !shop ? "gone" : leftOut(letter, shop) ?? (auto && (!reaches(letter.who, [shop]).length || !momentDue(letter.auto.when, letter.auto.days, shop, { since: letter.auto.since, now: nowMs(), opened: opened?.shops?.[shopId], late: true })) ? "passed" : null);
+        const why = !shop ? "gone" : shop.placed ? "passed" : leftOut(letter, shop) ?? (auto && (!reaches(letter.who, [shop]).length || !momentDue(letter.auto.when, letter.auto.days, shop, { since: letter.auto.since, now: nowMs(), opened: opened?.shops?.[shopId], late: true })) ? "passed" : null);
         // A shop that couldn't be read isn't one that no longer fits: it waits for the next run.
         if (why === "passed" && shop.unread) continue;
         const skipped = Boolean(why) || letter.byEmail === false;
@@ -305,7 +305,7 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
   const same = (row, letter) => row?.state === letter.state && row.approvedAt === letter.approvedAt && (row.goAt ?? null) === (letter.goAt ?? null);
   /** The reader with what they chose a moment ago, or null when the shop has gone. */
   async function asNow(shop) {
-    if (shop.person) { const stoppedAt = await people.stoppedAt(shop.shopId); return { ...shop, stopped: stoppedAt && !(shop.askedAt > stoppedAt) ? stoppedAt : null }; }
+    if (shop.person) return people.personAgain(shop);
     const row = await registry.getShop(shop.shopId);
     return row ? { ...shop, email: row.ownerEmail ?? null, stopped: row.newsStoppedAt ?? null, asked: shop.test || newsChoice(row) === "yes" } : null;
   }
@@ -403,7 +403,7 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
       for (const l of all.map((one) => (one.list ? shown(one) : null)).filter(Boolean)) {
         const title = l.subject;
         if (l.state === "held" && l.lookAt && l.left) out.push({ kind: "letter", what: "look", title, count: l.left, people: toWaiting(l), go: `#messages/${l.id}` });
-        else if (l.failed >= 3 && l.failed * 5 >= l.list.length && l.approvedAt > month && l.state === "sent") out.push({ kind: "letter", what: "lost", title, count: l.failed, go: `#messages/${l.id}` });
+        else if (l.failed >= 3 && l.failed * 5 >= l.list.length && l.approvedAt > month && ["sent", "auto"].includes(l.state)) out.push({ kind: "letter", what: "lost", title, count: l.failed, go: `#messages/${l.id}` });
       }
       const held = pause?.on ? all.filter((l) => l.state === "waiting" || l.state === "auto").length : 0;
       if (held) out.push({ kind: "letter", what: "stopped", count: held, go: "#messages" });
@@ -584,8 +584,10 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
       const by = adminOf(claims, admins, nowMs());
       const letter = await find(id);
       const lost = (row) => row.list.filter((one) => !row.to[one]?.at && (row.to[one]?.tries ?? 0) >= MOST_TRIES);
-      if (letter.state !== "sent" || !lost(letter).length) throw new ControlError(409, "Every email of this one has arrived.");
-      const next = await store.update(id, (row) => (row?.state === "sent" ? { ...row, state: "waiting", when: { now: true }, goAt: new Date(nowMs() + undoMs).toISOString(), approvedAt: at(), to: { ...row.to, ...Object.fromEntries(lost(row).map((one) => [one, { ...row.to[one], tries: 0, takenAt: null, nextAt: null }])) } } : null));
+      if (!["sent", "auto"].includes(letter.state) || !lost(letter).length) throw new ControlError(409, "Every email of this one has arrived.");
+      const goAt = new Date(nowMs() + undoMs).toISOString();
+      // One that sends itself stays on: only these go back in its line. Any other waits its five minutes as a new yes.
+      const next = await store.update(id, (row) => (row?.state === letter.state ? { ...row, ...(row.state === "sent" ? { state: "waiting", when: { now: true }, goAt, approvedAt: at() } : {}), to: { ...row.to, ...Object.fromEntries(lost(row).map((one) => [one, { ...row.to[one], tries: 0, takenAt: null, nextAt: row.state === "auto" ? goAt : null }])) } } : null));
       await openQueue();
       await record(by, "letter-tried-again", { id, shops: lost(letter).length });
       if (!undoMs) await run();

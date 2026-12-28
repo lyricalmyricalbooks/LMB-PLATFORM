@@ -286,6 +286,37 @@ test("one that sends itself: a shop that can't be read for a while waits, and ge
   assert.deepEqual(w.sent.map((m) => m.shopId), ["slow"]);
 });
 
+test("one that sends itself: emails lost in an outage can be tried again, and it stays on", async () => {
+  let down = true;
+  const w = await world({ waiting: [], undoMs: UNDO_MS, emailFails: () => down });
+  const { letter } = (await w.ask("/start", { auto: "joined" })).body;
+  await w.ask("/save", { ...letter, subject: "Hello", blocks: [WORDS] });
+  await w.ask("/auto", { id: letter.id, on: true });
+  w.pass(MIN);
+  await w.registry.createShop("after", { shopId: "after", pressName: "After", ownerEmail: "after@example.com", plan: "both", status: "live", createdAt: w.now().toISOString(), newsAskedAt: "x", newsAskedBy: "after@example.com" });
+  w.pass(DAY + 2 * 3_600_000);
+  for (let i = 0; i < 8; i += 1) { await w.letters.run(); w.pass(DAY); }
+  assert.equal((await w.ask("/result", { id: letter.id })).body.letter.failed, 1);
+  down = false;
+  assert.equal((await w.ask("/retry", { id: letter.id })).body.letter.state, "auto");
+  w.pass(UNDO_MS + 1);
+  await w.letters.run();
+  assert.deepEqual(w.sent.map((m) => m.shopId), ["after"]);
+  assert.equal((await w.ask("/retry", { id: letter.id })).status, 409);
+});
+
+test("someone whose place comes up while others are being written to isn't told about waiting", async () => {
+  let w;
+  w = await world({ emailFails: (m) => { if (m.to === "one@example.com") w.invites.placed = true; return false; }, waiting: ["one", "two"].map((n) => ({ email: `${n}@example.com`, name: n, firstSignedUpAt: "2027-01-01T12:00:00.000Z" })) });
+  const get = w.invites.get;
+  w.invites.get = async (id) => (w.invites.placed ? { id } : get.call(w.invites, id));
+  const { letter } = (await w.ask("/start", { start: "waiting" })).body;
+  await w.ask("/save", { ...letter, subject: "Soon", blocks: [{ ...WORDS, text: "Hello {name}" }], who: { groups: ["waiting"], shopIds: [] } });
+  await w.ask("/send", { id: letter.id });
+  assert.deepEqual(w.sent.map((m) => m.to), ["one@example.com"]);
+  assert.deepEqual(Object.values(w.store.rows.get(letter.id).to).map((t) => t.why ?? null), [null, "passed"]);
+});
+
 test("the moments", () => {
   const now = Date.parse("2027-01-10T12:00:00Z");
   const since = "2027-01-01T00:00:00.000Z";
