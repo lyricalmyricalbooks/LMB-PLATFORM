@@ -50,12 +50,15 @@ export default {
     const nav = await load("/src/app/admin/riso/nav.ts");
     const all = new Set([...nav.MENU, ...nav.WEBSITE_SIDE, ...(nav.STOCKROOM_SIDE || [])].flatMap((m) => m.pages));
     const { STOCKROOM_PAGES } = await load("/src/app/admin/combined.ts");
+    // One order of each kind the busy shop holds: paid, sent, late, unpaid, refunded and done each offer different pop-ups.
+    const { BUSY_ORDERS } = await load("/src/adminFixture/busyShop.ts");
+    const kinds = new Map(BUSY_ORDERS.map((o) => [`${o.status}|${o.paymentStatus}|${o.fulfillmentStatus || ""}|${!!o.trackingNumber}|${!!o.labelUrl}`, o.id]));
     for (const p of STOCKROOM_PAGES) all.add(`stockroom/${p.id}`);
-    return [...[...all].map((page) => ({ page })), ...BEHIND.map((page) => ({ page, behind: true })), ...STATES.map(([page, query, only]) => ({ page, query, only, shallow: only !== "deep" }))];
+    return [...[...all].map((page) => ({ page })), ...[...BEHIND, ...[...kinds.values()].map((id) => `orders/${id}`)].map((page) => ({ page, behind: true })), ...STATES.map(([page, query, only]) => ({ page, query, only: only === true, shallow: only !== "deep" }))];
   },
 };
 
-const BEHIND = ["orders/o1", "orders/o3", "catalog/book/b1", "catalog/book/new", "customers/jules@example.com", "channels/google", "channels/ebay", "channels/amazon", "ads/new",
+const BEHIND = ["catalog/book/b1", "catalog/book/new", "customers/jules@example.com", "channels/google", "channels/ebay", "channels/amazon", "ads/new",
   "analytics/sales", "analytics/customers", "analytics/checkout", "analytics/reports", "analytics/notes", "settings/google/near", "settings/shipping/local", "settings/apps/klaviyo", "settings/billing", "help", "alerts", "settings/designer"];
 
 // [page, extra address words]: states the practice shop can show (src/adminFixture/main.ts names each one).
@@ -64,7 +67,7 @@ const STATES = [
   ["overview", "plan=open&news=congrats"], ["overview", "plan=trial"], ["overview", "plan=closed"], ["overview", "sells=hair"], ["overview", "sells=hair&start=1&bookings=new"], ["overview", "offer=products"], ["overview", "offer=services"], ["overview", "offer=both"], ["overview", "start=1"], ["overview", "alerts=many"], ["overview", "terms=needed"], ["overview", "terms=changed"], ["overview", "helper=1"], ["overview", "weblink=1"],
   ["overview", "accountant=1"], ["overview", "desk=frontDesk"], ["overview", "desk=provider"], ["alerts", "alerts=many&costs=over&plan=open"],
   ...["orders", "catalog", "discounts", "giftCards", "newsletter", "reviews", "messages", "customers", "analytics", "sales", "stockroom/todo"].map((p) => [p, "empty=1", true]),
-  ["orders/o3", "return=asked"], ["orders/o3", "return=approved"], ["repeats", "repeats=empty"], ["catalog", "books=goods"], ["catalog", "tags=1"], ["catalog", "low=1"], ["catalog/book/tee", "variants=1", "deep"], ["inventory", "variants=1"],
+  ["orders/o1", "", true], ["orders/o2", "", true], ["orders/o3", "", true], ["orders/o3", "return=asked", true], ["orders/o3", "return=approved", true], ["repeats", "repeats=empty"], ["catalog", "books=goods"], ["catalog", "tags=1"], ["catalog", "low=1"], ["catalog/book/tee", "variants=1", "deep"], ["inventory", "variants=1"],
   ["catalog/book/wine", "approval=ask"], ["catalog/book/wine", "approval=waiting"], ["catalog/book/wine", "approval=declined"], ["catalog/book/wine", "approval=approved"], ["catalog/book/b1", "told=1"], ["collections", "collections=empty"], ["filters", "filters=off"], ["countries", "countries=none"],
   ["tellFriend", "friends=none"], ["tellFriend", "friends=off"], ["newsletter", "welcome=off"], ["newsletter", "welcome=address"], ["newsletter", "welcome=error"], ["newsletter", "newsletters=none"], ["newsletter", "newsletters=paused"], ["bringBack", "back=off"], ["bringBack", "back=address"], ["bringBack", "back=error"],
   ["searchCheck", "search=ready"], ["searchCheck", "ai=off"], ["searchCheck", "searched=off"], ["searchCheck", "searched=new"], ["reviews", "photos=1"], ["trade", "trade=empty"], ["points", "points=off"], ["ads", "ads=new"], ["launches", "launches=empty"], ["languages", "languages=none"],

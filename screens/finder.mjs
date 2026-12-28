@@ -53,6 +53,8 @@ export async function goto(page, app, start) {
   // A navigation still under way when the next one starts is cut off ("ERR_ABORTED"): ask once more.
   await page.goto(app.url(start), { waitUntil: "commit", timeout: 60000 }).catch(async (e) => { if (!/ERR_ABORTED/.test(e.message)) throw e; await page.waitForTimeout(500); await page.goto(app.url(start), { waitUntil: "commit", timeout: 60000 }); });
   await page.waitForSelector(app.ready, { timeout: 60000 });
+  // Pages load their code when first shown: wait until nothing more is being fetched.
+  await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
   await settle(page, 9000);
   if (app.after) await app.after(page, start);
   if (await page.evaluate(() => window.__probe.folds())) await settle(page, 2500);
@@ -124,6 +126,8 @@ export async function explore({ browser, app, list, starts, workers = 4, depth =
         await goto(tab.page, app, start);
         const base = await look(tab.page, list);
         await add(base, [], true);
+        // A page with almost nothing to press was read before it had drawn: give it longer, once.
+        if ((await tab.page.evaluate(([k, x]) => window.__probe.controls(k, x), [app.kit, app.skip])).length < 8) { await tab.page.waitForTimeout(2500); await settle(tab.page, 5000); base.state = (await look(tab.page, list)).state; await add(await look(tab.page, list), [], false); }
         const todo = [{ way: [], state: base.state }];
         while (todo.length && Date.now() < until) {
           const here = todo.shift();
@@ -158,7 +162,8 @@ export async function explore({ browser, app, list, starts, workers = 4, depth =
             const elsewhere = app.isPage?.(page) && !app.samePage(page, start.page);
             if (!elsewhere) {
               const isNew = await add(now, way);
-              if ((isNew || s.fill) && way.length < (start.shallow ? 1 : depth)) todo.push({ way, state: now.state });
+              // Pop-ups and menus are opened up first: what hides inside them is what gets missed when time runs out.
+              if ((isNew || s.fill) && way.length < (start.shallow ? 1 : depth)) todo[now.layers.length ? "unshift" : "push"]({ way, state: now.state });
             }
             if (now.layers.length && !elsewhere) { await tab.page.keyboard.press("Escape"); await tab.page.waitForTimeout(80); await settle(tab.page, 1200); }
           }

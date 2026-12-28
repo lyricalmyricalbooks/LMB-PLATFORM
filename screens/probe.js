@@ -55,7 +55,8 @@
         if (seenKeys.has(key)) continue;
         seenKeys.add(key);
         const choice = /tab|menuitem|option/.test(role) || el.hasAttribute("aria-pressed") || el.hasAttribute("aria-selected") || el.hasAttribute("aria-current");
-        const max = choice ? 30 : 3;
+        // Rows of records differ by state (paid, late, refunded), and each state has its own buttons.
+        const max = choice ? 30 : el.matches("tr,li,article") || el.closest("tr,li,article") ? 6 : 3;
         if ((perSite[site] = (perSite[site] || 0) + 1) > max) continue;
         el.setAttribute("data-scr", String(out.length));
         out.push({ i: out.length, site, from, words, key, choice, kind: el.tagName === "SELECT" ? "select" : "press", opts: el.tagName === "SELECT" ? [...el.options].filter((o) => !o.disabled).map((o) => o.value).slice(0, 12) : undefined });
