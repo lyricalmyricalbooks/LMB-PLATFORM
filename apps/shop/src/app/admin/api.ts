@@ -1581,7 +1581,7 @@ export const adminApi = {
         if (current !== String(payload.expectedStatus || "")) throw new Error("This order changed. Reload before continuing.");
         if (reviewOpen(o)) throw new Error(REVIEW_PROBLEM);
         if (operations.hold) throw new Error("Take the order off hold first.");
-        if (queueOf(o) === "Awaiting release") throw new Error("This pre-order hasn't been released yet. Press \"Ready to ship now\" if the books have arrived.");
+        if (queueOf(o) === "Awaiting release") throw new Error("This pre-order hasn't been released yet. Press \"Ready to ship now\" if it has all arrived.");
         // Books already on their way may still be marked delivered (proof for the dispute).
         if (disputeOpen(o) && current !== "out_for_delivery") throw new Error(`This payment is disputed. Don't hand it over until the customer's bank decides.`);
         if (operations.packed !== packingKey(o)) throw new Error("Complete the packing checklist first.");

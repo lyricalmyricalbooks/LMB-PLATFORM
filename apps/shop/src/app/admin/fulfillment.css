@@ -376,7 +376,7 @@ ul.fw-problems {
 }
 .ss-preset summary { cursor: pointer; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
 .ss-preset-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 10px; }
-.ss-rates { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ss-rates { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; scroll-margin-bottom: 110px; }
 .ss-rates legend { padding: 0; margin-bottom: 4px; }
 .ss-rate {
   display: grid;
@@ -428,7 +428,7 @@ ul.fw-problems {
   .ss-rate {
     grid-template-columns: auto minmax(0, 1fr);
   }
-  .ss-rate > .rp-mono {
+  .ss-rate > .ss-rate-price {
     grid-column: 2;
   }
 }
@@ -441,7 +441,7 @@ ul.fw-problems {
 .fw-toolbar > .fw-toolbar-actions:last-child {
   margin-left: auto;
 }
-.ss-rate > .rp-mono {
+.ss-rate > .ss-rate-price {
   font-size: var(--rp-text-md);
 }
 

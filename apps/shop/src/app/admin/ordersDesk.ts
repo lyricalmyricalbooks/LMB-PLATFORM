@@ -96,7 +96,7 @@ export function mergeNewestPage(previous: any[] | null, page: any[]): any[] {
 
 /** Why an order sits in "Needs attention" before packing, in the shop's words. */
 export function attentionReason(o: any): string {
-  if (!o?.items?.length) return "⚠ No books on this order";
+  if (!o?.items?.length) return "⚠ Nothing on this order";
   if (o.isTest) return "⚠ Test order — not for shipping";
   if (o.operations?.hold) return `⚠ On hold: ${String(o.operations.hold).slice(0, 60)}`;
   if (fulfillmentMethod(o) !== "pickup") {
@@ -140,7 +140,7 @@ export function rowBooks(o: any): string {
   const lines = (o?.items || []).filter((i: any) => i && !i.promoGift);
   if (!lines.length) return "";
   const first = lines[0];
-  const title = String(first.title || first.name || "Untitled book").trim();
+  const title = String(first.title || first.name || "Untitled").trim();
   const qty = Number(first.quantity) || 1;
   const rest = lines.slice(1).reduce((n: number, i: any) => n + (Number(i.quantity) || 1), 0);
   return `${qty > 1 ? `${qty} × ` : ""}${title}${rest ? ` + ${rest} more` : ""}`;

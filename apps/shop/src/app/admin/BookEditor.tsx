@@ -388,8 +388,9 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
       const root = document.querySelector(".book-editor-riso");
       const section = next === "addons" ? "boxset" : next;
       const target = (field && root?.querySelector<HTMLElement>(`[name="${field}"]`)) || root?.querySelector<HTMLElement>(`[data-be-section="${section}"] > *`);
-      target?.scrollIntoView({ block: "center", behavior: "smooth" });
+      // Focus first and scroll a frame later: the save bar nudges a focused box into view, which would stop this scroll.
       if (field) target?.focus({ preventScroll: true });
+      requestAnimationFrame(() => target?.scrollIntoView({ block: "center", behavior: "smooth" }));
     });
   };
   const [dragOver, setDragOver] = useState(false);
@@ -765,7 +766,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
     }
     setValidationErrors(found);
     if (found.length) setAllParts(true);
-    const problems = found.map((p) => p.text);
+    const problems = found.map((p) => w(p.text));
     if (problems.length) {
       tellFrom.current = null;
       toast.error(problems.length === 1 ? problems[0] : `${problems.length} problems need fixing before this can be saved.`);
@@ -796,7 +797,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
         else toast.success(w("Book updated successfully"));
         // Pre-order switch or release date changed: updateBook carried the new date onto paid, unsent pre-orders.
         const sync = saved?.preorderSync;
-        if (sync?.failed) toast.error("Book saved, but its paid pre-orders couldn't be updated. Save again to retry.");
+        if (sync?.failed) toast.error(w("Book saved, but its paid pre-orders couldn't be updated. Save again to retry."));
         else if (sync?.updated) toast.success(`Release date updated on ${sync.updated} paid pre-order${sync.updated === 1 ? "" : "s"}.`);
         setSlugUnlocked(false);
         setBook({ ...(book as any), ...toSave, id: book.id });
@@ -923,7 +924,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
     if (uploadingRef.current) { toast("Wait for the current upload to finish."); return; }
     const have = (formData.photos || []).filter(isVideoItem).length;
     const room = Math.min(MAX_BOOK_VIDEOS - have, MAX_BOOK_PHOTOS - (formData.photos?.length || 0));
-    if (room <= 0) { toast.error(`A book can have up to ${MAX_BOOK_VIDEOS} videos and ${MAX_BOOK_PHOTOS} images and videos in all.`); return; }
+    if (room <= 0) { toast.error(w(`A book can have up to ${MAX_BOOK_VIDEOS} videos and ${MAX_BOOK_PHOTOS} images and videos in all.`)); return; }
     const refused = files.map((f) => videoProblem(f)).filter(Boolean);
     const ok = files.filter((f) => !videoProblem(f));
     if (ok.length > room) toast(`Only ${room} more video${room === 1 ? "" : "s"} fit — extra files skipped.`);
@@ -947,7 +948,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
     setVideoStatus("");
     if (videoInputRef.current) videoInputRef.current.value = "";
     if (failed.length) toast.error(failed.join(" "));
-    else if (todo.length) toast.success(todo.length === 1 ? "Video added. Save the book to show it in the shop." : `${todo.length} videos added. Save the book to show them in the shop.`);
+    else if (todo.length) toast.success(todo.length === 1 ? w("Video added. Save the book to show it in the shop.") : w(`${todo.length} videos added. Save the book to show them in the shop.`));
   };
 
   const fillFromIsbn = async (isbn: string = formData.isbn) => {
@@ -1070,7 +1071,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
     const v = (formData.variants || []).find((x: any) => x.id === id);
     const what = isGiftCardProduct(formData) ? "amount" : "edition";
     const ok = await askConfirm({ title: `Remove this ${what}?`, confirmLabel: `Remove ${what}`,
-      message: `${v?.name ? `“${v.name}”` : `This ${what}`} will be removed when you save the book. Shoppers will no longer be able to buy it.` });
+      message: `${v?.name ? `“${v.name}”` : `This ${what}`} ${w("will be removed when you save the book. Shoppers will no longer be able to buy it.")}` });
     if (!ok) return;
     setFormData((prev: any) => ({
       ...prev,
@@ -1118,7 +1119,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
       setFormData((current: any) => ({ ...current, categories: [...new Set([...(current.categories || []), name])] }));
       setNewCategory("");
       setNewCategoryParent("");
-      toast.success(`Created ${name} and assigned it to this book.`);
+      toast.success(`Created ${name} ${w("and assigned it to this book.")}`);
     } catch (error) {
       console.error("Failed to create category", error);
       toast.error("Could not create the category. Try again.");
@@ -1335,8 +1336,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
   const toggleBoxSet = async (on: boolean) => {
     const parts = (formData.bundleItems || []).length;
     if (!on && parts) {
-      const ok = await askConfirm({ title: "Stop selling this as a box set?", confirmLabel: "Remove the books",
-        message: `This removes the ${parts} book${parts === 1 ? "" : "s"} chosen for this box set. They are gone for good once you save.` });
+      const ok = await askConfirm({ title: "Stop selling this as a box set?", confirmLabel: w("Remove the books"),
+        message: w(`This removes the ${parts} book${parts === 1 ? "" : "s"} chosen for this box set. They are gone for good once you save.`) });
       if (!ok) return;
     }
     setBoxSetOn(on);
@@ -1414,6 +1415,9 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
   const savedStatus = book ? String(initialData?.status || "draft") : "draft";
   const draftMode = savedStatus !== "published" && savedStatus !== "archived";
   const missingToPublish = checklist.filter((c) => !c.ok);
+  // The first autosave comes seconds after the name is typed, so a new draft keeps the page it started with until it is
+  // published or opened again: parts stay folded, its type stays first and no tab row pushes the box being typed in.
+  const stillNew = !bookProp && draftMode;
   const barWords = saveBarWords({ named, missing: missingToPublish.map((c) => c.label), live: !draftMode, dirty: isDirty, isNew: !book });
   const jumpToMissing = () => { const c = missingToPublish[0]; if (c) goTo(c.tab, "field" in c ? c.field : undefined); };
   // A name carried over from "What is it?" isn't work to keep yet: the draft saves itself once the owner adds to it.
@@ -1455,7 +1459,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
   const onDetails = shownTab === "details";
   const pageTabs = [
     { id: "details" as BookTab, label: "Details", count: checklist.filter((c) => !c.ok).length || undefined },
-    ...(tabs.some((t) => t.id === "stock") ? [{ id: "stock" as BookTab, label: "Stock and sales" }] : []),
+    ...(!stillNew && tabs.some((t) => t.id === "stock") ? [{ id: "stock" as BookTab, label: "Stock and sales" }] : []),
   ];
   // Round 3, Make a copy: a saved draft with everything but the photos, stock and codes, opened ready to rename.
   const [copying, setCopying] = useState(false);
@@ -1520,10 +1524,10 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
   };
   const [openedParts, setOpenedParts] = useState<Set<string>>(() => new Set());
   const partsFold = useMemo(() => ({
-    folded: (!book && !allParts) || (!!book && focusEssentials),
+    folded: stillNew ? !allParts : focusEssentials,
     opened: openedParts,
     open: (id: string) => { setOpenedParts((prev) => new Set(prev).add(id)); revealPart(id); },
-  }), [book, allParts, focusEssentials, openedParts]);
+  }), [stillNew, allParts, focusEssentials, openedParts]);
 
   const money = (label: string, name: string, _symbol: string, opts: { disabled?: boolean; hint?: string } = {}) => (
     <div className="be-money">
@@ -1542,7 +1546,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
         description={[STATUS_WORDS[formData.status] || formData.status, formData.sku || formData.isbn].filter(Boolean).join(" · ")}
         back={{ label: w("Books"), onClick: handleClose }} />
       <PageActions>
-          {book && onDetails && (
+          {!stillNew && onDetails && (
             <SecondaryButton size="sm" onClick={() => setFocusEssentials((v) => { const next = !v; writeFocusPref(next); return next; })}>
               {focusEssentials ? "Show all details" : "Essentials only"}
             </SecondaryButton>
@@ -1614,7 +1618,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
           <ul className="be-problems">
             {validationErrors.map((m) => (
               <li key={m.text}>
-                <span>{m.text}</span>
+                <span>{w(m.text)}</span>
                 {tabs.some((t) => t.id === m.tab) && (
                   <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => goTo(m.tab, m.field)}>
                     Go to {tabs.find((t) => t.id === m.tab)?.label} <ChevronRight size={13} aria-hidden />
@@ -1670,7 +1674,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
             <>
               <div role="tabpanel" id="bd-panel-basics" aria-labelledby="rp-tab-bd-basics" className="be-subpanel">
               {/* A new product chooses its type first; an existing one rarely changes it, so it moves to the end. */}
-              {!book && <div className="be-sec" hidden={!showSubTab("basics")}><ProductTypeCard form={formData} onType={setType} onKind={setStandardKind} /></div>}
+              {stillNew && <div className="be-sec" hidden={!showSubTab("basics")}><ProductTypeCard form={formData} onType={setType} onKind={setStandardKind} /></div>}
               {/* Round 3, change 2: photos, then name and story, then price — what a shopper sees first, together. */}
           {onDetails && (
           <div className="be-sec" data-be-section="media" hidden={!showSubTab("basics")}>
@@ -1913,7 +1917,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                       <TextField label="Price (EUR)" type="number" min={0} step="0.01" disabled={!overrides} value={(v as any).eurPrice ?? 0} onChange={(e) => updateVariant(v.id, "eurPrice", Number(e.target.value))} />
                       <TextField label="Stock" type="number" min={0} value={(v as any).stockLevel ?? v.stock ?? 0} onChange={(e) => updateVariant(v.id, "stock", Number(e.target.value))}
                         disabled={stockLocked(v.id)} hint={stockLockHint(v.id)} />
-                      <TextField label="Shelf location" placeholder="e.g. B2" value={(v as any).shelfLocation || ""} onChange={(e) => updateVariant(v.id, "shelfLocation", e.target.value)} hint="Packing checklist; blank = the book's." />
+                      <TextField label="Shelf location" placeholder="e.g. B2" value={(v as any).shelfLocation || ""} onChange={(e) => updateVariant(v.id, "shelfLocation", e.target.value)} hint={w("Packing checklist; blank = the book's.")} />
                       <TextField label="Limit per order" type="number" min={1} step={1} placeholder="No limit" value={(v as any).maxPerOrder ?? ""}
                         onChange={(e) => updateVariant(v.id, "maxPerOrder", e.target.value === "" ? "" : Math.max(1, Math.floor(Number(e.target.value)) || 1))}
                         hint="Most of this one in one order." />
@@ -1950,7 +1954,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                   <p className="be-note">Inventory tracking is off for gift cards.</p>
                 </SectionCard>
               ) : boxSetOn ? (
-                <SectionCard title="Inventory" description="A box set has no stock of its own. Each set sold takes copies from the books inside it (Box set tab), so it sells out when any of them does.">
+                <SectionCard title="Inventory" description={w("A box set has no stock of its own. Each set sold takes copies from the books inside it (Box set tab), so it sells out when any of them does.")}>
                   <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => goTo("boxset")}>Go to Box set</button>
                 </SectionCard>
               ) : (
@@ -2046,7 +2050,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
               {!bookKind && !giftCard && (
                 <div className="be-sec" hidden={!showSubTab("basics")}><KindDetailsCard form={formData} onDetails={(kindDetails) => setFormData((prev: any) => ({ ...prev, kindDetails }))} onFacets={(kindFacets) => setFormData((prev: any) => ({ ...prev, kindFacets }))} /></div>
               )}
-              {book && <div className="be-sec" hidden={!showSubTab("basics")}><ProductTypeCard form={formData} onType={setType} onKind={setStandardKind} /></div>}
+              {!stillNew && <div className="be-sec" hidden={!showSubTab("basics")}><ProductTypeCard form={formData} onType={setType} onKind={setStandardKind} /></div>}
               </div>
               <div role="tabpanel" id="bd-panel-publishing" aria-labelledby="rp-tab-bd-publishing" className="be-subpanel" hidden={!showSubTab("shipping")}>
               <Part id="publishing" title={bookKind ? "Publishing details" : "Codes and measurements"} summary={parts.publishing}><SectionCard title={bookKind ? "Publishing details" : "Codes and measurements"} description={bookKind ? "Bibliographic data used on the product page and in search." : "Codes and facts used on the product page, for shipping and in search. Empty boxes don't show to shoppers."}>
@@ -2119,7 +2123,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                   </div>
                   </>}
                   {!giftCard && <TextField label="Dimensions" name="dimensions" value={formData.dimensions || ""} onChange={handleChange} placeholder={US_SHOP ? "6 × 9 in" : "15 × 23 cm"} />}
-                  {!giftCard && <WeightField label="Weight" value={formData.weight || ""} onChange={(w) => set("weight", w)} hint={boxSetOn ? "For shipping prices. Leave it empty to add up the books inside." : undefined} />}
+                  {!giftCard && <WeightField label="Weight" value={formData.weight || ""} onChange={(w) => set("weight", w)} hint={boxSetOn ? w("For shipping prices. Leave it empty to add up the books inside.") : undefined} />}
                 </div>
                 {isbnResult && (
                   <div role="status" className="be-note">
@@ -2232,7 +2236,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                         : w("Without a launch time it stays Coming soon until you turn this off; then it goes on sale and everyone who signed up hears by email. See who is waiting in Books › Launches.")}
                       {" "}Want orders before release instead? Use Pre-order below.
                     </p>
-                    {formData.status !== "published" && <p className="be-warn" role="status">Coming soon books only show in the shop once the book's Status is Published.</p>}
+                    {formData.status !== "published" && <p className="be-warn" role="status">{w("Coming soon books only show in the shop once the book's Status is Published.")}</p>}
                   </>
                 )}
               </SectionCard></Part>}
@@ -2254,11 +2258,11 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                       </div>
                     </div>
                     <p className="rp-hint">
-                      Shoppers see “Pre-order” on the button and the release date on the book page, bag and checkout. Paid pre-orders wait in Orders › Pre-orders until release day (or press “Ready to ship now”); e-books unlock on release day.
+                      {w("Shoppers see “Pre-order” on the button and the release date on the book page, bag and checkout. Paid pre-orders wait in Orders › Pre-orders until release day (or press “Ready to ship now”); e-books unlock on release day.")}
                       {" "}Pre-orders use the stock above: {formData.trackInventory ? (formData.allowBackorder ? "backorders are on, so pre-orders never run out." : "they stop when stock reaches 0 — enter how many copies you'll accept (e.g. your print run), or turn on backorders.") : "inventory isn't tracked, so pre-orders are unlimited."}
                     </p>
-                    {formData.status !== "published" && <p className="be-warn" role="status">Pre-orders only show in the shop once the book's Status is Published.</p>}
-                    {formData.scheduleDate && !releaseArrived(formData.scheduleDate) && <p className="be-warn" role="status">This book is scheduled to appear later, so shoppers can't pre-order it until then. Clear the schedule to open pre-orders now.</p>}
+                    {formData.status !== "published" && <p className="be-warn" role="status">{w("Pre-orders only show in the shop once the book's Status is Published.")}</p>}
+                    {formData.scheduleDate && !releaseArrived(formData.scheduleDate) && <p className="be-warn" role="status">{w("This book is scheduled to appear later, so shoppers can't pre-order it until then. Clear the schedule to open pre-orders now.")}</p>}
                   </>
                 )}
               </SectionCard></Part>}
@@ -2336,7 +2340,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                   {formData.relatedBookIds.map((id: string, index: number) => {
                     const candidate = recommendationCatalog.find(item => item.id === id);
                     return <li key={id} className="be-tag">
-                      <span>{index + 1}. {candidate?.title || "Unavailable book"}{candidate && candidate.status !== "published" ? " (not published)" : ""}</span>
+                      <span>{index + 1}. {candidate?.title || w("Unavailable book")}{candidate && candidate.status !== "published" ? " (not published)" : ""}</span>
                       <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-label={`Move ${candidate?.title || "book"} up`} disabled={index === 0} onClick={() => setFormData((prev: any) => {
                         const ids = [...prev.relatedBookIds];
                         [ids[index - 1], ids[index]] = [ids[index], ids[index - 1]];
@@ -2380,7 +2384,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                       hint={addressLocked ? `${productHref(formData.slug || addressExample)}. ${w("Locked while it's live, so links people have keep working.")}`
                         : initialData?.status === "published" && initialData?.slug && formData.slug && formData.slug !== initialData.slug
                           ? `${productHref(formData.slug)}. ${w("Once you save, the old address")} ${productHref(initialData.slug)} ${w("sends people here.")}`
-                          : productHref(formData.slug || addressExample)} error={slugWarn || undefined} />
+                          : productHref(formData.slug || addressExample)} error={slugWarn ? w(slugWarn) : undefined} />
                     <div className="be-inline-actions">
                       {addressLocked
                         ? <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => setConfirmSlug(true)}><RefreshCw size={13} aria-hidden /> Change web address</button>
@@ -2431,11 +2435,11 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
           }} />}
           <SummaryRail art="coins" tone="mint" title="You keep"
             value={giftCard || activePrice <= 0 ? "—" : `${marginPct.toFixed(0)}%`}
-            sub={giftCard ? "Gift cards have no cost" : activePrice > 0 ? `${MONEY_SIGN}${fmt(activePrice - num(formData.costPrice))} on each sale` : "Set a price to see it"}
+            sub={giftCard ? "Gift cards have no cost" : activePrice > 0 ? `${MONEY_SIGN}${fmt(activePrice - num(formData.costPrice))} on each sale${num(formData.costPrice) > 0 ? "" : ". No cost added yet"}` : "Set a price to see it"}
             rows={[
               { label: "Status", value: STATUS_WORDS[formData.status] || formData.status },
               { label: "Price", value: giftCard ? "Its amounts" : `${MONEY_SIGN}${fmt(activePrice)}` },
-              { label: giftCard ? "Type" : "Stock", value: giftCard ? "Gift card" : boxSetOn ? "From the books inside" : formData.trackInventory ? String(num(formData.stockLevel)) : "Not tracked" },
+              { label: giftCard ? "Type" : "Stock", value: giftCard ? "Gift card" : boxSetOn ? w("From the books inside") : formData.trackInventory ? String(num(formData.stockLevel)) : "Not tracked" },
             ]} />
           {onDetails && (
             <div className="be-rail-section" data-be-section="visibility">

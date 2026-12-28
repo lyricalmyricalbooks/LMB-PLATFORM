@@ -26,7 +26,7 @@ export function MoneyGoes({ bars, total, spanText, money, limited, picked, onPic
   const any = limited && bars.some((b) => b.limit > 0);
   return (
     <BoardTile title="Where the money goes" className="rp-ex-goes" chart="apricot" phone aside={any ? <span className="rp-ex-key"><i aria-hidden />Limit you set</span> : undefined}>
-      <p className="rp-ex-total"><b>{money(total)}</b> running costs in {spanText}</p>
+      <p className="rp-ex-total"><b>{money(total)}</b> day-to-day costs in {spanText}</p>
       {bars.length > 0 ? <ul className="rp-ex-bars">
         {shown.map((b) => (
           <li key={b.name}><button type="button" aria-pressed={picked === b.name} onClick={() => onPick(picked === b.name ? "" : b.name)}>

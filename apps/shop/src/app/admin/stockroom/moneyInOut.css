@@ -134,7 +134,7 @@ button.rp-mo-row:hover .rp-rowpic { background: var(--rp-surface-inset); }
 .rp-mo-change { padding: 2px 8px 12px 124px; }
 .rp-mo-next { padding: 14px 24px 16px; }
 .rp:not(.studio-editor) .rp-mo-next .rp-btn, .rp:not(.studio-editor) .rp-listcard-head .rp-btn.rp-mo-add { border-color: transparent; background: var(--rp-surface-2); }
-.rp:not(.studio-editor) .rp-mo-next .rp-btn:hover, .rp:not(.studio-editor) .rp-listcard-head .rp-btn.rp-mo-add:hover { background: var(--rp-surface-inset); }
+.rp:not(.studio-editor) .rp-mo-next .rp-btn:hover, .rp:not(.studio-editor) .rp-listcard-head .rp-btn.rp-mo-add:hover { background: var(--rp-surface-inset); color: var(--rp-text); }
 .rp-listcard-head > .rp-btn.rp-mo-add { min-height: 38px; }
 .rp-mo-note { margin: 14px 24px 0 !important; }
 

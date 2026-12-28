@@ -138,7 +138,7 @@ export function dispatchProblem(o: any): string {
  if (refundFailed(o)) return "The refund for this order failed at the bank, so the customer was not refunded. Refund again or contact them before packing.";
  if (reviewOpen(o)) return REVIEW_PROBLEM;
  if (o.operations?.hold) return `Order on hold: ${o.operations.hold}`;
- if (q === "Awaiting release") return `Pre-order: releases ${preorderShipDate(o) || "on a date not yet announced"}. Press "Ready to ship now" if the books have arrived.`;
+ if (q === "Awaiting release") return `Pre-order: releases ${preorderShipDate(o) || "on a date not yet announced"}. Press "Ready to ship now" if it has all arrived.`;
  if (addressIssues(o).length || o.operations?.addressReviewed !== addressKey(o)) return "Review and confirm the shipping address first.";
  if (o.operations?.packed !== packingKey(o)) return "Complete the packing checklist first.";
  return "";

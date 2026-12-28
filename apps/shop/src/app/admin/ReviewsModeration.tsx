@@ -210,7 +210,7 @@ function Queue() {
   const toggleFeatured = async (r: Review) => {
     try {
       await reviewsApi.setFeatured(r.id, !r.featured);
-      toast(r.featured ? "Review unpinned" : "Review pinned to the top of the book page");
+      toast(r.featured ? "Review unpinned" : w("Review pinned to the top of the book page"));
     } catch { toast("The pin wasn't changed. Try again.", { tone: "err" }); }
     load();
   };
@@ -326,7 +326,7 @@ function Queue() {
                         ? { label: "Show the words only", icon: <MessageSquare size={16} aria-hidden />, onSelect: () => { void moderate([r.id], "approved", "words"); } }
                         : { label: "Show its photos too", icon: <Check size={16} aria-hidden />, onSelect: () => { void moderate([r.id], "approved", "show"); } }] : []), { label: "Hide from the website", icon: <X size={16} aria-hidden />, onSelect: () => { void moderate([r.id], "rejected"); } }] : []),
                       ...(!emails[r.id] ? [{ label: "Show email", icon: <Mail size={16} aria-hidden />, onSelect: () => { void showEmail(r); } }] : []),
-                      { label: r.featured ? "Unpin from top of book page" : "Pin to top of book page", icon: r.featured ? <PinOff size={16} aria-hidden /> : <Pin size={16} aria-hidden />, onSelect: () => { void toggleFeatured(r); } },
+                      { label: r.featured ? w("Unpin from top of book page") : w("Pin to top of book page"), icon: r.featured ? <PinOff size={16} aria-hidden /> : <Pin size={16} aria-hidden />, onSelect: () => { void toggleFeatured(r); } },
                       { label: "Delete review…", tone: "danger" as const, icon: <Trash2 size={16} aria-hidden />, onSelect: () => setDeleting(r) },
                     ]} />
                   </div>

@@ -4,7 +4,7 @@ import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it } from "vitest";
 import { TextField } from "./components";
-import { AmountInput, plainNumber } from "./AmountInput";
+import { AmountInput, pickZero, plainNumber } from "./AmountInput";
 import { parseCost } from "../inventoryInsights";
 import { dollarsToMinor } from "../giftCardsAdmin";
 import { readPrice } from "../serviceImport";
@@ -100,4 +100,14 @@ it("reads typed amounts the same way wherever the admin turns words into money",
   expect(valueFor({ n: 1, label: "Price", type: "number", el: document.createElement("input") }, "$12,50")?.value).toBe("12.50");
   const lines = readExpenseLines("Tape 16,99\nStickers,5,12\nPaper, $1,200.50", { taxCenter: null, base: "CAD", today: "2026-12-26", cat: "Other" });
   expect(lines.map((l) => l.form.amount)).toEqual(["16.99", "12", "1200.50"]);
+});
+
+it("selects a lone zero on a click, and nothing else", () => {
+  const picked = (value: string) => {
+    const el = document.createElement("input");
+    el.value = value; el.setSelectionRange(value.length, value.length); pickZero(el);
+    return el.selectionStart === 0 && el.selectionEnd === value.length;
+  };
+  expect(["0", "0.00"].map(picked)).toEqual([true, true]);
+  expect(["10", "0.5"].map(picked)).toEqual([false, false]);
 });

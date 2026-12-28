@@ -6,6 +6,10 @@ type AmountProps = Omit<InputHTMLAttributes<HTMLInputElement>, "defaultValue"> &
   /** An exchange rate: "1,3625" is never thousands. (A box that stops at 100, like a percentage, knows by itself.) */
   rate?: boolean;
 };
+/** A click in a box that only holds a zero selects it, so typing 45 gives 45 and not 045. (Tab already selects.) */
+export function pickZero(el: HTMLInputElement) {
+  if (!el.readOnly && /^0([.,]0*)?$/.test(el.value.trim())) el.select();
+}
 const NUMBER = /^-?(\d+(\.\d+)?|\.\d+)$/;
 
 /** What was typed as a plain number ("12,50" → "12.50", "$1,250" → "1250", "12." → "12"), or null when it isn't one. */
@@ -21,7 +25,7 @@ export function plainNumber(typed: string, commaIsPoint = false): string | null 
  * shows their own characters. With `type="number"` anything that isn't a number is heard as empty and `min`, `max` and
  * `step` still hold, as the browser's box did; without it the page hears it as typed and shows its own message.
  */
-export function AmountInput({ type, value, onChange, onBlur, min, max, step, rate = false, ref, ...rest }: AmountProps) {
+export function AmountInput({ type, value, onChange, onBlur, onClick, min, max, step, rate = false, ref, ...rest }: AmountProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const own = useRef<HTMLInputElement | null>(null);
   const strict = type === "number", commaIsPoint = rate || (max !== undefined && Number(max) <= 100);
@@ -50,6 +54,7 @@ export function AmountInput({ type, value, onChange, onBlur, min, max, step, rat
         const box = { value: heard(typed), name: e.target.name, id: e.target.id, type: "number" };
         onChange?.(Object.create(e, { target: { value: box }, currentTarget: { value: box } }) as ChangeEvent<HTMLInputElement>);
       }}
+      onClick={(e) => { pickZero(e.currentTarget); onClick?.(e); }}
       onBlur={(e) => { setDraft(null); onBlur?.(e); }} />
   );
 }

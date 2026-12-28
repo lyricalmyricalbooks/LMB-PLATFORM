@@ -22,7 +22,7 @@ import { usePageScroll, type ScreenKey } from "./pageScroll";
 import { CardMark } from "./cardMark";
 import { confirmMark, dialogMark, type DialogMark } from "./dialogMark";
 import { BrandLogo, type BrandId } from "../../components/brand/BrandLogo";
-import { AmountInput } from "./AmountInput";
+import { AmountInput, pickZero } from "./AmountInput";
 export { useFocusTrap };
 
 const cx = (...p: Array<string | false | null | undefined>) => p.filter(Boolean).join(" ");
@@ -483,7 +483,7 @@ export function TextField({ label, hint, error, hideLabel, className, asTyped, r
   const box = { id, className: cx("rp-input", className), "aria-invalid": !!error || undefined, "aria-describedby": describe(id, hint, error), ...rest };
   return (
     <Field id={id} label={label} hint={hint} error={error} hideLabel={hideLabel}>
-      {decimals ? <AmountInput {...box} rate={rate} /> : <input {...box} />}
+      {decimals ? <AmountInput {...box} rate={rate} /> : <input {...box} onClick={(e) => { if (rest.type === "number") pickZero(e.currentTarget); rest.onClick?.(e); }} />}
     </Field>
   );
 }
