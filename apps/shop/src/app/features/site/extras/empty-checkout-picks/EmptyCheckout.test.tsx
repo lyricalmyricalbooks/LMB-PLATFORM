@@ -17,6 +17,7 @@ describe("checkout with nothing in the bag", () => {
     shop.books = [product("a"), product("b", { stockLevel: 0 }), product("c", { status: "draft" }), product("d"), product("e"), product("f"), product("g")];
     const html = draw();
     expect(html).toContain("data-chrome");
+    expect(html).toContain("data-fm-checkout"); // the shop's own checkout colours and fonts still apply
     expect(html).toContain("Your bag is empty");
     expect(html).toContain('href="/collections/all"');
     expect(html.match(/<li>/g)).toHaveLength(4);

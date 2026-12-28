@@ -21,7 +21,7 @@ export default function EmptyCheckout({ design }: { design: any }) {
   const line = getCopy(design, "coEmptyEyebrow");
   return (
     <StoreChrome surface="bagPage">
-      <main data-fm-store data-studio-target="copy:Checkout|style:checkout" data-studio-label="Checkout" className="fm-empty" data-alone={picks.length ? undefined : ""}
+      <main data-fm-store data-fm-checkout data-studio-target="copy:Checkout|style:checkout" data-studio-label="Checkout" className="fm-empty" data-alone={picks.length ? undefined : ""}
         style={{ color: "var(--text-color)", background: "var(--bg-color)", "--pick-ratio": pickShape(design) } as any}>
         <StorefrontThemeStyle design={design} />
         <div {...regionProps("checkoutEmpty")} className="fm-empty-words">
