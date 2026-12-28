@@ -1,0 +1,984 @@
+ask:src/app/admin/AddressFinderCard.tsx#AddressFinderCard/ask[Remove the Google key?]
+ask:src/app/admin/Ads.tsx#Ads/ask[End *?]
+ask:src/app/admin/AiWriterCard.tsx#KeySlot/ask[Remove the * key?]
+ask:src/app/admin/AppsSettings.tsx#AppsSettings/ask[Disconnect *?]
+ask:src/app/admin/BookEditor.tsx#BookEditor/ask[*]
+ask:src/app/admin/BookEditor.tsx#BookEditor/ask[Improve the description with AI?]
+ask:src/app/admin/BookEditor.tsx#BookEditor/ask[Leave without saving?]
+ask:src/app/admin/BookEditor.tsx#BookEditor/ask[Remove this *?]
+ask:src/app/admin/BookEditor.tsx#BookEditor/ask[Replace this description?]
+ask:src/app/admin/BookEditor.tsx#BookEditor/ask[Stop selling this as a box set?]
+ask:src/app/admin/BookSeoPane.tsx#BookSeoPane/ask[Replace the search listing?]
+ask:src/app/admin/BookSeoPane.tsx#BookSeoPane/ask[Rewrite the search listing with AI?]
+ask:src/app/admin/BookingHooksTile.tsx#BookingHooksTile/ask[Remove this address?]
+ask:src/app/admin/Bookings.tsx#BookingDrawer/ask[Cancel this booking?]
+ask:src/app/admin/Bookings.tsx#CalendarTile/ask[Make a new calendar link?]
+ask:src/app/admin/Bookings.tsx#FormsTile/ask[Remove *?]
+ask:src/app/admin/Bookings.tsx#PersonCalendar/ask[Make a new link for *?]
+ask:src/app/admin/Bookings.tsx#PersonGoogle/ask[Unlink *'s calendar?]
+ask:src/app/admin/Bookings.tsx#ServicesPanel/ask[Delete *?]
+ask:src/app/admin/Bookings.tsx#TeamPanel/ask[Remove *?]
+ask:src/app/admin/Bookings.tsx#TeamPanel/ask[Remove *?]~2
+ask:src/app/admin/Bookings.tsx#WaitingDialog/ask[Retirer de la liste? or Remove from waitlist?]
+ask:src/app/admin/Bookings.tsx#WaitlistDrawer/ask[*]
+ask:src/app/admin/BookkeepingSettings.tsx#BookkeepingSettings/ask[Disconnect QuickBooks?]
+ask:src/app/admin/BringBack.tsx#BringBack/ask[Leave without saving?]
+ask:src/app/admin/CampaignLinks.tsx#CampaignLinks/ask[Delete *?]
+ask:src/app/admin/CampaignLinks.tsx#LinkForm/ask[Leave without saving?]
+ask:src/app/admin/ClientFiles.tsx#ClientFiles/ask[Delete this file?]
+ask:src/app/admin/ClientVisits.tsx#ClientVisits/ask[Delete this visit?]
+ask:src/app/admin/CustomDomainCard.tsx#CustomDomainCard/ask[Make * your main address?]
+ask:src/app/admin/CustomDomainCard.tsx#CustomDomainCard/ask[Remove *?]
+ask:src/app/admin/Customers.tsx#Customers/ask[Delete “*”?]
+ask:src/app/admin/Dashboard.tsx#Dashboard/ask[Leave without saving?]
+ask:src/app/admin/Dashboard.tsx#Dashboard/ask[Your shop isn't ready to sell yet]
+ask:src/app/admin/DesignHome.tsx#DesignHome/ask[Publish *? or Publish your changes?]
+ask:src/app/admin/DigitalFilesEditor.tsx#DigitalFilesEditor/ask[Remove this file?]
+ask:src/app/admin/Discounts.tsx#DiscountForm/ask[Discard your changes? or Discard this discount?]
+ask:src/app/admin/EventWindows.tsx#EventEditor/ask[Delete this event?]
+ask:src/app/admin/GiftCards.tsx#CardDrawer/ask[Disable this gift card?]
+ask:src/app/admin/Giving.tsx#GiftRow/ask[Refund this gift?]
+ask:src/app/admin/Giving.tsx#ReceiptDrawer/ask[Issue a new receipt?]
+ask:src/app/admin/Giving.tsx#UpdateDrawer/ask[Send this to *?]
+ask:src/app/admin/Giving.tsx#UpdateDrawer/ask[Stop this update?]
+ask:src/app/admin/GmailSendingCard.tsx#GmailSendingCard/ask[Remove the Gmail app password?]
+ask:src/app/admin/GoogleSettings.tsx#GoogleHub/ask[Disconnect Google?]
+ask:src/app/admin/ImportTakeBack.tsx#ImportTakeBack/ask[Take this import back?]
+ask:src/app/admin/Inventory.tsx#InventoryPage/ask[*]
+ask:src/app/admin/Inventory.tsx#InventoryPage/ask[Back in stock]
+ask:src/app/admin/Inventory.tsx#InventoryPage/ask[Stock changed since you opened the page]
+ask:src/app/admin/LocalFulfillmentSettings.tsx#LocalFulfillmentSettings/ask[Remove this *?]
+ask:src/app/admin/MemberPosts.tsx#MemberPosts/ask[Delete this post?]
+ask:src/app/admin/Members.tsx#MemberRow/ask[End this membership now?]
+ask:src/app/admin/Newsletter.tsx#Newsletter/ask[Stop it from going? or Stop sending this newsletter?]
+ask:src/app/admin/NewsletterWrite.tsx#NewsletterWrite/ask[Send to * now?]
+ask:src/app/admin/NotificationEditor.tsx#NotificationEditor/ask[Leave without saving?]
+ask:src/app/admin/NotificationEditor.tsx#NotificationEditor/ask[Remove the stored Resend key?]
+ask:src/app/admin/NotificationEditor.tsx#NotificationEditor/ask[Reset * to the default words?]
+ask:src/app/admin/NotificationEditor.tsx#NotificationEditor/ask[Stop sending this email?]
+ask:src/app/admin/OrdersDesk.tsx#OrdersDesk/ask[*]
+ask:src/app/admin/OrdersDesk.tsx#OrdersDesk/ask[Delete every test order?]
+ask:src/app/admin/OtherCalendarsTile.tsx#OtherCalendarsTile/ask[Remove this calendar?]
+ask:src/app/admin/PrivacyRequestsCard.tsx#PrivacyRequestsCard/ask[Close this request without acting?]
+ask:src/app/admin/PrivacyRequestsCard.tsx#PrivacyRequestsCard/ask[Delete *'s data?]
+ask:src/app/admin/RedirectsCard.tsx#RedirectsCard/ask[Delete this redirect?]
+ask:src/app/admin/Rentals.tsx#Rentals/ask[Cancel *'s rental?]
+ask:src/app/admin/Rentals.tsx#Rentals/ask[Delete *?]
+ask:src/app/admin/RotaPanel.tsx#RotaPanel/ask[Copy last week's shifts?]
+ask:src/app/admin/SalesChannels.tsx#SalesChannels/ask[Disconnect *?]
+ask:src/app/admin/SearchPage.tsx#SearchPage/ask[Ask AI tools not to read your shop?]
+ask:src/app/admin/SearchPage.tsx#SearchPage/ask[Fill in the missing text?]
+ask:src/app/admin/SecuritySettings.tsx#SecuritySettings/ask[Make new backup codes?]
+ask:src/app/admin/SecuritySettings.tsx#SecuritySettings/ask[Turn off two-step sign-in?]
+ask:src/app/admin/SetOfferForm.tsx#SetOfferForm/ask[Discard your changes?]
+ask:src/app/admin/ShiftsPanel.tsx#ShiftsPanel/ask[Remove *'s shift?]
+ask:src/app/admin/ShopSettings.tsx#PaymentsSettings/ask[Delete this payment method?]
+ask:src/app/admin/ShopSettings.tsx#PaymentsSettings/ask[Remove the saved * Secret key?]
+ask:src/app/admin/ShopSettings.tsx#PaymentsSettings/ask[Remove the stored * PayPal client secret?]
+ask:src/app/admin/SocialPosts.tsx#SocialPosts/ask[Cancel this post?]
+ask:src/app/admin/StripeWebhookHealth.tsx#StripeWebhookHealth/ask[Set up * Stripe messages again? or Set up Stripe messages ag]
+ask:src/app/admin/TakePayment.tsx#ReadersTile/ask[Remove *?]
+ask:src/app/admin/TaxesSettings.tsx#TaxesSettings/ask[Remove this tax rate?]
+ask:src/app/admin/TeamDesk.tsx#TeamDesk/ask[Cancel *'s booking?]
+ask:src/app/admin/TeamDesk.tsx#TeamDesk/ask[Clock out?]
+ask:src/app/admin/TeamSettings.tsx#TeamSettings/ask[Give up owning the shop?]
+ask:src/app/admin/TeamSettings.tsx#TeamSettings/ask[Make * a co-owner?]
+ask:src/app/admin/TeamSettings.tsx#TeamSettings/ask[Make them a co-owner?]
+ask:src/app/admin/VariantGrid.tsx#VariantGrid/ask[Counted in the stockroom]
+ask:src/app/admin/VariantGrid.tsx#VariantGrid/ask[Mark * as not made?]
+ask:src/app/admin/WelcomeOffer.tsx#WelcomeOffer/ask[Leave without saving?]
+ask:src/app/admin/WhatYouSellCard.tsx#WhatYouSellCard/ask[Switch back to *?]
+ask:src/app/admin/WhatYouSellCard.tsx#WhatYouSellCard/ask[Turn off book tools?]
+ask:src/app/admin/ads/NewAd.tsx#NewAd/ask[Leave without starting it?]
+ask:src/app/admin/ads/NewAd.tsx#NewAd/ask[Start this ad?]
+ask:src/app/admin/channels/MarketPage.tsx#MarketPage/ask[Take it off *?]
+ask:src/app/admin/launches/Launches.tsx#Launches/ask[Call off *?]
+ask:src/app/admin/launches/Launches.tsx#Launches/ask[Put * on sale now?]
+ask:src/app/admin/overview/MakeItYours.tsx#MakeItYours/ask[Leave without saving?]
+ask:src/app/admin/planBilling/CardWindows.tsx#CardsWindow/ask[Remove this card?]
+ask:src/app/admin/planBilling/PlanBillingPage.tsx#PayingForTile/ask[Turn off the bank feed?]
+ask:src/app/admin/questions/CheckoutQuestionsSettings.tsx#CheckoutQuestionsSettings/ask[Delete this question?]
+ask:src/app/admin/questions/QuestionEditor.tsx#QuestionEditor/ask[Leave without saving?]
+ask:src/app/admin/repeats/RepeatDeliveries.tsx#RepeatDeliveries/ask[Send *'s next one now?]
+ask:src/app/admin/repeats/RepeatDeliveries.tsx#RepeatDeliveries/ask[Stop *'s deliveries?]
+ask:src/app/admin/shipping/ShippoConnectCard.tsx#ShippoConnectCard/ask[Disconnect Shippo?]
+ask:src/app/admin/stockroom/AuthorMoneyCard.tsx#AuthorMoneyCard/ask[Undo this settlement?]
+ask:src/app/admin/stockroom/BillsPage.tsx#BillPage/ask[Delete the bill from *?]
+ask:src/app/admin/stockroom/EmailReceipts.tsx#EmailReceipts/ask[Get a new receipts address?]
+ask:src/app/admin/stockroom/EmailReceipts.tsx#EmailReceipts/ask[Turn off receipts by email?]
+ask:src/app/admin/stockroom/ExpensesView.tsx#ExpensesView/ask[Remove this cost?]
+ask:src/app/admin/stockroom/InvoiceDialogs.tsx#InvoiceView/ask[Email *?]
+ask:src/app/admin/stockroom/InvoiceDialogs.tsx#InvoiceView/ask[Remind this customer]
+ask:src/app/admin/stockroom/InvoiceDialogs.tsx#InvoicesCard/ask[Remind *?]
+ask:src/app/admin/stockroom/MakerDrawer.tsx#MakerDrawer/ask[End their share?]
+ask:src/app/admin/stockroom/MakerDrawer.tsx#MakerDrawer/ask[Undo this payment?]
+ask:src/app/admin/stockroom/MakerDrawer.tsx#PrivatePage/ask[Make a new link?]
+ask:src/app/admin/stockroom/MakersView.tsx#MakersView/ask[Ask * for their address? or Ask * makers for their address?]
+ask:src/app/admin/stockroom/MoneyInOut.tsx#AccountList/ask[Disconnect *?]
+ask:src/app/admin/stockroom/MoneyInOut.tsx#AccountList/ask[Remove *?]
+ask:src/app/admin/stockroom/MoneyInOut.tsx#AccountList/ask[Remove this line?]
+ask:src/app/admin/stockroom/MoneyInOut.tsx#MoneyInOut/ask[Connect another bank?]
+ask:src/app/admin/stockroom/QuotesPage.tsx#QuotesBoard/ask[Email *?]
+ask:src/app/admin/stockroom/QuotesPage.tsx#QuotesBoard/ask[Turn * into an invoice?]
+ask:src/app/admin/stockroom/RepeatingPage.tsx#RepeatingBoard/ask[Skip *?]
+ask:src/app/admin/stockroom/RepeatingPage.tsx#RepeatingBoard/ask[Stop billing *?]
+ask:src/app/admin/stockroom/StockistPages.tsx#StockistPagesView/ask[Close *'s page?]
+ask:src/app/admin/stockroom/StockistPages.tsx#StockistPagesView/ask[Make a new link?]
+ask:src/app/admin/stockroom/SupplierOrders.tsx#OrderArrived/ask[Is nothing more coming? or Cancel this order?]
+ask:src/app/admin/stockroom/WhatIsThis.tsx#DeckCard/ask[The amounts are different]
+ask:src/app/admin/trade/TradeAccounts.tsx#TradeAccounts/ask[Say no to *? or Remove *?]
+email:functions/awayReply.js[Merci, {{customer_name}} : nous sommes fermés en ce moment]
+email:functions/awayReply.js[Thanks, {{customer_name}}: we're closed right now]
+email:functions/bookings.js[* asked for time off]
+email:functions/bookings.js[*: link your calendar so clients can't book you when you're ]
+email:functions/bookings.js[A place is held for you: *, *]
+email:functions/bookings.js[An earlier time is free: *, *]
+email:functions/bookings.js[Time for your next *?]
+email:functions/bookings.js[Your held place has gone: *, *]
+email:functions/bookings.js[Your pack of * visits: *]
+email:functions/bookings.js[[BOOKING] ${{ booked: "New", requested: "Please answer", mov]
+email:functions/bookings.js[[BOOKING] Not enough people: *, *]
+email:functions/bookings.js[[PACK] New: *, * visits of *]
+email:functions/bookings.js[[REVIEW] * *]
+email:functions/bringBack.js[It's been a while, {{customer_name}}]
+email:functions/bringBack.js[Thank you for your first order, {{customer_name}}]
+email:functions/digitalUpdates.js[A new version of * is ready]
+email:functions/earlyAccess.js[You're in early]
+email:functions/emailFrench.js[Au sujet de votre retour, commande {{order_id}}]
+email:functions/emailFrench.js[Avant tout le monde]
+email:functions/emailFrench.js[Bienvenue chez {{shop_name}}!]
+email:functions/emailFrench.js[Commande annulée : {{order_id}}]
+email:functions/emailFrench.js[Commande confirmée : {{order_id}}]
+email:functions/emailFrench.js[Commande remboursée : {{order_id}}]
+email:functions/emailFrench.js[Commande reçue, paiement requis : {{order_id}}]
+email:functions/emailFrench.js[Comment trouvez-vous votre commande?]
+email:functions/emailFrench.js[Comment trouvez-vous votre livre?]
+email:functions/emailFrench.js[En vente maintenant : {{item_title}}]
+email:functions/emailFrench.js[Le paiement de votre commande {{order_id}} n'est pas passé]
+email:functions/emailFrench.js[Merci d'être passé chercher votre commande {{order_id}}]
+email:functions/emailFrench.js[Merci pour votre première commande, {{customer_name}}]
+email:functions/emailFrench.js[Nous avons bien reçu votre message]
+email:functions/emailFrench.js[Nous avons reçu votre demande pour la commande {{order_id}}]
+email:functions/emailFrench.js[Rappel : votre commande {{order_id}} est prête à payer]
+email:functions/emailFrench.js[Suivi de livraison : votre commande est {{status}}]
+email:functions/emailFrench.js[Toujours en tête?]
+email:functions/emailFrench.js[Une partie de votre commande {{order_id}} est en route]
+email:functions/emailFrench.js[Votre commande est en route!]
+email:functions/emailFrench.js[Votre commande {{order_id}} chez {{shop_name}} est prête à p]
+email:functions/emailFrench.js[Votre commande {{order_id}} est {{status}}]
+email:functions/emailFrench.js[Votre coup de cœur coûte {{price_off}} de moins]
+email:functions/emailFrench.js[Vous avez oublié quelque chose?]
+email:functions/emailFrench.js[Vous avez reçu une carte-cadeau de {{amount}}]
+email:functions/emailFrench.js[Vous êtes sur la liste]
+email:functions/emailFrench.js[Ça fait un moment, {{customer_name}}]
+email:functions/emailLanguages.js[Bestellung bestätigt: {{order_id}}]
+email:functions/emailLanguages.js[Bestellung eingegangen, Zahlung offen: {{order_id}}]
+email:functions/emailLanguages.js[Bestellung erstattet: {{order_id}}]
+email:functions/emailLanguages.js[Bestellung storniert: {{order_id}}]
+email:functions/emailLanguages.js[Danke, dass du deine Bestellung {{order_id}} abgeholt hast]
+email:functions/emailLanguages.js[Deine Anfrage zur Bestellung {{order_id}} ist da]
+email:functions/emailLanguages.js[Deine Bestellung ist unterwegs!]
+email:functions/emailLanguages.js[Deine Bestellung {{order_id}} bei {{shop_name}} kann bezahlt]
+email:functions/emailLanguages.js[Deine Bestellung {{order_id}} ist {{status}}]
+email:functions/emailLanguages.js[Die Zahlung für deine Bestellung {{order_id}} hat nicht gekl]
+email:functions/emailLanguages.js[Du hast einen Gutschein über {{amount}} bekommen]
+email:functions/emailLanguages.js[Ein Teil deiner Bestellung {{order_id}} ist unterwegs]
+email:functions/emailLanguages.js[El pago de tu pedido {{order_id}} no se ha completado]
+email:functions/emailLanguages.js[Erinnerung: Deine Bestellung {{order_id}} kann bezahlt werde]
+email:functions/emailLanguages.js[Gracias por recoger tu pedido {{order_id}}]
+email:functions/emailLanguages.js[Has recibido una tarjeta regalo de {{amount}}]
+email:functions/emailLanguages.js[Hemos recibido tu solicitud sobre el pedido {{order_id}}]
+email:functions/emailLanguages.js[Neues zur Lieferung: Deine Bestellung ist {{status}}]
+email:functions/emailLanguages.js[Novedades de la entrega: {{status}}]
+email:functions/emailLanguages.js[Parte de tu pedido {{order_id}} está en camino]
+email:functions/emailLanguages.js[Pedido cancelado: {{order_id}}]
+email:functions/emailLanguages.js[Pedido confirmado: {{order_id}}]
+email:functions/emailLanguages.js[Pedido recibido, falta el pago: {{order_id}}]
+email:functions/emailLanguages.js[Pedido reembolsado: {{order_id}}]
+email:functions/emailLanguages.js[Recordatorio: tu pedido {{order_id}} está listo para pagar]
+email:functions/emailLanguages.js[Sobre tu devolución, pedido {{order_id}}]
+email:functions/emailLanguages.js[Tu pedido {{order_id}} en {{shop_name}} está listo para paga]
+email:functions/emailLanguages.js[Tu pedido {{order_id}}: {{status}}]
+email:functions/emailLanguages.js[Wie gefällt dir deine Bestellung?]
+email:functions/emailLanguages.js[Zu deiner Rückgabe, Bestellung {{order_id}}]
+email:functions/emailLanguages.js[¡Tu pedido está en camino!]
+email:functions/emailLanguages.js[¿Qué te parece tu pedido?]
+email:functions/events.js[[TICKETS] *: * for *]
+email:functions/firstOrder.js[[NEW ORDER] Your first order! * · paid · * · *]
+email:functions/fundraiserUpdates.js[[Test] *]
+email:functions/giving.js[[GIFT] * gave *]
+email:functions/index.js[* · * · *]
+email:functions/index.js[**]
+email:functions/index.js[*: * for *]
+email:functions/index.js[About your return, order {{order_id}}]
+email:functions/index.js[Back in stock: *]
+email:functions/index.js[Delivery Update: Your order is {{status}}]
+email:functions/index.js[Did you forget something?]
+email:functions/index.js[Order cancelled: {{order_id}}]
+email:functions/index.js[Order confirmed: {{order_id}}]
+email:functions/index.js[Order received — payment needed: {{order_id}}]
+email:functions/index.js[Order refunded: {{order_id}}]
+email:functions/index.js[Part of your order {{order_id}} is on the way]
+email:functions/index.js[Refund failed: order * needs a new refund]
+email:functions/index.js[Reminder: your order {{order_id}} is ready to pay]
+email:functions/index.js[Thanks for picking up order {{order_id}}]
+email:functions/index.js[We got your message]
+email:functions/index.js[We got your request for order {{order_id}}]
+email:functions/index.js[Welcome to {{shop_name}}!]
+email:functions/index.js[You've received a {{amount}} gift card]
+email:functions/index.js[Your order is on the way!]
+email:functions/index.js[Your order {{order_id}} from {{shop_name}} is ready to pay]
+email:functions/index.js[Your order {{order_id}} is {{status}}]
+email:functions/index.js[Your payment for order {{order_id}} didn't go through]
+email:functions/index.js[[INVENTORY ALERT] *]
+email:functions/index.js[[NEW ORDER] ** · paid · * · *]
+email:functions/index.js[[NEW ORDER] *]
+email:functions/index.js[[SHIPPED] * · *]
+email:functions/index.js[⚠ * missed * paid order*]
+email:functions/index.js[⚠ Order * was paid twice]
+email:functions/launches.js[On sale now: {{item_title}}]
+email:functions/launches.js[You're on the list]
+email:functions/memberships.js[*[MEMBER] New member: *]
+email:functions/memberships.js[[STOCK] Not enough for this month's * boxes]
+email:functions/moveDone.js[Your move to * is done]
+email:functions/moveDone.js[Your move to *: * of * done]
+email:functions/newsletter.js[Confirm your subscription to *]
+email:functions/newsletterSend.js[[Test] *]
+email:functions/orderAddress.js[New delivery address · order *]
+email:functions/orderRequests.js[* request · order *]
+email:functions/ownerMessage.js[[TEST] *]
+email:functions/phoneAlerts.js[mailto:*]
+email:functions/priceDrop.js[The one you saved is {{price_off}} less]
+email:functions/privacyRequests.js[Privacy request (*) · *]
+email:functions/privacyRequests.js[Privacy request (delete data, signed in) · *]
+email:functions/rentals.js[[RENTAL] *: *]
+email:functions/reviewRequests.js[How are you finding your book?]
+email:functions/shared/birthdayTreat.js[Bon anniversaire, {{customer_name}}]
+email:functions/shared/birthdayTreat.js[Happy birthday, {{customer_name}}]
+email:functions/shared/bookingMessages.js[Annulé : {service}, {when}]
+email:functions/shared/bookingMessages.js[Annulé : {service}, {when}]~2
+email:functions/shared/bookingMessages.js[Bientôt : {service}, {when}]
+email:functions/shared/bookingMessages.js[Bientôt : {service}, {when}]~2
+email:functions/shared/bookingMessages.js[Bienvenue chez {shop}]
+email:functions/shared/bookingMessages.js[Booked: {service}, {when}]
+email:functions/shared/bookingMessages.js[Cancelled: {service}, {when}]
+email:functions/shared/bookingMessages.js[Cancelled: {service}, {when}]~2
+email:functions/shared/bookingMessages.js[Coming up: {service}, {when}]
+email:functions/shared/bookingMessages.js[Coming up: {service}, {when}]~2
+email:functions/shared/bookingMessages.js[Demande envoyée : {service}, {when}]
+email:functions/shared/bookingMessages.js[Déplacé : {service}, maintenant {when}]
+email:functions/shared/bookingMessages.js[Fee charged: {service}, {when}]
+email:functions/shared/bookingMessages.js[Frais facturés : {service}, {when}]
+email:functions/shared/bookingMessages.js[Happy birthday from {shop}]
+email:functions/shared/bookingMessages.js[Joyeux anniversaire de la part de {shop}]
+email:functions/shared/bookingMessages.js[Left to pay: {service}, {when}]
+email:functions/shared/bookingMessages.js[Merci de votre visite : {service}]
+email:functions/shared/bookingMessages.js[Merci de votre visite : {service}]~2
+email:functions/shared/bookingMessages.js[Moved: {service}, now {when}]
+email:functions/shared/bookingMessages.js[Non réservé : {service}, {when}]
+email:functions/shared/bookingMessages.js[Non réservé : {service}, {when}]~2
+email:functions/shared/bookingMessages.js[Not booked: {service}, {when}]
+email:functions/shared/bookingMessages.js[Not booked: {service}, {when}]~2
+email:functions/shared/bookingMessages.js[Paid in full: {service}, {when}]
+email:functions/shared/bookingMessages.js[Payé en entier : {service}, {when}]
+email:functions/shared/bookingMessages.js[Pourboire reçu : {service}, {when}]
+email:functions/shared/bookingMessages.js[Request sent: {service}, {when}]
+email:functions/shared/bookingMessages.js[Reste à payer : {service}, {when}]
+email:functions/shared/bookingMessages.js[Réservé : {service}, {when}]
+email:functions/shared/bookingMessages.js[Soon: {service}, {when}]
+email:functions/shared/bookingMessages.js[Thank you for coming: {service}]
+email:functions/shared/bookingMessages.js[Thank you for coming: {service}]~2
+email:functions/shared/bookingMessages.js[Tip received: {service}, {when}]
+email:functions/shared/bookingMessages.js[Tout à l'heure : {service}, {when}]
+email:functions/shared/bookingMessages.js[Vous nous manquez chez {shop}]
+email:functions/shared/bookingMessages.js[We miss you at {shop}]
+email:functions/shared/bookingMessages.js[Welcome to {shop}]
+email:functions/shared/bookingMessages.js[You've earned {amount} off at {shop}]
+email:functions/shared/bookingMessages.js[{amount} de rabais chez {shop}]
+email:functions/shared/cartReminders.js[Still thinking it over?]
+email:functions/shared/cartReminders.js[Vous y pensez encore?]
+email:functions/shared/cartReminders.js[{{offer}}, if you still want it]
+email:functions/shared/cartReminders.js[{{offer}}, si ça vous tente encore]
+email:functions/shared/shopSells.js[How are you finding your order?]
+email:functions/shared/welcomeOffer.js[Bienvenue. {{offer}} pour votre première commande]
+email:functions/shared/welcomeOffer.js[Welcome. Here's your {{offer}}]
+email:functions/shopEmails.js[*]
+email:functions/shopEmails.js[[CONTACT] *]
+email:functions/shopEmails.js[[TEST] *]
+email:functions/shopEmails.js[[TEST] *]~2
+email:functions/stillThinking.js[Still on your mind?]
+email:functions/teamInvite.js[You're a fair helper for *]
+email:functions/tillReceipt.js[Your receipt from *]
+email:functions/tradeDesk.js[* asked for a trade account]
+email:functions/tradeDesk.js[Your trade account with * is ready]
+email:functions/twoStepBackup.js[A backup code was used to sign in to *]
+email:functions/twoStepBackup.js[La connexion en deux étapes a été * pour *]
+email:functions/twoStepBackup.js[Two-step sign-in was turned * for *]
+email:functions/twoStepBackup.js[Un code de secours a servi à se connecter à *]
+fold:src/app/admin/AccessCheck.tsx#AccessCheck/SectionCard[Who can get in]
+fold:src/app/admin/BackupsExportCard.tsx#NightlyBackupStatus/details
+fold:src/app/admin/BookCustomFields.tsx#BookCustomFields/details
+fold:src/app/admin/BookEditor.tsx#BookEditor/details
+fold:src/app/admin/BookEditor.tsx#BookEditor/details~2
+fold:src/app/admin/BookImportDialog.tsx#BookImportDialog/details
+fold:src/app/admin/Bookings.tsx#BookingDrawer/details
+fold:src/app/admin/Bookings.tsx#PackActivity/details
+fold:src/app/admin/BulkChangeDialog.tsx#BulkChangeDialog/details
+fold:src/app/admin/DiscountMoveDialog.tsx#DiscountMoveDialog/details
+fold:src/app/admin/FiltersPage.tsx#FilterEditor/SectionCard[Colour groups]
+fold:src/app/admin/FiltersPage.tsx#FilterEditor/SectionCard[Your filters]
+fold:src/app/admin/FulfillmentWorkbench.tsx#FulfillmentWorkbench/details
+fold:src/app/admin/GiftCards.tsx#ImportDialog/details
+fold:src/app/admin/GmailSendingCard.tsx#GmailSendingCard/details
+fold:src/app/admin/GoogleSettings.tsx#ShoppingProblemsList/details
+fold:src/app/admin/LabelBuyer.tsx#LabelBuyer/details
+fold:src/app/admin/LinkPageEditor.tsx#LinkPageEditor/SectionCard[On your page]
+fold:src/app/admin/LinkPageEditor.tsx#LinkPageEditor/SectionCard[Top and layout]
+fold:src/app/admin/LinkedOrders.tsx#LinkedOrders/details
+fold:src/app/admin/LocalFulfillmentSettings.tsx#LocalFulfillmentSettings/SectionCard[Fix before saving]
+fold:src/app/admin/MoveShopPage.tsx#MoveShopPage/SectionCard[Move your shop]
+fold:src/app/admin/MoveShopPage.tsx#MoveShopPage/SectionCard[One part at a time]
+fold:src/app/admin/NotificationEditor.tsx#NotificationEditor/details
+fold:src/app/admin/OldLinksCheck.tsx#OldLinksCheck/details
+fold:src/app/admin/OldLinksCheck.tsx#OldLinksCheck/details~2
+fold:src/app/admin/OtherCalendarsTile.tsx#AddDialog/details
+fold:src/app/admin/PackingScanner.tsx#PackingScanner/details
+fold:src/app/admin/PastOrdersDialog.tsx#PastOrdersDialog/details
+fold:src/app/admin/PaymentReview.tsx#PaymentReview/details
+fold:src/app/admin/PhotoCropDialog.tsx#PhotoCropDialog/details
+fold:src/app/admin/PhotoCropDialog.tsx#PhotoCropDialog/details~2
+fold:src/app/admin/PhotoCropDialog.tsx#PhotoCropDialog/details~3
+fold:src/app/admin/PhotoCropDialog.tsx#PhotoCropDialog/details~4
+fold:src/app/admin/PrivacyRequestsCard.tsx#PrivacyRequestsCard/SectionCard[Waiting for you]
+fold:src/app/admin/PrivacyRequestsCard.tsx#PrivacyRequestsCard/details
+fold:src/app/admin/RedirectsCard.tsx#RedirectsCard/details
+fold:src/app/admin/ReturnSettings.tsx#ReturnSettings/SectionCard[Your rules]
+fold:src/app/admin/ReturnWorkbench.tsx#ReturnWorkbench/details
+fold:src/app/admin/ReturnsQueue.tsx#ReturnsQueue/details
+fold:src/app/admin/SecuritySettings.tsx#SecuritySettings/SectionCard[Backup codes]
+fold:src/app/admin/SecuritySettings.tsx#SecuritySettings/SectionCard[Set it up]
+fold:src/app/admin/ServiceImportDialog.tsx#ServiceImportDialog/details
+fold:src/app/admin/ServiceImportDialog.tsx#ServiceImportDialog/details~2
+fold:src/app/admin/ServiceWindow.tsx#ServiceDialog/details
+fold:src/app/admin/SheetChoice.tsx#FirstRows/details
+fold:src/app/admin/ShopHelperCard.tsx#ShopHelperCard/SectionCard[Shop helper]
+fold:src/app/admin/ShopHelperCard.tsx#ShopHelperCard/SectionCard[Shop helper]~2
+fold:src/app/admin/SocialPosts.tsx#SocialPosts/SectionCard
+fold:src/app/admin/SocialPosts.tsx#SocialPosts/SectionCard~2
+fold:src/app/admin/TaxesSettings.tsx#TaxesSettings/details
+fold:src/app/admin/TeamSettings.tsx#TeamSettings/SectionCard[People]
+fold:src/app/admin/TypePicker.tsx#TypePicker/details
+fold:src/app/admin/WebAddressFlow.tsx#AddressPage/details
+fold:src/app/admin/helper/HelperPage.tsx#HelperPage/details
+fold:src/app/admin/helper/activity.tsx#Activity/details
+fold:src/app/admin/helper/ownAi.tsx#UseYourOwnAi/details
+fold:src/app/admin/overview/ChooseLookWelcome.tsx#ChooseLookWelcome/SectionCard~3
+fold:src/app/admin/overview/KeptFileCard.tsx#KeptFileCard/SectionCard[Your file from setup is here]
+fold:src/app/admin/overview/MoveNow.tsx#MoveNowCard/SectionCard
+fold:src/app/admin/overview/SetupStart.tsx#SetupStart/SectionCard
+fold:src/app/admin/overview/SetupStart.tsx#SetupStart/SectionCard[Set up your shop]
+fold:src/app/admin/planBilling/PlanBillingPage.tsx#PayingForTile/details
+fold:src/app/admin/points/PointsWindows.tsx#RewardWindow/details
+fold:src/app/admin/settingsLayout.tsx#HowTo/details
+fold:src/app/admin/shipping/ShippoConnectCard.tsx#ShippoConnectCard/SectionCard[Prices at checkout]
+fold:src/app/admin/stockroom/AuthorMoneyCard.tsx#AuthorMoneyCard/details
+fold:src/app/admin/stockroom/EmailReceipts.tsx#HowItWorks/details
+fold:src/app/admin/stockroom/GapsCard.tsx#GapsCard/SectionCard[Costs that may be missing]
+fold:src/app/admin/stockroom/InvoiceDialogs.tsx#InvoiceView/details
+fold:src/app/admin/stockroom/MoneyOverview.tsx#MoneyOverview/SectionCard[Where the profit comes from]
+fold:src/app/admin/stockroom/MoneyOverview.tsx#TaxPotCard/SectionCard[Put aside for income tax]
+fold:src/app/admin/stockroom/MoneyOverview.tsx#YearRibbon/SectionCard[Your year, month by month]
+fold:src/app/admin/stockroom/SalesTaxView.tsx#SalesTaxView/SectionCard[Sales tax]
+fold:src/app/admin/stockroom/SalesTaxView.tsx#SalesTaxView/SectionCard[Tax by place]
+fold:src/app/admin/stockroom/StockroomWelcomeCard.tsx#StockroomWelcomeCard/SectionCard[Welcome to your stockroom]
+fold:src/app/admin/stockroom/TaxReturnsCard.tsx#SalesTaxReturnsCard/SectionCard[Returns]
+fold:src/app/admin/stockroom/TaxReturnsCard.tsx#SalesTaxReturnsCard/SectionCard[Sales tax]
+fold:src/app/admin/stockroom/TaxTop.tsx#PastFilings/SectionCard[Past filings]
+fold:src/app/admin/stockroom/TaxTop.tsx#TaxTop/SectionCard[Tax by channel]
+fold:src/app/admin/stockroom/TaxTop.tsx#TaxTop/SectionCard[Tax by rate and place]
+fold:src/app/admin/stockroom/TillDay.tsx#EndOfDay/details
+menu:src/app/admin/Ads.tsx#Ads/MoreMenu[More for *]
+menu:src/app/admin/AlertsPage.tsx#AlertsPage/MoreMenu
+menu:src/app/admin/AllSales.tsx#AllSales/ActionMenu[More places]
+menu:src/app/admin/AllSales.tsx#AllSales/ActionMenu[When]
+menu:src/app/admin/AllSales.tsx#AllSales/MoreMenu
+menu:src/app/admin/BackupsExportCard.tsx#NightlyBackupDays/ActionMenu[Use the backup from *]
+menu:src/app/admin/BookCatalog.tsx#BookCatalog/ActionMenu
+menu:src/app/admin/BookCatalog.tsx#BookCatalog/ActionMenu[Actions for *]
+menu:src/app/admin/BookCatalog.tsx#BookCatalog/ActionMenu[Filter: * or More filters]
+menu:src/app/admin/BookCatalog.tsx#BookCatalog/ActionMenu[More actions for the selected products]
+menu:src/app/admin/BookEditor.tsx#BookEditor/ActionMenu
+menu:src/app/admin/Bookings.tsx#BookingDrawer/ActionMenu[More]
+menu:src/app/admin/Bookings.tsx#Bookings/ActionMenu[Set up bookings]
+menu:src/app/admin/Bookings.tsx#Bookings/MoreMenu
+menu:src/app/admin/CampaignLinks.tsx#CampaignLinks/MoreMenu[More for *]
+menu:src/app/admin/Classes.tsx#Classes/MoreMenu
+menu:src/app/admin/CollectionsPage.tsx#CollectionEditor/ActionMenu[Put them in order]
+menu:src/app/admin/CollectionsPage.tsx#CollectionEditor/MoreMenu
+menu:src/app/admin/CollectionsPage.tsx#CollectionList/MoreMenu
+menu:src/app/admin/CustomDomainCard.tsx#AddressRow/ActionMenu[More for *]
+menu:src/app/admin/CustomDomainCard.tsx#CustomDomainCard/ActionMenu[More for *]
+menu:src/app/admin/Customers.tsx#Customers/ActionMenu[Filter customers]
+menu:src/app/admin/Customers.tsx#Customers/ActionMenu[Sort customers]
+menu:src/app/admin/Customers.tsx#Customers/MoreMenu
+menu:src/app/admin/Dashboard.tsx#Dashboard/MenuSheet
+menu:src/app/admin/Dashboard.tsx#Dashboard/div~8
+menu:src/app/admin/DiscountStory.tsx#DiscountStory/ActionMenu[More for *]
+menu:src/app/admin/Discounts.tsx#Discounts/ActionMenu[Actions for *]
+menu:src/app/admin/Discounts.tsx#Discounts/MoreMenu
+menu:src/app/admin/EventStory.tsx#EventStory/ActionMenu[More for *]
+menu:src/app/admin/Events.tsx#EventRow/ActionMenu[More for *]
+menu:src/app/admin/Events.tsx#Events/MoreMenu
+menu:src/app/admin/Events.tsx#GuestList/ActionMenu[More for *]
+menu:src/app/admin/FiltersPage.tsx#Filters/MoreMenu
+menu:src/app/admin/GiftCards.tsx#CardDrawer/ActionMenu[More]
+menu:src/app/admin/GiftCards.tsx#GiftCards/MoreMenu
+menu:src/app/admin/Giving.tsx#FundraiserCard/ActionMenu[More for *]
+menu:src/app/admin/Giving.tsx#GiftRow/ActionMenu[More for *'s gift]
+menu:src/app/admin/Giving.tsx#Giving/MoreMenu
+menu:src/app/admin/Inventory.tsx#InventoryPage/ActionMenu[More for *]
+menu:src/app/admin/Inventory.tsx#InventoryPage/MoreMenu
+menu:src/app/admin/LinkPageEditor.tsx#LinkPageEditor/MoreMenu[More for your link page]
+menu:src/app/admin/LinkStory.tsx#LinkStory/ActionMenu[More for *]
+menu:src/app/admin/Members.tsx#MemberRow/ActionMenu[More for *]
+menu:src/app/admin/Members.tsx#Members/MoreMenu
+menu:src/app/admin/Messages.tsx#Inbox/ActionMenu[More for the message from *]
+menu:src/app/admin/Messages.tsx#Inbox/MoreMenu
+menu:src/app/admin/OrderDetail.tsx#OrderDetail/ActionMenu[Copy the customer's details]
+menu:src/app/admin/OrderDetail.tsx#OrderDetail/ActionMenu[More order actions]
+menu:src/app/admin/OrdersDesk.tsx#OrdersDesk/ActionMenu[Filter: * or More filters]
+menu:src/app/admin/OrdersDesk.tsx#OrdersDesk/MoreMenu
+menu:src/app/admin/PostStory.tsx#PostStory/ActionMenu[More for the * post]
+menu:src/app/admin/PrivacyRequestsCard.tsx#PrivacyRequestsCard/ActionMenu[More for *]
+menu:src/app/admin/Rentals.tsx#RentalRow/ActionMenu[More for *'s rental]
+menu:src/app/admin/Rentals.tsx#Rentals/ActionMenu[More for *]
+menu:src/app/admin/Rentals.tsx#Rentals/MoreMenu
+menu:src/app/admin/ReorderPanel.tsx#ReorderList/ActionMenu[More for this page]
+menu:src/app/admin/ReviewDesk.tsx#ReviewDesk/ActionMenu[More actions for review by *]
+menu:src/app/admin/ReviewsModeration.tsx#Queue/ActionMenu[Filter by stars]
+menu:src/app/admin/ReviewsModeration.tsx#Queue/ActionMenu[More actions for review by *]
+menu:src/app/admin/SearchedWordsView.tsx#SearchedWords/ActionMenu[Period]
+menu:src/app/admin/ShiftsPanel.tsx#ShiftsPanel/ActionMenu[More for *'s shift]
+menu:src/app/admin/SocialPosts.tsx#SocialPosts/ActionMenu[Actions for the * post]
+menu:src/app/admin/TaxesSettings.tsx#TaxesSettings/ActionMenu[Actions for the rate in *]
+menu:src/app/admin/TeamDesk.tsx#TeamDesk/ActionMenu[More for *]
+menu:src/app/admin/TeamSettings.tsx#TeamSettings/ActionMenu[More for *]
+menu:src/app/admin/TeamSettings.tsx#TeamSettings/MoreMenu
+menu:src/app/admin/WhatsNew.tsx#WhatsNew/ActionMenu[More for *]
+menu:src/app/admin/analytics/AnalyticsPage.tsx#AnalyticsPage/ActionMenu[Compare with]
+menu:src/app/admin/analytics/AnalyticsPage.tsx#AnalyticsPage/ActionMenu[Period]
+menu:src/app/admin/analytics/AnalyticsPage.tsx#AnalyticsPage/MoreMenu
+menu:src/app/admin/channels/MarketPage.tsx#MarketPage/MoreMenu[More for *]
+menu:src/app/admin/channels/MarketPage.tsx#MarketPage/MoreMenu[More for *]~2
+menu:src/app/admin/channels/PlacePage.tsx#PlacePage/MoreMenu[More for *]
+menu:src/app/admin/customers/CustomerPage.tsx#CustomerPage/MoreMenu
+menu:src/app/admin/launches/Launches.tsx#Launches/MoreMenu[More for *]
+menu:src/app/admin/launches/OneLaunch.tsx#OneLaunchPage/MoreMenu[More for *]
+menu:src/app/admin/messages/ReplyBox.tsx#ReplyBox/ActionMenu[All saved replies]
+menu:src/app/admin/overview/HomeQuickActions.tsx#HomeQuickActions/ActionMenu[Make something new]
+menu:src/app/admin/overview/HomeTiles.tsx#HomeRow/ActionMenu
+menu:src/app/admin/overview/HomeTiles.tsx#file/ActionMenu[More for Running out]
+menu:src/app/admin/overview/OverviewParts.tsx#TileMenu/ActionMenu
+menu:src/app/admin/overview/SetupGuideCard.tsx#SetupGuideCard/ActionMenu[* options]
+menu:src/app/admin/pickers/MenuRows.tsx#NewMenu/MenuSheet
+menu:src/app/admin/pickers/MenuRows.tsx#NewMenu/div
+menu:src/app/admin/planBilling/CardWindows.tsx#CardsWindow/ActionMenu[Change *]
+menu:src/app/admin/planBilling/PlanBillingPage.tsx#BillsTile/ActionMenu[Download your * bills]
+menu:src/app/admin/questions/CheckoutQuestionsSettings.tsx#CheckoutQuestionsSettings/MoreMenu[More for *]
+menu:src/app/admin/repeats/RepeatDeliveries.tsx#RepeatDeliveries/MoreMenu[More for *]
+menu:src/app/admin/reports/NotesTab.tsx#Chart/ActionMenu[Days shown]
+menu:src/app/admin/reports/ReportsTab.tsx#Pick/ActionMenu[*: *]
+menu:src/app/admin/reports/ReportsTab.tsx#ReportsTab/MoreMenu[More for *]
+menu:src/app/admin/riso/shellParts.tsx#DrawerAccount/MenuSheet
+menu:src/app/admin/riso/shellParts.tsx#DrawerAccount/div~2
+menu:src/app/admin/riso/shellParts.tsx#ShopStatusMenu/MenuSheet
+menu:src/app/admin/riso/shellParts.tsx#ShopStatusMenu/div[Shop status]
+menu:src/app/admin/riso/shellParts.tsx#ShopStatusMenu/div[Shop status]~2
+menu:src/app/admin/riso/shellParts.tsx#StoreSwitcher/MenuSheet
+menu:src/app/admin/riso/shellParts.tsx#StoreSwitcher/div[Your shops]
+menu:src/app/admin/riso/shellParts.tsx#StoreSwitcher/div~2
+menu:src/app/admin/shipping/ShipProfilePage.tsx#ShipProfilePage/ActionMenu[More for *]
+menu:src/app/admin/shipping/ShipProfilePage.tsx#ShipProfilePage/ActionMenu[More for this profile]
+menu:src/app/admin/shipping/ShipProfiles.tsx#ShipProfiles/ActionMenu[More for *]
+menu:src/app/admin/stockroom/BigPurchasesTab.tsx#BigPurchasesTab/ActionMenu[More for *]
+menu:src/app/admin/stockroom/BillsPage.tsx#BillsBoard/ActionMenu[More for the bill from *]
+menu:src/app/admin/stockroom/CostsList.tsx#CostRow/ActionMenu[More for *]
+menu:src/app/admin/stockroom/EmailReceipts.tsx#EmailReceipts/ActionMenu[More for *]
+menu:src/app/admin/stockroom/EmailReceipts.tsx#EmailReceipts/ActionMenu[More for receipts by email]
+menu:src/app/admin/stockroom/EmailReceipts.tsx#EmailReceipts/ActionMenu[More for receipts by email]~2
+menu:src/app/admin/stockroom/ExpensesView.tsx#ExpensesView/ActionMenu[More for expenses]
+menu:src/app/admin/stockroom/GapsCard.tsx#GapsCard/ActionMenu[More for costs that may be missing]
+menu:src/app/admin/stockroom/GapsCard.tsx#GapsCard/ActionMenu[More for this cost]
+menu:src/app/admin/stockroom/HomeCard.tsx#HomeCard/ActionMenu[More for your home]
+menu:src/app/admin/stockroom/InvoiceDialogs.tsx#InvoiceView/ActionMenu[More]
+menu:src/app/admin/stockroom/InvoiceDialogs.tsx#InvoicesCard/MoreMenu
+menu:src/app/admin/stockroom/MakerDrawer.tsx#PrivatePage/ActionMenu[More for their page]
+menu:src/app/admin/stockroom/MileageCard.tsx#MileageCard/ActionMenu[More for drives]
+menu:src/app/admin/stockroom/MoneyInOut.tsx#AccountList/ActionMenu[More for *]
+menu:src/app/admin/stockroom/MoneyInOut.tsx#AccountList/ActionMenu[More for *]~2
+menu:src/app/admin/stockroom/NeedsYou.tsx#NeedRow/ActionMenu[More for *]
+menu:src/app/admin/stockroom/PendingExpenses.tsx#PendingExpensesCard/ActionMenu[More for *]
+menu:src/app/admin/stockroom/QrCodesPage.tsx#QrCodes/MoreMenu
+menu:src/app/admin/stockroom/QuotesPage.tsx#QuotesBoard/ActionMenu[More]
+menu:src/app/admin/stockroom/RecurringSubscriptions.tsx#RecurringSubscriptionsCard/ActionMenu[More for *]
+menu:src/app/admin/stockroom/RepeatingPage.tsx#RepeatStory/ActionMenu[More]
+menu:src/app/admin/stockroom/RepeatingPage.tsx#RepeatingBoard/ActionMenu[Change the repeating invoice for *]
+menu:src/app/admin/stockroom/SalesPage.tsx#SalesRecords/ActionMenu[More places]
+menu:src/app/admin/stockroom/SalesPage.tsx#SalesRecords/ActionMenu[When]
+menu:src/app/admin/stockroom/SalesPage.tsx#SalesRecords/MoreMenu
+menu:src/app/admin/stockroom/StockPage.tsx#StockDetail/ActionMenu[More for *]
+menu:src/app/admin/stockroom/StockistPages.tsx#StockistPagesView/ActionMenu[More for *'s page]
+menu:src/app/admin/stockroom/SupplierOrders.tsx#OrderArrived/ActionMenu[More for this order]
+menu:src/app/admin/stockroom/SupplierOrders.tsx#PastOrders/ActionMenu[More for order *]
+menu:src/app/admin/stockroom/TaxCenterPage.tsx#TaxCenterView/MoreMenu
+menu:src/app/admin/stockroom/TaxTop.tsx#PastFilings/ActionMenu[More for *]
+menu:src/app/admin/stockroom/TillPage.tsx#Till/MoreMenu
+menu:src/app/admin/stockroom/YearSwitch.tsx#MoneyPeriodMenu/ActionMenu[Year and quarter]
+menu:src/app/admin/stockroom/YearSwitch.tsx#YearMenu/ActionMenu[Year]
+menu:src/app/admin/trade/TradeAccounts.tsx#TradeAccounts/MoreMenu[More for *]
+menu:src/app/admin/trade/TradeAccounts.tsx#TradeAccounts/MoreMenu[More for trade accounts]
+page:accounts
+page:ads
+page:analytics
+page:apps
+page:bookings
+page:bringBack
+page:campaignLinks
+page:catalog
+page:channels
+page:classes
+page:close
+page:collections
+page:countries
+page:customers
+page:data
+page:design
+page:designer
+page:discounts
+page:events
+page:filters
+page:general
+page:giftCards
+page:giving
+page:google
+page:helper
+page:inventory
+page:languages
+page:launches
+page:linkPage
+page:memberships
+page:messages
+page:move
+page:newsletter
+page:notifications
+page:orders
+page:overview
+page:payments
+page:plan
+page:points
+page:questions
+page:refer
+page:rentals
+page:repeats
+page:reviews
+page:rules
+page:searchCheck
+page:security
+page:settings
+page:shipping
+page:socialPosts
+page:stockroom/artists
+page:stockroom/backups
+page:stockroom/bills
+page:stockroom/bkreports
+page:stockroom/books
+page:stockroom/consignment
+page:stockroom/customers
+page:stockroom/dashboard
+page:stockroom/expenses
+page:stockroom/history
+page:stockroom/intel
+page:stockroom/invoices
+page:stockroom/manual
+page:stockroom/payouts
+page:stockroom/pos
+page:stockroom/qrcodes
+page:stockroom/quotes
+page:stockroom/receipts
+page:stockroom/reconcile
+page:stockroom/recurring
+page:stockroom/sheets
+page:stockroom/shipping
+page:stockroom/taxcenter
+page:stockroom/todo
+page:takePayment
+page:taxes
+page:team
+page:tellFriend
+page:trade
+popup:src/app/admin/ActivityLogDialog.tsx#ActivityLogDialog/Dialog[Activity logs]
+popup:src/app/admin/AddSeveralDialog.tsx#AddSeveralDialog/Dialog
+popup:src/app/admin/AddToCollectionDialog.tsx#AddToCollectionDialog/Dialog[Add to collection]
+popup:src/app/admin/AdminShortcuts.tsx#AdminShortcuts/Dialog[Keyboard shortcuts]
+popup:src/app/admin/Ads.tsx#ChangeAd/Dialog[Change *]
+popup:src/app/admin/BackupRestoreDialog.tsx#RestoreDialog/Dialog[Bring back from *]
+popup:src/app/admin/BackupsExportCard.tsx#ExportDownloads/Sheet
+popup:src/app/admin/BackupsExportCard.tsx#ExportDownloads/Sheet~2
+popup:src/app/admin/BackupsExportCard.tsx#ExportDownloads/Sheet~3
+popup:src/app/admin/BackupsExportCard.tsx#ExportDownloads/Sheet~4
+popup:src/app/admin/BackupsExportCard.tsx#ExportDownloads/Sheet~5
+popup:src/app/admin/BackupsExportCard.tsx#ExportDownloads/Sheet~6
+popup:src/app/admin/BackupsExportCard.tsx#ExportDownloads/Sheet~7
+popup:src/app/admin/BackupsExportCard.tsx#ExportDownloads/Sheet~8
+popup:src/app/admin/BackupsExportCard.tsx#ExportDownloads/Sheet~9
+popup:src/app/admin/BatchLabelsDialog.tsx#BatchLabelsDialog/Dialog[Buy labels for * order*]
+popup:src/app/admin/BlockWindow.tsx#BlockDialog/Dialog[Blocked time or Block time]
+popup:src/app/admin/BookCatalog.tsx#BookCatalog/ConfirmDialog[Delete this title? or Delete this product?]
+popup:src/app/admin/BookCatalog.tsx#BookCatalog/ConfirmDialog[Leave without saving?]
+popup:src/app/admin/BookEditor.tsx#BookEditor/ConfirmDialog
+popup:src/app/admin/BookEditor.tsx#BookEditor/ConfirmDialog[Discard unsaved changes?]
+popup:src/app/admin/BookEditorFields.tsx#DescriptionLinkDialog/Dialog[Add link]
+popup:src/app/admin/BookEditorFields.tsx#MediaLibraryDialog/Dialog[Choose from library]
+popup:src/app/admin/BookImportDialog.tsx#BookImportDialog/Dialog
+popup:src/app/admin/BookingHooksTile.tsx#AddDialog/Dialog[Send bookings to another app]
+popup:src/app/admin/BookingWindows.tsx#AddToClassDialog/Dialog[Add a person · *]
+popup:src/app/admin/BookingWindows.tsx#BookedDialog/Dialog[* is booked in]
+popup:src/app/admin/BookingWindows.tsx#BookingForm/Dialog[Book again or New booking]
+popup:src/app/admin/BookingWindows.tsx#TimeDialog/Dialog
+popup:src/app/admin/Bookings.tsx#BookingDrawer/Dialog[Check out]
+popup:src/app/admin/Bookings.tsx#BookingDrawer/Drawer
+popup:src/app/admin/Bookings.tsx#CancelDialog/Dialog[Cancel this booking?]
+popup:src/app/admin/Bookings.tsx#ClassDialog/Dialog
+popup:src/app/admin/Bookings.tsx#ClosePackDialog/Dialog[Close this pack?]
+popup:src/app/admin/Bookings.tsx#DayListDialog/Dialog
+popup:src/app/admin/Bookings.tsx#DeclineDialog/Dialog[Decline this request?]
+popup:src/app/admin/Bookings.tsx#EditBookingDialog/Dialog[Edit booking]
+popup:src/app/admin/Bookings.tsx#FeeDialog/Dialog[Charge the missed-booking fee?]
+popup:src/app/admin/Bookings.tsx#MoveDialog/Dialog[Change the length? or Move this booking?]
+popup:src/app/admin/Bookings.tsx#PayRestPanel/Dialog[Pay *]
+popup:src/app/admin/Bookings.tsx#PersonDialog/Dialog[Edit * or Add a person]
+popup:src/app/admin/Bookings.tsx#RunCancelDialog/Dialog[Cancel this visit?]
+popup:src/app/admin/Bookings.tsx#ShareDialog/Dialog[Share your booking page]
+popup:src/app/admin/Bookings.tsx#WaitingDialog/Dialog[Liste d’attente · or Waiting list · *]
+popup:src/app/admin/Bookings.tsx#WaitlistDrawer/Drawer
+popup:src/app/admin/BulkChangeDialog.tsx#BulkChangeDialog/Dialog
+popup:src/app/admin/BulkSaleDialog.tsx#BulkSaleDialog/Dialog[Put on sale]
+popup:src/app/admin/CartsWaiting.tsx#CartsWaiting/Drawer[Left in carts this week]
+popup:src/app/admin/CatalogReviewDialog.tsx#CatalogReviewDialog/Dialog[Review before publishing or Review before moving to draft]
+popup:src/app/admin/ChangeShopTypeDialog.tsx#ChangeShopTypeDialog/Dialog
+popup:src/app/admin/CheckInDialog.tsx#CheckInDialog/Dialog[Check someone in]
+popup:src/app/admin/Classes.tsx#ClassListDialog/Dialog
+popup:src/app/admin/ClientFiles.tsx#RenameDialog/Dialog[Rename file]
+popup:src/app/admin/ClientPoints.tsx#AdjustDialog/Dialog[Add or take points]
+popup:src/app/admin/ClientVisits.tsx#PhotoView/Dialog[* photo or]
+popup:src/app/admin/ClientVisits.tsx#VisitDialog/Dialog[Edit visit or Add a visit]
+popup:src/app/admin/CloseShopCard.tsx#ManagedClose/Dialog[Close your shop?]
+popup:src/app/admin/CollectionsPage.tsx#CollectionEditor/ConfirmDialog[Delete *?]
+popup:src/app/admin/CollectionsPage.tsx#CollectionEditor/ConfirmDialog[Leave without saving?]
+popup:src/app/admin/CollectionsPage.tsx#PlaceProduct/Dialog[Where does it go?]
+popup:src/app/admin/Customers.tsx#Customers/Dialog[Export customers]
+popup:src/app/admin/Customers.tsx#Customers/Dialog[Save as group]
+popup:src/app/admin/Dashboard.tsx#Dashboard/Dialog
+popup:src/app/admin/DeskPlans.tsx#TimeOffDialog/Dialog[Ask for time off]
+popup:src/app/admin/DigitalUpdateCard.tsx#DigitalUpdateCard/Dialog[Tell * *?]
+popup:src/app/admin/DiscountMoveDialog.tsx#DiscountMoveDialog/Dialog[Bring discount codes over]
+popup:src/app/admin/DiscountMoveDialog.tsx#DiscountMoveDialog/Dialog[Discount codes brought over]
+popup:src/app/admin/DiscountStory.tsx#DiscountStory/Drawer
+popup:src/app/admin/Discounts.tsx#Discounts/ConfirmDialog[Delete this automatic offer? or Delete this discount code?]
+popup:src/app/admin/Discounts.tsx#ShareDiscountDialog/Dialog[Share *]
+popup:src/app/admin/DownloadChoices.tsx#DownloadChoices/Dialog[Choose what to download]
+popup:src/app/admin/EmailPerson.tsx#EmailPerson/Drawer
+popup:src/app/admin/EventStory.tsx#EventStory/Drawer
+popup:src/app/admin/EventWindows.tsx#EventEditor/Dialog[Edit event or New event]
+popup:src/app/admin/EventWindows.tsx#EventEditor/Dialog[Tickets are on sale]
+popup:src/app/admin/Events.tsx#CancelEventDialog/Dialog[Refund everyone or Cancel this event]
+popup:src/app/admin/Events.tsx#GuestList/Drawer[At the door or Who's coming]
+popup:src/app/admin/Events.tsx#MoveDialog/Dialog[Move to another event]
+popup:src/app/admin/Events.tsx#RefundDialog/Dialog[Refund tickets]
+popup:src/app/admin/FairHelperDesk.tsx#FairDialog/Dialog[Where you're selling]
+popup:src/app/admin/FairHelperDesk.tsx#FairHelperDesk/Dialog[End of day]
+popup:src/app/admin/FairHelperDesk.tsx#FairHelperDesk/Dialog[Other ways to pay]
+popup:src/app/admin/FriendSharers.tsx#FriendSharers/Drawer
+popup:src/app/admin/GiftCardIssue.tsx#IssueDialog/Dialog[Give store credit or Give a gift card]
+popup:src/app/admin/GiftCardIssue.tsx#IssueDialog/Dialog[Store credit created or Gift card created]
+popup:src/app/admin/GiftCards.tsx#AdjustDialog/Dialog[Adjust balance · *]
+popup:src/app/admin/GiftCards.tsx#CardDrawer/Drawer[Gift card *]
+popup:src/app/admin/GiftCards.tsx#ExpiryDialog/Dialog[Change expiry · *]
+popup:src/app/admin/GiftCards.tsx#GiftCards/Dialog[Gift card not found]
+popup:src/app/admin/GiftCards.tsx#ImportDialog/Dialog[Bring gift cards over]
+popup:src/app/admin/GiftCards.tsx#ImportDialog/Dialog[Gift cards brought over]
+popup:src/app/admin/GiftCards.tsx#ResendDialog/Dialog[* · *]
+popup:src/app/admin/Giving.tsx#FundraiserDrawer/Drawer[Edit fundraiser or Start a fundraiser]
+popup:src/app/admin/Giving.tsx#Giving/Dialog[Blocked tries]
+popup:src/app/admin/Giving.tsx#ReceiptDrawer/Drawer[Correct the receipt]
+popup:src/app/admin/Giving.tsx#SettingsDrawer/Drawer[Amounts & choices]
+popup:src/app/admin/Giving.tsx#UpdateDrawer/Drawer[Write an update]
+popup:src/app/admin/Inventory.tsx#InventoryPage/Drawer[Stock history · * or Stock history]
+popup:src/app/admin/Inventory.tsx#file/Dialog
+popup:src/app/admin/KindDetailsCard.tsx#RenameValues/Dialog[Your own names for values]
+popup:src/app/admin/KindReviewDialog.tsx#KindReviewDialog/Dialog[Check your product kinds]
+popup:src/app/admin/LaunchChecklist.tsx#LaunchChecklist/Dialog[Launch checklist]
+popup:src/app/admin/LinkPageEditor.tsx#LinkPageEditor/Dialog[Add something]
+popup:src/app/admin/LinkPageNumbers.tsx#LinkPageNumbers/Drawer[Your link page]
+popup:src/app/admin/LinkStory.tsx#LinkStory/Drawer
+popup:src/app/admin/MemberPosts.tsx#PostDrawer/Drawer[Edit post or New post]
+popup:src/app/admin/MemberStory.tsx#MemberStory/Drawer
+popup:src/app/admin/Messages.tsx#Inbox/ConfirmDialog[Delete * messages? or Delete this message?]
+popup:src/app/admin/MixYourOwn.tsx#MixYourOwn/div
+popup:src/app/admin/MoveListDialog.tsx#MoveListDialog/Dialog
+popup:src/app/admin/NewCollectionWindow.tsx#NewCollectionWindow/Dialog[New collection]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Allow a new label?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Cancel this unpaid order?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Invoice paid?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Mark this gift card problem resolved?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Mark this payment refunded?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Marquer la demande comme traitée? or Mark the customer's req]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Payment received?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Remove the inventory app label?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Resend order confirmation?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Reset download limits?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Ship this pre-order now?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/Dialog[Confirm this step?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/Dialog[Correct shipping address]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/Dialog[Edit tracking link or number or Correct tracking or Mark as ]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/Dialog[Mark delivered? or Mark out for delivery?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/Dialog[Place order on hold]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/Dialog[Resend shipping email?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/Dialog[Void this unused label? or Void or replace this label?]
+popup:src/app/admin/OtherCalendarsTile.tsx#AddDialog/Dialog[Add a calendar]
+popup:src/app/admin/PartShipmentDialog.tsx#PartShipmentDialog/Dialog[Send part of this order now]
+popup:src/app/admin/PastOrdersDialog.tsx#PastOrdersDialog/Dialog[Bring past orders over]
+popup:src/app/admin/PastOrdersDialog.tsx#PastOrdersDialog/Dialog[Past orders brought over]
+popup:src/app/admin/PastVisitsDialog.tsx#PastVisitsDialog/Dialog[Past visits spreadsheet]
+popup:src/app/admin/PaymentLinkDialog.tsx#PaymentLinkDialog/Dialog[Add items to order * or New order to pay]
+popup:src/app/admin/PhotoCropDialog.tsx#PhotoCropDialog/Dialog[Crop & edit · *]
+popup:src/app/admin/PlanWindow.tsx#PlanWindow/Dialog[Edit plan or New plan]
+popup:src/app/admin/PostStory.tsx#PostStory/Drawer
+popup:src/app/admin/PriceChecker.tsx#PriceChecker/Dialog[What would they pay?]
+popup:src/app/admin/ProductKindField.tsx#KindPicker/Dialog[Choose the product kind]
+popup:src/app/admin/ProductPicker.tsx#ProductPicker/Dialog
+popup:src/app/admin/PromoTextsTile.tsx#SendDialog/Dialog[Send a promo text]
+popup:src/app/admin/QuickEditDialog.tsx#QuickEditDialog/Dialog[Untitled]
+popup:src/app/admin/RefundDialog.tsx#RefundDialog/Dialog[Take items off this order or Refund order]
+popup:src/app/admin/RentalWindow.tsx#ItemWindow/Dialog[Edit * or New rental item]
+popup:src/app/admin/Rentals.tsx#MoneyDrawer/Drawer[Charge *'s card or Ask * for a payment]
+popup:src/app/admin/Rentals.tsx#UnitsDrawer/Drawer[*: units]
+popup:src/app/admin/ReturnExchange.tsx#ReturnExchange/Dialog[Confirmer l’échange or Confirm exchange]
+popup:src/app/admin/ReturnWorkbench.tsx#ReturnWorkbench/Dialog
+popup:src/app/admin/ReviewsModeration.tsx#Queue/ConfirmDialog[Delete this review?]
+popup:src/app/admin/ReviewsModeration.tsx#Queue/Dialog[Reply publicly]
+popup:src/app/admin/RotaPanel.tsx#AnswerDialog/Dialog[Approve *'s time off? or Decline *'s time off?]
+popup:src/app/admin/RotaPanel.tsx#RotaDialog/Dialog[*'s shift or Add a shift]
+popup:src/app/admin/SaleStory.tsx#ProductSales/Drawer
+popup:src/app/admin/SaleStory.tsx#SaleStory/Drawer[Website order]
+popup:src/app/admin/SalesTaxSetup.tsx#SalesTaxSetup/Drawer[Sales tax]
+popup:src/app/admin/ScanBarcodeButton.tsx#ScanBarcodeButton/Dialog
+popup:src/app/admin/SearchWords.tsx#SearchWords/Dialog
+popup:src/app/admin/ServiceImportDialog.tsx#ServiceImportDialog/Dialog[Bring your services from a spreadsheet]
+popup:src/app/admin/ServiceImportDialog.tsx#ServiceImportDialog/Dialog[Services brought in]
+popup:src/app/admin/ServiceWindow.tsx#ServiceDialog/Dialog[Edit * or Add a class or Add a service]
+popup:src/app/admin/SetOfferForm.tsx#ShelfDialog/Dialog[What's on the shelf]
+popup:src/app/admin/ShareLinkPage.tsx#ShareLinkPage/Dialog[Share your link page]
+popup:src/app/admin/ShiftsPanel.tsx#ShiftDialog/Dialog[*'s shift or Add hours]
+popup:src/app/admin/ShopErrorsCard.tsx#ShopErrorsCard/ConfirmDialog[Clear every shop error?]
+popup:src/app/admin/ShopMoveDialogs.tsx#CustomerMoveDialog/Dialog
+popup:src/app/admin/ShopSettings.tsx#GeneralSettings/ConfirmDialog[Turn on maintenance mode?]
+popup:src/app/admin/ShopSettings.tsx#PaymentsSettings/Dialog[Edit payment method or Add payment method]
+popup:src/app/admin/SocialPosts.tsx#Composer/Dialog[Change this post or New post]
+popup:src/app/admin/StockFixDrawer.tsx#StockFixDrawer/Drawer
+popup:src/app/admin/TakePayment.tsx#AddReader/Dialog[Add a card reader]
+popup:src/app/admin/TakePayment.tsx#PairTerminal/Dialog[Add a Square Terminal]
+popup:src/app/admin/TakePayment.tsx#PayDialog/Dialog[Paid]
+popup:src/app/admin/TakePayment.tsx#PayDialog/Dialog[Pay *]
+popup:src/app/admin/TakePayment.tsx#PayDialog/Dialog[Pay *]~2
+popup:src/app/admin/TakePayment.tsx#TakePayment/Dialog[Check out]
+popup:src/app/admin/TaxesSettings.tsx#TaxesSettings/Dialog[Change this rate]
+popup:src/app/admin/TeamDesk.tsx#DeskBookingDialog/Dialog[New booking]
+popup:src/app/admin/TeamDesk.tsx#DeskNoteDialog/Dialog[Note on *'s visit]
+popup:src/app/admin/TeamDesk.tsx#DeskPayDialog/Dialog[Take *]
+popup:src/app/admin/TeamPerson.tsx#TeamPerson/Drawer
+popup:src/app/admin/TeamSettings.tsx#TeamSettings/Dialog[Invite someone]
+popup:src/app/admin/TermsAgreeDialog.tsx#TermsAgreeDialog/Dialog
+popup:src/app/admin/TypePicker.tsx#TypePicker/Dialog
+popup:src/app/admin/WebAddressFlow.tsx#WebAddressFlow/div~3
+popup:src/app/admin/WebsitePicker.tsx#WebsitePicker/Dialog[Your saved designs]
+popup:src/app/admin/WhatsNew.tsx#WhatsNew/Dialog[Alerts and what's new]
+popup:src/app/admin/WritePeople.tsx#WritePeople/Dialog
+popup:src/app/admin/analytics/AnalyticsPage.tsx#PickDates/Dialog[Pick dates]
+popup:src/app/admin/analytics/FigureStory.tsx#FigureStory/Drawer
+popup:src/app/admin/channels/ListOnMarket.tsx#ListOnMarket/Dialog[Change it on * or List on *]
+popup:src/app/admin/channels/ListOnPages.tsx#ListOnPages/Dialog[Change it on * or Sell it on *]
+popup:src/app/admin/channels/MarketPage.tsx#MarketPage/Dialog[Your * prices]
+popup:src/app/admin/countries/CountriesPage.tsx#CountriesPage/Dialog[Add a country]
+popup:src/app/admin/countries/CountriesPage.tsx#CountryWindow/Dialog
+popup:src/app/admin/customers/TagDialog.tsx#TagDialog/Dialog[Tag * or Take a tag off *]
+popup:src/app/admin/dispute/BankCard.tsx#AddFile/Dialog[Add a photo or file]
+popup:src/app/admin/dispute/BankCard.tsx#BankCard/ConfirmDialog[Let * keep *?]
+popup:src/app/admin/dispute/BankCard.tsx#BankCard/ConfirmDialog[Send this to the bank?]
+popup:src/app/admin/dispute/BankCard.tsx#BankCard/Dialog[What * wrote]
+popup:src/app/admin/guides/GuideWelcome.tsx#GuideWelcome/div~2
+popup:src/app/admin/helper/HelperBubble.tsx#HelperBubble/section[Colophon helper]
+popup:src/app/admin/helper/HelperPage.tsx#HelperPage/Dialog[Helper settings]
+popup:src/app/admin/helper/activity.tsx#Activity/Dialog[Activity]
+popup:src/app/admin/helper/routines.tsx#WhileAway/Dialog[While you're away]
+popup:src/app/admin/helper/rules.tsx#Remembered/Dialog[What I remember]
+popup:src/app/admin/languages/LanguagesPage.tsx#WriteWindow/Dialog[* in *]
+popup:src/app/admin/launches/PlanLaunch.tsx#ChangeDate/Dialog[Change the date]
+popup:src/app/admin/launches/PlanLaunch.tsx#PlanLaunch/Dialog[Plan a launch]
+popup:src/app/admin/messages/ReplyBox.tsx#ReplyBox/Dialog[Keep this reply]
+popup:src/app/admin/move/MoveParts.tsx#LookThrough/Dialog
+popup:src/app/admin/move/MoveParts.tsx#PickList/Dialog
+popup:src/app/admin/move/MovePath.tsx#DonePage/Dialog[Take it all back?]
+popup:src/app/admin/orderChange/ChangeNote.tsx#ChangeNote/ConfirmDialog[Give * back *? or Call this off?]
+popup:src/app/admin/overview/HomePage.tsx#HomePage/Dialog[Everything that needs you]
+popup:src/app/admin/overview/MakeItYours.tsx#MakeItYours/div[Make it yours]
+popup:src/app/admin/overview/OpenShopDialog.tsx#OpenShopDialog/Dialog[Open *?]
+popup:src/app/admin/overview/SetupStart.tsx#SetupStart/Dialog[A practice booking]
+popup:src/app/admin/overview/SetupStart.tsx#SetupStart/Dialog[Grow your shop]
+popup:src/app/admin/overview/SetupStart.tsx#SetupStart/Dialog[Your move so far or You're all moved in]
+popup:src/app/admin/overview/StoreHealthCard.tsx#StoreHealthDialog/Dialog[Tidy up]
+popup:src/app/admin/pageHelp/PageHelpPanel.tsx#PageHelpPanel/Drawer
+popup:src/app/admin/planBilling/BillWindows.tsx#BillWindow/Dialog
+popup:src/app/admin/planBilling/BillWindows.tsx#NextBillWindow/Dialog[What's in your next bill]
+popup:src/app/admin/planBilling/BillWindows.tsx#SendBillsWindow/Dialog[Send bills to your bookkeeper]
+popup:src/app/admin/planBilling/CardWindows.tsx#BankFeedWindow/Dialog[Add the bank feed]
+popup:src/app/admin/planBilling/CardWindows.tsx#CardsWindow/Dialog[Your cards]
+popup:src/app/admin/planBilling/CardWindows.tsx#HelperLimitWindow/Dialog[The helper's monthly limit]
+popup:src/app/admin/planBilling/DetailsWindow.tsx#DetailsWindow/Dialog[On your bills]
+popup:src/app/admin/planBilling/PauseWindow.tsx#PauseWindow/Dialog[Pause your shop]
+popup:src/app/admin/planBilling/PauseWindow.tsx#PauseWindow/Dialog[Tell your subscribers]
+popup:src/app/admin/planBilling/PlanBillingPage.tsx#PlanBillingPage/Dialog[Switch to *? or]
+popup:src/app/admin/points/PointsWindows.tsx#BirthdayWindow/Dialog[A birthday treat]
+popup:src/app/admin/points/PointsWindows.tsx#BonusWindow/Dialog[Bonus weeks]
+popup:src/app/admin/points/PointsWindows.tsx#RewardWindow/Dialog[The reward]
+popup:src/app/admin/questions/AnswersDrawer.tsx#AnswersDrawer/Drawer
+popup:src/app/admin/questions/QuestionEditor.tsx#QuestionEditor/Drawer[Change the question]
+popup:src/app/admin/reports/NotesTab.tsx#NoteWindow/Dialog[Change this note or Add a note]
+popup:src/app/admin/reports/ReportsTab.tsx#ReportsTab/ConfirmDialog[Delete this report?]
+popup:src/app/admin/reports/ReportsTab.tsx#ReportsTab/Dialog[Rename this report or Save this report]
+popup:src/app/admin/riso/makeWindow.tsx#StartWindow/Dialog
+popup:src/app/admin/rules/RuleWindow.tsx#RuleWindow/Dialog
+popup:src/app/admin/shipping/RateEditor.tsx#RateEditor/Dialog[Rate · *]
+popup:src/app/admin/shipping/ShipDelete.tsx#ShipDelete/Dialog[Delete *?]
+popup:src/app/admin/shipping/ShipPick.tsx#ShipPick/Dialog
+popup:src/app/admin/shipping/ShipPlaces.tsx#ShipPlaces/Dialog[Change the places or Add a place]
+popup:src/app/admin/shipping/ShipWay.tsx#ShipWay/Dialog[Add a way to deliver or Price for *]
+popup:src/app/admin/shipping/ShippingProfilesWorkspace.tsx#NewProfileWizard/Dialog[New shipping profile]
+popup:src/app/admin/stockroom/AskPage.tsx#InsightsView/Drawer[Ask about your sales]
+popup:src/app/admin/stockroom/AuthorCopiesCard.tsx#AuthorCopiesCard/Dialog
+popup:src/app/admin/stockroom/AuthorMoneyCard.tsx#AuthorMoneyCard/Dialog
+popup:src/app/admin/stockroom/BackupsPage.tsx#BackupsPage/Drawer[Back up to a folder]
+popup:src/app/admin/stockroom/BackupsPage.tsx#BackupsPage/Drawer[Spreadsheets]
+popup:src/app/admin/stockroom/BackupsPage.tsx#BackupsPage/Drawer[Stockroom copies]
+popup:src/app/admin/stockroom/BackupsPage.tsx#BackupsPage/Drawer[Weekly backups or Nightly backups]
+popup:src/app/admin/stockroom/BackupsPage.tsx#BackupsPage/Sheet
+popup:src/app/admin/stockroom/BackupsPage.tsx#BackupsPage/Sheet~2
+popup:src/app/admin/stockroom/BankFileDialog.tsx#AccountDialog/Dialog
+popup:src/app/admin/stockroom/BankFileDialog.tsx#BankFileDialog/Dialog[Check these lines or Add a bank file]
+popup:src/app/admin/stockroom/BigPurchasesTab.tsx#BigDialog/Dialog
+popup:src/app/admin/stockroom/BigPurchasesTab.tsx#PickCost/Dialog[Which cost is it?]
+popup:src/app/admin/stockroom/BillsPage.tsx#BillsBoard/Dialog[Mark the bill from * paid]
+popup:src/app/admin/stockroom/CustomersPage.tsx#CustomersList/Drawer[Customer]
+popup:src/app/admin/stockroom/EditDetailsButton.tsx#EditDetailsButton/Dialog[Edit details]
+popup:src/app/admin/stockroom/EmailReceipts.tsx#HowItWorks/Dialog[How receipts by email works]
+popup:src/app/admin/stockroom/ExpensesTop.tsx#GoThrough/Dialog[Receipts to find]
+popup:src/app/admin/stockroom/ExpensesTop.tsx#LimitsDialog/Dialog[Limits for *]
+popup:src/app/admin/stockroom/ExpensesView.tsx#ExpensesView/Drawer[Costs that may be missing]
+popup:src/app/admin/stockroom/ExpensesView.tsx#ExpensesView/Drawer[Costs to come]
+popup:src/app/admin/stockroom/ExpensesView.tsx#ExpensesView/Drawer[Receipts by email]
+popup:src/app/admin/stockroom/ExpensesView.tsx#ExpensesView/Drawer[Sorting rules]
+popup:src/app/admin/stockroom/ExpensesView.tsx#ExpensesView/Drawer[Trips and events]
+popup:src/app/admin/stockroom/HangTagsDialog.tsx#HangTagsDialog/Dialog[Hang tags]
+popup:src/app/admin/stockroom/HomeCard.tsx#HomeDialog/Dialog[Part of your home in *]
+popup:src/app/admin/stockroom/IncomeTaxView.tsx#LinesDialog/Dialog[Where each kind of cost goes]
+popup:src/app/admin/stockroom/InvoiceDialogs.tsx#InvoiceSettingsDialog/Dialog[Invoice details]
+popup:src/app/admin/stockroom/InvoiceDialogs.tsx#InvoiceView/Dialog[Invoice]
+popup:src/app/admin/stockroom/LedgerLineActions.tsx#EditExpenseDialog/Dialog[Edit expense]
+popup:src/app/admin/stockroom/LedgerLineActions.tsx#LedgerLineActions/ConfirmDialog[Remove this expense?]
+popup:src/app/admin/stockroom/LetterheadDialog.tsx#LetterheadDialog/Dialog[Letterhead]
+popup:src/app/admin/stockroom/MakerDrawer.tsx#MakerDrawer/Drawer
+popup:src/app/admin/stockroom/MakerWindows.tsx#AddMakerDialog/Dialog[Add to * or Add a maker]
+popup:src/app/admin/stockroom/MakerWindows.tsx#PayDialog/Dialog
+popup:src/app/admin/stockroom/MakerWindows.tsx#SlipsDialog/Dialog[Year-end slips for *]
+popup:src/app/admin/stockroom/MakerWindows.tsx#StatementsDialog/Dialog[Send statements]
+popup:src/app/admin/stockroom/MarkPaid.tsx#MarkPaidDialog/Dialog[Mark * paid]
+popup:src/app/admin/stockroom/MileageCard.tsx#MileageCard/ConfirmDialog[Remove this drive?]
+popup:src/app/admin/stockroom/MileageCard.tsx#MileageCard/Dialog[Drives in *]
+popup:src/app/admin/stockroom/MileageCard.tsx#MileageCard/Dialog[Edit drive or Log a drive]
+popup:src/app/admin/stockroom/MileageCard.tsx#MileageCard/Dialog[Mileage rates]
+popup:src/app/admin/stockroom/MileageCard.tsx#MileageCard/Dialog[Your car in *]
+popup:src/app/admin/stockroom/MoneyInOut.tsx#MoneyList/Drawer[Card payout, * or Card sales on their way]
+popup:src/app/admin/stockroom/MoneyOverview.tsx#MoneyOverview/Dialog[How your profit adds up]
+popup:src/app/admin/stockroom/MoneyOverview.tsx#TaxPotCard/Dialog[Share to keep back or Put aside for *]
+popup:src/app/admin/stockroom/MoneyOverview.tsx#YearRibbon/ConfirmDialog[Open * again?]
+popup:src/app/admin/stockroom/MoneyOverview.tsx#YearRibbon/Dialog[Close *?]
+popup:src/app/admin/stockroom/NeedsYou.tsx#NeedsYou/Drawer[Everything to do · *]
+popup:src/app/admin/stockroom/NeedsYou.tsx#RuleDialog/Dialog[Always file like this]
+popup:src/app/admin/stockroom/NewCodeWindow.tsx#NewCodeWindow/Dialog[New code]
+popup:src/app/admin/stockroom/PendingExpenses.tsx#PendingExpensesCard/ConfirmDialog[Delete this note?]
+popup:src/app/admin/stockroom/PendingExpenses.tsx#PendingExpensesCard/Dialog[Edit pending expense or Note a pending expense]
+popup:src/app/admin/stockroom/PlacesCard.tsx#PlacesCard/Dialog
+popup:src/app/admin/stockroom/QrCodesPage.tsx#QrCodes/Drawer[Code]
+popup:src/app/admin/stockroom/QuotesPage.tsx#QuotesBoard/Dialog[Quote]
+popup:src/app/admin/stockroom/ReceiptsVault.tsx#KeptReceipts/ConfirmDialog[Remove this receipt?]
+popup:src/app/admin/stockroom/RecurringSubscriptions.tsx#RecurringSubscriptionsCard/ConfirmDialog[Remove this subscription?]
+popup:src/app/admin/stockroom/RecurringSubscriptions.tsx#RecurringSubscriptionsCard/Dialog[Edit subscription or Add a subscription]
+popup:src/app/admin/stockroom/RemindersDialog.tsx#RemindersDialog/Dialog[Automatic reminders]
+popup:src/app/admin/stockroom/RepeatingPage.tsx#RepeatStory/Drawer
+popup:src/app/admin/stockroom/SaleBasket.tsx#RecordSaleDialog/Dialog[Record a sale]
+popup:src/app/admin/stockroom/SaleWriter.tsx#VoidSaleAction/ConfirmDialog[Void this sale?]
+popup:src/app/admin/stockroom/SalesPage.tsx#SalesRecords/Drawer[Sale]
+popup:src/app/admin/stockroom/SalesTaxView.tsx#AddTaxDialog/Dialog[Tax you paid on your costs]
+popup:src/app/admin/stockroom/SalesTaxView.tsx#BehindDialog/Dialog[What makes up *]
+popup:src/app/admin/stockroom/ShipLabelDialog.tsx#ShipLabelDialog/Dialog[Label for *]
+popup:src/app/admin/stockroom/ShipLabelDialog.tsx#ShipLabelDialog/div[Confirm the label]
+popup:src/app/admin/stockroom/StockAdjustDialog.tsx#StockAdjustDialog/Dialog[Write down or dispose]
+popup:src/app/admin/stockroom/StockCountDialog.tsx#StockCountDialog/Dialog[Count your stock for *]
+popup:src/app/admin/stockroom/StockistMoveDialog.tsx#StockistMoveDialog/Dialog
+popup:src/app/admin/stockroom/StockistPages.tsx#MoreTile/Dialog[Send to *]
+popup:src/app/admin/stockroom/StockistPages.tsx#NoteDialog/Dialog
+popup:src/app/admin/stockroom/StockistsPage.tsx#StockistsList/Drawer
+popup:src/app/admin/stockroom/StockroomCopies.tsx#StockroomCopiesList/ConfirmDialog[Bring back *? or Bring everything back?]
+popup:src/app/admin/stockroom/StockroomCopies.tsx#StockroomCopiesList/Dialog[Bring back from this copy]
+popup:src/app/admin/stockroom/SupplierOrders.tsx#BillDialog/Dialog[Bill from *]
+popup:src/app/admin/stockroom/SupplierOrders.tsx#SupplierDialog/Dialog[Who is it for?]
+popup:src/app/admin/stockroom/TallySheetDialog.tsx#TallySheetDialog/Dialog[Tally sheet]
+popup:src/app/admin/stockroom/TaxCenterPage.tsx#TaxCenterView/Dialog
+popup:src/app/admin/stockroom/TaxCenterPage.tsx#TaxCenterView/Dialog[Log several at once]
+popup:src/app/admin/stockroom/TaxDatesCard.tsx#TaxDateDialog/Dialog
+popup:src/app/admin/stockroom/TaxPackDialog.tsx#TaxPackDialog/Dialog[Tax on in-person sales]
+popup:src/app/admin/stockroom/TaxPackDialog.tsx#TaxPackDialog/Dialog[Your * tax pack]
+popup:src/app/admin/stockroom/TaxReturnsCard.tsx#ReturnDialog/Dialog[*, *]
+popup:src/app/admin/stockroom/TillDay.tsx#EndOfDay/Dialog[End of day]
+popup:src/app/admin/stockroom/TillExtrasDialog.tsx#TillExtrasDialog/Dialog[Till-only items]
+popup:src/app/admin/stockroom/TillPage.tsx#CashFloatDialog/Dialog[Cash float]
+popup:src/app/admin/stockroom/TillPage.tsx#EventDialog/Dialog[Event settings]
+popup:src/app/admin/stockroom/TillPay.tsx#PaySheet/Dialog[Take payment]
+popup:src/app/admin/stockroom/TillPeople.tsx#FindCustomer/Dialog[Someone new]
+popup:src/app/admin/stockroom/TillPeople.tsx#FindCustomer/Dialog[Who's buying?]
+popup:src/app/admin/stockroom/TillPeople.tsx#HoldDialog/Dialog[Hold this sale]
+popup:src/app/admin/stockroom/TillPeople.tsx#WhoSells/Dialog[Who's selling?]
+popup:src/app/admin/stockroom/TillReceiptDialog.tsx#TillReceiptDialog/Dialog[Email a receipt]
+popup:src/app/admin/stockroom/TripsCard.tsx#TripsCard/ConfirmDialog[Delete this trip?]
+popup:src/app/admin/stockroom/TripsCard.tsx#TripsCard/Dialog
+popup:src/app/admin/stockroom/TripsCard.tsx#TripsCard/Dialog[Edit trip or New trip]
+popup:src/app/admin/trade/TradeDialogs.tsx#TradeRulesDialog/Dialog[Trade prices]
+popup:src/app/admin/trade/TradeDialogs.tsx#TradeShopDialog/Dialog[Say yes to *? or Add a shop]
+print:src/app/admin/billPaper.ts
+print:src/app/admin/bookingsDaySheet.ts
+print:src/app/admin/fulfillment.css
+print:src/app/admin/lineSheet.ts
+print:src/app/admin/orderPrint.ts
+print:src/app/admin/overview/overviewNewLive.css
+print:src/app/admin/overview/overviewViz.css
+print:src/app/admin/overview/sharePoster.ts
+print:src/app/admin/planBilling/PlanBillingPage.tsx
+print:src/app/admin/printQr.ts
+print:src/app/admin/riso/riso.css
+print:src/app/admin/stockroom/LetterheadDialog.tsx
+print:src/app/admin/stockroom/TripsCard.tsx
+print:src/app/admin/stockroom/invoicePaper.ts
+print:src/app/admin/stockroom/printPage.ts
+print:src/app/admin/stockroom/tallySheet.ts
+print:src/styles/theme.css
