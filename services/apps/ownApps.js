@@ -25,8 +25,8 @@ export const ownAppId = (name) => `app_${sha256(`colophon own app ${name}`).slic
 /** Which of Colophon's own apps an id is, or null for another maker's. */
 export const ownAppNameOf = (appId) => OWN_NAMES.find((name) => ownAppId(name) === appId) ?? null;
 /** Connected in the shop's own admin by pasting one thing (services/connectors): never on the public store. */
-export const BUILT_IN_NAMES = Object.freeze(["klaviyo", "mailerlite", "discord", "make", "anyapp", "stallion"]);
-const OWN_NAMES = ["chitchats", "mailchimp", "zapier", ...BUILT_IN_NAMES];
+export const BUILT_IN_NAMES = Object.freeze(["klaviyo", "mailerlite", "mailchimp", "discord", "slack", "make", "zaps", "anyapp", "stallion"]);
+const OWN_NAMES = ["chitchats", "zapier", ...BUILT_IN_NAMES];
 /** Its secret, from the platform's root secret. */
 export const ownAppSecret = (root, name) => `cs_${hmac(root, `own app secret ${name}`).toString("hex")}`;
 /** The 32-byte key it seals presses' details with (services/payments/tokenSeal.js). */
@@ -62,24 +62,6 @@ export function ownAppSpecs(url, supportEmail, { zapier = {} } = {}) {
       alertTopics: ["orders/paid", "app/uninstalled"],
       supportEmail,
     },
-    mailchimp: {
-      name: "Mailchimp",
-      tagline: "Your newsletter readers in your Mailchimp audience, and back out when they unsubscribe.",
-      description: [
-        "People who confirm your shop's newsletter join your Mailchimp audience, tagged \"Shop newsletter\". When one of them buys, they're tagged \"Customer\" and with what they bought, so you can send to them in Mailchimp.",
-        "Unsubscribes go both ways: leave in Mailchimp and you stop emailing them from your shop too, and the other way round.",
-        "Only people who said yes to your newsletter are ever sent. You need a Mailchimp account.",
-      ].join("\n\n"),
-      category: "marketing",
-      website: "https://mailchimp.com/",
-      brand: "mailchimp",
-      installAddress: `${url}/account/mailchimp.html`,
-      returnAddresses: [`${url}/account/mailchimp.html`],
-      alertsAddress: `${url}/api/mailchimp/alerts`,
-      scopes: ["read_orders", "write_customers"],
-      alertTopics: ["orders/paid", "app/uninstalled"],
-      supportEmail,
-    },
     zapier: {
       name: "Zapier",
       tagline: "Link your shop to thousands of other apps, with no code.",
@@ -100,8 +82,12 @@ export function ownAppSpecs(url, supportEmail, { zapier = {} } = {}) {
     },
     klaviyo: builtIn("klaviyo", "Klaviyo", "marketing", "https://www.klaviyo.com/", ["read_orders", "write_customers"], ["orders/paid"]),
     mailerlite: builtIn("mailerlite", "MailerLite", "marketing", "https://www.mailerlite.com/", ["write_customers"], []),
+    mailchimp: builtIn("mailchimp", "Mailchimp", "marketing", "https://mailchimp.com/", ["read_orders", "write_customers"], ["orders/paid"]),
     discord: builtIn("discord", "Discord", "other", "https://discord.com/", ["read_orders"], ["orders/paid"]),
+    slack: builtIn("slack", "Slack", "other", "https://slack.com/", ["read_orders"], ["orders/paid"]),
     make: builtIn("make", "Make", "other", "https://www.make.com/", ["read_orders", "read_customers"], ["orders/paid"]),
+    // Zapier by a Zap's own address (services/connectors `zapier`); "zapier" above is Colophon's app inside Zapier.
+    zaps: builtIn("zapier", "Zapier by address", "other", "https://zapier.com/", ["read_orders", "read_customers"], ["orders/paid"]),
     anyapp: builtIn("anyapp", "Another app", "other", `${url}/`, ["read_orders", "read_customers"], ["orders/paid", "orders/shipped", "orders/refunded"]),
     stallion: builtIn("stallion", "Stallion Express", "orders-shipping", "https://stallionexpress.ca/", ["write_orders"], ["orders/paid"]),
   };
@@ -110,8 +96,7 @@ export function ownAppSpecs(url, supportEmail, { zapier = {} } = {}) {
 export function createOwnApps({ store, root, platformUrl, supportEmail, available = {}, zapier = {}, now = () => new Date() }) {
   const ready = typeof root === "string" && root.length >= 16;
   const specs = ownAppSpecs(platformUrl, supportEmail, { zapier });
-  // An app that still needs something from its company (Mailchimp's own app sign-up) stays off the store until it has
-  // it, so every app a press can find can really connect. Missing from `available` means ready.
+  // An app that still needs something from its company stays off the store until it has it, so every app a press can find can really connect. Missing from `available` means ready.
   // Zapier also needs to be on Zapier first (its two addresses).
   const canConnect = (name) => available[name] !== false && (name !== "zapier" || Boolean(zapier.inviteUrl && zapier.returnAddress));
   let running = null;

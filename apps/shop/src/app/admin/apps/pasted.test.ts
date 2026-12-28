@@ -5,12 +5,20 @@ const { findPasted } = await import("./pasted");
 const PK = `pk_${"a1".repeat(17)}`;
 const HOOK = "https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz_ABC-123456";
 const TOKEN = `eyJ${"a".repeat(40)}.${"b".repeat(60)}.${"c".repeat(60)}`;
+// Put together here so none looks like a real one to the secret scan.
+const MC = ["ab".repeat(16), "us21"].join("-");
+const SLACK = `https://hooks.slack.com/services/${["T00000000", "B00000000", "abcdefghijklmnopqrstuvwx"].join("/")}`;
+const SHIPPO = ["shippo", "live", "a1".repeat(12)].join("_");
 
 describe("what an owner pastes", () => {
   it.each([
     ["klaviyo", `My key: ${PK}\n`, PK],
     ["mailerlite", `Token\n${TOKEN}`, TOKEN],
     ["discord", ` ${HOOK}?wait=true`, HOOK],
+    ["mailchimp", `Your key: ${MC}.`, MC],
+    ["slack", `curl -X POST ${SLACK}`, SLACK],
+    ["zapier", "Your URL https://hooks.zapier.com/hooks/catch/123456/abc12de/ .", "https://hooks.zapier.com/hooks/catch/123456/abc12de/"],
+    ["shippo", ` ${SHIPPO}\n`, SHIPPO],
     ["make", "Your address is https://hook.eu2.make.com/abcdefgh12345.", "https://hook.eu2.make.com/abcdefgh12345"],
     ["stallion", "Bearer 12|abcdefghijklmnopqrstuvwxyz", "12|abcdefghijklmnopqrstuvwxyz"],
     ["anyapp", "Send to https://app.example/in/1?x=2", "https://app.example/in/1?x=2"],
@@ -41,6 +49,11 @@ describe("what an owner pastes", () => {
     ["facebook", "hello", /long number/],
     ["googleads", "G-ABC1234567", /Google Analytics/],
     ["googleads", "123-456-7890", /customer number/],
+    ["mailchimp", "ab".repeat(16), /missing/],
+    ["mailchimp", "ab12••••••••-us21", /Make a new one/],
+    ["slack", "https://app.slack.com/client/T1/C1", /page in Slack/],
+    ["zapier", "https://zapier.com/editor/1", /Catch Hook/],
+    ["shippo", "shippo_live_ab", /missing/],
     ["klaviyo", "  ", /Nothing is copied/],
   ] as const)("says what's wrong when %s gets %j", (app, text, words) => {
     const found = findPasted(app, text);

@@ -1,5 +1,5 @@
 import "./fulfillment.css";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { matchesCustomerService } from "./fulfillment";
 import { PrimaryButton, SecondaryButton, StatusBadge, TextField } from "./riso/components";
 import { formatGrams } from "../features/site/metricWeight";
@@ -53,6 +53,9 @@ export function LabelBuyer({
   const [presetName, setPresetName] = useState("");
   const [savingPreset, setSavingPreset] = useState(false);
   const valid = (["length", "width", "height", "weight"] as const).every((k) => Number.isFinite(Number(parcel[k])) && Number(parcel[k]) > 0);
+  // The rates open under the bar at the bottom of the page: bring them into view once they come.
+  const found = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => { if (searched) found.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }); }, [searched, rates.length]);
   const picked = rates.find((r) => r.id === selectedRate);
   const locked = busy || finding || buying;
   const customerService = order?.shippingMethod ? rates.some((r) => matchesCustomerService(r.name, order.shippingMethod)) : true;
@@ -114,8 +117,8 @@ export function LabelBuyer({
           {onDispatch && <SecondaryButton disabled={locked} onClick={onDispatch}>Ship without a label</SecondaryButton>}
         </div>
       ) : (
-        <fieldset className="ss-rates">
-          <legend className="rp-label">Rate · the service the customer paid for first</legend>
+        <fieldset className="ss-rates" ref={found}>
+          <legend className="rp-label">Rates, the one the customer paid for first</legend>
           {rates.length === 0 ? (
             <p className="fw-problems" role="alert">
               No label rates came back for this parcel and address. Check the address and the parcel size, then find rates again.
@@ -140,7 +143,7 @@ export function LabelBuyer({
                       {chosen ? <StatusBadge tone="info">Customer chose</StatusBadge> : index === 0 ? <StatusBadge tone="success">Cheapest</StatusBadge> : null}
                       <span className="rp-hint" style={{ display: "block" }}>{days}{rate.durationTerms ? ` · ${rate.durationTerms}` : ""}</span>
                     </span>
-                    <strong className="rp-mono">{price(rate)}</strong>
+                    <strong className="ss-rate-price">{price(rate)}</strong>
                   </label>
                 );
               })}

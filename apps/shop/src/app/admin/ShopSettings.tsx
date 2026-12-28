@@ -544,7 +544,7 @@ export function ShippingSettings({ settings, onAddress, profiles, profilesError 
       {shippingView === "returns" && <ReturnSettings />}
       {(shippingView === "overview" || shippingView === "profiles") && (profilesError || booksError) && (
         <ErrorState title="Couldn't load shipping details"
-          description={profilesError ? "Your shipping profiles couldn't be read, so this page may look empty when it isn't. Check your connection and try again." : "Your catalog couldn't be read, so assigned-book counts and checks may be wrong. Check your connection and try again."}
+          description={profilesError ? "Your shipping profiles couldn't be read, so this page may look empty when it isn't. Check your connection and try again." : "Your catalog couldn't be read, so the counts and checks here may be wrong. Check your connection and try again."}
           onRetry={() => { if (profilesError) refreshProfiles(); if (booksError) loadBooks(); }} />
       )}
       {redesigned && (shippingView === "overview" || shippingView === "profiles") && !(profilesError && !profiles.length) && !(booksError && !books.length) && (ready ? (

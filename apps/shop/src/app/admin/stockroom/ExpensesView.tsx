@@ -12,6 +12,8 @@ import { BillPage, BillsBoard, type BillStart } from "./BillsPage";
 import { categoryBars, costLines, limitsOf, type CostLine } from "./costLines";
 import { CostsList, OnlyChip, TwiceRow } from "./CostsList";
 import { EmailReceipts } from "./EmailReceipts";
+import { useReceiptFinder } from "../featuresApi";
+import { useHandOver } from "../helper/handOver";
 import { DropTile, GoThrough, LimitsDialog, MissingTile, MoneyGoes } from "./ExpensesTop";
 import { GapsCard } from "./GapsCard";
 import { HomeCard } from "./HomeCard";
@@ -23,6 +25,8 @@ import { MileageCard } from "./MileageCard";
 import { openBills } from "./moneyDue";
 import { expensesModel, taxCenterModel } from "./moneyReports";
 import { PendingExpensesCard } from "./PendingExpenses";
+import { ReceiptFinder } from "./ReceiptFinder";
+import { usualMissing } from "./receiptSort";
 import { receiptInboxApi, type InboxView, type ReceiptInboxApi, type WaitingReceipt } from "./receiptInboxApi";
 import { RecurringSubscriptionsCard } from "./RecurringSubscriptions";
 import type { SaveNote } from "./saveTaxCenter";
@@ -69,7 +73,13 @@ export function ExpensesView({ records, model, allRows, books, states, span, spa
     })();
     return () => { alive = false; };
   }, [inbox, side]);
-  const emails = mail?.on ? mail.waiting : [];
+  // The receipt finder (28 December 2026), where the control room gives it: its own page, and the emailed ones wait there.
+  const finder = useReceiptFinder() && canChange, [finding, setFinding] = useState(false), [asked, setAsked] = useState(false);
+  const openEmail = () => { if (finder) { setNote(null); setFinding(true); onFull(true); } else setSide("email"); };
+  // The helper or Search asked for it. Which one the shop has is known a moment after the page opens.
+  useHandOver<boolean>("receipt-finder", () => setAsked(true));
+  useEffect(() => { if (asked && canChange && mail) { setAsked(false); openEmail(); } }, [asked, mail, finder]); // eslint-disable-line react-hooks/exhaustive-deps
+  const emails = mail?.on && !finder ? mail.waiting : [];
 
   const receiptLines = useMemo(() => expensesModel(records).lines, [records]);
   const lines = useMemo(() => costLines(model.rows, receiptLines, tc, states), [model.rows, receiptLines, tc, states]);
@@ -103,13 +113,15 @@ export function ExpensesView({ records, model, allRows, books, states, span, spa
     ]),
   } : undefined;
 
+  const everyLine = useMemo(() => (finder ? costLines(allRows, receiptLines, tc, states) : []), [finder, allRows, receiptLines, tc, states]);
+  const usual = useMemo(() => usualMissing(everyLine, today, tc)[0]?.name, [everyLine, today, tc]);
   const gaps = model.gaps.gaps.length, coming = sortedPending(tc, today).length;
   const more = [
     ...(missing.length ? [{ label: "Only costs missing a receipt", checked: missingOnly, onSelect: () => { setTab("costs"); setMissingOnly((v) => !v); } }] : []),
     { label: "Costs that may be missing", hint: gaps ? String(gaps) : undefined, onSelect: () => setSide("gaps") },
     ...(canChange ? [{ label: "Costs to come", hint: coming ? String(coming) : undefined, onSelect: () => setSide("coming") }, { label: "Log several at once", onSelect: onSeveral }] : []),
     { label: "Trips and events", onSelect: () => setSide("trips") },
-    ...(canChange ? [{ label: "Sorting rules", onSelect: () => setSide("rules") }, ...(mail?.available ? [{ label: "Receipts by email", onSelect: () => setSide("email") }] : [])] : []),
+    ...(canChange ? [{ label: "Sorting rules", onSelect: () => setSide("rules") }, ...(mail?.available ? [{ label: finder ? "Receipt finder" : "Receipts by email", onSelect: openEmail }] : [])] : []),
     ...(onExport ? [{ label: "Export for accountant", onSelect: onExport }] : []),
   ];
   const tabs: Array<{ id: Tab; label: string; count?: ReactNode }> = [
@@ -121,14 +133,16 @@ export function ExpensesView({ records, model, allRows, books, states, span, spa
   const openBill = (start: BillStart | null) => { setNote(null); setBill(start); onFull(!!start); };
   if (bill) return <BillPage start={bill} taxCenter={tc} onClose={() => openBill(null)} onChanged={(next, text) => { onTaxCenter?.(next); openBill(null); setNote({ tone: "ok", text }); }} />;
 
+  if (finding) return <ReceiptFinder api={inbox} initial={mail} lines={everyLine} taxCenter={tc} base={currency} today={today} claims={claims} onTaxCenter={(next) => onTaxCenter?.(next)} onView={setMail} onClose={() => { setFinding(false); onFull(false); }} />;
+
   return (
     <>
       {rateNote}
       <section className="rp-board rp-mo-top rp-ex-top" aria-label="What you spend">
         <MoneyGoes bars={bars} total={bars.reduce((n, b) => n + b.spent, 0)} spanText={spanText} money={money} limited={wholeYear} picked={cat} onPick={(c) => { setCat(c); setTab("costs"); }} onLimits={canChange ? () => setLimits(true) : undefined} />
         <div className="rp-ex-side" data-phone="">
-          {canChange && <DropTile inbox={mail} onFile={onReceipt} onEmail={() => setSide("email")} />}
-          {(lines.length > 0 || emails.length > 0) && <MissingTile missing={missing.length} worth={missing.reduce((n, l) => n + l.base, 0)} emailed={canChange ? emails.length : 0} money={money} onGo={canChange ? () => setGoing(true) : undefined} />}
+          {canChange && <DropTile inbox={mail} onFile={onReceipt} onEmail={openEmail} finder={finder} />}
+          {(lines.length > 0 || emails.length > 0) && <MissingTile missing={missing.length} worth={missing.reduce((n, l) => n + l.base, 0)} emailed={canChange ? emails.length : 0} usual={usual} money={money} onGo={canChange ? () => setGoing(true) : undefined} />}
         </div>
       </section>
       <ListCard label="Expenses" head={<>

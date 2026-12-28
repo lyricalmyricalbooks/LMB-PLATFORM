@@ -113,14 +113,14 @@ export const COMPANIES = Object.freeze([
   { name: "Chit Chats (only if you turn on Chit Chats shipping)", handles: "The recipient's name, delivery address and parcel details." },
   { name: "Plaid (only if you turn on bank feed)", handles: "Read-only bank account transactions you choose to connect for bookkeeping." },
   { name: "Intuit QuickBooks (only if you turn on bookkeeping sync)", handles: "Daily sales, refunds, card fees and payout totals." },
-  { name: "Mailchimp (only if you turn on newsletter sync)", handles: "Subscribers' email addresses and opt-out changes." },
+  { name: "Mailchimp (only if you connect it)", handles: "Subscribers' email addresses, opt-out changes and what those subscribers bought." },
   { name: "Klaviyo or MailerLite (only if you connect one)", handles: "Subscribers' email addresses and opt-out changes. Klaviyo also gets what those subscribers bought." },
   { name: "Stallion Express (only if you connect it)", handles: "The name, address and items of orders you post." },
   { name: "Make, or another app you choose (only if you connect one)", handles: "Your orders, with the customer's name, contact details and address." },
-  { name: "Discord (only if you connect it)", handles: "Each order's number, items and total. Never your customers' details." },
+  { name: "Discord or Slack (only if you connect one)", handles: "Each order's number, items and total. Never your customers' details." },
   { name: "tawk.to (only if you add live chat)", handles: "The page a visitor is on and what they type, once they've accepted cookies." },
   { name: "Meta, Pinterest or TikTok (only if you turn on social channels)", handles: "Your public product catalogue and posts you choose to publish." },
-  { name: "Zapier (only if you connect Zapier)", handles: "Order and product updates you choose to send to your own workflows." },
+  { name: "Zapier (only if you connect Zapier)", handles: "Your orders, with the customer's name, contact details and address, for the steps you set up there." },
 ]);
 
 export const CONTACT = PRIVACY_CONTACT;

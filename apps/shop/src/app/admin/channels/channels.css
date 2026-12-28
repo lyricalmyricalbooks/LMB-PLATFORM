@@ -40,6 +40,7 @@
 .ch-more strong { font: 600 16px/1.35 var(--rp-font-body); }
 .ch-more em { font-size: 14px; line-height: 1.35; color: var(--rp-text-muted); }
 .rp:not(.studio-editor) .ch :is(.ch-more, .ch-rows, .ch-set, .ch-steps, .ch-showmore) .rp-btn-secondary { border-color: transparent; background: var(--rp-surface-2); }
+.rp:not(.studio-editor) .ch :is(.ch-more, .ch-rows, .ch-set, .ch-steps, .ch-showmore) .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-surface-inset); color: var(--rp-text); }
 .ch-else { display: flex; align-items: center; gap: 14px; width: 100%; padding: 18px 22px; border: 0; border-radius: 22px; background: var(--rp-tile-lilac); color: var(--rp-on-tile); font: 400 15px/1.45 var(--rp-font-body); text-align: left; cursor: pointer; }
 .ch-else span { flex: 1; }
 .ch-else strong { font-weight: 600; }

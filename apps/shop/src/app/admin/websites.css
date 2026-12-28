@@ -12,7 +12,7 @@
 .rp-site-use b { font-weight: inherit; }
 .rp-site-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 :root .rp :is(.rp-site-live, .rp-site-draft) .rp-btn.rp-btn-secondary { border-color: transparent; background: var(--rp-canvas); }
-:root .rp :is(.rp-site-live, .rp-site-draft) .rp-btn.rp-btn-secondary:hover:not(:disabled) { background: var(--rp-surface-2); }
+:root .rp :is(.rp-site-live, .rp-site-draft) .rp-btn.rp-btn-secondary:hover:not(:disabled) { background: var(--rp-surface-2); color: var(--rp-text); }
 
 /* ---- the draft under it ---- */
 .rp-site-draft { display: grid; grid-template-columns: 240px minmax(0, 1fr) auto; gap: 22px; align-items: center; padding: 14px 22px 14px 14px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); }

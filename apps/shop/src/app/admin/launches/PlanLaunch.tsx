@@ -69,7 +69,7 @@ export function PlanLaunch({ open, onClose, onPlanned }: { open: boolean; onClos
   const book = useMemo(() => books?.find((b) => b.id === id) || null, [books, id]);
   const approval = useTypeApproval(book);
   // A product that couldn't be published can't be shown as Coming soon either.
-  const missing = book ? [...catalogPublishIssues(book).filter((i) => i.blocking).map((i) => i.message),
+  const missing = book ? [...catalogPublishIssues(book).filter((i) => i.blocking).map((i) => w(i.message)),
     ...(approval && approval.state !== "approved" ? ["This kind of product needs our check before it shows on your website. Ask for one on its page."] : [])] : [];
   const onSale = book?.status === "published";
   const problem = problemOf(when);

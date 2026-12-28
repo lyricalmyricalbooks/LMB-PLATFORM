@@ -273,7 +273,7 @@
 
 /* Outlined pill buttons (Send test, Set up, Send) and the inline language hint. */
 .rp .es-page .rp-btn.es-outline { border-color: transparent; background: transparent; box-shadow: inset 0 0 0 1px var(--rp-border-strong); }
-.rp .es-page .rp-btn.es-outline:hover:not(:disabled) { background: var(--rp-surface-2); }
+.rp .es-page .rp-btn.es-outline:hover:not(:disabled) { background: var(--rp-surface-2); color: var(--rp-text); }
 /* Phone pass: thumb-sized on touch screens. */
 @media (pointer: coarse) { .rp .es-pill, .rp .es-token { min-height: var(--rp-touch); } }
 

@@ -515,13 +515,13 @@ export function OrderDetail({
         toast.success("Request marked handled.");
       } else if (action === "restockRefunded") {
         const result = await adminApi.restockRefundedOrder(orderId);
-        toast.success(`${result?.restocked || "The"} book${result?.restocked === 1 ? " is" : "s are"} back in stock`);
+        toast.success(w(`${result?.restocked || "The"} book${result?.restocked === 1 ? " is" : "s are"} back in stock`));
       } else if (action === "invoicePaid") {
         await adminApi.updateOrder(orderId, { invoice: { ...order.invoice, paidAt: new Date().toISOString() } });
         toast.success("Invoice marked paid.");
       } else if (action === "resetDownloads") {
         await adminApi.updateOrder(orderId, { downloadCounts: {}, downloadLimitReached: {} });
-        toast.success("Download limits reset: the buyer can download each digital book again");
+        toast.success(w("Download limits reset: the buyer can download each digital book again"));
       } else {
         await adminApi.fulfillmentAction(orderId, "resend_confirmation_email");
         toast.success(`Order confirmation sent again to ${order?.customer?.email || "the customer"}`);
@@ -585,7 +585,7 @@ export function OrderDetail({
       setShowHold(false);
       toast.success(
         action === "pack"
-          ? "Books packed"
+          ? w("Books packed")
           : action === "review"
             ? "Address confirmed"
               : action === "hold"
@@ -672,8 +672,9 @@ export function OrderDetail({
   const next = orderNextStep(order, checked);
   const goToStep = (step: string) => {
     const el = document.querySelector<HTMLElement>(`.fw-detail .fw-step[data-step="${step}"]`);
-    el?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+    // Focus first and scroll a frame later: the bar at the bottom nudges a focused box into view, which would stop this scroll.
     el?.querySelector<HTMLElement>("button:not([disabled]), input, select")?.focus({ preventScroll: true });
+    requestAnimationFrame(() => el?.scrollIntoView?.({ block: "start", behavior: "smooth" }));
   };
   const doNext = (act: OrderNextAct) => {
     if (act === "review") void perform("review", { addressKey: addressKey(order) });
@@ -834,8 +835,8 @@ export function OrderDetail({
             <p className="fw-summary">
               {order.paymentMismatch.paidAfterHold
                 ? (order.lateRefundPending
-                  ? "The customer paid after the books stopped being set aside, so this order wasn't placed. The shop is refunding the full payment by itself; it tries again every few minutes. Mark it here only if you refund it yourself."
-                  : "The customer paid after the books stopped being set aside, so this order wasn't placed and no stock was taken. The full payment was refunded automatically. This note clears when the refund goes through.")
+                  ? w("The customer paid after the books stopped being set aside, so this order wasn't placed. The shop is refunding the full payment by itself; it tries again every few minutes. Mark it here only if you refund it yourself.")
+                  : w("The customer paid after the books stopped being set aside, so this order wasn't placed and no stock was taken. The full payment was refunded automatically. This note clears when the refund goes through."))
                 : order.paymentMismatch.paidAfterCancel
                 ? `The customer paid after this order was cancelled. Refund the payment in ${providerName()} or PayPal, then mark it here.`
                 : `The amount taken doesn't match this order. Refund or correct it in ${providerName()} or PayPal, then mark it here.`}
@@ -1027,7 +1028,7 @@ export function OrderDetail({
           />
           {order.invoice && (
             <SectionCard title="Invoice">
-              <p className="fw-summary">{invoiceLine(order)} {money(order.total)} on net {order.invoice.days} terms{order.invoice.paidAt ? "" : "; the books are already counted as sold."}</p>
+              <p className="fw-summary">{invoiceLine(order)} {money(order.total)} on net {order.invoice.days} terms{order.invoice.paidAt ? "" : w("; the books are already counted as sold.")}</p>
               {invoiceOpen(order) && <SecondaryButton disabled={working} onClick={() => setConfirmAction("invoicePaid")}>Record payment received</SecondaryButton>}
             </SectionCard>
           )}
@@ -1543,7 +1544,7 @@ export function OrderDetail({
         open={confirmAction === "markPaid"}
         title="Payment received?"
         confirmLabel="Mark paid"
-        message={`Only continue once ${money(order.total)} has arrived by ${order.paymentMethod || "the manual method"}. The order becomes paid, its books come off stock and the customer gets their order confirmation email.`}
+        message={w(`Only continue once ${money(order.total)} has arrived by ${order.paymentMethod || "the manual method"}. The order becomes paid, its books come off stock and the customer gets their order confirmation email.`)}
         onConfirm={runConfirmed}
         onCancel={() => setConfirmAction(null)}
       />

@@ -75,7 +75,7 @@ export function BookCustomFields({ form, set, onDefinitionsDirty }: { form: any;
     let live = true;
     adminApi.getBookFields()
       .then(list => { if (live) { setFields(list); setDraft(list); } })
-      .catch(() => { if (live) { setFields([]); setDraft([]); setStatus({ tone: "err", text: "Couldn't load your book fields. Check your connection and reopen this tab." }); } });
+      .catch(() => { if (live) { setFields([]); setDraft([]); setStatus({ tone: "err", text: w("Couldn't load your book fields. Check your connection and reopen this tab.") }); } });
     return () => { live = false; };
   }, []);
 
@@ -96,9 +96,9 @@ export function BookCustomFields({ form, set, onDefinitionsDirty }: { form: any;
     try {
       const saved = await adminApi.saveBookFields(draft);
       setFields(saved); setDraft(saved);
-      setStatus({ tone: "ok", text: "Book fields saved. They now appear on every book." });
+      setStatus({ tone: "ok", text: w("Book fields saved. They now appear on every book.") });
     } catch {
-      setStatus({ tone: "err", text: "Couldn't save the book fields. Try again." });
+      setStatus({ tone: "err", text: w("Couldn't save the book fields. Try again.") });
     } finally { setSaving(false); }
   };
   const addField = () => {
@@ -175,7 +175,7 @@ export function BookCustomFields({ form, set, onDefinitionsDirty }: { form: any;
         </div>
         <div className="be-field-save">
           <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" onClick={saveFields} disabled={!changed || saving}>
-            {saving ? "Saving…" : "Save book fields"}
+            {saving ? "Saving…" : w("Save book fields")}
           </button>
           {changed && <span className="be-note">{w("Unsaved changes to the fields (separate from saving this book).")}</span>}
           {status && <p role={status.tone === "err" ? "alert" : "status"} className={status.tone === "err" ? "rp-error-text" : "be-note"}>{status.text}</p>}

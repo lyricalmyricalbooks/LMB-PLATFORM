@@ -12,7 +12,7 @@ const HOOK = "https://discord.com/api/webhooks/123456789012345678/abcdefghijklmn
 const json = (status, body) => new Response(body === undefined ? null : JSON.stringify(body), { status });
 const ALPHA = { shopId: "alpha", hostingSites: ["alpha"], projectId: "lmb-test-shop", siteUrl: "https://alpha.example" };
 
-function world(clients = { klaviyo: { id: "k-id", secret: "k-secret" }, discord: { id: "d-id" } }) {
+function world(clients = { klaviyo: { id: "k-id", secret: "k-secret" }, mailchimp: { id: "m-id", secret: "m-secret" }, discord: { id: "d-id" }, slack: { id: "s-id", secret: "s-secret" } }) {
   let time = Date.parse("2026-12-23T12:00:00Z");
   const now = () => new Date(time);
   const kept = new Map();
@@ -91,6 +91,43 @@ test("Discord: the channel picked there is connected with no secret, and its add
   assert.deepEqual([w.calls.at(-1).method, w.calls.at(-1).url], ["DELETE", HOOK]);
 });
 
+test("Mailchimp: the account's own server is asked for once and kept with its lasting pass", async () => {
+  const w = world();
+  const { asked, home } = await allow(w, "mailchimp");
+  assert.equal(asked.origin + asked.pathname, "https://login.mailchimp.com/oauth2/authorize");
+  assert.equal(asked.searchParams.has("code_challenge"), false, "Mailchimp takes no PKCE");
+  w.company.answer = (c) => {
+    if (c.url.endsWith("/oauth2/token")) return json(200, { access_token: "mc-pass", expires_in: 0 });
+    if (c.url.endsWith("/oauth2/metadata")) return json(200, { dc: "us7" });
+    return json(200, c.url.includes("/lists") ? { lists: [{ id: "l1", name: "Readers" }] } : { account_name: "Moth" });
+  };
+  const done = await w.connectors.finish("alpha", "mailchimp", home.searchParams.get("appTicket"), "ada@example.com");
+  assert.deepEqual([done.state, done.account], ["working", "Moth"]);
+  assert.deepEqual([w.calls[0].form.client_id, w.calls[0].form.client_secret, w.calls[0].headers.Authorization], ["m-id", "m-secret", undefined]);
+  assert.equal(w.calls[1].headers.Authorization, "OAuth mc-pass");
+  assert.deepEqual([new URL(w.calls[2].url).host, w.calls[2].headers.Authorization], ["us7.api.mailchimp.com", "Bearer mc-pass"]);
+  // An answer naming some other place is never called.
+  const next = (await allow(w, "mailchimp")).home.searchParams.get("appTicket");
+  w.company.answer = (c) => json(200, c.url.endsWith("/token") ? { access_token: "mc-pass" } : { dc: "evil.example/" });
+  await assert.rejects(w.connectors.finish("alpha", "mailchimp", next, "ada@example.com"));
+});
+
+test("Slack: the channel picked there is connected and named, and the pass is handed back on Disconnect", async () => {
+  const w = world();
+  const slack = `https://hooks.slack.com/services/${["T00000000", "B00000000", "abcdefghijklmnopqrstuvwx"].join("/")}`;
+  const { asked, home } = await allow(w, "slack");
+  assert.equal(asked.searchParams.get("scope"), "incoming-webhook");
+  w.company.answer = (c) => (c.url.endsWith("/oauth.v2.access") ? json(200, { ok: true, access_token: "slack-pass", team: { name: "Moth" }, incoming_webhook: { url: slack, channel: "#orders" } }) : json(200, { ok: true }));
+  const done = await w.connectors.finish("alpha", "slack", home.searchParams.get("appTicket"), "ada@example.com");
+  assert.equal(done.account, "Moth, #orders");
+  await w.connectors.disconnect("alpha", "slack", "ada@example.com");
+  assert.deepEqual([w.calls.at(-1).url, w.calls.at(-1).form.token], ["https://slack.com/api/auth.revoke", "slack-pass"]);
+  // Slack says no with a 200.
+  const next = (await allow(w, "slack")).home.searchParams.get("appTicket");
+  w.company.answer = () => json(200, { ok: false, error: "invalid_code" });
+  await assert.rejects(w.connectors.finish("alpha", "slack", next, "ada@example.com"));
+});
+
 test("an address the owner pasted is left alone, and Disconnect works when the company doesn't answer", async () => {
   const w = world();
   w.company.answer = () => json(200, { name: "orders" });
@@ -129,7 +166,7 @@ test("saying no comes back plainly; only the shop's own address is ever returned
 
 test("offered only once Colophon is registered with the company", async () => {
   const states = await world().connectors.statesFor("alpha");
-  assert.deepEqual(Object.keys(states).filter((name) => states[name].signIn), ["klaviyo", "discord"]);
+  assert.deepEqual(Object.keys(states).filter((name) => states[name].signIn), ["klaviyo", "mailchimp", "discord", "slack"]);
   const none = world(signInClients({ KLAVIYO_CLIENT_ID: "only-half" }));
   assert.equal(Object.values(await none.connectors.statesFor("alpha")).some((s) => s.signIn), false);
   await assert.rejects(none.connectors.signIn(ALPHA, "klaviyo", "https://alpha.example/admin"), (e) => e.status === 409);

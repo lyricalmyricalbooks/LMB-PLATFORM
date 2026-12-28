@@ -17,10 +17,31 @@ export function gmailMessage({ id, to, from = "Paper Supply Co <billing@papersup
   };
 }
 
+/** An email as a file (.eml), the way a mail program writes one. */
+export function emailFile({ from = "Paper Supply Co <billing@papersupply.example>", to = "owner@example.com", subject = "Your receipt", date = "Tue, 03 Feb 2026 10:00:00 -0500", text = "", html = "", files = [] }) {
+  const lines = (bytes) => Buffer.from(bytes).toString("base64").replace(/.{76}/g, "$&\r\n");
+  const parts = [
+    ...(text ? [`Content-Type: text/plain; charset="utf-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n${lines(text)}`] : []),
+    ...(html ? [`Content-Type: text/html; charset="utf-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n${lines(html)}`] : []),
+    ...files.map((f) => `Content-Type: ${f.type}; name="${f.name}"\r\nContent-Disposition: attachment; filename="${f.name}"\r\nContent-Transfer-Encoding: base64\r\n\r\n${lines(f.bytes)}`),
+  ];
+  return `From: ${from}\r\nTo: ${to}\r\nSubject: ${subject}\r\nDate: ${date}\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="in-ner"\r\n\r\n${parts.map((p) => `--in-ner\r\n${p}\r\n`).join("")}--in-ner--\r\n`;
+}
+
+/** Many emails forwarded as attachments of one. Gmail lists each file; the whole email holds what is in them. */
+export function gmailBatch({ id, to, emails, note = "", ...rest }) {
+  const message = gmailMessage({ id, to, subject: "Fwd: receipts", from: "Owner <owner@example.com>", text: note, ...rest });
+  const files = emails.map(emailFile);
+  message.payload.parts.push(...files.map((f, i) => ({ mimeType: "message/rfc822", filename: `receipt ${i + 1}.eml`, body: { attachmentId: `att-${id}-${i}`, size: f.length } })));
+  message.raw = `From: Owner <owner@example.com>\r\nTo: ${to}\r\nSubject: Fwd: receipts\r\nContent-Type: multipart/mixed; boundary="out er"\r\n\r\n--out er\r\nContent-Type: text/plain\r\n\r\n${note}\r\n${files.map((f, i) => `--out er\r\nContent-Type: message/rfc822; name="receipt ${i + 1}.eml"\r\nContent-Disposition: attachment\r\n\r\n${f}\r\n`).join("")}--out er--\r\n`;
+  return message;
+}
+
 export function fakeReceiptGmail(messages = []) {
   const box = new Map(messages.map((m) => [m.id, m]));
   const binned = [];
   const scopes = [];
+  const opened = { full: 0, raw: 0 };
   const fetch = async (url, init = {}) => {
     if (url.startsWith("http://metadata.google.internal/")) return response(200, { access_token: "server-token", expires_in: 3600 });
     if (url.startsWith("https://iamcredentials.googleapis.com/")) {
@@ -45,8 +66,10 @@ export function fakeReceiptGmail(messages = []) {
       const file = message.files[Number(attachmentId.split("-").pop())];
       return response(200, { data: Buffer.from(file.bytes).toString("base64url"), size: file.bytes.length });
     }
-    const { files: _files, ...wire } = message;
+    if (at.searchParams.get("format") === "raw") { opened.raw += 1; return response(200, { id, raw: b64url(message.raw ?? "") }); }
+    opened.full += 1;
+    const { files: _files, raw: _raw, ...wire } = message;
     return response(200, wire);
   };
-  return { fetch, box, binned, scopes, add: (message) => void box.set(message.id, message) };
+  return { fetch, box, binned, scopes, opened, add: (message) => void box.set(message.id, message) };
 }

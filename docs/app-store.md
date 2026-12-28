@@ -202,34 +202,17 @@ Company logos on store cards: an app listing may carry `brand` (an id from `shar
 platform team's own apps, so an outside maker can't borrow a company's logo. The shop shows that logo in place of the
 category picture.
 
-## 26.12 (first part built): Mailchimp, the email marketing app
+## 26.12: Mailchimp
 
-Colophon's own Mailchimp app (`services/mailchimp/`), on the same plumbing as any app. It asks for `read_orders` and
-`write_customers` and the alerts `orders/paid` and `app/uninstalled`.
+Rebuilt on 28 December 2026 as a pasted connection (`services/connectors/mailchimp.js`, below). The first version was its
+own app that no shop could connect until Colophon was registered; what it did for a shop is all kept. Per shop, every 10 minutes:
 
-1. Settings › Apps › Add opens `/account/mailchimp.html?shop=<id>`. The page sends the owner through the permission
-   page; back with a code, `POST /api/mailchimp/begin` swaps it for the app's key and answers Mailchimp's own "allow"
-   address. Mailchimp sends the owner back to the same page with its code; `POST /api/mailchimp/finish` keeps the press's
-   Mailchimp token sealed (`mailchimpShops/<shopId>`) and, when the account has more than one audience, the owner picks
-   one (`/api/mailchimp/audience`; `/api/mailchimp/lists` to change it later).
-2. Every 15 minutes the `mailchimp-sync` job, per connected shop:
-   - reads `GET /api/apps/v1/subscribers` (confirmed readers who never unsubscribed) and adds new ones to the audience,
-     tagged "Shop newsletter" (`status_if_new`, so someone who left in Mailchimp stays out);
-   - reads `GET /api/apps/v1/unsubscribes` (opt-out fingerprints only) and unsubscribes the matching people it sent;
-   - reads Mailchimp's unsubscribed members since the last run and, for people it sent, asks the shop to record the
-     opt-out (`POST /api/apps/v1/subscribers/unsubscribe`, applied by the shop's `newsletter.unsubscribe` request).
-3. A paid order's alert tags a buyer who is on the list "Customer" and "Bought: <title>". A buyer who never joined the
-   newsletter is never sent or looked up.
-4. The app keeps no addresses: per person, the shop's opt-out fingerprint and Mailchimp's member id. Disconnecting or
-   removing the app forgets the shop and every fingerprint.
+- confirmed newsletter readers join the chosen audience tagged "Shop newsletter" (`status_if_new`, so someone who left in
+  Mailchimp stays out), and people who leave on either side are left alone on both;
+- a paid order tags a buyer who is on the list "Customer" and "Bought: <title>". A buyer who never joined is never sent.
 
-Only calls Mailchimp documents are used (`services/mailchimp/client.js` lists them). `services/apps/ownApps.test.js`
-runs it end to end against a pretend Mailchimp.
-
-Turning it on (Julian, about 5 minutes): on Mailchimp's Registered Apps page (https://admin.mailchimp.com/account/oauth2/), Register an app with the
-redirect address `https://<platform address>/account/mailchimp.html`. Put its client ID and secret in Secret Manager as
-`mailchimp-client-id` and `mailchimp-client-secret`, then run the deploy. Until both are there, Mailchimp stays off the
-store, so no press can find an app that can't connect.
+A pasted Mailchimp code opens the whole Mailchimp account and never expires, so the page says never to share it. The
+one-tap sign-in ("Turning them on" below) is the better way once Colophon is registered.
 
 ## 26.13 (built, waiting for Zapier): Zapier
 
@@ -250,7 +233,7 @@ Turning it on (Julian): `services/zapier/README.md` › Putting it on Zapier.
 
 ## Apps a shop connects by pasting one thing (built 23 December 2026, Beta, tried only against pretend companies)
 
-Klaviyo, MailerLite, Discord, Make, Another app and Stallion Express (`services/connectors/`, one file per company and one
+Klaviyo, MailerLite, Mailchimp, Discord, Slack, Make, Zapier, Another app and Stallion Express (`services/connectors/`, one file per company and one
 engine, `connectors.js`). The owner pastes a code or an address in Settings › Apps; there is no permission page and
 nothing to register. Each is still one of Colophon's own apps underneath, installed by `installs.installOwn` with its own
 scopes, so it reads and changes the shop only through the app connection.
@@ -262,17 +245,24 @@ scopes, so it reads and changes the shop only through the app connection.
   names the order. Orders paid, sent or refunded before the app was connected are ignored.
 - The `connectors` job runs every 10 minutes: newsletter readers both ways, tries again, and Stallion's tracking.
 - A refusal says so at once. No answer says so after 3 misses (orders) or 6 (readers).
-- Klaviyo and MailerLite get confirmed readers only, and never re-join someone who left. Klaviyo also gets what readers
+- Klaviyo, MailerLite and Mailchimp get confirmed readers only, and never re-join someone who left. Klaviyo and Mailchimp also get what readers
   bought. A buyer who isn't a reader is never sent.
-- Discord gets the number, items and total. Make and Another app get the customer's name and address too; their app pages
+- Discord and Slack get the number, items and total. Make, Zapier and Another app get the customer's name and address too; their app pages
   say so.
 - Addresses: https only, no private network, looked up before every send, no redirects followed.
+
+- Slack's link opens Slack's own "create an app" page already filled in. The owner presses Create, Install, picks the
+  channel and copies its address.
+- Zapier by address (Catch Hook) needs one of Zapier's paid plans. Its own app underneath is `zaps`, kept apart from
+  Colophon's app inside Zapier (26.13). Once 26.13 is listed, new shops get that one; a shop already using an address keeps it.
+- Shippo is pasted too, but it is not a connector: the shop's own server checks it with Shippo and keeps it in the shop's
+  admin-only Shippo record (`functions/shippoLink.js`, step `paste`), where labels and live prices already read it.
 
 **Checking an order came from Colophon (Another app).** Each message carries `X-Colophon-Order-Signature`. It is made with
 the signing phrase on the app's page; `signatureOf` in `services/connectors/addresses.js` is the format. A repeat has the
 same `id`, so the other app can ignore it.
 
-### Continue with Klaviyo, Continue with Discord (built 23 December 2026, off until Colophon is registered)
+### Continue with Klaviyo, Discord, Mailchimp or Slack (built 23 and 28 December 2026, off until Colophon is registered)
 
 `services/connectors/signIn.js`. The owner presses one button, signs in at the company, says yes and is back on the app's
 page, connected. Pasting stays as the other way, and is the only way shown until that company's codes are in place.
@@ -284,7 +274,7 @@ page, connected. Pasting stays as the other way, and is the only way shown until
 3. The shop's server hands the ticket in (`apps.finish`, owner only, for the shop that asked). It is then saved the same way
    as a pasted code, sealed. So a link sent by a stranger can't join their account to someone else's shop.
 
-Klaviyo's hour-long passes are kept in memory only. Disconnecting tells Klaviyo to forget the shop, and deletes the channel
+Disconnecting tells Slack to forget the shop. Klaviyo's hour-long passes are kept in memory only. Disconnecting tells Klaviyo to forget the shop, and deletes the channel
 address Discord made for it; an address the owner pasted is left alone. One Klaviyo account in two shops: disconnecting
 one asks the other to connect again.
 
@@ -293,6 +283,8 @@ Turning them on (Julian, a few minutes each; register, put the secrets in Secret
 | | Register at | Return address | Allow | Secrets |
 |---|---|---|---|---|
 | Discord | https://discord.com/developers/applications (OAuth2) | `https://<platform address>/api/connect/discord/signed-in` | nothing to pick; turn on Public Client | `discord-client-id` |
+| Mailchimp | https://admin.mailchimp.com/account/oauth2/ | `https://<platform address>/api/connect/mailchimp/signed-in` | nothing to pick | `mailchimp-client-id`, `mailchimp-client-secret` |
+| Slack | https://api.slack.com/apps | `https://<platform address>/api/connect/slack/signed-in` | `incoming-webhook`, then Manage Distribution › Activate Public Distribution (no review unless listed in Slack's own store) | `slack-client-id`, `slack-client-secret` |
 | Klaviyo | https://www.klaviyo.com/manage-apps | `https://<platform address>/api/connect/klaviyo/signed-in` | the list in `KLAVIYO_PERMISSIONS` (`services/connectors/klaviyo.js`) | `klaviyo-client-id`, `klaviyo-client-secret` |
 
 **tawk.to** has no platform side. The chat's public address is in the shop's `settings/website.analytics.tawkChat`, and
@@ -301,7 +293,7 @@ tracking.
 
 **Control room** › What shops get › Apps lists each app with the shops using it, stopped ones first (`control-room/ownApps.js`).
 
-## Connect Shippo (built 14 November 2026, waiting for Colophon's Shippo partner codes)
+## Connect Shippo (built 14 November 2026, one-tap sign-in waits for Colophon's Shippo partner codes)
 
 Julian chose "each shop connects its own Shippo" for live carrier prices and labels: the press signs in to its own
 free Shippo account, pays postage to Shippo, and no label money passes through Colophon. It is not an app store
@@ -314,11 +306,12 @@ Shippo record (apps/shop `functions/shippoLink.js`). The platform keeps neither 
 To switch it on (Julian): register Colophon as a Shippo partner (goshippo.com, "Become a Shippo partner"), give
 `<PLATFORM_URL>/api/shippo/oauth` as the return address, then put the client id and secret in Secret Manager as
 `shippo-client-id` and `shippo-client-secret` (and Shippo's `utm_source` word as `SHIPPO_UTM_SOURCE`, if given) and
-deploy the server. Until then every shop's card says "Opens soon".
+deploy the server. Until then Connect Shippo opens
+Settings › Apps › Shippo, where the owner pastes their own Shippo code (28 December 2026).
 
 ## Colophon's own apps (11 November 2026)
 
-The apps the platform team builds (Chit Chats, Mailchimp and Zapier) put themselves on the store
+The apps the platform team builds (Chit Chats, Zapier and the pasted ones) put themselves on the store
 (`services/apps/ownApps.js`), so no one registers, approves or configures them before a press can add one.
 
 - Each has a fixed id (`ownAppId(name)`), and its secret and sealing key are made from one platform secret through their
@@ -339,10 +332,8 @@ Colophon builds these itself, as apps on the same plumbing any app maker uses. T
 ## Needs real accounts or people
 
 - A Zapier developer account to push the Zapier app (26.13, `services/zapier/README.md`).
-- Klaviyo, MailerLite, Stallion Express, Discord, Make and tawk.to accounts to try the built-in connections on a test shop
-  (above). Pasting needs no registration; the one-tap sign-ins for Klaviyo and Discord do ("Turning them on" above).
-- Mailchimp: register the app and add its two secrets (26.12, "Turning it on" above), then try it with a free Mailchimp
-  account on the test shop.
+- Klaviyo, MailerLite, Mailchimp, Stallion Express, Discord, Slack, Make, Zapier (paid), Shippo and tawk.to accounts to try the built-in connections on a test shop
+  (above). Pasting needs no registration; the one-tap sign-ins for Klaviyo, Discord, Mailchimp and Slack do ("Turning them on" above).
 - A Chit Chats account (sandbox first) to try the Chit Chats app (26.11) on the test shop, and Chit Chats' permission to
   show its logo.
 

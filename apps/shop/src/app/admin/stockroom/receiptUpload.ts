@@ -38,3 +38,6 @@ export async function uploadReceipt(file: File, now = Date.now(), folder = "Gene
   await uploadBytes(target, file, { contentType: file.type });
   return getDownloadURL(target);
 }
+
+/** What the receipt finder calls, so the admin fixture can stand in for file storage. */
+export const receiptUploads = { upload: uploadReceipt };

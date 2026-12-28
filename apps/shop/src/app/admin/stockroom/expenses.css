@@ -31,6 +31,7 @@
 .rp-ex-dropbtn b { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; }
 .rp-ex-dropbtn:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .rp-ex-drop p { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.rp:not(.studio-editor) .rp-ex-drop .rp-ex-find { margin-top: 8px; border-color: transparent; background: var(--rp-surface); }
 .rp-ex-drop .rp-mo-link { display: inline; min-height: 0; font-size: 14px; text-align: center; }
 .rp-ex-drop[data-over] { box-shadow: inset 0 0 0 3px var(--rp-chart-sky); }
 
@@ -47,7 +48,7 @@
 .rp-ex-mid { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; font-size: 13.5px; line-height: 1.35; color: var(--rp-text-muted); }
 .rp-ex-tag { padding: 4px 10px; border-radius: 999px; background: var(--rp-surface-2); color: var(--rp-text); font-size: 13px; font-weight: 600; }
 .rp:not(.studio-editor) .rp-listcard .rp-ex-mid > .rp-btn-secondary { border-color: transparent; background: var(--rp-surface-2); }
-.rp:not(.studio-editor) .rp-listcard .rp-ex-mid > .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-surface-inset); }
+.rp:not(.studio-editor) .rp-listcard .rp-ex-mid > .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-surface-inset); color: var(--rp-text); }
 .rp-ex-sum { text-align: right; }
 .rp-ex-sum b { display: block; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rp-ex-sum small { font-size: 13px; color: var(--rp-text-muted); }

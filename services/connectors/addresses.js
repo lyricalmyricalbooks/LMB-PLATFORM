@@ -1,10 +1,12 @@
-// Apps that take a message at a web address the owner pastes in: Discord (a channel), Make (a scenario) and Another app
-// (anything). The same care as the bookings' own addresses (apps/shop/functions/bookingHooks.js): https only, never an
+// Apps that take a message at a web address the owner pastes in: Discord and Slack (a channel), Make (a scenario), Zapier
+// (a Zap) and Another app (anything). The same care as the bookings' own addresses (apps/shop/functions/bookingHooks.js): https only, never an
 // address inside a network, redirects not followed.
 //
 // What each one gets, and never gets:
 //   Discord      the order's number, what was bought and the total. Never who bought it.
+//   Slack        the same as Discord.
 //   Make         each paid order with the customer and where it ships.
+//   Zapier       the same as Make.
 //   Another app  the same, when it's paid, sent or refunded, signed so the other end can check it came from here.
 import { createHmac } from "node:crypto";
 import { lookup as dnsLookup } from "node:dns/promises";
@@ -53,6 +55,11 @@ export function makeProblem(value) {
   return /^hook\.(?:[a-z0-9-]+\.)?make\.(?:com|celonis\.com)$/.test(u.hostname) && u.pathname.length > 8 ? "" : "That isn't a Make address. It starts with https://hook. and has make.com in it.";
 }
 
+const SLACK = /^https:\/\/hooks\.slack\.com\/services\/T[A-Z0-9]{5,20}\/B[A-Z0-9]{5,20}\/[A-Za-z0-9]{16,80}$/;
+export const slackProblem = (value) => (SLACK.test(value) ? "" : "That isn't a Slack channel address. It starts with https://hooks.slack.com/services/.");
+const ZAPIER = /^https:\/\/hooks\.zapier\.com\/hooks\/(?:catch|standard)\/\d+\/[A-Za-z0-9,]+(?:\/[A-Za-z0-9/]*)?$/;
+export const zapierProblem = (value) => (ZAPIER.test(value) ? "" : "That isn't a Zapier address. It starts with https://hooks.zapier.com/hooks/.");
+
 const words = (name, status) => {
   if (!status) return `${name} didn't answer.`;
   if (status === 401 || status === 403) return `${name} refused it. Check the address is still switched on there.`;
@@ -97,7 +104,28 @@ export function discordMessage(order) {
   };
 }
 
-/** The order as Make and any other app get it. */
+/** Slack reads only these three as marks; everything else is shown as typed (`plain_text` items, no formatting). */
+const slackText = (value, max = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** The message for a new order in Slack: nothing about who bought it. */
+export function slackMessage(order) {
+  const items = order.items ?? [];
+  const lines = items.slice(0, 15).map((i) => `${i.quantity ?? 1} × ${String(i.title ?? "").replace(/\s+/g, " ").trim().slice(0, 150) || "Item"}`);
+  if (items.length > 15) lines.push(`and ${items.length - 15} more`);
+  const number = String(order.orderNumber ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+  const total = money(order.totals?.total, order.currency);
+  const plainText = (text) => ({ type: "plain_text", text, emoji: false });
+  return {
+    // What a phone's notification shows.
+    text: slackText(`New order ${number}, ${total}`),
+    blocks: [
+      { type: "header", text: plainText(`New order ${number}`.trim()) },
+      ...(lines.length ? [{ type: "section", text: plainText(lines.join("\n").slice(0, 2900)) }] : []),
+      { type: "context", elements: [plainText(`Total ${total}`)] },
+    ],
+  };
+}
+
+/** The order as Make, Zapier and any other app get it. */
 export function orderMessage(event, order, { id, at, shop }) {
   const to = order.shipTo;
   return {
@@ -137,6 +165,19 @@ export function createDiscord({ details, fetch, lookup = dnsLookup }) {
   };
 }
 
+export function createSlack({ details, fetch, lookup = dnsLookup, signIns }) {
+  const send = (message) => post({ name: "Slack", url: details.address, body: JSON.stringify(message), fetch, lookup });
+  const test = () => send({ text: "Hello from your shop. New orders will show up here." });
+  return {
+    // Slack has no way to ask about an address, so the hello is what checks it. The sign-in has already named the channel.
+    async account() { await test(); return details.place ?? ""; },
+    order: (_topic, order) => send(slackMessage(order)),
+    /** What our own sign-in was given is handed back; an address the owner pasted is theirs. */
+    goodbye: async () => { if (details.token) await signIns.revoke("slack", details.token); },
+    test,
+  };
+}
+
 function createOrderAddress(name, { details, fetch, lookup = dnsLookup, now, shop, phrase }) {
   const send = (message) => {
     const body = JSON.stringify(message);
@@ -151,4 +192,5 @@ function createOrderAddress(name, { details, fetch, lookup = dnsLookup, now, sho
   };
 }
 export const createMake = (options) => createOrderAddress("Make", { ...options, phrase: null });
+export const createZapier = (options) => createOrderAddress("Zapier", { ...options, phrase: null });
 export const createAnyApp = (options) => createOrderAddress("The other app", options);

@@ -1581,7 +1581,7 @@ export const adminApi = {
         if (current !== String(payload.expectedStatus || "")) throw new Error("This order changed. Reload before continuing.");
         if (reviewOpen(o)) throw new Error(REVIEW_PROBLEM);
         if (operations.hold) throw new Error("Take the order off hold first.");
-        if (queueOf(o) === "Awaiting release") throw new Error("This pre-order hasn't been released yet. Press \"Ready to ship now\" if the books have arrived.");
+        if (queueOf(o) === "Awaiting release") throw new Error("This pre-order hasn't been released yet. Press \"Ready to ship now\" if it has all arrived.");
         // Books already on their way may still be marked delivered (proof for the dispute).
         if (disputeOpen(o) && current !== "out_for_delivery") throw new Error(`This payment is disputed. Don't hand it over until the customer's bank decides.`);
         if (operations.packed !== packingKey(o)) throw new Error("Complete the packing checklist first.");
@@ -1725,8 +1725,8 @@ export const adminApi = {
   },
 
   // Settings › Shipping › Live rates and labels on a Colophon shop: Connect Shippo, the press's own account
-  // (functions/shippoLink.js). `finish` takes the one-use ticket Shippo's return put in the address.
-  shippoLink: async (step: "status" | "connect" | "finish" | "disconnect", args: { returnUrl?: string; ticket?: string } = {}) => {
+  // (functions/shippoLink.js). `finish` takes the one-use ticket Shippo's return put in the address; `paste` takes the live code the owner made in Shippo.
+  shippoLink: async (step: "status" | "connect" | "finish" | "paste" | "disconnect", args: { returnUrl?: string; ticket?: string; token?: string } = {}) => {
     const idToken = await auth.currentUser?.getIdToken();
     if (!idToken) throw new Error("You must be signed in as admin.");
     const response = await functionFetch("createStripeCheckoutSession", {
@@ -1736,7 +1736,7 @@ export const adminApi = {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw Object.assign(new Error(result.error || "Couldn't reach Shippo."), { code: result.code });
-    return result as { available?: boolean; connected?: boolean; url?: string };
+    return result as { available?: boolean; connected?: boolean; practice?: boolean; url?: string };
   },
 
   // Sales channels and Social posts (plan 27.5, 27.6): the press's social accounts and posts, through the platform's

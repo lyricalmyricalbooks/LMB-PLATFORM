@@ -88,7 +88,6 @@ export const RUNNERS = Object.freeze({
     return appAlerts.sweep();
   },
   "chitchats-tracking": ({ chitchats }) => () => chitchats.sweep(),
-  "mailchimp-sync": ({ parts }) => () => parts.mailchimp.sweep(),
   connectors: ({ parts }) => () => parts.connectors.sweep(),
   // Ads shops make in their own ad accounts: figures, sold-out products, last days, and any pause still owed.
   ads: ({ parts }) => (parts?.ads ? () => parts.ads.service.sweep() : notConnectedFn(NOT_CONNECTED.ads)),

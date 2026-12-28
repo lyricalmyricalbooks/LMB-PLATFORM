@@ -991,6 +991,7 @@ export function Dashboard() {
       if (page.startsWith("studio/")) { openFromHelper(page); return; }
       void openMenuPage(page).then((went) => {
         if (!went) return;
+        if (spot?.opens) handOver(spot.opens, true);
         if (spot?.sub) openSubTab(spot.sub, page.replace(SETTINGS_ITEM_PREFIX, ""));
         if (spot?.anchor || anchor) jumpWhenShown(spot?.anchor || anchor);
         if (point) setGuide(point);

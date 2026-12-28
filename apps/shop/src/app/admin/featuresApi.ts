@@ -38,6 +38,9 @@ export const newMenusOn = (features: Pick<AdminFeatures, "on">): boolean => feat
 /** Whether Settings › Shipping shows its redesigned Overview and Profiles. Off until the control room says so. */
 export const useNewShipping = (): boolean => useAdminFeatures().on.includes("newshipping");
 
+/** Whether Expenses has the receipt finder in place of its small Receipts by email window. Off until the control room says so. */
+export const useReceiptFinder = (): boolean => useAdminFeatures().on.includes("receiptfinder");
+
 /** Whether the owner can write to people from an event, a class, a booking day, a rental or a membership. */
 export const useWriteOn = (): boolean => !useAdminFeatures().off.includes("writeall");
 

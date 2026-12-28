@@ -1,5 +1,5 @@
 // The apps a shop connects by pasting one thing into Settings › Apps (docs/app-store.md 26.5): Klaviyo, MailerLite,
-// Discord, Make, Another app and Stallion Express. One way to connect, check, test and disconnect them all; what each one
+// Mailchimp, Discord, Slack, Make, Zapier, Another app and Stallion Express. One way to connect, check, test and disconnect them all; what each one
 // does lives in its own file. They run on the same app store plumbing as any outside app: connecting installs Colophon's
 // own app on the shop (installs.installOwn), signed alerts bring the orders, and the shop is read and changed only
 // through the app connection with that install's key.
@@ -25,18 +25,23 @@ import { SignupError } from "../../signup/signup.js";
 import { alertSignature } from "../apps/alerts.js";
 import { optOutId } from "../apps/connection.js";
 import { seal, unseal } from "../payments/tokenSeal.js";
-import { addressProblem, createAnyApp, createDiscord, createMake, discordProblem, makeProblem } from "./addresses.js";
+import { addressProblem, createAnyApp, createDiscord, createMake, createSlack, createZapier, discordProblem, makeProblem, slackProblem, zapierProblem } from "./addresses.js";
 import { ConnectorError } from "./errors.js";
 import { createKlaviyo, klaviyoKey } from "./klaviyo.js";
 import { Removed, V1, shopRead, syncReaders } from "./lists.js";
+import { createMailchimp, mailchimpKey } from "./mailchimp.js";
 import { createMailerLite, mailerLiteKey } from "./mailerlite.js";
 import { createStallion, stallionKey } from "./stallion.js";
 
 export const CONNECTORS = Object.freeze({
   klaviyo: { title: "Klaviyo", kind: "readers", field: "key", wrong: klaviyoKey, make: createKlaviyo },
   mailerlite: { title: "MailerLite", kind: "readers", field: "key", wrong: mailerLiteKey, make: createMailerLite },
+  mailchimp: { title: "Mailchimp", kind: "readers", field: "key", wrong: mailchimpKey, make: createMailchimp },
   discord: { title: "Discord", kind: "send", field: "address", wrong: discordProblem, make: createDiscord },
   make: { title: "Make", kind: "send", field: "address", wrong: makeProblem, make: createMake },
+  slack: { title: "Slack", kind: "send", field: "address", wrong: slackProblem, make: createSlack },
+  // Colophon's own app inside Zapier is "zapier" on the store (ownApps.js), so this one installs under its own name.
+  zapier: { title: "Zapier", kind: "send", field: "address", wrong: zapierProblem, make: createZapier, own: "zaps" },
   anyapp: { title: "Another app", kind: "send", field: "address", wrong: addressProblem, make: createAnyApp },
   stallion: { title: "Stallion Express", kind: "parcels", field: "key", wrong: stallionKey, make: createStallion },
 });
@@ -50,6 +55,8 @@ const DAY = 86_400_000;
 export const LIST_NAME = "Shop readers";
 const SHOP = /^[a-z0-9][a-z0-9-]{1,62}$/;
 const sha256 = (value) => createHash("sha256").update(String(value), "utf8").digest("hex");
+/** Which of Colophon's own apps (ownApps.js) a connection installs. */
+export const ownOf = (name) => CONNECTORS[name].own ?? name;
 export const linkId = (name, shopId) => `${name}~${shopId}`;
 
 export function connectorState(name, row, nowMs) {
@@ -69,8 +76,8 @@ export function createConnectors({
 }) {
   const at = () => now().toISOString();
   const later = (ms) => new Date(now().getTime() + ms).toISOString();
-  const phraseOf = (name, shopId) => `sign_${createHmac("sha256", ownApps.sealKeyOf(name)).update(`signing phrase ${shopId}`).digest("hex")}`;
-  const open = (row) => unseal(ownApps.sealKeyOf(row.name), linkId(row.name, row.shopId), row.sealed);
+  const phraseOf = (name, shopId) => `sign_${createHmac("sha256", ownApps.sealKeyOf(ownOf(name))).update(`signing phrase ${shopId}`).digest("hex")}`;
+  const open = (row) => unseal(ownApps.sealKeyOf(ownOf(row.name)), linkId(row.name, row.shopId), row.sealed);
   const clientOf = (name, shopId, details) => CONNECTORS[name].make({ details, fetch, now, signIns, shop: shopId, ...(lookup ? { lookup } : {}), ...(name === "anyapp" ? { phrase: phraseOf(name, shopId) } : {}) });
   /** The app connection with this shop's key, like any app. */
   const callOf = (appKey) => (method, path, body, idempotencyKey) => appCall({ method, path, body, headers: { authorization: `Bearer ${appKey}`, "content-type": "application/json", ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}) } });
@@ -165,7 +172,7 @@ export function createConnectors({
   const toPack = (order) => (order.fulfillmentStatus ?? "unfulfilled") === "unfulfilled" && !/pickup|local|digital/i.test(order.fulfillmentMethod ?? "")
     && !((order.items ?? []).length && order.items.every((i) => Number.isFinite(i.quantityToSend) && i.quantityToSend <= 0));
 
-  /** What a newsletter reader bought, for Klaviyo. A buyer who joins later that day is caught by the next runs. */
+  /** What a newsletter reader bought, for Klaviyo and Mailchimp. A buyer who joins later that day is caught by the next runs. */
   async function bought(row, alert, order) {
     const email = String(order.customer?.email ?? "").trim().toLowerCase();
     if (!email) return { ignored: "no email" };
@@ -176,7 +183,7 @@ export function createConnectors({
     if (person?.out) return { ignored: "not on the newsletter" };
     if (person?.remote) {
       try {
-        await clientOf(row.name, row.shopId, open(row).details).bought(person.remote, order);
+        await clientOf(row.name, row.shopId, open(row).details).bought(person.remote, order, row.choice.id);
         return { sent: true };
       } catch (error) {
         if (!(error instanceof ConnectorError)) throw error;
@@ -198,7 +205,7 @@ export function createConnectors({
       if (answer.status === 401) throw new Removed();
       if (answer.status === 404) { await mine.remove(item.key); continue; }
       if (answer.status !== 200) continue;
-      try { await clientOf(row.name, row.shopId, open(row).details).bought(person.remote, answer.body.order); } catch (error) {
+      try { await clientOf(row.name, row.shopId, open(row).details).bought(person.remote, answer.body.order, row.choice.id); } catch (error) {
         if (!(error instanceof ConnectorError)) throw error;
         if (error.kind !== "refused") throw error;
       }
@@ -230,7 +237,7 @@ export function createConnectors({
     }
     // Busy half-way through a long list is progress, not a fault.
     if (done.problem && !(done.problem.kind === "later" && done.added)) throw done.problem;
-    if (row.name === "klaviyo") await heldOrders(row, call);
+    if (client.bought) await heldOrders(row, call);
     if (row.lastProblem || row.misses) await worked(row);
   }
 
@@ -308,7 +315,7 @@ export function createConnectors({
     let appKey = before ? open(before).appKey : null;
     if (!appKey || !(await installs.authenticate(appKey))) {
       await ownApps.ensure();
-      appKey = (await installs.installOwn({ shopId, appId: ownApps.appOf(name).appId, by })).accessToken;
+      appKey = (await installs.installOwn({ shopId, appId: ownApps.appOf(ownOf(name)).appId, by })).accessToken;
     }
     const choice = choices ? choices.find((c) => c.id === before?.choice?.id) ?? (choices.length === 1 ? choices[0] : null) : null;
     // Another list, or another account, starts from the beginning.
@@ -316,7 +323,7 @@ export function createConnectors({
     if (before && !same) await items.removeLink(id);
     const row = {
       name, shopId, connectedAt: before?.connectedAt ?? at(), ...(same ? before : { count: 0, lastAt: null, cursors: {} }),
-      sealed: seal(ownApps.sealKeyOf(name), id, { details, appKey }), account, connectedBy: String(by ?? "").slice(0, 200), updatedAt: at(), lastProblem: null, misses: 0,
+      sealed: seal(ownApps.sealKeyOf(ownOf(name)), id, { details, appKey }), account, connectedBy: String(by ?? "").slice(0, 200), updatedAt: at(), lastProblem: null, misses: 0,
       stage: choices && !choice ? "choose" : "connected", ...(choices ? { choice, choices, choicesAt: at() } : {}),
     };
     await links.put(id, row);
@@ -376,7 +383,7 @@ export function createConnectors({
     async disconnect(shopId, name, by) {
       known(name);
       await forget(name, shopId);
-      try { await installs.removeForShop(shopId, ownApps.appOf(name).appId, by); } catch (error) {
+      try { await installs.removeForShop(shopId, ownApps.appOf(ownOf(name)).appId, by); } catch (error) {
         // Already removed: disconnecting twice is fine.
         if (error?.status !== 404) throw error;
       }
@@ -393,7 +400,7 @@ export function createConnectors({
     async alert(name, { headers = {}, rawBody = "" }) {
       const app = known(name);
       const given = Buffer.from(String(headers["x-colophon-signature"] ?? ""));
-      const expected = Buffer.from(alertSignature(sha256(ownApps.appOf(name).appSecret), rawBody));
+      const expected = Buffer.from(alertSignature(sha256(ownApps.appOf(ownOf(name)).appSecret), rawBody));
       if (given.length !== expected.length || !timingSafeEqual(given, expected)) throw new SignupError(401, "That alert isn't signed by Colophon.");
       let alert;
       try { alert = JSON.parse(rawBody); } catch { throw new SignupError(400, "That alert isn't readable."); }

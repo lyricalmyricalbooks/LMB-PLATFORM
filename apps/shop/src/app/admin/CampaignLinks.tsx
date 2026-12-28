@@ -235,7 +235,7 @@ function LinkForm({ link, like = null, taken, settings, onBack, onSaved }: { lin
             hint={shop && !codes.length && !draft.discount ? "Make a code in Discounts first to use one here." : undefined}>
             <option value="">None</option>
             {draft.discount && !codes.some((d) => String(d.code).toUpperCase() === draft.discount) && <option value={draft.discount}>{draft.discount}{shop ? ", not running now" : ""}</option>}
-            {codes.map((d) => <option key={d.id} value={String(d.code).toUpperCase()}>{String(d.code).toUpperCase()}, {describeDiscount(d, shop?.books)}</option>)}
+            {codes.map((d) => <option key={d.id} value={String(d.code).toUpperCase()}>{String(d.code).toUpperCase()}, {w(describeDiscount(d, shop?.books))}</option>)}
           </SelectField>
           {failed && <p className="cl-note">Your {w("books")}, pages and discounts couldn't be read. <button type="button" onClick={load}>Try again</button></p>}
         </section>

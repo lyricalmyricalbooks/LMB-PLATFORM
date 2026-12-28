@@ -5,7 +5,7 @@ export const LINE_LETTERS = 120;
 
 /** Where the line can lead: [id, what the owner picks, English page and words, French page and words]. */
 export const PLACES = Object.freeze([
-  ["none", "Nowhere, it only says something", null, null],
+  ["none", "Nowhere", null, null],
   ["start", "Start your shop", ["/join/", "Start your shop"], ["/join/?lang=fr", "Créer ma boutique"]],
   ["pricing", "Pricing", ["/pricing", "See the price"], ["/fr/pricing/", "Voir le prix"]],
   ["websites", "Websites", ["/websites", "See the websites"], ["/fr/websites/", "Voir les sites"]],
