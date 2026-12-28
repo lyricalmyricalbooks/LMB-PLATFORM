@@ -34,6 +34,7 @@ import { bagSet } from "../features/site/pickSets";
 import { loadShippingProfiles } from "../features/site/shippingProfilesLoad";
 import { X, ShoppingBag, Minus, Plus as PlusIcon, Trash2, ArrowRight, ShieldCheck, Truck, Lock } from "lucide-react";
 import { pickPhoto } from "../features/site/constants";
+import { pickShape } from "../features/site/imageAspect";
 import { previewSampleCart } from "../features/site/previewSampleCart";
 import { inEditorPreview } from "../lib/trackingGuard";
 import { ga4ViewCart } from "../lib/ga4";
@@ -573,7 +574,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
               </div>
             )}
             {page && showUpsell && pagePicks.length > 0 && (
-              <section data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag suggestions" className="fm-bag-picks" style={{ "--pick-ratio": /^\d+:\d+$/.test(String(design?.storefront?.imageAspectRatio || "")) ? design.storefront.imageAspectRatio.replace(":", " / ") : undefined, "--pick-weight": design?.cardTitleWeight || undefined } as any}>
+              <section data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag suggestions" className="fm-bag-picks" style={{ "--pick-ratio": pickShape(design), "--pick-weight": design?.cardTitleWeight || undefined } as any}>
                 <h2 className="fm-names-head" style={Number(design?.relatedHeadingSize) > 0 ? { fontSize: "var(--related-head)" } : undefined}>{getCopy(design, "cartPagePicksHeading")}</h2>
                 <ul>
                   {pagePicks.map((book: any) => (

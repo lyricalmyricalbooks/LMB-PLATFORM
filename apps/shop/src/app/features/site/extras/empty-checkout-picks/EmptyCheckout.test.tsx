@@ -21,6 +21,7 @@ describe("checkout with nothing in the bag", () => {
     expect(html).toContain('href="/collections/all"');
     expect(html.match(/<li>/g)).toHaveLength(4);
     expect(html).not.toMatch(/Item [bc]</);
+    expect(draw({ imageAspectRatio: "4:3" })).toContain("--pick-ratio:4 / 3"); // the shop's own photo shape
     shop.books = [product("a", { photos: [] })];
     expect(draw()).toMatch(/<img[^>]+src="data:image/); // no photo: the shop's stand-in, never an empty box
   });

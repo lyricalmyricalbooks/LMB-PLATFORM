@@ -7,6 +7,7 @@ import { productHref } from "../../../../lib/productHref";
 import { quickAddChoice } from "../../buyable";
 import { notFoundPicks } from "../not-found-picks/pickRules";
 import { pickPhoto } from "../../constants";
+import { pickShape } from "../../imageAspect";
 import { StoreChrome } from "../../StoreChrome";
 import { getCopy } from "../../storeCopy";
 import { regionProps } from "../../storefrontRegions";
@@ -18,11 +19,10 @@ export default function EmptyCheckout({ design }: { design: any }) {
   const { formatPrice } = useCurrency();
   const picks: any[] = design?.checkoutEmptyProducts === false ? [] : notFoundPicks(books as any[]);
   const line = getCopy(design, "coEmptyEyebrow");
-  const ratio = String(design?.storefront?.imageAspectRatio || "");
   return (
     <StoreChrome surface="bagPage">
       <main data-fm-store data-studio-target="copy:Checkout|style:checkout" data-studio-label="Checkout" className="fm-empty" data-alone={picks.length ? undefined : ""}
-        style={{ color: "var(--text-color)", background: "var(--bg-color)", "--pick-ratio": /^\d+:\d+$/.test(ratio) ? ratio.replace(":", " / ") : undefined } as any}>
+        style={{ color: "var(--text-color)", background: "var(--bg-color)", "--pick-ratio": pickShape(design) } as any}>
         <StorefrontThemeStyle design={design} />
         <div {...regionProps("checkoutEmpty")} className="fm-empty-words">
           <h1 className="fm-half-title">{getCopy(design, "coEmptyTitle")}</h1>
