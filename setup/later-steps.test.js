@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { latestByStep, runSteps, stepProblems } from "./runner.js";
 import { REGION, shopProblems } from "./steps.js";
 import { readFileSync } from "node:fs";
-import { OWNER_WELCOME, appsOf, envFileText, laterSteps, needsStockroomLink, privateStart, publishes, sellingToday, shopSteps, torontoDay } from "./later-steps.js";
+import { OWNER_WELCOME, appsOf, envFileText, laterSteps, needsStockroomLink, privateStart, publishes, sellingToday, shopDay, shopSteps } from "./later-steps.js";
 import { PUBLISHES, QUESTION } from "../signup/form.js";
 import { PAYMENT_PROVIDERS, paymentProblems } from "./payments.js";
 import { fakeAuditLog, fakeGoogle, fakeProfileFiles, fakeRegistry, fakeServices } from "./fakes.js";
@@ -373,9 +373,19 @@ test("links the shop refuses stop step 12 with the shop's reasons", async () => 
   assert.match(result.error, /refused the test books' links: test-book-three: That book is not in the inventory app/);
 });
 
-test("Toronto's day is the link's day, not UTC's", () => {
-  assert.equal(torontoDay(new Date("2026-10-28T02:30:00Z")), "2026-10-27");
-  assert.equal(torontoDay(new Date("2026-10-28T05:00:00Z")), "2026-10-28");
+test("the shop's own day is the link's day, not UTC's or Toronto's", () => {
+  assert.equal(shopDay({}, new Date("2026-10-28T02:30:00Z")), "2026-10-27", "no time zone: Eastern time");
+  assert.equal(shopDay({}, new Date("2026-10-28T05:00:00Z")), "2026-10-28");
+  assert.equal(shopDay({ timeZone: "America/Vancouver" }, new Date("2026-10-28T05:00:00Z")), "2026-10-27", "still the evening before in Vancouver");
+  assert.equal(shopDay({ timeZone: "not a zone" }, new Date("2026-10-28T05:00:00Z")), "2026-10-28");
+});
+
+test("a Vancouver shop made late in the evening sends that evening's sales to its stockroom", async () => {
+  const services = fakeServices();
+  const { testShop: _, ...press } = TEST_SHOP;
+  const step = laterSteps({ ...services, registry: fakeRegistry(), config: TEST_CONFIG, now: () => new Date("2026-10-28T05:00:00Z") }).find((s) => s.number === 16);
+  await step.act({ shop: { ...press, timeZone: "America/Vancouver" } });
+  assert.equal(called(services, "inventoryLink.startSales")[0][2], "2026-10-27", "10 pm on the 27th in Vancouver, already the 28th in Toronto");
 });
 
 test("every shop with both apps turns its stockroom link on (plan 17.12); a shop or a stockroom alone is left alone", async () => {
@@ -397,7 +407,7 @@ test("a new press's setup checks its link and starts its sales from today (Toron
   assert.equal(result.ok, true, result.error);
   assert.equal(called(services, "inventoryLink.check").length, 1);
   assert.equal(called(services, "inventoryLink.startSales").length, 1);
-  assert.equal(called(services, "inventoryLink.startSales")[0][2], torontoDay(new Date()));
+  assert.equal(called(services, "inventoryLink.startSales")[0][2], shopDay(press, new Date()));
   assert.equal(called(services, "stockroom.addBooks").length, 0, "a press's books are its own, not the test catalogue");
 });
 
