@@ -5,6 +5,8 @@ import { test } from "node:test";
 import { JOBS } from "../services/jobs/index.js";
 import { JOURNEYS, launchChecks } from "./launch.js";
 import { LAUNCH_WORDS, journeyName, launchRows, shopIdsFrom } from "./ui/launchUi.js";
+import { RUNS } from "../services/release-runner/githubRuns.js";
+import { RUN_WORDS, runLine } from "./ui/platformRunsUi.js";
 import { JOB_NAMES, addressLine, addressSaid, agoWords, backupLine, latencyWords, modelName, renderHelper, savedWords, shareWords, shortVersion } from "./ui/runUi.js";
 
 const NOW = Date.parse("2026-12-22T15:00:00Z");
@@ -192,4 +194,14 @@ test("renderHelper shows per-model stats, repeated-text savings, Resting badge, 
     if (prevDocument === undefined) delete globalThis.document;
     else globalThis.document = prevDocument;
   }
+});
+
+test("each of Colophon's own runs has its words, says how it went, and never calls an unread one fine", () => {
+  assert.deepEqual(Object.keys(RUN_WORDS), Object.keys(RUNS));
+  for (const words of Object.values(RUN_WORDS)) assert.doesNotMatch(`${words.name} ${words.sub} ${words.ask}`, /\b(deploy|workflow|repo|main|API)\b/i);
+  const at = "2026-12-22T14:00:00Z";
+  assert.match(runLine({ known: false, state: "none" }, NOW), /couldn’t be read/);
+  assert.match(runLine({ known: true, state: "waiting", request: { at, version: "1.2.3-gabc" } }, NOW), /^Going back to 1\.2\.3.*Asked for /);
+  assert.match(runLine({ known: true, state: "running", running: null }, NOW), /^Started /);
+  assert.equal(runLine({ known: true, state: "none", last: null }, NOW), "");
 });

@@ -20,6 +20,7 @@ import { EMAIL_SETTING } from "../services/email/index.js";
 import { RECEIPT_MAIL_SETTING } from "../services/receipts/index.js";
 import { BANK_FEED_SETTING } from "../services/bankfeed/config.js";
 import { TEXTS_SETTING } from "../services/texts/config.js";
+import { GITHUB_START_SECRETS } from "../services/release-runner/githubRuns.js";
 import { JOURNEYS, launchChecks } from "./launch.js";
 import { LIVE_PAYMENT_SECRETS, PAYMENTS_SECRETS } from "../services/payments/index.js";
 import { BILLING_SECRETS } from "../services/billing/index.js";
@@ -44,6 +45,8 @@ const LAUNCH_KEYS = Object.freeze([
     gives: "Shops add the bank feed to their plan and connect their bank through Plaid. Optional: shops see \"Opening soon\" until it is on." },
   { id: "texts", label: "Text-message reminders", optional: true, setting: TEXTS_SETTING, getIt: "https://console.twilio.com/",
     gives: "Services shops send booking reminders by text, billed to each shop at cost. Optional: shops see \"Opening soon\" until it is on." },
+  { id: "start-now", label: "Start updates at once", optional: true, key: GITHUB_START_SECRETS[0], getIt: "https://github.com/settings/personal-access-tokens/new",
+    gives: "The buttons on Updates start in seconds. Without it GitHub picks them up a few times a day." },
 ]);
 
 /** Where Support's saved replies live in the platform's records, and how many are kept. */

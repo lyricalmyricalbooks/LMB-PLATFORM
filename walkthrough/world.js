@@ -104,6 +104,8 @@ import { createDraftAnswers, draftAnswerRoutes } from "../control-room/draftAnsw
 import { createFindOrders, findOrderRoutes } from "../control-room/findOrders.js";
 import { createReminders, reminderRoutes } from "../control-room/reminders.js";
 import { createSendUpdate, sendUpdateRoutes } from "../control-room/sendUpdate.js";
+import { createPlatformRuns, platformRunRoutes } from "../control-room/platformRuns.js";
+import { pretendGithub } from "./pretendGithub.js";
 import { createThirtyDays, thirtyDaysRoutes } from "../control-room/thirtyDays.js";
 import { createPhoneAlerts, phoneAlertRoutes } from "../control-room/phoneAlerts.js";
 import { createOwnerAlerts } from "../services/ownerAlerts/index.js";
@@ -553,6 +555,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, delivery: deliveryReader({ deliveryStats, ...weekEmails, now: clock.date }), now: clock.date })),
     ...phoneAlertRoutes(createPhoneAlerts({ admins, now: clock.date, alerts: createOwnerAlerts({ state: platformState, admins, fetch: async () => new Response(null, { status: 201 }), subject: "mailto:help@example.com", now: clock.date }) })),
     ...sendUpdateRoutes(createSendUpdate({ admins, registry, platformState, activity, now: clock.date })),
+    ...platformRunRoutes(createPlatformRuns({ admins, registry, state: platformState, activity, github: pretendGithub(clock.date), now: clock.date })),
     ...shopStoryRoutes(stories),
     ...askRoutes(createAsk({ admins, room, registry, stories, helper: pretendHelper, now: clock.date })),
     ...draftAnswerRoutes(createDraftAnswers({ admins, store: supportStore, registry, signups: stores.signups, helper: pretendHelper, now: clock.date })),

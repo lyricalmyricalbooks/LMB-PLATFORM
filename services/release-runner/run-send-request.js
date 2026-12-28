@@ -1,7 +1,8 @@
-// Starts the update a person asked for in the control room (control-room/sendUpdate.js). Runs every 15 minutes as a
-// step of .github/workflows/shop-pages.yml, which is already signed in to Google. A look that finds nothing asked for
-// reads two records and stops: the update, and the monthly restore drill (services/health/drillRequest.js), which it
-// starts the same way.
+// Starts the update a person asked for in the control room (control-room/sendUpdate.js). Runs as a step of
+// .github/workflows/shop-pages.yml, which is already signed in to Google and which GitHub really runs a few times a day.
+// With the start key the server presses the button itself, at once, and this finds nothing (githubRuns.js). A look that
+// finds nothing asked for reads three records and stops: the update, the monthly restore drill
+// (services/health/drillRequest.js) and the other runs the control room can start (githubRuns.js RUNS).
 //
 // It only presses the button a person used to press: it starts .github/workflows/send-to-shops.yml with the version in
 // the request, using that job's own short-lived token (GH_TOKEN). All the checks are that run's own (shared.js).
@@ -18,11 +19,12 @@ import { releasesPaused } from "../../control-room/runbook.js";
 import { DRILL_WORKFLOW, startAskedDrill } from "../health/drillRequest.js";
 import { gcloudToken } from "../../release-check/run.js";
 import { PLATFORM_PROJECT } from "../../setup/real.js";
+import { VERSION, startAskedRuns, workflowDispatch } from "./githubRuns.js";
 
+export { workflowDispatch };
 export const SEND_WORKFLOW = "send-to-shops.yml";
 /** A request nobody picked up for this long is left alone: whoever asked has moved on. */
 export const REQUEST_HOURS = 24;
-const VERSION = /^\d+\.\d+\.\d+(?:-[a-z0-9.]+)?$/;
 
 /** Presses the button for a waiting request. Returns { started, version? , why? }. */
 export async function startAskedUpdate({ state, dispatch, now = () => new Date() }) {
@@ -35,19 +37,6 @@ export async function startAskedUpdate({ state, dispatch, now = () => new Date()
   const latest = await state.get(SEND_REQUEST);
   if (latest?.id === request.id) await state.set(SEND_REQUEST, { ...request, state: "started", startedAt: now().toISOString() });
   return { started: true, version: request.version };
-}
-
-/** Starts the workflow on main through GitHub's own address. */
-export function workflowDispatch({ workflow = SEND_WORKFLOW, fetch = globalThis.fetch, token, repository, api = "https://api.github.com" }) {
-  if (!token || !/^[\w.-]+\/[\w.-]+$/.test(repository ?? "")) throw new Error("GH_TOKEN and GITHUB_REPOSITORY are needed to start it");
-  return async (inputs) => {
-    const answer = await fetch(`${api}/repos/${repository}/actions/workflows/${workflow}/dispatches`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json", "X-GitHub-Api-Version": "2022-11-28" },
-      body: JSON.stringify({ ref: "main", inputs }),
-    });
-    if (!answer.ok) throw new Error(`GitHub answered ${answer.status} when asked to start ${workflow}`);
-  };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -65,5 +54,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.error(`${name}: ${error instanceof Error ? error.message : String(error)}`);
       process.exitCode = 1;
     }
+  }
+  try {
+    const { started, problems } = await startAskedRuns({ state, start: (workflow, inputs) => button(workflow)(inputs) });
+    console.log(`Other runs asked for: ${started.length ? `started ${started.join(", ")}` : "none"}.`);
+    for (const problem of problems) { console.error(problem); process.exitCode = 1; }
+  } catch (error) {
+    console.error(`Other runs asked for: ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
   }
 }

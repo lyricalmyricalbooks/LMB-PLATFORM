@@ -103,8 +103,8 @@ export function renderNextUpdate({ el, view, runs, onSend, onCancel, now = Date.
 function sendingWords({ el, sending: on, runs, onCancel, now, paused = false }) {
   const tools = { el };
   if (on.state === "waiting") return [
-    para(tools, `Asked for ${agoWords(on.at, now)}. ${paused ? "It waits until updates are on again." : `${on.back ? "Going back" : "It"} starts by itself within 15 minutes.`}`, "cr-run-note"),
-    el("div", { className: "cr-run-actions" }, outline(tools, "Take it back", () => onCancel(on))),
+    para(tools, `Asked for ${agoWords(on.at, now)}. ${paused ? "It waits until updates are on again." : `${on.back ? "Going back" : "It"} starts by itself the next time GitHub looks, a few times a day. In a hurry? Start it there now, with ${on.version} in the box.`}`, "cr-run-note"),
+    el("div", { className: "cr-run-actions" }, outline(tools, "Take it back", () => onCancel(on)), paused ? null : away(tools, runs, "Start it on GitHub now")),
   ];
   if (on.state === "started") return [para(tools, `Started at ${clock(on.startedAt ?? on.at)}. Your test shops get it once more and must pass, then every shop does. Nothing for you to do.`, "cr-run-note"), el("div", { className: "cr-run-actions" }, away(tools, runs, "Watch it"))];
   if (on.state === "failed") return [

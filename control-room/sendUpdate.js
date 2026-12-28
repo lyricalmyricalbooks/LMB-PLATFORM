@@ -1,8 +1,8 @@
 // Sending an update to every shop from the control room (control-room/README.md "Redesign four", step 3; the way an
 // update travels is docs/updating.md). Nothing is sent from this server: it has no way to build or deploy, and no key
-// that could. A yes here writes one request, and the job that already runs every 15 minutes with the deploy sign-in
-// (.github/workflows/shop-pages.yml) picks it up and starts the same "Send the update to shops" run a person used to
-// start by hand (services/release-runner/run-send-request.js). Every safety step is that run's own: the test shops go
+// that could. A yes here writes one request and starts the same "Send the update to shops" run a person used to start by
+// hand: at once with the start key (`startNow`, services/release-runner/githubRuns.js), otherwise the next time GitHub
+// looks (.github/workflows/shop-pages.yml, services/release-runner/run-send-request.js), which is a few times a day. Every safety step is that run's own: the test shops go
 // first and must pass a real test purchase again, and a shop system that fails its check goes back by itself.
 //
 //   platformState/sendRequest { id, version, back, by, at, state: "waiting" | "started" | "cancelled", startedAt? }
@@ -88,11 +88,11 @@ export function nextUpdate({ runs = [], request = null, paused = null, window = 
   };
 }
 
-export function createSendUpdate({ admins, registry, platformState, activity = null, hasShops = true, now = () => new Date() }) {
-  const view = async () => nextUpdate({
+export function createSendUpdate({ admins, registry, platformState, activity = null, hasShops = true, startNow = null, now = () => new Date() }) {
+  const view = async () => ({ atOnce: Boolean(startNow), ...nextUpdate({
     runs: registry.listReleases ? await registry.listReleases() : [], request: await platformState.get(SEND_REQUEST), paused: await releasesPaused(platformState),
     window: releaseWindowAt(now()), rows: await registry.listShops(), hasShops, now: now(),
-  });
+  }) });
   const record = (by, what, detail) => (activity ? activity.record(activityEntry({ at: now().toISOString(), by, what, detail })) : null);
   return {
     async view(claims) {
@@ -108,6 +108,8 @@ export function createSendUpdate({ admins, registry, platformState, activity = n
       const request = { id: randomUUID(), version: wanted, back: back === true, by, at: now().toISOString(), state: "waiting" };
       await platformState.set(SEND_REQUEST, request);
       await record(by, back === true ? "update-back-asked" : "update-send-asked", { version: wanted });
+      // Not at once (no key, or GitHub didn't answer): the request waits for GitHub's own next look.
+      if (startNow) await startNow().catch(() => {});
       return view();
     },
     async cancel(claims, { id } = {}) {

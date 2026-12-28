@@ -111,10 +111,10 @@ test("the step presses the button once, for a real version, and not when paused 
 test("a button that can't be pressed leaves the request waiting for the next look", async () => {
   const state = fakePlatformState();
   await state.set(SEND_REQUEST, { id: "r", version: "1.2.3", at: "2026-12-22T14:55:00Z", state: "waiting" });
-  await assert.rejects(startAskedUpdate({ state, now: () => NOW, dispatch: workflowDispatch({ token: "t", repository: "o/r", fetch: async () => ({ ok: false, status: 403 }) }) }), /403/);
+  await assert.rejects(startAskedUpdate({ state, now: () => NOW, dispatch: workflowDispatch({ workflow: "send-to-shops.yml", token: "t", repository: "o/r", fetch: async () => ({ ok: false, status: 403 }) }) }), /403/);
   assert.equal(state.docs.get(SEND_REQUEST).state, "waiting");
   let sent = null;
-  await workflowDispatch({ token: "t", repository: "o/r", fetch: async (url, init) => { sent = { url, body: JSON.parse(init.body) }; return { ok: true }; } })({ version: "1.2.3" });
+  await workflowDispatch({ workflow: "send-to-shops.yml", token: "t", repository: "o/r", fetch: async (url, init) => { sent = { url, body: JSON.parse(init.body) }; return { ok: true }; } })({ version: "1.2.3" });
   assert.deepEqual(sent, { url: "https://api.github.com/repos/o/r/actions/workflows/send-to-shops.yml/dispatches", body: { ref: "main", inputs: { version: "1.2.3" } } });
-  assert.throws(() => workflowDispatch({ token: "", repository: "o/r" }), /needed/);
+  assert.throws(() => workflowDispatch({ workflow: "send-to-shops.yml", token: "", repository: "o/r" }), /needed/);
 });
