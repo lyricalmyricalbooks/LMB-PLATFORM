@@ -33,7 +33,7 @@ const WITH_ID = new Set(["file", "words", "read"]);
 const ID = /^[A-Za-z0-9_-]{6,64}$/;
 const WAITING_MAX = 300;
 /** Everything held, done ones of a half-read batch included. */
-const HELD_MAX = 1000;
+const HELD_MAX = 1500;
 /** How long one look may start new rounds of three: the page asks again while there is more, the sweep has five minutes. */
 const LOOK_MS = 22_000;
 const SWEEP_MS = 200_000;
@@ -177,7 +177,9 @@ function receiptInboxActions({ url, shopId, serviceKey, requireAdmin, db, readEm
       for (const b of batchesOf(held)) if (b.whole) have.push(b.id);
       let waiting = held.filter((d) => d.data().state !== "done").length;
       const senders = Array.isArray(state.senders) ? state.senders : [];
-      do {
+      // Full: nothing more is read until the owner makes room, and what is left is remembered.
+      if (waiting >= WAITING_MAX) more = true;
+      else do {
         const answer = await platform("pull", { have, split: true });
         const emails = (answer.emails || []).filter((e) => ID.test(String(e?.id || "")));
         more = answer.more === true && emails.length > 0;

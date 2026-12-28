@@ -34,12 +34,20 @@ describe("sorting what was read", () => {
   it("the same amount from someone else on the same day is asked about, never matched by itself", () => {
     expect(sort([mail()], [line({ desc: "Card statement", vendor: "Bank", date: "2026-11-11" })])[0]).toMatchObject({ group: "check", why: { title: "Maybe already in your costs" }, line: { id: "1" } });
   });
+  it("a second copy never becomes a new cost once the first has found its cost", () => {
+    for (const receipt of ["missing", "kept"] as const) expect(sort([mail(), mail({ id: "m2" })], [line({ receipt })]).map((f) => f.group)).toEqual([receipt === "missing" ? "match" : "out", "out"]);
+    expect(sort([mail({ facts: { number: "" } }), mail({ id: "m2", facts: { number: "" } })], [line({})]).map((f) => f.group)).toEqual(["match", "out"]);
+  });
+  it("two alike on one day with no number each find a cost of their own", () => {
+    const none = { facts: { number: "" } };
+    expect(sort([mail(none), mail({ id: "m2", ...none })], [line({}), line({ key: "biz:2", id: "2" })]).map((f) => [f.group, f.line?.id])).toEqual([["match", "1"], ["match", "2"]]);
+  });
   it("two copies of one receipt count once", () => {
     expect(sort([mail(), mail({ id: "m2" })]).map((f) => f.group)).toEqual(["new", "out"]);
   });
   it.each([
     ["Two totals", { said: "79.65" }], ["Two totals", { orderTotal: "79.65" }], ["Couldn’t be read", { facts: null }], ["No total found", { facts: { total: "" } }],
-    ["Behind a link", { skip: "no-amount", link: "https://pay.example/1", facts: null }], ["Sent through Google Drive", { drive: true, skip: "no-amount", facts: null }],
+    ["Behind a link", { skip: "no-amount", link: "https://pay.example/1", facts: null }], ["Too much in one email", { drive: true, skip: "no-amount", facts: null }],
     ["Paid in JPY", { facts: { currency: "JPY" } }], ["Odd date", { facts: { date: "2027-11-11" } }], ["No tax number", { facts: { total: "120.00", taxNumber: "" } }], ["The tax doesn’t add up", { facts: { tax: "95.00" } }],
   ])("%s is to be checked", (title, over) => { expect(sort([mail(over as any)])[0]).toMatchObject({ group: "check", why: { title } }); });
   it("one dated in a closed month is to be checked, never added with the rest", () => {

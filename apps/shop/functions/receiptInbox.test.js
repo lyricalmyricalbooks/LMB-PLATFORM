@@ -348,6 +348,19 @@ describe("reading an emailed receipt with AI", () => {
   });
 });
 
+describe("a full list", () => {
+  test("nothing more is asked for or read until there is room", async () => {
+    const door = fakeDoor({ emails: [email(1)] });
+    const { db, ask, read } = build({ door });
+    await ask("start");
+    for (let i = 0; i < 300; i += 1) await db.collection("receiptInbox").doc(`held-0000${i}`).set({ from: "a@b.example", subject: "x", state: "waiting", createdAt: "2026-11-12T10:00:00.000Z" });
+    door.state.calls.length = 0; read.length = 0;
+    const full = await ask("check");
+    expect(door.state.calls.some((c) => c.op === "receipts.pull")).toBe(false);
+    expect([read.length, full.body.full]).toEqual([0, true]);
+  });
+});
+
 describe("an email's words as a PDF", () => {
   test("a well-formed file: every object where the table says, pages counted, special letters kept", () => {
     const pdf = emailPdf({ from: "Papeterie (Montréal) <a@b.example>", subject: "Reçu — 42,50 € \\ merci", receivedAt: "2026-11-12T15:00:00.000Z", text: Array.from({ length: 130 }, (_, i) => `line ${i}`).join("\n") });

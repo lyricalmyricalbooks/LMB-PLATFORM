@@ -27,7 +27,7 @@ export const FILE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "ima
 export const FILE_MAX_BYTES = 5 * 1024 * 1024;
 export const TEXT_MAX = 12_000;
 /** Emails taken from inside one, and the largest whole email opened (Gmail sends 25 MB at most; more goes to Drive). */
-export const CHILDREN_MAX = 200;
+export const CHILDREN_MAX = 999;
 export const RAW_MAX_BYTES = 40 * 1024 * 1024;
 const RAW_KEPT_MS = 2 * 60_000;
 const ADDRESS_HEADERS = new Set(["to", "cc", "delivered-to", "x-forwarded-to", "x-original-to", "envelope-to", "x-delivered-to", "received"]);
@@ -53,11 +53,11 @@ export function plainFromHtml(html) {
 
 const isEmailFile = (part) => String(part?.mimeType ?? "").toLowerCase() === "message/rfc822" || /\.eml$/i.test(String(part?.filename ?? ""));
 
-/** The emails attached to an email, outermost only: what each holds stays with it. Pure. */
+/** The emails attached to an email, outermost only: what each holds stays with it. One over CHILDREN_MAX says there are more. Pure. */
 export function attachedEmails(payload) {
   const found = [];
   const walk = (part, depth) => {
-    if (!part || depth > 12 || found.length >= CHILDREN_MAX) return;
+    if (!part || depth > 12 || found.length > CHILDREN_MAX) return;
     if (depth > 0 && isEmailFile(part)) { found.push(part); return; }
     for (const child of part.parts ?? []) walk(child, depth + 1);
   };
@@ -155,11 +155,14 @@ export function receiptMailbox({ fetch, token, account, mailbox, now = () => Dat
       const message = parseMessage(full);
       let attached = attachedEmails(full.payload);
       if (!attached.length) return { message, emails: [message] };
+      const own = parseMessage(full, { skipNested: true });
+      // Too much to take apart: one entry that asks the owner to send fewer at a time, never the first few as if they were all.
+      const tooMuch = { message, emails: [{ ...own, files: [], drive: true }] };
       if (attached.some((part) => !opened(part))) {
-        if (Number(full.sizeEstimate) > RAW_MAX_BYTES) return { message, emails: [message] };
+        if (Number(full.sizeEstimate) > RAW_MAX_BYTES) return tooMuch;
         attached = attachedEmails(await wholeEmail(id));
       }
-      const own = parseMessage(full, { skipNested: true });
+      if (attached.length > CHILDREN_MAX) return tooMuch;
       const emails = attached.flatMap((part, i) => {
         const payload = opened(part);
         if (!payload) return [];

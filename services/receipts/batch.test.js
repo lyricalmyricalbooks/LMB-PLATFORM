@@ -40,6 +40,17 @@ test("one email with five receipts inside is handed over as five, three at a tim
   assert.equal((await w.call("receipts.file", { id: "18f00000000000a1_1" })).file.name, "invoice-118.pdf");
 });
 
+test("a very big forward is handed over whole, and one too big to take apart asks for fewer at a time", async () => {
+  const w = await build();
+  const many = (n) => Array.from({ length: n }, (_, i) => ({ from: "Shop <a@shop.example>", subject: `Receipt ${i + 1}`, text: "Total $4.00" }));
+  w.google.add(gmailBatch({ id: "18f00000000000b1", to: w.address, emails: many(250) }));
+  assert.deepEqual((await w.pull()).emails[0].batch, { id: "18f00000000000b1", of: 250 });
+  const other = await build();
+  other.google.add(gmailBatch({ id: "18f00000000000b2", to: other.address, emails: many(1001) }));
+  const { emails } = await other.pull();
+  assert.deepEqual(emails.map((e) => [e.id, e.drive, e.batch, e.file]), [["18f00000000000b2", true, undefined, undefined]]);
+});
+
 test("a receipt from inside never bins the rest; the whole email goes when its own id is done", async () => {
   const w = await build();
   w.google.add(gmailBatch({ id: "18f00000000000a2", to: w.address, emails: [receipt(1), receipt(2)] }));

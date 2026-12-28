@@ -3,7 +3,7 @@
 // receipt needs: headers, nested parts, base64 and quoted-printable, character sets. Never throws on a broken email:
 // what can't be read comes back empty.
 const DEPTH_MAX = 12;
-const PARTS_MAX = 2000;
+const PARTS_MAX = 12_000;
 
 const bytesOf = (binary) => Buffer.from(binary, "latin1");
 const decodeText = (bytes, charset) => {

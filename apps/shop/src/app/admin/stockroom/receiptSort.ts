@@ -78,13 +78,19 @@ export function sortReceipts(input: SortInput): Found[] {
     const { form, name } = formOf(r, input);
     const as = (group: FoundGroup, why: Found["why"] = null, line?: CostLine): Found => ({ r, group, form, name, why, ...(line ? { line } : {}) });
     const total = Number(r.facts?.total) || 0;
-    if (r.drive && !total) return as("check", { title: "Sent through Google Drive", text: "The email was too big, so Gmail sent a link instead. Send fewer at a time." });
+    if (r.drive && !total) return as("check", { title: "Too much in one email", text: "It was too big to open here. Send them again, fewer at a time." });
     if (r.skip === "no-amount" && r.link) return as("check", { title: "Behind a link", text: "The email only links to its receipt. Open it to see the amount." });
     if (r.skip) return as("out", OUT[r.skip] || OUT["no-amount"]);
     if (!r.looksLike) return as("out", { title: "Not a receipt", text: "It reads like something else." });
     if (!r.facts) return as("check", { title: "Couldn’t be read", text: "Fill in what the receipt says." });
     if (!total) return as("check", r.link ? { title: "Behind a link", text: "The email only links to its receipt. Open it to see the amount." } : { title: "No total found", text: "Fill in what was paid." });
 
+    // Two copies of one receipt count once, whether the first was new or found its cost. Without a number, two alike on one
+    // day may be two buys, so the second still gets to look for a cost of its own first.
+    const number = refOf(form.ref), twin = `${normalizeRuleText(name)}|${form.currency}${cents(total)}|${number || form.date}`, again = seen.has(twin);
+    const twice = () => as("out", { title: "The same receipt twice", text: "Another copy of it is in this list." });
+    if (again && number) return twice();
+    seen.add(twin);
     const same = (byAmount.get(`${form.currency}:${cents(total)}`) || []).filter((l) => !used.has(l.key));
     const near = (l: CostLine) => apart(l.date, form.date);
     const fits = (l: CostLine) => (refOf(form.ref) && refOf(l.ref) === refOf(form.ref) && near(l) <= 62) || (near(l) <= 5 && share(`${l.desc} ${l.vendor}`, `${name} ${r.facts?.what || ""}`));
@@ -93,9 +99,7 @@ export function sortReceipts(input: SortInput): Found[] {
       used.add(line.key);
       return line.receipt === "missing" && line.scope === "business" ? as("match", null, line) : as("out", { title: "Already in your costs", text: line.itemTitle ? `It is kept with ${line.itemTitle}.` : "The same shop, amount and day." }, line);
     }
-    const twin = `${normalizeRuleText(name)}|${form.currency}${cents(total)}|${refOf(form.ref) || form.date}`;
-    if (seen.has(twin)) return as("out", { title: "The same receipt twice", text: "Another copy of it is in this list." });
-    seen.add(twin);
+    if (again) return twice();
     const maybe = same.filter((l) => near(l) <= 3);
     if (maybe.length === 1) return as("check", { title: "Maybe already in your costs", text: `“${maybe[0].desc || maybe[0].vendor}” is the same amount, ${near(maybe[0]) < 1 ? "on the same day" : "a day or so apart"}.` }, maybe[0]);
     const why = doubt(r, form, input);
