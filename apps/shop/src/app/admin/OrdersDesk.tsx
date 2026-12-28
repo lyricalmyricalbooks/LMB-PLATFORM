@@ -590,7 +590,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
                   <span className="od-cover" aria-hidden="true">{cover ? <img src={cover} alt="" loading="lazy" decoding="async" /> : null}</span>
                   <span className="od-row-body">
                     <span className="od-row-top"><strong>{o.customer?.name || "—"}</strong><StatusBadge tone={step.tone}>{step.text}</StatusBadge></span>
-                    <span className="od-row-mid">{titles || `${books} book${books === 1 ? "" : "s"}`}{where ? ` · ${where}` : ""}</span>
+                    <span className="od-row-mid">{titles || w(`${books} book${books === 1 ? "" : "s"}`)}{where ? ` · ${where}` : ""}</span>
                     <span className="od-row-bot"><span className="rp-mono rp-hint">{o.orderId || o.id}</span><span className="rp-hint">{listDate(o.paidAt || o.createdAt)}{o.isTest ? " · test" : ""}</span></span>
                   </span>
                 </button>

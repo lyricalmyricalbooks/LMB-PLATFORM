@@ -51,7 +51,7 @@ beforeEach(() => { kept = START(); });
 describe("Expenses and receipts", () => {
   it("shows what is over its limit, without the big purchase in the running costs", async () => {
     const box = await show();
-    for (const words of ["CA$47.20 running costs in 2026", "CA$7 over", "2 receipts missing", "Logged twice?"]) expect(box.textContent).toContain(words);
+    for (const words of ["CA$47.20 day-to-day costs in 2026", "CA$7 over", "2 receipts missing", "Logged twice?"]) expect(box.textContent).toContain(words);
   });
   it("takes one of the two out, and Undo puts it back", async () => {
     const box = await show();

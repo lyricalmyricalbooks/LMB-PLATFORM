@@ -142,7 +142,7 @@ export function BoxSetEditor({ form, set, bookId, catalog, catalogError, on, onT
               return (
                 <li key={`${part.bookId}-${i}`}>
                   <fieldset className="be-variant">
-                    <legend>{i + 1}. {book?.title || "Book no longer in the catalog"}{book && book.status !== "published" ? " (not published)" : ""}</legend>
+                    <legend>{i + 1}. {book?.title || w("Book no longer in the catalog")}{book && book.status !== "published" ? " (not published)" : ""}</legend>
                     <div className="be-variant-tools">
                       <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${book?.title || "book"} up`}>Move up</button>
                       <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" disabled={i === parts.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${book?.title || "book"} down`}>Move down</button>
@@ -169,7 +169,7 @@ export function BoxSetEditor({ form, set, bookId, catalog, catalogError, on, onT
           </ol>
           {parts.length === 0 && <p className="be-warn" role="status">{w("⚠ Add at least one book below, or turn this off. A box set with no books is saved as an ordinary product.")}</p>}
           {parts.length > 0 && (
-            <p className="be-note" aria-live="polite"><strong>Sets available from current stock: {Number.isFinite(sets) ? sets : "unlimited (no book inside tracks stock)"}</strong></p>
+            <p className="be-note" aria-live="polite"><strong>Sets available from current stock: {Number.isFinite(sets) ? sets : w("unlimited (no book inside tracks stock)")}</strong></p>
           )}
           {catalogError ? <p role="alert">{w("The catalog could not be loaded. Your saved books are kept; reopen this editor to retry.")}</p> : parts.length < MAX_BUNDLE_PARTS && (
             <div className="be-grid">

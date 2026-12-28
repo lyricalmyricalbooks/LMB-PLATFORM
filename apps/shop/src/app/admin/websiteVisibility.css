@@ -114,7 +114,7 @@
 }
 
 .rp .wvb-bar .wvb-action .rp-btn-secondary:hover:not(:disabled) {
-  background: var(--rp-surface-inset);
+  background: var(--rp-surface-inset); color: var(--rp-text);
 }
 
 @media (max-width: 640px) {

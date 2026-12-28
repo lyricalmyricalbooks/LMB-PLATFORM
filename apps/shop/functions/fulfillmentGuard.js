@@ -25,7 +25,7 @@ function labelProblem(order, operations = {}) {
  { const review = reviewProblem(order, operations); if (review) return review; }
  if (operations.hold) return "Release the fulfillment hold before buying a label.";
  const waiting = waitingPreorderLines(order, operations);
- if (waiting.length) { const date = shipDateOf(waiting); return `This order includes a pre-order that releases ${date || "on a date not yet announced"}. Press "Ready to ship now" if the books have arrived.`; }
+ if (waiting.length) { const date = shipDateOf(waiting); return `This order includes a pre-order that releases ${date || "on a date not yet announced"}. Press "Ready to ship now" if it has all arrived.`; }
  if (operations.addressReviewed !== addressKey(order)) return "Review the address before buying a label.";
  if (operations.packed !== packingKey(order)) return "Complete the packing checklist before buying a label.";
  return "";
@@ -55,7 +55,7 @@ function externalDispatchProblem(order, operations = {}) {
  // would give the order a second paid label.
  if (operations.labelPurchasePending) return "The website is buying a label for this order (or a purchase is waiting to be checked in Shippo). Sort that out in the website's Orders first, so the order doesn't get two labels.";
  const waiting = waitingPreorderLines(order, operations);
- if (waiting.length) return `Pre-order: releases ${shipDateOf(waiting) || "on a date not yet announced"}. Press "Ready to ship now" if the books have arrived.`;
+ if (waiting.length) return `Pre-order: releases ${shipDateOf(waiting) || "on a date not yet announced"}. Press "Ready to ship now" if it has all arrived.`;
  return "";
 }
 // A Shippo label transaction that did not succeed. Only status "ERROR" is a definite

@@ -670,3 +670,14 @@ All sales, Messages, Your shop, Apps and the six Tax & Bookkeeping tabs.
 - A web address in an email's title can break at its dash.
 - Planned-work emails say "4:00 a.m."; the others say "3:04 PM".
 - The "card switch" email is for a choice of card company that was dropped.
+
+## 28 December 2026, a normal day in the shop admin (add a product, send an order, answer a customer, check the money)
+
+**Fixed**
+- Buy a label stopped short of the parcel boxes; the rates opened under the bottom bar.
+- A new product's page changed its layout after the first save.
+- Buttons whose words vanished when pointed at (Channels, Bookings, Events, Classes, Rentals, Marketing, list cards, the website card).
+- "Book" in messages of shops that don't sell books. "You keep 100%" now says when no cost is added.
+- Two different totals were both called running costs (Overview, Expenses).
+
+**Shown to Julian, not built:** finished order steps on one line; open the next order after sending; centimetres for Canadian parcels.

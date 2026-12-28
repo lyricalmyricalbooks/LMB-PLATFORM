@@ -65,19 +65,19 @@ export function BookSeoPane({ book, onChange }: { book: Partial<Book>; onChange:
   // Fills blank search boxes from the book's own catalog facts; asks before replacing written ones.
   const autoFill = async () => {
     const auto = autoBookSeo(book, getCopy(design, 'siteName'));
-    if (!auto.metaTitle && !auto.metaDescription) { toast.error('Add the book title and description first, then auto-fill.'); return; }
+    if (!auto.metaTitle && !auto.metaDescription) { toast.error(w('Add the book title and description first, then auto-fill.')); return; }
     const blankTitle = !(book.metaTitle || '').trim(), blankDescription = !(book.metaDescription || '').trim();
     if (blankTitle || blankDescription) {
       if (blankTitle && auto.metaTitle) onChange('metaTitle', auto.metaTitle);
       if (blankDescription && auto.metaDescription) onChange('metaDescription', auto.metaDescription);
-      toast.success('Search listing filled in from the book. Check it, then save the book.');
+      toast.success(w('Search listing filled in from the book. Check it, then save the book.'));
       return;
     }
-    if (auto.metaTitle === book.metaTitle && auto.metaDescription === book.metaDescription) { toast.success('The search listing already matches the book.'); return; }
-    if (!(await askConfirm({ title: 'Replace the search listing?', message: 'The search title and description will be rewritten from the book’s title, author and description. Nothing is saved until you save the book.', confirmLabel: 'Replace' }))) return;
+    if (auto.metaTitle === book.metaTitle && auto.metaDescription === book.metaDescription) { toast.success(w('The search listing already matches the book.')); return; }
+    if (!(await askConfirm({ title: 'Replace the search listing?', message: w('The search title and description will be rewritten from the book’s title, author and description. Nothing is saved until you save the book.'), confirmLabel: 'Replace' }))) return;
     if (auto.metaTitle) onChange('metaTitle', auto.metaTitle);
     if (auto.metaDescription) onChange('metaDescription', auto.metaDescription);
-    toast.success('Search listing rewritten from the book. Check it, then save the book.');
+    toast.success(w('Search listing rewritten from the book. Check it, then save the book.'));
   };
   // Write with AI (Gemini, Settings › General › AI writing assistant): same rule as Auto-fill — blank boxes are
   // filled straight away, written ones only after asking. The title is used exactly, so it may carry the shop name.
@@ -182,7 +182,7 @@ function ArtistLinks({ book, onChange }: { book: Partial<Book>; onChange: (key: 
       {rows.map((row, i) => (
         <div className="be-grid" key={i}>
           <div><TextField label="Artist name" value={row.name} list="be-artist-names" onChange={e => edit(i, 'name', e.target.value)}
-            hint={creators.length ? 'Spelled as in Author / contributors.' : 'Spelled as on the book.'} /></div>
+            hint={creators.length ? 'Spelled as in Author / contributors.' : w('Spelled as on the book.')} /></div>
           <div><TextField label="Website" type="url" value={row.url} onChange={e => edit(i, 'url', e.target.value)} placeholder="https://"
             hint="Their official website." error={badUrl(row.url) ? 'Enter the full address, starting with https://' : undefined} /></div>
           <div className="be-span-2"><button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => save(rows.filter((_, j) => j !== i))}>Remove link</button></div>
