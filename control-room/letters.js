@@ -18,7 +18,7 @@
 //     onBar, homeDays, first, auto?: { when, days, since? }, notice?, takesEffect?, month?, again?,
 //     state: draft | waiting | sent | held | auto | gone, list: [shopId], few?: [shopId], goAt?, usedBefore: [shopId],
 //     to: { [shopId]: { key, at?, tries, takenAt?, nextAt?, who?, skipped?, why? } }, pressed: { [shopId]: at },
-//     answers: { [shopId]: { [blockId]: { i, words, at } } }, createdAt, savedAt, by, approvedAt?, finishedAt? }
+//     answers: { [shopId]: { [blockId]: { i, words, at } } }, pastAsks?: [the question blocks of emails sent before a change], createdAt, savedAt, by, approvedAt?, finishedAt? }
 // `shopId` is a shop's, or "w-…" for someone on the waiting list. An email that sends itself stays "auto" while it is on:
 // its list grows as each shop's day comes, and it never writes about anything from before it was switched on.
 // Photos are shopLetterPhotos/<hash of the photo> { type, base64, at }. The mailing address the law asks for under news
@@ -60,6 +60,9 @@ export const WEEK_MOST = 2;
 export const PAUSE_RECORD = "letterPause";
 export const PACE_RECORD = "letterPace";
 export const QUEUE_RECORD = "letterQueue";
+/** The run that is sending now, on whichever server: { by, until }. One at a time, so what one owner had is counted once. */
+export const RUN_RECORD = "letterRun";
+const RUN_FOR = 3 * 60_000;
 /** An email that sends itself goes out in the daytime, in the shop's own time zone. */
 const AUTO_HOURS = ["09:00", "17:00"];
 const BOTS = /bot|crawl|spider|preview|scan|proofpoint|mimecast|barracuda|curl|wget|python|headless|safelinks/i;
@@ -189,8 +192,14 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
 
   let running = null;
   /** Sends what is due, must-know first, inside the day's allowance. Safe to run twice; two runs never overlap here. */
-  const run = () => (running ??= sendDue().finally(() => { running = null; }));
-  async function sendDue() {
+  const run = () => (running ??= alone().finally(() => { running = null; }));
+  async function alone() {
+    const me = random(8).toString("hex");
+    const take = () => state.change(RUN_RECORD, (row) => (row?.by !== me && Date.parse(row?.until ?? "") > nowMs() ? null : { by: me, until: new Date(nowMs() + RUN_FOR).toISOString() }));
+    if ((await take())?.by !== me) return { sent: 0, failed: 0, busy: true };
+    try { return await sendDue(take); } finally { await quietly(() => state.change(RUN_RECORD, (row) => (row?.by === me ? { by: me, until: null } : null))); }
+  }
+  async function sendDue(take) {
     const none = { sent: 0, failed: 0 };
     if ((await state.get(PAUSE_RECORD))?.on) return { ...none, paused: true };
     const all = await store.list();
@@ -237,7 +246,7 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
         // Asked again at the moment of sending: what they chose, and for one that sends itself, that it is still true of them.
         if (shop && letter.byEmail !== false) {
           // A press on "Stop every message", or on the stop link in another email, counts from that moment, also halfway.
-          if ((await state.get(PAUSE_RECORD))?.on) { halted = true; break; }
+          if ((await state.get(PAUSE_RECORD))?.on || !(await take())) { halted = true; break; }
           shop = await asNow(shop);
         }
         const why = !shop ? "gone" : leftOut(letter, shop) ?? (auto && !momentDue(letter.auto.when, letter.auto.days, shop, { since: letter.auto.since, now: nowMs(), opened: opened?.shops?.[shopId], late: true }) ? "passed" : null);
@@ -272,6 +281,20 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
     }
   }
 
+  /**
+   * Before one that has sent something can be changed, its questions are put aside as they were: an answer pressed in an
+   * old email stays an answer to that email's own question. The ones left to change get names of their own.
+   */
+  function freezeAsks(row) {
+    if (!row.list.length || !row.blocks.some((b) => b.kind === "ask")) return {};
+    const renamed = new Map(row.blocks.filter((b) => b.kind === "ask").map((b) => [b.id, `q${random(5).toString("hex").slice(0, 9)}`]));
+    const fr = row.fr?.blocks;
+    return {
+      pastAsks: [...(row.pastAsks ?? []), ...row.blocks.filter((b) => b.kind === "ask").map((b) => ({ ...b, ...(fr?.[b.id] ? { fr: fr[b.id] } : {}) }))],
+      blocks: row.blocks.map((b) => (renamed.has(b.id) ? { ...b, id: renamed.get(b.id) } : b)),
+      ...(fr ? { fr: { ...row.fr, blocks: Object.fromEntries(Object.entries(fr).map(([id, words]) => [renamed.get(id) ?? id, words])) } } : {}),
+    };
+  }
   /** Still the same yes: a letter stopped, changed and sent again meanwhile is another one, with its own five minutes. */
   const same = (row, letter) => row?.state === letter.state && row.approvedAt === letter.approvedAt && (row.goAt ?? null) === (letter.goAt ?? null);
   /** The reader with what they chose a moment ago, or null when the shop has gone. */
@@ -512,7 +535,7 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
       if (on === true) await mustBeReady(letter);
       if ((letter.state === "auto") === (on === true)) return { letter: shown(letter), already: true };
       if (on === true) await people.noteOpened(await shopsNow());
-      const next = await store.update(id, (row) => (row?.state === (on === true ? "draft" : "auto") ? { ...row, state: on === true ? "auto" : "draft", auto: { ...row.auto, since: on === true ? at() : row.auto.since }, ...(on === true ? { approvedAt: at(), by } : { savedAt: at() }) } : null));
+      const next = await store.update(id, (row) => (row?.state === (on === true ? "draft" : "auto") ? { ...row, state: on === true ? "auto" : "draft", auto: { ...row.auto, since: on === true ? at() : row.auto.since }, ...(on === true ? { approvedAt: at(), by } : { ...freezeAsks(row), savedAt: at() }) } : null));
       if (!next) throw new ControlError(409, "This one just changed. Open it again.");
       await record(by, on === true ? "letter-auto-on" : "letter-auto-off", { id, subject: letter.subject });
       return { letter: shown(next) };

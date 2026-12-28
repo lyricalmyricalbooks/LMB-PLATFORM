@@ -494,3 +494,43 @@ test("a shop that sold at the till today isn't quiet", async () => {
   assert.equal(harbor.lastOrderOn, "2027-01-04");
   assert.ok(!harbor.groups.includes("gonequiet"));
 });
+
+test("two servers with two messages for one owner still keep to the week's most", async () => {
+  const w = await world({ undoMs: UNDO_MS });
+  const only = { groups: [], shopIds: ["moth"] };
+  for (const subject of ["One", "Two", "Three"]) { const letter = await w.write({ subject, who: only }); await w.ask("/send", { id: letter.id }); }
+  w.pass(UNDO_MS + 1);
+  const slow = [];
+  const make = () => createLetters({ ...w.parts, email: { sendPlatform: async (m) => { await new Promise((r) => setTimeout(r, 3)); slow.push(m.data.subject); } } });
+  const answers = await Promise.all([make().run(), make().run(), make().run()]);
+  assert.equal(slow.length, WEEK_MOST);
+  assert.equal(answers.filter((a) => a.busy).length, 2);
+  // A server that died while sending holds the others up for three minutes, not for good.
+  await w.state.set("letterRun", { by: "gone", until: new Date(w.now().getTime() + 3 * MIN).toISOString() });
+  assert.equal((await make().run()).busy, true);
+  w.pass(8 * DAY);
+  assert.equal((await make().run()).sent, 1);
+});
+
+test("a question changed after it went out: an old email still answers its own", async () => {
+  const w = await world({ waiting: [] });
+  const { letter } = (await w.ask("/start", { auto: "joined" })).body;
+  const ASK = { id: "q", kind: "ask", text: "What helps?", answers: ["Stock", "Emails"] };
+  await w.ask("/save", { ...letter, subject: "Hello", blocks: [WORDS, ASK], fr: { subject: "Bonjour", line: "", blocks: { q: { text: "Quoi ?", answers: ["Stock", "Courriels"] } } } });
+  await w.ask("/auto", { id: letter.id, on: true });
+  w.pass(MIN);
+  await w.registry.createShop("after", { shopId: "after", pressName: "After", ownerEmail: "after@example.com", plan: "both", status: "live", createdAt: w.now().toISOString(), newsAskedAt: "x", newsAskedBy: "after@example.com" });
+  w.pass(DAY + 2 * 3_600_000);
+  await w.letters.run();
+  assert.equal(w.sent.length, 1);
+  const old = hrefOf(w.sent[0], 0);
+  const off = (await w.ask("/auto", { id: letter.id, on: false })).body.letter;
+  const ask = off.blocks.find((b) => b.kind === "ask");
+  assert.notEqual(ask.id, "q");
+  assert.equal(off.fr.blocks[ask.id].text, "Quoi ?");
+  await w.ask("/save", { id: letter.id, blocks: [WORDS, { ...ask, answers: ["Bookings", "Reviews"] }] });
+  assert.match((await w.open(old)).html, /Stock/);
+  await w.letters.answer(Object.fromEntries(new URLSearchParams(old.split("?")[1])), "");
+  const { questions } = (await w.ask("/result", { id: letter.id })).body;
+  assert.deepEqual(questions.map((q) => q.answers.map((a) => [a.words, a.count])), [[["Bookings", 0], ["Reviews", 0]], [["Stock", 1], ["Emails", 0]]]);
+});

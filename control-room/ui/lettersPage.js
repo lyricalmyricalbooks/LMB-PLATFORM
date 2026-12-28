@@ -81,7 +81,7 @@ export function createLettersPage({ el, api, host, page, say, askYes, openDrawer
     let letter = writer?.letter.id === id ? writer.letter : fresh?.id === id ? fresh : null;
     if (!letter) { ({ letter } = await post("open", { id })); letter.kept = true; }
     if (mine !== turn) return;
-    if (letter.state !== "draft") return result(letter, mine);
+    if (letter.state !== "draft" || (part === "result" && letter.got)) return result(letter, mine);
     const about = toWaiting(letter) ? null : aboutPlace(letter.blocks, view.canTell);
     if (part === "who") {
       return draw(true, ...renderWho({ el, letter, view, users: users[about], onFresh: about ? () => usersOf(about) : null, onUse: async (who) => {

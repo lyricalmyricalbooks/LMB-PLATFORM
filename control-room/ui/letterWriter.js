@@ -81,7 +81,7 @@ export function buildWriter({ el, letter, view, users = [], ask, askYes, say, op
   });
   const drop = el("button", { type: "button", className: "cr-letter-bin", ariaLabel: "Throw this one away", title: "Throw away" }, icon("bin", 19));
   drop.addEventListener("click", () => onDrop(() => { clearTimeout(timer); dirty = false; }));
-  const head = el("div", { className: "cr-letter-top" }, el("div", {}, backLine({ el }, letter.auto ? "Sends by itself" : "Messages", letter.auto ? "#messages-auto" : "#messages"), title), el("div", { className: "cr-letter-acts" }, kept, drop, test, send));
+  const head = el("div", { className: "cr-letter-top" }, el("div", {}, backLine({ el }, letter.auto ? "Sends by itself" : "Messages", letter.auto ? "#messages-auto" : "#messages"), title), el("div", { className: "cr-letter-acts" }, kept, letter.auto && letter.got ? el("a", { className: "cr-link-btn", href: `#messages/${letter.id}/result`, textContent: "How it did" }) : null, drop, test, send));
   const foot = el("div", { className: "cr-letter-foot" });
 
   /** Says what is missing, and puts the cursor there. */
