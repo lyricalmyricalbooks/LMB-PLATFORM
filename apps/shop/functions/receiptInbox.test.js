@@ -349,6 +349,19 @@ describe("reading an emailed receipt with AI", () => {
 });
 
 describe("a full list", () => {
+  test("receipts left from two very big emails all show, and none is read twice", async () => {
+    const door = fakeDoor();
+    const { db, ask, read } = build({ door });
+    await ask("start");
+    const put = (batch, of, waiting) => Promise.all(Array.from({ length: of }, (_, i) => db.collection("receiptInbox").doc(`${batch}_${i + 1}`).set({
+      from: "a@b.example", subject: "x", batch, of, state: i >= of - waiting ? "waiting" : "done", createdAt: "2026-11-12T10:00:00.000Z" })));
+    await put("18f00000000000c1", 999, 1);
+    await put("18f00000000000c2", 800, 2);
+    door.state.calls.length = 0; read.length = 0;
+    const { body } = await ask("check");
+    expect([body.waiting.length, read.length]).toEqual([3, 0]);
+    expect(door.state.calls.find((c) => c.op === "receipts.pull").args.have.sort()).toEqual(["18f00000000000c1", "18f00000000000c2"]);
+  });
   test("a list a little past full can still be cleared in one go", async () => {
     const { db, ask } = build();
     await ask("start");

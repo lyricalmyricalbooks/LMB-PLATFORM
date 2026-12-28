@@ -34,8 +34,6 @@ const ID = /^[A-Za-z0-9_-]{6,64}$/;
 const WAITING_MAX = 300;
 /** Dealt with in one go: the last round of three may take the list a little past WAITING_MAX. */
 const DONE_MAX = WAITING_MAX + 20;
-/** Everything held, done ones of a half-read batch included. */
-const HELD_MAX = 1500;
 /** How long one look may start new rounds of three: the page asks again while there is more, the sweep has five minutes. */
 const LOOK_MS = 22_000;
 const SWEEP_MS = 200_000;
@@ -111,7 +109,8 @@ function receiptInboxActions({ url, shopId, serviceKey, requireAdmin, db, readEm
   const readState = async () => { const snap = await stateRef().get(); return snap.exists ? snap.data() : {}; };
   const saveState = async (patch) => { await stateRef().set(patch, { merge: true }); return readState(); };
   const today = () => new Date(now()).toISOString().slice(0, 10);
-  const heldNow = async () => (await drafts().limit(HELD_MAX).get()).docs;
+  /** Everything held, with no limit: a cut-off list would hide receipts and pay to read them twice. Full stops the reading, so it stays small. */
+  const heldNow = async () => (await drafts().get()).docs;
 
   /** Bins the emails the owner is through with: one on its own, or a big one once everything in it is dealt with. */
   async function binDone(held) {
@@ -174,9 +173,10 @@ function receiptInboxActions({ url, shopId, serviceKey, requireAdmin, db, readEm
       if (held.some((d) => d.data().state === "done")) {
         try { await binDone(held); held = await heldNow(); } catch (err) { console.error("receiptInbox: binning dealt-with emails failed:", err?.message || err); }
       }
-      const have = held.map((d) => d.id);
+      // An email read to its end is named once, not by each of its receipts: the platform takes a list of limited length.
+      const whole = new Set(batchesOf(held).filter((b) => b.whole).map((b) => b.id));
+      const have = [...whole, ...held.filter((d) => !whole.has(d.data().batch)).map((d) => d.id)];
       const count = new Map(batchesOf(held).map((b) => [b.id, b.docs.length]));
-      for (const b of batchesOf(held)) if (b.whole) have.push(b.id);
       let waiting = held.filter((d) => d.data().state !== "done").length;
       const senders = Array.isArray(state.senders) ? state.senders : [];
       // Full: nothing more is read until the owner makes room, and what is left is remembered.

@@ -148,7 +148,7 @@ export function createReceiptMail({ env = process.env, fetch = globalThis.fetch,
           const confirm = batch ? null : forwardingConfirmation(email);
           const chosen = confirm ? null : bestFile(email.files);
           const file = chosen ? await box().file(id, chosen) : null;
-          const skip = confirm ? "" : skipReason({ subject: email.subject, text: email.text, hasFile: Boolean(file) });
+          const skip = confirm ? "" : skipReason({ subject: email.subject, text: email.text, hasFile: Boolean(file), total: email.order?.total });
           emails.push({
             id: email.id, from: email.from, subject: email.subject, receivedAt: email.receivedAt, text: email.text, ...(batch ? { batch } : {}),
             ...(file ? { file } : {}), ...(confirm ? { confirm } : {}), ...(skip ? { skip } : {}),

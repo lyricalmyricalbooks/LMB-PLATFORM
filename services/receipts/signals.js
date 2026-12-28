@@ -11,11 +11,11 @@ const AMOUNT = new RegExp([
 ].join("|"), "i");
 const NOTICE = /\b(?:has shipped|have shipped|is on (?:its|the) way|out for delivery|was delivered|has been delivered|delivery update|shipment update|tracking (?:number|update)|rate your|review your|how did we do|tell us what you think|verify your|reset your password|password reset|security alert|sign-?in attempt)\b/i;
 
-/** Why an email isn't worth reading: "notice", "no-amount", or "" when it is. `hasFile`: it carries a photo or PDF. */
-export function skipReason({ subject = "", text = "", hasFile = false }) {
+/** Why an email isn't worth reading: "notice", "no-amount", or "" when it is. `hasFile`: it carries a photo or PDF; `total`: what its hidden order facts say. */
+export function skipReason({ subject = "", text = "", hasFile = false, total = "" }) {
   if (hasFile) return "";
   if (NOTICE.test(String(subject).slice(0, 300))) return "notice";
-  return AMOUNT.test(`${subject}\n${text}`) ? "" : "no-amount";
+  return total || AMOUNT.test(`${subject}\n${text}`) ? "" : "no-amount";
 }
 
 const typesOf = (node) => [node?.["@type"]].flat().map((t) => String(t ?? "").replace(/^.*[/#]/, ""));

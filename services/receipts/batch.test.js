@@ -134,6 +134,7 @@ test("set aside unread: a delivery notice or an email with no amount; a file or 
   assert.equal(skipReason({ subject: "Your order has shipped", text: "Total $40.00" }), "notice");
   assert.equal(skipReason({ subject: "Spring newsletter", text: "Our 2026 fair opens at 10" }), "no-amount");
   assert.equal(skipReason({ subject: "Your order has shipped", text: "", hasFile: true }), "");
+  assert.equal(skipReason({ subject: "Your order", text: "Thanks!", total: "42.50" }), "", "the amount is only in the hidden order facts");
   for (const text of ["Total $42.50", "12,50 €", "CAD 18", "Amount charged: 1,204.00"]) assert.equal(skipReason({ subject: "Order", text }), "", text);
 });
 
