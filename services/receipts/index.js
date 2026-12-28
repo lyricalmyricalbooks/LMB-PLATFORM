@@ -137,7 +137,8 @@ export function createReceiptMail({ env = process.env, fetch = globalThis.fetch,
         emails.push({ id, from: message.from, subject: message.subject, receivedAt: message.receivedAt, text: message.text, ...(file ? { file } : {}), ...(confirm ? { confirm } : {}) });
         handed += 1;
       }
-      if (emails.length) await registry.updateShop(shopId, { receiptMail: { ...state, day, handed } });
+      // Opening emails takes a while: read the row again, so a stop or a new address made meanwhile stands.
+      if (emails.length) await registry.updateShop(shopId, { receiptMail: { ...(await stateOf(shopId) ?? state), day, handed } });
       return { emails, more: handed < DAILY_LIMIT && looked < fresh.length };
     },
     "receipts.file": async (shopId, args) => {

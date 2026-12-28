@@ -302,6 +302,7 @@ import {
   setSelectCurrency,
   PICKER_CURRENCIES,
 } from './lib/money.js';
+import { bookCostNeedsRate, businessCostNeedsRate } from './lib/expense-rates.js';
 import { sumMoney } from './lib/cents.js';
 import { localDay, localDayPlus } from './lib/calendar-day.js';
 import {
@@ -9884,57 +9885,34 @@ function refreshTaxCentreRates() {
 }
 
 /**
- * Fill in the CAD value of Tax Centre expenses saved without one (`fxMissing`,
- * logged offline), and correct foreign-currency ones an older build booked at
- * 1:1 because no rate was cached (their CAD value equals the foreign amount).
- * Uses each expense's own date's rate. Business expenses, plus gifted-copy
- * book expenses (which never carry an fxRate); other book expenses are left
- * alone because their `fxRate` can mean "to the book's currency" rather than
- * "to CAD". Returns how many were updated.
+ * Give every foreign cost still waiting for its rate (which ones:
+ * src/lib/expense-rates.js) its value in the shop's own currency, at its own
+ * date's rate. Returns how many were updated.
  */
 export async function healExpenseRates() {
   if (isAuthor()) return 0;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return 0;
   const base = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
-  const needsRate = (e) => {
-    const cur = String(e.currency || base).toUpperCase();
-    if (cur === base || e.amountUnknown || !(Number(e.amount) > 0)) return false;
-    if (e.fxMissing === true || e.baseAmount == null) return true;
-    return Number(e.fxRate) === 1 && Math.abs(Number(e.baseAmount) - Number(e.amount)) < 0.005;
-  };
+  const ledgers = [
+    { rows: () => TAX_CENTER.businessExpenses, waiting: businessCostNeedsRate, setsRate: true, save: () => window._fbSaveSettings('taxCenter', TAX_CENTER) },
+    ...Object.keys(states || {}).filter(id => !isTestBookId(id))
+      .map(id => ({ rows: () => states[id]?.expenses, waiting: bookCostNeedsRate, setsRate: false, save: () => saveState(id) })),
+  ];
   let fixed = 0;
-  for (const e of (TAX_CENTER.businessExpenses || [])) {
-    if (!needsRate(e)) continue;
-    const rate = await resolveExpenseRate(e.currency, e.date || today());
-    if (!rate || rate === 1) continue;
-    e.fxRate = rate;
-    e.baseAmount = roundCents((Number(e.amount) || 0) * rate);
-    e.fxMissing = false;
-    fixed++;
-  }
-  if (fixed) await window._fbSaveSettings('taxCenter', TAX_CENTER);
-  // Gifted-copy expenses on a foreign-currency book: amount is in the book's
-  // currency and no fxRate is stored, so "booked 1:1" shows as a CAD value
-  // equal to the amount. Older builds did that whenever no rate was cached.
-  const needsGiftRate = (e) => {
-    if (!e || e.gratuity !== true || e.voided) return false;
-    const cur = String(e.currency || base).toUpperCase();
-    if (cur === base || !(Number(e.amount) > 0) || e.fxRate != null) return false;
-    if (e.fxMissing === true || e.baseAmount == null) return true;
-    return Math.abs(Number(e.baseAmount) - Number(e.amount)) < 0.005;
-  };
-  for (const [bookId, st] of Object.entries(states || {})) {
-    if (isTestBookId(bookId)) continue;
-    let bookFixed = 0;
-    for (const e of (st && st.expenses) || []) {
-      if (!needsGiftRate(e)) continue;
-      const rate = await resolveExpenseRate(e.currency, e.date || today());
-      if (!rate || rate === 1) continue;
-      e.baseAmount = roundCents((Number(e.amount) || 0) * rate);
-      e.fxMissing = false;
-      bookFixed++;
+  for (const { rows, waiting, setsRate, save } of ledgers) {
+    const rates = new Map();
+    const keyOf = e => `${e.currency}|${e.date || today()}`;
+    for (const e of (rows() || []).filter(e => waiting(e, base))) {
+      if (!rates.has(keyOf(e))) rates.set(keyOf(e), await resolveExpenseRate(e.currency, e.date || today(), base));
     }
-    if (bookFixed) { fixed += bookFixed; saveState(bookId); }
+    // Read again: another device's copy may have arrived during the lookups.
+    const healed = (rows() || []).filter(e => waiting(e, base) && rates.get(keyOf(e)) > 0);
+    for (const e of healed) {
+      const rate = rates.get(keyOf(e));
+      if (setsRate) e.fxRate = rate; // on a book's cost it is the rate to the book's own currency
+      Object.assign(e, { baseCurrency: base, baseAmount: roundCents((Number(e.amount) || 0) * rate), fxMissing: false });
+    }
+    if (healed.length) { fixed += healed.length; await save(); }
   }
   return fixed;
 }

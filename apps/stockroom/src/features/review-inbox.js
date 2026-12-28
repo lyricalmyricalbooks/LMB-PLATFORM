@@ -15,6 +15,7 @@ import '../styles/review-inbox.css';
 import { escapeHtml } from '../lib/html.js';
 import { closeM, confirmDialog, openM } from '../lib/modal.js';
 import { PICKER_CURRENCIES } from '../lib/money.js';
+import { HOME_CURRENCY } from '../lib/shop-profile.js';
 import {
   REVIEW_STATE,
   buildReviewQueue,
@@ -150,7 +151,7 @@ function guideHtml(item) {
 function receiptFormHtml(item, draft) {
   const key = escapeHtml(item.key);
   const cats = [...new Set([...(EXPENSE_CATEGORIES || []), draft.category].filter(Boolean))];
-  const curs = [...new Set([...PICKER_CURRENCIES, String(draft.currency || 'CAD').toUpperCase()])];
+  const curs = [...new Set([...PICKER_CURRENCIES, String(draft.currency || HOME_CURRENCY).toUpperCase()])];
   const missingAmount = draft.amountUnknown || !(Number(draft.amount) > 0);
   const opt = (value, chosen) => `<option${value === chosen ? ' selected' : ''}>${escapeHtml(value)}</option>`;
   return `<section class="ri-section" data-autosave>
@@ -164,7 +165,7 @@ function receiptFormHtml(item, draft) {
         </label>
         <label class="ri-field">Amount paid
           <span class="ri-money">
-            <select data-ri-field="currency" data-ri-key="${key}" aria-label="Currency">${curs.map(c => opt(c, String(draft.currency || 'CAD').toUpperCase())).join('')}</select>
+            <select data-ri-field="currency" data-ri-key="${key}" aria-label="Currency">${curs.map(c => opt(c, String(draft.currency || HOME_CURRENCY).toUpperCase())).join('')}</select>
             <input type="number" inputmode="decimal" step="0.01" min="0" data-ri-field="amount" data-ri-key="${key}"
               value="${missingAmount ? '' : Number(draft.amount).toFixed(2)}" placeholder="0.00"${missingAmount ? ' aria-invalid="true"' : ''}>
           </span>
@@ -457,6 +458,7 @@ async function fileOne(key) {
   const sub = item.subscription;
   const counts = await fileReviewedReceipts([draft]);
   if (!counts) { showToast('That receipt is no longer waiting.', 'warn'); }
+  else if (counts.saved === false) showToast('⚠ That could not be saved. The receipt is still waiting, so try again.', 'err');
   else if (counts.held) showToast('It is still waiting — choose what it is first.', 'warn');
   else if (counts.attached) showToast(`Kept as proof for ${sub?.period || 'the charge'} of ${sub?.name || 'your subscription'}. Nothing was counted twice.`, 'ok');
   else if (counts.countedEarly) showToast(`Counted the ${sub?.name || 'subscription'} charge due ${sub?.dueDate || 'next'}, with this receipt as its proof.`, 'ok');
@@ -479,7 +481,8 @@ async function fileAllReady() {
   const drafts = ready.map(i => _rows.get(i.key)?.draft).filter(Boolean);
   const counts = await fileReviewedReceipts(drafts);
   const done = counts ? counts.imported + counts.attached + counts.countedEarly : 0;
-  showToast(counts ? `Filed ${done} receipt${done === 1 ? '' : 's'}.` : 'Those receipts are no longer waiting.', done ? 'ok' : 'warn');
+  if (counts?.saved === false) showToast('⚠ Those could not be saved. They are still waiting, so try again.', 'err');
+  else showToast(counts ? `Filed ${done} receipt${done === 1 ? '' : 's'}.` : 'Those receipts are no longer waiting.', done ? 'ok' : 'warn');
   await afterChange(_selectedKey);
 }
 

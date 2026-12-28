@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   POSTAGE_SOURCE_RANK,
+  absorbDuplicatePostage,
   buildPostageExpense,
   mergePostageCandidates,
   needsAmount,
@@ -253,5 +254,19 @@ describe('the expense row it becomes', () => {
     const expense = buildPostageExpense(normalizeCanadaPostShipment(cpShipment, cpDetails, cpReceipt));
     expect(expense.recipientName).toBeTruthy();
     expect(expense.recipientPostal).toBeTruthy();
+  });
+});
+
+describe('a label paid in another currency', () => {
+  const usLabel = () => buildPostageExpense(normalizeShippingEmail({ trackingNumber: CP_TRACKING, amount: 20, currency: 'usd' }));
+
+  it('waits for its exchange rate instead of counting 1 for 1', () => {
+    expect(usLabel()).toMatchObject({ currency: 'USD', amount: 20, baseAmount: null, fxMissing: true });
+  });
+
+  it('still waits after its price is moved onto the copy that had none', () => {
+    const keep = buildPostageExpense(normalizeCanadaPostShipment(cpShipment, cpDetails, {}));
+    expect(keep.amountUnknown).toBe(true);
+    expect(absorbDuplicatePostage(keep, usLabel())).toMatchObject({ currency: 'USD', amount: 20, amountUnknown: false, baseAmount: null, fxMissing: true });
   });
 });

@@ -18,13 +18,17 @@ export const GMAIL_MODIFY_SCOPE = "https://www.googleapis.com/auth/gmail.modify"
 const BASE = "https://gmail.googleapis.com/gmail/v1/users/me/messages";
 /** Receipt files a shop can keep (apps/shop receiptUpload.ts): photos and PDFs. */
 export const FILE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf"]);
+// Many senders attach a PDF or photo as a plain download; its name then says what it is.
+const PLAIN_DOWNLOAD = new Set(["", "application/octet-stream", "binary/octet-stream", "application/x-pdf", "image/jpg", "image/pjpeg"]);
+const TYPE_BY_ENDING = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" };
+const fileType = (type, name) => (PLAIN_DOWNLOAD.has(type) ? TYPE_BY_ENDING[/\.([a-z]+)$/i.exec(name.trim())?.[1]?.toLowerCase()] ?? type : type);
 export const FILE_MAX_BYTES = 5 * 1024 * 1024;
 export const TEXT_MAX = 12_000;
 const ADDRESS_HEADERS = new Set(["to", "cc", "delivered-to", "x-forwarded-to", "x-original-to", "envelope-to", "x-delivered-to", "received"]);
 const ADDRESS = /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi;
 
 const fromB64url = (data) => Buffer.from(String(data ?? "").replace(/-/g, "+").replace(/_/g, "/"), "base64");
-const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", euro: "€", pound: "£", yen: "¥", cent: "¢" };
 
 /** A web email's words: tags, styles and scripts gone, one line per block. Pure. */
 export function plainFromHtml(html) {
@@ -34,6 +38,7 @@ export function plainFromHtml(html) {
     .replace(/<\/t[dh]>/gi, "  ")
     .replace(/<[^>]+>/g, "")
     .replace(/&#(\d+);/g, (_m, n) => String.fromCodePoint(Math.min(Number(n), 0x10ffff)))
+    .replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCodePoint(Math.min(parseInt(n, 16), 0x10ffff)))
     .replace(/&([a-z]+);/gi, (m, name) => ENTITIES[name.toLowerCase()] ?? m)
     .replace(/[ \t ]+/g, " ")
     .replace(/ ?\n ?/g, "\n")
@@ -60,7 +65,8 @@ export function parseMessage(message) {
     const type = String(part.mimeType ?? "").toLowerCase();
     const name = String(part.filename ?? "");
     if (name || part.body?.attachmentId) {
-      if (FILE_TYPES.has(type)) files.push({ attachmentId: part.body?.attachmentId ?? "", data: part.body?.data ?? "", name: name || "receipt", type, size: Number(part.body?.size) || 0 });
+      const kind = fileType(type, name);
+      if (FILE_TYPES.has(kind)) files.push({ attachmentId: part.body?.attachmentId ?? "", data: part.body?.data ?? "", name: name || "receipt", type: kind, size: Number(part.body?.size) || 0 });
     } else if (type === "text/plain" && part.body?.data) plain += `${fromB64url(part.body.data).toString("utf8")}\n`;
     else if (type === "text/html" && part.body?.data) html += fromB64url(part.body.data).toString("utf8");
     for (const child of part.parts ?? []) walk(child);
