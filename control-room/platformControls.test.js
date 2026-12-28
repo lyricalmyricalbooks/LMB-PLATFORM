@@ -130,6 +130,20 @@ test("the waitlist comes newest first; an invite emails once, is found by sign-u
   await assert.rejects(w.controls.invite(ADMIN, { email: "not an email" }), { status: 400 });
 });
 
+test("an invite counts for the week its email went out, not the week it was first tried", async () => {
+  const w = world();
+  let at = new Date("2026-10-01T10:00:00Z");
+  let down = true;
+  const invites = createInvites({ invites: w.inviteStore, email: { sendPlatform: async () => { if (down) throw new Error("no mail"); } }, settings: platformSettings({}), now: () => at });
+  await assert.rejects(invites.invite({ by: "admin@example.com", to: "ada@example.com" }));
+  assert.deepEqual(await invites.recent("2026-09-24T00:00:00.000Z"), [], "never sent, so never counted");
+  [at, down] = [new Date("2026-10-28T10:00:00Z"), false];
+  await invites.invite({ by: "admin@example.com", to: "ada@example.com" });
+  await w.inviteStore.set("old", { email: "old@example.com", at: "2026-10-27T10:00:00.000Z" });
+  assert.deepEqual((await invites.recent("2026-10-21T00:00:00.000Z")).map((row) => row.email), ["ada@example.com", "old@example.com"]);
+  assert.deepEqual(await invites.recent("2026-10-29T00:00:00.000Z"), []);
+});
+
 test("sign-up marks an invite used once", async () => {
   const w = world();
   const invites = createInvites({ invites: w.inviteStore, email: w.email, settings: platformSettings({}) });

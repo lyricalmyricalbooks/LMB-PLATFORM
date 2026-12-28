@@ -3,7 +3,7 @@
 // lets them straight in. Inviting the same address twice sends nothing new.
 //
 // Clients passed in (fakes in control-room/fakes.js):
-//   invites   get(id) -> { email, by, at, sentAt, usedAt?, shopId? } | null; set(id, row); since(iso) -> rows
+//   invites   get(id) -> { email, by, at, sentAt, usedAt?, shopId? } | null; set(id, row); since(iso, "at" | "sentAt") -> rows
 //   email     sendPlatform({ kind, to, data, idempotencyKey }) (services/email)
 import { createHash } from "node:crypto";
 
@@ -28,8 +28,15 @@ export function createInvites({ invites, email, settings, live = null, now = () 
   };
   return {
     isInvited: (address) => isInvited({ invites }, address),
-    /** Everyone invited since then, whoever invited them (control-room/autopilotJobs.js counts the week's). */
-    recent: async (since) => (await invites.since(since)).filter((row) => row.sentAt !== null),
+    /**
+     * Everyone whose invite went out since then, whoever invited them (control-room/autopilotJobs.js counts the week's):
+     * an email that failed and went out weeks later counts for the week it went. Invites from before `sentAt` was kept
+     * go by the day they were made.
+     */
+    async recent(since) {
+      const [sent, made] = await Promise.all([invites.since(since, "sentAt"), invites.since(since, "at")]);
+      return [...sent, ...made.filter((row) => row.sentAt === undefined)];
+    },
     /** Invited, and the email went out: someone whose email failed is still waiting for it. */
     async wasSent(address) {
       const row = typeof address === "string" ? await invites.get(inviteId(address)) : null;
