@@ -1,15 +1,16 @@
 // Customers › Points (24 December 2026): what buying earns, the reward it turns into, who is close to one, and the
 // birthday treat. Rules and codes are the server's (functions/pointsDesk.js, bookings.js sweepLoyalty, birthdayTreatJobs.js).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Cake, ShoppingBag, Star, Ticket } from "lucide-react";
+import { Cake, Palette, ShoppingBag, Star, Ticket } from "lucide-react";
 import toast from "react-hot-toast";
 import { birthdayChoice, type BirthdayChoice } from "../../../shared/birthdayTreat";
 import type { LoyaltySettings } from "../../../shared/loyalty";
 import { adminApi } from "../api";
+import { openInDesigner } from "../studioBridge";
 import { MONEY_SIGN } from "../moneySign";
 import { plainError } from "../plainError";
 import { BoardTile, Initials } from "../riso/board";
-import { EmptyState, ErrorState, LoadingState, PrimaryButton, SearchField, SecondaryButton } from "../riso/components";
+import { EmptyState, ErrorState, LoadingState, PageActions, PrimaryButton, SearchField, SecondaryButton } from "../riso/components";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
 import { pointsApi, type PointsLook, type PointsPerson } from "./pointsApi";
 import { BirthdayWindow, BonusWindow, RewardWindow } from "./PointsWindows";
@@ -71,6 +72,9 @@ export function PointsPage({ settings, bookings, onOpenCustomer }: { settings: a
   const give = `${MONEY_SIGN}${treat.value}`;
   return (
     <div className="pp-page">
+      <PageActions>
+        <SecondaryButton size="sm" icon={<Palette size={15} aria-hidden />} onClick={() => openInDesigner({ templateId: "accountPage", leftTab: "sections" })}>Design account page</SecondaryButton>
+      </PageActions>
       <section className="pp-path" aria-labelledby="pp-head">
         <header><h2 id="pp-head">{headline(s)}</h2><SecondaryButton onClick={() => setOpen("reward")}>Change</SecondaryButton></header>
         <ol>

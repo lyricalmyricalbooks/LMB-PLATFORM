@@ -1,16 +1,17 @@
 // Online store › Languages (24 December 2026): which languages shoppers can read the shop in, what is still to write in
 // each, and the window to write it. The rules are shared/shopLanguages; the list of things to write is languageWork.
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Check, FileText, Languages, Menu as MenuIcon, Megaphone, Newspaper, PanelsTopLeft, ScrollText, Store, type LucideIcon } from "lucide-react";
+import { Check, FileText, Languages, Menu as MenuIcon, Megaphone, Newspaper, Palette, PanelsTopLeft, ScrollText, Store, type LucideIcon } from "lucide-react";
 import toast from "react-hot-toast";
 import { cleanWebsiteWords, primaryLanguage, SHOP_LANGUAGES, type ShopLanguage, type WebsiteWords } from "../../../shared/shopLanguages";
 import { loadLanguageWords } from "../../features/site/siteLanguage";
 import { BASE } from "../../features/site/languageAddress";
 import { adminApi } from "../api";
+import { openInDesigner } from "../studioBridge";
 import { plainError } from "../plainError";
 import { usePhotoFinder } from "../productPhotos";
 import { FilterTabs, Photo } from "../riso/board";
-import { Dialog, ErrorState, LoadingState, PrimaryButton, SearchField, SecondaryButton, TextArea, TextField } from "../riso/components";
+import { Dialog, ErrorState, LoadingState, PageActions, PrimaryButton, SearchField, SecondaryButton, TextArea, TextField } from "../riso/components";
 import { getBlockFields, getBlocksKey, getSectionFields, PAGE_TEMPLATES } from "../ThemeEditorExtensions";
 import { allWork, isDone, isShort, leftLine, mergedWords, plainWords, progress, readyWord, translationOf, type Part, type Schema, type WorkItem } from "./languageWork";
 import "./languages.css";
@@ -85,6 +86,9 @@ export function LanguagesPage({ settings, onSaved }: { settings: any; onSaved: (
 
   return (
     <div className="lw-page">
+      <PageActions>
+        <SecondaryButton size="sm" icon={<Palette size={15} aria-hidden />} onClick={() => openInDesigner({ templateId: "heroPage", leftTab: "sections" })}>Design shop header</SecondaryButton>
+      </PageActions>
       <div className="lw-tiles rp-board">{others.map((l) => {
         const p = progress(work[l]), on = isOn(l);
         return (

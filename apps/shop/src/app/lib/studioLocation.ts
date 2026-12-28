@@ -12,6 +12,8 @@ export type StudioLocation = {
   siteWords?: boolean;
   /** Open with the Helper beside the page (`helper=1`); what to ask it waits in the chat itself, never in the address. */
   helper?: boolean;
+  /** Focus a specific section inside the page (`s=<sectionId>`). */
+  sectionId?: string;
 };
 
 const TABS = new Set(["essentials", "sections", "style", "text", "menus", "pages", "media"]);
@@ -20,6 +22,7 @@ const RETIRED_TABS: Record<string, StudioLocation["leftTab"]> = { shared: "secti
 const DEVICES = new Set(["desktop", "tablet", "mobile"]);
 const TEMPLATE = /^(heroPage|storefront|productPage|collectionPage|cartPage|page|page404|wishlistPage|accountPage|trackingPage|bookingsPage|eventsPage|classesPage|supportPage|membershipPage|rentalsPage|setsPage|journalPage|page:[\w-]{1,120})$/;
 const SLUG = /^[\w-]{1,160}$/;
+const SECTION_ID = /^[\w-]{1,120}$/;
 
 /** Read `#designer?…` (or just its query). Unknown or malformed values are ignored. */
 export function parseStudioLocation(hashOrQuery: string): StudioLocation | null {
@@ -37,6 +40,7 @@ export function parseStudioLocation(hashOrQuery: string): StudioLocation | null 
   if (q.get("starter") === "1") loc.starter = true;
   if (q.get("helper") === "1") loc.helper = true;
   if (q.get("words") === "site") { loc.siteWords = true; loc.leftTab = "text"; }
+  const s = q.get("s"); if (s && SECTION_ID.test(s)) loc.sectionId = s;
   return loc;
 }
 
@@ -52,6 +56,7 @@ export function studioHash(loc: StudioLocation): string {
   if (loc.starter) q.set("starter", "1");
   if (loc.helper) q.set("helper", "1");
   if (loc.siteWords) q.set("words", "site");
+  if (loc.sectionId) q.set("s", loc.sectionId);
   const query = q.toString();
   return `#designer${query ? "?" + query : ""}`;
 }

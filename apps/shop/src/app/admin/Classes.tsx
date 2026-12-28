@@ -22,6 +22,9 @@ import { peopleWithEmail, visitIdeas } from "./writePeople";
 import { useWriteOn } from "./featuresApi";
 import { copyText } from "./clipboard";
 import { MoreMenu } from "./riso/calm";
+import { Palette } from "lucide-react";
+import { openInDesigner } from "./studioBridge";
+import { WebsiteVisibilityBar } from "./WebsiteVisibilityBar";
 import { addDays, dayOf, isClass, zonedTime, type BookingService, type BookingSettings } from "../../shared/bookingTimes";
 import { shopTimeZone } from "../../shared/shopTimeZone";
 import { SHOP_CURRENCY } from "./moneySign";
@@ -34,7 +37,7 @@ const startOf = (day: string) => new Date(zonedTime(day, "00:00", ZONE)).toISOSt
 /** A new class starts as a group of eight on Saturday afternoons; the owner changes whatever doesn't fit. */
 const NEW_CLASS: BookingService = { ...EMPTY_SERVICE, places: 8, minutes: 90, classTimes: [{ weekday: 6, time: "14:00" }] };
 
-export function Classes() {
+export function Classes({ settings }: { settings?: any } = {}) {
   const [setup, setSetup] = useState<{ services: BookingService[]; settings: BookingSettings } | null>(null);
   const [loadError, setLoadError] = useState("");
   const [monday, setMonday] = useState(() => weekStartOf(today()));
@@ -83,7 +86,10 @@ export function Classes() {
   return (
     <div className="bkg-page cls-page">
       <PageActions>
-        {classes.length > 0 && <MoreMenu actions={[{ label: "Copy sign-up link", icon: <Link2 size={16} aria-hidden />, onSelect: () => { void copyText(`${window.location.origin}${import.meta.env.BASE_URL}classes`, "Sign-up link"); } }]} />}
+        <MoreMenu actions={[
+          ...(classes.length > 0 ? [{ label: "Copy sign-up link", icon: <Link2 size={16} aria-hidden />, onSelect: () => { void copyText(`${window.location.origin}${import.meta.env.BASE_URL}classes`, "Sign-up link"); } }] : []),
+          { label: "Design this page", icon: <Palette size={16} aria-hidden />, onSelect: () => openInDesigner({ templateId: "classesPage", leftTab: "sections" }) },
+        ]} />
         <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={startNew}>New class</PrimaryButton>
       </PageActions>
 
@@ -188,6 +194,8 @@ export function Classes() {
           </section>
         </>
       )}
+
+      <WebsiteVisibilityBar feature="classes" settings={settings} />
 
       {open && <ClassListDialog session={open} service={setup.services.find((s) => s.id === open.serviceId) || null} onClose={() => setOpenKey("")} />}
       {starting && <StartWindow title="New class" description="Start from one you already run, or from an empty page." fresh="An empty class" onClose={() => setStarting(false)} onFresh={startFresh}

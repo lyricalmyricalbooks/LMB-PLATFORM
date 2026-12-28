@@ -69,6 +69,7 @@ const HelpPage = lazy(() => import("./HelpPage").then(m => ({ default: m.HelpPag
 const AutoReminders = lazy(() => import("./stockroom/AutoReminders").then((m) => ({ default: m.AutoReminders })));
 import type { SupportVisit } from "./supportSession";
 import { parseStudioLocation, type StudioLocation } from "../lib/studioLocation";
+import type { StudioReturn } from "./studioBridge";
 import { useAdminAppManifest } from "./adminApp";
 import { shopNameFromSettings, wordmarkWords } from "../features/site/shopIdentity";
 import { adminWordsFor, currentSells } from "./sells";
@@ -235,9 +236,10 @@ export function Dashboard() {
   // Choice F (calmer admin plan): a setup step the guide sends to its own page shows "Back to setup" where the path line
   // goes, on that first page only (SETUP_LEAVE_EVENT from SetupStart). "pending" until the page has changed.
   const [fromSetup, setFromSetup] = useState<string | null>(null);
+  const [fromDesigner, setFromDesigner] = useState<{ pageKey: string; location: StudioLocation; label: string } | null>(null);
   const pageKey = `${activeTab}|${settingsTab}`;
   useEffect(() => {
-    const leave = () => setFromSetup("pending");
+    const leave = () => { setFromSetup("pending"); setFromDesigner(null); };
     window.addEventListener(SETUP_LEAVE_EVENT, leave);
     return () => window.removeEventListener(SETUP_LEAVE_EVENT, leave);
   }, []);
@@ -245,6 +247,14 @@ export function Dashboard() {
     if (fromSetup === "pending") { if (activeTab !== "overview") setFromSetup(pageKey); }
     else if (fromSetup && fromSetup !== pageKey) setFromSetup(null);
   }, [pageKey, fromSetup]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!fromDesigner) return;
+    if (fromDesigner.pageKey === "pending") {
+      if (!(activeTab === "settings" && settingsTab === "designer")) setFromDesigner({ ...fromDesigner, pageKey });
+    } else if (fromDesigner.pageKey !== pageKey) {
+      setFromDesigner(null);
+    }
+  }, [pageKey, fromDesigner, activeTab, settingsTab]); // eslint-disable-line react-hooks/exhaustive-deps
   // The open sub tab of a page split into sub tabs (General, Payments, Email sender, Shipping, Inventory), with the
   // page it belongs to: any other page shows its first tab, so leaving a page and coming back starts on its first tab.
   const [subTabState, setSubTabState] = useState<{ page: string; id?: string }>({ page: subTabPage(boot), id: boot.subTab });
@@ -954,43 +964,65 @@ export function Dashboard() {
   const showCustomer = (who: string) => { if (who.includes("@")) void goTo("customers", who); else { setSearchCustomerQuery(who); void goTo("customers"); } };
   /** A page the helper names, one order (`orders/<id>`), a product's page (`products/<id>`), or a settings or stockroom page. */
   const openFromHelper = (place: string) => {
+    const hashIdx = place.indexOf("#");
+    const rawPlace = hashIdx >= 0 ? place.slice(0, hashIdx) : place;
+    const anchor = hashIdx >= 0 ? place.slice(hashIdx + 1) : "";
+    const jump = (went: boolean) => { if (went && anchor) jumpWhenShown(anchor); };
     // An exact part of a page, its button for a new one, or a guide (helper/goTo.ts).
-    const guided = GUIDES.find((g) => `guide/${g.id}` === place);
+    const guided = GUIDES.find((g) => `guide/${g.id}` === rawPlace);
     if (guided) { if (fairMode) { rememberFair(false); setFairMode(false); } setGuide(guided); return; }
-    const spot = place.startsWith("spot/") ? SPOTS[place.slice(5)] : undefined;
-    if (spot || place.startsWith("add/")) {
-      const page = spot ? spot.page : place.slice(4), point = pointAt(place);
+    const spot = rawPlace.startsWith("spot/") ? SPOTS[rawPlace.slice(5)] : undefined;
+    if (spot || rawPlace.startsWith("add/")) {
+      const page = spot ? spot.page : rawPlace.slice(4), point = pointAt(rawPlace);
       setGuide(null);
       if (page.startsWith("studio/")) { openFromHelper(page); return; }
       void openMenuPage(page).then((went) => {
         if (!went) return;
         if (spot?.sub) openSubTab(spot.sub, page.replace(SETTINGS_ITEM_PREFIX, ""));
-        if (spot?.anchor) jumpWhenShown(spot.anchor);
+        if (spot?.anchor || anchor) jumpWhenShown(spot?.anchor || anchor);
         if (point) setGuide(point);
       });
       return;
     }
-    const customer = /^customers\/(.+)$/.exec(place)?.[1];
-    if (customer) { void goTo("customers", customer); return; }
-    const day = /^bookings\/(\d{4}-\d\d-\d\d)$/.exec(place)?.[1];
-    if (day) { handOver("calendar", { day }); void goTo("bookings"); return; }
+    const customer = /^customers\/(.+)$/.exec(rawPlace)?.[1];
+    if (customer) { void goTo("customers", customer).then(jump); return; }
+    const day = /^bookings\/(\d{4}-\d\d-\d\d)$/.exec(rawPlace)?.[1];
+    if (day) { handOver("calendar", { day }); void goTo("bookings").then(jump); return; }
     // `catalog/<id>` and `books` were handed over before 25 December 2026, and a kept chat may still hold them.
-    const product = /^(?:products|catalog)\/(.+)$/.exec(place)?.[1];
+    const product = /^(?:products|catalog)\/(.+)$/.exec(rawPlace)?.[1];
     if (product) { void goTo("catalog").then((went) => { if (went) openBookById.current(product); }); return; }
     // Studio's own parts (`studio/pages`: the pages and blog posts).
-    const part = /^studio\/(style|text|menus|pages)$/.exec(place)?.[1];
+    const part = /^studio\/(style|text|menus|pages)$/.exec(rawPlace)?.[1];
     if (part) {
       void goTo("settings").then((went) => { if (went) { setStudioLocation({ leftTab: part as StudioLocation["leftTab"], key: Date.now() }); setSettingsTab("designer"); } });
       return;
     }
-    if (place === "searchCheck/searched") { void goTo("searchCheck").then((went) => { if (went) openSubTab("search-words", "searchCheck"); }); return; }
-    if (place === "studio/helper") {
+    if (rawPlace === "searchCheck/searched") { void goTo("searchCheck").then((went) => { if (went) { openSubTab("search-words", "searchCheck"); if (anchor) jumpWhenShown(anchor); } }); return; }
+    if (rawPlace === "studio/helper") {
       void import("./helper/chat").then((chat) => { chat.askInStudio(); return goTo("settings"); }).then((went) => { if (went) { setStudioLocation({ helper: true, key: Date.now() }); setSettingsTab("designer"); } });
       return;
     }
-    if (place.startsWith(SETTINGS_ITEM_PREFIX) || place.startsWith(STOCKROOM_ITEM_PREFIX)) { void openMenuPage(place); return; }
-    const order = /^orders\/(.+)$/.exec(place)?.[1];
-    void goTo(order ? "orders" : place === "books" ? "catalog" : place).then((went) => { if (went && order) setSelectedOrder({ id: order }); });
+    if (rawPlace.startsWith(SETTINGS_ITEM_PREFIX) || rawPlace.startsWith(STOCKROOM_ITEM_PREFIX)) { void openMenuPage(rawPlace).then(jump); return; }
+    const order = /^orders\/(.+)$/.exec(rawPlace)?.[1];
+    void goTo(order ? "orders" : rawPlace === "books" ? "catalog" : rawPlace).then((went) => { if (!went) return; if (order) setSelectedOrder({ id: order }); if (anchor) jumpWhenShown(anchor); });
+  };
+  /** Jumping out of the Shop Designer keeps the exact page and section for a one-click return bar. */
+  const openAdminFromDesigner = (place: string, ret?: StudioReturn) => {
+    setFromSetup(null);
+    if (ret) setFromDesigner({ pageKey: "pending", location: ret.location, label: ret.label });
+    openFromHelper(place);
+  };
+  const returnToDesigner = async () => {
+    const target = fromDesigner;
+    if (!target) return;
+    if (isSettingsPage && anyDirty() && !(await leaveSettings())) return;
+    setFromDesigner(null);
+    setStudioLocation({ ...target.location, key: Date.now() });
+    setActiveTab("settings");
+    setSettingsTab("designer");
+    setShowEditor(false);
+    setSelectedOrder(null);
+    setSidebarOpen(false);
   };
   // A menu page: a module id, or `settings/<page>` (riso/nav.ts).
   /** What the chat needs to answer how-to questions from the help articles. */
@@ -1059,6 +1091,9 @@ export function Dashboard() {
     ? ADMIN_MENU.find((m) => m.pages.includes(activeTab) && m.pages.length > 1)
     : undefined;
   const backToSetup = fromSetup && fromSetup !== "pending" ? <BackLink label="Back to setup" onClick={() => { setFromSetup(null); void goTo("overview"); }} /> : null;
+  const backToDesigner = fromDesigner && fromDesigner.pageKey !== "pending"
+    ? <BackLink label={`Back to designer · ${fromDesigner.label}`} onClick={() => { void returnToDesigner(); }} />
+    : null;
   // The stockroom pages Settings holds (Backups, Sales spreadsheet) say so in their path.
   const inSettings = stockroomGroup?.pages[0] === SETTINGS_ITEM_PREFIX + "general";
   const trail = buildAdminTrail({
@@ -1190,13 +1225,13 @@ export function Dashboard() {
           facts={{ orders: peekOrders(), emails: alertInputs.current?.emailLog, low: alertInputs.current?.low, failed: alertInputs.current?.failedParts }} services={menuKind === "services"} checkedAt={checkedAt} checking={checking} onCheck={() => refreshAlertsRef.current()}
           onOpenProduct={(id) => openBookById.current(id)} onEmails={() => alertWays.onOpenRoute?.({ tab: "settings", settingsTab: "notifications" })} />;
       case "giftCards": return <GiftCards openId={openGiftCard} onOpened={() => setOpenGiftCard(null)} />;
-      case "bookings": return bookingsOn ? <Bookings shopName={shopNameFromSettings(settings)} /> : <EmptyState title="Bookings isn't on for your shop" description="It's in beta. Ask us from Help if you'd like to try it." />;
+      case "bookings": return bookingsOn ? <Bookings shopName={shopNameFromSettings(settings)} settings={settings} /> : <EmptyState title="Bookings isn't on for your shop" description="It's in beta. Ask us from Help if you'd like to try it." />;
       case "takePayment": return bookingsOn ? <TakePayment /> : <EmptyState title="Bookings isn't on for your shop" description="It's in beta. Ask us from Help if you'd like to try it." />;
-      case "events": return eventsOn ? <Events /> : <EmptyState title="Events isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
-      case "giving": return givingOn ? <Giving /> : <EmptyState title="Donations & tips isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
-      case "memberships": return membershipsOn ? <Members /> : <EmptyState title="Memberships isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
-      case "rentals": return rentalsOn ? <Rentals /> : <EmptyState title="Rentals isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
-      case "classes": return classesOn ? <Classes /> : <EmptyState title="Classes isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
+      case "events": return eventsOn ? <Events settings={settings} /> : <EmptyState title="Events isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
+      case "giving": return givingOn ? <Giving settings={settings} /> : <EmptyState title="Donations & tips isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
+      case "memberships": return membershipsOn ? <Members settings={settings} /> : <EmptyState title="Memberships isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
+      case "rentals": return rentalsOn ? <Rentals settings={settings} /> : <EmptyState title="Rentals isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
+      case "classes": return classesOn ? <Classes settings={settings} /> : <EmptyState title="Classes isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "ads": return !adsShown && subTab !== "ads-new" ? <EmptyState title="Ads is switched off" description="Switch it on to advertise your products from here." action={extrasButton} /> : <Ads closed={adsClosed} making={subTab === "ads-new" && !adsClosed} onMaking={(on) => { if (on) wantAds(); openSubTab(on ? "ads-new" : "ads"); }} shopName={shopNameFromSettings(settings)} settings={settings} onChannels={(id) => { void goTo("channels"); openSubTab(id, "channels"); }} />;
       case "channels": return <SalesChannels place={subTab} onPlace={openSubTab} onMakeAd={adsClosed ? undefined : (id) => {
         wantAds();
@@ -1463,7 +1498,7 @@ export function Dashboard() {
         {/* The Overview board draws its own header (title, period, layout and Edit board). */}
         {!ownMasthead && <PageHeader
           {...(selectedOrder && activeTab !== "orders" ? {} : pageLook(activePageId, w("Books")))} {...(activePageId === "helper" ? { icon: HelperMark } : {})} logo={headOverride?.logo}
-          breadcrumbs={headOverride ? (headOverride.back ? <BackLink label={headOverride.back.label} onClick={headOverride.back.onClick} /> : undefined) : backToSetup ? backToSetup : trail.length >= 3 ? <Breadcrumbs trail={trail} /> : undefined}
+          breadcrumbs={headOverride ? (headOverride.back ? <BackLink label={headOverride.back.label} onClick={headOverride.back.onClick} /> : undefined) : backToDesigner ? backToDesigner : backToSetup ? backToSetup : trail.length >= 3 ? <Breadcrumbs trail={trail} /> : undefined}
           title={headOverride ? headOverride.title : selectedOrder && activeTab !== "orders" ? "Order detail" : navActive === "settings" && childLabel ? childLabel : copy.title}
           badge={headOverride ? headOverride.badge : pageBadge || undefined}
           description={headOverride ? headOverride.description : selectedOrder ? undefined : navActive === "settings" && childLabel ? (navChild && PAGE_COPY[navChild]?.description) || undefined : copy.description || undefined}
@@ -1557,7 +1592,7 @@ export function Dashboard() {
                 appearance={appearance}
                 settings={settings}
                 helper={helperOn ? { help: helperHelp, onOpenDraft: (card) => startProduct(card.prefill, card.review), onOpenTab: openFromHelper } : undefined}
-                onOpenAdmin={openFromHelper}
+                onOpenAdmin={openAdminFromDesigner}
                 onExit={() => { setActiveTab("design"); setSettingsTab("general"); }}
                 onPersisted={(design: any, published: boolean) =>
                   setSettings((prev: any) => ({ ...prev, draftDesign: design, ...(published ? { design } : {}) }))

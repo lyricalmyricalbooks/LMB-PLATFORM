@@ -8,6 +8,9 @@ import toast from "react-hot-toast";
 import { EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, useConfirm, PageBadge, ActionMenu } from "./riso/components";
 import { BigFigure, Board, BoardTile, Initials, InitialsStack, ListCard, TileList, TileRow } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
+import { Palette } from "lucide-react";
+import { openInDesigner } from "./studioBridge";
+import { WebsiteVisibilityBar } from "./WebsiteVisibilityBar";
 import { membersAdmin, type AdminMember, type MembersList } from "./membersApi";
 import { addressText, blankPlanForm, copyPlan, everyText, ordinal, nextText, planFormOf, planGets, stateBadge, type PlanForm } from "./membersView";
 import { PlanWindow } from "./PlanWindow";
@@ -32,7 +35,7 @@ const monthText = (month: string) => {
 };
 const problemOf = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
 
-export function Members() {
+export function Members({ settings }: { settings?: any } = {}) {
   const [data, setData] = useState<MembersList | null>(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<{ id: string; form: PlanForm } | null>(null);
@@ -66,7 +69,10 @@ export function Members() {
   return (
     <div className="bkg-page mbr-page">
       <PageActions>
-        <MoreMenu actions={[{ label: "View Membership page", icon: <ExternalLink size={16} aria-hidden />, onSelect: () => { window.open("/membership", "_blank", "noopener"); } }]} />
+        <MoreMenu actions={[
+          { label: "View Membership page", icon: <ExternalLink size={16} aria-hidden />, onSelect: () => { window.open("/membership", "_blank", "noopener"); } },
+          { label: "Design this page", icon: <Palette size={16} aria-hidden />, onSelect: () => openInDesigner({ templateId: "membershipPage", leftTab: "sections" }) },
+        ]} />
         <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={startNew} disabled={data.plans.length >= MAX_PLANS}>New plan</PrimaryButton>
       </PageActions>
 
@@ -179,6 +185,8 @@ export function Members() {
           {shown.map((m) => <MemberRow key={m.id} member={m} money={money} onChanged={changed} onOpen={() => setOpen(m)} onWrite={canWrite ? () => setWriting(m) : undefined} />)}
         </ul></ListCard>
       )}
+
+      <WebsiteVisibilityBar feature="memberships" settings={settings} />
 
       {open && <MemberStory member={data.members.find((m) => m.id === open.id) || open} money={money} onWrite={canWrite ? () => { setWriting(open); setOpen(null); } : undefined} onClose={() => setOpen(null)} />}
       {writing && <WriteMember member={writing} onClose={() => setWriting(null)} />}

@@ -12,6 +12,8 @@ import { plainError } from "../plainError";
 import { productPhoto } from "../productPhoto";
 import { Bars, BoardTile, FilterTabs, Initials, ListCard, Photo } from "../riso/board";
 import { MoreMenu, NotesLine } from "../riso/calm";
+import { Palette } from "lucide-react";
+import { openInDesigner } from "../studioBridge";
 import { EmptyState, ErrorState, LoadingState, PageActions, PrimaryButton, SearchField, SecondaryButton, useConfirm } from "../riso/components";
 import { tradeApi, type TradePage } from "./tradeApi";
 import { TradeRulesDialog, TradeShopDialog } from "./TradeDialogs";
@@ -117,7 +119,10 @@ export function TradeAccounts({ onOpenCustomer }: { onOpenCustomer: (email: stri
   return (
     <div className="ta-page">
       <PageActions>
-        <MoreMenu label="More for trade accounts" actions={[{ label: "Copy the order page's link", onSelect: () => { void copyLink(); } }]} />
+        <MoreMenu label="More for trade accounts" actions={[
+          { label: "Copy the order page's link", onSelect: () => { void copyLink(); } },
+          { label: "Design account page", icon: <Palette size={16} aria-hidden />, onSelect: () => openInDesigner({ templateId: "accountPage", leftTab: "sections" }) },
+        ]} />
         <PrimaryButton onClick={() => setShop("new")}>Add a shop</PrimaryButton>
       </PageActions>
       <div className="rp-board ta-lead" data-alone={!bars.length || undefined}>

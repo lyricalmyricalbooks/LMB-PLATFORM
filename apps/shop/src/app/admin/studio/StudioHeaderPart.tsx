@@ -39,13 +39,15 @@ import { placeColours, writePlaceColours } from "./pagePart";
 import type { OwnColours } from "../../features/site/colorSchemes";
 import { SectionFieldEditor } from "../ThemeEditorExtensions";
 import { uploadStudioImage } from "./mediaUpload";
-import { headerPieceState, type StudioFeatures } from "./studioFeatures";
+import { headerPieceState, type StudioFeatureKey, type StudioFeatures } from "./studioFeatures";
 
 type Change = (fn: (d: any) => any, meta?: { label?: string; coalesce?: string }) => void;
 export type HeaderPartProps = {
   view: HeaderView; onView: (view: HeaderView) => void;
   design: any; settings?: any; pages: any[];
   features?: StudioFeatures;
+  onTurnOn?: (id: StudioFeatureKey) => void;
+  turningOn?: string | null;
   device: RegionDevice; scope: "all" | "page"; pageLabel: string; onScope: (scope: "all" | "page") => void;
   change: Change; onNotice: (text: string, undo?: boolean) => void;
   renderField: (picked: PickedField) => ReactNode;
@@ -145,9 +147,27 @@ export function StudioHeaderPart(p: HeaderPartProps) {
         {turnOnPieces.length > 0 && (
           <div className="studio-piece-more-settings" data-header-more-settings>
             <p className="studio-hint">
-              Available in Settings › General: {turnOnPieces.map(key => headerPieceState(p.features!, key).label).join(", ")}.
+              Available for your shop: {turnOnPieces.map(key => headerPieceState(p.features!, key).label).join(", ")}.
             </p>
-            <SettingsLink to="general">Open Settings</SettingsLink>
+            <div className="studio-turnon-chips">
+              {p.onTurnOn && turnOnPieces.map(key => {
+                const state = headerPieceState(p.features!, key);
+                const fid = (key === "support" ? "giving" : key) as StudioFeatureKey;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className="studio-turnon-chip"
+                    data-turn-on={fid}
+                    disabled={p.turningOn === fid}
+                    onClick={() => p.onTurnOn!(fid)}
+                  >
+                    {p.turningOn === fid ? `Turning on…` : `Turn on ${state.label}`}
+                  </button>
+                );
+              })}
+              <SettingsLink to="general#gs-ways">Open Settings</SettingsLink>
+            </div>
           </div>
         )}
       </>);
@@ -312,8 +332,8 @@ export function StudioHeaderPart(p: HeaderPartProps) {
       {key === "logo" && !look.logoUrl && word("siteName", "Your shop’s name")}
       {WORDS[key] && word(WORDS[key]!, "Word")}
       {key === "social" && (shopSocialLinks(p.settings).length
-        ? <><p className="studio-hint studio-piece-intro">{shopSocialLinks(p.settings).map(l => l.name).join(", ")}. On phones they sit in the menu.</p><SettingsLink to="general">Change your accounts</SettingsLink></>
-        : <><p className="studio-hint studio-piece-intro">Link your accounts and their icons show here.</p><SettingsLink to="general">Link your accounts</SettingsLink></>)}
+        ? <><p className="studio-hint studio-piece-intro">{shopSocialLinks(p.settings).map(l => l.name).join(", ")}. On phones they sit in the menu.</p><SettingsLink to="general#gs-social">Change your accounts</SettingsLink></>
+        : <><p className="studio-hint studio-piece-intro">Link your accounts and their icons show here.</p><SettingsLink to="general#gs-social">Link your accounts</SettingsLink></>)}
       {first.filter(x => x.field.key !== "announcementText" || !list.length).map(x => p.renderField(x))}
       {key === "announcement" && <StudioAnnouncements design={p.design} change={p.change} onNotice={p.onNotice} />}
     </>;
