@@ -62,7 +62,7 @@ import { renderExpenses, saveReceiptToLocalFile, readShippingFieldsFromReceipt }
 import { openReviewInbox } from './review-inbox.js';
 import { findExistingLabel, describeExistingLabel, websiteLabelWords } from '../lib/carriers/label-duplicate-guard.js';
 import {
-  findRatePurchase, forgetPurchase, parcelKey, pendingPurchasesFor, rememberPurchase, unknownShippoOutcome,
+  findRatePurchase, forgetBoughtLabel, forgetPurchase, parcelKey, pendingPurchasesFor, rememberPurchase, unknownShippoOutcome,
 } from '../lib/carriers/pending-purchases.js';
 import { isShippoTestKey, isWebsiteFulfilled } from '../lib/website-link.js';
 import { websiteShipmentNote } from './website-link.js';
@@ -1366,6 +1366,9 @@ function postageOrderChoices() {
 }
 
 // ── The shop's own currency ──
+const REFUND_NOT_SAVED = '⚠ The refund was requested, but your books could not save it. Don’t post that label or ask again: keep this page open and check your connection.';
+const COST_NOT_SAVED = 'Its cost is not saved in your books yet. Don’t buy it again: keep this page open and check your connection.';
+
 /** The currency the shop's books are kept in: what every `baseAmount` and shipping profit figure counts. */
 function shopCurrency() {
   return TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
@@ -1389,9 +1392,12 @@ async function valuePostageExpense(expense) {
   return expense;
 }
 
-/** A filed cost, and what a customer paid for delivery, in the shop's own currency (the Tax Centre's rules, lib/sale-fx.js). */
+/**
+ * A filed cost, and what a customer paid for delivery, in the shop's own currency (the Tax Centre's rules, lib/sale-fx.js).
+ * A cost still waiting for its own day's rate counts at today's, so its order never looks like it was posted for free.
+ */
 function postageWorth(expense) {
-  return expenseValue(expense, _fxRateCache, shopCurrency()).amount;
+  return expenseValue({ ...expense, fxMissing: false }, _fxRateCache, shopCurrency()).amount;
 }
 function deliveryPaid(order) {
   return saleCadAmounts({ shippingPaid: order.shippingPaid, shippingCurrency: order.shippingCurrency, date: order.date }, 'CAD', _fxRateCache, shopCurrency()).shippingCad;
@@ -1650,6 +1656,18 @@ function cpShipmentIdsFrom(payload) {
  * Returns a count of what landed and what still needs a figure, so the caller
  * can say so once rather than per shipment.
  */
+// Labels a sweep filed that the books could not save. Until they are, no sweep moves its "last looked" date on: after a
+// reload the next one has to find them again.
+let _sweptUnsaved = false;
+async function saveSweptPostage(filed) {
+  if (filed || _sweptUnsaved) _sweptUnsaved = await saveTaxCenter() === false;
+  return !_sweptUnsaved;
+}
+function finishCpSweep() {
+  writeCpSweepStamp(Date.now());
+  _cpSweepReachBackTo = 0;
+}
+
 async function sweepCanadaPostShipments({ force = false, pins = [] } = {}) {
   const settings = TAX_CENTER.settings || {};
   const credentials = resolveCanadaPostCredentials(settings);
@@ -1746,15 +1764,13 @@ async function sweepCanadaPostShipments({ force = false, pins = [] } = {}) {
       if (needsAmount(candidate)) blank++;
     }
 
-    writeCpSweepStamp(Date.now());
-    _cpSweepReachBackTo = 0;
     noteIntegrationSuccess('canadapost');
 
     if (filed) {
       const linked = applyConfidentShippingLinks();
       // The tracking number belongs on the order too, not only on the expense.
       const stamped = writeTrackingBackToOrders(TAX_CENTER.businessExpenses || []);
-      await saveTaxCenter().catch(e => console.warn('Canada Post sweep save failed', e));
+      if (await saveSweptPostage(true)) finishCpSweep();
       renderTaxCenter();
       renderShippingAnalysisHub();
       const needsReview = TAX_CENTER.businessExpenses
@@ -1764,6 +1780,7 @@ async function sweepCanadaPostShipments({ force = false, pins = [] } = {}) {
       showPostageSweepAlert({ filed, linked: linkedNow, blank, needsReview });
       return { filed, linked, blank, stamped };
     }
+    if (await saveSweptPostage(false)) finishCpSweep();
     return { filed: 0, linked: 0, blank: 0, stamped: 0 };
   } catch (error) {
     console.warn('Canada Post shipment sweep failed', error);
@@ -2052,7 +2069,7 @@ async function sweepShippingEmails({ force = false, pins = [] } = {}) {
     const found = await gmailJson('listReceiptEmails', `limit=25&q=${encodeURIComponent(query)}`);
     const ids = (found.emails || []).map(email => cpText(email?.id)).filter(Boolean);
     if (!ids.length) {
-      if (!byPin) writeEmailSweepStamp(Date.now());
+      if (await saveSweptPostage(false) && !byPin) writeEmailSweepStamp(Date.now());
       noteIntegrationSuccess('shipping-email');
       return { filed: 0, linked: 0, blank: 0, stamped: 0 };
     }
@@ -2101,7 +2118,6 @@ async function sweepShippingEmails({ force = false, pins = [] } = {}) {
       if (needsAmount(candidate)) blank++;
     });
 
-    if (!byPin) writeEmailSweepStamp(Date.now());
     noteIntegrationSuccess('shipping-email');
 
     if (filed) {
@@ -2111,7 +2127,7 @@ async function sweepShippingEmails({ force = false, pins = [] } = {}) {
       const linked = applyConfidentShippingLinks();
       // The tracking number belongs on the order too, not only on the expense.
       const stamped = writeTrackingBackToOrders(TAX_CENTER.businessExpenses || []);
-      await saveTaxCenter().catch(e => console.warn('Shipping email sweep save failed', e));
+      if (await saveSweptPostage(true) && !byPin) writeEmailSweepStamp(Date.now());
       renderTaxCenter();
       renderShippingAnalysisHub();
       const linkedNow = TAX_CENTER.businessExpenses
@@ -2124,6 +2140,7 @@ async function sweepShippingEmails({ force = false, pins = [] } = {}) {
       });
       return { filed, linked, blank, stamped };
     }
+    if (await saveSweptPostage(false) && !byPin) writeEmailSweepStamp(Date.now());
     return { filed: 0, linked: 0, blank: 0, stamped: 0 };
   } catch (error) {
     console.warn('Shipping email sweep failed', error);
@@ -2749,7 +2766,7 @@ async function importShippoShippingFromApi({
   if (!TAX_CENTER.settings) TAX_CENTER.settings = {};
   if (TAX_CENTER.settings.shippoKey !== token) {
     TAX_CENTER.settings.shippoKey = token;
-    saveTaxCenter().catch(e => console.warn('Shippo key save failed', e));
+    saveTaxCenter();
   }
 
   if (btn) btn.disabled = true;
@@ -2943,7 +2960,7 @@ async function importShippoShippingFromApi({
           applyShippoExpenseEnrichments(stagedExistingEnrichments);
           TAX_CENTER.settings.shippoImportedObjectIds = Array.from(importedIds).slice(-10000);
           TAX_CENTER.settings.shippoLastImportAt = new Date().toISOString();
-          await saveTaxCenter();
+          await saveTaxCenter({ rethrow: true });
           renderTaxCenter();
         }
         if (statusEl) statusEl.textContent = `Found ${imported} new Shippo transactions (${totalInBooks.toFixed(2)} ${shopCurrency()}). Import cancelled before ledger insertion.`;
@@ -2987,8 +3004,9 @@ async function importShippoShippingFromApi({
     if (!silent || changed) {
       TAX_CENTER.settings.shippoImportedObjectIds = Array.from(importedIds).slice(-10000);
       TAX_CENTER.settings.shippoLastImportAt = new Date().toISOString();
-      await saveTaxCenter();
+      const saved = await saveTaxCenter();
       renderTaxCenter();
+      if (saved === false) throw new Error('The labels were found but could not be saved. Check your connection and import again.');
     }
     const dupNote = alreadyImported ? ` ${alreadyImported} already imported.` : '';
     const enrichNote = enrichedCount ? ` ${enrichedCount} existing expense${enrichedCount === 1 ? '' : 's'} reconciled.` : '';
@@ -3944,7 +3962,7 @@ function saveShippoApiKey() {
   }
   TAX_CENTER.settings.shippoKey = token;
 
-  saveTaxCenter()
+  saveTaxCenter({ rethrow: true })
     .then(() => {
       showToast('✓ Shippo API key saved');
       keyInput.value = '';
@@ -5765,13 +5783,13 @@ async function finishChitChatsPurchase(shipment, account) {
   if (state.draft?.id === shipment.id) delete state.draft;
   saveChitChatsState(account, state);
   await applyChitChatsShipment(shipment, account, intent?.orderNumber);
-  if (navigator.onLine) await saveTaxCenter();
+  const unsaved = navigator.onLine && await saveTaxCenter() === false ? ` ${COST_NOT_SAVED}` : '';
   // Say so when the charge differs from the confirmed quote; the books keep
   // what Chit Chats actually charged.
   const charged = chitChatsCharge(shipment); const quoted = Number(intent?.quotedTotal);
   const priceNote = charged && quoted > 0 && Math.abs(charged - quoted) >= 0.01
     ? ` Chit Chats charged ${charged.toFixed(2)} CAD (quoted ${quoted.toFixed(2)}); your books use the charged amount.` : '';
-  renderHist(); renderTaxCenter(); renderShippingAnalysisHub(); renderChitChatsPortal(`✓ Label purchased. Open / print PDF below and take the parcel to Chit Chats.${priceNote}`);
+  renderHist(); renderTaxCenter(); renderShippingAnalysisHub(); renderChitChatsPortal(`✓ Label purchased. Open / print PDF below and take the parcel to Chit Chats.${priceNote}${unsaved}`);
   // Fetch immediately so a later printer jam or disconnect can use the cache.
   fetchChitChatsLabelArtifact({ ...account, shipmentId: shipment.id }).catch(() => {});
 }
@@ -5861,7 +5879,7 @@ async function importChitChatsShippingHandler({ full = false } = {}) {
     }
     saveChitChatsState(account, state);
     for (const shipment of Object.values(state.shipments || {})) await applyChitChatsShipment(shipment, account);
-    if (!account.isTest) await saveTaxCenter();
+    if (!account.isTest && await saveTaxCenter() === false) throw new Error('The shipments were read but could not be saved in your books. Check your connection and refresh again.');
     const summary = `✓ ${count} paid ${account.isTest ? 'staging shipments saved for practice; no expenses filed' : 'shipments checked; existing expenses kept without duplicates'}${recentOnly ? ` (last ${CHITCHATS_REFRESH_DAYS} days — use Import paid shipments in Tax Centre for older ones)` : ''}.`;
     renderHist(); renderTaxCenter(); renderShippingAnalysisHub(); renderChitChatsPortal(summary);
     if (status) status.textContent = summary;
@@ -6746,7 +6764,9 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
   };
   const unanswered = isTest ? [] : pendingPurchasesFor(pendingFor);
   if (unanswered.length && !(await confirmDialog(
-    'Your last try for this parcel never got an answer from Canada Post, so a label may already be paid for. '
+    (unanswered.some(p => p.label)
+      ? 'A label for this parcel is already paid for; only its cost could not be saved in your books. '
+      : 'Your last try for this parcel never got an answer from Canada Post, so a label may already be paid for. ')
       + 'Look for it on your Canada Post account first. Buying again may charge you twice.',
     { title: 'You may already have this label', okLabel: 'I checked, buy a label', cancelLabel: 'Go back', danger: true },
   ))) return;
@@ -6951,7 +6971,10 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
             .some(({ entry }) => normalizeShippingOrderNumber(entry.num) === orderForLabel);
           if (orderExists && !isSim) writeShippingLink(TAX_CENTER.businessExpenses[0], orderForLabel, 'label');
         }
-        await saveTaxCenter().catch(() => {});
+        if (await saveTaxCenter() === false && !isSim) {
+          rememberPurchase({ id: pendingId, ...pendingFor, label: cpRef });
+          showToast(`⚠ Label bought. ${COST_NOT_SAVED}`, 'warn', 12000);
+        }
         renderTaxCenter();
         renderShippingAnalysisHub();
       } catch (e) {
@@ -7165,8 +7188,9 @@ async function voidCanadaPostLabelAction(pin) {
       isTest: !!context.isSimulated
     });
     const cpExpense = (TAX_CENTER.businessExpenses || []).find(e => e && e.ref === `canadapost:${targetPin}`);
-    if (cpExpense) await recordLabelRefundRequest(cpExpense, { status: 'REQUESTED', tracking: targetPin });
-    showToast('✓ Refund requested from Canada Post. The order is back on your to-ship list. Once the money shows up on your Canada Post account, press “Refund arrived” in the shipping ledger.', 'ok', 9000);
+    const saved = !cpExpense || await recordLabelRefundRequest(cpExpense, { status: 'REQUESTED', tracking: targetPin });
+    if (!saved) showToast(REFUND_NOT_SAVED, 'warn', 12000);
+    else showToast('✓ Refund requested from Canada Post. The order is back on your to-ship list. Once the money shows up on your Canada Post account, press “Refund arrived” in the shipping ledger.', 'ok', 9000);
     closeCanadaPostLabelModal();
     showArchivedCanadaPostLabels();
   } catch (err) {
@@ -7413,13 +7437,14 @@ async function buyShippoLabelOnce(rateId, provider, serviceName, amount, currenc
 
   try {
     const to = readShippoDestinationAddress();
-    const { labelUrl, trackingNumber, recovered } = await purchaseShippoRate({
+    const { labelUrl, trackingNumber, recovered, saved } = await purchaseShippoRate({
       rateId, provider, serviceName, amount, currency,
       orderNumber: prefilledOrder,
       shipTo: parcelKey({ name: to.name, street: to.street1, zip: to.zip, country: to.country }),
     });
     if (labelUrl) window.open(labelUrl, '_blank');
-    showToast(recovered
+    if (!saved) showToast(`⚠ Label bought. Tracking: ${trackingNumber || 'N/A'}. ${COST_NOT_SAVED}`, 'warn', 12000);
+    else showToast(recovered
       ? `✓ Your earlier try had already bought this label, so nothing more was charged. Tracking: ${trackingNumber || 'N/A'}`
       : `✓ Label purchased! Tracking: ${trackingNumber || 'N/A'}`, 'ok', recovered ? 9000 : 6000);
   } catch (err) {
@@ -7464,9 +7489,7 @@ async function purchaseShippoRate({ rateId, provider, serviceName, amount, curre
     if (!err.outcomeUnknown) forgetPurchase(rateId);
     throw err;
   }
-  const bought = await recordShippoPurchase(shippoKey, data, { provider, serviceName, amount, currency, orderNumber: wantedOrder });
-  forgetPurchase(rateId);
-  return bought;
+  return recordShippoPurchase(shippoKey, data, { rateId, shipTo, provider, serviceName, amount, currency, orderNumber: wantedOrder });
 }
 
 /**
@@ -7523,9 +7546,7 @@ async function settleEarlierShippoPurchase(shippoKey, { rateId, orderNumber, shi
   for (const p of pending) {
     const tx = findRatePurchase(transactions, p.id);
     if (tx?.status === 'SUCCESS') {
-      const bought = await recordShippoPurchase(shippoKey, tx, p);
-      forgetPurchase(p.id);
-      return bought;
+      return recordShippoPurchase(shippoKey, tx, { ...p, rateId: p.id });
     } else if (tx?.status === 'ERROR' || (!tx && Date.now() - p.at > SHIPPO_NEVER_ARRIVED_MS)) {
       forgetPurchase(p.id);
     } else {
@@ -7536,7 +7557,7 @@ async function settleEarlierShippoPurchase(shippoKey, { rateId, orderNumber, shi
 }
 
 /** Books a sold Shippo label: the order, the postage expense and the link between them. */
-async function recordShippoPurchase(shippoKey, data, { provider, serviceName, amount, currency, orderNumber = '' }) {
+async function recordShippoPurchase(shippoKey, data, { rateId, shipTo = '', provider, serviceName, amount, currency, orderNumber = '' }) {
   const labelUrl = data.label_url;
   const trackingNumber = data.tracking_number;
   const transactionId = data.object_id;
@@ -7605,13 +7626,16 @@ async function recordShippoPurchase(shippoKey, data, { provider, serviceName, am
     );
     TAX_CENTER.settings.shippoImportedObjectIds =
       Array.from(new Set([...(TAX_CENTER.settings.shippoImportedObjectIds || []), transactionId])).slice(-10000);
-    await saveTaxCenter().catch(e => console.warn('Shippo label expense save failed', e));
-    renderTaxCenter();
-    renderShippingAnalysisHub();
   }
+  const saved = await saveTaxCenter() !== false;
+  // Not in the books yet: stay on record as bought, so the next try finds this label instead of paying again.
+  if (saved) forgetPurchase(rateId);
+  else rememberPurchase({ id: rateId, carrier: 'shippo', orderNumber: selectedOrderNumber, shipTo, provider, serviceName, amount, currency, label: ref });
+  renderTaxCenter();
+  renderShippingAnalysisHub();
   renderExpenses();
 
-  return { labelUrl, trackingNumber, transactionId };
+  return { labelUrl, trackingNumber, transactionId, saved };
 }
 
 // ── BATCH SHIPPING ───────────────────────────────────────────────────────
@@ -7955,7 +7979,7 @@ async function buyBatchLabels() {
         labelFileType: 'PNG',
       });
       row.status = 'bought';
-      row.reason = '';
+      row.reason = result.saved ? '' : COST_NOT_SAVED;
       row.labelUrl = result.labelUrl || '';
       row.tracking = result.trackingNumber || '';
       row.transactionId = result.transactionId || '';
@@ -8014,6 +8038,7 @@ function openBatchRowInForm(index) {
 /** Records a refund request: marks the expense, frees the order, credits the books if settled. */
 async function recordLabelRefundRequest(expense, { status = 'REQUESTED', refundId = '', tracking = '' } = {}) {
   expense.refundRequest = { id: refundId, status, at: new Date().toISOString() };
+  forgetBoughtLabel(expense.ref); // a voided label must never be handed back as "already bought"
 
   const found = findOrderAcrossBooks(expense.shippingOrderNumber);
   if (found && unshipOrderForRefund(found.entry, tracking || expense.trackingNumber || expense.trackingPin || '')) {
@@ -8025,10 +8050,11 @@ async function recordLabelRefundRequest(expense, { status = 'REQUESTED', refundI
     const credit = refundCredit(expense, { refundId, date: today() });
     if (credit) TAX_CENTER.businessExpenses.unshift(credit);
   }
-  await saveTaxCenter().catch(e => console.warn('Refund save failed', e));
+  const saved = await saveTaxCenter() !== false;
   renderTaxCenter();
   renderExpenses();
   renderShippingAnalysisHub();
+  return saved;
 }
 
 /** "Refund label" from the shipping ledger or the batch window. */
@@ -8085,8 +8111,9 @@ async function requestLabelRefund(expenseKey) {
     const refund = parseRefund(await resp.json());
     const status = refund?.status || 'QUEUED';
     if (status === 'ERROR') throw new Error('Shippo couldn’t refund this label — the carrier may have already scanned it.');
-    await recordLabelRefundRequest(expense, { status, refundId: refund?.id || '' });
-    showToast(isSettledRefund({ status })
+    const saved = await recordLabelRefundRequest(expense, { status, refundId: refund?.id || '' });
+    if (!saved) showToast(REFUND_NOT_SAVED, 'warn', 12000);
+    else showToast(isSettledRefund({ status })
       ? '✓ Label refunded — the cost is taken back out of your books and the order is back on your to-ship list.'
       : '✓ Refund requested. The order is back on your to-ship list, and the money comes off your books automatically once Shippo confirms it.', 'ok', 9000);
   } catch (err) {
@@ -8114,9 +8141,21 @@ async function markLabelRefundArrived(expenseKey) {
     (state.credits ||= {})[credit.ref] = credit;
     saveChitChatsState(account, state);
   }
-  expense.refundRequest = { ...expense.refundRequest, status: 'SUCCESS' };
+  const requested = expense.refundRequest;
+  expense.refundRequest = { ...requested, status: 'SUCCESS' };
   expenses.unshift(credit);
-  await saveTaxCenter().catch(() => {});
+  if (await saveTaxCenter() === false) {
+    expense.refundRequest = requested;
+    expenses.splice(expenses.indexOf(credit), 1);
+    if (refundCarrier(expense) === 'chitchats') {
+      const account = { clientId: expense.ccClientId, isTest: expense.ccTestMode };
+      const state = readChitChatsState(account);
+      delete state.credits?.[credit.ref];
+      saveChitChatsState(account, state);
+    }
+    showToast('Could not save the refund. Please try again.', 'err');
+    return;
+  }
   renderTaxCenter();
   renderExpenses();
   renderShippingAnalysisHub();
@@ -8919,7 +8958,7 @@ async function confirmSuggestedShippoLink(orderNum, expenseKey) {
   }
   const label = String(expense.ref || '').replace('shippo:', '') || 'that receipt';
   try {
-    await persistManualShippingLink(expense, orderNum, () => saveTaxCenter());
+    await persistManualShippingLink(expense, orderNum, () => saveTaxCenter({ rethrow: true }));
     showToast(`Linked ${orderNum} to ${label} ✓`, 'success');
     renderShippingAnalysisHub();
 
@@ -9034,7 +9073,7 @@ async function doManualShippoLink(orderNum, expenseKey) {
   }
   const label = String(expense.ref || '').replace('shippo:', '') || 'that receipt';
   try {
-    await persistManualShippingLink(expense, orderNum, () => saveTaxCenter());
+    await persistManualShippingLink(expense, orderNum, () => saveTaxCenter({ rethrow: true }));
     showToast(`Linked ${orderNum} to ${label} ✓`, 'success');
     closeManualShippoLinkModal();
     renderShippingAnalysisHub();
@@ -9662,15 +9701,17 @@ async function unlinkShippoExpense(expenseKey) {
   }
   const label = String(expense.ref || '').replace('shippo:', '') || 'that receipt';
 
+  const before = { ...expense };
   delete expense.shippingOrderNumber;
   delete expense.shippingMatchMethod;
   expense.shippingMatchStatus = 'unmatched';
 
   try {
-    await saveTaxCenter();
+    await saveTaxCenter({ rethrow: true });
     showToast(`Unlinked ${label}`, 'ok');
     renderShippingAnalysisHub();
   } catch (err) {
+    Object.assign(expense, before);
     console.error('unlinkShippoExpense failed', err);
     showToast('Could not unlink. Please try again.', 'err');
   }

@@ -76,6 +76,10 @@ describe('does shipping pay for itself', () => {
     app.main.TAX_CENTER.businessExpenses = [label({ ref: 'canadapost:9', currency: 'CAD', amount: 20, baseAmount: null, fxRate: null, fxMissing: false })];
     expect(shipping.websiteOrdersForPricing()[0].postage).toBe(14);
   });
+  it('counts a label still waiting for its rate at today’s rate, not at its Canadian figure or as free', () => {
+    app.main.TAX_CENTER.businessExpenses = [label({ ref: 'canadapost:9', currency: 'CAD', amount: 20, baseAmount: null, fxRate: null, fxMissing: true })];
+    expect(shipping.websiteOrdersForPricing()[0].postage).toBe(14);
+  });
 });
 
 it('a refund says which currency its value is in, like the label it cancels', () => {

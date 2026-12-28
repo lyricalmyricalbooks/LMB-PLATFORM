@@ -3,7 +3,7 @@
 // and never refunded in another label's place.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildHarness, extractDecl } from './helpers/extract-decl.js';
-import { normalizeShippingOrderNumber } from '../src/lib/shipping-reconciliation.js';
+import { normalizeShippingOrderNumber, persistManualShippingLink } from '../src/lib/shipping-reconciliation.js';
 import { findOrderInAnyBook } from '../src/lib/ship-queue.js';
 import { findExistingLabel } from '../src/lib/carriers/label-duplicate-guard.js';
 import { comparableRatePrice } from '../src/lib/batch-shipping.js';
@@ -37,7 +37,7 @@ const $ = id => document.getElementById(id);
 beforeEach(() => { localStorage.clear(); form(); vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 500 }); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); document.body.innerHTML = ''; });
 
-function shippo({ confirm = async () => true, names = [] } = {}) {
+function shippo({ confirm = async () => true, names = [], save = async () => true } = {}) {
   const states = { a: { hist: [{ num: '#WEB-1', shipName: 'First Buyer' }, { num: '#WEB-2', shipName: 'Second Buyer' }] } };
   const TAX_CENTER = { settings: { shippoKey: 'shippo_live_made_up' }, businessExpenses: [] };
   const toasts = [];
@@ -53,7 +53,7 @@ function shippo({ confirm = async () => true, names = [] } = {}) {
       $, TAX_CENTER, states, ...pending, normalizeShippingOrderNumber, findOrderInAnyBook, comparableRatePrice,
       isShippoTestKey: () => false, today: () => '2026-12-28', saveState: noop, renderHist: noop, checkNewPostageLosses: noop,
       saveShippoLabelLocally: async () => null, roundCents: n => n, enrichShippoExpense: e => e, getShippingReconciliationOrders: () => [],
-      saveTaxCenter: async () => {}, renderTaxCenter: noop, renderShippingAnalysisHub: noop, renderExpenses: noop,
+      saveTaxCenter: () => save(), COST_NOT_SAVED: 'Don’t buy it again', renderTaxCenter: noop, renderShippingAnalysisHub: noop, renderExpenses: noop,
       showToast: m => toasts.push(m), currentDestinationVerification: () => null, confirmNoExistingLabel: async () => true,
       confirmDialog: confirm, normalizeCountryCode: c => c, clearFieldErrors: noop, shippoRateFormState: () => ({ rules: [], missing: [] }),
       renderShippoRateReadiness: noop, shippingFormFingerprint: () => '', renderShippingChargePrediction: noop, setCarrierTilePrice: noop,
@@ -224,7 +224,7 @@ describe('orders with more than one row', () => {
   });
 });
 
-function canadaPost({ confirm = async () => true, buyLabel, settings = {} } = {}) {
+function canadaPost({ confirm = async () => true, buyLabel, settings = {}, save = async () => true } = {}) {
   const states = { a: { hist: [{ num: '#WEB-1' }, { num: '#WEB-2' }] } };
   const TAX_CENTER = { settings, businessExpenses: [] };
   const toasts = []; const dialogs = [];
@@ -243,7 +243,7 @@ function canadaPost({ confirm = async () => true, buyLabel, settings = {} } = {}
       confirmDialog: async (...args) => { dialogs.push(args); return confirm(...args); },
       buyCanadaPostLabel: buyLabel, getZonosAccountKey: () => '', today: () => '2026-12-28', saveState: noop, renderHist: noop,
       checkNewPostageLosses: noop, roundCents: n => n, websiteLedgerRows: () => states.a.hist.map(entry => ({ entry })),
-      writeShippingLink: (e, n) => { e.shippingOrderNumber = n; }, saveTaxCenter: async () => {}, renderTaxCenter: noop,
+      writeShippingLink: (e, n) => { e.shippingOrderNumber = n; }, saveTaxCenter: () => save(), COST_NOT_SAVED: 'Don’t buy it again', renderTaxCenter: noop,
       renderShippingAnalysisHub: noop, showCanadaPostLabelModal: async () => {}, nextOrderCardHtml: () => '', escapeHtml: String,
       shippingFormFingerprint: () => '', getCanadaPostRates: quotes, estimateOfflineCanadaPostRates: () => [], setCarrierTilePrice: noop,
       renderCanadaPostRatesCard: noop, getArchivedShipmentContext: () => null, refundCanadaPostShipment: refund,
@@ -370,4 +370,111 @@ it('saving the shipping account key in a new US-dollar shop does not start its b
   });
   saveShippoApiKey();
   expect(TAX_CENTER.settings.baseCurrency).toBe('USD');
+});
+
+describe('the books could not be saved', () => {
+  const sell = b => json({ ...SOLD, rate: b.rate });
+
+  it('a bought Shippo label is found again after a reload, not paid for twice', async () => {
+    let saves = false;
+    const first = shippo({ save: async () => saves });
+    const calls = fakeShippo({ sell, list: () => json({ results: [SOLD] }) });
+    await expect(first.purchaseShippoRate(buy)).resolves.toMatchObject({ saved: false, trackingNumber: 'TRK1' });
+
+    const reloaded = shippo({ save: async () => saves }); // nothing of the purchase reached the cloud
+    saves = true;
+    await expect(reloaded.purchaseShippoRate({ ...buy, rateId: 'rate2' })).resolves.toMatchObject({ recovered: true, saved: true });
+    expect(calls.sold).toBe(1);
+    expect(reloaded.TAX_CENTER.businessExpenses).toHaveLength(1);
+    expect(pending.pendingPurchasesFor({ carrier: 'shippo', orderNumber: '#WEB-1' })).toHaveLength(0);
+  });
+
+  it('"kept on this device" while the app opens is not a failure', async () => {
+    fakeShippo({ sell });
+    await expect(shippo({ save: async () => 'kept' }).purchaseShippoRate(buy)).resolves.toMatchObject({ saved: true });
+    expect(pending.pendingPurchasesFor({ carrier: 'shippo', orderNumber: '#WEB-1' })).toHaveLength(0);
+  });
+
+  it('a label voided after that is never handed back as already bought', async () => {
+    const s = shippo({ save: async () => false });
+    const calls = fakeShippo({ sell, list: () => json({ results: [SOLD] }) });
+    await s.purchaseShippoRate(buy);
+    pending.forgetBoughtLabel(s.TAX_CENTER.businessExpenses[0].ref);
+    await s.purchaseShippoRate({ ...buy, rateId: 'rate2' });
+    expect(calls.sold).toBe(2);
+  });
+
+  it('a bought Canada Post label is said to be bought, and warned about before another', async () => {
+    const buyLabel = vi.fn(async () => PIN);
+    let agree = true;
+    const s = canadaPost({ buyLabel, confirm: async () => agree, save: async () => false });
+    await s.calculateCanadaPostRatesHandler();
+    await s.press();
+    expect(s.toasts.some(t => /Label bought.*Don’t buy it again/.test(t))).toBe(true);
+    agree = false;
+    await s.press();
+    expect(s.dialogs.at(-1)[0]).toMatch(/already paid for/);
+    expect(buyLabel).toHaveBeenCalledTimes(1);
+  });
+
+  /** The real saveTaxCenter's two answers to a failure: false, or a throw when asked for one. */
+  const failedSave = async ({ rethrow = false } = {}) => { if (rethrow) throw new Error('not saved'); return false; };
+  function books(names, expense, deps = {}) {
+    const toasts = [];
+    const TAX_CENTER = { settings: {}, businessExpenses: [expense] };
+    const noop = () => {};
+    const fns = buildHarness({
+      names, returns: `{ ${names.join(', ')} }`,
+      deps: {
+        TAX_CENTER, $: () => ({ value: 'made-up' }), HOME_CURRENCY: 'CAD', saveTaxCenter: failedSave, showToast: m => toasts.push(m),
+        findPostageByKey: () => expense, persistManualShippingLink, renderShippingAnalysisHub: noop, renderTaxCenter: noop, renderExpenses: noop,
+        closeManualShippoLinkModal: noop, escapeHtml: String, confirmDialog: async () => true, refundState: () => 'requested',
+        refundCarrier: () => 'canadapost', refundCredit: () => ({ ref: 'canadapost-refund:1', amount: -12 }), today: () => '2026-12-28', ...deps,
+      },
+    });
+    return { ...fns, toasts, TAX_CENTER };
+  }
+
+  it.each(['confirmSuggestedShippoLink', 'doManualShippoLink'])('%s does not claim a link that was not saved', async name => {
+    const expense = { ref: 'shippo:tx1' };
+    const s = books([name], expense);
+    await s[name]('#WEB-1', 'k');
+    expect(expense.shippingOrderNumber).toBeUndefined();
+    expect(s.toasts).toEqual(['Could not save link. Please try again.']);
+  });
+
+  it('an unlink that was not saved keeps the link', async () => {
+    const expense = { ref: 'shippo:tx1', shippingOrderNumber: '#WEB-1', shippingMatchStatus: 'matched', shippingMatchMethod: 'label' };
+    const s = books(['unlinkShippoExpense'], expense);
+    await s.unlinkShippoExpense('k');
+    expect(expense).toMatchObject({ shippingOrderNumber: '#WEB-1', shippingMatchStatus: 'matched', shippingMatchMethod: 'label' });
+    expect(s.toasts).toEqual(['Could not unlink. Please try again.']);
+  });
+
+  it('a refund that was not saved is not called recorded, and can be confirmed again', async () => {
+    const expense = { ref: 'canadapost:1', amount: 12, refundRequest: { status: 'REQUESTED' } };
+    const s = books(['markLabelRefundArrived'], expense);
+    await s.markLabelRefundArrived('k');
+    expect(s.TAX_CENTER.businessExpenses).toEqual([expense]);
+    expect(expense.refundRequest.status).toBe('REQUESTED');
+    expect(s.toasts).toEqual(['Could not save the refund. Please try again.']);
+  });
+
+  it('an account key that was not saved is not called saved', async () => {
+    const s = books(['saveShippoApiKey'], {});
+    s.saveShippoApiKey();
+    await vi.waitFor(() => expect(s.toasts).toHaveLength(1));
+    expect(s.toasts[0]).toMatch(/Failed to save/);
+  });
+
+  it('labels a check found but could not save are saved by the next check before it moves on', async () => {
+    let answer = false;
+    const save = vi.fn(async () => answer);
+    const { saveSweptPostage } = buildHarness({ names: ['saveSweptPostage'], moduleState: 'let _sweptUnsaved = false;', returns: '{ saveSweptPostage }', deps: { saveTaxCenter: save } });
+    expect(await saveSweptPostage(true)).toBe(false);
+    answer = true;
+    expect(await saveSweptPostage(false)).toBe(true);
+    expect(await saveSweptPostage(false)).toBe(true);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
 });

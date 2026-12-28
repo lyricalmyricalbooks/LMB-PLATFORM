@@ -3,7 +3,8 @@
 // A purchase request can reach the carrier and be charged while the answer is
 // lost: a dropped connection, a timeout, the page closed. Written down BEFORE
 // the request leaves and removed only once the outcome is known, so the next
-// try for the same parcel is checked first instead of paid for again.
+// try for the same parcel is checked first instead of paid for again. A label
+// that was bought but whose cost could not be saved stays here too (`label`).
 //
 // Kept on this device. No DOM, no network.
 
@@ -34,6 +35,11 @@ export function rememberPurchase(record) {
 
 export function forgetPurchase(id) {
   write(read().filter(r => r.id !== id));
+}
+
+/** A bought label (`label`, its expense's ref) that was voided: it is no longer a purchase to find again. */
+export function forgetBoughtLabel(label) {
+  write(read().filter(r => !r.label || r.label !== label));
 }
 
 /** Unanswered purchases for the same order, or the same address when neither has an order. */
