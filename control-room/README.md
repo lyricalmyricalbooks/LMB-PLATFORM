@@ -169,7 +169,7 @@ Today or in its counts, except before the first real shop.
   code somebody was shown finds its error, here or in the find bar.
 - **Inbox** (`ui/inboxUi.js`): who waits, the conversation, and the shop it came from, side by side; Questions and Lost
   access are the same page. **Draft an answer** (`draftAnswers.js`, `POST /api/control/support/draft`) writes from the help
-  pages and the shop's own state; nothing is sent until you press Send. Saved answers and **Write to shops** open beside it.
+  pages and the shop's own state; nothing is sent until you press Send. Saved answers open beside it. Writing to shops has its own place, Messages.
 - **Ask** (`ask.js`, `ui/askUi.js`): one button on every page. It looks things up and writes drafts through the one AI door
   (`services/helper`), and suggests buttons; it never presses one. It reads the same facts Today and the shop pages show.
 - **Reminders** (`reminders.js`): pick a day and the shop comes back to the to-do list then.

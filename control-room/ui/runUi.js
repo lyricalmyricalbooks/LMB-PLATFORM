@@ -532,6 +532,8 @@ export function renderSwitches({ el, state, shops, act }) {
 
 // ── History ──
 const DID = [[/fee|price|setting|bill|payment/, "tag", "sky"], [/invite|waitlist|member|admin|sign/, "people", "lilac"], [/update|release|roll/, "up", "mint"], [/job|repair/, "tool", "mint"], [/email|message|newsletter|note/, "mail", "lilac"], [/clos|delet|breach|problem|incident/, "alert", "apricot"]];
+/** A job Autopilot did, in the history: by itself, or by somebody who pressed it. */
+export const autopilotSaid = (who, title) => `${who ? `${who} pressed` : "Autopilot"}: ${title.replace(/^./, (c) => c.toLowerCase())}`;
 const didIcon = (what) => { const found = DID.find(([is]) => is.test(String(what))); return found ? [found[1], found[2]] : ["pencil", "paper"]; };
 /** Everything anyone did, a tile a day. `say(entry)` puts one line in words. */
 export function renderHistory({ el, entries, say, nameOf, siteOf = () => null, onOpen }) {
