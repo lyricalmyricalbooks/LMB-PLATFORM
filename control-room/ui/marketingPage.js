@@ -117,8 +117,8 @@ export function createMarketingPage({ el, api, money, askYes, openDrawer, closeD
     });
   }
   function amounts(c) {
-    const list = el("ul", { className: "cr-mk-amounts" }, c.perDayCents ? el("li", {}, el("b", { textContent: sayMoney(c.perDayCents) }), el("span", { textContent: `Every day since ${longDay(c.perDaySince)}` }), press({ el }, "Stop counting", "outline", async () => { await post("campaigns/spend", { id: c.id, perDayCents: 0 }); closeDrawer(); await open(); })) : null,
-      ...[...c.spent].reverse().map((one) => el("li", {}, el("b", { textContent: sayMoney(one.cents) }), el("span", { textContent: one.daily ? `Each day, up to ${longDay(one.on)}` : longDay(one.on) }), press({ el }, "Take it out", "outline", async () => { if (!(await askYes(`Take ${sayMoney(one.cents)} out?`, { yes: "Take it out" }))) return; await post("campaigns/spend", { id: c.id, take: one.id }); closeDrawer(); await open(); }))));
+    const list = el("ul", { className: "cr-mk-amounts" }, c.perDayCents ? el("li", {}, el("b", { textContent: sayMoney(c.perDayCents) }), el("span", { textContent: `Every day since ${longDay(c.perDaySince)}` }), press({ el }, "Stop counting", "outline", () => act(async () => { await post("campaigns/spend", { id: c.id, perDayCents: 0 }); closeDrawer(); }))) : null,
+      ...[...c.spent].reverse().map((one) => el("li", {}, el("b", { textContent: sayMoney(one.cents) }), el("span", { textContent: one.daily ? `Each day, up to ${longDay(one.on)}` : longDay(one.on) }), press({ el }, "Take it out", "outline", async () => { if (!(await askYes(`Take ${sayMoney(one.cents)} out?`, { yes: "Take it out" }))) return; await act(async () => { await post("campaigns/spend", { id: c.id, take: one.id }); closeDrawer(); }); }))));
     openDrawer("Every amount", null, [list]);
   }
 
