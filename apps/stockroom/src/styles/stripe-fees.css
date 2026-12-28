@@ -48,6 +48,8 @@
   border-top: var(--stroke-hair) solid var(--border-default);
 }
 .sf-recon { margin-top: var(--space-4); }
+/* The close button stays beside the title on a phone. */
+.sf-recon .sf-cur-head { flex-wrap: nowrap; align-items: flex-start; }
 
 .sf-cur-head {
   display: flex;

@@ -13,6 +13,7 @@
 // what to do about it. Pure, so every rule can be tested without a browser.
 
 import { fmt, getSym } from './money.js';
+import { HOME_CURRENCY } from './shop-profile.js';
 
 const str = (v) => (v == null ? '' : String(v)).trim();
 
@@ -32,9 +33,12 @@ export function parseScannedAmount(value) {
   if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
   const raw = str(value);
   if (!raw) return 0;
-  // A leading minus (or the Unicode one), or accounting brackets.
-  const negative = /^[-−]|^\(.*\)$/.test(raw);
-  let text = raw.replace(/[^\d.,]/g, '');
+  // A minus in front (before or after the currency: "-$12", "CAD -12"), one
+  // straight behind the figure ("12.00-"), or accounting brackets. The European
+  // "12,-" means twelve even, so a dash after a separator is not a minus.
+  const negative = /^[^\d.,(−-]*[−-]\s*[^\d\s.,−-]?\s*[\d.,]|\d\s*[−-]$|^[^\d(]*\([^)]*\)/.test(raw);
+  // The dot in "Rs. 500" belongs to the letters, and one left at the end is a full stop.
+  let text = raw.replace(/\p{L}\./gu, ' ').replace(/[^\d.,]/g, '').replace(/[.,]+$/, '');
   if (!/\d/.test(text)) return 0;
 
   const lastDot = text.lastIndexOf('.');
@@ -263,7 +267,7 @@ export function scanUncertainFields(reading) {
 export function scanMoney(n, cur) {
   const code = str(cur).toUpperCase();
   const value = Number(n) || 0;
-  return code && getSym(code) === code ? `${code} ${value.toFixed(2)}` : fmt(value, code || 'CAD');
+  return code && getSym(code) === code ? `${code} ${value.toFixed(2)}` : fmt(value, code || HOME_CURRENCY);
 }
 
 /**
@@ -290,7 +294,7 @@ export function scanMoney(n, cur) {
  */
 export function scanReadChecks(f = {}) {
   const checks = [];
-  const cur = f.currency || 'CAD';
+  const cur = f.currency || HOME_CURRENCY;
   const formatDate = f.formatDate || ((d) => d);
   const money = (n) => scanMoney(n, cur);
   const readDate = f.date ? formatDate(f.date) : 'that';

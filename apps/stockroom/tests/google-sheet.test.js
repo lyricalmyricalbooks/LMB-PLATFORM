@@ -41,6 +41,21 @@ describe('the Sales lines and the card', () => {
     expect(salesSheetLines({ moth: BOOKS.moth }, { moth: { _loadFailed: true, hist: STATES.moth.hist } })).toEqual([]);
   });
 
+  it('names the currency each sale was made in, not the one its book is priced in today', () => {
+    const states = { moth: { hist: [{ date: '2026-11-01', num: 'F-1', chan: 'Fair', qty: 2, price: 18, cur: 'USD' }] } };
+    expect(salesSheetLines({ moth: BOOKS.moth }, states)[0].slice(6, 8)).toEqual([36, 'USD']);
+  });
+
+  it('puts only Canadian amounts in the CAD column, blank when the CAD value is not known', () => {
+    const cad = (currency, e) => expensesSheetLines({ b: { id: 'b', title: 'B', currency } }, { b: { expenses: [{ id: 1, date: '2026-11-01', ...e }] } })[0][7];
+    // A US-dollar shop's own value of a euro cost.
+    expect(cad('USD', { amount: 50, currency: 'EUR', baseCurrency: 'USD', baseAmount: 54 })).toBe('');
+    // The saved rate turned dollars into the euros the book is kept in.
+    expect(cad('EUR', { amount: 92, currency: 'EUR', origAmount: 100, origCurrency: 'USD', fxRate: 0.92, baseCurrency: 'CAD', baseAmount: null })).toBe('');
+    expect(cad('CAD', { amount: 100, currency: 'USD', fxRate: 1.4 })).toBe(140);
+    expect(cad('CAD', { amount: -100, currency: 'USD', baseCurrency: 'CAD', baseAmount: -137 })).toBe(-137);
+  });
+
   it('lists costs and payments to artists newest first, leaving out voided and unapproved ones', () => {
     expect(expensesSheetLines(BOOKS, STATES, { isPractice: (b) => b.title === 'Test' })).toEqual([
       ['2026-10-20', 'Moth Book', 'Payment to artist', 'E-transfer', '', 50, 'CAD', 50, ''],

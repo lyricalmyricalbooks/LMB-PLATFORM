@@ -27,7 +27,8 @@ Each month a press pays the plan fee plus what its shop cost to run the month be
   3rd (the export settles by then): `billing.billRunningCosts` adds one Stripe invoice item to the shop's subscription
   (idempotency key `running-cost-<shop>-<month>`, `discountable: false`),
   and it lands on the next monthly bill. Only the part of the month the plan was paid for counts (`paidShare`), so a
-  trial month costs nothing. Test shops, ended plans and pay-as-you-sell presses are skipped. Each month is written on
+  trial month costs nothing, and neither does time paused for not paying (`stoppedTimes` on the row; a season's break
+  the press chose still pays). Test shops, ended plans and pay-as-you-sell presses are skipped. Each month is written on
   the subscription (`runningCosts[month]`, `lastRunningCost`) so a re-run adds nothing.
 - **No surprises.** Every day the job projects this month's bill (the fee plus the running cost
   so far drawn as a straight line to the month's end). If it passes the press's amount ($25 unless they choose another

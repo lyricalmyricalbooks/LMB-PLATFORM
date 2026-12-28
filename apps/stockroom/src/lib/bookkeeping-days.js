@@ -15,6 +15,10 @@
 // Pure: no DOM, no state.
 
 import { IN_PERSON_CHANNELS } from './market-day.js';
+import { HOME_CURRENCY } from './shop-profile.js';
+
+/** Where an in-person tax is charged when nothing says: Canada, or no place at all for a US-dollar shop. */
+export const IN_PERSON_COUNTRY = HOME_CURRENCY === 'USD' ? '' : 'Canada';
 
 /** The columns before and after the tax columns, exactly as the shop writes them. */
 export const DAY_COLUMNS_BEFORE_TAX = Object.freeze(['Date', 'Sales before tax', 'Shipping', 'Discounts', 'Gift cards sold', 'Gift cards used', 'Refunds']);
@@ -71,10 +75,10 @@ export function suggestedTaxBookName(rate) {
  */
 export function inPersonTaxOf(setting) {
   if (!setting || clean(setting.rate) === '') return null;
-  const rate = Number(clean(setting.rate));
+  const rate = Number(clean(setting.rate).replace(',', '.')); // 9,975 is how many people type 9.975
   if (!Number.isFinite(rate) || rate < 0 || rate > 100) return null;
   const name = clean(setting.bookName).replace(/\s+/g, ' ').slice(0, 40)
-    || suggestedTaxBookName({ country: setting.country || 'Canada', region: setting.region, rate });
+    || suggestedTaxBookName({ country: setting.country || IN_PERSON_COUNTRY, region: setting.region, rate });
   return { rate, name, included: setting.included !== false };
 }
 

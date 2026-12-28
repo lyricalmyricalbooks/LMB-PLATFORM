@@ -43,6 +43,7 @@
  */
 
 import { roundCents } from './money.js';
+import { HOME_CURRENCY } from './shop-profile.js';
 
 /** Supported billing cadences, in the order the editor lists them. */
 export const RECURRING_FREQUENCIES = [
@@ -125,7 +126,7 @@ export function normalizeRecurring(sub) {
     id: s.id || '',
     desc: String(s.desc || '').trim(),
     cat: s.cat || 'Other',
-    currency: s.currency || 'CAD',
+    currency: s.currency || HOME_CURRENCY,
     amount: Number(s.amount) || 0,
     startDate: s.startDate || '',
     endDate: s.endDate || '',
@@ -484,7 +485,7 @@ export function monthlyEquivalentOn(sub, dateStr) {
  * the total is approximate rather than quietly under-reporting it — the same
  * posture the rest of the Tax Centre takes when a rate is missing offline.
  */
-export function summarizeRecurring(subs, rates = {}, base = 'CAD', now = new Date()) {
+export function summarizeRecurring(subs, rates = {}, base = HOME_CURRENCY, now = new Date()) {
   const out = {
     monthlyBase: 0, annualBase: 0,
     activeCount: 0, pausedCount: 0, endedCount: 0, scheduledCount: 0,
