@@ -118,7 +118,7 @@ test("errors: only one that was quiet long enough is cleared, and one that came 
   const found = await it.find();
   assert.deepEqual(found.map((i) => i.error), ["a"]);
   await it.act(found[0]);
-  assert.deepEqual(it.calls[0], ["state", BY_ITSELF, { id: "a", fixed: true }]);
+  assert.deepEqual(it.calls[0], ["state", BY_ITSELF, { id: "a", fixed: true, seenAt: ago(15 * DAY) }]);
   store.rows.set("a", { ...store.rows.get("a"), lastAt: ago(14.5 * DAY) });
   assert.notEqual((await it.find())[0].key, found[0].key);
 });
@@ -185,6 +185,7 @@ test("a shop you closed stops being billed a day later, and not before", async (
   const found = await it.find();
   assert.deepEqual(found.map((i) => i.shopId), ["a"]);
   await it.act(found[0]);
+  await assert.rejects(it.act({ shopId: "e" }), refused, "opened again since");
   assert.deepEqual(it.calls[0], ["end", BY_ITSELF, { shopId: "a", when: "today" }]);
 });
 
@@ -312,4 +313,14 @@ test("on the real desks: a question they wrote on again since is never closed", 
   await world.support.addTo(kit, { id: ticket.id, body: "And for a frame as well?" });
   await assert.rejects(world.support.close(BY_ITSELF, { id: ticket.id, seen: 2 }), (e) => e.status === 409);
   assert.equal((await world.support.close(admin, { id: ticket.id })).ticket.status, "closed");
+});
+
+test("on the real desks: an error met again since it was looked at is left open", async () => {
+  const world = platformWorld({ start: NOW.toISOString() });
+  const id = "a".repeat(24);
+  world.errorStore.rows.set(id, { id, message: "It broke", route: "GET /x", state: "open", lastAt: ago(HOUR), count: 9 });
+  await assert.rejects(world.ask(adminClaims(world.clock), "POST", "/api/control/errors/state", { id, fixed: true, seenAt: ago(20 * DAY) }).then((a) => { if (a.status !== 200) throw Object.assign(new Error(a.body.message), a); }), (e) => e.status === 409);
+  assert.equal(world.errorStore.rows.get(id).state, "open");
+  assert.equal((await world.ask(adminClaims(world.clock), "POST", "/api/control/errors/state", { id, fixed: true, seenAt: ago(HOUR) })).status, 200);
+  assert.equal(world.errorStore.rows.get(id).state, "fixed");
 });

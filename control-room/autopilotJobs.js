@@ -146,9 +146,9 @@ export function autopilotJobs(parts) {
       words: "An error nobody has met for a while is marked fixed. It opens again by itself, and comes to Today, if it returns.",
       async find({ number, now }) {
         return (await errorStore.list({ since: new Date(now.getTime() - 30 * DAY).toISOString() })).filter((row) => row.state !== "fixed" && age(row.lastAt, now) >= number * DAY)
-          .map((row) => ({ key: `${row.id}|${row.lastAt}`, error: row.id, title: row.message || "An error with no words", words: `Last seen on ${dayWords(row.lastAt)}` }));
+          .map((row) => ({ key: `${row.id}|${row.lastAt}`, error: row.id, seenAt: row.lastAt, title: row.message || "An error with no words", words: `Last seen on ${dayWords(row.lastAt)}` }));
       },
-      async act(item, { claims }) { await errorsDesk.setState(claims, { id: item.error, fixed: true }); return { words: "Marked fixed." }; },
+      async act(item, { claims }) { await errorsDesk.setState(claims, { id: item.error, fixed: true, seenAt: item.seenAt }); return { words: "Marked fixed." }; },
     },
     jobs && runJob && { id: "money-jobs-again", group: "money", title: "Do a billing or email job that stopped again", icon: "run", startsOn: false, touches: "It can bill shops and write to owners, just as the job itself does every night.", every: 30, most: 2, tooMany: 5, waits: [60, 240], settle: 1, rounds: 3, button: "Do it again",
       words: "The nightly jobs that bill shops, close them on their dates or email their owners are done again when one stops. Each is made so nobody is billed or written to twice.", ...again(CAREFUL_AGAIN) },
@@ -246,7 +246,11 @@ export function autopilotJobs(parts) {
         return (await registry.listShops()).filter((row) => real(row) && row.closure && OPEN_PLANS.includes(row.billing?.status) && !row.billing.cancelAtPeriodEnd && age(row.closure.at, now) >= DAY)
           .map((row) => ({ key: `${row.shopId}|${row.closure.at}`, shopId: row.shopId, name: nameOf(row), title: nameOf(row), words: `Closed on ${dayWords(row.closure.at)} and still being billed` }));
       },
-      async act(item, { claims }) { await billCare.end(claims, { shopId: item.shopId, when: "today" }); return { words: "Its plan has ended, so nothing more is charged." }; },
+      async act(item, { claims }) {
+        if (!(await registry.getShop(item.shopId))?.closure) refuse("The shop is open again.");
+        await billCare.end(claims, { shopId: item.shopId, when: "today" });
+        return { words: "Its plan has ended, so nothing more is charged." };
+      },
     },
     billing?.compareWithStripe && {
       id: "plan-in-step", group: "money", title: "Keep each plan in step with Stripe", icon: "card", startsOn: false, touches: "A shop can be paused, or opened again, when Stripe says its plan changed.", every: 1440, most: 3, tooMany: 3, waits: [60, 720], button: "Take Stripe’s word",

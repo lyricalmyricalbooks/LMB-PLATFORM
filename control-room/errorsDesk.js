@@ -79,18 +79,22 @@ export function createErrorsDesk({ admins, store, registry, readShop, activity =
       const shops = await shopMap();
       return { item: errorView(row, { shops, now: now() }), code: clean, at: hit.at, shop: hit.shopId ? { shopId: hit.shopId, name: shops.get(hit.shopId)?.pressName ?? hit.shopId } : null };
     },
-    async setState(claims, { id, fixed } = {}) {
+    /** `seenAt`: when it was last seen as that was decided. One met again since is left open (Autopilot clears by this). */
+    async setState(claims, { id, fixed, seenAt = null } = {}) {
       const by = adminOf(claims, admins, now().getTime());
       if (typeof id !== "string" || !/^[0-9a-f]{24}$/.test(id) || typeof fixed !== "boolean") throw new ControlError(400, "Pick an error first.");
       const at = now().toISOString();
       let changed = false;
+      let back = false;
       const row = await store.update(id, (was) => {
-        changed = Boolean(was) && (was.state === "fixed") !== fixed;
+        back = Boolean(was) && seenAt !== null && was.lastAt !== seenAt;
+        changed = Boolean(was) && !back && (was.state === "fixed") !== fixed;
         if (!changed) return null;
         const { fixedAt, fixedBy, cameBackAt, ...rest } = was;
         return fixed ? { ...rest, state: "fixed", fixedAt: at, fixedBy: by } : { ...rest, state: "open" };
       }) ?? await store.get(id);
       if (!row) throw new ControlError(404, "That error isn’t kept any more.");
+      if (back) throw new ControlError(409, "It happened again since.");
       if (changed && activity) await activity.record(activityEntry({ at, by, what: fixed ? "error-fixed" : "error-open", detail: { route: row.route, error: id } }));
       return { item: errorView(row, { shops: await shopMap(), now: now() }) };
     },
