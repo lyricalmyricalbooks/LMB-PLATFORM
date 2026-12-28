@@ -1682,6 +1682,8 @@
 .rp.cl .cr-row-said:empty { display: none; }
 .rp.cl .cr-row-facts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; margin: 0; font-size: 15px; line-height: 1.45; }
 .rp.cl .cr-board-tile > .cr-row-facts { margin-top: 14px; gap: 11px 20px; }
+/* On a phone the name keeps up to 45% of the line, so a long answer wraps instead of covering it. */
+@media (max-width: 640px) { .rp.cl .cr-row-facts { grid-template-columns: fit-content(45%) minmax(0, 1fr); } }
 .rp.cl .cr-row-facts dt { color: var(--rp-text-muted); }
 .rp.cl .cr-row-facts dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
 .rp.cl .cr-fold-plain { margin-top: 16px; border-top: 1px solid var(--rp-divider); }
