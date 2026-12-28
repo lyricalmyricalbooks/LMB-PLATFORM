@@ -11,7 +11,6 @@ const CEILING: Record<string, number> = {
   "StoreHeader.tsx": 2,
   "StorefrontThemeStyle.tsx": 17,
   "cardTypography.ts": 22,
-  "cartDrawerStyle.ts": 1,
   "checkoutSlipStyle.ts": 9,
   "colorSchemes.ts": 4,
   "designTokens.ts": 6,

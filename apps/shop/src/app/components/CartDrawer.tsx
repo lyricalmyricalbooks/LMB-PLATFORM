@@ -458,7 +458,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
                   <ul className="space-y-3">
                     {emptyPicks.map((book: any) => (
                       <li key={book.id} className="fm-bag-upsell flex flex-wrap md:flex-nowrap gap-4 p-4 items-center">
-                        <div className="fm-bag-thumb" style={{ width: "56px" }}>
+                        <div className="fm-bag-thumb">
                           <img loading="lazy" decoding="async" src={pickPhoto(design, book, 640)} alt="" className={`w-full h-full object-cover ${grayscaleThumbs ? "grayscale" : ""}`} />
                         </div>
                         <div className="flex-1 min-w-0">
