@@ -96,6 +96,18 @@ describe("planSave", () => {
     expect((plan.state.expenses as Array<{ id: number }>).map((e) => e.id).sort()).toEqual([1, 2]);
   });
 
+  it("adds up what a store owes from a sale on each device, even when this page changed only a note", () => {
+    const due = (id: number, extra: object = {}) => ({ id, storeId: 7, storeName: "Paper Moon", type: "Sale", date: "2026-11-01", qty: 1, rate: 40, amountDue: 12, paid: "pending", status: "pending", notes: "", ...extra });
+    const owing = (ledger: object[], amountOwed: number): BookState => ({ ...stateOf([]), ledger, stores: [{ id: 7, name: "Paper Moon", rate: 40, sent: 0, sold: 0, returned: 0, outstanding: 0, amountOwed }] });
+    const owed = (plan: { state: BookState }) => (plan.state.stores as Array<{ amountOwed: number }>)[0].amountOwed;
+    const base = text(owing([due(1)], 12));
+    const remote = text(owing([due(1), due(2)], 24));
+    const both = planSave({ base, remote, local: owing([due(1), due(3)], 24), book });
+    expect(owed(both)).toBe(36);
+    expect(both.conflicts).toEqual([]);
+    expect(owed(planSave({ base, remote, local: owing([due(1, { notes: "signed" })], 12), book }))).toBe(24);
+  });
+
   it("writes nothing when the cloud already holds exactly this", () => {
     const base = stateOf([sale(1)]);
     const plan = planSave({ base: text(base), remote: text(base), local: base, book });

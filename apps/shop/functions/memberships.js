@@ -254,7 +254,7 @@ function membershipActions({
         subject = say.welcomeSubject(shop);
         body = p(say.welcome(planLine, shop)) + (m.state === "trial" && m.trialEnd ? p(say.trial(dateWords(m.trialEnd, m.locale))) : m.periodEnd ? p(say.next(dateWords(m.periodEnd, m.locale))) : "");
       } else if (kind === "failed") {
-        subject = say.failedSubject(shop); body = p(say.failed); button = say.cardButton; link = accountUrl("?card=1");
+        subject = say.failedSubject(shop); body = p(say.failed); button = say.cardButton; link = accountUrl();
       } else if (kind === "ending") {
         subject = say.endingSubject(shop); body = p(say.ending(dateWords(m.periodEnd, m.locale)));
       } else {

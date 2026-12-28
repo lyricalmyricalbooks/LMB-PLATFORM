@@ -11,6 +11,7 @@ import { FREE_COPY, OTHER_METHODS, QUICK_CASH, SHEET_PAYS, cashChange, money, sp
 import { firstName, planUses, toggleUse, usables, partTenders, type TillCan, type TillCustomer, type Usable, type UsePart } from "./tillCounter";
 import { TillRefusal, tillCounterApi } from "./tillCounterApi";
 import { QUICK_TIP_PERCENTS, computeTipCents, validateSplitTender } from "./tillTender";
+import { AmountInput } from "../riso/AmountInput";
 
 export type PayExtra = { tipCents?: number; tenders?: TillTender[]; parts?: UsePart[] };
 type SplitRow = { method: "Cash" | "Card" | "Stripe QR"; amount: string };
@@ -183,7 +184,7 @@ export function PaySheet({ open, totals, customer = null, can = null, online = t
               value={tipChoice} onChange={(v) => { setTipChoice(v); setWarn(""); }} />
             {tipChoice === "other" && (
               <FormField label="Tip amount">
-                {(p) => <input {...p} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={tipOther} onChange={(e) => { setTipOther(e.target.value); setWarn(""); }} />}
+                {(p) => <AmountInput {...p} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={tipOther} onChange={(e) => { setTipOther(e.target.value); setWarn(""); }} />}
               </FormField>
             )}
           </>
@@ -196,7 +197,7 @@ export function PaySheet({ open, totals, customer = null, can = null, online = t
                 <select aria-label={`Way ${i + 1} to pay`} value={row.method} onChange={(e) => { setRows(rows.map((r, at) => (at === i ? { ...r, method: e.target.value as SplitRow["method"] } : r))); setWarn(""); }}>
                   {SPLIT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
                 </select>
-                <input type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" aria-label={`Amount ${i + 1}`} value={row.amount}
+                <AmountInput type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" aria-label={`Amount ${i + 1}`} value={row.amount}
                   onChange={(e) => { setRows(rows.map((r, at) => (at === i ? { ...r, amount: e.target.value } : r))); setWarn(""); }} />
               </div>
             ))}
@@ -216,7 +217,7 @@ export function PaySheet({ open, totals, customer = null, can = null, online = t
             </div>
             <div className="rp-till-cash-row">
               <FormField label="Cash given">
-                {(p) => <input {...p} ref={givenRef} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={given}
+                {(p) => <AmountInput {...p} ref={givenRef} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={given}
                   onChange={(e) => { setGiven(e.target.value); setWarn(""); }} />}
               </FormField>
               <div className="rp-till-change" data-tone={change ? (change.covered ? "covered" : "short") : undefined} role="status" aria-live="polite">

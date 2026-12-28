@@ -244,7 +244,7 @@ export function PageView() {
         <main className="w-full flex-1">
           {/* Comments under a blog post whose owner turned them on (Studio › Pages › the post › Let readers comment), in the post's own column. */}
           <CurrentPageContext.Provider value={{ title: shown.title, body: useHistoryCopy ? historyHtml : shown.body, pageStyle, ...post,
-            after: isPost(shown as any) && (shown as any).commentsOn && shown.id ? <PostComments pageId={shown.id} design={settings?.design} /> : undefined }}>
+            after: isPost(shown as any) && (shown as any).commentsOn && shown.id ? <PostComments key={shown.id} pageId={shown.id} design={settings?.design} /> : undefined }}>
             <PageContentSection settings={{ showTitle: true, showBody: true }} enableAnimations />
           </CurrentPageContext.Provider>
         </main>

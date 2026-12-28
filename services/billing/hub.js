@@ -173,7 +173,9 @@ export function createBillingHub({ call, rowFor, save, logChange, subscriptions,
     async tryBackup(row, invoiceId, eventId) {
       const backup = row.backupCard;
       if (!backup?.id || !invoiceId || backup.id === row.card?.id || row.backupTried?.invoiceId === invoiceId) return false;
-      await save(row.shopId, { backupTried: { invoiceId, eventId, at: nowIso() } }, null);
+      let first = false;
+      await save(row.shopId, (saved) => { first = saved.backupTried?.invoiceId !== invoiceId; return first ? { backupTried: { invoiceId, eventId, at: nowIso() } } : null; }, null);
+      if (!first) return false;
       try {
         const paid = await call("POST", `/v1/invoices/${invoiceId}/pay`, { params: { payment_method: backup.id }, idempotencyKey: `backup-${invoiceId}` });
         if (paid?.status !== "paid") return false;
@@ -232,8 +234,7 @@ export function createBillingHub({ call, rowFor, save, logChange, subscriptions,
       const number = taxNumberOf(taxNumber, BillingError);
       // Counted before the first Stripe call: a save that fails halfway gets fresh keys next time, never a key Stripe
       // already holds with other details (it refuses those for a day).
-      const changes = (row.detailChanges ?? 0) + 1;
-      await save(shopId, { detailChanges: changes }, null);
+      const { detailChanges: changes } = await save(shopId, (saved) => ({ detailChanges: (saved.detailChanges ?? 0) + 1 }), null);
       await call("POST", `/v1/customers/${row.customerId}`, {
         params: { email: cleanEmail, name: cleanName || null, ...(cleanAddress ? { address: cleanAddress } : {}) },
         idempotencyKey: `details-${row.customerId}-${shopId}-${changes}`,
@@ -324,8 +325,7 @@ export function createBillingHub({ call, rowFor, save, logChange, subscriptions,
       const open = await call("GET", "/v1/invoices", { params: { subscription: row.subscriptionId, status: "open", limit: 1 } });
       const invoice = open?.data?.[0];
       if (!invoice) throw new BillingError(409, "There's nothing to pay right now. It can take a minute to show here.");
-      const tries = (row.payNowTries ?? 0) + 1;
-      await save(shopId, { payNowTries: tries }, null);
+      const { payNowTries: tries } = await save(shopId, (saved) => ({ payNowTries: (saved.payNowTries ?? 0) + 1 }), null);
       try {
         await call("POST", `/v1/invoices/${invoice.id}/pay`, { params: { payment_method: row.card?.id ?? undefined }, idempotencyKey: `pay-now-${invoice.id}-${tries}` });
       } catch (error) {

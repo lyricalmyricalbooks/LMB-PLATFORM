@@ -42,7 +42,7 @@ export function TaxPackDialog({ year, taxCenter, settings, missing, ready, runni
       footer={<><SecondaryButton onClick={() => { setEditing(false); setNote(null); }} disabled={busy}>Back</SecondaryButton><PrimaryButton busy={busy} disabled={bad} onClick={() => void save()}>Save</PrimaryButton></>}>
       <form className="rp-money-form" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <div className="rp-money-form-row">
-          <TextField label="Rate (%)" inputMode="decimal" placeholder="e.g. 13" value={form.rate} error={bad ? "Enter a number from 0 to 100." : undefined} onChange={(e) => set({ rate: e.target.value })} />
+          <TextField label="Rate (%)" inputMode="decimal" max={100} placeholder="e.g. 13" value={form.rate} error={bad ? "Enter a number from 0 to 100." : undefined} onChange={(e) => set({ rate: e.target.value })} />
           <TextField label="Its name in your accounts" list="rp-money-tax-names" placeholder={form.rate.trim() === "" ? (US_SHOP ? "Sales tax NY, Sales tax CA…" : "GST, HST ON, PST BC…") : suggestedTaxBookName({ country: "Canada", rate: form.rate })} value={form.bookName} onChange={(e) => set({ bookName: e.target.value })} />
           <datalist id="rp-money-tax-names">{TAX_BOOK_NAMES.map((n) => <option key={n} value={n} />)}</datalist>
         </div>

@@ -416,7 +416,7 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
             <p className="bkg-questions-hint">{form.pay === "full" ? "The whole price is paid by card when they book." : form.pay === "deposit" ? "A deposit is paid by card when they book. The rest is paid at the visit." : "Nothing is paid online. You take payment at the visit and mark it paid."}</p>
             {form.pay === "deposit" && (
               <div className="bkg-two">
-                <TextField label={form.depositUnit === "percent" ? "Deposit (% of the price)" : `Deposit (${SHOP_CURRENCY})`} inputMode="decimal" placeholder={form.depositUnit === "percent" ? "25" : "0.00"} value={form.deposit}
+                <TextField label={form.depositUnit === "percent" ? "Deposit (% of the price)" : `Deposit (${SHOP_CURRENCY})`} inputMode="decimal" max={form.depositUnit === "percent" ? 100 : undefined} placeholder={form.depositUnit === "percent" ? "25" : "0.00"} value={form.deposit}
                   hint={depositHint(form.price, form.deposit, form.depositUnit)}
                   onChange={(e) => set("deposit", form.depositUnit === "percent" ? e.target.value : e.target.value.replaceAll(",", "."))} />
                 <SelectField label="Deposit is" value={form.depositUnit} onChange={(e) => { set("depositUnit", e.target.value as "amount" | "percent"); set("deposit", ""); }}>

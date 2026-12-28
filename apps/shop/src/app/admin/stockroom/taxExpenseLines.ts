@@ -1,6 +1,7 @@
 // Tax centre › Log several at once: one expense per line ("2026-11-03, Canva, 16.99"), typed or pasted from a spreadsheet.
 // The date is optional (today), the amount is the last thing on the line. Each line becomes the same row the one-at-a-time
 // form writes (addBusinessExpense), so the ledger and the old stockroom read them the same way.
+import { settleCommas } from "../typedAmount";
 import { categoryFromRules } from "./taxRules";
 import { addBusinessExpense, checkExpense, EXPENSE_CATEGORIES, isDuplicate, type ExpenseForm } from "./taxExpense";
 
@@ -10,7 +11,8 @@ export const MAX_LINES = 200;
 export type ExpenseLine = { line: number; text: string; form: ExpenseForm; amount: number; problem?: string; duplicate?: boolean; ruled?: boolean };
 
 const DATE_AT_START = /^\s*(\d{4}-\d{2}-\d{2})\s*(?:[,\t;]|\s)\s*/;
-const AMOUNT_AT_END = /(?:[,\t;]|\s)\s*(?:[A-Z]{3}\s*)?[$€£]?\s*(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*$/;
+/** "16,99" is an amount only after a space, a semicolon or a sign: in "Stickers,5,12" the commas part the columns. */
+const AMOUNT_AT_END = /(?:[,\t;]|\s)\s*(?:[A-Z]{3}\s*)?[$€£]?\s*(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|(?<=[\s;$€£])\d+,\d{2}|\d+(?:\.\d{1,2})?)\s*$/;
 
 /** Reads the lines; blank lines are skipped. Every line comes back, with a plain problem when it can't be logged. */
 export function readExpenseLines(text: string, opts: { taxCenter: Row | null; base: string; today: string; cat: string }): ExpenseLine[] {
@@ -23,7 +25,7 @@ export function readExpenseLines(text: string, opts: { taxCenter: Row | null; ba
     const d = rest.match(DATE_AT_START);
     if (d) { date = d[1]; rest = rest.slice(d[0].length); }
     const a = rest.match(AMOUNT_AT_END);
-    const amountText = a ? a[1].replace(/,/g, "") : "";
+    const amountText = a ? settleCommas(a[1]) : "";
     const desc = (a ? rest.slice(0, a.index) : rest).replace(/^[\s,;\t]+|[\s,;\t]+$/g, "").replace(/^"(.*)"$/, "$1");
     const ruledCat = categoryFromRules(opts.taxCenter, desc, EXPENSE_CATEGORIES);
     const form: ExpenseForm = { desc, cat: ruledCat || opts.cat, date, amount: amountText, currency: opts.base, trip: "", ref: "" };

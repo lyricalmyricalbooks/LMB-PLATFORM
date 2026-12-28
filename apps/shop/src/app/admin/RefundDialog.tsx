@@ -67,7 +67,7 @@ export function RefundDialog({ order, start, byHand, emails, busy, onClose, onRe
   const press = everything && giftOnly ? "Refund order" : plan.error ? "Refund" : `Refund ${cash(plan.minor)}`;
 
   const amountBox = (
-    <TextField label={`Amount to refund (${currency})`} inputMode="decimal" value={amount} placeholder={(left / 100).toFixed(2)}
+    <TextField label={`Amount to refund (${currency})`} asTyped inputMode="decimal" value={amount} placeholder={(left / 100).toFixed(2)}
       onChange={(e) => { typed.current = true; setAmount(e.target.value); }}
       error={amount.trim() && plan.error ? plan.error : undefined} hint={`Up to ${cash(left)}.`} />
   );

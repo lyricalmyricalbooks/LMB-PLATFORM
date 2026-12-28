@@ -3,12 +3,13 @@
 import { useState } from "react";
 import type { CartOffer } from "../../shared/cartReminders";
 import { MONEY_SIGN } from "./moneySign";
+import { AmountInput } from "./riso/AmountInput";
 
 /** A number typed inside a sentence: an empty or impossible one keeps the last good value. */
 export function NumberPick({ label, value, min, max, step = 1, onChange }: { label: string; value: number; min: number; max: number; step?: number; onChange: (n: number) => void }) {
   const [text, setText] = useState<string | null>(null);
   return (
-    <input className="es-pick" type="number" inputMode={step < 1 ? "decimal" : "numeric"} min={min} max={max} step={step} aria-label={label} value={text ?? String(value)}
+    <AmountInput className="es-pick" type="number" inputMode={step < 1 ? "decimal" : "numeric"} min={min} max={max} step={step} aria-label={label} value={text ?? String(value)}
       onChange={(e) => {
         setText(e.target.value);
         const n = Number(e.target.value);

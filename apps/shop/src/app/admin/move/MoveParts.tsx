@@ -13,6 +13,7 @@ import { OLD_SHOPS, oldShop, type OldShopId } from "./oldShops";
 import { fileWords } from "./readFiles";
 import type { SoFar } from "./readOld";
 import { KIND_WORDS, type FileKind, type MoveFile } from "./sortFiles";
+import { AmountInput } from "../riso/AmountInput";
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
 export const MOVE_ACCEPT = `${SPREADSHEET_ACCEPT},.json,.xml,.rss,.atom`;
@@ -141,7 +142,7 @@ export function PriceAsk({ from, change, rate, sample, onChange, onRate }: {
           <button type="button" className="rp-stage-pill" aria-pressed={!change} onClick={() => onChange(false)}>Keep the same numbers</button>
         </div>
       </div>
-      {change && <label className="rp-stage-ask" htmlFor={id}>1 {moneyName(from, true)} is worth<span className="rp-stage-inset"><em>{HOME_SIGN}</em><input id={id} className="rp-input" inputMode="decimal" placeholder="0.00" value={rate} onChange={(e) => onRate(e.target.value)} /></span></label>}
+      {change && <label className="rp-stage-ask" htmlFor={id}>1 {moneyName(from, true)} is worth<span className="rp-stage-inset"><em>{HOME_SIGN}</em><AmountInput rate id={id} className="rp-input" placeholder="0.00" value={rate} onChange={(e) => onRate(e.target.value)} /></span></label>}
       {sample && (!change || n > 0) && <small>{sample.title}: {inMoney(sample.price, from)} becomes {inMoney(change ? changedPrice(sample.price, n) : sample.price, SHOP_CURRENCY)}{change ? ". You can change any price later." : "."}</small>}
       {change && !(n > 0) && <small>Type what one is worth, or keep the same numbers.</small>}
     </section>

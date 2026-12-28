@@ -156,6 +156,14 @@ test('the same address asking for its data again adds neither a second record no
   expect([...app.db.store.keys()].filter(k => k.startsWith('privacyRequests/')).length).toBe(1);
 });
 
+test('asking for a copy and then for deletion the same day records both, with one email', async () => {
+  const app = load({ db: makeDb(SETTINGS) });
+  const ask = async (type, i) => { const r = res(), req = privacyReq('ada@example.com', i); req.body.type = type; await app.exports.__t.handlePrivacyRequest(req, r); expect(r.code).toBe(200); };
+  await ask('export', 1); await ask('delete', 2); await ask('delete', 3);
+  expect([...app.db.store].filter(([k]) => k.startsWith('privacyRequests/')).map(([, d]) => d.type).sort()).toEqual(['delete', 'export']);
+  expect(app.sent.length).toBe(1);
+});
+
 test('privacy requests from many fake addresses stay within the shop-wide email budget but are still recorded', async () => {
   const app = load({ db: makeDb(SETTINGS) });
   for (let i = 0; i < 70; i++) await app.exports.__t.handlePrivacyRequest(privacyReq(`fake${i}@example.com`, i), res());

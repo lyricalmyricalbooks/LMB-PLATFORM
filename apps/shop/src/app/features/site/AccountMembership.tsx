@@ -37,6 +37,9 @@ export function wantsMembershipCard(pathname: string, search: string, live: bool
   return live || /\/account\/membership\/?$/.test(pathname) || q.has("joined") || q.has("card") || q.has("join");
 }
 
+/** Back from the card page with a new card saved (`?card=<membership>`). Older "payment failed" emails say `?card=1`: no card yet. */
+export const newCardSaved = (search: string) => !["", "1"].includes(new URLSearchParams(search).get("card") || "");
+
 export function AccountMembership({ design, user }: { design: any; user: User }) {
   const { pathname, search } = useLocation();
   const live = useMembershipsLive();
@@ -53,7 +56,7 @@ function MembershipCard({ design, user, pathname, search }: { design: any; user:
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState("");
   const [problem, setProblem] = useState("");
-  const [note, setNote] = useState(q.has("card") ? "accountMemberCardSaved" : "");
+  const [note, setNote] = useState(newCardSaved(search) ? "accountMemberCardSaved" : "");
   const [editing, setEditing] = useState("");
   const ref = useRef<HTMLElement>(null);
   const tries = useRef(0);

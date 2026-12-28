@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { shopActionsApi, type HelperApproval, type HelperApprovalLimits } from "../shopHelper";
 import "./activity.css";
+import { AmountInput } from "../riso/AmountInput";
 
 // Helper settings › Who can say yes (functions/shopApprovals.js). The owner's choice, so nobody else sees it.
 
@@ -81,11 +82,11 @@ export function WhoCanSayYes() {
         <p className="rp-hint">Leave blank for no extra limit. Anything above these waits for you under Activity.</p>
         <div className="ha-limit-row">
           <label htmlFor="ha-lim-sale">Owner only for sales over (%)</label>
-          <input id="ha-lim-sale" className="rp-input" type="number" min={1} max={100} step="any" inputMode="decimal" value={maxSale} disabled={busy} onChange={(e) => { setMaxSale(e.target.value); setSaved(false); }} />
+          <AmountInput id="ha-lim-sale" className="rp-input" type="number" min={1} max={100} step="any" inputMode="decimal" value={maxSale} disabled={busy} onChange={(e) => { setMaxSale(e.target.value); setSaved(false); }} />
         </div>
         <div className="ha-limit-row">
           <label htmlFor="ha-lim-drop">Owner only for price drops over (%)</label>
-          <input id="ha-lim-drop" className="rp-input" type="number" min={1} max={100} step="any" inputMode="decimal" value={maxDrop} disabled={busy} onChange={(e) => { setMaxDrop(e.target.value); setSaved(false); }} />
+          <AmountInput id="ha-lim-drop" className="rp-input" type="number" min={1} max={100} step="any" inputMode="decimal" value={maxDrop} disabled={busy} onChange={(e) => { setMaxDrop(e.target.value); setSaved(false); }} />
         </div>
         <div className="ha-limit-row">
           <label htmlFor="ha-lim-batch">Owner only when changing more than (items)</label>

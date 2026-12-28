@@ -228,7 +228,9 @@ describe("memberships (M1)", () => {
     expect(t.db.store.get(`memberships/${body.id}`).state).toBe("pastDue");
     const failed = t.emails.filter((e) => e.queue === "membership-failed");
     expect(failed).toHaveLength(1);
-    expect(failed[0].html).toContain("/account/membership?card=1");
+    expect(failed[0].html).toContain("/account/membership");
+    // `?card=` is how the card page says a new card was saved: nothing was saved yet.
+    expect(failed[0].html).not.toContain("card=");
     // Events for subscriptions the shop doesn't know, and other events, are ignored.
     expect(await t.desk.onEvent({ type: "invoice.paid", data: { object: { subscription: "sub_unknown" } } })).toBe(false);
     expect(await t.desk.onEvent({ type: "charge.succeeded", data: { object: {} } })).toBe(false);

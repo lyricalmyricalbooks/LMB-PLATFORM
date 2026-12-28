@@ -143,3 +143,17 @@ test('nobody bought it yet: nothing is queued', async () => {
   expect(res.code).toBe(400);
   expect(Object.keys(data.digitalUpdates)).toHaveLength(0);
 });
+
+test('while the shop\'s bulk mail is paused nobody is passed over: the send waits and carries on with the same buyer', async () => {
+  const { db, data } = fakeDb({ j1: job() });
+  const sent = [];
+  let paused = true;
+  const deps = { db, escapeHtml, linkFor, listOrders: lister([paid('a'), paid('b')]), sendEmail: async m => { if (paused) throw Object.assign(new Error('newsletter is paused'), { permanent: true }); sent.push(m.to); } };
+  expect(await runDigitalUpdates(deps)).toMatchObject({ sent: 0, failed: 0, status: 'paused' });
+  expect(data.digitalUpdates.j1).toMatchObject({ cursor: '', failed: 0 });
+  expect(data.digitalUpdates.j1.lastError).toMatch(/^Sending paused/);
+  paused = false;
+  data.digitalUpdates.j1.status = 'queued'; // Carry on
+  expect((await runDigitalUpdates(deps)).status).toBe('sent');
+  expect(sent).toEqual(['a@example.com', 'b@example.com']);
+});

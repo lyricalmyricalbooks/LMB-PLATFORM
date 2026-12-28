@@ -12,9 +12,10 @@ import { StageError, StagePhoto, StageSwitch } from "./StageParts";
 import { keepPhoto, keptPhoto, readDraft, useKeptDraft } from "./startDrafts";
 import { useStartWay } from "./startWay";
 import { WizardActions, type WizardAction } from "./WizardActions";
+import { settleCommas } from "../typedAmount";
 
 function amount(value: string) {
-  const match = /^\$?\s*(\d{1,5})(?:[.,](\d{1,2}))?$/.exec(value.trim());
+  const match = /^(\d{1,5})(?:\.(\d{1,2}))?$/.exec(settleCommas(value.trim().replace(/^\$\s*/, "")));
   return match ? Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0")) : NaN;
 }
 

@@ -4,6 +4,7 @@
 // Each row opens a drawer with its details; the parts are the same ones Settings › General shows on a shop-only admin.
 import { useState } from "react";
 
+import { forExcel } from "../xlsxWriter";
 import { ExportDownloads, NightlyBackupDays, NightlyBackupStatus, useNightlyBackup, type ExportRun } from "../BackupsExportCard";
 import { useShopDownload } from "../DownloadShopCard";
 import { DownloadChoices } from "../DownloadChoices";
@@ -27,7 +28,7 @@ export async function stockCountsFile(load = stockroomApi.load): Promise<[string
   const { books, states } = await load();
   const entries = books.filter((b) => !isTestBook(b) && states[b.id]).map((b) => ({ book: b, state: states[b.id] }));
   if (!entries.length) return null;
-  return [`stock-counts-${new Date().toISOString().slice(0, 10)}.csv`, stockLocationsCsv(entries), "text/csv;charset=utf-8"];
+  return [`stock-counts-${new Date().toISOString().slice(0, 10)}.csv`, forExcel(stockLocationsCsv(entries)), "text/csv;charset=utf-8"];
 }
 
 export function BackupsPage() {

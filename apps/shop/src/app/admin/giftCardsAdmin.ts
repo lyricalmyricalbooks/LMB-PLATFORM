@@ -5,6 +5,7 @@ import type { GiftCardBody } from "../../shared/giftCardActions";
 import type { BadgeTone } from "./riso/components";
 import { MONEY_SIGN } from "./moneySign";
 import { shopDayLabel } from "./discountDescribe";
+import { settleCommas } from "./typedAmount";
 
 export type GiftCardStatus = { key: "active" | "used" | "disabled" | "expired" | "test"; label: string; tone: BadgeTone };
 
@@ -37,7 +38,7 @@ export const maskedCode = (card: any) => `••••${String(card?.last4 || St
 
 /** Dollars typed by the owner ("25", "25.5", "-10") → whole cents; NaN when it isn't a number. */
 export function dollarsToMinor(value: unknown): number {
-  const text = String(value ?? "").trim().replace(/^CA\$|^\$/i, "");
+  const text = settleCommas(String(value ?? "").trim().replace(/^CA\$|^\$/i, ""));
   if (!/^-?\d+(\.\d{0,2})?$/.test(text)) return NaN;
   return Math.round(Number(text) * 100);
 }

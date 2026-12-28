@@ -206,7 +206,7 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
         </dl>
         {balance > 0 && !order.refundRequest ? <>
           {summary.missing > 0 && <div className="rt-fields">
-            <TextField label={t("Refund amount", "Montant à rembourser") + " (" + currency + ")"} inputMode="decimal" value={amount}
+            <TextField label={t("Refund amount", "Montant à rembourser") + " (" + currency + ")"} asTyped inputMode="decimal" value={amount}
               onChange={e => setCustom(e.target.value)} error={amountError || undefined}
               hint={t("Based on returned item prices. Check discounts and taxes.", "Selon le prix des articles retournés. Vérifiez les rabais et les taxes.")} />
             <SecondaryButton onClick={() => setCustom(null)}>{t("Use suggested amount", "Utiliser la suggestion")} · {money(suggested)}</SecondaryButton>

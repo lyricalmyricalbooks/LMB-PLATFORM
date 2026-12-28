@@ -8,6 +8,7 @@ import { ActionMenu, Dialog, GhostButton, PrimaryButton, SecondaryButton } from 
 import { RowPic } from "../riso/board";
 import { FormChoice, FormField, FormRow, FormToggle } from "../riso/FormKit";
 import { HOME_COSTS, HOME_UNITS, homeClaim, homeOf, homeProblem, saveHome, US_HOME, type HomeCosts, type HomeUnit, type HomeYear } from "./homeShare";
+import { AmountInput } from "../riso/AmountInput";
 
 type Row = Record<string, any>;
 type Run = (mutate: (tc: Row | null) => Row, done: string) => Promise<void>;
@@ -49,7 +50,7 @@ function HomeDialog({ draft, set, year, money, before, busy, onClose, onSave }: 
   const problem = homeProblem(home) || (!simple && !draft.only && !home.hours ? "Say how many hours a week you work there." : "");
   const claim = problem ? null : homeClaim(home);
   const amount = (key: string, label: string, value: string, on: (v: string) => void, hint?: string, suffix?: string) => (
-    <FormField key={key} label={label} hint={hint} suffix={suffix}>{(p) => <input {...p} className="rp-input" type="number" inputMode="decimal" min={0} step="any" value={value} onChange={(e) => on(e.target.value)} />}</FormField>
+    <FormField key={key} label={label} hint={hint} suffix={suffix}>{(p) => <AmountInput {...p} className="rp-input" type="number" inputMode="decimal" min={0} step="any" value={value} onChange={(e) => on(e.target.value)} />}</FormField>
   );
   const save = () => { if (problem) setAsked(true); else onSave(home); };
   return (

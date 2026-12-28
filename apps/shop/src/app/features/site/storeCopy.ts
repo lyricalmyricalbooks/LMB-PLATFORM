@@ -1025,6 +1025,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "rentalsNeedName", label: "Missing name", default: "Please type your name." },
       { key: "rentalsNeedEmail", label: "Missing email", default: "Please type a working email." },
       { key: "rentalsTaken", label: "Just taken", default: "Someone just took that time. Please pick another." },
+      { key: "rentalsPriceChanged", label: "Price just changed", default: "The price has just changed. Please check it and try again." },
       { key: "rentalsNotReady", label: "Not ready", default: "Rentals aren't ready to take payments yet." },
       { key: "rentalsError", label: "Something went wrong", default: "Something went wrong. Please try again." },
       { key: "rentalsNotFound", label: "Rental not found", default: "We couldn't find this rental. Check the link in your email." },

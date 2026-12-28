@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { Dialog, GhostButton, PrimaryButton, SearchField, SecondaryButton } from "../riso/components";
 import { FormField } from "../riso/FormKit";
 import { countValue, type SheetRow, type StockCount } from "./stockCount";
+import { AmountInput } from "../riso/AmountInput";
 
 export function StockCountDialog({ year, rows, saved, lastYear, today, money, busy, onSave, onClear, onClose }: {
   year: string; rows: SheetRow[]; saved: StockCount | null; /** Last year's closing value, when it was counted here. */ lastYear: number | null; today: string; money: (n: number) => string; busy: boolean;
@@ -33,7 +34,7 @@ export function StockCountDialog({ year, rows, saved, lastYear, today, money, bu
         {!listed.length && <li><span><small>Nothing matches that search.</small></span></li>}
       </ul>
       <FormField label={`Worth of your stock when ${year} began`} hint={lastYear !== null ? `From your ${Number(year) - 1} count.` : `The closing stock on your ${Number(year) - 1} return. Leave it empty if you don't have it, or type 0 if you had none.`}>
-        {(p) => <input {...p} className="rp-input" type="number" inputMode="decimal" min={0} step="0.01" value={opening} onChange={(e) => setOpening(e.target.value)} />}
+        {(p) => <AmountInput {...p} className="rp-input" type="number" inputMode="decimal" min={0} step="0.01" value={opening} onChange={(e) => setOpening(e.target.value)} />}
       </FormField>
       <p className="rp-ex-answer" role="status"><b>{money(sum.value)}</b> of stock, at what it cost you to make. {gone > 0 ? `${money(gone)} is missing, and counts as a cost of the year.` : gone < 0 ? `${money(-gone)} more than your books say.` : sum.counted ? "The same as your books." : "A box left empty counts as your books say."}</p>
       {gone !== 0 && <p className="rp-money-note">This is only for your return. If you also write the missing ones off as a cost, it counts twice.</p>}

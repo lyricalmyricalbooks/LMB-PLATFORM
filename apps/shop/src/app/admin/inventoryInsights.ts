@@ -4,6 +4,7 @@ import { lowLineFor } from "../../shared/lowStock";
 // live book without undoing a sale made meanwhile, and the shared low-stock threshold.
 import { isDigitalBook } from "./overview/overviewInsights";
 import { bundleAvailable, isBundle, isGiftCardProduct } from "../features/site/promotions";
+import { settleCommas } from "./typedAmount";
 
 export type StockStatus = "out" | "low" | "reprint" | "ok" | "digital" | "untracked" | "bundle" | "giftCard";
 /** What kind of row: a shelf count the owner edits, or something whose stock isn't counted here. */
@@ -194,7 +195,7 @@ export function parseReceive(input: string): StockChange | null {
 
 /** Optional cost price (CAD per copy): blank clears (null), otherwise a non-negative number with cents. */
 export function parseCost(input: string): number | null | undefined {
-  const s = String(input ?? "").trim().replace(/^ca\$|^\$/i, "");
+  const s = settleCommas(String(input ?? "").trim().replace(/^ca\$|^\$/i, ""));
   if (!s) return null;
   const n = Number(s);
   if (!Number.isFinite(n) || n < 0 || n > 100000) return undefined;

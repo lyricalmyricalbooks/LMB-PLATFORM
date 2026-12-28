@@ -113,6 +113,19 @@ for (const [side, lib] of [["shop", shop], ["server", server]] as const) {
         .toEqual({ sold: { gen: 1, sup: 0 }, held: { o9: { until: "2026-12-01T00:00:00Z", lines: { gen: 1 } } } });
     });
 
+    test("after a kind was refunded whole and the order moved, a ticket still gives back its own price", () => {
+      const lines = [{ ticketId: "gen", name: "Adult", qty: 2, priceMinor: 5000 }, { ticketId: "stu", name: "Student", qty: 1, priceMinor: 3000 }];
+      const order = { lines, totalMinor: 13000, chargedMinor: 13000, refundedMinor: 3000 };
+      // The new event happens to use the refunded kind's id for its own Adult ticket.
+      const to = [{ id: "stu", name: "Adult" }];
+      const moved = lib.movedLines(lines, lib.moveKinds([{ ticketId: "gen", name: "Adult" }], to), to);
+      expect(moved).toEqual([{ ticketId: "stu", name: "Adult", qty: 2, priceMinor: 5000 }, { ticketId: "gone-stu", name: "Student", qty: 1, priceMinor: 3000 }]);
+      expect(lib.refundMinorFor({ ...order, lines: moved }, { stu: 1 }, 1)).toBe(5000);
+      // Moved once more: still one line for what was refunded.
+      const third = [{ id: "std", name: "Adult" }];
+      expect(lib.movedLines(moved, { stu: "std" }, third).map((l) => l.ticketId)).toEqual(["std", "gone-stu"]);
+    });
+
     test("extras are tidied on the event, priced on the order and left out of a ticket's refund", () => {
       const withExtras = lib.cleanEvent({ ...EVENT, extras: [{ id: "prog", name: " Programme ", priceMinor: 500 }, { name: "Drink", priceMinor: 800, maxPerOrder: 2 }] }, "ev000001") as shop.ShopEvent;
       expect(withExtras.extras).toEqual([{ id: "prog", name: "Programme", priceMinor: 500, maxPerOrder: 10 }, { id: "x2", name: "Drink", priceMinor: 800, maxPerOrder: 2 }]);

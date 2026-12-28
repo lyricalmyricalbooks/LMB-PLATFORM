@@ -16,8 +16,8 @@ vi.mock("./StoreChrome", () => ({ StoreChrome: ({ children }: any) => children }
 vi.mock("./StoreHeader", () => ({ StoreHeader: () => null }));
 vi.mock("./StoreFooter", () => ({ StoreFooter: () => null }));
 vi.mock("./StorefrontThemeStyle", () => ({ StorefrontThemeStyle: () => null }));
-const off = vi.hoisted(() => ({ list: [] as string[] }));
-vi.mock("./useSiteData", () => ({ useSiteData: () => ({ settings: { featuresOff: off.list, design: { __shopperLang: "fr", __primaryLang: "en" } } }) }));
+const off = vi.hoisted(() => ({ list: [] as string[], books: [] as any[] }));
+vi.mock("./useSiteData", () => ({ useSiteData: () => ({ books: off.books, settings: { featuresOff: off.list, design: { __shopperLang: "fr", __primaryLang: "en" } } }) }));
 
 it("recovers a failed read, keeps the French topic and searches without leaking terms into links", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -68,5 +68,21 @@ it("has no blog and no post while the control room has the blog off", async () =
     act(() => root.unmount());
   }
   off.list = [];
+  vi.unstubAllGlobals();
+});
+
+it("shows a post's products at the price the shop charges: no finished sale, and the cheapest edition", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  off.books = [
+    { id: "p1", slug: "p1", title: "Old sale", status: "published", retailPrice: 30, salePrice: 11, saleEndsAt: "2020-01-01" },
+    { id: "p2", slug: "p2", title: "Editions", status: "published", retailPrice: 99, variants: [{ id: "s", name: "Soft", price: 18 }, { id: "h", name: "Hard", price: 40 }] },
+  ];
+  article.mockResolvedValue({ id: "a", title: "Summer", slug: "summer", body: "Text", featuredProductIds: ["p1", "p2"] });
+  const el = document.createElement("div");
+  const root = createRoot(el);
+  await act(async () => root.render(<MemoryRouter initialEntries={["/journal/summer"]}><Routes><Route path="/journal/:slug" element={<JournalPostPage />} /></Routes></MemoryRouter>));
+  expect([...el.querySelectorAll(".fm-journal-products a")].map((a) => a.textContent)).toEqual(["Old sale30", "Editions18"]);
+  act(() => root.unmount());
+  off.books = [];
   vi.unstubAllGlobals();
 });

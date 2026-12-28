@@ -1030,6 +1030,7 @@ export const WORDS: Record<string, string> = {
   rentalsNeedName: "Bitte geben Sie Ihren Namen ein.",
   rentalsNeedEmail: "Bitte geben Sie eine gültige E-Mail ein.",
   rentalsTaken: "Diese Zeit wurde gerade vergeben. Bitte wählen Sie eine andere.",
+  rentalsPriceChanged: "Der Preis hat sich gerade geändert. Bitte prüfen Sie ihn und versuchen Sie es noch einmal.",
   rentalsNotReady: "Zahlungen für den Verleih sind noch nicht möglich.",
   rentalsNotFound: "Diese Ausleihe wurde nicht gefunden. Bitte prüfen Sie den Link in Ihrer E-Mail.",
   rentalsDoneEyebrow: "Alles bereit",

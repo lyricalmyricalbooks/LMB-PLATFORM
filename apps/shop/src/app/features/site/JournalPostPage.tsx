@@ -23,6 +23,8 @@ import type { Book } from "./types";
 import { productHref } from "../../lib/productHref";
 import { dateLocale, readingLanguage } from "./shopLanguage";
 import { getCopy } from "./storeCopy";
+import { displayPrice } from "./displayPrice";
+import { photoSrcSet } from "./photoSources";
 import { useCurrency } from "../../CurrencyContext";
 
 export function JournalPostPage() {
@@ -142,9 +144,9 @@ export function JournalPostPage() {
                   <div>
                     {featuredBooks.map((b) => (
                       <Link key={b.id} to={productHref(b.slug || b.id)}>
-                        {b.photos?.[0]?.url && <img src={b.photos[0].url} alt="" loading="lazy" decoding="async" />}
+                        {b.photos?.[0]?.url && <img src={b.photos[0].url} {...photoSrcSet(b.photos[0], "(min-width: 768px) 25vw, 50vw")} alt="" loading="lazy" decoding="async" />}
                         <span>{b.title}</span>
-                        <span>{formatPrice(b.isOnSale && b.salePrice ? b.salePrice : b.retailPrice)}</span>
+                        <span>{formatPrice(displayPrice(b))}</span>
                       </Link>
                     ))}
                   </div>
