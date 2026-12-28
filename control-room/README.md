@@ -237,6 +237,12 @@ change the source there, never the copies. Day or night is kept in the browser.
 New trials can't take real money before Stripe has checked the press: the payment service refuses a live payment
 until the account's `charges_enabled` is true (`services/payments/service.js` `liveChargesAllowed`).
 
+**Easier pages (28 December 2026).** Every page was looked at on a computer and a phone; the last block of `room.css` holds
+what came of it. On a phone: a page's button stands beside its title; the menu (More) opens each place's pages
+(`.cr-nav-pages`, made in `app.js` from `GROUPS`; its links carry `data-opens`, never `data-page`, which marks a page); a
+row whose line is long gets the whole width and its button goes under it (`rows.js` `LONG`). What waits for a yes comes
+first (new starters), what no shop uses folds away (`usedFirst`), and Save on Prices shows only once something changed.
+
 ## One shop's record and its fee (plan 9.3, 9.6)
 
 - **Search and filters** over the shop list: press name, shop id or owner email; health, plan and billing state.
