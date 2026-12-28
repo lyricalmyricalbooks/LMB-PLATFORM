@@ -5,6 +5,8 @@
 // Clients passed in (fakes in control-room/fakes.js):
 //   invites   get(id) -> { email, by, at, sentAt, usedAt?, shopId? } | null; set(id, row); since(iso, "at" | "sentAt") -> rows
 //   email     sendPlatform({ kind, to, data, idempotencyKey }) (services/email)
+//   promised  optional: (id) -> { go, days }: the campaign that brought somebody on the list, and the longer free trial it
+//             gave the day they joined (server/world.js). Kept on their invite, so the email and sign-up give it to them.
 import { createHash } from "node:crypto";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -18,7 +20,7 @@ export async function isInvited({ invites }, address) {
   return Boolean(await invites.get(inviteId(address)));
 }
 
-export function createInvites({ invites, email, settings, live = null, now = () => new Date() }) {
+export function createInvites({ invites, email, settings, live = null, promised = null, now = () => new Date() }) {
   // Free trial days as the control room last set them (`live`, optional), so the invite promises today's length.
   const trialDays = async () => {
     try {
@@ -53,10 +55,20 @@ export function createInvites({ invites, email, settings, live = null, now = () 
       const at = before?.at ?? now().toISOString();
       // Written first, so they can sign up the moment the email lands; `sentAt` stays empty until it went out, and then the
       // next invite sends it (the key keeps it to one).
-      if (!before) await invites.set(id, { email: address, by, at, sentAt: null, usedAt: null, shopId: null });
-      await email.sendPlatform({ kind: "waitlist-invite", to: address, data: { link: `${settings.platformUrl}/join/`, trialDays: await trialDays() }, idempotencyKey: `waitlist-invite/${id}` });
+      const usual = await trialDays();
+      // Read again on a second try: a list that couldn't be read then must not cost them their days.
+      const longer = before?.trialDays ? { go: before.go ?? "", days: before.trialDays } : promised ? await promised(id) : null;
+      const more = longer?.days > 0 ? { trialDays: longer.days, go: longer.go } : {};
+      if (!before || (more.trialDays && !before.trialDays)) await invites.set(id, { ...(before ?? { email: address, by, at, sentAt: null, usedAt: null, shopId: null }), ...more });
+      await email.sendPlatform({ kind: "waitlist-invite", to: address, data: { link: `${settings.platformUrl}/join/${more.go ? `?go=${more.go}` : ""}`, trialDays: Math.max(usual, more.trialDays ?? 0) }, idempotencyKey: `waitlist-invite/${id}` });
       await invites.set(id, { ...((await invites.get(id)) ?? {}), sentAt: now().toISOString() });
       return { email: address, invited: true, sent: true, at };
+    },
+
+    /** The longer free trial promised to somebody on the waiting list, or 0 (signup/signup.js). */
+    async trialDays(address) {
+      const row = typeof address === "string" && EMAIL.test(address.trim()) ? await invites.get(inviteId(address)) : null;
+      return row?.trialDays ?? 0;
     },
 
     /** Sign-up marks the invite used once the shop is queued (6.13). Safe to repeat. */

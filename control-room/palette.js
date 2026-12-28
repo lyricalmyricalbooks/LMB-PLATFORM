@@ -33,6 +33,7 @@ export const GROUPS = [
     { words: "Write", pages: [["messages"]] },
     { words: "Sends by itself", pages: [["messages-auto"]] },
     { words: "Who hears from you", pages: [["messages-readers"]] },
+    { words: "On your website", pages: [["messages-site"]] },
   ] },
   { id: "money", name: "Money", tabs: [
     { words: "This month", pages: [["money"]] },
@@ -102,6 +103,7 @@ export const PLACES = Object.freeze([
   { words: "People who lost access", go: "recovery", group: "Inbox", keywords: "account recovery lost email 2fa mfa lock security access" },
   { words: "Emails that send themselves", go: "messages-auto", group: "Messages", keywords: "automatic series welcome sequence drip onboarding after joins first sale quiet by itself automation" },
   { words: "Who hears from you", go: "messages-readers", group: "Messages", keywords: "news consent asked unsubscribed stopped waiting list subscribers audience opt out how often" },
+  { words: "A line on Colophon’s website", go: "messages-site", group: "Messages", keywords: "announcement bar banner strip top of the public website notice visitors sale closed holiday french" },
   { words: "Write to your shops", go: "messages", group: "Messages", keywords: "emails and news question survey bar banner stop every message waiting list sent drafts unfinished results pressed month monthly write announcement banner email notice brands 30 days terms" },
   { words: "Money this month", go: "money", group: "Money", keywords: "income over time revenue mrr arr fees payouts stripe" },
   { words: "Fair till by month", go: "fair-months", group: "Money", keywords: "pos fair till sales checkout" },

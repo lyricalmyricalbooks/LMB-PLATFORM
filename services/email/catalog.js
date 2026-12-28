@@ -155,12 +155,13 @@ export const emailEntry = (kind) => PLATFORM_EMAILS.find((e) => e.kind === kind)
 
 /**
  * One platform email drawn with its sample words, as it would go out: { subject, html, text }. `language` "fr" gives the
- * French twin where there is one. The sample shop is Moth Press, a books shop.
+ * French twin where there is one. The sample shop is Moth Press, a books shop. `own` puts the owner's own words in
+ * (ownWords.js), as a send does.
  */
-export function previewEmail(kind, { settings, language = "en" } = {}) {
+export function previewEmail(kind, { settings, language = "en", own = (parts) => parts } = {}) {
   const entry = emailEntry(kind);
   if (!entry || !TEMPLATES[kind]) throw new Error(`There is no platform email called ${kind}`);
   const words = { settings, pressName: "Moth Press", w: (text) => text, wFr: (text) => text };
   const body = language === "fr" && entry.french ? TEMPLATES_FR[kind](entry.sample, words) : TEMPLATES[kind](entry.sample, words);
-  return withIdentity(body, settings);
+  return withIdentity(own(body), settings);
 }

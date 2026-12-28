@@ -27,7 +27,7 @@ const LONG_AGO = 365;
 const own = (record, admins) => admins.map((a) => String(a).toLowerCase()).includes(String(record?.ownerEmail ?? record?.email ?? "").toLowerCase());
 const by = (record) => (record?.from ? "invite" : CAME_BY.includes(record?.cameBy) ? record.cameBy : null);
 /** The campaign that brought someone: kept with their sign-up, or in how the waitlist says they came. */
-const goOf = (record) => { const go = record?.go || (/(?:^|[?&:])go[=:]([a-z0-9-]+)/.exec(record?.source ?? "")?.[1] ?? ""); return GO_NAME.test(go) ? go : null; };
+export const goOf = (record) => { const go = record?.go || (/(?:^|[?&:])go[=:]([a-z0-9-]+)/.exec(record?.source ?? "")?.[1] ?? ""); return GO_NAME.test(go) ? go : null; };
 
 export function createGrowth({ admins, registry, funnel, visits, signups, presses = null, waitlist = null, live = () => liveSettings(), settings = {}, now = () => new Date() }) {
   /** What the Growth page shows, and everyone who asked to join with the campaign that brought them (marketing.js). */

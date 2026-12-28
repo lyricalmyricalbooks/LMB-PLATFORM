@@ -65,6 +65,8 @@ export const NETWORK_ROUTES = Object.freeze({
   "POST /api/visit": "plans",
   // The shops that said yes to being shown, on the front page (control-room/marketing.js).
   "GET /api/stories": "plans",
+  // The line across the public website (control-room/siteLine.js), read on every page of it.
+  "GET /api/site-line": "plans",
   // Reporting a shop from the public form (control-room/reports.js).
   "POST /api/report": "signinLink",
   "POST /api/signin-link": "signinLink",

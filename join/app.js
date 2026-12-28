@@ -344,7 +344,7 @@ function startFresh() {
 }
 // Looking at it before it is on, in a preview that makes no shop.
 if (PREVIEW_SHOP && query.get("start") === "new") startFresh();
-const plansRead = api("GET", "/plans").then((answer) => {
+const plansRead = api("GET", `/plans${CAMPAIGN ? `?go=${CAMPAIGN}` : ""}`).then((answer) => {
   plans = answer;
   if (plans.newStart === true) startFresh();
   kept?.words({ trialDays: Number.isInteger(plans.trialDays) ? plans.trialDays : 14, opening: plans.openingAvailable !== false });
@@ -754,7 +754,11 @@ async function carryOn(chosen) {
   // Saved at once, so the shop that sent the invite sees it was opened. It changes none of the answers.
   if (FROM && !PREVIEW_SHOP && press.from !== FROM) inviteRead.then(() => (invite ? api("POST", "/press/setup", { pressId: press.pressId, from: FROM }) : null)).catch(() => {});
   // How they found Colophon, kept once with the sign-up and only as one word of a short list (waitlist/cameBy.js).
-  else if (CAME_BY && !PREVIEW_SHOP && !press.cameBy) api("POST", "/press/setup", { pressId: press.pressId, cameBy: CAME_BY, ...(CAMPAIGN ? { go: CAMPAIGN } : {}) }).catch(() => {});
+  else if (CAME_BY && !PREVIEW_SHOP && !press.cameBy) api("POST", "/press/setup", { pressId: press.pressId, cameBy: CAME_BY }).catch(() => {});
+  // The campaign whose link opened this visit, on its own: it may give a longer trial, also to somebody who was here before
+  // or came by a shop's invite. Said on every visit by it, as it may give more by now; what they were already promised is
+  // never lost (frontDoor.js).
+  if (CAMPAIGN && !PREVIEW_SHOP) api("POST", "/press/setup", { pressId: press.pressId, go: CAMPAIGN }).catch(() => {});
   await Promise.race([plansRead, new Promise((done) => setTimeout(done, 1500))]);
   bringing ??= KEPT && !PREVIEW_SHOP ? bringProducts({ look: KEPT, press, api }) : null;
   const answered = fillAnswers();

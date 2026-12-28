@@ -1,7 +1,7 @@
 // Marketing, as pages: reads /control/marketing and shows Growth, Campaigns, one campaign, Posts and ads, Shop stories or
 // People to reach, by the address (#growth, #campaigns/<id>, #posts/<campaign>, #shop-stories, #reach). app.js hands it
 // the room's own helpers; what each page looks like is marketingUi.js and postMaker.js.
-import { DEFAULT_LINE, FALLBACK, FOR, REACH_KINDS, REACH_STEPS, RUNS_ON } from "../marketingWords.js";
+import { DEFAULT_LINE, FALLBACK, FOR, REACH_KINDS, REACH_STEPS, RUNS_ON, TRIALS, withDays } from "../marketingWords.js";
 import { qrSvg } from "../qr.js";
 import { letterButton as press } from "./lettersUi.js";
 import { longDay, monthLine, renderCampaign, renderCampaigns, renderGrowthPage, renderReach, renderStories, short, sitePicture } from "./marketingUi.js";
@@ -47,8 +47,8 @@ export function createMarketingPage({ el, api, money, askYes, openDrawer, closeD
     const title = text(c?.title ?? ready.title, { maxLength: 60, placeholder: "Potters, on Instagram" });
     const where = select(RUNS_ON.map((p) => [p.id, p.words]), c?.place ?? ready.place ?? "instagram");
     const other = text(c?.placeOther, { maxLength: 40 });
-    const headline = text(c?.headline ?? start.headline, { maxLength: 70 });
-    const line = el("textarea", { className: "rp-textarea", rows: 2, maxLength: 160, value: c?.line ?? DEFAULT_LINE });
+    const headline = text(withDays(c?.headline ?? start.headline, Math.max(c?.trialDays ?? 0, view.trialDays ?? 0)), { maxLength: 70 });
+    const line = el("textarea", { className: "rp-textarea", rows: 2, maxLength: 160, value: withDays(c?.line ?? DEFAULT_LINE, Math.max(c?.trialDays ?? 0, view.trialDays ?? 0)) });
     const offered = view.starters;
     const site = select(offered.map((s) => [s.id, s.name]), "");
     const style = el("select", { className: "rp-select" });
@@ -80,16 +80,19 @@ export function createMarketingPage({ el, api, money, askYes, openDrawer, closeD
     const showPage = () => { pageOf.hidden = opens.value === "pricing"; };
     opens.addEventListener("change", showPage);
     showPage();
+    const trial = select(TRIALS, c?.trialDays ?? 0);
+    trial.addEventListener("change", () => { for (const box of [headline, line]) box.value = withDays(box.value, Math.max(Number(trial.value), view.trialDays ?? 0)); });
     const until = text(c?.until ?? "", { type: "date", min: today() });
     const limit = text(c?.limitCents ? String(c.limitCents / 100) : "", { inputMode: "decimal", placeholder: "150" });
     return form(c ? "Change this campaign" : "New campaign", [
       field("Its name, for you", title), field("Where you’ll put it", where), otherOf(where, other, "Where is that?"), field("Who it’s for", audience),
       field("What it opens", opens), pageOf,
+      field("Free trial for the shops it brings", trial, "A longer one is said on its page. Anyone who comes while it runs keeps it, even if they open later."),
       field("Last day, if it has one", until), field("Most you want to spend", limit, "You get an email when you reach it. Leave it empty if it’s free."),
     ], c ? "Save" : "Make its link", async () => {
       const limitCents = limit.value.trim() ? centsOf(limit.value) : 0;
       if (limitCents === null) throw new Error("Write the limit as an amount, like 150.");
-      const { id } = await post("campaigns/save", { ...(c ? { id: c.id } : {}), title: title.value, ...(c ? {} : { link: ready.link }), opens: opens.value, place: where.value, placeOther: other.value, audience: audience.value, starter: site.value, style: style.value, headline: headline.value, line: line.value, until: until.value || null, limitCents });
+      const { id } = await post("campaigns/save", { ...(c ? { id: c.id } : {}), title: title.value, ...(c ? {} : { link: ready.link }), opens: opens.value, place: where.value, placeOther: other.value, audience: audience.value, starter: site.value, style: style.value, headline: headline.value, line: line.value, trialDays: Number(trial.value), until: until.value || null, limitCents });
       say(c ? "Saved." : "Its link and page are ready.");
       if (ready.link) { location.hash = `posts/${id}`; return; }
       if (location.hash === `#campaigns/${id}`) await open(); else location.hash = `campaigns/${id}`;

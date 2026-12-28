@@ -20,7 +20,7 @@ import { randomBytes } from "node:crypto";
 import { activityEntry } from "./activity.js";
 import { drawCampaignPage } from "./campaignPage.js";
 import { ControlError, adminOf } from "./controlRoom.js";
-import { DEFAULT_LINE, FALLBACK, FOR, REACH_KINDS, REACH_STEPS, RUNS_ON, dayOf, isRunning, linkName, settled, spentCents } from "./marketingWords.js";
+import { DEFAULT_LINE, FALLBACK, FOR, REACH_KINDS, REACH_STEPS, RUNS_ON, TRIALS, dayOf, withDays, trialAt, isRunning, linkName, settled, spentCents } from "./marketingWords.js";
 import { reachable } from "./messages.js";
 import { STARTERS, STARTERS_RECORD, starterRows } from "./starterSites.js";
 import { GO_NAME } from "../waitlist/cameBy.js";
@@ -44,12 +44,21 @@ const pressable = (name, words, dark) => `<button name="answer" value="${name}" 
 /** Orders a shop has had in all, from its row (sales.js). */
 const ordersOf = (row) => [row.sales?.days, row.sales?.fair].flatMap((list) => Object.values(list ?? {})).reduce((n, day) => n + (day.orders ?? 0), Number.isInteger(row.sales?.earlier) ? row.sales.earlier : 0);
 
-export function createMarketing({ admins, campaigns, stories, reach, growth, registry, visits, signups = null, state = null, auditLog = null, activity = null, email = null, settings, now = () => new Date(), random = randomBytes, log = console.error }) {
+export function createMarketing({ admins, campaigns, stories, reach, growth, registry, visits, signups = null, state = null, auditLog = null, activity = null, email = null, settings, usualTrial = async () => settings.trialDays, now = () => new Date(), random = randomBytes, log = console.error }) {
   const nowMs = () => now().getTime();
   const at = () => now().toISOString();
   const site = String(settings.platformUrl ?? "").replace(/\/+$/, "");
   const quietly = (read, otherwise = null) => Promise.resolve().then(read).catch(() => otherwise);
   const record = (by, what, detail) => (activity ? activity.record(activityEntry({ at: at(), by, what, detail })) : null);
+  /** The free trial everybody gets, as Money › Prices has it now. */
+  const usualDays = async () => { const days = await quietly(usualTrial); return Number.isInteger(days) && days >= 0 ? days : settings.trialDays ?? 0; };
+  /** Running once more: a last day that has passed is gone. */
+  const startedAgain = (row) => { const until = row.until && row.until < dayOf(nowMs()) ? null : row.until; return { ...row, state: "running", until, trialLog: logged(row, row.trialDays ?? 0, until ?? null) }; };
+  /** What a campaign's longer trial was, and from when: someone keeps what was promised the day they came (`trialAt`). */
+  const logged = (row, days, until) => {
+    const log = row?.trialLog ?? [], last = log.at(-1);
+    return (last?.days ?? 0) === days && (!days || (last?.until ?? null) === until) ? log : [...log, { at: at(), days, until }].slice(-60);
+  };
   const newId = () => random(6).toString("hex");
   const campaignOf = async (id) => (GO_NAME.test(String(id ?? "")) ? campaigns.get(id) : null);
   const find = async (id) => { const found = await campaignOf(id); if (!found) throw new ControlError(404, "That campaign isn’t here any more."); return found; };
@@ -67,7 +76,7 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
   const shown = (campaign, people, opened) => {
     const mine = people.filter((p) => p.go === campaign.id);
     const shopIds = mine.flatMap((p) => p.shopIds);
-    const { days = {}, ...rest } = campaign;
+    const { days = {}, trialLog: _log, ...rest } = campaign;
     return { ...rest, link: linkOf(campaign.id), running: isRunning(campaign, nowMs()), pressed: Object.values(days).reduce((a, b) => a + b, 0), days, asked: mine.length, shops: shopIds.length, opened: shopIds.filter((id) => opened.has(id)).length, waiting: shopIds.filter((id) => !opened.has(id)), spentCents: spentCents(campaign, nowMs()) };
   };
 
@@ -121,7 +130,7 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
         growth: answer, site,
         campaigns: runs.map((c) => shown(c, people, opened)).sort((a, b) => Number(b.running) - Number(a.running) || String(b.createdAt).localeCompare(String(a.createdAt))),
         spentLately: runs.reduce((sum, c) => sum + spentCents(c, nowMs(), since), 0),
-        starters: shownStarters,
+        starters: shownStarters, trialDays: await usualDays(),
         stories: told.map((story) => storyFor(byId.get(story.id), story)).sort((a, b) => String(b.answeredAt ?? b.askedAt).localeCompare(String(a.answeredAt ?? a.askedAt))),
         worthAsking: worthAsking(rows, new Set(told.map((s) => s.id)), owners),
         people: contacts.sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt))),
@@ -146,18 +155,19 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
       const fields = {
         title, audience: audience.id, ...website, until, limitCents,
         place: RUNS_ON.some((p) => p.id === asked.place) ? asked.place : was?.place ?? "other", placeOther: oneLine(asked.placeOther ?? was?.placeOther, 40),
+        trialDays: TRIALS.some(([days]) => days === asked.trialDays) ? asked.trialDays : was?.trialDays ?? 0,
         opens: (asked.opens ?? was?.opens) === "pricing" ? "pricing" : "website",
         headline: oneLine(asked.headline ?? was?.headline, 70) || audience.headline, line: oneLine(asked.line ?? was?.line, 160) || DEFAULT_LINE,
       };
       if (was) {
-        const next = await campaigns.update(was.id, (row) => (row ? { ...row, ...fields, toldAt: limitCents > spentCents(row, nowMs()) ? null : row.toldAt ?? null } : null));
+        const next = await campaigns.update(was.id, (row) => (row ? { ...row, ...fields, toldAt: limitCents > spentCents(row, nowMs()) ? null : row.toldAt ?? null, trialLog: logged(row, row.state === "stopped" ? 0 : fields.trialDays, until) } : null));
         await record(by, "campaign-changed", { id: was.id, title });
         return { id: next.id };
       }
       const wish = linkName(asked.link || title) || "hello";
       for (let n = 1; n < 40; n += 1) {
         const id = n === 1 ? wish : `${wish}-${n}`;
-        if (await campaigns.create(id, { id, ...fields, spent: [], perDayCents: 0, perDaySince: null, state: "running", days: {}, toldAt: null, createdAt: at(), by })) {
+        if (await campaigns.create(id, { id, ...fields, spent: [], perDayCents: 0, perDaySince: null, state: "running", days: {}, toldAt: null, trialLog: logged(null, fields.trialDays, until), createdAt: at(), by })) {
           await record(by, "campaign-made", { id, title });
           return { id };
         }
@@ -195,7 +205,7 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
       const by = adminOf(claims, admins, nowMs());
       const was = await find(id);
       if (!["running", "stopped"].includes(wanted)) throw new ControlError(400, "Stop it or start it.");
-      await campaigns.update(id, (row) => (wanted === "stopped" ? { ...settled(row, nowMs(), newId()), perDayCents: 0, perDaySince: null, state: "stopped" } : { ...row, state: "running", until: row.until && row.until < dayOf(nowMs()) ? null : row.until }));
+      await campaigns.update(id, (row) => (wanted === "stopped" ? { ...settled(row, nowMs(), newId()), perDayCents: 0, perDaySince: null, state: "stopped", trialLog: logged(row, 0, null) } : startedAgain(row)));
       if (was.state !== wanted) await record(by, wanted === "stopped" ? "campaign-stopped" : "campaign-started", { id, title: was.title });
       return { id };
     },
@@ -224,7 +234,17 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
       const shownNow = await starters();
       const starter = shownNow.find((s) => s.id === campaign.starter) ?? shownNow[0] ?? starterOf(campaign.starter);
       const style = starter.styles.some((x) => x.id === campaign.style) ? campaign.style : starter.styles[0].id;
-      return drawCampaignPage({ campaign, starter, style, site });
+      // The days this page promises are the ones sign-up gives today, also after the campaign's longer trial is over.
+      const longer = isRunning(campaign, nowMs()) ? campaign.trialDays ?? 0 : 0;
+      const days = Math.max(longer, await usualDays());
+      return drawCampaignPage({ campaign: { ...campaign, headline: withDays(campaign.headline, days), line: withDays(campaign.line, days), trialDays: longer ? days : 0 }, starter, style, site });
+    },
+
+    /** The longer free trial this campaign gives somebody who came at `when` (now), in days, or 0 (signup/, waitlist/invites.js). */
+    async trialOf(name, when = null) {
+      const campaign = await campaignOf(name);
+      const ms = Math.min(when ? Date.parse(when) : nowMs(), nowMs());
+      return campaign && Number.isFinite(ms) ? trialAt(campaign, ms) : 0;
     },
 
     /** Emails the owner once when a campaign reaches the limit they set. Safe to run as often as you like. */

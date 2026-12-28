@@ -55,7 +55,7 @@ import { createBreachRegister } from "../control-room/breaches.js";
 import { republishStatus } from "../status/publish.js";
 import { runBook } from "../control-room/runbook.js";
 import { controlRoomPeople } from "../control-room/people.js";
-import { createInvites } from "../waitlist/invites.js";
+import { createInvites, inviteId } from "../waitlist/invites.js";
 import { googleReadinessFromEnv } from "../google/readiness.js";
 import { hostedGoogleLink } from "../google/hosted.js";
 import { accountingEnv, accountingStores, hostedAccounting } from "../services/accounting/hosted.js";
@@ -123,7 +123,8 @@ import { createAccessRequests } from "../control-room/accessRequests.js";
 import { accessRequestRoutes } from "../accounts/accessRequestRoutes.js";
 import { businessRoutes, createBusinessRoom } from "../control-room/business.js";
 import { createLive, liveRoutes } from "../control-room/live.js";
-import { createGrowth } from "../control-room/growth.js";
+import { createGrowth, goOf } from "../control-room/growth.js";
+import { createSiteLine, siteLinePublicRoutes, siteLineRoutes } from "../control-room/siteLine.js";
 import { createMarketing, goPath, marketingPublicRoutes, marketingRoutes } from "../control-room/marketing.js";
 import { createVisits, visitPublicRoutes } from "../signup/visits.js";
 import { createSitePictures, sitePictureRoutes } from "../control-room/sitePictures.js";
@@ -338,7 +339,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   let emailsDesk = null;
   // Emails to shops from the control room, made below; the mailing address typed there signs the platform's news.
   let letters = null;
-  const email = createEmailService({ env, fetch, token, registry, sentLog, bulkPaused: () => rollout.paused("bulk-email"), paused: (kind) => emailsDesk?.isPaused(kind) ?? false, shopStart: (shopId) => shopData.get(shopId, "firstWeek/start"), mailingAddress: () => letters?.mailingAddress() ?? "", now });
+  const email = createEmailService({ env, fetch, token, registry, sentLog, bulkPaused: () => rollout.paused("bulk-email"), paused: (kind) => emailsDesk?.isPaused(kind) ?? false, ownWords: (kind) => emailsDesk?.ownWords(kind) ?? null, shopStart: (shopId) => shopData.get(shopId, "firstWeek/start"), mailingAddress: () => letters?.mailingAddress() ?? "", now });
 
   // Receipts by email (beta): each shop's own receipts address on the platform mailbox (services/receipts).
   const receiptMail = createReceiptMail({ env, fetch, token, registry, auditLog, offered: offeredBy("receipt-mail"), now });
@@ -391,7 +392,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // queued, and the shop-maker job answers that it isn't switched on.
   const stores = firestoreSignupStores(platform);
   const inviteStore = firestoreInvites(platform);
-  const invites = createInvites({ invites: inviteStore, email, settings, live, now });
+  const invites = createInvites({ invites: inviteStore, email, settings, live, promised: async (id) => { const row = (await waitlist.list()).find((one) => inviteId(one.email) === id); const go = goOf(row); return go ? { go, days: await marketing.trialOf(go, row.lastSignedUpAt ?? row.firstSignedUpAt ?? row.at) } : null; }, now });
   const signInLinkMaker = signInLinks({ fetch, token, projectId });
   const signup = createSignup({
     ...stores, registry, billing, email, auth: signInLinkMaker, settings, invites, admins: controlRoomAdmins(env), live, now,
@@ -411,7 +412,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     lastNudge = await nudge("shop-maker");
     return lastNudge;
   } : null;
-  const frontDoor = createFrontDoor({ ...firestoreFrontDoorStores(platform), email, auth: signInLinkMaker, settings, now, signup, stagedFiles, making: (shopId) => shopMaker.progress(shopId), domainLookup, freeNameTaken: freeAddressTaken(registry), live,
+  const frontDoor = createFrontDoor({ ...firestoreFrontDoorStores(platform), email, auth: signInLinkMaker, settings, now, signup, stagedFiles, making: (shopId) => shopMaker.progress(shopId), domainLookup, freeNameTaken: freeAddressTaken(registry), live, trialOf: (go, when) => marketing.trialOf(go, when),
     // On Cloud Run (K_SERVICE is set there), Open my shop runs the shop maker now instead of at the next minute (move 3).
     ...(startMaking ? { startMaking } : {}),
     // Whether anything makes shops here: read when asked, since the shared run is built below.
@@ -592,7 +593,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const signupFunnel = createSignupFunnel({ admins, registry, shopData, now });
   const growth = createGrowth({ admins, registry, funnel: signupFunnel, visits: siteVisits, signups: stores.signups, presses: firestoreFrontDoorStores(platform).presses, waitlist, live, settings, now });
   const marketingStores = firestoreMarketing(platform);
-  const marketing = createMarketing({ admins, ...marketingStores, growth, registry, visits: siteVisits, signups: stores.signups, state: platformState, auditLog, activity, email, settings, now });
+  const marketing = createMarketing({ admins, ...marketingStores, growth, registry, visits: siteVisits, signups: stores.signups, state: platformState, auditLog, activity, email, settings, usualTrial: async () => (await live()).trialDays, now });
+  const siteLine = createSiteLine({ admins, state: platformState, activity, now: now });
   const reportStore = firestoreShopReports(platform);
   const reports = createReports({ admins, registry, store: reportStore, email, activity, now });
   const disputes = createDisputes({ admins, registry, store: disputeStore, now });
@@ -833,6 +835,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...signupFunnelRoutes(signupFunnel),
     ...liveRoutes(createLive({ admins, registry, store: liveSales, now })),
     ...marketingRoutes(marketing),
+    ...siteLineRoutes(siteLine),
     ...starterSitesRoutes(starterSites),
     ...emailsDeskRoutes(emailsDesk),
     ...starterScoresRoutes(starterScores),
@@ -864,7 +867,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const door = createApi({
     openingAvailable: Boolean(sharedRun),
     newStart: async () => (await rollout.scope("newstart")) === "all",
-    signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...marketingPublicRoutes(marketing), ...reportPublicRoutes(reports), ...visitPublicRoutes(createVisits({ store: siteVisits, now, log })), ...shopLookPublicRoutes(createShopLook()), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors, shippo: shippoLink })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...helperShopDoorRoutes(helper), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
+    signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, trialOf: (go, when) => marketing.trialOf(go, when), plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...marketingPublicRoutes(marketing), ...siteLinePublicRoutes(siteLine), ...reportPublicRoutes(reports), ...visitPublicRoutes(createVisits({ store: siteVisits, now, log })), ...shopLookPublicRoutes(createShopLook()), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors, shippo: shippoLink })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...helperShopDoorRoutes(helper), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
     onSignedIn: deviceWatch({ devices: firestoreDevices(platform), email, now }),
     limits: apiLimits,
     onError: errorBook.record,

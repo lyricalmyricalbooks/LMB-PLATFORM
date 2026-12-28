@@ -230,14 +230,18 @@ export function buildPostMaker({ el, view, start, say, onLink = null }) {
     const mineTurn = (turn += 1);
     const said = line.value.trim() || now.price?.say || audienceOf(null).ad;
     const { price } = now;
+    // The days somebody who comes by this campaign's link gets, or the usual ones.
+    const from = view.campaigns.find((c) => c.id === now.campaign && c.running);
+    const days = Math.max(from?.trialDays ?? 0, view.trialDays ?? 14);
+    const free = days ? `Try it free for ${days} days` : "Start your shop";
     const src = price ? (price.card ? `data:image/svg+xml,${encodeURIComponent(qrSvg(link()).replace("<svg ", '<svg width="640" height="640" '))}` : price.art ? artSrc(price.art, now.tint) : "") : now.art ? artSrc(now.art, now.tint) : now.picture?.src;
     await Promise.all([document.fonts?.load(face(600, 100), said), document.fonts?.load(face(700, 50), "Colophon")]).catch(() => {});
     let image = src ? await loadPicture(src).catch(() => null) : null;
     if (!image && !price && !now.art && now.picture?.thumb) image = await loadPicture(now.picture.thumb).catch(() => null);
     if (mineTurn !== turn) return;
     for (const { size, canvas } of boards()) {
-      if (price) (price.card ? drawCard : drawPrice)(canvas, size, { ...price, say: said, tint: now.tint, image, button: "Try it free for 14 days" });
-      else drawPost(canvas, size, { say: said, tint: now.tint, image, art: Boolean(now.art), foot: story ? [story.person, story.name].filter(Boolean).join(", ") : "", button: story ? "" : "Try it free for 14 days" });
+      if (price) (price.card ? drawCard : drawPrice)(canvas, size, { ...price, say: said, tint: now.tint, image, button: free });
+      else drawPost(canvas, size, { say: said, tint: now.tint, image, art: Boolean(now.art), foot: story ? [story.person, story.name].filter(Boolean).join(", ") : "", button: story ? "" : free });
       canvas.setAttribute("aria-label", `${size.words}: ${[said, price?.num, ...(price?.bars ?? []).flat(), price?.under].filter(Boolean).join(" ")}`);
     }
   }

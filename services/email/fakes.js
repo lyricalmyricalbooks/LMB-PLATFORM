@@ -97,7 +97,7 @@ export function fakeReputationStore() {
  * subject, html, text, reply_to, tags }). The walkthrough uses it to show the platform's real emails in its practice
  * inbox (walkthrough/practiceEmail.js).
  */
-export function practiceEmailService({ env = {}, registry, deliver }) {
+export function practiceEmailService({ env = {}, registry, deliver, ownWords = null }) {
   const google = fakeGmailFetch();
   const fetch = async (url, init = {}) => {
     if (!url.startsWith("https://gmail.googleapis.com/")) return google.fetch(url, init);
@@ -106,7 +106,7 @@ export function practiceEmailService({ env = {}, registry, deliver }) {
     const { id } = await deliver(email);
     return new Response(JSON.stringify({ id }), { status: 200, headers: { "Content-Type": "application/json" } });
   };
-  return createEmailService({ env: { ...env, ...pretendEmailEnv() }, fetch, registry, sentLog: fakeSentLog() });
+  return createEmailService({ env: { ...env, ...pretendEmailEnv() }, fetch, registry, sentLog: fakeSentLog(), ownWords });
 }
 
 /** Email sending switched on with a made-up project, for tests that build the hosted server (server/fakes.js). */

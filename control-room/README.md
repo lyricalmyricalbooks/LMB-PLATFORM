@@ -75,6 +75,9 @@ Why it works this way: `docs/decisions/2026-12-28-messages.md`.
 - **Sends by itself**: a letter with `auto: { when, days }`. On is state `auto`, off is `draft`. `MOMENTS` and `momentDue`
   decide who is due; it never writes about anything from before it was switched on, and looks again just before it sends.
 - **A question** is the block `ask`; `letterAnswers.js` is its public page and its count. Opening the link counts nothing.
+- **On your website** (`#messages-site`; `siteLine.js`, `siteLineWords.js`, `ui/siteLineUi.js`): one line across the top of
+  Colophon's public website, drawn by `waitlist/site.js` from `GET /api/site-line`. It leads only to the pages in `PLACES`,
+  comes down by itself after its last day in Toronto, and shows on the French pages only when it was written in French.
 - **Stop every message** is `platformState/letterPause`. Bills, sign-in and order emails don't go through here.
 
 ## Round three (24 December 2026): emails to shops, and Marketing
@@ -99,6 +102,12 @@ Plan with pictures: "Build it all". Why it works this way: `docs/decisions/2026-
   `?go=` through the website to sign-up or the waitlist (`waitlist/visit.js`, `join/`), which is how a shop is counted
   under it. A name is fixed once made: flyers carry it. Its code is drawn here (`qr.js`). Spend is typed in; the
   ten-minute job emails the owner once when it reaches the limit they set. No ad account is connected.
+- **A longer free trial** (28 December 2026): a campaign's `trialDays` (`TRIALS` in `marketingWords.js`). Its page, the
+  pricing page and sign-up say those days (`/api/plans?go=`), and `signup/frontDoor.js` writes them on the person's setup
+  the day they come (`goTrial`), so they keep them if the campaign ends first; `waitlist/invites.js` does the same for
+  somebody on the waiting list, from the campaign's `trialLog`. `startTrial` never gives fewer than the usual
+  days, or more than `MOST_TRIAL_DAYS`. Any words about free days on its page show the days sign-up
+  gives today (`withDays`).
 - **Posts and ads** (`ui/postMaker.js`): drawn in the browser and saved from there; nothing is stored or sent.
   **Prices** (25 December) are three posts and a card for a fair, with the numbers from `waitlist/bill.js` and today's fee,
   so they always match the pricing page. "Give it its own link" makes a campaign that opens the pricing page (`opens`).
@@ -719,7 +728,11 @@ health moved here from Messages; Messages keeps Messages to brands and the Launc
   on a line whose email the shop no longer sends. Test sends stay unnamed so they're never counted.
 - **Today**: when a Colophon email failed in the last day and none has gone out since, a red line and a banner say
   emails have stopped (`stopped` in `summarizePlatformEmails`).
-- Words change through code only (templates.js / templatesFr.js, French too); the control room never edits an email.
+- **Your own words** (28 December 2026; `services/email/ownWords.js`, `ui/ownWordsUi.js`): a line near the end of most
+  emails, and a subject on the six in `SUBJECT_KINDS`, each in English and French. Kept in `platformState/emailWords`; the
+  email service asks `ownWords(kind)` before each send and goes on with the usual words when it can't be read. Sign-in,
+  safety, notices and handwritten emails never take any (`NEVER`). Everything else in an email still changes through code
+  (templates.js / templatesFr.js), so a date, an amount or a button can't be lost.
 
 ## Shops past their date (`closedShops.js`)
 

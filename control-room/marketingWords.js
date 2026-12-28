@@ -34,6 +34,22 @@ export const FOR = Object.freeze([
   { id: "other", words: "Anyone, or something else", starter: "juniper-slow-season", style: "sage", headline: "Your own online shop, open today", ad: "Your own shop, open today." },
 ]);
 export const FALLBACK = FOR[FOR.length - 1];
+/** A longer free trial for the people a campaign brings: [days, words]. 0 is the usual one. */
+export const TRIALS = Object.freeze([[0, "The usual free trial"], [30, "30 days free"], [60, "60 days free"], [90, "90 days free"]]);
+// A sentence about something free, or a trial, and the days in it: "Free for 14 days", "60 days free", "your 30-day trial".
+const SENTENCE = /[^.!?]+[.!?]*/g;
+const ABOUT_TRIAL = /\b(?:free|trial)\b/i;
+const DAYS_IN = /\b\d+(?=[ -]days?\b)/gi;
+export const saysDays = (text) => (String(text).match(SENTENCE) ?? []).some((one) => ABOUT_TRIAL.test(one) && one.search(DAYS_IN) >= 0);
+/** The words with the free days somebody coming now really gets, wherever they say how many. */
+export const withDays = (text, days) => (days > 0 ? String(text).replace(SENTENCE, (one) => (ABOUT_TRIAL.test(one) ? one.replace(DAYS_IN, String(days)) : one)) : text);
+
+/** The longer trial a campaign gave at a moment, in days, or 0: what it was set to then, up to the last day it had then (`trialLog`). */
+export const trialAt = (campaign, ms) => {
+  const then = (campaign.trialLog ?? []).filter((one) => Date.parse(one.at) <= ms).at(-1);
+  return !then || (then.until && dayMs(then.until) + DAY <= ms) ? 0 : then.days;
+};
+
 export const DEFAULT_LINE = "Pick a website, add what you sell and open. Free for 14 days, no card needed.";
 
 /**
