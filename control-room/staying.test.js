@@ -46,6 +46,7 @@ test("too soon to say, and nobody at all", () => {
   assert.equal(stayedWords(young), null);
   assert.equal(leftWords(null), "Nobody has left.");
   assert.deepEqual(stayingOf([], NOW).months, [{ month: "2026-12", joined: 0, here: [] }]);
+  assert.deepEqual(stayingOf([shop("old", "2025-01-03"), shop("a", "2026-11-03")], NOW).months.map((m) => m.month), ["2026-11", "2026-12"], "empty months before the first one shown are left out");
   assert.equal(leftWords({ month: 4, count: 2, of: 5, trial: false }), "2 of the 5 that left went then.");
 });
 

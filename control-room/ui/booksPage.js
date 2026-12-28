@@ -18,7 +18,13 @@ export function createBooksPage({ el, api, host, addButton, moreSlot, moreMenu, 
 
   async function open() {
     if (!view) host.replaceChildren(waiting());
-    try { view = await api("POST", "/control/books", year ? { year } : {}); draw(); } catch (failure) { unread(host, "The books couldn’t be read", failure, open); }
+    const asked = year;
+    try {
+      const found = await api("POST", "/control/books", asked ? { year: asked } : {});
+      if (asked !== year) return; // another year was picked meanwhile
+      view = found;
+      draw();
+    } catch (failure) { if (asked === year) unread(host, "The books couldn’t be read", failure, open); }
   }
 
   function leftTile() {

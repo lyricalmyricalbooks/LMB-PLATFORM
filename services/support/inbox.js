@@ -20,6 +20,7 @@ import { answerSpeed } from "./speed.js";
 import { createHash, randomBytes } from "node:crypto";
 import { adminOf } from "../../control-room/controlRoom.js";
 import { ticketSla } from "../../control-room/healthScore.js";
+import { shopMailLanguage } from "../email/templatesFr.js";
 import { SignupError, personOf } from "../../signup/signup.js";
 
 export const MAX_OPEN_PER_DAY = 10;
@@ -267,7 +268,7 @@ export function createSupportInbox({ store, email, sentLog = null, registry, rol
       const id = createHash("sha256").update(`team ${row.shopId} ${input.requestId}`).digest("hex").slice(0, 12);
       let ticket = await store.get(id);
       if (!ticket) {
-        const language = row.mailLanguage ?? row.language;
+        const language = shopMailLanguage(row);
         ticket = {
           ...(["en", "fr"].includes(language) ? { language } : {}),
           id, email: to, shopId: row.shopId, pressName: row.pressName ?? row.shopId, subject, status: "answered", openedAt: at(), updatedAt: at(), startedBy: by,

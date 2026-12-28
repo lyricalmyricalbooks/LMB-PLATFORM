@@ -4,6 +4,7 @@
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE, SAMPLE_PRESS_URL, SETUP_ADMIN_URL } from "./config.js";
 import { ADDRESS_SUFFIX, COUNTRIES, PUBLISHES, QUESTION, checkAddress, checkSignup, isEmail } from "./form.js";
 import { deviceId } from "./device.js";
+import { popupPutAway } from "./signInAssist.js";
 import { ask } from "./look/ask.js";
 
 // Before Firebase loads, so the link shows even when it can't.
@@ -39,14 +40,19 @@ function show(view) {
   $(`#view-${view} h2`)?.focus?.();
 }
 
+const UNREACHABLE = "We couldn't reach Colophon. Check your connection and try again.";
 async function api(method, path, body) {
-  const token = auth.currentUser ? await auth.currentUser.getIdToken() : "";
-  const response = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(token ? { Authorization: `Bearer ${token}`, "X-Device-Id": deviceId() } : {}) },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  });
-  const answer = await response.json().catch(() => ({ ok: false, message: "We couldn't reach Colophon. Check your connection and try again." }));
+  let response;
+  // No connection: the browser's own words for it ("Failed to fetch") never reach the page.
+  try {
+    const token = auth.currentUser ? await auth.currentUser.getIdToken() : "";
+    response = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(token ? { Authorization: `Bearer ${token}`, "X-Device-Id": deviceId() } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+  } catch { throw new Error(UNREACHABLE); }
+  const answer = await response.json().catch(() => ({ ok: false, message: UNREACHABLE }));
   if (!response.ok || answer.ok === false) throw Object.assign(new Error(answer.message || "Something went wrong."), { problems: answer.problems });
   return answer;
 }
@@ -56,7 +62,7 @@ $("#google").addEventListener("click", async () => {
   try {
     await signInWithPopup(auth, new GoogleAuthProvider());
   } catch (error) {
-    if (error?.code !== "auth/popup-closed-by-user") status.textContent = "Google sign-in didn't finish. Try again, or use an email link.";
+    if (!popupPutAway(error?.code)) status.textContent = "Google sign-in didn't finish. Try again, or use an email link.";
   }
 });
 
@@ -205,6 +211,7 @@ $("#skip").addEventListener("click", () => {
 
 $("#details-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (!termsVersion) { status.textContent = UNREACHABLE; return; }
   const form = new FormData(event.target);
   const input = {
     pressName: form.get("pressName"), plan: "both", country: form.get("country"), timeZone: browserTimeZone(),
@@ -247,6 +254,8 @@ async function follow() {
     const { shops } = await api("GET", "/signup");
     renderShops(shops);
     if (shops.some((s) => s.status === "queued" || s.status === "making")) following = setTimeout(follow, 5000);
+    // A shop that hit a snag, or whose address is being secured, carries on by itself: keep looking, less often.
+    else if (shops.some((s) => s.status === "waiting")) following = setTimeout(follow, 30000);
     else if (shops.some((s) => s.status === "in-line")) following = setTimeout(follow, 60000);
   } catch (failure) {
     status.textContent = failure.message;
@@ -304,8 +313,15 @@ function renderShops(shops) {
 }
 
 // ── Where to start ──
-const plans = await api("GET", "/plans").catch(() => null);
-if (plans) fillDetails(plans);
+// The countries, the choices and the terms come from the platform: without them the form can't be sent, so a try that
+// didn't get through is made again until it does.
+async function loadPlans() {
+  const plans = await api("GET", "/plans").catch(() => null);
+  if (!plans) return void setTimeout(loadPlans, 5000);
+  fillDetails(plans);
+  if (status.textContent === UNREACHABLE) status.textContent = "";
+}
+await loadPlans();
 onAuthStateChanged(auth, async (user) => {
   if (!user) return show("signin");
   try {

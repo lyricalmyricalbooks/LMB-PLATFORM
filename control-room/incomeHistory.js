@@ -18,7 +18,7 @@
 //       trialToPaid                     on a free trial last time, paying now
 //       trialEnded                      on a free trial last time and not now (paying or not): the rate's bottom line
 //     }
-//     shops: { <shopId>: { state, cents } }   each shop tonight, for the next night's movements
+//     shops: { <shopId>: { state, cents, running } }   each shop tonight, for the next night's movements
 //   }
 //
 // The test shop never counts. Running twice on the same day writes the same key with the same numbers: the movements
@@ -26,7 +26,7 @@
 //
 // Store (fakes.js `fakeIncomeHistory`, clients/stores.js `firestoreIncomeHistory`):
 //   get(day) -> record | null; set(day, record); list({ since }) -> records with day >= since, oldest first
-import { PAYING, billingCurrency, incomeByCurrency, monthlyCents, planCounts } from "./today.js";
+import { PAYING, billingCurrency, incomeByCurrency, monthlyCents, planCounts, runningCents } from "./today.js";
 import { atRiskSummary } from "./driftWatch.js";
 
 const DAY = 86_400_000;
@@ -71,13 +71,17 @@ export function movements(before, after) {
     } else if (was.state === "paying" && now.state !== "paying") {
       moves.lost += 1;
       moves.lostCents += was.cents;
-    } else if (was.state === "paying" && now.state === "paying" && now.cents !== was.cents) {
-      if (now.cents > was.cents) {
+    } else if (was.state === "paying" && now.state === "paying") {
+      // The plan alone: last month's running cost goes up and down by itself, and is nobody's bigger or smaller plan.
+      // A record from before it was kept apart is compared whole.
+      const apart = Number.isInteger(was.running) && Number.isInteger(now.running) && now.cents && was.cents;
+      const more = now.cents - was.cents - (apart ? now.running - was.running : 0);
+      if (more > 0) {
         moves.upgrades += 1;
-        moves.upgradeCents += now.cents - was.cents;
-      } else {
+        moves.upgradeCents += more;
+      } else if (more < 0) {
         moves.downgrades += 1;
-        moves.downgradeCents += was.cents - now.cents;
+        moves.downgradeCents -= more;
       }
     }
   }
@@ -96,7 +100,7 @@ export async function snapshotIncome({ registry, settings, store, now = new Date
   // Each shop in its own billing currency; the income line and the movements count the platform's own currency only.
   for (const row of shops) {
     const currency = billingCurrency(row, settings);
-    tonight[row.shopId] = { state: stateOf(row), cents: monthlyCents(row, settings), ...(currency !== home ? { currency } : {}) };
+    tonight[row.shopId] = { state: stateOf(row), cents: monthlyCents(row, settings), running: runningCents(row), ...(currency !== home ? { currency } : {}) };
   }
   const byCurrency = incomeByCurrency(shops, settings);
   // The night before (or the last night that ran): never today's own record, so a second run gives the same numbers.

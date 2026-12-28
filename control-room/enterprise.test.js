@@ -92,9 +92,9 @@ test("E2: fleetRelease summarizes version distribution, lagging shops, and ring 
   const overrides = await (await import("./fleetRelease.js")).readRingOverrides(state);
   const fleet = summarizeFleet({
     rows: [
-      { shopId: "test-press", status: "live", testShop: true, release: { version: "v2", updatedAt: "2026-12-07T10:00:00Z" } },
-      { shopId: "fable", status: "live", testShop: false, release: { version: "v2", updatedAt: "2026-12-07T10:00:00Z" } },
-      { shopId: "quill", status: "live", testShop: false, release: { version: "v1", updatedAt: "2026-12-06T10:00:00Z" } },
+      { shopId: "test-press", status: "live", testShop: true, release: { version: "v2", at: "2026-12-07T10:00:00Z" } },
+      { shopId: "fable", status: "live", testShop: false, release: { version: "v2", at: "2026-12-07T10:00:00Z" } },
+      { shopId: "quill", status: "live", testShop: false, release: { version: "v1", at: "2026-12-06T10:00:00Z" } },
     ],
     ringOverrides: overrides,
     now: new Date("2026-12-07T15:00:00Z"),
@@ -104,6 +104,14 @@ test("E2: fleetRelease summarizes version distribution, lagging shops, and ring 
   assert.equal(fleet.laggingCount, 1);
   assert.deepEqual(fleet.ringCounts, { test: 1, canary: 1, general: 1, pinned: 0 });
   assert.equal(typeof fleet.window.open, "boolean");
+});
+
+test("the newest update is the one shops got last, whatever its number looks like", () => {
+  // The row's release is written as { version, at } (services/release-runner).
+  const got = (shopId, version, at) => ({ shopId, status: "live", release: { version, at } });
+  const fleet = summarizeFleet({ rows: [got("fable", "1.10.0-g0a", "2026-12-07T10:00:00Z"), got("quill", "1.9.0-gff", "2026-12-06T10:00:00Z")], now: new Date("2026-12-07T15:00:00Z") });
+  assert.equal(fleet.latestVersion, "1.10.0-g0a");
+  assert.deepEqual(fleet.laggingShops.map((s) => s.shopId), ["quill"]);
 });
 
 test("E3: computeRevenueIntel computes MRR, ARPU, gross margin, and low-margin shops", () => {
@@ -220,6 +228,8 @@ test("a problem emails the shops picked, the same shops hear it's fixed, and the
     { shopId: "moth", pressName: "Moth Press", ownerEmail: "owner@moth.example", status: "live", health: { checks: { checkout: { ok: true } } } },
     { shopId: "test", pressName: "Test Press", ownerEmail: "admin@example.com", status: "live", testShop: true, health: { checks: { checkout: { ok: false } } } },
     { shopId: "new", pressName: "New Press", ownerEmail: "new@example.com", status: "making" },
+    { shopId: "ended", pressName: "Ended Press", ownerEmail: "ended@example.com", status: "live", billing: { access: "closed" }, health: { checks: { checkout: { ok: false } } } },
+    { shopId: "shut", pressName: "Shut Press", ownerEmail: "shut@example.com", status: "live", closure: { at: "2026-12-01" }, health: { checks: { checkout: { ok: false } } } },
   ]);
   const sent = [];
   const email = { sendPlatform: async (message) => { sent.push(message); return { sent: true }; } };
@@ -230,7 +240,7 @@ test("a problem emails the shops picked, the same shops hear it's fixed, and the
   });
 
   const opened = await room.openIncident(ADMIN, { title: "Checkout is slow", area: "Checkout", tell: "trouble" });
-  assert.equal(opened.told, 1, "only the live, non-test shop failing its checks");
+  assert.equal(opened.told, 1, "only the open, non-test shop failing its checks");
   assert.deepEqual(sent.map((m) => [m.kind, m.to]), [["problem-started", "press@fable.example"]]);
   assert.match(sent[0].data.link, /\/status\/$/);
   assert.deepEqual(opened.incident.told, ["fable"]);

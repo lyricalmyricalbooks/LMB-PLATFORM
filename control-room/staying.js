@@ -62,7 +62,8 @@ export function stayingOf(rows, now, { trialDays = 14 } = {}) {
   const thisMonth = monthNumber(dayKey(now));
   const byMonth = new Map();
   for (const shop of shops) { const key = monthNumber(dayKey(new Date(shop.joined))); byMonth.set(key, [...(byMonth.get(key) ?? []), shop]); }
-  const first = Math.max(Math.min(...byMonth.keys(), thisMonth), thisMonth - ROWS + 1);
+  // The last twelve months, from the first of them that had a shop join.
+  const first = Math.min(thisMonth, ...[...byMonth.keys()].filter((m) => m > thisMonth - ROWS));
   const months = [];
   for (let m = first; m <= thisMonth; m += 1) {
     const list = byMonth.get(m) ?? [];

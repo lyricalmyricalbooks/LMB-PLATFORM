@@ -41,7 +41,7 @@ export function summarizeFleet({ rows = [], ringOverrides = {}, now = new Date()
     versionBuckets.set(ver, bucket);
 
     if (row.release?.version) {
-      const updatedMs = Date.parse(row.release.updatedAt ?? "") || 0;
+      const updatedMs = Date.parse(row.release.at ?? "") || 0;
       if (updatedMs > latestAt || (updatedMs === latestAt && String(row.release.version) > String(latestVersion ?? ""))) {
         latestAt = updatedMs;
         latestVersion = row.release.version;

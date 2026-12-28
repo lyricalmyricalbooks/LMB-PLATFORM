@@ -212,7 +212,8 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
     const progress = await Promise.resolve().then(() => making(record.shopId)).catch(() => null);
     if (!progress) return shown(record);
     const live = { status: progress.status, done: progress.done, total: progress.total, now: progress.now ?? "", message: progress.message ?? "", canRetry: !!progress.canRetry, ...(progress.waitingReason ? { waitingReason: progress.waitingReason } : {}), ...(progress.staleMaking ? { staleMaking: true } : {}), ...(progress.marks ? { marks: progress.marks } : {}) };
-    if (progress.status !== "ready") return { ...shown(record), making: live };
+    const freeAddress = progress.address ?? "";
+    if (progress.status !== "ready") return { ...shown(record), freeAddress, making: live };
     const opened = await presses.update(record.pressId, (current) => {
       if (!current || current.ownerUid !== claims.uid || current.status !== "opening" || current.shopId !== record.shopId) return { row: null, result: current };
       const moved = advanceStatus(current, "open");
@@ -220,7 +221,7 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
       const row = { ...current, status: moved.status, shopStatus: "ready", shopMessage: "", openUrl: progress.openUrl ?? "", readyAt: now().toISOString() };
       return { row, result: row };
     });
-    return { ...shown(opened ?? record), making: live };
+    return { ...shown(opened ?? record), freeAddress, making: live };
   }
 
   return {
@@ -248,7 +249,8 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
 
     async myPresses(claims) {
       if (!claims?.uid) throw new SignupError(401, "Sign in first.");
-      const mine = await presses.listByOwner(claims.uid);
+      // A setup that ran out (setupClock.js) has nothing left to open: the person starts again with a new one.
+      const mine = (await presses.listByOwner(claims.uid)).filter((r) => r.status !== "expired");
       // Opening setup counts as a visit (18.11): it restarts the 60 days, at most once an hour per press.
       const at = now();
       for (const record of mine.filter((r) => r.status === "setup" && at - Date.parse(r.lastSeenAt ?? "") >= SEEN_EVERY_MS)) {

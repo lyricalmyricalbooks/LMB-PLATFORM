@@ -201,6 +201,9 @@ test("plans: only one Stripe tells differently is touched, and it says when that
   assert.deepEqual(found.map((i) => [i.shopId, i.words]), [["a", "Stripe says ended, our record says paid"]]);
   assert.match((await it.act(found[0])).words, /same as Stripe/);
   assert.deepEqual(it.calls, [["refresh", "a"]]);
+  // One plan Stripe can't find doesn't keep the others from being put right.
+  const lost = one("plan-in-step", { billing: { compareWithStripe: async (id) => { if (id === "a") throw new Error("No such subscription"); return { ours: "paid", theirs: "ended" }; }, refresh: async () => {} } }, { rows: [shop({ shopId: "a", billing: {} }), shop({ shopId: "b", billing: {} })] });
+  assert.deepEqual((await lost.find()).map((i) => i.shopId), ["b"]);
   // Stripe away: nothing is guessed.
   const away = one("plan-in-step", { billing: { compareWithStripe: async () => { throw new Error("Stripe is away"); }, refresh: async () => {} } }, { rows: [shop({ billing: {} })] });
   assert.equal((await away.pilot.run()).ok, false);
@@ -208,8 +211,9 @@ test("plans: only one Stripe tells differently is touched, and it says when that
 
 test("a bank's question: the owner is written to in their language, once, before the last day", async () => {
   const row = (id, days) => ({ id, shopId: "kestrel", name: "Kestrel Books", dueAt: inDays(days), cents: 4200, currency: "CAD", reason: "fraudulent" });
-  for (const [language, says] of [["en", /Answer by/], ["fr", /À répondre/]]) {
-    const it = one("dispute-nudge", ({ note }) => ({ disputes: { toAnswer: async () => [row("kestrel_dp_1", 4), row("kestrel_dp_2", 9)] }, inbox: { close: note("close"), write: note("write") }, tickets: { list: async () => [] } }), { rows: [shop({ language })] });
+  // The language chosen on the Plan page (billing) wins over the one they signed up in.
+  for (const [chose, says] of [[{ language: "en" }, /Answer by/], [{ language: "fr" }, /À répondre/], [{ billing: { language: "fr" } }, /À répondre/], [{ language: "fr", billing: { language: "en" } }, /Answer by/]]) {
+    const it = one("dispute-nudge", ({ note }) => ({ disputes: { toAnswer: async () => [row("kestrel_dp_1", 4), row("kestrel_dp_2", 9)] }, inbox: { close: note("close"), write: note("write") }, tickets: { list: async () => [] } }), { rows: [shop(chose)] });
     await it.pilot.run();
     it.world.at = new Date(NOW.getTime() + 30 * HOUR); await it.pilot.run();
     assert.equal(it.calls.length, 1);

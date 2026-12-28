@@ -242,3 +242,37 @@ test("a longer free trial: said on the campaign's page, given while it runs, and
   assert.equal(withDays(DEFAULT_LINE, 30), "Pick a website, add what you sell and open. Free for 30 days, no card needed.");
   assert.equal(withDays("No days here", 30), "No days here");
 });
+
+test("a campaign started again, or given a later last day, isn't charged for the days it was over", async () => {
+  for (const again of [(w) => w.ask("campaigns/state", { id: "potters", state: "running" }), (w) => w.ask("campaigns/save", { id: "potters", until: "2027-02-10" })]) {
+    const w = await world();
+    await w.ask("campaigns/save", { title: "Potters", place: "instagram", audience: "makers", until: "2027-01-07" });
+    await w.ask("campaigns/spend", { id: "potters", perDayCents: 500 });
+    w.pass(20);
+    assert.equal((await w.read()).campaigns[0].spentCents, 1500, "the 5th, 6th and 7th");
+    assert.equal((await again(w)).status, 200);
+    assert.equal((await w.read()).campaigns[0].spentCents, 2000, "and today");
+    w.pass(1);
+    assert.equal((await w.read()).campaigns[0].spentCents, 2500);
+  }
+});
+
+test("a story whose email didn't go wasn't asked, and a closed shop is never asked or shown", async () => {
+  const w = await world();
+  const sent = w.sent.push;
+  w.sent.push = () => { throw new Error("the mailbox is away"); };
+  assert.notEqual((await w.ask("stories/ask", { shopId: "northline" })).status, 200);
+  w.sent.push = sent;
+  assert.equal((await w.ask("stories/ask", { shopId: "northline" })).status, 200, "asked again straight away");
+  assert.equal(w.sent.length, 1);
+
+  await w.stories.update("northline", (story) => ({ ...story, state: "yes", onSite: true, words: "Lovely." }));
+  assert.equal((await w.marketing.onWebsite()).stories.length, 1);
+  for (const closed of [{ billing: { access: "closed" } }, { billing: null, closure: { at: "2027-01-05" } }]) {
+    await w.registry.updateShop("northline", closed);
+    await w.registry.updateShop("harbor", closed);
+    assert.deepEqual(await w.marketing.onWebsite(), { stories: [] });
+    assert.deepEqual((await w.read()).worthAsking, []);
+    assert.equal((await w.ask("stories/ask", { shopId: "harbor" })).status, 404);
+  }
+});

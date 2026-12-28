@@ -59,9 +59,10 @@ export function ExpressCheckoutBar({
         // The shop's own button corners and capitals, like the button under it.
         className={`w-full flex items-center justify-center gap-2 py-3 px-4 font-bold transition-opacity disabled:opacity-50 ${uppercase ? "text-xs tracking-wider uppercase" : "text-sm"}`}
         style={{
-          backgroundColor: "var(--btn-bg, #ffffff)",
-          color: "var(--btn-text, #100f0d)",
-          border: "1px solid rgba(var(--border-rgb, 255, 255, 255), 0.16)",
+          // Beside another button (the bag's Checkout, a product's Add to bag) it is an outline, so one of the two leads.
+          ...(source === "checkout"
+            ? { backgroundColor: "var(--btn-bg, #ffffff)", color: "var(--btn-text, #100f0d)", border: "1px solid rgba(var(--border-rgb, 255, 255, 255), 0.16)" }
+            : { backgroundColor: "transparent", color: "inherit", border: "1px solid currentColor" }),
           borderRadius: "var(--btn-radius, 0px)",
         }}
       >

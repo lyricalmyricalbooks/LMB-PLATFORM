@@ -1,6 +1,11 @@
 {
   "juniper-slow-season": [
     {
+      "version": 23,
+      "date": "2026-12-28",
+      "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
+    },
+    {
       "version": 22,
       "date": "2026-12-26",
       "note": "The opening pictures take up less room on phones. Shoppers can preview products from the grid, read details before choosing a scent and find delivery information on the product page."
@@ -113,6 +118,11 @@
   ],
   "juniper-catalogue": [
     {
+      "version": 19,
+      "date": "2026-12-28",
+      "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
+    },
+    {
       "version": 18,
       "date": "2026-12-23",
       "note": "A new design with real photographs: a headline straight on a bright photo, a wall of products on colour, and plain rows. The colour versions are now Orange, Blue, Navy and Red."
@@ -204,6 +214,11 @@
     }
   ],
   "aurel-editorial": [
+    {
+      "version": 22,
+      "date": "2026-12-28",
+      "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
+    },
     {
       "version": 21,
       "date": "2026-12-23",
@@ -311,6 +326,11 @@
     }
   ],
   "starter-gallery": [
+    {
+      "version": 24,
+      "date": "2026-12-28",
+      "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
+    },
     {
       "version": 23,
       "date": "2026-12-23",
@@ -428,6 +448,11 @@
     }
   ],
   "starter-warehouse": [
+    {
+      "version": 25,
+      "date": "2026-12-28",
+      "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
+    },
     {
       "version": 24,
       "date": "2026-12-23",
@@ -550,6 +575,11 @@
     }
   ],
   "starter-larder": [
+    {
+      "version": 32,
+      "date": "2026-12-28",
+      "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
+    },
     {
       "version": 31,
       "date": "2026-12-23",
@@ -708,6 +738,11 @@
   ],
   "starter-salon": [
     {
+      "version": 20,
+      "date": "2026-12-28",
+      "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
+    },
+    {
       "version": 19,
       "date": "2026-12-23",
       "note": "A new design with real photographs: a big opening in blue, your full price list in columns, portraits of the team, and hours with a map. The colour versions are now Blue, Coral, Black and Green."
@@ -804,6 +839,11 @@
     }
   ],
   "starter-workshop": [
+    {
+      "version": 20,
+      "date": "2026-12-28",
+      "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
+    },
     {
       "version": 19,
       "date": "2026-12-23",
@@ -902,6 +942,11 @@
   ],
   "starter-expedition": [
     {
+      "version": 5,
+      "date": "2026-12-28",
+      "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
+    },
+    {
       "version": 4,
       "date": "2026-12-23",
       "note": "A new design with real photographs: a dark page with one bright colour, categories in very large words, and a photo shoppers can buy from. The colour versions are now Green and yellow, White and yellow, Black and orange, and Navy and sky."
@@ -924,6 +969,11 @@
   ],
   "starter-ritual": [
     {
+      "version": 3,
+      "date": "2026-12-28",
+      "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
+    },
+    {
       "version": 2,
       "date": "2026-12-23",
       "note": "A new design: a wall of photos and bright colour blocks, products you pick from a photo, and questions answered on the home page. The colour versions are now Pink, Mint, Black and Yellow."
@@ -935,6 +985,11 @@
     }
   ],
   "starter-residence": [
+    {
+      "version": 4,
+      "date": "2026-12-28",
+      "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
+    },
     {
       "version": 3,
       "date": "2026-12-23",
@@ -953,6 +1008,11 @@
   ],
   "starter-wardrobe": [
     {
+      "version": 3,
+      "date": "2026-12-28",
+      "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
+    },
+    {
       "version": 2,
       "date": "2026-12-23",
       "note": "A new design: two big photos side by side, six pieces across shown on people, and plain headings. The colour versions are now Mint, Taupe, Black and Red."
@@ -964,6 +1024,11 @@
     }
   ],
   "starter-toolroom": [
+    {
+      "version": 4,
+      "date": "2026-12-28",
+      "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
+    },
     {
       "version": 3,
       "date": "2026-12-23",
@@ -982,12 +1047,22 @@
   ],
   "starter-riso": [
     {
+      "version": 2,
+      "date": "2026-12-28",
+      "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
+    },
+    {
       "version": 1,
       "date": "2026-12-25",
       "note": "The first version, in Black, Cream, Blue and Pink."
     }
   ],
   "starter-photobooks": [
+    {
+      "version": 2,
+      "date": "2026-12-28",
+      "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
+    },
     {
       "version": 1,
       "date": "2026-12-25",
@@ -996,6 +1071,11 @@
   ],
   "starter-denim": [
     {
+      "version": 2,
+      "date": "2026-12-28",
+      "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
+    },
+    {
       "version": 1,
       "date": "2026-12-25",
       "note": "The first version, in Indigo, Brown, Green and Black."
@@ -1003,12 +1083,22 @@
   ],
   "starter-homeware": [
     {
+      "version": 2,
+      "date": "2026-12-28",
+      "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
+    },
+    {
       "version": 1,
       "date": "2026-12-24",
       "note": "The first version, in Wine, Olive, Blue and Dark."
     }
   ],
   "starter-commission": [
+    {
+      "version": 22,
+      "date": "2026-12-28",
+      "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
+    },
     {
       "version": 21,
       "date": "2026-12-23",

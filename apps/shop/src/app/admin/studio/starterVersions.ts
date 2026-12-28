@@ -42,8 +42,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 20, date: "2026-12-03", note: "A new footer like the Figma design: your name huge on one line, a thin rule, how to reach you and your line on the left, Visit and Help links on the right, and a plain copyright line." },
       { version: 21, date: "2026-12-23", note: "A new design with real photographs: two big photos to open with, one to buy a candle and one to make one, then steps with pictures and a class. The colour versions are now Turquoise, Pink, Dark and Orange." },
       { version: 22, date: "2026-12-26", note: "The opening pictures take up less room on phones. Shoppers can preview products from the grid, read details before choosing a scent and find delivery information on the product page." },
+      { version: 23, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
     ],
-    looks: { terracotta: "9t06oa", sage: "1yph0vp", night: "1jascj9", ochre: "1ee4uqm" },
+    looks: { terracotta: "14lycpq", sage: "1ocedqh", night: "14utft", ochre: "s7em42" },
   },
   "juniper-catalogue": {
     releases: [
@@ -65,8 +66,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 16, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in the designer. The sample reading throw changes photos between ink and oat." },
       { version: 17, date: "2026-12-03", note: "A new footer like the Figma design: four columns with your name in capitals, how to reach you and when you're open, your links, and one line in the serif." },
       { version: 18, date: "2026-12-23", note: "A new design with real photographs: a headline straight on a bright photo, a wall of products on colour, and plain rows. The colour versions are now Orange, Blue, Navy and Red." },
+      { version: 19, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
     ],
-    looks: { acid: "t7zsl9", blueprint: "1073ts2", night: "9p9dev", crimson: "1y9ayvb" },
+    looks: { acid: "1gfobzh", blueprint: "1jjsrn6", night: "ogf21j", crimson: "iq2tmf" },
   },
   "aurel-editorial": {
     releases: [
@@ -91,8 +93,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 19, date: "2026-12-03", note: "A new footer like the Figma design: one slim row on the page's own paper, your name in the serif on the left and your links on the right, instead of a dark band with your name twice." },
       { version: 20, date: "2026-12-23", note: "The sample shop grew from six products to twelve, with a satchel, small leather goods, silver jewellery and gloves, and the home page gained a jewellery row." },
       { version: 21, date: "2026-12-23", note: "A new design: bright colour photos, shop by colour, clean rows of products on one plain background and plain headings. The colour versions are now Amber, Pink, Black and Blue." },
+      { version: 22, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
     ],
-    looks: { cobalt: "1sbjxz3", sand: "1i79uw2", night: "1oay7cg", oxblood: "nkwe6t" },
+    looks: { cobalt: "15f0sie", sand: "1cmedkp", night: "abnp6v", oxblood: "1qamncc" },
   },
   "starter-gallery": {
     releases: [
@@ -119,8 +122,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 21, date: "2026-12-02", note: "The shop page, product page, bag and About page follow Limestone Plinth: plain category words with the chosen one underlined, a calm product page with ruled details, quiet bag buttons and the About story beside a photo to the edge." },
       { version: 22, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in the designer. The sample mug changes photos between oat and sage glazes." },
       { version: 23, date: "2026-12-23", note: "A new design with real photographs: one photo across the screen, framed prints in threes, and the sizes shown in real rooms. The colour versions are now White, Grey, Black and Moss." },
+      { version: 24, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
     ],
-    looks: { linen: "oxbv0o", stone: "hi4sg2", night: "18fxr7n", slate: "1fldzjt" },
+    looks: { linen: "eq7nyc", stone: "a6sc5a", night: "1oj3e2n", slate: "rfwzlh" },
   },
   "starter-warehouse": {
     releases: [
@@ -148,8 +152,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 22, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in the designer. The sample merino sweater changes photos with each colour and isn't made in Navy XL, and the knits show their real colour dots." },
       { version: 23, date: "2026-12-22", note: "The sample shop grows to twelve pieces in five categories, with a row of everyday sweaters and a section of questions about fit, care and returns." },
       { version: 24, date: "2026-12-23", note: "A new design: your name in huge letters over one wide photo, rows of products that run off the edge, a size guide and quick view. The colour versions are now Brick, Blue, Black and Olive." },
+      { version: 25, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
     ],
-    looks: { signal: "1l3ke3i", cobalt: "1q0z6ay", night: "9ka7z9", olive: "1144qs3" },
+    looks: { signal: "19e14sz", cobalt: "tnrc67", night: "vg7pga", olive: "lff4h4" },
   },
   "starter-larder": {
     releases: [
@@ -184,8 +189,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 29, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in the designer." },
       { version: 30, date: "2026-12-22", note: "The sample shop grows to twelve things in four categories, with rounded photos of each aisle and a row for the pantry shelf." },
       { version: 31, date: "2026-12-23", note: "A new design with real photographs: your categories in very large words, plain rows of food, and what is baked on which day. The colour versions are now Red, Yellow, Green and Black." },
+      { version: 32, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
     ],
-    looks: { berry: "11pm66s", harvest: "tmw9q2", olive: "gprlfe", night: "554ld9" },
+    looks: { berry: "brc4xq", harvest: "1uhad7o", olive: "1q6m3ms", night: "4engd3" },
   },
   "starter-salon": {
     releases: [
@@ -208,8 +214,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 17, date: "2026-12-02", note: "Sage Ritual: a full photo with your words on a soft card, treatments in tabs, a monthly plan on a sage band, a gift card row, a floating rounded header, rounded cards everywhere and calm new type." },
       { version: 18, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in the designer." },
       { version: 19, date: "2026-12-23", note: "A new design with real photographs: a big opening in blue, your full price list in columns, portraits of the team, and hours with a map. The colour versions are now Blue, Coral, Black and Green." },
+      { version: 20, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
     ],
-    looks: { sage: "t4h2ee", blush: "14ru1m1", night: "b20h6z", dusk: "tuy3n0" },
+    looks: { sage: "17n5rmj", blush: "av421q", night: "rxfr40", dusk: "m1k8sh" },
   },
   "starter-workshop": {
     releases: [
@@ -232,8 +239,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 17, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 18, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in the designer." },
       { version: 19, date: "2026-12-23", note: "A new design with real photographs: one wide photo, your classes as big pictures with prices, what's included in large words, and a shelf of things for sale. The colour versions are now Yellow, Blue, Blackboard and Red clay." },
+      { version: 20, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
     ],
-    looks: { sunny: "4vxzf8", mint: "1igsv7a", night: "ueytl6", cobalt: "16gy8wk" },
+    looks: { sunny: "12nwop8", mint: "1l2hkmm", night: "z02i4i", cobalt: "lv7k98" },
   },
   "starter-expedition": {
     releases: [
@@ -241,62 +249,71 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 2, date: "2026-12-23", note: "Calmer product pages: the details fold open between thin lines instead of heavy boxes, coming soon and sold out are small rounded tags in the website's own colours, and the row under the product matches the shop page's corners." },
       { version: 3, date: "2026-12-23", note: "Easier to read: small labels are larger and no longer in capitals, and product names and prices line up on the left." },
       { version: 4, date: "2026-12-23", note: "A new design with real photographs: a dark page with one bright colour, categories in very large words, and a photo shoppers can buy from. The colour versions are now Green and yellow, White and yellow, Black and orange, and Navy and sky." },
+      { version: 5, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
     ],
-    looks: { ridge: "5nd5sh", harbour: "1d0og3j", summit: "9eiovx", studio: "11czgcm" },
+    looks: { ridge: "1chsugy", harbour: "157w374", summit: "1we6ujy", studio: "17cc9x3" },
   },
   "starter-ritual": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Plum, Moss, Midnight and Apricot." },
       { version: 2, date: "2026-12-23", note: "A new design: a wall of photos and bright colour blocks, products you pick from a photo, and questions answered on the home page. The colour versions are now Pink, Mint, Black and Yellow." },
+      { version: 3, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
     ],
-    looks: { plum: "61hiko", moss: "1j5ymw7", midnight: "17ae49g", apricot: "ymatzo" },
+    looks: { plum: "fs9im8", moss: "bqss0v", midnight: "f5sqks", apricot: "1g6ro3w" },
   },
   "starter-residence": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Fern, Clay, Slate and Evening." },
       { version: 2, date: "2026-12-23", note: "Easier to read: small labels are larger and no longer in capitals, and product names and prices line up on the left." },
       { version: 3, date: "2026-12-23", note: "A new design with real photographs: a whole room where every piece can be bought, sofas shown large, and rooms to look at. The colour versions are now Blush, Green, Blue and Dark." },
+      { version: 4, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
     ],
-    looks: { fern: "k23llw", clay: "13uudsh", slate: "bvgqog", evening: "kptcsi" },
+    looks: { fern: "8a8tnn", clay: "5tm574", slate: "4hwl73", evening: "lgkikh" },
   },
   "starter-wardrobe": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Mono, Bone, Noir and Rouge." },
       { version: 2, date: "2026-12-23", note: "A new design: two big photos side by side, six pieces across shown on people, and plain headings. The colour versions are now Mint, Taupe, Black and Red." },
+      { version: 3, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
     ],
-    looks: { mono: "9af719", bone: "1t1mjnw", noir: "ad5jj2", rouge: "1bfrzn9" },
+    looks: { mono: "6rqslq", bone: "3d0dfh", noir: "1vinryn", rouge: "8hl9ly" },
   },
   "starter-toolroom": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Amber, Daylight, Cobalt and Ember." },
       { version: 2, date: "2026-12-23", note: "Easier to read: small labels are larger and no longer in capitals, and product names and prices line up on the left." },
       { version: 3, date: "2026-12-23", note: "A new design with real photographs: a coloured card on a wide photo, a workbench where every tool can be bought, and jobs for the season. The colour versions are now Lilac, Yellow, Green and Black." },
+      { version: 4, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
     ],
-    looks: { amber: "10fdt2p", daylight: "ob0vw8", cobalt: "2mxalj", ember: "acccfk" },
+    looks: { amber: "1t7gme5", daylight: "j9iiec", cobalt: "1luyh8z", ember: "bd4ltu" },
   },
   "starter-riso": {
     releases: [
       { version: 1, date: "2026-12-25", note: "The first version, in Black, Cream, Blue and Pink." },
+      { version: 2, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
     ],
-    looks: { black: "1en4rwz", blue: "1ns2n66", cream: "exk2fs", pink: "nooloi" },
+    looks: { black: "3n0eam", blue: "2yla3d", cream: "iahlsz", pink: "1awt1sd" },
   },
   "starter-photobooks": {
     releases: [
       { version: 1, date: "2026-12-25", note: "The first version, in Orange, Blue, Pink and Black." },
+      { version: 2, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
     ],
-    looks: { orange: "13ue4xr", blue: "10ds832", pink: "19no2w8", black: "w7gqli" },
+    looks: { orange: "7uclou", blue: "x8gzp9", pink: "1dr7b5j", black: "1y19jbp" },
   },
   "starter-denim": {
     releases: [
       { version: 1, date: "2026-12-25", note: "The first version, in Indigo, Brown, Green and Black." },
+      { version: 2, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
     ],
-    looks: { indigo: "jl0fon", leather: "vun0xf", forest: "10mr5u0", black: "16oyna3" },
+    looks: { indigo: "35kghv", leather: "193enkf", forest: "8lnf38", black: "1dr55br" },
   },
   "starter-homeware": {
     releases: [
       { version: 1, date: "2026-12-24", note: "The first version, in Wine, Olive, Blue and Dark." },
+      { version: 2, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
     ],
-    looks: { wine: "1d061zv", olive: "1dgew6u", harbour: "11l2nb9", night: "1x3v60p" },
+    looks: { wine: "nyz443", olive: "uuk3n2", harbour: "o6xn3x", night: "xzgkc1" },
   },
   "starter-commission": {
     releases: [
@@ -321,8 +338,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 19, date: "2026-12-02", note: "A new design, Walnut Portfolio: a warm light look with a big serif headline over a row of photos, commission or ready-made side by side, a portfolio with filter buttons, the makers' own words and a walnut call to action. Walnut is now the first colour version, with Espresso as the dark one." },
       { version: 20, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in the designer." },
       { version: 21, date: "2026-12-23", note: "A new design with real photographs: furniture standing on one plain grey, the maker at the bench, how an order works in four photos and an enquiry form. The colour versions are now Green, Charcoal, White and Rust." },
+      { version: 22, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
     ],
-    looks: { walnut: "cp8bve", espresso: "x7c3jd", chalk: "1urqakv", cedar: "1okpxpp" },
+    looks: { walnut: "mt6lqf", espresso: "biypjq", chalk: "ffvrb0", cedar: "1eqpgpm" },
   },
 };
 

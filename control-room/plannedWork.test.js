@@ -10,7 +10,7 @@ const admin = { uid: "a", email: "admin@example.com", email_verified: true, auth
 const live = (shopId, extra = {}) => ({ shopId, pressName: shopId, ownerEmail: `${shopId}@press.example`, status: "live", ...extra });
 function world() {
   const w = { ms: Date.parse("2026-12-26T12:00:00Z"), mail: [], shown: 0, state: fakePlatformState() };
-  const rows = [live("fern", { timeZone: "America/Halifax" }), live("lune"), live("test-press", { testShop: true }), live("shut", { closure: { at: "x" } })];
+  const rows = [live("fern", { timeZone: "America/Halifax" }), live("lune"), live("test-press", { testShop: true }), live("shut", { closure: { at: "x" } }), live("ended", { billing: { access: "closed", status: "canceled" } })];
   w.work = createPlannedWork({ admins: ["admin@example.com"], registry: { listShops: async () => rows }, state: w.state, settings: { platformUrl: "https://platform.example" }, email: { sendPlatform: async (m) => void w.mail.push(m) }, republish: async () => { w.shown += 1; }, now: () => new Date(w.ms) });
   w.public = async () => publicPlanned((await w.state.get(PLANNED_RECORD)).items, { now: () => new Date(w.ms) });
   return w;

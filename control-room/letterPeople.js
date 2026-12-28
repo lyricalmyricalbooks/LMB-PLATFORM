@@ -5,6 +5,7 @@
 //   letterStops  { people: { [personId]: at } }   someone on the waiting list who pressed Stop; joining the list again undoes it
 //   shopsOpened  { at, shops: { [shopId]: at | null } }   the day each shop was first seen open; null for one open before
 import { EASTERN_TIME, realTimeZone } from "./controlRoom.js";
+import { shopEnded } from "./closure.js";
 import { reachable } from "./messages.js";
 import { START_DOC, shopTypeOf } from "./shopTypes.js";
 import { funnelStage } from "./signupFunnel.js";
@@ -66,7 +67,7 @@ export function createLetterPeople({ registry, shopData, state, signups = null, 
       (row.country ?? "CA") === "CA" && "canada", row.country === "US" && "us", news === "yes" && "asked", language !== "en" && "french"].filter(Boolean);
     const url = String(profile?.siteUrl ?? "").replace(/\/+$/, "");
     return {
-      shopId: row.shopId, name: row.pressName ?? row.shopId, email: row.ownerEmail ?? null, owner, test, groups, unread, language, home: PLANS[row.plan]?.shop === true,
+      shopId: row.shopId, name: row.pressName ?? row.shopId, email: row.ownerEmail ?? null, owner, test, ended: shopEnded(row), groups, unread, language, home: PLANS[row.plan]?.shop === true,
       zone: realTimeZone(row.timeZone) ?? EASTERN_TIME, stopped: row.newsStoppedAt ?? null, asked: test || news === "yes", askedAt: news === "yes" ? row.newsAskedAt : null,
       picture: row.sitePictures?.id ?? null, site: HTTPS.test(url) ? url : null, website: row.website ?? null,
       joinedAt: row.createdAt ?? null, open, sold, firstOrderAt: firstOrderAt(row.sales?.firstOrderOn, start?.done?.firstSale), lastOrderOn: last,
