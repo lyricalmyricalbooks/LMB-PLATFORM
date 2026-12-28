@@ -48,10 +48,13 @@ export function createShopFavours({ call, rowFor, sync, save, subscriptions, cus
      * The bill now belongs to somebody else's account (accounts/moveAccount.js): who may see it, where it is sent, and the
      * address on the next one. The card, the plan and the dates stay. A bill sent elsewhere on purpose keeps going there.
      */
-    async moveOwner(shopId, { from, to, accountId }) {
+    async moveOwner(shopId, { from, to, accountId, fromAccountId = null }) {
       const row = await subscriptions.get(shopId);
       if (!row || (row.accountId === accountId && row.billingEmail !== from)) return { moved: false };
       const holder = row.accountId ? await customers.get(row.accountId) : null;
+      // Somebody else pays this bill: it stays theirs, and so does their card.
+      const theirBill = fromAccountId ? row.accountId === fromAccountId : String(holder?.email ?? "").toLowerCase() === from;
+      if (row.accountId !== accountId && row.accountId && !theirBill) return { moved: false };
       if (holder?.customerId && holder.customerId === row.customerId) {
         await call("POST", `/v1/customers/${row.customerId}`, { params: { email: to }, idempotencyKey: `owner-moved-${row.customerId}-${to}` });
         const theirs = await customers.get(accountId);
@@ -71,7 +74,8 @@ export function createShopFavours({ call, rowFor, sync, save, subscriptions, cus
     async letGoOfCard(accountId) {
       const holder = accountId ? await customers.get(accountId) : null;
       if (!holder?.customerId || (await subscriptions.list()).some((row) => row.accountId === accountId && !ended(row))) return { letGo: false };
-      await customers.set(accountId, { ...holder, customerId: null });
+      const { email = "", name = "", trialUsedAt = null } = holder;
+      await customers.set(accountId, { email, name, customerId: null, cardLetGoAt: new Date(now()).toISOString(), ...(trialUsedAt ? { trialUsedAt } : {}) });
       return { letGo: true };
     },
 

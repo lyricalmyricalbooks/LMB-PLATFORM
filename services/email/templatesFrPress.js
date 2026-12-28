@@ -919,6 +919,7 @@ export const PRESS_TEMPLATES_FR = {
     greeting: "Bonjour,",
     paragraphs: [
       `Le compte ${settings.platformName} qui utilisait ${oldEmail} se connecte maintenant avec ${newEmail}.`,
+      "Si votre boutique envoie ses courriels avec Gmail, connectez Gmail de nouveau dans ses réglages, car il utilisait l'ancienne adresse.",
       "Si vous ne vous y attendiez pas, répondez à ce courriel immédiatement.",
     ],
     footer: signOff(settings),

@@ -207,15 +207,15 @@ test("only platform admins review; approving holds the move, and applying needs 
   assert.equal(done.status, 200);
   assert.equal(done.body.request.status, "applied");
   assert.deepEqual(applied.at(-1), { from: "ada@moth.example", to: "ada.new@moth.example", accountId: "uid-ada", toAccountId: "uid-ada2", shops: ["moth-press", "late-press"] });
-  assert.deepEqual(store.rows.get(request.id).history.map((h) => h.what), ["asked", "approved", "applied"]);
-  assert.equal(auditLog.entries.get("moth-press").size, 3);
+  assert.deepEqual(store.rows.get(request.id).history.map((h) => h.what), ["asked", "approved", "moving", "applied"]);
+  assert.equal(auditLog.entries.get("moth-press").size, 4);
   assert.deepEqual(email.list().slice(5).map((m) => [m.kind, m.to]), [["recovery-applied", "ada.new@moth.example"], ["recovery-applied", "ada@moth.example"]]);
   assert.equal((await ask(ADA, "POST", "/api/recovery/cancel", { id: request.id })).status, 409, "too late to stop once applied");
 });
 
-test("a move that fails leaves the request approved, so it can be pressed again", async () => {
+test("a move that couldn't start can be tried again or stopped; one that stopped half way can only be finished", async () => {
   let tries = 0;
-  const { ask, store, tick, email } = recoveryWorld({ applyRecovery: async () => { tries += 1; if (tries === 1) throw Object.assign(new Error("Moth Press couldn’t be checked, so nothing was moved."), { status: 409 }); return {}; } });
+  const { ask, store, tick, email } = recoveryWorld({ applyRecovery: async () => { tries += 1; if (tries === 1) throw Object.assign(new Error("Moth Press couldn’t be checked, so nothing was moved."), { status: 409, nothingMoved: true }); if (tries === 2) throw new Error("the line dropped"); return {}; } });
   const { request } = (await ask(NEW_ADA, "POST", "/api/recovery/ask", { oldEmail: "ada@moth.example", details: DETAILS })).body;
   await ask(ADMIN, "POST", "/api/control/recovery/approve", { id: request.id, note: "Checked the order number." });
   tick(HOLD_HOURS);
@@ -225,6 +225,15 @@ test("a move that fails leaves the request approved, so it can be pressed again"
   assert.match(failed.body.message, /nothing was moved/);
   assert.equal(store.rows.get(request.id).status, "approved");
   const sent = email.list().length;
+  assert.equal((await ask(later, "POST", "/api/control/recovery/apply", { id: request.id })).status, 500);
+  assert.equal(store.rows.get(request.id).status, "moving");
+  assert.equal((await ask(later, "POST", "/api/control/recovery", { status: "approved" })).body.requests[0].status, "moving", "still on the list to finish");
+  for (const [who, path, body] of [[ADA, "/api/recovery/cancel", {}], [NEW_ADA, "/api/recovery/cancel", {}], [later, "/api/control/recovery/deny", { reason: "Changed our minds about it." }]]) {
+    const refusal = await ask(who, "POST", path, { id: request.id, ...body });
+    assert.equal(refusal.status, 409);
+    assert.match(refusal.body.message, /being moved right now/);
+  }
+  assert.equal((await ask(NEW_ADA, "POST", "/api/recovery/ask", { oldEmail: "ada@moth.example", details: DETAILS })).body.request.id, request.id, "asking again is the same request");
   assert.equal((await ask(later, "POST", "/api/control/recovery/apply", { id: request.id })).body.request.status, "applied");
   assert.equal(email.list().length, sent + 2, "the emails go once, after the move");
 });

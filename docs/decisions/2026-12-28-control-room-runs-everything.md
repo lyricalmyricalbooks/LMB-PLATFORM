@@ -52,5 +52,6 @@ important first. Each round is its own pull request.
   records by hand. The three-day wait, the emails to the old address and the review stay as they were; pressing it now
   makes the change.
   - Every shop is checked before the first change, and one that can't be stops it with nothing moved.
-  - Cut short anywhere, the same press finishes it. The test stops it after each write in turn.
+  - Cut short anywhere, the request can only be finished, never stopped, and the same press finishes it. The test stops it
+    after each write in turn.
   - The old account lets go of the card, so whoever gets into the old address later can't charge it.

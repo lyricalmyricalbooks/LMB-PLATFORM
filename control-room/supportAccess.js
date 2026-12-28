@@ -73,7 +73,8 @@ export function testShopOwnerAccess({ identity, registry }) {
 /** What the control room says when Google won't let it sign for the shops' project (setup/sharedProject.js step 13). */
 export const NOT_ALLOWED = "The control room isn’t allowed to open shops yet. The Launch page says how to allow it, once.";
 const refused = (words) => Object.assign(new Error(words), { status: 503 });
-const ALLOWED_FOR_MS = 10 * 60_000;
+// A yes is kept a while; a no only briefly, so the first visit after it is given works.
+const keptFor = (yes) => (yes ? 10 * 60_000 : 30_000);
 
 /**
  * The same visits for the shops in the shared project, where each has its own sign-in list. The list is checked against
@@ -93,18 +94,23 @@ export function sharedSupportAccess({ identity, registry, recordsFor, shopData, 
   /** Whether the server may sign for this project: true, false, or null when Google couldn't say. Kept a few minutes. */
   async function canSign(projectId) {
     const have = allowed.get(projectId);
-    if (have && now().getTime() - have.at < ALLOWED_FOR_MS) return have.yes;
+    if (have && now().getTime() - have.at < keptFor(have.yes)) return have.yes;
     const yes = await identity.maySignAs(projectSigner(projectId)).catch(() => null);
     if (yes !== null) allowed.set(projectId, { at: now().getTime(), yes });
     return yes;
   }
   return {
     canOpen: canSign,
-    async supportSignIn(shopId, visit) {
+    /** Refuses, in plain words, a visit that could not open, before it is written down or the owner is asked. */
+    async mayVisit(shopId) {
       const row = await verified(shopId);
       if (await canSign(row.projectId) === false) throw refused(NOT_ALLOWED);
+    },
+    async supportSignIn(shopId, visit) {
+      const row = await verified(shopId);
       // The registry's copy of the profile doesn't name the list; the row does.
       const here = { getProfile: async (id) => ({ ...await registry.getProfile(id), tenant: row.tenant }) };
+      if (await canSign(row.projectId) === false) throw refused(NOT_ALLOWED);
       try {
         return await supportAccess({ identity, registry: here, serviceAccount: projectSigner(row.projectId), now }).supportSignIn(shopId, visit);
       } catch (error) {

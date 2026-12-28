@@ -383,9 +383,10 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     if (saved?.customerId) return saved;
     const customer = await call("POST", "/v1/customers", {
       params: { email: address, ...(name ? { name } : {}), metadata: { lmb_account_id: accountId } },
-      idempotencyKey: `customer-${accountId}`,
+      // An account that let go of its card starts with a new one (shopFavours.js letGoOfCard): never the old answer again.
+      idempotencyKey: `customer-${accountId}${saved?.cardLetGoAt ? `-${saved.cardLetGoAt}` : ""}`,
     });
-    const row = { customerId: customer.id, email: address, name: name ?? "" };
+    const row = { ...(saved ?? {}), customerId: customer.id, email: address, name: name ?? "" };
     await customers.set(accountId, row);
     return row;
   }

@@ -1446,7 +1446,7 @@ $("#help-form").addEventListener("submit", async (event) => {
 });
 
 // ── Account recovery (accounts/recovery.js) ──
-const RECOVERY_WORDS = { waiting: "Waiting for a person to check", approved: "Approved, waiting", denied: "Not moved", cancelled: "Stopped by the old address", withdrawn: "You withdrew it", applied: "Moved" };
+const RECOVERY_WORDS = { waiting: "Waiting for a person to check", approved: "Approved, waiting", moving: "Moving now", denied: "Not moved", cancelled: "Stopped by the old address", withdrawn: "You withdrew it", applied: "Moved" };
 const day = (at) => new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 $("#open-recovery").addEventListener("click", () => openRecovery().catch((failure) => { showFailure(status, failure); }));
 $("#recovery-back").addEventListener("click", returnToAccount);
@@ -1514,7 +1514,7 @@ async function loadRecoveries() {
 }
 
 const recoveryDate = at => new Date(at).toLocaleString(dayText("en-CA", "fr-CA"), { dateStyle: "medium", timeStyle: "short" });
-const recoveryFrench = { waiting: "En attente de vérification", approved: "Transfert approuvé, en attente", denied: "Transfert refusé", cancelled: "Annulée depuis l’ancienne adresse", withdrawn: "Demande retirée", applied: "Compte transféré" };
+const recoveryFrench = { waiting: "En attente de vérification", approved: "Transfert approuvé, en attente", moving: "Transfert en cours", denied: "Transfert refusé", cancelled: "Annulée depuis l’ancienne adresse", withdrawn: "Demande retirée", applied: "Compte transféré" };
 
 function recoveryCard(request) {
   const card = el("div", { className: "card" },

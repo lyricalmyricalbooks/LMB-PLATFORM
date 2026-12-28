@@ -77,4 +77,4 @@ The conditionalServices section pairs each adapter with its dependency, classifi
 
 The initial review found three static fragment links needing runtime values. Account and Control Room setup-link elements receive a generated sign-in setup URI. The account installation support-link starts hidden and receives a mail link only when support details exist. Exercise these paths with controlled test identities. The two Control Room placeholder matches were CSS class names. The scanner now omits markup attributes from placeholder counts.
 
-Hosted support visits, shop two-step resets, shop sign-in summaries and emergency rollback remain unavailable without working adapters. Test-shop owner access is separate. Never count a hidden action as working recovery.
+Hosted support visits wait for step 13 of the "Shared system" run, once, on the shops' project (Launch says how). Shop two-step resets and sign-in summaries work on shops in the shared system. Emergency rollback remains unavailable without a working adapter. Test-shop owner access is separate. Never count a hidden action as working recovery.

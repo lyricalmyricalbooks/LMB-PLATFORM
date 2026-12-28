@@ -2684,7 +2684,7 @@ async function loadRecoveries() {
     if (box.status === "waiting") sayWaiting("recoveries", box.items.length);
     paintMail("recoveries", {
       label: "People who lost access",
-      lines: (r) => { const shop = shopOf(r.shops?.[0]); return { id: r.id, name: shop?.pressName ?? r.requesterEmail, website: shop?.website, at: r.askedAt, line: RECOVERY_DONE[r.status] ?? `Can’t get into ${r.oldEmail}` }; },
+      lines: (r) => { const shop = shopOf(r.shops?.[0]); return { id: r.id, name: shop?.pressName ?? r.requesterEmail, website: shop?.website, at: r.askedAt, line: r.status === "moving" ? "Not finished moving" : RECOVERY_DONE[r.status] ?? `Can’t get into ${r.oldEmail}` }; },
       top: () => picks({ el }, [{ id: "waiting", words: "To check" }, { id: "approved", words: "You said yes" }, { id: "done", words: "Finished" }], box.status, (to) => { box.status = to; box.picked = ""; loadRecoveries(); }, "Which requests"),
       empty: () => (box.status === "waiting" ? { title: "Nobody is locked out", words: "People who lose the email they sign in with show up here." } : { title: "Nothing here", words: box.status === "approved" ? "Once you say yes, it waits here for three days." : "Finished requests are kept here." }),
       talk: (request) => ({ middle: recoveryTalk(request), side: recoveryAsker(request) }),
@@ -2711,6 +2711,13 @@ function recoveryTalk(request) {
   };
   const { status: at } = request;
   let foot = null;
+  if (at === "moving") {
+    const finish = button("Finish the move", "primary");
+    finish.addEventListener("click", async () => {
+      if (await askYes(`Finish moving ${(request.shops ?? []).map(nameOf).join(", ") || "the account"} to ${request.requesterEmail}? It goes on from where it stopped.`, { yes: "Finish it" })) decide(finish, "/control/recovery/apply", {}, "Moved. Both addresses are told.");
+    });
+    foot = el("div", { className: "cr-answer" }, el("p", { className: "cr-answer-hint", textContent: "This move stopped part of the way. Press Finish and it goes on from there. Until then it can’t be stopped." }), el("div", { className: "cr-answer-actions" }, finish));
+  }
   if (at === "waiting" || at === "approved") {
     const words = answerBox({ el }, { label: "How you checked it’s them, or why not", placeholder: at === "waiting" ? "How you checked it’s them. If you say no, this is emailed to them." : "Changed your mind? Say why. It is emailed to them.", hint: at === "waiting" ? "The move waits three days, so the old address can stop it." : "", actions: [] });
     const no = button("Say no", "secondary");

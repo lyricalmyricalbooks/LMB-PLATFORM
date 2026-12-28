@@ -157,8 +157,8 @@ For someone who has lost the email address their account uses. Nothing moves on 
    the move. The person asking can withdraw.
 3. **Check.** A platform admin approves (with a note on how they checked) or denies (with the reason the person is
    sent) from the control room's **Account recovery**. Approving starts a 72-hour wait, and both addresses are told.
-4. **Move.** After the wait, the admin moves the account by hand (below), ticks **I've moved it by hand** and records
-   it. Both addresses are told. The shops the old address owns are looked up again at this point.
+4. **Move.** After the wait, the admin presses **Move the account** (below). Both addresses are told. The shops the old
+   address owns are looked up again at this point.
 
 Every step is kept on the request (`recoveries/<id>`) and logged in the registry and the audit log of each shop the
 old address owns.
@@ -171,8 +171,13 @@ the old account is left with nothing in it.
 
 - In each shop: the new address is added as owner, the shop's own record names it (what the shop's rules, server and
   stockroom trust), and the old one is taken off.
-- On the platform: the sign-up row, the teams it was on, who the bill is made out to, and the registry's owner.
-- Everything is checked before the first change. If it stops half way, press the button again: it goes on where it stopped.
+- On the platform: the new account's own list of shops, the sign-up row, sign-ups and set-ups that aren't a shop yet, the
+  teams it was on, who the bill is made out to, and the registry's owner. The old account lets go of the card.
+- Everything is checked before the first change. If it stops half way, the request says **Not finished moving** and can
+  only be finished: **Finish the move** goes on where it stopped.
+- Left as they were: an author's own books in somebody else's stockroom (`settings/bookOwners`, that shop's owner picks the
+  new address), invites the old address sent that nobody has answered, and a Gmail password saved for the old address (the
+  email about the move says to connect it again).
 
 ## Support asks before making changes (`accessRequestRoutes.js`, plan 19.6)
 
@@ -197,7 +202,6 @@ admin once, for 30 minutes.
   transaction for `update`).
 - The real stores (Firestore in the platform project: `memberships`, `invites`) and the real `shopData` writes into
   each shop's project.
-- Moving a recovered account automatically (`applyRecovery` is `recoveryByHand` for now).
 - Wiring the device and recovery stores (`clients/stores.js` `firestoreDevices`, `firestoreRecoveries`) and the
   Firebase account lookup (`findAccount`) into the hosted web door.
 - Hosting the team door and running `syncAll` on a schedule (each night, to catch a missed notice), then writing

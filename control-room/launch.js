@@ -146,7 +146,7 @@ const KEY_STEPS = {
     how: [
       { text: "In GitHub, press Run workflow, pick ready-project, and put this in the project box:", copy: key.project },
       { text: "Put this in the “only” box, so nothing else runs:", copy: "13" },
-      { text: "Tick apply, then press Run workflow. It takes about two minutes, and this step goes green by itself." },
+      { text: "Tick apply, then press Run workflow. It takes about two minutes. This step goes green when you come back to it." },
     ],
   }),
   "start-now": (key, ctx) => ({

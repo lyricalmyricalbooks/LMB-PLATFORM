@@ -9,10 +9,12 @@
 //      reason the person is sent). Approving starts a HOLD_HOURS wait, and the old address is emailed again.
 //   3. After the wait, if nobody cancelled, the admin applies it (`applyRecovery`, passed in). Every step is kept on the
 //      request and logged to each shop the old address owns.
-// The old address's owner can cancel at any time before it is applied; the person asking can withdraw.
+// The old address's owner can cancel at any time before it is applied; the person asking can withdraw. From the press of
+// "Move the account" the request is `moving`: it can only be finished, because stopping a half-made move would leave a
+// shop between two owners. A move refused before its first change goes back to `approved`.
 //
 //   createRecovery({ store, email, registry, auditLog, findAccount, applyRecovery, settings, admins, now, newId })
-//   store: get(id); put(id, row); list({ status }); listByRequester(email); listByOld(email); countSince(email, iso)
+//   store: get(id); put(id, row); update(id, change), in one transaction; list({ status }); listByRequester(email); listByOld(email); countSince(email, iso)
 //   findAccount(email) -> { accountId } | null: the platform account that signs in with that address
 //   applyRecovery({ from, to, accountId, toAccountId, shops }) does the move (accounts/moveAccount.js). Safe to run again: the
 //   shops it set out to move are kept on the request before it starts, so a move that stopped half way is finished
@@ -24,6 +26,7 @@ export const HOLD_HOURS = 72;
 export const MAX_REQUESTS_PER_WEEK = 3;
 const EMAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/;
 const OPEN = ["waiting", "approved"];
+const UNFINISHED = [...OPEN, "moving"];
 
 const text = (value) => (typeof value === "string" ? value.replace(/\r\n?/g, "\n").trim() : "");
 
@@ -56,6 +59,16 @@ export function createRecovery({ store, email, registry, auditLog, findAccount, 
     return row;
   }
 
+  /** Changes a request only while it still stands where it was read, so a stop and a move can't both win. */
+  async function step(id, from, changes) {
+    const row = await store.update(id, (current) => {
+      const next = current && from.includes(current.status) ? { ...current, ...changes } : null;
+      return { row: next, result: next ?? { refused: current?.status } };
+    });
+    if (row.refused !== undefined || !row.id) throw new SignupError(409, row.refused === "moving" ? "This account is being moved right now, so it can’t be stopped." : "That request is already settled.");
+    return row;
+  }
+
   const mail = (kind, to, request, extra = {}) => email.sendPlatform({
     kind, to, idempotencyKey: `recovery-${request.id}-${kind}-${to}-${request.status}`,
     data: { requestId: request.id, oldEmail: request.oldEmail, newEmail: request.requesterEmail, holdUntil: request.holdUntil ?? null, ...extra },
@@ -74,7 +87,7 @@ export function createRecovery({ store, email, registry, auditLog, findAccount, 
       if (details.length > 3000) problems.details = "Keep it under 3,000 characters.";
       if (Object.keys(problems).length) throw new SignupError(400, "Check the highlighted fields.", problems);
 
-      const same = (await store.listByRequester(person.email)).find((r) => r.oldEmail === oldEmail && OPEN.includes(r.status));
+      const same = (await store.listByRequester(person.email)).find((r) => r.oldEmail === oldEmail && UNFINISHED.includes(r.status));
       if (same) return { request: forRequester(same) };
       const since = new Date(now().getTime() - 7 * 24 * 3600_000).toISOString();
       if ((await store.countSince(person.email, since)) >= MAX_REQUESTS_PER_WEEK) {
@@ -104,11 +117,10 @@ export function createRecovery({ store, email, registry, auditLog, findAccount, 
     /** The old address's owner stops it, or the person asking withdraws it. Any time before it is applied. */
     async cancel(claims, { id } = {}) {
       const person = personOf(claims);
-      const request = await load(id);
+      let request = await load(id);
       const owner = request.oldEmail === person.email;
       if (!owner && request.requesterEmail !== person.email) throw new SignupError(404, "There's no such request.");
-      if (!OPEN.includes(request.status)) throw new SignupError(409, "That request is already settled.");
-      request.status = owner ? "cancelled" : "withdrawn";
+      request = await step(request.id, OPEN, { status: owner ? "cancelled" : "withdrawn" });
       await log(request, request.status, { by: person.email });
       await store.put(request.id, request);
       await mail("recovery-stopped", settings.supportEmail, request, { by: owner ? "the account's owner" : "the person who asked" });
@@ -120,7 +132,7 @@ export function createRecovery({ store, email, registry, auditLog, findAccount, 
 
     async queue(claims, { status = "waiting" } = {}) {
       adminOf(claims, admins, now().getTime());
-      const rows = await store.list({ status });
+      const rows = (await Promise.all((status === "approved" ? ["moving", "approved"] : [status]).map((to) => store.list({ status: to })))).flat();
       return { requests: rows.sort((a, b) => (a.askedAt < b.askedAt ? -1 : 1)) };
     },
 
@@ -128,10 +140,8 @@ export function createRecovery({ store, email, registry, auditLog, findAccount, 
     async approve(claims, { id, note } = {}) {
       const by = adminOf(claims, admins, now().getTime());
       if (text(note).length < 10) throw new SignupError(400, "Say how you checked it's them (at least 10 characters).");
-      const request = await load(id);
-      if (request.status !== "waiting") throw new SignupError(409, "Only a waiting request can be approved.");
-      request.status = "approved";
-      request.holdUntil = new Date(now().getTime() + HOLD_HOURS * 3600_000).toISOString();
+      if ((await load(id)).status !== "waiting") throw new SignupError(409, "Only a waiting request can be approved.");
+      const request = await step(id, ["waiting"], { status: "approved", holdUntil: new Date(now().getTime() + HOLD_HOURS * 3600_000).toISOString() });
       await log(request, "approved", { by, note: text(note) });
       await store.put(request.id, request);
       await mail("recovery-approved", request.oldEmail, request);
@@ -142,10 +152,7 @@ export function createRecovery({ store, email, registry, auditLog, findAccount, 
     async deny(claims, { id, reason } = {}) {
       const by = adminOf(claims, admins, now().getTime());
       if (text(reason).length < 10) throw new SignupError(400, "Give the reason the person will be sent (at least 10 characters).");
-      const request = await load(id);
-      if (!OPEN.includes(request.status)) throw new SignupError(409, "That request is already settled.");
-      request.status = "denied";
-      request.reason = text(reason);
+      const request = await step((await load(id)).id, OPEN, { status: "denied", reason: text(reason) });
       await log(request, "denied", { by, reason: request.reason });
       await store.put(request.id, request);
       await mail("recovery-denied", request.requesterEmail, request, { reason: request.reason });
@@ -155,13 +162,21 @@ export function createRecovery({ store, email, registry, auditLog, findAccount, 
     /** After the wait, with nobody objecting: the move itself. */
     async apply(claims, { id } = {}) {
       const by = adminOf(claims, admins, now().getTime());
-      const request = await load(id);
-      if (request.status !== "approved") throw new SignupError(409, "Only an approved request can be applied.");
-      if (now().toISOString() < request.holdUntil) throw new SignupError(409, `The old address has until ${request.holdUntil} to object.`);
+      const before = await load(id);
+      if (!["approved", "moving"].includes(before.status)) throw new SignupError(409, "Only an approved request can be applied.");
+      if (now().toISOString() < before.holdUntil) throw new SignupError(409, `The old address has until ${before.holdUntil} to object.`);
       // Looked up again: shops bought or handed over since the request are moved too.
-      request.shops = [...new Set([...(request.shops ?? []), ...await ownedShops(request.oldEmail)])];
-      await store.put(request.id, request);
-      const result = await applyRecovery({ from: request.oldEmail, to: request.requesterEmail, accountId: request.accountId, toAccountId: request.requesterUid, shops: request.shops });
+      const shops = [...new Set([...(before.shops ?? []), ...await ownedShops(before.oldEmail)])];
+      const accountId = before.accountId ?? (await findAccount(before.oldEmail))?.accountId ?? null;
+      const request = await step(id, ["approved", "moving"], { status: "moving", shops, accountId });
+      if (before.status === "approved") { await log(request, "moving", { by }); await store.put(id, request); }
+      let result;
+      try {
+        result = await applyRecovery({ from: request.oldEmail, to: request.requesterEmail, accountId, toAccountId: request.requesterUid, shops });
+      } catch (error) {
+        if (before.status === "approved" && error?.nothingMoved === true) await step(id, ["moving"], { status: "approved" });
+        throw error;
+      }
       request.status = "applied";
       await log(request, "applied", { by, result: result ?? null });
       await store.put(request.id, request);

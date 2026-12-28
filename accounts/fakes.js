@@ -78,6 +78,7 @@ export function fakeRecoveryStore() {
     rows,
     get: async (id) => structuredClone(rows.get(id) ?? null),
     put: async (id, row) => void rows.set(id, structuredClone(row)),
+    update: async (id, change) => { const { row, result } = change(structuredClone(rows.get(id) ?? null)); if (row) rows.set(id, structuredClone(row)); return structuredClone(result); },
     list: async ({ status, limit = 200 }) => all().filter((r) => r.status === status).slice(0, limit),
     listByRequester: async (email) => all().filter((r) => r.requesterEmail === email).sort(newestFirst),
     listByOld: async (email) => all().filter((r) => r.oldEmail === email).sort(newestFirst),

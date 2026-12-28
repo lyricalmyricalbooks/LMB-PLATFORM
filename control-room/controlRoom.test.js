@@ -22,7 +22,7 @@ import { envPayments } from "./emergencyPayments.js";
 import { readShopConfig } from "../apps/shop/functions/shopConfig.js";
 import { TEMPLATES } from "../services/email/templates.js";
 import { DEFAULT_SETTINGS } from "../services/settings.js";
-import { MAX_MINUTES, SUPPORT_UID, supportAccess } from "./supportAccess.js";
+import { NOT_ALLOWED, MAX_MINUTES, SUPPORT_UID, supportAccess } from "./supportAccess.js";
 import { createApi } from "../signup/api.js";
 import { fakeVerifyIdToken } from "../signup/fakes.js";
 import { platformSettings } from "../services/settings.js";
@@ -1045,6 +1045,7 @@ test("opening shops waits for its one yes on Launch: said on the shop, and nothi
   await w.registry.updateShop(ID, { projectId: "lmb-test-shop", testShop: false });
   let may = false;
   w.shopAccess.canOpen = async () => may;
+  w.shopAccess.mayVisit = async () => { if (may === false) throw Object.assign(new Error(NOT_ALLOWED), { status: 503 }); };
   const actions = async () => [(await w.room.shop(ADMIN, { shopId: ID })).accessActions, (await w.room.shops(ADMIN)).shops.find((s) => s.shopId === ID).accessActions];
   for (const shown of await actions()) assert.deepEqual(shown, { visit: false, visitWaits: true, reset: true, safety: true });
   const before = w.events().length;

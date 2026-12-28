@@ -39,6 +39,7 @@ test("a shop whose list isn't known to be its own opens for nobody", async () =>
   for (const over of [{ record: { tenant: "t2" } }, { record: null }, { row: { tenant: null } }, { row: { shared: false } }, { row: { status: "making" } }]) {
     const { access, made } = world(over);
     await assert.rejects(access.supportSignIn("moth", VISIT), { status: 503 });
+    await assert.rejects(access.mayVisit("moth"), { status: 503 });
     await assert.rejects(access.removeTwoStep("moth", "ada@moth.example"), { status: 503 });
     assert.equal(made.length, 0);
   }
@@ -50,9 +51,10 @@ test("until Google lets it, it says so and signs nothing; a yes is noticed, and 
   await assert.rejects(w.access.supportSignIn("moth", VISIT), { status: 503, message: NOT_ALLOWED });
   assert.equal(w.made.length, 0);
   assert.equal(await w.access.canOpen("lmb-test-shop"), false);
-  assert.equal(w.asked.length, 1, "asked once, then remembered for a few minutes");
+  await assert.rejects(w.access.mayVisit("moth"), { status: 503, message: NOT_ALLOWED });
+  assert.equal(w.asked.length, 1, "asked once, then remembered for half a minute");
   w.state.may = true;
-  w.clock.now += 11 * 60_000;
+  w.clock.now += 31_000;
   assert.equal(await w.access.canOpen("lmb-test-shop"), true);
   w.state.may = new Error("Google is down");
   w.clock.now += 11 * 60_000;

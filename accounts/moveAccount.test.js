@@ -4,7 +4,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createAccountMove } from "./moveAccount.js";
 import { fakeAccountStores, fakeShopData } from "./fakes.js";
-import { fakeSignupStores } from "../signup/fakes.js";
+import { createAccounts } from "./accounts.js";
+import { fakeFrontDoorStores, fakeSignupStores } from "../signup/fakes.js";
+import { platformSettings } from "../services/settings.js";
 import { fakeRegistry } from "../setup/fakes.js";
 
 const [OLD, NEW] = ["ada@moth.example", "ada.new@moth.example"];
@@ -17,21 +19,27 @@ async function world() {
   const registry = fakeRegistry();
   const shopData = fakeShopData();
   const { memberships } = fakeAccountStores();
-  const { signups } = fakeSignupStores();
+  const { signups, accounts } = fakeSignupStores();
+  const { presses } = fakeFrontDoorStores();
+  // As sign-up leaves it: the owner is on their own account's list, with no place on the team.
+  await accounts.set("uid-old", { accountId: "uid-old", email: OLD, name: "Ada", shops: { moth: "owner" } });
+  await signups.set("later", { shopId: "later", ownerEmail: OLD, accountId: "uid-old", status: "waiting" });
+  await presses.set("p1", { pressId: "p1", ownerUid: "uid-old", ownerEmail: OLD, status: "setup" });
   const own = (email) => ({ tenant: "t1", ownerEmail: email, status: "live", served: "kept" });
   const stores = { records: recordStore(new Map([["moth", own(OLD)]])), stockroomRecords: recordStore(new Map([["moth", own(OLD)]])), liveRecords: recordStore(new Map([["moth", { tenant: "t1", ownerEmail: OLD }]])) };
   await registry.createShop("moth", { shopId: "moth", pressName: "Moth Press", ownerEmail: "Ada@Moth.example", status: "live", shared: true, tenant: "t1", projectId: "lmb-test-shop" });
   await registry.createShop("fern", { shopId: "fern", pressName: "Fern", ownerEmail: "bea@fern.example", status: "live" });
   await signups.set("moth", { shopId: "moth", ownerEmail: OLD, accountId: "uid-old", language: "fr" });
-  for (const [shop, email, role] of [["moth", OLD, "owner"], ["fern", OLD, "staff"], ["moth", "sam@example.com", "staff"]]) {
+  for (const [shop, email, role] of [["fern", OLD, "staff"], ["moth", "sam@example.com", "staff"]]) {
     await memberships.set(shop, email, { shopId: shop, email, role, title: "kept" });
     await shopData.set(shop, `members/${email}`, { role });
   }
+  await shopData.set("moth", `members/${OLD}`, { role: "owner" });
   const billed = [];
   const billing = { moveOwner: async (shopId, to) => void billed.push([shopId, to]), letGoOfCard: async (id) => void billed.push(["card", id]) };
-  const make = (over = {}) => createAccountMove({ registry, shopData, memberships, signups, billing, storesOf: (row) => (row.shared ? stores : null), now: () => new Date("2026-12-28T12:00:00Z"), ...over });
+  const make = (over = {}) => createAccountMove({ registry, shopData, accounts, memberships, signups, presses, billing, storesOf: (row) => (row.shared ? stores : null), now: () => new Date("2026-12-28T12:00:00Z"), ...over });
   const ask = { from: OLD, to: "Ada.New@Moth.example", fromAccountId: "uid-old", toAccountId: "uid-new", shops: ["moth"] };
-  return { registry, shopData, memberships, signups, stores, billed, make, ask };
+  return { registry, shopData, accounts, presses, memberships, signups, stores, billed, make, ask };
 }
 
 async function assertMoved(w) {
@@ -45,17 +53,25 @@ async function assertMoved(w) {
   const { ownerEmail, accountId, language } = await w.signups.get("moth");
   assert.deepEqual({ ownerEmail, accountId, language }, { ownerEmail: NEW, accountId: "uid-new", language: "fr" });
   assert.deepEqual((await w.memberships.listByEmail(OLD)), []);
-  assert.deepEqual((await w.memberships.listByEmail(NEW)).map((m) => [m.shopId, m.role, m.title]).sort(), [["fern", "staff", "kept"], ["moth", "owner", "kept"]]);
+  assert.deepEqual((await w.memberships.listByEmail(NEW)).map((m) => [m.shopId, m.role, m.title]).sort(), [["fern", "staff", "kept"]]);
   assert.equal((await w.shopData.get("fern", `members/${NEW}`)).role, "staff", "somebody else's shop: the same role, never owner");
   assert.equal(await w.shopData.get("fern", `members/${OLD}`), null);
   assert.equal((await w.registry.getShop("fern")).ownerEmail, "bea@fern.example");
+  // What each of them sees on their own page (accounts.js), and what was still being set up.
+  const seen = createAccounts({ accounts: w.accounts, memberships: w.memberships, invites: fakeAccountStores().invites, registry: w.registry, shopData: w.shopData, settings: platformSettings({}) });
+  const shops = async (uid, email) => (await seen.myShops({ uid, email, email_verified: true })).shops.map((s) => [s.shopId, s.role]).sort();
+  assert.deepEqual(await shops("uid-new", NEW), [["fern", "staff"], ["moth", "owner"]]);
+  assert.deepEqual(await shops("uid-old", OLD), []);
+  assert.deepEqual([(await w.signups.get("later")).ownerEmail, (await w.signups.get("later")).accountId], [NEW, "uid-new"]);
+  assert.deepEqual([(await w.presses.get("p1")).ownerUid, (await w.presses.get("p1")).ownerEmail], ["uid-new", NEW]);
 }
 
 test("the shops, the bill, the team places and the shop's own records go to the new address; the old one is let out", async () => {
   const w = await world();
-  assert.deepEqual(await w.make()(w.ask), { moved: ["moth"], teams: ["fern"], places: 3 });
+  assert.deepEqual(await w.make()(w.ask), { moved: ["moth"], teams: ["fern"] });
   await assertMoved(w);
-  assert.deepEqual(w.billed, [["moth", { from: OLD, to: NEW, accountId: "uid-new" }], ["card", "uid-old"]]);
+  const to = { from: OLD, to: NEW, accountId: "uid-new", fromAccountId: "uid-old" };
+  assert.deepEqual(w.billed, [["moth", to], ["later", to], ["card", "uid-old"]]);
 });
 
 test("cut short after any write, the same move again finishes it", async () => {
@@ -64,12 +80,12 @@ test("cut short after any write, the same move again finishes it", async () => {
     let n = 0;
     const counted = (target, names) => new Proxy(target, { get: (on, name) => (names.includes(name) ? async (...args) => { n += 1; if (n === stopAt) throw new Error("the line dropped"); return on[name](...args); } : on[name]) });
     const stores = Object.fromEntries(Object.entries(w.stores).map(([k, s]) => [k, counted(s, ["set"])]));
-    return { move: w.make({ registry: counted(w.registry, ["updateShop"]), shopData: counted(w.shopData, ["set", "remove"]), memberships: counted(w.memberships, ["set", "remove"]), signups: counted(w.signups, ["set"]), storesOf: (row) => (row.shared ? stores : null) }), count: () => n };
+    return { move: w.make({ registry: counted(w.registry, ["updateShop"]), shopData: counted(w.shopData, ["set", "remove"]), memberships: counted(w.memberships, ["set", "remove"]), signups: counted(w.signups, ["set"]), accounts: counted(w.accounts, ["set"]), presses: counted(w.presses, ["update"]), storesOf: (row) => (row.shared ? stores : null) }), count: () => n };
   };
   const whole = await world();
   const run = writes(whole, 0);
   await run.move(whole.ask);
-  assert.ok(run.count() >= 12, `${run.count()} writes`);
+  assert.ok(run.count() >= 14, `${run.count()} writes`);
   for (let stopAt = 1; stopAt <= run.count(); stopAt += 1) {
     const w = await world();
     await assert.rejects(writes(w, stopAt).move(w.ask), /the line dropped/);
@@ -95,4 +111,36 @@ test("a shop sold to somebody else since is left alone, and two addresses that a
   assert.equal((await w.registry.getShop("moth")).ownerEmail, "buyer@example.com");
   await assert.rejects(w.make()({ ...w.ask, to: " ADA@moth.example" }), { status: 409 });
   await assert.rejects(w.make()({ ...w.ask, toAccountId: null }), { status: 409 });
+});
+
+test("a deleted shop and one still being made don't hold the others up, and change only on the platform", async () => {
+  const w = await world();
+  await w.registry.createShop("gone", { shopId: "gone", pressName: "Gone", ownerEmail: OLD, status: "deleted", shared: true, tenant: "t9", projectId: "lmb-test-shop" });
+  await w.registry.createShop("soon", { shopId: "soon", pressName: "Soon", ownerEmail: OLD, status: "creating", shared: true });
+  assert.deepEqual((await w.make()({ ...w.ask, shops: ["gone", "soon", "moth"] })).moved, ["gone", "soon", "moth"]);
+  await assertMovedShop(w, "gone");
+  await assertMovedShop(w, "soon");
+  assert.equal((await w.registry.getShop("moth")).ownerEmail, NEW);
+});
+async function assertMovedShop(w, shopId) {
+  assert.equal((await w.registry.getShop(shopId)).ownerEmail, NEW);
+  assert.equal(await w.shopData.get(shopId, `members/${NEW}`), null, "nothing is written into a shop that isn't there");
+}
+
+test("the new address never ends up with less than it had", async () => {
+  const w = await world();
+  // Its own shop, where the old address helped; and somebody else's, where both had a place.
+  await w.registry.createShop("mine", { shopId: "mine", pressName: "Mine", ownerEmail: NEW, status: "live" });
+  await w.registry.createShop("both", { shopId: "both", pressName: "Both", ownerEmail: "cy@example.com", status: "live" });
+  await w.registry.createShop("co", { shopId: "co", pressName: "Co", ownerEmail: "cy@example.com", status: "live" });
+  for (const [shopId, email, role] of [["mine", OLD, "staff"], ["both", OLD, "author"], ["both", NEW, "staff"], ["co", OLD, "owner"], ["co", NEW, "staff"]]) {
+    await w.memberships.set(shopId, email, { shopId, email, role });
+    await w.shopData.set(shopId, `members/${email}`, { role });
+  }
+  await w.make()(w.ask);
+  assert.equal(await w.memberships.get("mine", NEW), null, "the owner has no place on their own team to be less than the owner");
+  assert.equal((await w.memberships.get("both", NEW)).role, "staff");
+  assert.equal((await w.memberships.get("co", NEW)).role, "owner");
+  assert.equal((await w.shopData.get("co", `members/${NEW}`)).role, "owner");
+  for (const shopId of ["mine", "both", "co"]) assert.deepEqual([await w.memberships.get(shopId, OLD), await w.shopData.get(shopId, `members/${OLD}`)], [null, null]);
 });

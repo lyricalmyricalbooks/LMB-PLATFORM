@@ -331,6 +331,12 @@ export function firestoreRecoveries(firestore) {
   return {
     get: (id) => firestore.get(`recoveries/${id}`),
     put: (id, row) => firestore.set(`recoveries/${id}`, row),
+    /** `change(row)` -> { row, result } in one transaction, so a stop and a move can't both win (accounts/recovery.js). */
+    update: (id, change) => firestore.transaction(async (tx) => {
+      const { row, result } = change(await tx.get(`recoveries/${id}`));
+      if (row) tx.set(`recoveries/${id}`, row);
+      return result;
+    }),
     list: ({ status }) => rows([["status", "==", status]]),
     listByRequester: async (email) => (await rows([["requesterEmail", "==", email]])).sort(newestFirst),
     listByOld: async (email) => (await rows([["oldEmail", "==", email]])).sort(newestFirst),

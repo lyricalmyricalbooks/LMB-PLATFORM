@@ -4,79 +4,102 @@
 // The person asking signed in with the new address, so it already has its own account: the shops move to that one, and the
 // old account is left as it is, with nothing in it.
 //
-//   moveAccount(clients)({ from, to, toAccountId, fromAccountId, shops }) -> { moved: [shopId], teams: [shopId], places: n }
+//   createAccountMove(clients)({ from, to, toAccountId, fromAccountId, shops }) -> { moved: [shopId], teams: [shopId] }
 //
-// In this order, and safe to run again after stopping anywhere: the new address is let in everywhere first, then the
-// shop's own record names it, then the old one is taken off. `shops` must still name the shops of an earlier try, so a
-// shop already in the new name is finished too (recovery.js keeps them on the request).
+// Safe to run again after stopping anywhere: the new address is let in everywhere first, then each record names it, then
+// the old one is taken off. `shops` must still name the shops of an earlier try, so a shop already in the new name is
+// finished too (recovery.js keeps them on the request).
 //
-//   the shop      members/<new> as owner; its record in each store (what its rules and server trust); members/<old> gone
-//   the platform  the sign-up row, the team list, the bill's holder (services/billing moveOwner), the registry's owner
+//   each shop     members/<new> as owner; its record in each store (what its rules and server trust); members/<old> gone
+//   the platform  the bill's holder (services/billing moveOwner), the sign-up row, the registry's owner, and the shop on
+//                 the new account's own list, which is where its page looks for its shops (accounts.js myShops)
+//   not yet a shop  sign-ups still in line and unfinished set-ups (`presses`), so they are made in the new name
+//   teams         other people's shops the old address helps in: the same role, never a smaller one than the new had
 const normal = (email) => String(email ?? "").trim().toLowerCase();
 
+/** `nothingMoved` is true when it was found before the first write: the request can still be stopped or said no to. */
 export class MoveError extends Error {
-  constructor(message) { super(message); this.status = 409; }
+  constructor(message) { super(message); this.status = 409; this.nothingMoved = true; }
 }
 
-export function createAccountMove({ registry, shopData, memberships, signups, billing = null, storesOf = () => null, now = () => new Date() }) {
+export function createAccountMove({ registry, shopData, accounts, memberships, signups, presses = null, billing = null, storesOf = () => null, now = () => new Date() }) {
   const at = () => now().toISOString();
+  const nameOf = (row) => row.pressName ?? row.shopId;
+  /** Deleted shops keep a row with nothing behind it; one still being made has no record until the maker writes it. */
+  const erased = (row) => row.status === "deleted";
+  const started = (row) => !erased(row) && !["creating", "waiting"].includes(row.status);
 
-  /** The shop's record in each store of the shared project it lives in: only the owner's address is written. */
-  async function moveRecord(row, from, to) {
-    const stores = storesOf(row);
-    if (!stores) return 0;
+  /** A shop's own record, checked to be its own. Null: this shop has none to change. */
+  async function recordOf(row, stores, old, fresh) {
+    if (!stores || erased(row)) return null;
     const record = await stores.records.get(row.shopId);
-    // Never written over somebody else's shop, or a list the registry doesn't know.
-    if (!record || record.tenant !== row.tenant) throw new MoveError(`${row.pressName ?? row.shopId}’s own record couldn’t be checked, so it wasn’t moved.`);
-    if (![from, to].includes(normal(record.ownerEmail))) throw new MoveError(`${row.pressName ?? row.shopId} names another owner now, so it wasn’t moved.`);
-    let n = 0;
+    if (!record && !started(row)) return null;
+    // Never written over somebody else's shop, or a sign-in list the registry doesn't know.
+    if (!record || record.tenant !== row.tenant || ![old, fresh].includes(normal(record.ownerEmail))) throw new MoveError(`${nameOf(row)} couldn’t be checked, so nothing was moved.`);
+    return record;
+  }
+
+  /** In each store of the shared project the shop lives in: only the owner's address is written. */
+  async function moveRecord(row, record, stores, fresh) {
     for (const store of [stores.records, stores.stockroomRecords].filter(Boolean)) {
       const held = store === stores.records ? record : await store.get(row.shopId);
-      if (held && normal(held.ownerEmail) !== to) { await store.set(row.shopId, { ownerEmail: to }, { fields: ["ownerEmail"] }); n += 1; }
+      if (held && normal(held.ownerEmail) !== fresh) await store.set(row.shopId, { ownerEmail: fresh }, { fields: ["ownerEmail"] });
     }
     // The live database keeps the pair whole, so both are written.
     const live = stores.liveRecords ? await stores.liveRecords.get(row.shopId) : null;
-    if (live && normal(live.ownerEmail) !== to) { await stores.liveRecords.set(row.shopId, { ...live, ownerEmail: to }); n += 1; }
-    return n;
+    if (live && normal(live.ownerEmail) !== fresh) await stores.liveRecords.set(row.shopId, { ...live, ownerEmail: fresh });
   }
 
   return async function move({ from, to, toAccountId, fromAccountId = null, shops = [] }) {
     const [old, fresh] = [normal(from), normal(to)];
-    if (!old || !fresh || old === fresh || !toAccountId) throw new MoveError("The two addresses couldn’t be read, so nothing was moved.");
+    if (!old || !fresh || old === fresh || !toAccountId || toAccountId === fromAccountId) throw new MoveError("The two addresses couldn’t be read, so nothing was moved.");
     const rows = (await Promise.all([...new Set(shops)].map((shopId) => registry.getShop(shopId)))).filter((row) => row && [old, fresh].includes(normal(row.ownerEmail)));
     // Everything is checked before the first write, so a shop that can't be moved stops the whole thing with nothing half done.
-    for (const row of rows) {
-      const stores = storesOf(row);
-      const record = stores ? await stores.records.get(row.shopId) : null;
-      if (stores && (!record || record.tenant !== row.tenant || ![old, fresh].includes(normal(record.ownerEmail)))) throw new MoveError(`${row.pressName ?? row.shopId} couldn’t be checked, so nothing was moved.`);
+    for (const row of rows) await recordOf(row, storesOf(row), old, fresh);
+
+    /** The bill, the sign-up row and the new account's own list, for a shop or a sign-up that isn't one yet. */
+    async function moveHolder(shopId, signup) {
+      await billing?.moveOwner?.(shopId, { from: old, to: fresh, accountId: toAccountId, fromAccountId });
+      if (signup && (normal(signup.ownerEmail) === old || (fromAccountId && signup.accountId === fromAccountId))) await signups.set(shopId, { ...signup, ownerEmail: fresh, accountId: toAccountId });
+      const account = await accounts.get(toAccountId) ?? { accountId: toAccountId, email: fresh, name: "", createdAt: at(), shops: {} };
+      if (account.shops?.[shopId] !== "owner") await accounts.set(toAccountId, { ...account, shops: { ...(account.shops ?? {}), [shopId]: "owner" } });
     }
-    let places = 0;
+
     for (const row of rows) {
       const { shopId } = row;
-      const live = !row.status || !["creating", "waiting", "deleted"].includes(row.status);
-      if (live) await shopData.set(shopId, `members/${fresh}`, { role: "owner", addedBy: "recovery", addedAt: at() });
-      places += await moveRecord(row, old, fresh);
-      await billing?.moveOwner?.(shopId, { from: old, to: fresh, accountId: toAccountId });
-      const signup = await signups.get(shopId);
-      if (signup && (normal(signup.ownerEmail) === old || (fromAccountId && signup.accountId === fromAccountId))) await signups.set(shopId, { ...signup, ownerEmail: fresh, accountId: toAccountId });
+      const stores = storesOf(row);
+      if (started(row)) await shopData.set(shopId, `members/${fresh}`, { role: "owner", addedBy: "recovery", addedAt: at() });
+      const record = await recordOf(row, stores, old, fresh);
+      if (record) await moveRecord(row, record, stores, fresh);
+      await moveHolder(shopId, await signups.get(shopId));
       await registry.updateShop(shopId, { ownerEmail: fresh });
-      if (live) await shopData.remove(shopId, `members/${old}`);
+      if (started(row)) await shopData.remove(shopId, `members/${old}`);
     }
-    if (fromAccountId) await billing?.letGoOfCard?.(fromAccountId);
-    // Teams the old address was on, the shops above among them. A role the new address already has is kept when it is owner.
+    if (fromAccountId) {
+      // Sign-ups that aren't in the registry yet: in line, put off, or stopped before a shop was made.
+      for (const signup of await signups.listByAccount(fromAccountId)) if (!await registry.getShop(signup.shopId)) await moveHolder(signup.shopId, signup);
+      for (const press of await presses?.listByOwner(fromAccountId) ?? []) {
+        await presses.update(press.pressId, (current) => (current?.ownerUid === fromAccountId ? { row: { ...current, ownerUid: toAccountId, ownerEmail: fresh }, result: true } : { row: null, result: false }));
+      }
+      await billing?.letGoOfCard?.(fromAccountId);
+    }
+
+    // Teams the old address was on, the shops above among them.
     const teams = [];
     for (const member of await memberships.listByEmail(old)) {
-      const own = rows.some((row) => row.shopId === member.shopId);
-      const has = await memberships.get(member.shopId, fresh);
-      const role = own || has?.role === "owner" ? "owner" : member.role;
-      if (!own) {
-        await shopData.set(member.shopId, `members/${fresh}`, { role, addedBy: "recovery", addedAt: at() });
-        await shopData.remove(member.shopId, `members/${old}`);
-        teams.push(member.shopId);
+      const { shopId } = member;
+      const row = await registry.getShop(shopId);
+      const has = await memberships.get(shopId, fresh);
+      const alive = row && started(row);
+      // The shop's own owner needs no place on its team, and a place would make them less than the owner (accounts.js roleIn).
+      if (normal(row?.ownerEmail) !== fresh && (!has || (member.role === "owner" && has.role !== "owner"))) {
+        if (alive) await shopData.set(shopId, `members/${fresh}`, { role: member.role, addedBy: "recovery", addedAt: at() });
+        await memberships.set(shopId, fresh, { ...member, email: fresh });
       }
-      await memberships.set(member.shopId, fresh, { ...member, ...(has ?? {}), shopId: member.shopId, email: fresh, role });
-      await memberships.remove(member.shopId, old);
+      if (alive) await shopData.remove(shopId, `members/${old}`);
+      if (!rows.some((mine) => mine.shopId === shopId)) teams.push(shopId);
+      await memberships.remove(shopId, old);
     }
-    return { moved: rows.map((row) => row.shopId), teams, places };
+    return { moved: rows.map((row) => row.shopId), teams };
   };
 }

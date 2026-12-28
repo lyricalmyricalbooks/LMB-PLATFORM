@@ -109,4 +109,11 @@ test("a moved account: the bill, its emails and the card go with the shops, and 
   assert.equal(old.customerId, null);
   assert.ok(old.trialUsedAt && (await w.stores.customers.get("ada-2")).trialUsedAt, "no second free trial, on either");
   assert.deepEqual(await w.billing.moveOwner("no-bill", to), { moved: false });
+  await w.registry.createShop("late-shop", { shopId: "late-shop", pressName: "Late", plan: "both", status: "live" });
+  await w.billing.startTrial({ account: { accountId: "ada", email: "ada@example.com" }, shopId: "late-shop", pressName: "Late", country: "CA" });
+  assert.notEqual(w.row("late-shop").customerId, ada.customerId, "a card of its own");
+  assert.notEqual(w.row("late-shop").status, "trialing", "and no second free trial");
+  // A bill somebody else pays stays theirs.
+  assert.deepEqual(await w.billing.moveOwner("late-shop", { from: "x@example.com", to: "y@example.com", accountId: "y", fromAccountId: "x" }), { moved: false });
+  assert.equal(w.row("late-shop").accountId, "ada");
 });

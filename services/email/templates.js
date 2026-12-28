@@ -972,7 +972,7 @@ export const TEMPLATES = dressed({
   "recovery-applied": ({ oldEmail, newEmail }, { settings }) => layout({
     subject: `Your ${settings.platformName} account has moved`,
     greeting: "Hello,",
-    paragraphs: [`The ${settings.platformName} account that used ${oldEmail} now signs in with ${newEmail}.`, "If you didn't expect this, reply to this email at once."],
+    paragraphs: [`The ${settings.platformName} account that used ${oldEmail} now signs in with ${newEmail}.`, "If your shop sends its emails from Gmail, connect Gmail again in its settings, because it was set up with the old address.", "If you didn't expect this, reply to this email at once."],
     footer: signOff(settings),
   }),
 
