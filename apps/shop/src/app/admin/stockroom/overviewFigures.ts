@@ -118,7 +118,7 @@ export function nextJobs(items: Need[], owing: Array<{ name: string; owed: numbe
     jobs.push({ id: "makers", kind: "bill", title: people.size === 1 ? `Pay ${owing[0].name}` : `Pay ${people.size} makers`, detail: `${sum} of their shares`, button: "Pay" });
   }
   add("bank", of((n) => n.kind === "bank"), () => "Sort a bank line", (n) => `Sort ${n} bank lines`, "Sort", (s) => s);
-  add("emailed", of((n) => n.kind === "receipt" && !!n.ref.emailed), (n) => `Check ${n.title}'s receipt`, (n) => `Check ${n} emailed receipts`, "Check", (s) => (s ? `Worth ${s}` : ""));
+  add("emailed", of((n) => n.kind === "receipt" && !!n.ref.emailed), (n) => (n.ref.finder ? n.title : `Check ${n.title}'s receipt`), (n) => `Check ${n} emailed receipts`, "Check", (s) => (s ? `Worth ${s}` : ""));
   add("receipt", of((n) => n.kind === "receipt" && !n.ref.emailed), (n) => `Find the receipt for ${n.title}`, (n) => `Find ${n} receipts`, "Add", (s) => (s ? `Worth ${s}` : ""));
   add("noted", of((n) => n.kind === "cost" && !!n.ref.noted), (n) => `Log ${n.title}`, (n) => `Log ${n} costs you noted`, "Log", (s) => (s ? `About ${s}` : ""));
   add("gap", of((n) => n.kind === "cost" && !!n.ref.gap), (n) => n.title, (n) => `${n} costs may be missing`, "Check", (s) => (s ? `About ${s}` : "Not in your books yet"));

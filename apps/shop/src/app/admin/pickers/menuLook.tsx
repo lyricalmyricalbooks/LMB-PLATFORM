@@ -133,6 +133,7 @@ const LINES: Record<string, string> = {
   "Trips and events": "What each fair or trip cost",
   "Sorting rules": "Where each place’s costs go",
   "Receipts by email": "Send them in as they arrive",
+  "Receipt finder": "A year of them from your email",
   "Who's selling": "Puts a name on each sale",
   "Check in a booking": "When someone arrives for theirs",
   "Till-only items": "Things you sell only in person",

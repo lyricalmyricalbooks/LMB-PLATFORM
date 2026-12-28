@@ -20,6 +20,8 @@ import { withGapNote } from "./taxGaps";
 import { changeCategory } from "./taxLedger";
 import type { SaveNote } from "./saveTaxCenter";
 import { useShopWords } from "../shopWords";
+import { useReceiptFinder } from "../featuresApi";
+import { handOver } from "../helper/handOver";
 import "./money.css";
 
 type Row = Record<string, any>;
@@ -27,6 +29,8 @@ type Input = Omit<Parameters<typeof needsYouItems>[0], "bank">;
 const SHOWN = 4;
 const KIND_PIC: Record<NeedKind, LucideIcon> = { bank: Landmark, receipt: Camera, cost: Tag, bill: ReceiptText, tax: Percent };
 const KIND_WORD: Record<NeedKind, string> = { bank: "Bank line", receipt: "Receipt", cost: "Cost", bill: "Bill", tax: "Tax" };
+
+const openFinder = (onOpen?: (page: string) => void) => { handOver("receipt-finder", true); onOpen?.("expenses"); };
 
 export function NeedsYou({ input, taxCenter, today, onSaved, onOpen, onLogCost, onConfirmNoted, bankApi = bankFeedApi, inboxApi = receiptInboxApi, onEmailed, upload = defaultUpload, show, owing }: {
   input: Input; /** Makers owed their shares. */ owing?: Parameters<typeof nextJobs>[1]; taxCenter: Row | null; today: string;
@@ -49,7 +53,9 @@ export function NeedsYou({ input, taxCenter, today, onSaved, onOpen, onLogCost, 
     inboxApi.status().then((v) => { if (alive && v.on) setEmailed(v.waiting); }).catch(() => {});
     return () => { alive = false; };
   }, [inboxApi]);
-  const items = useMemo(() => needsYouItems({ ...input, bank, emailed }), [input, bank, emailed]);
+  // With the receipt finder they are one job: it reads, sorts and adds them together.
+  const finder = useReceiptFinder() && !!onOpen;
+  const items = useMemo(() => needsYouItems({ ...input, bank, emailed, together: finder }), [input, bank, emailed, finder]);
   const tags = needTags(items);
   const [all, setAll] = useState(false);
   const [tag, setTag] = useState<NeedKind | "all">("all");
@@ -70,6 +76,7 @@ export function NeedsYou({ input, taxCenter, today, onSaved, onOpen, onLogCost, 
   const open = (kind: NeedKind | "all") => { setTag(kind); setAll(true); };
   // A job goes straight to its place when it has one; the rest open the list at their kind.
   const start = (j: Job) => {
+    if (j.need?.ref.finder) return openFinder(onOpen);
     if (j.need?.ref.emailed && onEmailed) return onEmailed(j.need.ref as WaitingReceipt);
     if (j.need?.ref.noted && onConfirmNoted) return onConfirmNoted(j.need.ref);
     if (j.need?.ref.gap && onLogCost) return onLogCost();
@@ -142,6 +149,7 @@ function NeedRow({ need: n, asked, today, onSaved, onNote, onOpen, onLogCost, on
   const can = !!onSaved;
   const main = (() => {
     if (!can) return null;
+    if (r.finder) return <PrimaryButton size="sm" onClick={() => openFinder(onOpen)}>Look at them</PrimaryButton>;
     if (n.kind === "receipt" && r.emailed) return onEmailed ? <PrimaryButton size="sm" onClick={() => onEmailed(r as WaitingReceipt)}>Log cost</PrimaryButton> : null;
     if (n.kind === "receipt") return <>
       <PrimaryButton size="sm" disabled={busy} onClick={() => picker.current?.click()}>Attach</PrimaryButton>

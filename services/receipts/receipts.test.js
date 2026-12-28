@@ -115,7 +115,7 @@ test("a shop that turned it off is handed nothing; mail in spam is found; three 
   assert.deepEqual(second.emails.map((e) => e.id), ["msg-moth-000014"]);
   assert.equal((await world.registry.getShop("moth-press")).receiptMail.handed, 4);
   await world.call("moth-press", "receipts.stop");
-  assert.deepEqual(await world.call("moth-press", "receipts.pull", { have: [] }), { emails: [], more: false });
+  assert.deepEqual(await world.call("moth-press", "receipts.pull", { have: [] }), { emails: [], more: false, limited: false });
 });
 
 test("a day's limit stops a flood sent to one shop's address", async () => {
@@ -124,7 +124,7 @@ test("a day's limit stops a flood sent to one shop's address", async () => {
   const row = await world.registry.getShop("moth-press");
   await world.registry.updateShop("moth-press", { receiptMail: { ...row.receiptMail, day: "2026-11-12", handed: DAILY_LIMIT } });
   world.google.add(gmailMessage({ id: "msg-moth-000020", to: moth }));
-  assert.deepEqual(await world.call("moth-press", "receipts.pull", { have: [] }), { emails: [], more: false });
+  assert.deepEqual(await world.call("moth-press", "receipts.pull", { have: [] }), { emails: [], more: false, limited: true });
 });
 
 test("Gmail's forwarding check is recognised and its code handed over", async () => {

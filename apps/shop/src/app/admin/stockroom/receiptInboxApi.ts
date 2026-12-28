@@ -10,12 +10,18 @@ export type WaitingReceipt = {
   id: string; from: string; subject: string; receivedAt: string; facts: Partial<ReceiptFacts> | null;
   /** False when the reader thinks the email isn't a receipt at all. */ looksLike: boolean;
   hasFile: boolean; fileName: string; snippet: string;
+  /** Left out unread: "notice", "no-amount" or "sender". */ skip?: string; /** Where a "View your receipt" button goes. */ link?: string; /** Forwarded through Google Drive. */ drive?: boolean;
+  /** Totals to set beside the one read: in the email's words, and in the order facts it carries. */ said?: string; orderTotal?: string; /** The big email it came in. */ batch?: string;
 };
+export type SenderRule = { from: string; rule: "never" | "always" };
 export type InboxView = {
   /** False until the platform has opened receipts by email: the page says "Opening soon". */ available: boolean;
   on: boolean; address: string; checkedAt: string;
   /** The code Gmail sends when the owner sets up automatic forwarding. */ gmailCode: { code: string; from: string } | null;
   waiting: WaitingReceipt[];
+  /** Still being read: ask again. */ more?: boolean; /** How far into a big email it is. */ reading?: { read: number; of: number } | null;
+  /** The day's most were read; the rest come tomorrow. */ limited?: boolean; /** As many are waiting as can be kept. */ full?: boolean;
+  senders?: SenderRule[]; /** Senders turned down three times or more. */ turnedDown?: string[];
 };
 
 export const EMPTY_INBOX: InboxView = { available: false, on: false, address: "", checkedAt: "", gmailCode: null, waiting: [] };
@@ -86,5 +92,12 @@ export const receiptInboxApi = {
   },
   /** After Add or Not a receipt: the email is binned and leaves the list. */
   done: async (id: string): Promise<void> => { await door("done", { id }); },
+  /** The same for many at once. `no`: they weren't receipts. */
+  doneAll: async (ids: string[], no = false): Promise<void> => { if (ids.length) await door("done", { ids, ...(no ? { no: true } : {}) }); },
+  /** The email's own words, to check the figures against. */
+  words: async (id: string): Promise<string> => String((await door("words", { id }))?.text || ""),
+  /** Reads one that was left out, because the owner says it is a receipt. */
+  read: async (id: string): Promise<InboxView> => view(await door("read", { id })),
+  sender: async (from: string, rule: SenderRule["rule"] | ""): Promise<InboxView> => view(await door("sender", { from, rule })),
 };
 export type ReceiptInboxApi = typeof receiptInboxApi;

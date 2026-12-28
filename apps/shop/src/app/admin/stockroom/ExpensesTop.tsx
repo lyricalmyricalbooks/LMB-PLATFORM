@@ -71,15 +71,17 @@ export function LimitsDialog({ taxCenter, year, spent, before, money, currency, 
 const breakable = (address: string) => address.split(/(?<=[@.+])/).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>);
 
 /** The sky tile: drop or pick a photo or PDF, or forward an email. */
-export function DropTile({ inbox, onFile, onEmail }: { inbox: InboxView | null; onFile: (file: File) => void; /** Opens the receipts email window. */ onEmail: () => void }) {
+export function DropTile({ inbox, onFile, onEmail, finder }: { inbox: InboxView | null; onFile: (file: File) => void; /** Opens the receipts email window, or the receipt finder. */ onEmail: () => void; /** The shop has the receipt finder. */ finder?: boolean }) {
   const picker = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false), [wrong, setWrong] = useState(false);
+  const found = finder && inbox?.on ? inbox.waiting.filter((r) => !r.skip && r.looksLike).length : 0;
   const take = (f: File | undefined) => { if (!f) return; const ok = /^image\/|pdf$/.test(f.type) || /\.pdf$/i.test(f.name); setWrong(!ok); if (ok) onFile(f); };
   return (
     <div className="rp-btile rp-ex-drop" data-tone="sky" data-phone="" data-over={over || undefined}
       onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files?.[0]); }}>
       <button type="button" className="rp-ex-dropbtn" onClick={() => picker.current?.click()}><span aria-hidden><Camera size={22} /></span><b>Drop a receipt here</b></button>
       {wrong ? <p role="alert">That isn’t a photo or a PDF.</p>
+        : finder && inbox?.available ? <SecondaryButton size="sm" className="rp-ex-find" onClick={onEmail}>{found ? `${found} from your email to look at` : "Find receipts in my email"}</SecondaryButton>
         : inbox?.on ? <p>or forward it to <button type="button" className="rp-mo-link" onClick={onEmail}>{breakable(inbox.address)}</button></p>
           : inbox?.available ? <p>or <button type="button" className="rp-mo-link" onClick={onEmail}>get an address</button> to forward them to</p> : <p>A photo or a PDF. It’s kept with the cost.</p>}
       <input ref={picker} type="file" accept="image/*,application/pdf" hidden aria-label="Receipt photo or PDF" onChange={(e) => { take(e.target.files?.[0]); e.target.value = ""; }} />
@@ -87,12 +89,14 @@ export function DropTile({ inbox, onFile, onEmail }: { inbox: InboxView | null; 
   );
 }
 
-export function MissingTile({ missing, worth, emailed, money, onGo }: { missing: number; worth: number; emailed: number; money: (n: number) => string; onGo?: () => void }) {
+export function MissingTile({ missing, worth, emailed, money, onGo, usual }: { /** A seller whose monthly receipt hasn't come. */ usual?: string; missing: number; worth: number; emailed: number; money: (n: number) => string; onGo?: () => void }) {
+  const late = usual ? ` The usual one from ${usual} hasn’t come.` : "";
+  if (!missing && !emailed && late) return <BoardTile title="A usual receipt hasn’t come" tone="apricot" className="rp-ex-missing" phone><p className="rp-btile-line">One from {usual} comes most months. Every cost you logged has its proof.</p></BoardTile>;
   if (!missing && !emailed) return <BoardTile title="Every receipt is here" tone="mint" className="rp-ex-missing"><p className="rp-btile-line">Each cost in this period has its proof.</p></BoardTile>;
   const mail = emailed === 1 ? "1 came by email and waits for a look." : `${emailed} came by email and wait for a look.`;
   return (
     <BoardTile title={missing ? `${missing} ${missing === 1 ? "receipt" : "receipts"} missing` : `${emailed} ${emailed === 1 ? "receipt" : "receipts"} to look at`} tone="apricot" className="rp-ex-missing" phone>
-      <p className="rp-btile-line">{missing ? `Worth ${money(worth)}.` : ""}{emailed && missing ? ` ${emailed} more came by email and ${emailed === 1 ? "waits" : "wait"} for a look.` : emailed ? mail : ""}</p>
+      <p className="rp-btile-line">{missing ? `Worth ${money(worth)}.` : ""}{emailed && missing ? ` ${emailed} more came by email and ${emailed === 1 ? "waits" : "wait"} for a look.` : emailed ? mail : ""}{late}</p>
       {onGo && <div className="rp-ex-foot"><PrimaryButton size="sm" onClick={onGo}>Go through them</PrimaryButton></div>}
     </BoardTile>
   );
