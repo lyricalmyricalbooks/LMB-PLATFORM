@@ -349,6 +349,13 @@ describe("reading an emailed receipt with AI", () => {
 });
 
 describe("a full list", () => {
+  test("a list a little past full can still be cleared in one go", async () => {
+    const { db, ask } = build();
+    await ask("start");
+    const ids = Array.from({ length: 302 }, (_, i) => `held-0000${i}`);
+    for (const id of ids) await db.collection("receiptInbox").doc(id).set({ from: "a@b.example", subject: "x", state: "waiting", createdAt: "2026-11-12T10:00:00.000Z" });
+    expect((await ask("done", { ids })).status).toBe(200);
+  });
   test("nothing more is asked for or read until there is room", async () => {
     const door = fakeDoor({ emails: [email(1)] });
     const { db, ask, read } = build({ door });

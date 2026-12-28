@@ -36,6 +36,12 @@ describe("saving receipts", () => {
     expect(JSON.stringify(kept.businessExpenses[0])).toContain("https://files.example/");
     expect(r.note.text).toContain("1 receipt attached");
   });
+  it("leaves a receipt in the list when its cost was taken out on another device", async () => {
+    const a = api(), r = await saveReceipts([item("a", { costId: "99" }), item("b")], kept, { api: a, upload });
+    expect(r).toMatchObject({ saved: ["b"], failed: ["a"], note: { tone: "warn" } });
+    expect(r.note.text).toContain("Seller a");
+    expect(a.doneAll).toHaveBeenCalledWith(["b"]);
+  });
   it("names one that can't be opened and leaves it in the list", async () => {
     const a = api(), r = await saveReceipts([item("a"), item("bad")], kept, { api: a, upload });
     expect(r).toMatchObject({ saved: ["a"], failed: ["bad"], note: { tone: "warn" } });

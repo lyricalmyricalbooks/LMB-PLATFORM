@@ -32,6 +32,8 @@ const STEPS = new Set(["status", "start", "stop", "newAddress", "check", "file",
 const WITH_ID = new Set(["file", "words", "read"]);
 const ID = /^[A-Za-z0-9_-]{6,64}$/;
 const WAITING_MAX = 300;
+/** Dealt with in one go: the last round of three may take the list a little past WAITING_MAX. */
+const DONE_MAX = WAITING_MAX + 20;
 /** Everything held, done ones of a half-read batch included. */
 const HELD_MAX = 1500;
 /** How long one look may start new rounds of three: the page asks again while there is more, the sweep has five minutes. */
@@ -308,7 +310,7 @@ function receiptInboxActions({ url, shopId, serviceKey, requireAdmin, db, readEm
     if (!admin) return;
     const step = req.body?.step;
     const ids = step === "done" && Array.isArray(req.body?.ids) ? req.body.ids : [req.body?.id];
-    const named = !WITH_ID.has(step) && step !== "done" ? true : ids.length > 0 && ids.length <= 300 && ids.every((id) => ID.test(String(id || "")));
+    const named = !WITH_ID.has(step) && step !== "done" ? true : ids.length > 0 && ids.length <= DONE_MAX && ids.every((id) => ID.test(String(id || "")));
     if (!STEPS.has(step) || !named) {
       res.status(400).json({ error: "Unknown step.", code: "bad_request" });
       return;

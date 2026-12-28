@@ -40,8 +40,7 @@ export async function saveReceipts(items: ToSave[], taxCenter: Row | null, { api
   const lost = few(failed.map((f) => f.name));
   if (!ready.length) return { saved: [], failed: failed.map((f) => f.id), note: { tone: "error", text: failed.length === 1 ? `The receipt from ${lost} couldn’t be opened just now. Nothing was added. Try again in a minute.` : "Those receipts couldn’t be opened just now. Nothing was added. Try again in a minute." } };
   const rates = await taxRatesApi.expenseRatesFor(ready.filter((it) => !it.costId).map((it) => it.form), taxCenter).catch(() => ({}));
-  const added = ready.filter((it) => !it.costId).length, attached = ready.length - added;
-  const did = [added ? `${added} ${added === 1 ? "cost" : "costs"} added, ${added === 1 ? "with its receipt" : "each with its receipt"}` : "", attached ? `${attached} ${attached === 1 ? "receipt" : "receipts"} attached` : ""].filter(Boolean).join(" and ");
+  const told = (list: ToSave[]) => { const added = list.filter((it) => !it.costId).length, attached = list.length - added; return [added ? `${added} ${added === 1 ? "cost" : "costs"} added, ${added === 1 ? "with its receipt" : "each with its receipt"}` : "", attached ? `${attached} ${attached === 1 ? "receipt" : "receipts"} attached` : ""].filter(Boolean).join(" and "); };
   const r = await saveTaxCenter((current) => ready.reduce<Row | null>((tc, it) => {
     if (it.costId) return attachReceipt(tc, it.costId, urls.get(it.id)!);
     const id = costIdOf(it.id);
@@ -49,10 +48,18 @@ export async function saveReceipts(items: ToSave[], taxCenter: Row | null, { api
     const next = attachReceipt(addBusinessExpense(tc, it.form, Number(it.form.amount), id, new Date(), undefined, rates), id, urls.get(it.id)!);
     const ruled = it.always ? addRule(next, { match: it.form.vendor || it.name, cat: it.form.cat }, `rule-${id}`, new Date().toISOString()) : null;
     return ruled && "taxCenter" in ruled ? ruled.taxCenter : next;
-  }, current) || {}, `${did}.`);
+  }, current) || {}, `${told(ready)}.`);
   if (!r.ok) return { saved: [], failed: items.map((it) => it.id), note: r.note };
-  const saved = ready.map((it) => it.id);
+  // A cost taken out on another device meanwhile holds no receipt: that one stays in the list, and sorts afresh.
+  const there = new Set((Array.isArray(r.taxCenter?.businessExpenses) ? r.taxCenter!.businessExpenses as Row[] : []).map((e) => String(e.id)));
+  const gone = ready.filter((it) => it.costId && !there.has(String(it.costId))), kept = ready.filter((it) => !gone.includes(it));
+  const saved = kept.map((it) => it.id);
   // If this fails the costs are safe: next time each reads "Already in your costs".
-  await api.doneAll(saved).catch((error) => console.error("The emails couldn't be cleared", error));
-  return { saved, failed: failed.map((f) => f.id), taxCenter: r.taxCenter, note: failed.length && r.note.tone === "ok" ? { tone: "warn", text: `${did}. ${lost} couldn’t be opened just now and ${failed.length === 1 ? "is" : "are"} still in the list.` } : r.note };
+  if (saved.length) await api.doneAll(saved).catch((error) => console.error("The emails couldn't be cleared", error));
+  const left = [
+    failed.length ? `${lost} couldn’t be opened just now and ${failed.length === 1 ? "is" : "are"} still in the list.` : "",
+    gone.length ? `The ${gone.length === 1 ? "cost" : "costs"} for ${few(gone.map((g) => g.name))} ${gone.length === 1 ? "was" : "were"} taken out meanwhile, so ${gone.length === 1 ? "its receipt is" : "their receipts are"} still in the list.` : "",
+  ].filter(Boolean);
+  const text = [kept.length ? `${told(kept)}.` : "", ...left].filter(Boolean).join(" ");
+  return { saved, failed: [...failed, ...gone].map((f) => f.id), taxCenter: r.taxCenter, note: left.length && r.note.tone === "ok" ? { tone: "warn", text } : r.note };
 }
