@@ -3,7 +3,7 @@ import { getDatabase, connectDatabaseEmulator, ref, set, onValue, get, push, rem
 import { getAuth, connectAuthEmulator, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getStorage, connectStorageEmulator, ref as sRef, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-storage.js";
 import { initializeFirestore, connectFirestoreEmulator, persistentLocalCache, persistentMultipleTabManager, doc, setDoc, getDoc, getDocs, getDocFromServer, getDocsFromServer, getDocFromCache, getDocsFromCache, collection, onSnapshot, deleteDoc, writeBatch, runTransaction, query, where, deleteField, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { ALL_PARTS, LIST_PARTS, assembleParts, emptyPart, splitState, stitchState, mergePart, mergeSettingDoc, stableStringify, MERGED_SETTING_KEYS } from './lib/merge-state.js';
+import { ALL_PARTS, LIST_PARTS, assembleParts, emptyPart, splitState, stitchState, mergePart, mergeSettingDoc, mergeStoresOwed, partsToCompare, stableStringify, MERGED_SETTING_KEYS } from './lib/merge-state.js';
 import { readOldCopyCached, oldCopyCache } from './lib/old-copy-cache.js';
 import { planWebsitePublish } from './lib/website-link.js';
 import { adoptDecision, compareCopies, movedElsewhere } from './lib/storage-mode.js';
@@ -381,8 +381,9 @@ window._fbSave = async (bookId, json, opts = {}) => {
       const hashes = window._fsHashes[bookId];
 
       const partNames = Object.keys(parts);
-      const dirty = partNames.filter(p => hashes[p] !== JSON.stringify(parts[p]));
-      if (!dirty.length) return { ok: true, merged: false };
+      const changed = partNames.filter(p => hashes[p] !== JSON.stringify(parts[p]));
+      if (!changed.length) return { ok: true, merged: false };
+      const dirty = partsToCompare(changed);
       // The merge base is what this edit was made on top of, fixed NOW, before
       // the server read below. The live listener moves `hashes` to the newest
       // server copy, so reading it after the await (or, for a change queued
@@ -429,6 +430,14 @@ window._fbSave = async (bookId, json, opts = {}) => {
         merged[p] = res.value;
         res.conflicts.forEach(c => conflicts.push(c));
       });
+
+      // What each store owes, from both devices' sales and payments. Needs a known starting point for both parts.
+      if (didMerge && base.stores != null && base.ledger != null && dirty.includes('stores')) {
+        const at = (texts) => ({ stores: safeParse(texts.stores) ?? [], ledger: safeParse(texts.ledger) ?? [] });
+        const server = {};
+        dirty.forEach((p, i) => { server[p] = snaps[i].exists() ? snaps[i].data().data : '[]'; });
+        mergeStoresOwed({ base: at(base), remote: at(server), local: parts, merged, conflicts });
+      }
 
       let stitched = stitchState(merged);
 
@@ -1080,7 +1089,8 @@ window._fbWatchFairSales = (cb, onErr, { sinceMs = Date.now() - 14 * 86400000 } 
 };
 
 // Claims one helper sale for this device, on the server: true when this device should bring it in, false when it
-// was already brought in (by this or another of the owner's devices). Two devices can't both claim it.
+// was already brought in (by this or another of the owner's devices). Two devices can't both claim it. `device` is the
+// mark features/fair-helpers.js leaves so it knows a claimed sale that never reached the books can be added again.
 window._fbClaimFairSale = async (saleId, device = '') => {
   if (!auth.currentUser || !window.IS_PUBLISHER) throw new Error('Publisher access required');
   const ref = doc(home, 'fairSales', String(saleId));

@@ -3,7 +3,8 @@
 // currency and copies on hand) and brings the sales helpers ring up (fairSales) into the books through the ledger's
 // one sale-writing path, so the stockroom stays the only writer of a book. Each sale is claimed on the server first,
 // so two of the owner's devices never both bring it in, and its records carry the sale's id, so a book that already
-// holds it is skipped. The checks are in lib/fair-helper.js; nothing runs at import time.
+// holds it is skipped. A sale is never claimed while one of its books isn't loaded here, and one that was claimed but
+// never reached the books (the page closed in between) is added again. The checks are in lib/fair-helper.js; nothing runs at import time.
 import { refreshAttentionSurfaces, renderHist } from '../main.js';
 import { BOOKS, states, onBookEvent } from '../core/store.js';
 import { combinedPlan } from '../lib/inside-admin.js';
@@ -21,6 +22,14 @@ let _started = false;
 let _menuTimer = null;
 let _lastMenu = '';
 const _busy = new Set();
+// Written on the claim by app versions whose records carry a fixed id (rowIdOf). Only those can be added again safely:
+// the merge counts two records with one id once, whichever device adds them.
+const CLAIM_MARK = 'fixed-row-ids';
+// How long a claimed sale may be on its way from the device that claimed it before its absence means it was lost.
+const CLAIM_GRACE_MS = 10 * 60 * 1000;
+let _lastDocs = [];
+let _waiting = false;
+let _recheckTimer = null;
 // Sales that couldn't be brought in, by id: { by, day, problem }. Checked again at every look, so a sale whose book
 // comes back is brought in then. Shown as a to-do (fairHelperTodo).
 const _refused = new Map();
@@ -32,8 +41,8 @@ function startFairHelpers({ win = window, profile = shopProfile } = {}) {
   if (typeof win._useFirestoreGlobal === 'function' && !win._useFirestoreGlobal()) return false;
   _started = true;
   onBookEvent('book-saved', () => scheduleMenu());
-  onBookEvent('book-changed', () => scheduleMenu());
-  win.addEventListener('online', () => scheduleMenu(0));
+  onBookEvent('book-changed', () => { scheduleMenu(); if (_waiting) scheduleRecheck(0); });
+  win.addEventListener('online', () => { scheduleMenu(0); if (_waiting) scheduleRecheck(0); });
   scheduleMenu(0);
   win._fbWatchFairSales((docs) => { bringInSales(docs).catch((e) => console.warn('Fair helper sales: could not bring in', e)); });
   return true;
@@ -74,20 +83,74 @@ function ownPrices(books = BOOKS) {
   return out;
 }
 
+/** The one id a helper sale's record has in a book, on every device. */
+const rowIdOf = (bookId, num) => `fair-${num}-${bookId}`;
+
 /** A book holds a record of this helper sale already (brought in earlier, or by another of the owner's devices). */
 function alreadyIn(bookId, num) {
-  return (states[bookId]?.hist || []).some((h) => h && h.num === num && h.chan === FAIR_CHANNEL);
+  return (states[bookId]?.hist || []).some((h) => h && (h.sheetsId === rowIdOf(bookId, num) || (h.num === num && h.chan === FAIR_CHANNEL)));
+}
+
+/** The book's real records are here: not missing, not the empty stand-in for a failed load, not the start-up preview. */
+function isLoaded(bookId) {
+  const state = states[bookId];
+  return !!state && !state._loadFailed && !state._preview;
+}
+
+/** Looks at the same sales again: when a book arrives, or once a claimed sale has had time to show up. */
+function scheduleRecheck(wait) {
+  clearTimeout(_recheckTimer);
+  _recheckTimer = setTimeout(() => {
+    bringInSales(_lastDocs).catch((e) => console.warn('Fair helper sales: could not bring in', e));
+  }, wait);
+}
+
+/**
+ * The records missing from the books for a sale that was claimed: the page closed between the claim and the save.
+ * [] when there is nothing to do or it is too soon to tell. Prices were checked when it was claimed, so only the
+ * currency is checked again.
+ */
+function lostRows(sale, now) {
+  if (sale.imported?.device !== CLAIM_MARK) return [];
+  const claimedAt = Date.parse(sale.imported.at);
+  if (!Number.isFinite(claimedAt)) return [];
+  const own = Object.fromEntries(Object.entries(ownPrices()).map(([id, p]) => [id, { price: 0, cur: p.cur }]));
+  const plan = helperImportPlan(sale, Object.keys(BOOKS), () => false, own);
+  if (plan.problem) return [];
+  if (plan.rows.some((r) => !isLoaded(r.bookId))) { _waiting = true; return []; }
+  const rows = plan.rows.filter((r) => !alreadyIn(r.bookId, r.num));
+  const wait = claimedAt + CLAIM_GRACE_MS - now;
+  if (rows.length && wait > 0) { scheduleRecheck(wait); return []; }
+  return rows;
+}
+
+function addRows(sale, rows) {
+  for (const row of rows) {
+    const book = BOOKS[row.bookId];
+    writeOrderToLedger(row.bookId, {
+      num: row.num, chan: FAIR_CHANNEL, qty: row.qty, price: row.price, notes: row.notes, date: row.date,
+      payment: buildPaymentMeta({ book, qty: row.qty, unitPrice: row.price, fxEnabled: false }),
+      enteredBy: 'Publisher', sheetsId: rowIdOf(row.bookId, row.num), extra: { fairHelper: String(sale.by || '') },
+    });
+  }
 }
 
 /**
  * Brings each helper sale not yet brought in into the books. Returns how many sales it brought in. A sale with a
  * problem (a book the stockroom no longer has, an odd quantity) is left in the inbox, untouched, and said once.
  */
-async function bringInSales(docs, { claim = (id) => window._fbClaimFairSale(id) } = {}) {
+async function bringInSales(docs, { claim = (id) => window._fbClaimFairSale(id, CLAIM_MARK), now = Date.now() } = {}) {
   let brought = 0;
+  _lastDocs = docs || [];
+  _waiting = false;
   const stuckBefore = [..._refused.keys()].join();
   for (const sale of docs || []) {
     if (sale?.imported || sale?.cancelled) _refused.delete(sale.id);
+    if (sale?.imported && !sale.cancelled && !_busy.has(sale.id)) {
+      const lost = lostRows(sale, now);
+      if (lost.length) { addRows(sale, lost); brought++; }
+      continue;
+    }
     // Undone by the helper who rang it up: never brought in.
     if (!sale || sale.imported || sale.cancelled || _busy.has(sale.id)) continue;
     const plan = helperImportPlan(sale, Object.keys(BOOKS), alreadyIn, ownPrices());
@@ -97,18 +160,13 @@ async function bringInSales(docs, { claim = (id) => window._fbClaimFairSale(id) 
       continue;
     }
     _refused.delete(sale.id);
+    // Once claimed, no other device brings it in, so every book it touches must be able to take it first.
+    if ((sale.lines || []).some((l) => !isLoaded(l.bookId))) { _waiting = true; continue; }
     _busy.add(sale.id);
     try {
       // The server says which device brings it in; offline, the claim fails and the sale waits for the next look.
       if (!(await claim(sale.id))) continue;
-      for (const row of plan.rows) {
-        const book = BOOKS[row.bookId];
-        writeOrderToLedger(row.bookId, {
-          num: row.num, chan: FAIR_CHANNEL, qty: row.qty, price: row.price, notes: row.notes, date: row.date,
-          payment: buildPaymentMeta({ book, qty: row.qty, unitPrice: row.price, fxEnabled: false }),
-          enteredBy: 'Publisher', extra: { fairHelper: String(sale.by || '') },
-        });
-      }
+      addRows(sale, plan.rows);
       brought++;
     } finally {
       _busy.delete(sale.id);

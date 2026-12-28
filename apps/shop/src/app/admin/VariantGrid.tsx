@@ -10,6 +10,7 @@ import { bumpBySize, fillEvery, gridStock, gridSummary, notMadeRow, parseFill, r
 import { joinWeight, splitWeight } from "./bookEditorState";
 import { useShopWords } from "./shopWords";
 import { MONEY_SIGN } from "./moneySign";
+import { AmountInput } from "./riso/AmountInput";
 
 const money = (n: number) => `${MONEY_SIGN}${n.toFixed(2)}`;
 
@@ -89,14 +90,14 @@ export function VariantGrid({ form, lowLine, onChange, onReplace, stockLocked, s
       );
     } },
     { key: "price", header: `Price (${MONEY_SIGN})`, render: (v) => (
-      <input className="rp-input rp-mono be-vg-num" type="number" min={0} step="0.01" inputMode="decimal"
+      <AmountInput className="rp-input rp-mono be-vg-num" type="number" min={0} step="0.01" inputMode="decimal"
         disabled={notMadeRow(v)} aria-label={`Price of ${v.name || "this combination"}`} value={v.price === undefined || v.price === null ? "" : String(v.price)}
         onChange={(e) => onChange(v.id, "price", e.target.value === "" ? "" : Number(e.target.value))} />
     ) },
     ...(onSale ? [{ key: "sale", header: `Sale price (${MONEY_SIGN})`, render: (v: GridVariant) => {
       const bad = v.salePrice !== "" && v.salePrice != null && !(Number(v.salePrice) > 0 && Number(v.salePrice) < Number(v.price));
       return (
-        <input className="rp-input rp-mono be-vg-num" type="number" min={0} step="0.01" inputMode="decimal" placeholder="—"
+        <AmountInput className="rp-input rp-mono be-vg-num" type="number" min={0} step="0.01" inputMode="decimal" placeholder="—"
           disabled={notMadeRow(v)} aria-invalid={bad || undefined} title={bad ? "Must be above 0 and below its price" : undefined}
           aria-label={`Sale price of ${v.name || "this combination"}`} value={v.salePrice === undefined || v.salePrice === null ? "" : String(v.salePrice)}
           onChange={(e) => onChange(v.id, "salePrice", e.target.value === "" ? "" : Number(e.target.value))} />
@@ -116,7 +117,7 @@ export function VariantGrid({ form, lowLine, onChange, onReplace, stockLocked, s
       const saved = splitWeight(v.weight, weightUnit);
       const same = saved.unit === weightUnit && !saved.unreadable;
       return (
-        <input className="rp-input rp-mono be-vg-num" type="number" min={0} step="any" inputMode="decimal"
+        <AmountInput className="rp-input rp-mono be-vg-num" type="number" min={0} step="any" inputMode="decimal"
           placeholder={same ? "—" : String(v.weight || "—")} disabled={notMadeRow(v)}
           aria-label={`Weight of ${v.name || "this combination"} in ${weightUnit}`} value={same ? saved.amount : ""}
           onChange={(e) => onChange(v.id, "weight", joinWeight(e.target.value, weightUnit))} />
@@ -156,7 +157,7 @@ export function VariantGrid({ form, lowLine, onChange, onReplace, stockLocked, s
       <div className="be-vg-fill" role="group" aria-label={`Same for ${target}`}>
         <span className="be-vg-fill-pair"><label className="be-vg-fill-field">
           <span className="be-label-xs">Price for {target}</span>
-          <input className="rp-input rp-mono be-vg-num" type="number" min={0} step="0.01" inputMode="decimal" placeholder="e.g. 30"
+          <AmountInput className="rp-input rp-mono be-vg-num" type="number" min={0} step="0.01" inputMode="decimal" placeholder="e.g. 30"
             value={fill.price} onChange={(e) => setFill({ ...fill, price: e.target.value })} />
         </label>
         <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={parseFill("price", fill.price) === null} onClick={() => apply("price")}>Set price</button></span>
@@ -169,7 +170,7 @@ export function VariantGrid({ form, lowLine, onChange, onReplace, stockLocked, s
         {onSale && (<>
           <span className="be-vg-fill-pair"><label className="be-vg-fill-field">
             <span className="be-label-xs">Sale price for {target}</span>
-            <input className="rp-input rp-mono be-vg-num" type="number" min={0} step="0.01" inputMode="decimal" placeholder="e.g. 24"
+            <AmountInput className="rp-input rp-mono be-vg-num" type="number" min={0} step="0.01" inputMode="decimal" placeholder="e.g. 24"
               value={fill.salePrice} onChange={(e) => setFill({ ...fill, salePrice: e.target.value })} />
           </label>
           <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={parseFill("salePrice", fill.salePrice) === null} onClick={() => apply("salePrice")}>Set sale price</button></span>
@@ -180,7 +181,7 @@ export function VariantGrid({ form, lowLine, onChange, onReplace, stockLocked, s
         <div className="be-vg-fill" role="group" aria-label="Bigger sizes cost more">
           <label className="be-vg-fill-field">
             <span className="be-label-xs">Extra for bigger sizes</span>
-            <input className="rp-input rp-mono be-vg-num" type="number" min={0} step="0.01" inputMode="decimal" placeholder="e.g. 5"
+            <AmountInput className="rp-input rp-mono be-vg-num" type="number" min={0} step="0.01" inputMode="decimal" placeholder="e.g. 5"
               value={bump.extra} onChange={(e) => setBump({ ...bump, extra: e.target.value })} />
           </label>
           <label className="be-vg-fill-field">

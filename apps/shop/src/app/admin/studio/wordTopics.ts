@@ -373,7 +373,7 @@ export const TEXT_SUBSECTIONS: Record<string, WordTopic[]> = {
     ["The page", "layout", /^rentals(Eyebrow|Title|Subtitle|Back|Loading|LoadError|Retry|Closed|FooterLink)/],
     ["Prices & Rent button", "price", /^rentals(PerHour|DayCap|PerDay|PerWeek|PlusTax|Rent$|Close$)/],
     ["Choosing when", "clock", /^rentals(PickHeading|Day$|DayOne|Days$|Pickup|HowLong|Hour|Return|StartTimes|FreeDays|NoTimes|PickTime|PickDays)/],
-    ["Details & Pay button", "button", /^rentals(Name|Email|TaxNote|Pay$|PayNoAmount|Working|Cancel$|HoldNote|Need|Taken|NotReady|Error)/],
+    ["Details & Pay button", "button", /^rentals(Name|Email|TaxNote|Pay$|PayNoAmount|Working|Cancel$|HoldNote|PriceChanged|Need|Taken|NotReady|Error)/],
     ["Deposits", "price", /^rentalsDeposit/],
     ["Fees & payment links", "link", /^rentals(Fee|ExtraPaid|PayLink)/],
     ["Your rental", "list", /^rentals(Done|CancelledEyebrow|PayingEyebrow|NotFound)/],

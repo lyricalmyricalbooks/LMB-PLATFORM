@@ -12,6 +12,7 @@ import { useOwnTypes } from "./ownTypes";
 import { adminApi } from "./api";
 import { uploadBookPhoto } from "./bookPhotoUpload";
 import { useShopWords } from "./shopWords";
+import { AmountInput } from "./riso/AmountInput";
 
 export function AddSeveralDialog({ groups, onClose, onDone }: {
   /** The shop's own groups, listed first in the Type menu. */
@@ -138,7 +139,7 @@ export function AddSeveralDialog({ groups, onClose, onDone }: {
                     </select>
                   </td>
                   <td className="as-num" data-label="Price">
-                    <input className="rp-input rp-mono" type="number" min={0} step="0.01" inputMode="decimal" value={row.price} aria-label={`Price, ${label}`}
+                    <AmountInput className="rp-input rp-mono" type="number" min={0} step="0.01" inputMode="decimal" value={row.price} aria-label={`Price, ${label}`}
                       placeholder={copied("price") || "0.00"} onChange={(e) => edit(row.key, { price: e.target.value })} />
                   </td>
                   <td className="as-num" data-label="Stock">

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { functionFetch } from "../../lib/functionsBase";
 import { getCopy } from "./storeCopy";
+import { onPageRestored } from "./stripeLifecycle";
 
 type View = { label: string; amountMinor: number; currency: string; paid: boolean; open: boolean };
 
@@ -20,17 +21,22 @@ async function ask(token: string, op?: "open"): Promise<View & { url?: string; e
 
 export function InvoicePay({ token, design }: { token: string; design: any }) {
   const [view, setView] = useState<View | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "opening" | "missing">("loading");
+  const [state, setState] = useState<"loading" | "ready" | "opening" | "missing" | "unread">("loading");
   const [failed, setFailed] = useState("");
+  const [tries, setTries] = useState(0);
+  // Back from the card page with the browser's Back button: the button works again.
+  useEffect(() => onPageRestored(window, () => setState((now) => (now === "opening" ? "ready" : now))), []);
   useEffect(() => {
     let cancelled = false;
-    ask(token).then((v) => { if (!cancelled) { setView(v); setState("ready"); } }).catch(() => { if (!cancelled) setState("missing"); });
+    ask(token).then((v) => { if (!cancelled) { setView(v); setState("ready"); } })
+      // Only a link the server doesn't know is closed; anything else (no connection, too many tries) can be tried again.
+      .catch((err) => { if (!cancelled) setState(err?.code === "not_found" ? "missing" : "unread"); });
     return () => { cancelled = true; };
-  }, [token]);
+  }, [token, tries]);
   if (state === "loading") return null;
   const amount = view ? new Intl.NumberFormat(undefined, { style: "currency", currency: view.currency }).format(view.amountMinor / 100) : "";
   const vars = { label: view?.label || "", amount };
-  const words = state === "missing" || !view ? getCopy(design, "trackInvoiceClosed")
+  const words = state === "unread" ? getCopy(design, "makerFailed") : state === "missing" || !view ? getCopy(design, "trackInvoiceClosed")
     : view.paid ? getCopy(design, "trackInvoicePaid", vars)
       : view.open ? getCopy(design, "trackInvoiceText", vars) : getCopy(design, "trackInvoiceClosed");
   const canPay = !!view && view.open && !view.paid;
@@ -55,6 +61,7 @@ export function InvoicePay({ token, design }: { token: string; design: any }) {
         <p translate="no">{words}</p>
         {failed && <p role="alert" style={{ marginTop: 8 }}><strong>{failed}</strong></p>}
       </div>
+      {state === "unread" && <button type="button" onClick={() => { setState("loading"); setTries((n) => n + 1); }} className="fm-track-btn">{getCopy(design, "makerRetry")}</button>}
       {canPay && (
         <button type="button" onClick={pay} disabled={state === "opening"} className="fm-track-btn">
           {state === "opening" && <Loader2 size={14} className="animate-spin" aria-hidden="true" />} {getCopy(design, state === "opening" ? "trackPayOpening" : "trackPayNow")}

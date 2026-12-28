@@ -13,6 +13,12 @@ export function fakeBillingStores() {
       rows: subs,
       get: async (shopId) => (subs.has(shopId) ? structuredClone(subs.get(shopId)) : null),
       set: async (shopId, row) => void subs.set(shopId, structuredClone(row)),
+      // One read-and-write step, as Firestore's transaction makes it: nothing is awaited in between.
+      update: async (shopId, fn) => {
+        const next = fn(subs.has(shopId) ? structuredClone(subs.get(shopId)) : null);
+        if (next) subs.set(shopId, structuredClone(next));
+        return next ?? null;
+      },
       findBySubscriptionId: async (id) => structuredClone([...subs.values()].find((row) => row.subscriptionId === id) ?? null),
       list: async () => structuredClone([...subs.values()]),
     },

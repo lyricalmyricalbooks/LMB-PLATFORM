@@ -2,6 +2,8 @@
 // box's name and choices, never what is in it. Everything it must never touch is left out here, in one place: passwords,
 // keys, cards and bank numbers, files, and every button that saves, sends or removes.
 
+import { settleCommas } from "../typedAmount";
+
 export type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 export type BoxType = "text" | "long" | "number" | "date" | "time" | "pick" | "switch";
 export type Box = { n: number; label: string; type: BoxType; options?: string[]; el: Control | HTMLElement };
@@ -121,7 +123,7 @@ export function valueFor(box: Box, said: string): { value: string; shown: string
   const value = said.trim();
   if (box.type === "pick") { const o = choiceFor(box.el as HTMLSelectElement, value); return o && { value: o.value, shown: words(o.textContent) }; }
   if (box.type === "switch") return /^(on|off)$/i.test(value) ? { value: value.toLowerCase(), shown: /^on$/i.test(value) ? "On" : "Off" } : null;
-  if (box.type === "number") { const n = value.replace(/[$€£,%\s]/g, ""); return /^-?\d+(\.\d+)?$/.test(n) ? { value: n, shown: n } : null; }
+  if (box.type === "number") { const n = settleCommas(value.replace(/[$€£%\s]/g, "")); return /^-?\d+(\.\d+)?$/.test(n) ? { value: n, shown: n } : null; }
   if (box.type === "date") return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) ? { value, shown: value } : null;
   if (box.type === "time") { const t = /^(\d{1,2}):(\d{2})/.exec(value); return t ? { value: `${t[1].padStart(2, "0")}:${t[2]}`, shown: `${t[1].padStart(2, "0")}:${t[2]}` } : null; }
   const max = (box.el as HTMLInputElement).maxLength, cut = max > 0 ? value.slice(0, max) : value;

@@ -11,6 +11,7 @@ import { moneyText } from "../bookTimeRules";
 import { dayShort, dayWords, everyWords, todayHere } from "../extras/pdp-repeat/repeatSay";
 import { getCopy } from "../storeCopy";
 import { regionProps } from "../storefrontRegions";
+import { onPageRestored } from "../stripeLifecycle";
 import type { Copy } from "./accountRules";
 import { changeRepeat, loadRepeats, type MyRepeat, type RepeatAction, type RepeatPlace } from "./repeatsAsk";
 import { REPEAT_CSS } from "./repeatStyle";
@@ -43,6 +44,8 @@ export function AccountRepeats({ design, user, books }: { design: any; user: Use
     try { setList(inOrder(await loadRepeats(user, shelf.current))); } catch { setFailed(true); }
   }, [user]);
   useEffect(() => { void load(); }, [load]);
+  // Back from the card page with the browser's Back button: the button works again.
+  useEffect(() => onPageRestored(window, () => setBusy("")), []);
 
   const problemWords = (err: any) => copy(PROBLEMS[err?.code] || "accountRepeatFailed");
   /** Makes one change; true when it was made. */

@@ -50,11 +50,11 @@ test("two copies of one event delivered together: exactly one is handled, the ot
 
 test("a failure gives the claim back, so the retry is handled", async () => {
   const { stores, deliver, ended } = await make();
-  const set = stores.subscriptions.set;
-  stores.subscriptions.set = async () => { throw new Error("the store is down (pretend error)"); };
+  const update = stores.subscriptions.update;
+  stores.subscriptions.update = async () => { throw new Error("the store is down (pretend error)"); };
   assert.equal((await deliver("evt_retry")).status, 500);
   assert.equal(stores.events.rows.has("evt_retry"), false, "released");
-  stores.subscriptions.set = set;
+  stores.subscriptions.update = update;
   const retry = await deliver("evt_retry");
   assert.equal(retry.status, 200);
   assert.equal(retry.body.duplicate, undefined);

@@ -113,14 +113,13 @@ export function createShopEndings({ call, rowFor, sync, save, logChange, notify,
       const monthly = ["active", "past_due", "trialing"].includes(saved.status) && !planEnding(saved).cancelling;
       await notify(shopId, "bill-let-go", { amount, billDate: dateText(new Date(invoice.created * 1000).toISOString()), number: invoice.number ?? "", nextBill: monthly }, `${shopId}/let-go/${invoiceId}`);
       await logChange(shopId, "bill-let-go", { invoiceId, number: invoice.number ?? "", cents: invoice.amount_remaining ?? invoice.amount_due ?? null, currency: code });
-      const problem = saved.paymentProblem;
       // Free months that were on it are to come again; a late "failed" event about it is no longer news (billing.js paidAlready).
       const items = new Set((invoice.lines?.data ?? []).map((line) => line.invoice_item ?? line.parent?.invoice_item_details?.invoice_item).filter(Boolean));
-      const { access } = await save(shopId, {
-        letGoBills: [...(saved.letGoBills ?? []), invoiceId].slice(-24),
+      const { access } = await save(shopId, ({ letGoBills = [], paymentProblem: problem, feeCreditLines: lines, feeCreditTries }) => ({
+        letGoBills: letGoBills.includes(invoiceId) ? letGoBills : [...letGoBills, invoiceId].slice(-24),
         ...(problem && (!problem.invoiceId || problem.invoiceId === invoiceId) ? { paymentProblem: null } : {}),
-        ...((saved.feeCreditLines ?? []).some((line) => items.has(line.itemId)) ? { feeCreditLines: saved.feeCreditLines.filter((line) => !items.has(line.itemId)), feeCreditTries: (saved.feeCreditTries ?? saved.feeCreditLines.length) } : {}),
-      }, null);
+        ...((lines ?? []).some((line) => items.has(line.itemId)) ? { feeCreditLines: lines.filter((line) => !items.has(line.itemId)), feeCreditTries: feeCreditTries ?? lines.length } : {}),
+      }), null);
       if (monthly) await settleCredits(shopId).catch((failure) => console.warn(`${shopId}'s free months wait for the nightly run:`, failure?.message || failure));
       return { invoiceId, amount, already: false, access: access ?? null };
     },

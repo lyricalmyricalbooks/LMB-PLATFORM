@@ -10,7 +10,7 @@
 //    alone, so the totals are worked out from the rows the cloud really holds.
 //  - a part that cannot be read is an error (`UnreadablePartError`), never "empty": treating a damaged record as empty
 //    would let the next write replace it.
-import { ALL_PARTS, emptyPart, mergePart, splitState, stitchState } from "@stockroom/merge-state.js";
+import { ALL_PARTS, emptyPart, mergePart, mergeStoresOwed, splitState, stitchState } from "@stockroom/merge-state.js";
 import { deriveOnHand } from "@stockroom/inventory.js";
 import { recomputeAfters } from "@stockroom/recompute-afters.js";
 
@@ -110,6 +110,14 @@ export function planSave({ base, remote, local, book = null, derive = deriveReco
     );
     merged[part] = result.value;
     conflicts.push(...result.conflicts);
+  }
+
+  // What each store owes, from both devices' sales and payments. Needs a known starting point for both parts.
+  if (didMerge && base.stores != null && base.ledger != null) {
+    const at = (texts: PartTexts) => ({
+      stores: parsePart("stores", texts.stores ?? emptyText("stores")), ledger: parsePart("ledger", texts.ledger ?? emptyText("ledger")),
+    });
+    mergeStoresOwed({ base: at(base), remote: at(remote), local: localParts, merged, conflicts });
   }
 
   const state = stitchState(merged);

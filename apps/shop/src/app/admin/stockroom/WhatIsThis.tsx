@@ -21,6 +21,7 @@ import type { PayoutRow } from "./reconcileModel";
 import { categoryFromRules } from "./taxRules";
 import { EXPENSE_CATEGORIES } from "./taxExpense";
 import type { Bank } from "./useBank";
+import { AmountInput } from "../riso/AmountInput";
 
 type Row = Record<string, any>;
 type Answer = "" | "cost" | "bill" | "maker" | "payout" | "invoice" | "refund" | "other";
@@ -233,7 +234,7 @@ function CostForm({ line, back, bank, taxCenter, used, working }: DeckProps & { 
             {!one && <option value={PERSONAL}>{PERSONAL}</option>}
             {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
-          {!one && <><input className="rp-input" type="number" inputMode="decimal" min={0} step="0.01" aria-label={`Amount of part ${i + 1}`} placeholder="0.00" value={p.amount} onChange={(e) => type(p.id, e.target.value)} />
+          {!one && <><AmountInput className="rp-input" type="number" inputMode="decimal" min={0} step="0.01" aria-label={`Amount of part ${i + 1}`} placeholder="0.00" value={p.amount} onChange={(e) => type(p.id, e.target.value)} />
             <button type="button" className="rp-mo-x" aria-label={`Remove part ${i + 1}`} onClick={() => drop(p.id)}><X size={16} aria-hidden /></button></>}
         </div>
       ))}

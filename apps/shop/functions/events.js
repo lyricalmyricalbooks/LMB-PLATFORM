@@ -44,6 +44,8 @@ const CANCEL_BATCH = 10;
 const HOLD_MINUTES = 10;
 /** The card page's own end (Stripe's shortest is 30 minutes); the sweep closes it when the hold runs out. */
 const PAGE_MINUTES = 31;
+/** Who gave the money back when an event was called off while its buyer was paying. */
+const CALLED_OFF = "event called off";
 const MINUTE = 60_000;
 /** How many coming events the shop's page lists. */
 const MAX_SHOWN = 50;
@@ -143,8 +145,15 @@ function askedOf(event, body, left) {
 }
 const extrasWords = (o) => (o.extras || []).map((x) => `${x.qty} × ${x.name}`).join(", ");
 
+/**
+ * An order with its event's details as they are now (the owner may have moved the date or the place since it was
+ * bought), or as it was bought once the event is gone.
+ */
+const withEventNow = (o, event) => (event ? { ...o, eventTitle: event.title, start: event.start, end: event.end || "", venue: event.venue || "", address: event.address || "" } : o);
+
 /** What the buyer's own page may see of their order (never payment ids or key hashes). */
-function publicOrder(id, o, event) {
+function publicOrder(id, order, event) {
+  const o = withEventNow(order, event);
   const paid = o.status === "paid";
   return {
     id, status: o.status, refundedMinor: o.refundedMinor || 0, eventId: o.eventId, title: o.eventTitle, start: o.start, end: o.end || "", venue: o.venue || "", address: o.address || "",
@@ -298,8 +307,10 @@ function eventActions({
   }
 
   /** Emails a paid order's tickets to the buyer (and tells the owner, the first time). Never throws. */
-  async function tellTickets(id, o, key, { toOwner = true, movedFrom = "" } = {}) {
+  async function tellTickets(id, order, key, { toOwner = true, movedFrom = "" } = {}) {
     try {
+      const event = await readEvent(order.eventId);
+      const o = withEventNow(order, event);
       const to = o.customer?.email;
       if (!to || !EMAIL.test(to)) return false;
       const fr = french(o.locale);
@@ -309,7 +320,6 @@ function eventActions({
       const shop = brand.shopName || shopName() || "the shop";
       const layout = { logoUrl: brand.logoUrl || "", accent: brand.accent || "", theme: brand.theme || "light", shopName: shop };
       const tickets = o.tickets || [];
-      const event = await readEvent(o.eventId);
       const where = [o.venue, o.address].filter(Boolean).join(", ");
       const rows = tickets.map((t) => `<tr><td style="padding:6px 12px 6px 0;">${escapeHtml(t.name)}</td><td style="padding:6px 0;font-family:monospace;font-size:18px;letter-spacing:1px;"><strong>${escapeHtml(t.code)}</strong></td></tr>`).join("");
       await sendEmail({
@@ -352,8 +362,9 @@ function eventActions({
   }
 
   /** Tells the buyer which tickets were given back and what was refunded. Never throws. */
-  async function tellRefund(o, gone, amountMinor, left, called = false) {
+  async function tellRefund(order, gone, amountMinor, left, called = false) {
     try {
+      const o = withEventNow(order, await readEvent(order.eventId));
       const to = o.customer?.email;
       if (!to || !EMAIL.test(to)) return false;
       const fr = french(o.locale);
@@ -382,9 +393,73 @@ function eventActions({
     }
   }
 
+  // Gives a paid order's tickets back: all of them, or the ones in `asked`. Money first (one key per order and set of
+  // codes, so a second try is the same refund), then one transaction. `called`: the whole event is off, so tickets
+  // already checked in go back too and the email says why. Answers `{ error }` or `{ already, amountMinor, order }`.
+  async function giveBack(id, seen, { by, asked = null, money = true, called = false }) {
+    const gone = (seen.tickets || []).filter((t) => !asked || asked.has(t.code));
+    if (!gone.length) return { error: [400, "Pick at least one ticket to refund.", "none"] };
+    if (!called && gone.some((t) => t.usedAt)) return { error: [409, "A ticket that was checked in at the door can't be refunded. Undo its check-in first.", "used"] };
+    const counts = {};
+    for (const t of gone) counts[t.ticketId] = (counts[t.ticketId] || 0) + 1;
+    const left = (seen.tickets || []).length - gone.length;
+    const shareMinor = refundMinorFor(seen, counts, left);
+    const amountMinor = money === false ? 0 : shareMinor;
+    const codes = gone.map((t) => t.code).sort();
+    let refundId = null;
+    if (amountMinor > 0) {
+      if (!seen.paymentIntent) return { error: [409, "This order has no card payment on record to refund. Refund it from your payment account, then cancel the tickets here without a refund.", "no_payment"] };
+      try {
+        const refund = await payments.refund({
+          mode: seen.mode === "test" ? "test" : "live", paymentIntentId: seen.paymentIntent, amountMinor, metadata: { eventOrder: id },
+          idempotencyKey: `event-refund-${id}-${hash(codes.join(",")).slice(0, 24)}`,
+        });
+        refundId = refund.refundId || null;
+      } catch (err) {
+        console.error("events: a refund was refused:", err?.message || err);
+        return { error: [502, "The refund didn't go through, so nothing was changed. Try again in a moment.", "refund_failed"] };
+      }
+    }
+    const at = now().toISOString();
+    const done = await db.runTransaction(async (tx) => {
+      const fresh = await tx.get(orders().doc(id));
+      const o = fresh.exists ? fresh.data() : null;
+      // A second tap finds the tickets already gone (the payment key above made its refund the same one).
+      if (!o || o.status !== "paid" || !codes.every((c) => (o.tickets || []).some((t) => t.code === c))) return null;
+      const tickets = o.tickets.filter((t) => !codes.includes(t.code));
+      const pSnap = await tx.get(placesRef(o.eventId));
+      const before = pSnap.exists ? pSnap.data() : null;
+      const usedGone = gone.filter((t) => t.usedAt).length;
+      // An order given back whole frees its code's use too, once.
+      const code = !tickets.length && o.discount?.id && !o.discount.returned ? o.discount : null;
+      const cSnap = code ? await tx.get(discountRef(code.id)) : null;
+      if (cSnap?.exists) tx.set(discountRef(code.id), { usageCount: Math.max(0, (Number(cSnap.data()?.usageCount) || 0) - 1) }, { merge: true });
+      tx.set(placesRef(o.eventId), placesDoc(before, withReturned(before, counts), {
+        paidMinor: Math.max(0, (before?.paidMinor || 0) - amountMinor), orders: Math.max(0, (before?.orders || 0) - (tickets.length ? 0 : 1)),
+        ...(usedGone ? { arrived: Math.max(0, (before?.arrived || 0) - usedGone) } : {}),
+      }));
+      const changes = {
+        tickets, ticketCodes: tickets.map((t) => t.code), refundedMinor: (o.refundedMinor || 0) + amountMinor, updatedAt: at,
+        ...(o.refundDue && !tickets.length ? { refundDue: false } : {}),
+        // Cancelled with the money kept: a later refund of the other tickets never gives this share back.
+        ...(money === false && shareMinor > 0 ? { keptMinor: (o.keptMinor || 0) + shareMinor } : {}),
+        refunds: [...(o.refunds || []), { at, by, amountMinor, refundId, ...(called ? { eventCancelled: true } : {}), tickets: gone.map((t) => ({ code: t.code, ticketId: t.ticketId, name: t.name })) }].slice(-50),
+        ...(tickets.length ? {} : { status: "refunded", refundedAt: at }),
+        ...(code ? { discount: { ...code, returned: true } } : {}),
+      };
+      tx.set(orders().doc(id), changes, { merge: true });
+      return { ...o, ...changes };
+    });
+    if (!done) return { already: true, amountMinor: 0, order: adminOrder(id, (await orders().doc(id).get()).data() || seen) };
+    await tellRefund(done, gone, amountMinor, done.tickets.length, called);
+    return { amountMinor, order: adminOrder(id, done) };
+  }
+
   /**
    * Marks a held order paid, once: its hold becomes sold tickets, each ticket gets its code, and the email goes out.
-   * Safe when the hold already ran out (the money was taken, so the tickets are honoured).
+   * Safe when the hold already ran out (the money was taken, so the tickets are honoured). When the event was called off
+   * (or deleted) while they paid, no tickets are sent: the whole order is given back. `refundDue` stays on the order
+   * until that is done, so a refund that fails is tried again by the sweep.
    */
   async function confirmPaid(id, o, { session = "", paymentIntent = null } = {}) {
     const at = now().toISOString();
@@ -398,16 +473,23 @@ function eventActions({
       // A hold the sweep let go a moment ago is still honoured when the page turns out paid.
       if (!fresh.exists || !["held", "cancelled"].includes(fresh.data()?.status) || fresh.data()?.paidAt) return false;
       const pSnap = await tx.get(placesRef(o.eventId));
+      const eSnap = await tx.get(events().doc(o.eventId));
+      const off = !eSnap.exists || eSnap.data()?.status === "cancelled";
       const before = pSnap.exists ? pSnap.data() : null;
       // A code whose use was given back when the hold ran out is counted again now the order is paid after all.
       const code = fresh.data().discount?.returned ? fresh.data().discount : null;
       const cSnap = code ? await tx.get(discountRef(code.id)) : null;
       tx.set(placesRef(o.eventId), placesDoc(before, withSold(before, id, o.lines || []), { paidMinor: (before?.paidMinor || 0) + (o.chargedMinor || 0), orders: (before?.orders || 0) + 1 }));
       if (cSnap?.exists) tx.set(discountRef(code.id), { usageCount: (Number(cSnap.data()?.usageCount) || 0) + 1 }, { merge: true });
-      tx.set(orders().doc(id), { ...changes, ...(code ? { discount: { ...code, returned: false } } : {}) }, { merge: true });
-      return true;
+      tx.set(orders().doc(id), { ...changes, ...(off ? { refundDue: true } : {}), ...(code ? { discount: { ...code, returned: false } } : {}) }, { merge: true });
+      return { off };
     });
-    if (!done) return { ...o, ...((await orders().doc(id).get()).data() || {}) };
+    const asSaved = async () => ({ ...o, ...((await orders().doc(id).get()).data() || {}) });
+    if (!done) return asSaved();
+    if (done.off) {
+      await giveBack(id, await asSaved(), { by: CALLED_OFF, called: true });
+      return asSaved();
+    }
     const next = { ...o, ...changes };
     await tellTickets(id, next, o.pendingKey || "");
     return next;
@@ -445,6 +527,9 @@ function eventActions({
 
   /** Confirms paid holds nobody came back to, and frees the ones whose time ran out unpaid. Runs whatever the switches say. */
   async function sweep() {
+    // Paid for an event that was called off, and the refund didn't go through the last time: try again.
+    const owed = await orders().where("refundDue", "==", true).limit(20).get();
+    for (const doc of owed.docs) if (doc.data().status === "paid") await giveBack(doc.id, doc.data(), { by: CALLED_OFF, called: true });
     const snap = await orders().where("status", "==", "held").limit(100).get();
     if (snap.empty) return { confirmed: 0, freed: 0 };
     const reads = watchReads((await standalone()).checkout);
@@ -453,13 +538,13 @@ function eventActions({
     let freed = 0;
     for (const doc of snap.docs) {
       let o = await refreshOrder(doc.id, doc.data(), checkout);
-      if (o.status === "paid") { confirmed += 1; continue; }
+      if (o.status !== "held") { confirmed += 1; continue; }
       if (Date.parse(o.holdUntil || "") > now().getTime()) continue;
       // Close every page first, then read once more: a payment that landed just before the close still counts.
       for (const sid of o.sessions || []) if (SESSION_ID.test(sid)) await checkout?.close(sid).catch(() => {});
       reads.fresh();
       o = await refreshOrder(doc.id, o, checkout);
-      if (o.status === "paid") { confirmed += 1; continue; }
+      if (o.status !== "held") { confirmed += 1; continue; }
       // A page that couldn't be read may have been paid: keep the hold and read it again next time (cardPages.js).
       if (reads.unread() && worthWaiting(o.createdAt, now().getTime())) continue;
       await freeOrder(doc.id, o, "not paid in time");
@@ -739,66 +824,6 @@ function eventActions({
         if (!sent) return fail(res, 502, "The email didn't go out. Check Settings › Notifications and try again.");
         return res.status(200).json({ ok: true });
       }
-      // Gives a paid order's tickets back: all of them, or the ones in `asked`. Money first (one key per order and set of
-      // codes, so a second try is the same refund), then one transaction. `called`: the whole event is off, so tickets
-      // already checked in go back too and the email says why. Answers `{ error }` or `{ already, amountMinor, order }`.
-      const giveBack = async (id, seen, { asked = null, money = true, called = false } = {}) => {
-        const gone = (seen.tickets || []).filter((t) => !asked || asked.has(t.code));
-        if (!gone.length) return { error: [400, "Pick at least one ticket to refund.", "none"] };
-        if (!called && gone.some((t) => t.usedAt)) return { error: [409, "A ticket that was checked in at the door can't be refunded. Undo its check-in first.", "used"] };
-        const counts = {};
-        for (const t of gone) counts[t.ticketId] = (counts[t.ticketId] || 0) + 1;
-        const left = (seen.tickets || []).length - gone.length;
-        const shareMinor = refundMinorFor(seen, counts, left);
-        const amountMinor = money === false ? 0 : shareMinor;
-        const codes = gone.map((t) => t.code).sort();
-        let refundId = null;
-        if (amountMinor > 0) {
-          if (!seen.paymentIntent) return { error: [409, "This order has no card payment on record to refund. Refund it from your payment account, then cancel the tickets here without a refund.", "no_payment"] };
-          try {
-            const refund = await payments.refund({
-              mode: seen.mode === "test" ? "test" : "live", paymentIntentId: seen.paymentIntent, amountMinor, metadata: { eventOrder: id },
-              idempotencyKey: `event-refund-${id}-${hash(codes.join(",")).slice(0, 24)}`,
-            });
-            refundId = refund.refundId || null;
-          } catch (err) {
-            console.error("events: a refund was refused:", err?.message || err);
-            return { error: [502, "The refund didn't go through, so nothing was changed. Try again in a moment.", "refund_failed"] };
-          }
-        }
-        const at = now().toISOString();
-        const done = await db.runTransaction(async (tx) => {
-          const fresh = await tx.get(orders().doc(id));
-          const o = fresh.exists ? fresh.data() : null;
-          // A second tap finds the tickets already gone (the payment key above made its refund the same one).
-          if (!o || o.status !== "paid" || !codes.every((c) => (o.tickets || []).some((t) => t.code === c))) return null;
-          const tickets = o.tickets.filter((t) => !codes.includes(t.code));
-          const pSnap = await tx.get(placesRef(o.eventId));
-          const before = pSnap.exists ? pSnap.data() : null;
-          const usedGone = gone.filter((t) => t.usedAt).length;
-          // An order given back whole frees its code's use too, once.
-          const code = !tickets.length && o.discount?.id && !o.discount.returned ? o.discount : null;
-          const cSnap = code ? await tx.get(discountRef(code.id)) : null;
-          if (cSnap?.exists) tx.set(discountRef(code.id), { usageCount: Math.max(0, (Number(cSnap.data()?.usageCount) || 0) - 1) }, { merge: true });
-          tx.set(placesRef(o.eventId), placesDoc(before, withReturned(before, counts), {
-            paidMinor: Math.max(0, (before?.paidMinor || 0) - amountMinor), orders: Math.max(0, (before?.orders || 0) - (tickets.length ? 0 : 1)),
-            ...(usedGone ? { arrived: Math.max(0, (before?.arrived || 0) - usedGone) } : {}),
-          }));
-          const changes = {
-            tickets, ticketCodes: tickets.map((t) => t.code), refundedMinor: (o.refundedMinor || 0) + amountMinor, updatedAt: at,
-            // Cancelled with the money kept: a later refund of the other tickets never gives this share back.
-            ...(money === false && shareMinor > 0 ? { keptMinor: (o.keptMinor || 0) + shareMinor } : {}),
-            refunds: [...(o.refunds || []), { at, by, amountMinor, refundId, ...(called ? { eventCancelled: true } : {}), tickets: gone.map((t) => ({ code: t.code, ticketId: t.ticketId, name: t.name })) }].slice(-50),
-            ...(tickets.length ? {} : { status: "refunded", refundedAt: at }),
-            ...(code ? { discount: { ...code, returned: true } } : {}),
-          };
-          tx.set(orders().doc(id), changes, { merge: true });
-          return { ...o, ...changes };
-        });
-        if (!done) return { already: true, amountMinor: 0, order: adminOrder(id, (await orders().doc(id).get()).data() || seen) };
-        await tellRefund(done, gone, amountMinor, done.tickets.length, called);
-        return { amountMinor, order: adminOrder(id, done) };
-      };
       if (op === "refund") {
         // Gives back an order's tickets: every one, or the ones named by code. `money: false` cancels them and keeps the money.
         const id = String(req.body?.orderId || "");
@@ -806,7 +831,7 @@ function eventActions({
         const seen = snap?.exists ? snap.data() : null;
         if (!seen || seen.status !== "paid") return fail(res, 404, "That order has no tickets to refund.", "not_found");
         const asked = Array.isArray(req.body?.codes) ? new Set(req.body.codes.map(cleanTicketCode).filter(Boolean)) : null;
-        const result = await giveBack(id, seen, { asked, money: req.body?.money !== false });
+        const result = await giveBack(id, seen, { by, asked, money: req.body?.money !== false });
         if (result.error) return fail(res, ...result.error);
         return res.status(200).json({ ok: true, ...result });
       }
@@ -850,6 +875,8 @@ function eventActions({
           const changes = {
             eventId: toId, eventTitle: target.title, start: target.start, end: target.end || "", venue: target.venue || "", address: target.address || "",
             tickets, lines: movedLines(o.lines || [], kinds, target.tickets), keyHashes: [...(o.keyHashes || []), hash(key)].slice(-5), updatedAt: at,
+            // Moved to an event that is on: it is no longer owed back.
+            ...(o.refundDue ? { refundDue: false } : {}),
             moves: [...(o.moves || []), { at, by, from: o.eventId, fromTitle: o.eventTitle || "" }].slice(-20),
           };
           tx.set(orders().doc(id), changes, { merge: true });
@@ -877,7 +904,7 @@ function eventActions({
         let done = 0; let amountMinor = 0;
         const failed = [];
         for (const d of open.slice(0, CANCEL_BATCH)) {
-          const result = await giveBack(d.id, d.data(), { money: req.body?.money !== false, called: true });
+          const result = await giveBack(d.id, d.data(), { by, money: req.body?.money !== false, called: true });
           if (result.error) failed.push({ id: d.id, name: d.data().customer?.name || "", code: result.error[2] });
           else { done += 1; amountMinor += result.amountMinor; }
         }

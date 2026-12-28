@@ -20,7 +20,8 @@
 // control room, Money > Prices.
 import { ACCESS, BillingError, dateText } from "./billing.js";
 import { planPrice } from "./plans.js";
-import { liveSettings, payAsYouSellShare, priceText } from "../settings.js";
+import { currencyOf, homeCurrency, moneyWords } from "./currencies.js";
+import { liveSettings, payAsYouSellShare } from "../settings.js";
 import { PAY_AS_YOU_SELL_PLANS, billingMonth, createFeeLedger } from "../payments/payAsYouSell.js";
 import { currentPaymentWay, payAsYouSellAccess, planEnding } from "./paymentWayState.js";
 
@@ -35,14 +36,15 @@ const ENDED = new Set(["canceled", "incomplete_expired"]);
 export const percentText = (basisPoints) => `${Number((basisPoints / 100).toFixed(2))}%`;
 
 /**
- * The pay-as-you-sell terms a press choosing now gets: { basisPoints, capMinor, currency }. Refuses, in plain words,
+ * The pay-as-you-sell terms a press choosing now gets: { basisPoints, capMinor, currency }, the cap being the monthly fee
+ * it pays (`feeCents`, kept when its plan started) in its own billing currency. Refuses, in plain words,
  * the stockroom alone and an option turned off.
  */
-export function payAsYouSellTerms({ plan, settings, live }) {
+export function payAsYouSellTerms({ plan, settings, live, currency = homeCurrency(settings), feeCents = null }) {
   if (!PAY_AS_YOU_SELL_PLANS.includes(plan)) throw new BillingError(400, "Pay as you sell is for plans with the shop. The stockroom on its own is paid monthly.");
   const basisPoints = payAsYouSellShare(live);
   if (!Number.isInteger(basisPoints) || basisPoints <= 0 || basisPoints > 10000) throw new BillingError(409, CLOSED);
-  return { basisPoints, capMinor: planPrice(plan, settings).amount, currency: settings.currency.toUpperCase() };
+  return { basisPoints, capMinor: Number.isInteger(feeCents) ? feeCents : planPrice(plan, settings, currency).amount, currency: String(currency).toUpperCase() };
 }
 
 /**
@@ -50,7 +52,8 @@ export function payAsYouSellTerms({ plan, settings, live }) {
  * { way, title, lines: [string], button: { label, to } | null, note }.
  */
 export function paymentWayView(status, settings) {
-  const money = (minor) => priceText(minor, settings.currency).replace(/\.00$/, "");
+  // In the currency of the shop's own bill (billing.js status), as its monthly price is.
+  const money = (minor) => moneyWords(minor, status?.currency, settings).replace(/\.00$/, "");
   const offerLine = (terms) => `${percentText(terms.basisPoints)} of your website sales, never more than ${money(terms.capMinor)} a month`;
   const base = { id: "payment-way", title: "How you pay" };
   if (!status) return { ...base, way: null, lines: ["Choose a plan first."], button: null, note: "" };
@@ -80,7 +83,7 @@ export function paymentWayView(status, settings) {
         const { feesMinor, capMinor, end } = status.month;
         lines.push(feesMinor >= capMinor
           ? `You've reached this month's ${money(capMinor)}, so the rest of the month is free. A new month starts on ${dateText(end)}.`
-          : `This month so far: ${priceText(feesMinor, settings.currency)}. A new month starts on ${dateText(end)}.`);
+          : `This month so far: ${moneyWords(feesMinor, status.currency, settings)}. A new month starts on ${dateText(end)}.`);
       }
     }
     return { ...base, way: "payAsYouSell", lines, button: { label: "Switch to monthly", to: "monthly" }, note: "No card is needed to pay as you sell." };
@@ -113,19 +116,24 @@ export function createPaymentWay({ stripe, mode = "test", settings, customers, s
     if (await auditLog.ready(shopId)) await auditLog.write(shopId, entry.id, entry);
   }
 
-  // The billing record and the registry row's terms move together. The registry's `billing` copy follows with the
-  // access (billing.js save() keeps a pay-as-you-sell shop open).
+  // The billing record and the registry row's terms move together, and the row's copies follow (billing.js publishPlan).
+  // Read and written in one step, like billing.js save(): one of Stripe's events can be handled at the same moment.
   async function record(shopId, fields, terms, what) {
-    const before = (await subscriptions.get(shopId)) ?? {};
-    const row = { ...before, ...fields, shopId, updatedAt: at() };
-    const access = payAsYouSellAccess(row, now(), ACCESS[row.status]) ?? ACCESS[row.status] ?? row.access;
-    row.access = access;
-    await subscriptions.set(shopId, row);
-    const shop = await registry.getShop(shopId);
-    if (shop) await registry.updateShop(shopId, { payAsYouSell: terms, billing: { ...(shop.billing ?? {}), status: row.status, access, cancelAtPeriodEnd: planEnding(row).cancelling, endsAt: planEnding(row).endsAt, trialEnd: row.trialEnd, currentPeriodEnd: row.currentPeriodEnd, hasCard: row.hasCard, updatedAt: row.updatedAt } });
+    const row = await subscriptions.update(shopId, (before) => {
+      const next = { ...(before ?? {}), ...fields, shopId, updatedAt: at(), rev: (before?.rev ?? 0) + 1 };
+      next.access = payAsYouSellAccess(next, now(), ACCESS[next.status]) ?? ACCESS[next.status] ?? next.access;
+      return next;
+    });
+    if (await registry.getShop(shopId)) await registry.updateShop(shopId, { payAsYouSell: terms });
+    await billing.publishPlan(shopId);
     await logChange(shopId, what, { paymentWay: row.paymentWay, ...(terms ? { basisPoints: terms.basisPoints, capMinor: terms.capMinor, from: terms.from, until: terms.until ?? null } : {}) });
     return row;
   }
+
+  // One key for each switch: `waySwitches` counts the ones made, so switching back and forth in a day asks Stripe each
+  // time (it repeats its first answer to a key for a day), while the same switch tried again after a hiccup asks once.
+  const switchKey = (shopId, row, what) => `pays-${shopId}-${what}-${row.subscriptionId}-${row.waySwitches ?? 0}`;
+  const switched = (row) => ({ waySwitches: (row.waySwitches ?? 0) + 1 });
 
   const subFields = (sub) => ({
     subscriptionId: sub.id,
@@ -145,13 +153,13 @@ export function createPaymentWay({ stripe, mode = "test", settings, customers, s
     if (payAsYouSellShare(settingsNow) <= 0) throw new BillingError(409, CLOSED);
     if (row.paymentWay === "monthly" && row.payAsYouSell?.until && nowMs < Date.parse(row.payAsYouSell.until)) {
       if (row.subscriptionId && !ENDED.has(row.status)) {
-        await call("POST", `/v1/subscriptions/${row.subscriptionId}`, { params: { cancel_at_period_end: true }, idempotencyKey: `pays-${shopId}-back-${row.subscriptionId}` });
+        await call("POST", `/v1/subscriptions/${row.subscriptionId}`, { params: { cancel_at_period_end: true }, idempotencyKey: switchKey(shopId, row, "back") });
       }
       const terms = { ...row.payAsYouSell, until: null };
-      return record(shopId, { paymentWay: "payAsYouSell", paymentWayFrom: row.paymentWayChosenAt ?? terms.from, cancelAtPeriodEnd: true, payAsYouSell: terms }, terms, "payment-way-pay-as-you-sell");
+      return record(shopId, { ...switched(row), paymentWay: "payAsYouSell", paymentWayFrom: row.paymentWayChosenAt ?? terms.from, cancelAtPeriodEnd: true, payAsYouSell: terms }, terms, "payment-way-pay-as-you-sell");
     }
     // The terms are checked first, so a refused switch changes nothing in Stripe.
-    const chosen = payAsYouSellTerms({ plan: row.plan, settings, live: settingsNow });
+    const chosen = payAsYouSellTerms({ plan: row.plan, settings, live: settingsNow, currency: currencyOf(row, settings), feeCents: row.feeCents });
     let fields = {};
     let from;
     let wayFrom;
@@ -166,11 +174,11 @@ export function createPaymentWay({ stripe, mode = "test", settings, customers, s
       from = (trialing ? row.trialEnd : row.currentPeriodEnd) ?? at();
       wayFrom = trialing ? at() : from;
       if (!row.cancelAtPeriodEnd) {
-        fields = subFields(await call("POST", `/v1/subscriptions/${row.subscriptionId}`, { params: { cancel_at_period_end: true }, idempotencyKey: `pays-${shopId}-cancel-${row.subscriptionId}` }));
+        fields = subFields(await call("POST", `/v1/subscriptions/${row.subscriptionId}`, { params: { cancel_at_period_end: true }, idempotencyKey: switchKey(shopId, row, "cancel") }));
       }
     }
     const terms = { ...chosen, from, until: null };
-    return record(shopId, { ...fields, paymentWay: "payAsYouSell", paymentWayFrom: wayFrom, paymentWayChosenAt: at(), payAsYouSell: terms }, terms, "payment-way-pay-as-you-sell");
+    return record(shopId, { ...switched(row), ...fields, paymentWay: "payAsYouSell", paymentWayFrom: wayFrom, paymentWayChosenAt: at(), payAsYouSell: terms }, terms, "payment-way-pay-as-you-sell");
   }
 
   async function toMonthly(shopId, row) {
@@ -179,18 +187,20 @@ export function createPaymentWay({ stripe, mode = "test", settings, customers, s
     // Not started yet (the trial, or the month already paid for): the subscription simply goes on.
     if (row.subscriptionId && !ENDED.has(row.status) && (!terms?.from || nowMs < Date.parse(terms.from) || row.status === "trialing")) {
       const sub = row.cancelAtPeriodEnd
-        ? await call("POST", `/v1/subscriptions/${row.subscriptionId}`, { params: { cancel_at_period_end: false }, idempotencyKey: `pays-${shopId}-keep-${row.subscriptionId}` })
+        ? await call("POST", `/v1/subscriptions/${row.subscriptionId}`, { params: { cancel_at_period_end: false }, idempotencyKey: switchKey(shopId, row, "keep") })
         : null;
-      return record(shopId, { ...(sub ? subFields(sub) : {}), paymentWay: "monthly", paymentWayFrom: at(), payAsYouSell: null }, null, "payment-way-monthly");
+      return record(shopId, { ...switched(row), ...(sub ? subFields(sub) : {}), paymentWay: "monthly", paymentWayFrom: at(), payAsYouSell: null }, null, "payment-way-monthly");
     }
     // Paying as they sell now: monthly starts with the next billing month, free until then, and asks for a card then.
     const until = billingMonth(terms.from, nowMs).end;
     const customer = row.customerId ? { customerId: row.customerId } : await customers.get(row.accountId);
     const starts = (row.starts ?? 0) + 1;
+    // At today's fee for a plan starting now, in the currency this person's bills are in (Stripe keeps one for each customer).
+    const { priceId, feeCents } = await billing.startingPrice(row.plan, currencyOf(row, settings));
     const sub = await call("POST", "/v1/subscriptions", {
       params: {
         customer: customer.customerId,
-        items: [{ price: await billing.ensurePrice(row.plan) }],
+        items: [{ price: priceId }],
         metadata: { lmb_shop_id: shopId, lmb_plan: row.plan, lmb_account_id: row.accountId ?? "" },
         payment_settings: { save_default_payment_method: "on_subscription" },
         trial_end: Math.floor(Date.parse(until) / 1000),
@@ -199,7 +209,7 @@ export function createPaymentWay({ stripe, mode = "test", settings, customers, s
       idempotencyKey: `subscription-${shopId}-${starts}`,
     });
     const ended = { ...terms, until };
-    return record(shopId, { ...subFields(sub), starts, paymentWay: "monthly", paymentWayFrom: until, payAsYouSell: ended }, ended, "payment-way-monthly");
+    return record(shopId, { ...switched(row), ...subFields(sub), starts, feeCents, paymentWay: "monthly", paymentWayFrom: until, payAsYouSell: ended }, ended, "payment-way-monthly");
   }
 
   /** billing.status() with the way the shop pays, its terms, the month's fees so far and the offer open to it. */
@@ -214,7 +224,7 @@ export function createPaymentWay({ stripe, mode = "test", settings, customers, s
     const offered = payAsYouSellShare(settingsNow) > 0;
     let offer = null;
     if (PAY_AS_YOU_SELL_PLANS.includes(row.plan) && !terms) {
-      try { offer = payAsYouSellTerms({ plan: row.plan, settings, live: settingsNow }); } catch { offer = null; }
+      try { offer = payAsYouSellTerms({ plan: row.plan, settings, live: settingsNow, currency: currencyOf(row, settings), feeCents: row.feeCents }); } catch { offer = null; }
     }
     const inTrial = row.status === "trialing" && (!terms || nowMs < Date.parse(terms.from));
     const month = way === "payAsYouSell" && terms && nowMs >= Date.parse(terms.from) && ledger ? await ledger.monthSoFar(shopId, terms) : null;

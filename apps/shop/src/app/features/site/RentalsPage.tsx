@@ -20,11 +20,14 @@ import { subscribePreviewFeature } from "./bookTimePreview";
 import { GlobalSections, TemplateSections } from "../../components/sectionRender";
 import { moneyText } from "./bookTimeRules";
 import { rentalPrice } from "../../../shared/rentalRules";
+import { shopCalendarDay, shopTimeZone } from "../../../shared/shopTimeZone";
+import { onPageRestored } from "./stripeLifecycle";
 
 type Copy = (key: string, vars?: Record<string, string | number>) => string;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+/** The day after today at the shop, whatever the time is in Greenwich or where the shopper is. */
+const tomorrow = (zone: string) => addDays(shopCalendarDay(new Date(), zone || shopTimeZone()), 1);
 const dayWords = (day: string) => new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
 
 export default function RentalsPage() {
@@ -81,8 +84,10 @@ function priceWords(item: PublicRentalItem, currency: string, c: Copy): string {
 function Items({ c }: { c: Copy }) {
   const [info, setInfo] = useState<RentalsInfo | null>(null);
   const [failed, setFailed] = useState(false);
-  const [open, setOpen] = useState<PublicRentalItem | null>(null);
+  const [openId, setOpenId] = useState("");
   const load = () => { setFailed(false); askRentals("rentalsInfo").then((a) => setInfo(a as RentalsInfo)).catch(() => setFailed(true)); };
+  // The items as they are now, without taking the page (or what was typed) away.
+  const refresh = () => askRentals("rentalsInfo").then((a) => setInfo(a as RentalsInfo)).catch(() => {});
   useEffect(load, []);
   useEffect(() => subscribePreviewFeature("previewRentals", load), []);
 
@@ -98,6 +103,7 @@ function Items({ c }: { c: Copy }) {
   const items = info.items || [];
   if (!info.on || !items.length) return <div {...regionProps("rentalsNotice")} className="fm-track-notice" role="status"><p>{c("rentalsClosed")}</p></div>;
   const currency = info.currency || "CAD";
+  const open = items.find((item) => item.id === openId);
 
   return (
     <>
@@ -110,28 +116,32 @@ function Items({ c }: { c: Copy }) {
               <p className="fm-rnt-price">{priceWords(item, currency, c)}{item.plusTax && <span className="fm-rnt-tax">{c("rentalsPlusTax")}</span>}</p>
               {(item.depositMinor || 0) > 0 && <p className="fm-rnt-hint">{c("rentalsDepositLine", { amount: moneyText(item.depositMinor || 0, currency) })}</p>}
               {item.description && <p className="fm-rnt-desc">{item.description}</p>}
-              <button type="button" className="fm-track-btn" aria-expanded={open?.id === item.id} onClick={() => setOpen(open?.id === item.id ? null : item)}>
+              <button type="button" className="fm-track-btn" aria-expanded={open?.id === item.id} onClick={() => setOpenId(open?.id === item.id ? "" : item.id)}>
                 {c(open?.id === item.id ? "rentalsClose" : "rentalsRent")}
               </button>
             </div>
           </li>
         ))}
       </ul>
-      {open && <Picker key={open.id} c={c} item={open} currency={currency} zone={info.zone || ""} onClose={() => setOpen(null)} />}
+      {open && <Picker key={open.id} c={c} item={open} currency={currency} zone={info.zone || ""} onClose={() => setOpenId("")} onStale={refresh} />}
     </>
   );
 }
 
-function Picker({ c, item, currency, zone, onClose }: { c: Copy; item: PublicRentalItem; currency: string; zone: string; onClose: () => void }) {
+function Picker({ c, item, currency, zone, onClose, onStale }: { c: Copy; item: PublicRentalItem; currency: string; zone: string; onClose: () => void; onStale: () => Promise<void> }) {
   const hourly = item.basis === "hour";
-  const [day, setDay] = useState(tomorrow());
+  const [day, setDay] = useState(tomorrow(zone));
   const [hours, setHours] = useState(item.minLength);
   const [start, setStart] = useState("");
   const [endDay, setEndDay] = useState("");
   const [times, setTimes] = useState<RentalTimes | null>(null);
+  const [timesFailed, setTimesFailed] = useState(false);
+  const [asked, setAsked] = useState(0);
   const [form, setForm] = useState({ name: "", email: "" });
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
+  // Back from the card page with the browser's Back button: the button works again.
+  useEffect(() => onPageRestored(window, () => setBusy(false)), []);
   const box = useRef<HTMLFormElement>(null);
   const money = (minor: number) => moneyText(minor, currency);
   useEffect(() => { box.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, []);
@@ -139,11 +149,12 @@ function Picker({ c, item, currency, zone, onClose }: { c: Copy; item: PublicRen
   useEffect(() => {
     let live = true;
     setTimes(null);
+    setTimesFailed(false);
     askRentals("rentalTimes", { itemId: item.id, day, hours, ...(hourly ? {} : endDay ? { endDay } : {}) })
       .then((a) => { if (live) setTimes(a as RentalTimes); })
-      .catch(() => { if (live) setTimes({ day, times: [], days: [] }); });
+      .catch(() => { if (live) setTimesFailed(true); });
     return () => { live = false; };
-  }, [item.id, day, hours, endDay, hourly]);
+  }, [item.id, day, hours, endDay, hourly, asked]);
 
   // What it costs: the server's quote for a daily item, and the same rule the server uses for an hourly one.
   const quote: RentalQuote | null = hourly ? (start ? { totalMinor: rentalPrice(item, hours), taxMinor: 0, chargedMinor: rentalPrice(item, hours), free: true, length: hours } : null) : times?.quote || null;
@@ -160,10 +171,11 @@ function Picker({ c, item, currency, zone, onClose }: { c: Copy; item: PublicRen
     try {
       const a = await askRentals("rentalStart", { itemId: item.id, day, ...(hourly ? { start, hours } : { endDay }), name: form.name.trim(), email: form.email.trim() });
       if (a.url) window.location.assign(String(a.url));
-      else setBusy(false);
+      else { setBusy(false); setProblem(c(a.on === false ? "rentalsClosed" : "rentalsError")); }
     } catch (err) {
       const code = (err as { code?: string }).code;
-      setProblem(code === "taken" ? c("rentalsTaken") : code === "not_available" ? c("rentalsNotReady") : code === "closed" ? c("rentalsClosed") : (err as Error).message && code === "when" ? (err as Error).message : c("rentalsError"));
+      if (code === "price") { await onStale(); setAsked((n) => n + 1); }
+      setProblem(code === "price" ? c("rentalsPriceChanged") : code === "taken" ? c("rentalsTaken") : code === "not_available" ? c("rentalsNotReady") : code === "closed" ? c("rentalsClosed") : (err as Error).message && code === "when" ? (err as Error).message : c("rentalsError"));
       setBusy(false);
     }
   };
@@ -175,7 +187,7 @@ function Picker({ c, item, currency, zone, onClose }: { c: Copy; item: PublicRen
       <div className="fm-rnt-grid">
         <div className="fm-rnt-field">
           <label htmlFor="rnt-day">{c(hourly ? "rentalsDay" : "rentalsPickup")}</label>
-          <input id="rnt-day" className="fm-track-input" type="date" min={tomorrow()} max={addDays(tomorrow(), item.daysAhead)} value={day}
+          <input id="rnt-day" className="fm-track-input" type="date" min={tomorrow(zone)} max={addDays(tomorrow(zone), item.daysAhead)} value={day}
             onChange={(e) => { if (e.target.value) { setDay(e.target.value); setStart(""); if (endDay && endDay < e.target.value) setEndDay(""); } }} />
         </div>
         {hourly ? (
@@ -195,7 +207,9 @@ function Picker({ c, item, currency, zone, onClose }: { c: Copy; item: PublicRen
 
       <div className="fm-rnt-field">
         <span className="fm-rnt-legend" id="rnt-chips-label">{c(hourly ? "rentalsStartTimes" : "rentalsFreeDays")}</span>
-        {!times ? (
+        {timesFailed ? (
+          <div role="alert" className="grid justify-items-start gap-3 mb-3"><p className="fm-rnt-error">{c("rentalsLoadError")}</p><button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => setAsked((n) => n + 1)}>{c("rentalsRetry")}</button></div>
+        ) : !times ? (
           <p role="status" className="fm-track-mono"><Loader2 size={14} className="animate-spin inline-block" aria-hidden="true" /> {c("rentalsLoading")}</p>
         ) : hourly ? (
           (times.times || []).length === 0 ? <p className="fm-rnt-hint">{c("rentalsNoTimes")}</p> : (
@@ -253,21 +267,38 @@ function Picker({ c, item, currency, zone, onClose }: { c: Copy; item: PublicRen
 function Booked({ c, id, rentalKey }: { c: Copy; id: string; rentalKey: string }) {
   const [view, setView] = useState<{ rental: RentalView; zone: string } | null>(null);
   const [missing, setMissing] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [asked, setAsked] = useState(0);
   useEffect(() => {
     let live = true;
     let tries = 0;
     const ask = () => askRentals("rentalView", { rentalId: id, key: rentalKey })
       .then((a) => {
         if (!live) return;
+        setFailed(false);
         setView(a as { rental: RentalView; zone: string });
         if ((a as { rental: RentalView }).rental.status === "held" && tries++ < 6) window.setTimeout(ask, 2500);
       })
-      .catch(() => { if (live) setMissing(true); });
+      .catch((err) => {
+        if (!live) return;
+        if (err?.code === "not_found") { setMissing(true); return; }
+        // A hiccup, not a missing rental: say so, and keep asking.
+        setFailed(true);
+        if (tries++ < 6) window.setTimeout(ask, 2500);
+      });
     void ask();
     return () => { live = false; };
-  }, [id, rentalKey]);
+  }, [id, rentalKey, asked]);
 
   if (missing) return <div {...regionProps("rentalsNotice")} className="fm-track-notice mb-8" role="status"><p>{c("rentalsNotFound")}</p></div>;
+  if (failed && !view) {
+    return (
+      <div {...regionProps("rentalsNotice")} className="fm-track-notice mb-8" data-tone="danger" role="alert">
+        <p>{c("rentalsLoadError")}</p>
+        <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => { setFailed(false); setAsked((n) => n + 1); }}>{c("rentalsRetry")}</button>
+      </div>
+    );
+  }
   if (!view) return <p role="status" className="fm-track-mono mb-8"><Loader2 size={16} className="animate-spin inline-block" aria-hidden="true" /> {c("rentalsLoading")}</p>;
   const r = view.rental;
   const when = (ms: number) => new Intl.DateTimeFormat(undefined, { timeZone: view.zone || undefined, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(ms));

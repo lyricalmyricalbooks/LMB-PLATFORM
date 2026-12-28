@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { functionFetch } from "../../lib/functionsBase";
 import { countShelf, type CountTotal, type ShelfTitle } from "../../admin/stockroom/stockistShelf";
 import { getCopy } from "./storeCopy";
+import { onPageRestored } from "./stripeLifecycle";
 
 type Sent = { id: number; copies: number; totals: CountTotal[]; lines: { title: string; sold: number }[]; paid: boolean; added: boolean; payable: boolean };
 type More = { lines: { title: string; qty: number }[] };
@@ -103,6 +104,8 @@ export function StockistPage({ token, design }: { token: string; design: any }) 
   const [busy, setBusy] = useState("");
   const [problem, setProblem] = useState("");
   const [nothing, setNothing] = useState(false);
+  // Back from the card page with the browser's Back button: the button works again.
+  useEffect(() => onPageRestored(window, () => setBusy("")), []);
 
   const load = useCallback(async () => {
     try {

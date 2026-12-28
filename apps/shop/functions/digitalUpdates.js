@@ -11,6 +11,7 @@
 // thousands of buyers can't time out and two sweeps can't send the same job. One job per product at a time.
 
 const { isAlreadyExists } = require("./webhookClaim");
+const { isPausedRefusal } = require("./newsletterSend");
 const { deliveryCandidates, downloadRefusal } = require("./digitalDelivery");
 
 const MAX_NOTE = 2000;
@@ -98,7 +99,7 @@ async function runDigitalUpdates(deps) {
 
   const isDigital = deps.digitalCheck ? await deps.digitalCheck(job.bookId) : () => true;
   let cursor = String(job.cursor || "");
-  let sent = 0, failed = 0, done = false, stop = false;
+  let sent = 0, failed = 0, done = false, stop = false, paused = false;
   const finish = {};
 
   outer: while (sent < MAX_SENDS_PER_RUN && Date.now() - started < budgetMs) {
@@ -126,10 +127,13 @@ async function runDigitalUpdates(deps) {
         sent += 1;
         cursor = row.id;
       } catch (err) {
-        if (err?.permanent) { failed += 1; cursor = row.id; continue; } // a bad address: keep the claim
+        if (err?.permanent && !isPausedRefusal(err)) { failed += 1; cursor = row.id; continue; } // a bad address: keep the claim
         await claim.delete().catch(() => {});
         stop = true;
-        finish.lastError = `The last try failed (${String(err?.message || err).slice(0, 200)}). It will try again in about 15 minutes.`;
+        paused = isPausedRefusal(err);
+        finish.lastError = paused
+          ? "Sending paused: too many people marked your emails as spam, or too many addresses bounced. Support will check with you, then it can carry on."
+          : `The last try failed (${String(err?.message || err).slice(0, 200)}). It will try again in about 15 minutes.`;
         break outer;
       }
     }
@@ -139,6 +143,7 @@ async function runDigitalUpdates(deps) {
   const at = new Date().toISOString();
   let status = "sending";
   if (done && !stop) { status = "sent"; Object.assign(finish, { finishedAt: at, failedRuns: 0, lastError: "" }); }
+  else if (paused) status = "paused";
   else if (stop) {
     finish.failedRuns = (Number(job.failedRuns) || 0) + 1;
     if (finish.failedRuns >= MAX_FAILED_RUNS) {

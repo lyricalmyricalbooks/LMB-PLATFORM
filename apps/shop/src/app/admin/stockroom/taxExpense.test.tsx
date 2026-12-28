@@ -57,7 +57,7 @@ describe("the form", () => {
     });
     const { container, root } = await draw(<LogExpenseCard taxCenter={tc} onSaved={saved} />);
     await type(container.querySelector('input[placeholder="e.g. Packing tape"]')!, "Squarespace");
-    await type(container.querySelector('input[type="number"]')!, "20");
+    await type(container.querySelector('input[inputmode="decimal"]')!, "20");
     await act(async () => { (container.querySelector('button[type="submit"]') as HTMLButtonElement).click(); });
     await act(async () => {});
     expect(spy).toHaveBeenCalledWith("taxCenter", expect.any(Function));
@@ -83,7 +83,7 @@ describe("the form", () => {
     const saved = vi.fn();
     const { container, root } = await draw(<LogExpenseCard taxCenter={tc} onSaved={saved} />);
     await type(container.querySelector('input[placeholder="e.g. Packing tape"]')!, "Squarespace");
-    await type(container.querySelector('input[type="number"]')!, "20");
+    await type(container.querySelector('input[inputmode="decimal"]')!, "20");
     await act(async () => { (container.querySelector('button[type="submit"]') as HTMLButtonElement).click(); });
     await act(async () => {});
     expect(container.querySelector('[role="alert"]')?.textContent).toContain("Only the owner");
@@ -105,7 +105,7 @@ describe("the form", () => {
     expect(container.textContent).toContain("Fill in the highlighted fields.");
     expect(spy).not.toHaveBeenCalled();
     await type(container.querySelector('input[placeholder="e.g. Packing tape"]')!, "Squarespace");
-    await type(container.querySelector('input[type="number"]')!, "20");
+    await type(container.querySelector('input[inputmode="decimal"]')!, "20");
     expect(container.textContent).toContain("Ready to add");
     await act(async () => { add().click(); });
     await act(async () => {});

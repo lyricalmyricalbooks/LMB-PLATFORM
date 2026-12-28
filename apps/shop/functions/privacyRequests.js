@@ -102,6 +102,9 @@ function privacyActions({
   // A privacy request (copy of my data / delete my data). Anyone can ask, so nothing is
   // sent or deleted automatically: the shop confirms the person owns the address (reply
   // from it), then uses Settings › Privacy requests to export or erase.
+  const askedToday = async ({ email, type }) => (await db.collection("privacyRequests").where("email", "==", email).get()).docs
+    .some(d => d.data()?.type === type && Date.parse(d.data()?.createdAt || "") > Date.now() - 24 * 60 * 60 * 1000);
+
   async function handlePrivacyRequest(req, res) {
     const { email, type, message } = req.body || {};
     if (!(await hitLimit(db, "track", req, LIMITS.track))) {
@@ -114,11 +117,12 @@ function privacyActions({
       return;
     }
     try {
-      // Anyone can type any address: the same address asking again within a day adds neither a
-      // second record nor a second email, and the shop-wide email budget caps the rest. A request
-      // over the budget is still recorded (Settings › General › Privacy requests) but not mailed.
+      // Anyone can type any address: the same address asking for the same thing again within a day adds neither a second
+      // record nor a second email. Asking for something else the same day (a copy, then deletion) is still recorded,
+      // without another email. The shop-wide email budget caps the rest: over it, a request is recorded
+      // (Settings › General › Privacy requests) but not mailed.
       const claim = await claimEmailSendDetailed(db, "privacyNotify", record.email, { failOpen: true });
-      if (!claim.allowed && claim.reason === "address") {
+      if (!claim.allowed && claim.reason === "address" && await askedToday(record)) {
         res.status(200).json({ ok: true });
         return;
       }
@@ -231,7 +235,7 @@ function privacyActions({
     const reviews = contacts.length
       ? (await Promise.all(contacts.map(c => db.collection("reviews").doc(c.id).get()))).filter(r => r.exists)
       : [];
-    const incompleteScan = [["orders", orders], ["stockAlerts", alerts], ["abandoned-carts", carts], ["reviewContacts", contacts], ["contactMessages", messages], ["emailLog", emailRows], ["bookings", bookings], ["bookingWaitlist", waiting], ["bookingPacks", packs], ["eventOrders", ticketOrders], ["bookingForms", forms], ["clientVisits", visits], ["clientFiles", clientFiles], ["gifts", gifts], ["memberships", memberships], ["membershipGifts", memberGifts], ["rentals", rentals], ["launchPeople", launchLists], ["launchGuests", launchGuests], ["givingPledges", pledges], ["repeats", repeats], ["customerNotes", customerNotes]].filter(([, d]) => d.truncated).map(([n]) => n);
+    const incompleteScan = [["orders", orders], ["stockAlerts", alerts], ["abandoned-carts", carts], ["reviewContacts", contacts], ["contactMessages", messages], ["emailLog", emailRows], ["bookings", bookings], ["bookingWaitlist", waiting], ["bookingPacks", packs], ["eventOrders", ticketOrders], ["bookingForms", forms], ["clientVisits", visits], ["clientFiles", clientFiles], ["gifts", gifts], ["memberships", memberships], ["membershipGifts", memberGifts], ["rentals", rentals], ["launchPeople", launchLists], ["launchGuests", launchGuests], ["givingPledges", pledges], ["repeats", repeats], ["customerNotes", customerNotes], ["tillTabs", tillTabs]].filter(([, d]) => d.truncated).map(([n]) => n);
     // One to a line, so two features adding their own don't clash.
     return {
       orders,

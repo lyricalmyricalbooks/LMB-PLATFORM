@@ -81,7 +81,12 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
   const patch = (fn: (p: any) => any) => setDraft((all) => all.map((p) => (p.id === profile.id ? fn(p) : p)));
   const patchZone = (zid: string, fn: (z: any) => any) => patch((p) => ({ ...p, zones: (p.zones || []).map((z: any) => (z.id === zid ? fn(z) : z)) }));
 
-  const discard = () => { setDraft(clone(base)); setAssign(bookMap(books)); setTriedSave(false); setZonePage(null); if (!profiles.some((p) => p.id === selected)) setSelected(GENERAL); };
+  // A save that stopped half way: some of it is in the shop, so Discard reads the lists again to show what is there now.
+  const halfSaved = useRef(false);
+  const discard = () => {
+    if (halfSaved.current) { halfSaved.current = false; void Promise.all([refreshProfiles(), reloadBooks()]); }
+    setDraft(clone(base)); setAssign(bookMap(books)); setTriedSave(false); setZonePage(null); if (!profiles.some((p) => p.id === selected)) setSelected(GENERAL);
+  };
 
   const save = async () => {
     if (saving) return;
@@ -103,9 +108,11 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
       for (const p of plan.update) await adminApi.updateShippingProfile(p.id, cleanProfile(p));
       for (const a of plan.assign) await adminApi.assignProductsToShippingProfile(ids.get(a.profileId) || a.profileId, a.add, a.removed);
       setTriedSave(false);
+      halfSaved.current = false;
       await Promise.all([refreshProfiles(), reloadBooks()]);
       toast.success("Shipping saved. Customers see the new prices now.");
     } catch {
+      halfSaved.current = true;
       toast.error("Couldn't save everything. Check your connection and press Save again.");
     } finally {
       setSaving(false);

@@ -23,6 +23,7 @@ import {
   recordDelivery, splitDelivery, stockDelivery, SUPPLIER_ORDERS_KEY, supplierProblem, type DraftLine, type Orderable, type Supplier, type SupplierDesk, type SupplierOrder,
 } from "./supplierOrders";
 import "./supplierOrders.css";
+import { AmountInput } from "../riso/AmountInput";
 
 const dayOf = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -184,7 +185,7 @@ export function OrderMore({ desk, low, all, records, photoOf, start, onDesk, onA
                           <input aria-label={`How many ${l.title}`} inputMode="numeric" value={l.qty} onChange={(e) => set(l.key, { qty: digits(e.target.value) })} />
                           <button type="button" aria-label={`More ${l.title}`} onClick={() => step(l, 1)}>+</button>
                         </div>
-                        <label className="so-each"><span>Each</span><input inputMode="decimal" placeholder="0.00" aria-label={`Price for one ${l.title}`} value={l.cost} onChange={(e) => set(l.key, { cost: e.target.value })} /></label>
+                        <label className="so-each"><span>Each</span><AmountInput placeholder="0.00" aria-label={`Price for one ${l.title}`} value={l.cost} onChange={(e) => set(l.key, { cost: e.target.value })} /></label>
                         <strong className="so-sum">{t == null ? "" : fmt(t, SHOP_CURRENCY)}</strong>
                       </li>
                     );

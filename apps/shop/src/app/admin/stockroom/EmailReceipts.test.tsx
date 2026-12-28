@@ -126,7 +126,7 @@ describe("receipts by email: adding the checked receipt", () => {
     vi.mocked(stockroomWriteApi.updateSetting).mockImplementation(async (_name: any, mutate: any) => { order.push("save"); saved = mutate({ settings: { baseCurrency: "CAD" } }); return { status: "saved", value: saved } as any; });
     const onSaved = vi.fn();
     const { container } = await mount(<LogExpenseCard page taxCenter={{ settings: { baseCurrency: "CAD" } }} onSaved={onSaved} emailReceipt={receipt} inbox={inbox} upload={upload} />);
-    expect((container.querySelector('input[type="number"]') as HTMLInputElement).value).toBe("412.50");
+    expect((container.querySelector('input[inputmode="decimal"]') as HTMLInputElement).value).toBe("412.50");
     expect(container.textContent).toContain("invoice-2291.pdf is kept as the receipt");
     await click(button(container, "Add expense"));
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });

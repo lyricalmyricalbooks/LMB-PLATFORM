@@ -8,6 +8,7 @@ import {
   cellKey, cellValue, realEdits, tableProblems, tableRows, undoEdits,
   type TableEdits, type TableField, type TableRow,
 } from "./tableEdit";
+import { AmountInput } from "./riso/AmountInput";
 
 const HEADS: { field: TableField; label: string; num?: boolean }[] = [
   { field: "price", label: "Price", num: true },
@@ -86,6 +87,7 @@ export function ProductTable({ books, categories, linked, onSaved, onDirty }: {
     const value = cellValue(row, field, edits);
     const changed = key in real;
     const problem = problems[key];
+    const Typed = field === "stock" ? "input" : AmountInput;
     return (
       <td key={field} className={num ? "pt-num" : undefined} data-changed={changed || undefined} data-problem={problem ? "" : undefined}>
         {c.options ? (
@@ -95,7 +97,7 @@ export function ProductTable({ books, categories, linked, onSaved, onDirty }: {
         ) : (
           <span className="pt-box">
             {(field === "price" || field === "salePrice") && <span className="pt-affix" aria-hidden>{MONEY_SIGN}</span>}
-            <input className="pt-input" aria-label={label} inputMode={field === "stock" ? "numeric" : "decimal"} value={value}
+            <Typed className="pt-input" aria-label={label} inputMode={field === "stock" ? "numeric" : "decimal"} value={value}
               placeholder={field === "salePrice" ? "None" : field === "weight" ? "—" : undefined}
               aria-invalid={problem ? true : undefined} title={problem}
               onChange={(e) => setCell(row, field, e.target.value)} />

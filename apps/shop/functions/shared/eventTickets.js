@@ -308,8 +308,12 @@ function movedLines(lines, kinds, to) {
     const out = [];
     for (const l of lines) {
         const kind = to.find((k) => k.id === kinds[l.ticketId]);
-        if (!kind)
+        if (!kind) {
+            // Nobody holds this kind any more (all of it was refunded). Its price stays in the sum, or a later refund would
+            // share the whole payment between the tickets left. Its own id, so it never meets a kind of the new event.
+            out.push({ ...l, ticketId: l.ticketId.startsWith("gone-") ? l.ticketId : `gone-${l.ticketId}` });
             continue;
+        }
         const have = out.find((x) => x.ticketId === kind.id);
         if (!have)
             out.push({ ...l, ticketId: kind.id, name: kind.name });

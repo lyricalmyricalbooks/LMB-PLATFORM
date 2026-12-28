@@ -15,6 +15,7 @@ import {
   carYearOf, distanceText, driveProblem, drivesCsv, driveToForm, driveTotal, mileageOf, mileageYear, presetsFor, rateText, ratesProblem,
   removeDrive, saveCar, saveDrive, saveMileage, UNIT_WORD, withPreset, type CarMethod, type DriveForm, type Mileage, type MileageRate, type PricedDrive, type Unit, usualDrives,
 } from "./mileage";
+import { AmountInput } from "../riso/AmountInput";
 
 type Row = Record<string, any>;
 const todayText = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -121,7 +122,7 @@ export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = 
             <FormField label="Why" hint="What the drive was for.">{(p) => <input {...p} className="rp-input" placeholder="e.g. Picking up the print run" value={editing.form.purpose} onChange={(e) => setForm({ purpose: e.target.value })} />}</FormField>
             <FormField label="Distance one way" required empty={!editing.form.distance} suffix={unitWord.short}
               hint={editing.form.roundTrip && formTotal > 0 ? `${distanceText(formTotal, settings.unit)} there and back.` : undefined}>
-              {(p) => <input {...p} className="rp-input" type="number" inputMode="decimal" min={0} step="0.1" value={editing.form.distance} onChange={(e) => setForm({ distance: e.target.value })} />}
+              {(p) => <AmountInput {...p} className="rp-input" type="number" inputMode="decimal" min={0} step="0.1" value={editing.form.distance} onChange={(e) => setForm({ distance: e.target.value })} />}
             </FormField>
             <FormToggle label="Round trip" hint="Counts the distance twice." checked={editing.form.roundTrip} onChange={(v) => setForm({ roundTrip: v })} />
             {(trips.length > 0 || editing.form.trip) && (
@@ -156,10 +157,10 @@ export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = 
               : baseCurrency === "CAD" ? "Only for a company that pays you back for each kilometre." : "The standard rate, set each year by the tax office."}</p>
             {car.method === "share" && <>
               <FormField label={`Everything it drove in ${year}`} suffix={unitWord.short} hint="Shop and personal together, from the odometer.">
-                {(p) => <input {...p} className="rp-input" type="number" inputMode="decimal" min={0} value={car.total} onChange={(e) => { const v = e.target.value; setCar((c) => (c ? { ...c, total: v } : c)); }} />}
+                {(p) => <AmountInput {...p} className="rp-input" type="number" inputMode="decimal" min={0} value={car.total} onChange={(e) => { const v = e.target.value; setCar((c) => (c ? { ...c, total: v } : c)); }} />}
               </FormField>
               <FormField label={`Everything it cost in ${year}`} suffix={baseCurrency} hint="Gas, insurance, licence, repairs, lease or loan interest. Leave out any you already logged as a cost.">
-                {(p) => <input {...p} className="rp-input" type="number" inputMode="decimal" min={0} step="0.01" value={car.costs} onChange={(e) => { const v = e.target.value; setCar((c) => (c ? { ...c, costs: v } : c)); }} />}
+                {(p) => <AmountInput {...p} className="rp-input" type="number" inputMode="decimal" min={0} step="0.01" value={car.costs} onChange={(e) => { const v = e.target.value; setCar((c) => (c ? { ...c, costs: v } : c)); }} />}
               </FormField>
               {carIssue ? <p className="rp-sr-save" data-tone="error" role="alert">{carIssue}</p>
                 : carTotal > 0 && parseFloat(car.costs) > 0 && <p className="rp-money-note" role="status">{distanceText(y.distance, y.unit)} for the shop is {Math.round((y.distance / carTotal) * 1000) / 10}% of it, so you can claim {money(parseFloat(car.costs) * (y.distance / carTotal))}.</p>}
@@ -188,16 +189,16 @@ export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = 
                 </FormRow>
                 <FormRow>
                   <FormField label={`Amount per ${UNIT_WORD[r.unit].one}`} required empty={!r.rate} suffix={baseCurrency}>
-                    {(p) => <input {...p} className="rp-input" type="number" inputMode="decimal" min={0} step="0.001" value={r.rate} onChange={(e) => setRow(i, { rate: e.target.value })} />}
+                    {(p) => <AmountInput {...p} className="rp-input" type="number" inputMode="decimal" min={0} step="0.001" value={r.rate} onChange={(e) => setRow(i, { rate: e.target.value })} />}
                   </FormField>
                   <FormChoice label="Per" options={[{ value: "km", label: "km" }, { value: "mi", label: "mile" }]} value={r.unit} onChange={(unit) => setRow(i, { unit })} />
                 </FormRow>
                 <FormRow>
                   <FormField label="Lower rate after" hint="Optional, per year." suffix={UNIT_WORD[r.unit].short}>
-                    {(p) => <input {...p} className="rp-input" type="number" inputMode="decimal" min={0} value={r.tierAfter} onChange={(e) => setRow(i, { tierAfter: e.target.value })} />}
+                    {(p) => <AmountInput {...p} className="rp-input" type="number" inputMode="decimal" min={0} value={r.tierAfter} onChange={(e) => setRow(i, { tierAfter: e.target.value })} />}
                   </FormField>
                   <FormField label="Lower rate" suffix={baseCurrency}>
-                    {(p) => <input {...p} className="rp-input" type="number" inputMode="decimal" min={0} step="0.001" value={r.tierRate} onChange={(e) => setRow(i, { tierRate: e.target.value })} />}
+                    {(p) => <AmountInput {...p} className="rp-input" type="number" inputMode="decimal" min={0} step="0.001" value={r.tierRate} onChange={(e) => setRow(i, { tierRate: e.target.value })} />}
                   </FormField>
                 </FormRow>
                 <GhostButton size="sm" onClick={() => setRates((cur) => (cur ? { ...cur, rows: cur.rows.filter((_, at) => at !== i) } : cur))}>Remove this rate</GhostButton>

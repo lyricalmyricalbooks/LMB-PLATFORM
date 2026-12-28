@@ -21,6 +21,7 @@ import { shortDay } from "./taxDateWords";
 import { saveTaxCenter, type SaveNote } from "./saveTaxCenter";
 import type { YearFigures } from "./yearReport";
 import "./moneyOverview.css";
+import { AmountInput } from "../riso/AmountInput";
 
 type Row = Record<string, any>;
 type Money = (n: number) => string;
@@ -276,7 +277,7 @@ function TaxPotCard({ year, profit, pot, money, nextPay, onTaxCenter }: { year: 
         footer={<><SecondaryButton onClick={() => setAsking("")}>Cancel</SecondaryButton><PrimaryButton disabled={!fits || busy}
           onClick={() => void (asking === "percent" ? save((tc) => withTaxPercent(tc, Math.round(typed * 10) / 10), "Saved.") : save((tc) => withTaxAside(tc, year, typed), "Saved."))}>Save</PrimaryButton></>}>
         <FormField label={asking === "percent" ? "Share of your profit" : "Put aside so far"} suffix={asking === "percent" ? "%" : undefined} hint={asking === "percent" ? "Anything from 1 to 100." : "The total you have set aside, wherever you keep it. No money moves."}>
-          {(p) => <input {...p} className="rp-input" type="number" inputMode="decimal" min={0} max={asking === "percent" ? 100 : undefined} step={asking === "percent" ? "0.1" : "0.01"} value={value} onChange={(e) => setValue(e.target.value)} />}
+          {(p) => <AmountInput {...p} className="rp-input" type="number" inputMode="decimal" min={0} max={asking === "percent" ? 100 : undefined} step={asking === "percent" ? "0.1" : "0.01"} value={value} onChange={(e) => setValue(e.target.value)} />}
         </FormField>
       </Dialog>}
     </SectionCard>

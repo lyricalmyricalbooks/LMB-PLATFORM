@@ -12,6 +12,7 @@ import {
 } from "./zonePlaces";
 import { regionNoun, type RegionCountry } from "./zoneRegions";
 import "./zonePage.css";
+import { AmountInput } from "../riso/AmountInput";
 
 export type FirstRate = { name: string; type: "flat"; base: number; additional: number; enabled: true };
 
@@ -235,10 +236,10 @@ export function ZonePage({ zone, otherZones, home, isNew, profileName, presetEve
           <FormSection title="First price" description="Optional. You can add more rates after.">
             <FormRow>
               <FormField label="Per order" prefix="$" hint="Leave empty to add rates later.">
-                {(a) => <input {...a} type="number" min={0} step="0.01" inputMode="decimal" placeholder="12.00" value={base} onChange={(e) => setBase(e.target.value)} />}
+                {(a) => <AmountInput {...a} type="number" min={0} step="0.01" inputMode="decimal" placeholder="12.00" value={base} onChange={(e) => setBase(e.target.value)} />}
               </FormField>
               <FormField label="Each extra item" prefix="$">
-                {(a) => <input {...a} type="number" min={0} step="0.01" inputMode="decimal" placeholder="0.00" value={extra} onChange={(e) => setExtra(e.target.value)} />}
+                {(a) => <AmountInput {...a} type="number" min={0} step="0.01" inputMode="decimal" placeholder="0.00" value={extra} onChange={(e) => setExtra(e.target.value)} />}
               </FormField>
             </FormRow>
           </FormSection>
