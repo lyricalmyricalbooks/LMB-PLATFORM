@@ -8,6 +8,7 @@ import { libraryLook, offeredStarters, offeredStyles, STARTER_SITES, type Starte
 import { stylesFor, withStyle } from "./studio/starterStyles";
 import type { LeadSide, StarterKind } from "./studio/starterDesign";
 import type { SavedTheme } from "./studio/savedThemes";
+import { suitsAnySize } from "./studio/starterStrengths";
 
 /** One line per starter, what it is like and who it suits, in plain words. */
 export const STARTER_BLURB: Record<string, string> = {
@@ -43,6 +44,25 @@ const suits = (id: string, kind: StarterKind) => (MADE_FOR[id] || ["products", "
 export function startersForKind(kind: StarterKind, choice?: StarterChoice): string[] {
   const offered = offeredStarters(choice);
   return [...offered.filter((id) => suits(id, kind)), ...offered.filter((id) => !suits(id, kind))];
+}
+
+/** What an owner can narrow the websites by (Online store › Made for), and which websites were made with it in mind. */
+export const MADE_WITH_IN_MIND: { id: string; name: string; starters: string[] }[] = [
+  { id: "clothing", name: "Clothing and bags", starters: ["aurel-editorial", "starter-warehouse", "starter-wardrobe", "starter-denim"] },
+  { id: "food", name: "Food and drink", starters: ["starter-larder"] },
+  { id: "home", name: "Home and garden", starters: ["starter-residence", "starter-homeware", "starter-toolroom", "aurel-editorial"] },
+  { id: "art", name: "Art, books and prints", starters: ["starter-gallery", "starter-photobooks", "starter-riso", "juniper-catalogue"] },
+  { id: "beauty", name: "Beauty and care", starters: ["starter-ritual", "starter-salon"] },
+  { id: "time", name: "Appointments and classes", starters: ["starter-salon", "starter-workshop"] },
+  { id: "crafts", name: "Crafts and made to order", starters: ["juniper-slow-season", "starter-commission", "starter-workshop"] },
+  { id: "sport", name: "Sports and outdoors", starters: ["starter-expedition", "starter-warehouse"] },
+];
+/** Every website in `ids` that suits `want`: "" is all of them, "other" the ones that suit a small shop or a big one. */
+export function madeFor(ids: string[], want: string): string[] {
+  if (!want) return ids;
+  if (want === "other") return ids.filter((id) => suitsAnySize(id));
+  const starters = MADE_WITH_IN_MIND.find((m) => m.id === want)?.starters ?? [];
+  return ids.filter((id) => starters.includes(id));
 }
 
 export const KIND_WORDS: Record<StarterKind, string> = { products: "Products", services: "Services", both: "Products and services" };

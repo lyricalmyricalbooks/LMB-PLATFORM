@@ -99,6 +99,10 @@
     "reason": "Copied into each page by the design sync script",
     "disposition": "tooling"
   },
+  "shared/pickers/pickers.js": {
+    "reason": "Source copied into the shop admin and the control room by shared/pickers/sync.mjs",
+    "disposition": "tooling"
+  },
   "waitlist/firestore-emulator.mjs": {
     "reason": "Rules test harness",
     "disposition": "tooling"

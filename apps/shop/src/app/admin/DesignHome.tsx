@@ -13,6 +13,9 @@ import { WebsitePicker } from "./WebsitePicker";
 import { ShopPicture } from "./ShopPicture";
 import { publicAddress } from "./overview/publicAddress";
 import { ColourDots } from "./StarterCards";
+import { YourWebsite } from "./YourWebsite";
+import { useTryWebsites } from "./featuresApi";
+import { publishWebsite } from "./overview/publishWebsite";
 import { usePlatformStarters } from "./platformStarters";
 import { buildPreviewState } from "./studio/studioWorkflow";
 import { starterUpdate } from "./studio/themeSwitch";
@@ -69,6 +72,8 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
   const [askConfirm, confirmNode] = useConfirm();
   const toast = useRisoToast();
   const choice = usePlatformStarters();
+  // Websites that open in the list, and one window for live and draft (the control room's trywebsites, 27 December 2026).
+  const inPlace = useTryWebsites();
   const defaults = useMemo(() => adminApi.getDefaultSettings().design, []);
   const now = useMemo(() => ({ ...settings, design: live.design }), [settings, live]);
 
@@ -87,6 +92,15 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
     adminApi.getAllBooks({ includePrivate: false }).then((list: any[]) => { if (on) setBooks(list); }).catch(() => { if (on) setBooks([]); });
     return () => { on = false; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The shop can be opened or closed from the top of the admin while this page is up.
+  const door = !!settings?.design?.showUnderConstruction;
+  useEffect(() => {
+    if (!!live.design?.showUnderConstruction === door) return;
+    const design = { ...live.design, showUnderConstruction: door };
+    setLive({ ...live, design });
+    void load(design);
+  }, [door]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const known = !!books && !!pageList;
   // The designer is large: its files are fetched while the owner looks at this page, so the button opens it at once.
@@ -116,12 +130,30 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
   const liveState = useMemo(() => (known ? shopIn(live.design) : null), [known, live]); // eslint-disable-line react-hooks/exhaustive-deps
   const draftState = useMemo(() => (known && draftRow ? shopIn(ws!.draft) : null), [known, draftRow, ws]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Nobody can see a shop that isn't open, so what the owner picks there is their website at once: no draft to publish.
+  // Edits already waiting keep waiting, and so does the pick when the draft couldn't be read, when the shop has been
+  // opened in another window since, or when it can't be saved this way.
+  const straightIn = inPlace && closed && !!ws && waiting !== null && !draftRow;
+  const putOn = async (): Promise<boolean> => {
+    if (!straightIn) return false;
+    try {
+      // Exactly one save after the draft this page read with nothing waiting: the pick. More means another window saved
+      // edits meanwhile, and those are the owner's to publish.
+      const design = await publishWebsite(now, undefined, { rev: ws!.rev + 1 });
+      setLive({ design, at: new Date().toISOString() });
+      await load(design);
+      return true;
+    } catch { return false; }
+  };
+  const said = (name: string, on: boolean) => toast?.(on ? `${name} is your website now.` : `${name} is ready as a draft. Your live shop hasn't changed.`, { tone: "ok" });
+
   const recolour = async (id: string, style: string) => {
     if (busy) return;
     const theme = starterTheme(id, style);
     setBusy("colours");
     try {
       await (await actions()).applyColours(theme, now);
+      if (await putOn()) { toast?.(`Your website is in ${theme.styleName || "its new colours"} now.`, { tone: "ok" }); return; }
       await load();
       toast?.(`${theme.styleName || "The new"} colours are ready as a draft. Your live shop hasn't changed.`, { tone: "ok" });
     } catch {
@@ -133,8 +165,10 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
     setBusy("back");
     try {
       const name = await (await actions()).switchBackWebsite(now);
-      await load();
-      toast?.(name ? `${name} is ready as a draft. Your live shop hasn't changed.` : "There's nothing to switch back to any more.", { tone: name ? "ok" : "warn" });
+      const on = !!name && await putOn();
+      if (!on) await load();
+      if (name) said(name, on);
+      else toast?.("There's nothing to switch back to any more.", { tone: "warn" });
     } catch {
       toast?.("Couldn't switch back just now. Nothing changed. Try again in a moment.", { tone: "err" });
     } finally { setBusy(""); }
@@ -164,9 +198,9 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
   };
 
   const picker = (
-    <WebsitePicker settings={now} ws={ws} onReload={() => load()} onLooking={setLooking}
-      onDrafted={(name) => {
-        toast?.(`${name} is ready as a draft. Your live shop hasn't changed.`, { tone: "ok" });
+    <WebsitePicker settings={now} ws={ws} onReload={async (chosen) => (chosen && await putOn()) || void await load()} onLooking={setLooking} inPlace={inPlace}
+      onDrafted={(name, on) => {
+        said(name, !!on);
         document.querySelector("[data-testid='design-home']")?.scrollIntoView?.({ block: "start" });
       }} />
   );
@@ -176,6 +210,15 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
       {/* A website's own page takes the whole of this one while it is open. */}
       {!looking && <>
         <PageActions><PrimaryButton onPointerEnter={soon} onPointerDown={soon} onFocus={soon} onClick={() => onOpenStudio()}>Open designer</PrimaryButton></PageActions>
+        {inPlace ? (
+          <YourWebsite address={publicAddress(now).replace(/^https?:\/\//, "")} busy={!!busy} publishing={busy === "publish"} choice={choice}
+            onRecolour={(id, style) => void recolour(id, style)} onView={onViewSite} onPublish={handlePublish}
+            live={{ site: liveSite, name: liveName, state: liveState, closed, line: closed ? "Shoppers see it when you open your shop. Keep it, change its colours, or try another below." : published || "This is what shoppers see." }}
+            draft={draftRow ? {
+              site: draftSite, name: draftName, state: draftState, changes: newSite ? null : { shown: showDiffs, toggle: () => setShowDiffs((v) => !v) },
+              line: newSite && !newColours ? "Your products in the new website. Only you can see it." : newColours ? "Your shop in new colours. Only you can see them." : `${waitingWhere(waiting!)}. Only you can see them.`,
+            } : null} />
+        ) : <>
         <section className="rp-card rp-site-live" aria-label="Your website" data-testid="your-website">
           <div className="rp-site-stage">
             <ShopPicture
@@ -222,6 +265,7 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
             </div>
           </section>
         )}
+        </>}
 
       {draftRow && count > 0 && showDiffs && (
         <section className="rp-cardbox" id="design-changes" aria-label="What changed in your draft">

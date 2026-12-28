@@ -6,9 +6,12 @@
 //       "ask"   the platform is asked each time the shop calls (services/featureRollout.js `offered`)
 //       "list"  the shop is sent the ids that are off for it: platform/features.off and settings/website.featuresOff
 //       "own"   a setting of the platform's own (services/settings.js), not a shop's
+//   asked       a "list" feature a shop only has once it is told so (platform/features.on), so a new one can start with
+//               nobody and stay hidden in every shop until the control room turns it on
 //   starts      who has it until the control room says otherwise (off, test, canary or all)
 //   keeps       the owner keeps the feature's page while it is off, for what customers already have
 //   needs       another feature it can't work without
+//   gone        what happens when it goes, when it isn't "it leaves the shop's menu and website"
 //
 // A new feature gets a line here, and its readers in services/featureRollout.test.js or apps/shop's featureSwitches
 // test, or the checks fail. Turning one off never deletes anything.
@@ -18,6 +21,7 @@ const f = (id, name, line, icon, kept, more = {}) => ({ id, name, line, icon, ke
 const desk = { how: "desk", starts: "test", keeps: true };
 const way = { ...desk, before: "ways-to-sell" };
 const ask = (flag, starts = "test") => ({ how: "ask", flag, starts });
+const fresh = (starts, more = {}) => ({ asked: true, starts, gone: "Shops go back to how they start today.", ...more });
 const own = (setting) => ({ how: "own", setting });
 
 export const FEATURE_GROUPS = Object.freeze([
@@ -45,6 +49,9 @@ export const FEATURE_GROUPS = Object.freeze([
     f("accounts", "Customer accounts", "Sign in to see orders and addresses.", "lock", "Orders and addresses are kept. People can still follow an order from its email."),
     f("questions", "Checkout questions", "Ask for a delivery day or a name to engrave.", "text"),
     f("pickthree", "Pick any three", "A set price for a mix of products.", "box"),
+    f("trywebsites", "Try websites in the list", "Open, look around and compare without leaving.", "grid", "Owners choose from pictures again. Their website and draft stay as they are.", { starts: "off", asked: true }),
+    f("newmenus", "New lists and calendars", "One clear look for lists, dates and colours.", "list", "The browser’s own lists and calendars show again. Nothing anyone saved changes.", { starts: "off", asked: true }),
+    f("newshipping", "New shipping pages", "Prices by place, and one page to make a profile.", "truck", "Owners go back to the earlier pages. Every price and place they saved stays.", { starts: "off", asked: true }),
     f("starterproducts", "Starting with no products", "Samples in the designer, bigger cards when few.", "box", "Samples were never in a shop. Products added from the designer stay."),
     f("wishlist", "Wishlist", "Shoppers keep things for later.", "heart"),
     f("backinstock", "Back in stock emails", "Tell people when it returns.", "bell", "The names already waiting are kept."),
@@ -85,6 +92,14 @@ export const FEATURE_GROUPS = Object.freeze([
     f("texts", "Text reminders", "A text before a booking.", "chat", "Email reminders still go.", { ...ask("sms-reminders"), needs: "bookings" }),
     f("apps", "App store", "Connect other companies’ apps.", "link", "Apps already connected keep working. Nobody new can connect one."),
     f("google", "Google extras", "Analytics, listings and search figures.", "globe"),
+  ] },
+  // Starting a shop (27 December 2026, Julian's approved design). The first one turns the rest on and off with it.
+  { name: "Starting a shop", tint: "mint", features: [
+    f("newstart", "New way to start a shop", "Three questions, then a Home that leads the way.", "flag", "Everything an owner has added stays. Only the way there changes.", fresh("off")),
+    f("startsite", "A website from the start", "One that fits goes on by itself.", "globe", "The website a shop has on stays on.", fresh("all", { needs: "newstart", gone: "New shops choose a website on Home." })),
+    f("drawings", "A drawing for now", "Holds a product’s place until it has a photo.", "image", "Products already showing a drawing keep it.", fresh("all", { needs: "newstart", gone: "A first product needs a photo again." })),
+    f("firstweek", "First week on Home", "One small job at a time once a shop opens.", "calendar", "What an owner has ticked is kept.", fresh("all", { needs: "newstart", gone: "Home shows the everyday page from the first day." })),
+    f("cardsmail", "Cards work email", "An email the moment a shop can take cards.", "mail", "Emails already sent stay on the record.", fresh("all", { needs: "newstart", gone: "No email is sent. The shop’s Home still says it." })),
   ] },
   { name: "Colophon itself", tint: "sky", features: [
     f("signup", "Open sign-up", "Anyone can start a shop without an invite.", "plus", "People you invited can still start one.", own("signupOpen")),

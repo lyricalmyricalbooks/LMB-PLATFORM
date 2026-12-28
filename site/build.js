@@ -124,6 +124,16 @@ export function outsideFolders(folders) {
 }
 export const outsideFolder = (folder) => outsideFolders([folder]);
 
+/**
+ * A Hosting regex for the addresses that open a page without naming its file: the root, a folder (/join/), the pages in
+ * EXTRA_PAGES (/pricing), and anything inside a `folders` app whose addresses all open one page (/demo/products/a-mug).
+ * Not a file with an ending, nor the server's addresses, which end in no slash and say themselves how long to keep an answer.
+ */
+export function pageAddresses(folders = []) {
+  const named = Object.keys(EXTRA_PAGES).filter((path) => !path.endsWith("/")).map((path) => path.slice(1));
+  return `^/([^.]*/|${named.join("|")}${folders.map((f) => `|${f}(/[^.]*)?`).join("")})?$`;
+}
+
 /** Relative references a file makes: html src/href, js import/export from, import(), css url(). */
 export function referencesIn(text, kind) {
   const found = new Set();
@@ -233,6 +243,9 @@ export function firebaseJson({ api, app, designer = false, demo = false }) {
         // Pages and their scripts change with every release: always check for a new copy. Setup mode's built files carry
         // their own content hash, so they can be kept.
         { source: "**/*.@(html|js|css)", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+        // The same for a page opened by its folder (/join/). Hosting matches the address, not the file, and keeps the rest
+        // for an hour: after a release the old page then ran with the new script, and sign-up stayed blank.
+        { regex: pageAddresses([...(app ? ["app"] : []), ...framed]), headers: [{ key: "Cache-Control", value: "no-cache" }] },
         // Pictures and fonts change rarely: browsers keep them a day, which saves the site's download bill.
         { source: "**/*.@(svg|png|ico|webp|jpg|jpeg|gif|woff|woff2)", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },
         ...(app ? [{ source: "/app/assets/**", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }] : []),

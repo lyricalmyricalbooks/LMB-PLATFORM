@@ -5,7 +5,7 @@ import { StudioListCard } from "./StudioListCard";
 import { sampleBanner } from "../../features/site/sampleBanner";
 import { StudioSpacingControls } from "./StudioSpacingControls";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { SettingsLink } from "./SettingsLink";
 import { uploadStudioImage } from "./mediaUpload";
 import { ConnectableField } from "./StudioConnect";
@@ -34,6 +34,7 @@ import { OWN_SCHEME_ID, findScheme, ownScheme, resolveScheme, schemeList, softSc
 import { partName } from "./partNames";
 import type { SectionDesign } from "./sectionDesigns";
 import type { ThumbLook } from "./sectionThumbs";
+import { layoutUses } from "./partSettings";
 import { positionBlock, appliesNow, siblingsOf, HIDE_DEVICES, splitCommon, WHICH_KEYS, tabAfterSelection, withDeviceHidden, type InspectorTab } from "./inspectorState";
 
 const SHOW_ON: { id: ShowOn; label: string }[] = [{ id: "shop", label: "Shop only" }, { id: "all", label: "Categories too" }, { id: "categories", label: "Categories only" }];
@@ -49,7 +50,7 @@ export const partTopics = (type: string, schemes: any[]) => topicsFor("section",
   .map(field => ({ group: { id: "section", title: "", fields: [] }, field: field as any })));
 const isSet = (v: unknown) => v !== undefined && v !== "" && v !== null && v !== false;
 
-export function StudioInspector({ openAt, onOpenedAt, piece, onPiece, onPhones, onSaveColours, onMatchRest, outcome, showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps, featureOff, onTurnOn, turningOn, manageLink, onOpenAdmin }: {
+export function StudioInspector({ onWritePage, openAt, onOpenedAt, piece, onPiece, onPhones, onSaveColours, onMatchRest, outcome, showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps, featureOff, onTurnOn, turningOn, manageLink, onOpenAdmin }: {
   /** Set when this already-placed section belongs to a shop feature that is currently off. */
   featureOff?: { id?: string; label: string; state: "off" | "turnOn"; settingsPage?: string };
   onTurnOn?: (id: string) => void;
@@ -95,9 +96,11 @@ export function StudioInspector({ openAt, onOpenedAt, piece, onPiece, onPhones, 
   onReplayMotion?: () => void;
   /** Block library 3.0: open the block picker, copy a block, and paste the copied block (after a block, or at the end). */
   onAddBlock?: () => void; onCopyBlock?: (blockId: string) => void; canPasteBlock?: boolean; onPasteBlock?: (afterId: string | null) => void;
-  /** Reusable lists (FAQ, team, quotes, stockists): the Reusable list card. */
+  /** The page's own words, under Pages (the part that holds them). */
+  onWritePage?: () => void;
   /** A list of settings to open, asked for elsewhere (the right click menu). */
   openAt?: string; onOpenedAt?: () => void;
+  /** Reusable lists (FAQ, team, quotes, stockists): the Reusable list card. */
   listProps?: Omit<ComponentProps<typeof StudioListCard>, "section" | "askText" | "blockSelected">;
 }) {
   // The open group under More choices ("content" = none), and whether More choices is open at all.
@@ -128,10 +131,11 @@ export function StudioInspector({ openAt, onOpenedAt, piece, onPiece, onPhones, 
   const placement = blockId ? findBlock(blocks, blockId) : undefined;
   const block = placement ? resolveSharedBlocks([placement], sharedBlocks)[0] : undefined;
   const { common, rest } = useMemo(() => {
-    const all = block ? getBlockFields(section.type) as any[] : getSectionFields(section.type) as any[];
-    // A block has only a few settings, so all of them show.
-    return block ? { common: all, rest: [] as any[] } : splitCommon(all.filter(f => appliesNow(f, all, section.settings)));
-  }, [section.type, !!block, section.settings.productSource, section.settings.layout, section.settings.wordsLook]);
+    // Only the settings this part's layout draws (`partSettings.ts`). A block has only a few settings, so all of those show.
+    if (block) return { common: (getBlockFields(section.type) as any[]).filter(f => layoutUses(section.type, f.key, section.settings, block)), rest: [] as any[] };
+    const all = getSectionFields(section.type) as any[];
+    return splitCommon(all.filter(f => layoutUses(section.type, f.key, section.settings) && appliesNow(f, all, section.settings)));
+  }, [section.type, section.settings, block]);
   // Words, photos and links are changed on the page, so their boxes wait under More choices. What a part is about (which
   // products, which address, which form) can't be pointed at, so it stays in sight. A part without layouts to try has
   // little else, so it shows everything.
@@ -208,7 +212,7 @@ export function StudioInspector({ openAt, onOpenedAt, piece, onPiece, onPhones, 
   const pieceField = piece && (piece.blockId || null) === (blockId || null) ? pieceFields.find(f => f.key === piece.key) : undefined;
   const holder: any = block || section.settings;
   const pieceKeys = pieceFields.map(f => f.key), pieceLink = pieceField && pieceFields.find(f => f.key === linkKeyFor(pieceField.key, pieceKeys));
-  const spare = pieceLink && pieceFields.find(f => f.kind === "text" && f.key !== "scrollLabel" && f.key !== pieceField.key && linkKeyFor(f.key, pieceKeys) && !holder[f.key] && appliesNow(f, pieceFields, holder));
+  const spare = pieceLink && pieceFields.find(f => f.kind === "text" && f.key !== "scrollLabel" && f.key !== pieceField.key && linkKeyFor(f.key, pieceKeys) && !holder[f.key] && layoutUses(section.type, f.key, section.settings, block) && appliesNow(f, pieceFields, holder));
   // Only the box itself: writing help and connecting it to a product's details are the same box's buttons under More choices.
   const plainField = (f: any) => holder[f.key] && typeof holder[f.key] === "object" ? field(f) : <div className="studio-field" data-section-field={f.key}>
     {block ? <BlockFieldEditor field={f} value={block[f.key]} onChange={v => patchBlock({ [f.key]: v })} uploadFile={uploadStudioImage} block={block} onPatchBlock={patchBlock} />
@@ -392,6 +396,8 @@ export function StudioInspector({ openAt, onOpenedAt, piece, onPiece, onPhones, 
       {!moreOpen && !pieceField && <StudioProductRow />}
       {moreOpen ? null : pieceField ? piecePanel() : <>
       {!block && section.sample && onKeepSample && sampleBanner(section) && <p className="studio-hint">Shoppers see this banner once you keep it or change it.</p>}
+      {!block && onWritePage && section.type === "PageContentSection" && section.settings.showBody !== false && !section.settings.bodyOverride &&
+        <section className="studio-choice"><button type="button" className="studio-more-toggle" data-write-page onClick={onWritePage}><span>Write this page</span><ChevronRight size={16} aria-hidden="true" /></button></section>}
       {!block && section.type === "CompositionSection" && <div className="studio-control-card" data-studio-panel="grid-arrange">
         <strong>Arrange on the page · {device}</strong>
         <p className="studio-hint">Drag blocks on the grid in the preview to move them; drag a block's corner to resize it. Arrow keys move the focused block one cell, Shift + arrows resize it. Placement is kept for each screen size.</p>

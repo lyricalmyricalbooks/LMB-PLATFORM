@@ -1336,7 +1336,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Re-highlight right away when the selection changes, but only after edits settle when the design changes.
   useEffect(() => { highlight(selectedId); }, [selectedId, highlight]);
   useEffect(() => { if (selectedId) setSelectedElement(null); }, [selectedId]);
-  useEffect(() => { const t = setTimeout(() => { highlight(selectedId, false, blockId); }, 250); return () => clearTimeout(t); }, [design]); // eslint-disable-line react-hooks/exhaustive-deps
+  // What is picked by then, not when the edit was made: a part clicked right after Undo lost its bar to the one picked before.
+  const pickedNow = useRef({ selectedId, blockId }); pickedNow.current = { selectedId, blockId };
+  useEffect(() => { const t = setTimeout(() => { highlight(pickedNow.current.selectedId, false, pickedNow.current.blockId); }, 250); return () => clearTimeout(t); }, [design]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (mode === "browse") browsed.current = true; iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); }, [mode]);
   // A product shown sold out, on sale… while that is being styled (settingSamples.tsx). It goes only to the page being
   // edited, never into the draft or the View website tab, and stops while the owner tries the page as a shopper.
@@ -1599,6 +1601,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const openStructureItem = (item: StructureItem) =>
     openElement({ key: item.key, label: item.label, target: item.target, region: item.region || undefined }, true);
   const closeElement = () => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setMobilePanel("preview"); };
+  /** The page's own words are written under Pages: from the page, or from the part that holds them. */
+  const writePageWords = () => { closeElement(); setLeftTab("pages"); setMobilePanel("outline"); setOpenPage({ slug: template.pageSlug || "", nonce: Date.now() }); };
   // "Open in Style" from the element inspector: the region's own controls, else its style category.
   const openElementInTheme = (el: ElementRef) => {
     const region = el.region && REGION_GROUPS.flatMap(g => g.regions).find(r => r.id === el.region);
@@ -3705,7 +3709,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     say("ok", `“${name.trim()}” is now under Colours on every part.`, undoAction());
   };
   const inspectorPanel = partPanel || selected && (
-          <StudioInspector section={selected} blockId={blockId} piece={piece?.sectionId === selected.id ? piece : null} onPhones={() => { if (!narrow) setDevice("mobile"); }}
+          <StudioInspector onWritePage={!showGlobal && template.pageSlug ? writePageWords : undefined} section={selected} blockId={blockId} piece={piece?.sectionId === selected.id ? piece : null} onPhones={() => { if (!narrow) setDevice("mobile"); }}
             featureOff={!isPagePart(selected.type) ? featureNotes[selected.id] : undefined}
             onTurnOn={beforeShop ? undefined : id => { void turnOnFeature(id); }}
             turningOn={turningOn}
@@ -3792,7 +3796,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   const elementLead = ownPart ? <PageLead spec={ownPart} surface={template.id} design={design} schemes={colorSchemes} books={books} change={change}
       onNotice={text => say("ok", text, undoAction())} onPhoto={() => setPagePhoto(true)} onReveal={revealPagePhoto} onShows={side => { const post = side === "post"; if (post !== blogPost) { keepPanel.current = true; setBlogPost(post); } }}
-      onWrite={() => { closeElement(); setLeftTab("pages"); setMobilePanel("outline"); setOpenPage({ slug: template.pageSlug || "", nonce: Date.now() }); }} onSaveColours={colours => saveColoursAs(colours, (d, id) => writePage(d, template.id, { pageSchemeId: id }))} />
+      onWrite={writePageWords} onSaveColours={colours => saveColoursAs(colours, (d, id) => writePage(d, template.id, { pageSchemeId: id }))} />
     : bagPart ? <BagLead design={design} schemes={colorSchemes} change={change} onSaveColours={colours => saveColoursAs(colours, (d, id) => writePlaceColours(d, "cartDrawer", { colorSchemeId: id }))} /> : undefined;
   const regionsOnPage = useMemo(() => { const ids = new Set<string>(); const walk = (items: StructureItem[]) => items.forEach(i => { if (i.region) ids.add(i.region); walk(i.children); }); walk(structure?.main || []); return ids; }, [structure]);
   const pagePhotoPanel = ownPart && pagePhoto && <div className="studio-inspector">
