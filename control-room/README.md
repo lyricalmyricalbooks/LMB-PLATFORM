@@ -173,7 +173,7 @@ Today or in its counts, except before the first real shop.
   The **Shop helper** tile under them (`GET /api/control/helper-health`) has this month's answers and how many failed,
   each AI's score on the repeat test and whether it may make changes, and the answers owners marked "Not right?". Add each
   to `apps/shop/scripts/askTasks.mjs` by hand, then press Done.
-- **Errors** (`errorsDesk.js`, `ui/errorsPage.js`), under Behind the scenes: what broke on the platform
+- **Errors** (`errorsDesk.js`, `ui/errorsPage.js`), under Behind the scenes › Safety: what broke on the platform
   (`services/errors/errorBook.js`, written by the web door, the shop's plan door and the server itself) and in shops. A
   code somebody was shown finds its error, here or in the find bar.
 - **Inbox** (`ui/inboxUi.js`): who waits, the conversation, and the shop it came from, side by side; Questions and Lost
@@ -760,7 +760,7 @@ What still meant leaving the control room, one round at a time. Why: `docs/decis
 
 ## Autopilot (`autopilot.js`, `autopilotJobs.js`, `ui/autopilotPage.js`, 28 December 2026)
 
-Behind the scenes › Autopilot: what the control room does by itself, why and how safely in
+Behind the scenes › By itself › Autopilot: what the control room does by itself, why and how safely in
 `docs/decisions/2026-12-28-autopilot.md`. `autopilotJobs.js` says what each job finds and does; `autopilot.js` decides when
 one may act and keeps the record (`platformState/autopilot` what people chose, `platformState/autopilotRuns` what each last
 found, `autopilotActions/<id>` each thing it did, kept a year). The scheduled job `autopilot` runs it every 15 minutes.
@@ -770,3 +770,16 @@ To add a job: one entry in `autopilotJobs.js` whose `find` only reads and whose 
 changes a shop. `outward` is true when doing it twice would be noticed. Give each thing a `key` with the day its trouble
 began, and add its failures and its repeats to `autopilotJobs.test.js`. A new scheduled job goes in `SAFE_AGAIN`,
 `CAREFUL_AGAIN` or the test's own list of neither.
+
+## Go through your day (`day.js`, `ui/dayPage.js`, `day.css`, 28 December 2026)
+
+Today › Go through them: the to-do list one thing at a time. `day.js` turns to-do items into cards and says what is
+ticked; the page presses the same code as the Fix it panel, the Inbox and the Starter websites page, so a new kind of
+to-do item needs nothing here unless it should be settled without leaving. Why: `docs/decisions/2026-12-28-go-through-your-day.md`.
+
+## Behind the scenes on one board (`thirtyDays.js`, `neighbours.js`, `ui/runUi.js`, 28 December 2026)
+
+Five tabs: Right now, By itself, Updates, Safety, Launch. Right now is eight tiles of thirty days (`runningView`), **Is it us,
+or them?** and the next update in short; Updates has it in full. `neighbours.js` reads Stripe's, Google's and GitHub's own
+public status pages and keeps only trouble with parts shops use: a new part Colophon stands on gets its name in the lists at
+the top. Why: `docs/decisions/2026-12-28-behind-the-scenes-board.md`.

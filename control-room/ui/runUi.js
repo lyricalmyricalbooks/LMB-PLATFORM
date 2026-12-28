@@ -1,5 +1,5 @@
-// Behind the scenes (control-room/README.md "Redesign four", step 3): the last 30 days as strips, the next update and
-// where it is, what to do when something goes wrong, then web addresses, backups, emails, repairs, the daily jobs, the
+// Behind the scenes (control-room/README.md "Redesign four", step 3): eight tiles of 30 days, whether it is us or them, the next
+// update and where it is, what to do when something goes wrong, then web addresses, backups, emails, repairs, the daily jobs, the
 // emergency page and the history. Pure DOM through the `el` the page passes in; every button calls back into app.js.
 import { ownerOf } from "../todo.js";
 import { waitsFor } from "./addressWords.js";
@@ -33,20 +33,42 @@ const byHand = (tools, href, takeBack) => { const link = away(tools, href, "Star
 const para = ({ el }, words, className = "cr-run-words") => el("p", { className, textContent: words });
 
 // ── Right now ──
-/** The five strips: a dot, a name, one square a day and how it is now. */
-export function renderStrips({ el, view, now = Date.now() }) {
-  const known = view.strips.some((strip) => strip.days.some((d) => d.state !== "none"));
+const TILE_ICONS = { websites: "globe", checkout: "cart", emails: "mail", backups: "box", jobs: "clock", addresses: "link", errors: "chat", making: "spark" };
+const TONES = { good: "Fine", warn: "Worth a look", bad: "Needs a look", none: "Not known" };
+/** The eight tiles: a dot, thirty days as little bars, a name and how it is now. Each opens where it is looked after. */
+export function renderRunBoard({ el, view }) {
   const title = (d) => `${dayWords(`${d.day}T12:00:00Z`)}: ${d.state === "bad" ? d.who ?? "trouble" : d.state === "good" ? "all fine" : "not looked at"}`;
-  return board({ el }, { title: "Last 30 days", aside: view.checkedAt ? `Checked ${agoWords(view.checkedAt, now)}` : null, className: "cr-strips-tile" },
-    el("ul", { className: "cr-strips" }, ...view.strips.map((strip) => {
-      const bad = strip.days.filter((d) => d.state === "bad");
-      return el("li", {},
-        el("span", { className: "cr-dot", dataset: { tone: strip.level }, ariaHidden: "true" }),
-        el("h3", {}, el("a", { href: `#${strip.go}`, textContent: strip.name })),
-        el("span", { className: "cr-strip-days", ariaHidden: "true" }, ...strip.days.map((d) => el("i", { dataset: { state: d.state }, title: title(d) }))),
-        el("p", {}, strip.words, el("span", { className: "rp-sr-only", textContent: bad.length ? `. Trouble on ${bad.map(title).join("; ")}` : strip.days.some((d) => d.state === "good") ? ". No trouble in the last 30 days" : "" })));
-    })),
-    known ? null : para({ el }, "The first squares fill in with the next check."));
+  return el("ul", { className: "cr-run-board", ariaLabel: "How everything is running" }, ...view.strips.map((tile) => {
+    const bad = tile.days.filter((d) => d.state === "bad");
+    return el("li", { className: "cr-tile", dataset: { level: tile.level } },
+      el("div", { className: "cr-run-top" }, icon(TILE_ICONS[tile.id] ?? "run", 24), el("span", { className: "cr-dot", dataset: { tone: tile.level }, ariaHidden: "true" })),
+      el("span", { className: "cr-run-days", ariaHidden: "true" }, ...tile.days.map((d) => el("i", { dataset: { state: d.state }, title: title(d) }))),
+      el("h2", {}, el("a", { href: `#${tile.go}`, textContent: tile.name })),
+      el("p", {}, tile.words, el("span", { className: "rp-sr-only", textContent: `. ${TONES[tile.level]}. ${bad.length ? `Trouble on ${bad.map(title).join("; ")}` : tile.days.some((d) => d.state === "good") ? "No trouble in the last 30 days" : ""}` })));
+  }));
+}
+
+const NEIGHBOUR = {
+  stripe: { mark: "card", does: "Card payments and bills", area: "Checkout", tell: "Card payments may be slow or fail. The trouble is at Stripe" },
+  google: { mark: "globe", does: "Websites, sign-in, email and backups", area: "Shops’ websites", tell: "Some shops may be slow or not open. The trouble is at Google" },
+  github: { mark: "up", does: "Updates to shops" }, // no shop notices, so there is nothing to tell
+};
+const HOW = { good: "Fine", warn: "Trouble", bad: "Big trouble", none: "Couldn’t be read" };
+const sinceWords = (iso, now) => (!iso ? "" : new Date(iso).toDateString() === new Date(now).toDateString() ? `, since ${clock(iso)}` : `, since ${dayWords(iso)}`);
+/** "Is it us, or them?": what Stripe, Google and GitHub say about themselves (neighbours.js). `onTell({ title, area })` starts a note to shops. */
+export function renderNeighbours({ el, view, onTell, now = Date.now() }) {
+  const tools = { el };
+  const trouble = view.services.filter((s) => ["warn", "bad"].includes(s.level));
+  const tellable = trouble.filter((s) => NEIGHBOUR[s.id]?.tell);
+  const allFine = view.services.every((s) => s.level === "good");
+  const tell = tellable.map((s, i) => press(el("button", { type: "button", className: `rp-btn ${i ? "cr-outline" : "rp-btn-primary"}`, textContent: `Tell shops about ${s.name}` }), () => onTell(NEIGHBOUR[s.id].tell, NEIGHBOUR[s.id].area)));
+  return board(tools, { title: "Is it us, or them?", aside: `Checked ${agoWords(view.checkedAt, now)}`, className: "cr-neighbours" },
+    rows(tools, view.services.map((s) => ({
+      mark: NEIGHBOUR[s.id]?.mark ?? "globe", tint: trouble.includes(s) ? "apricot" : "paper", title: s.name,
+      sub: trouble.includes(s) ? `${s.says || "They say something is wrong"}${sinceWords(s.since, now)}` : NEIGHBOUR[s.id]?.does, level: s.level, words: HOW[s.level] ?? HOW.none,
+    })), { label: "Companies Colophon stands on" }),
+    allFine ? para(tools, "All three are fine. If something is wrong now, it’s on our side.", "cr-run-note") : null,
+    trouble.length ? el("div", { className: "cr-run-actions" }, ...tell, ...trouble.map((s) => away(tools, s.page, `See ${s.name}’s page`))) : null);
 }
 
 const STEP = { done: "Done", now: "On its way", next: "Not yet", bad: "Stopped" };
@@ -116,6 +138,24 @@ function sendingWords({ el, sending: on, runs, onCancel, now, paused = false }) 
   if (on.state === "unsure") return [para(tools, "GitHub didn’t say whether it started. Look there first, and send it again only if nothing is running.", "cr-run-note"), el("div", { className: "cr-run-actions" }, away(tools, runs, "Look on GitHub"))];
   if (on.state === "lost") return [para(tools, `Sent ${agoWords(on.startedAt ?? on.at, now)}, and it hasn’t reported back. Look at it before you send it again.`, "cr-run-note"), el("div", { className: "cr-run-actions" }, away(tools, runs, "See what happened"))];
   return [];
+}
+
+/** How long ago in whole days: "today", "for a day", "for 3 days". */
+const forDays = (iso, now) => { const days = Math.floor((now - Date.parse(iso)) / DAY); return days < 1 ? "since today" : days === 1 ? "for a day" : `for ${days} days`; };
+/** The next update in one dark tile: where it is in two words, and its one button. The Updates tab has the whole story. */
+export function renderUpdateTile({ el, view, onSend, now = Date.now() }) {
+  const see = (words = "See the update") => el("a", { className: "rp-btn rp-btn-primary", href: "#updates", textContent: words });
+  const tile = (figure, words, ...buttons) => el("section", { className: "cr-tile cr-update-tile" }, el("h2", { textContent: "Next update for your shops" }), el("p", { className: "cr-update-figure", textContent: figure }), el("p", { textContent: words }), el("div", { className: "cr-run-actions" }, ...buttons));
+  if (!view.test) return tile("Nothing yet", "Each one lands on your test shops first. Then you send it on from here.", see("See updates"));
+  const on = view.sending && view.sending.state !== "done" ? view.sending : null;
+  if (on?.state === "waiting") return tile("Asked for", on.back ? "Every shop goes back one update. It starts by itself in a while." : "It starts by itself in a while.", see());
+  if (on?.state === "started") return tile("On its way", "Your test shops get it once more and must pass, then every shop does.", see("Follow it"));
+  if (on) return tile("Needs a look", on.state === "failed" ? on.untouched ? "It stopped on your test shops. No real shop was touched." : "It stopped part-way." : "It hasn’t said how it went.", see("See what happened"));
+  if (!view.fresh) return view.behind ? tile("Nothing waiting", "Your test shops are on an earlier version than your shops.", see("See updates")) : tile("All up to date", `Every shop has version ${shortVersion(view.live?.version ?? view.test.version)}.`, see("See updates"));
+  const wait = `On your test shops ${forDays(view.test.at, now)}.`;
+  if (!view.canSend) return tile(view.paused ? "Paused" : "Not ready yet", `${wait} ${view.why ?? ""}`.trim(), see());
+  const send = press(el("button", { type: "button", className: "rp-btn rp-btn-primary", textContent: "Send to all shops" }), onSend);
+  return tile("Ready to send", `${wait}${view.test.passed ? " The test purchase passed." : ""}`, send, el("a", { className: "cr-link-btn", href: "#updates", textContent: "What’s in it" }));
 }
 
 /** The two calm ways out of a bad day. */

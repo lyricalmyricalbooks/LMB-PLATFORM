@@ -21,6 +21,7 @@
 <!-- The control room's own layer of the Colophon look (layout and shapes; colours come from colophon.css). -->
 <link rel="stylesheet" href="./room.css">
 <link rel="stylesheet" href="./street.css">
+<link rel="stylesheet" href="./day.css">
 <link rel="stylesheet" href="./features.css">
 <link rel="stylesheet" href="./newMenus.css">
 <link rel="stylesheet" href="./letters.css">
@@ -228,9 +229,14 @@
               <div class="rp-page-header" hidden></div>
               <div id="street"></div>
               <div class="cr-now">
-                <div class="cr-tile cr-todo-tile"><h2 id="todo-title">To do</h2><div id="needs"></div></div>
+                <div class="cr-tile cr-todo-tile"><div class="cr-todo-top"><h2 id="todo-title">To do</h2><a class="rp-btn rp-btn-primary cr-day-start" id="day-start" href="#day" hidden>Go through them</a></div><div id="needs"></div></div>
                 <div id="today-side"></div>
               </div>
+            </section>
+
+            <section data-page="day" class="cr-day" aria-labelledby="h-day" hidden>
+              <div class="cr-day-top"><h1 id="h-day">Going through your day</h1><div id="day-steps"></div><a class="rp-btn cr-outline" href="#today">Close</a></div>
+              <div id="day-body"></div>
             </section>
 
             <section data-page="live" class="cr-live" aria-labelledby="h-live" hidden>
@@ -600,8 +606,8 @@
                 <div class="rp-page-actions"><a class="rp-btn cr-outline" href="#phone-alerts">Alerts on your phone</a></div>
               </div>
               <div id="running"></div>
-              <div class="cr-boards" data-shape="wide-first"><div id="next-update"></div><div id="if-wrong"></div></div>
-              <div id="protection"></div>
+              <div class="cr-boards" data-shape="wide-first"><div id="neighbours"></div><div id="next-update"></div></div>
+              <div class="cr-boards" data-shape="wide-first"><div id="protection"></div><div id="if-wrong"></div></div>
               <div id="helper-health"></div>
             </section>
 
@@ -729,6 +735,7 @@
       </nav>
     </div>
   </div>
+  <div id="day-pill" class="cr-day-pill" role="region" aria-label="Going through your day" hidden></div>
   <p id="status" class="cr-status" role="status" aria-live="polite"></p>
 </div>
 <script type="module" src="./app.js"></script>

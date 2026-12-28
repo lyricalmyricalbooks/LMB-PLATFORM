@@ -1,0 +1,117 @@
+/* Go through your day (ui/dayPage.js, 28 December 2026): one thing at a time over the whole screen, like Live, but in the
+   room's own light. The tile at the left says what happened, the one at the right what to do. */
+.rp.cl .cr-todo-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 40px; }
+.rp.cl .cr-day-start { flex: none; min-height: 40px; padding: 0 18px; font-size: 14px; }
+.rp.cl .cr-day-start[hidden] { display: none; }
+
+.rp.cl:has([data-page="day"]:not([hidden])) :is(.rp-sidebar, .rp-topbar, .cr-tabbar) { visibility: hidden; }
+.rp.cl .cr-day { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 20px; box-sizing: border-box; padding: 22px 36px 26px; overflow: auto; background: var(--rp-canvas); color: var(--rp-text); font-family: var(--rp-font-body); }
+.rp.cl .cr-day[hidden] { display: none; }
+.rp.cl .cr-day :is(h1, h2, h3, p) { margin: 0; }
+.rp.cl .cr-day-top { display: flex; align-items: center; gap: 22px; }
+.rp.cl .cr-day-top h1 { flex: none; font: 600 17px/1.3 var(--rp-font-body); letter-spacing: -0.01em; }
+.rp.cl .cr-day-top .rp-btn { flex: none; min-height: 44px; padding: 0 20px; }
+.rp.cl #day-steps { flex: 1; display: flex; align-items: center; gap: 18px; min-width: 0; font-size: 15px; }
+.rp.cl #day-steps p { flex: none; font-variant-numeric: tabular-nums; }
+.rp.cl .cr-day-bar { flex: 1; display: flex; gap: 6px; min-width: 0; }
+.rp.cl .cr-day-bar i { flex: 1; height: 8px; border-radius: 4px; background: var(--cl-track); }
+.rp.cl .cr-day-bar i[data-done] { background: var(--cl-dot-good); }
+.rp.cl .cr-day-bar i[data-now] { background: var(--rp-text); }
+
+.rp.cl #day-body { display: grid; grid-template-rows: minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); gap: 20px; min-height: 0; }
+.rp.cl .cr-day-card { display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px; min-height: 0; }
+.rp.cl .cr-day-about { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; min-height: 0; padding: 36px 40px 0; border-radius: 28px; background: var(--cl-sky); color: var(--cl-on-tile); overflow: hidden; }
+.rp.cl .cr-day-about[data-tint="apricot"] { background: var(--cl-apricot); }
+.rp.cl .cr-day-about[data-tint="lilac"] { background: var(--cl-lilac); }
+.rp.cl .cr-day-about[data-tint="mint"] { background: var(--cl-mint); }
+.rp.cl .cr-day-about > div:first-child { overflow: auto; }
+.rp.cl .cr-day-about h2 { margin: 12px 0 14px; max-width: 17ch; font: 600 clamp(32px, 3.5vw, 52px)/1.05 var(--rp-font-body); letter-spacing: -0.035em; text-wrap: balance; overflow-wrap: anywhere; outline: none; color: inherit; }
+.rp.cl .cr-day .cr-day-about h2:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
+.rp.cl .cr-day-about p { max-width: 46ch; font-size: 17px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; color: inherit; }
+.rp.cl .cr-day-about .cr-day-kicker { font-weight: 500; }
+.rp.cl .cr-day-picture { flex: 0 1 46%; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.rp.cl .cr-day-picture > .cr-shot { flex: none; width: 100%; margin-top: auto; border-radius: 18px 18px 0 0; }
+.rp.cl .cr-day-picture > .cr-art { position: static; display: block; width: auto; height: 100%; max-height: 250px; margin-left: auto; padding-bottom: 32px; box-sizing: border-box; }
+.rp.cl .cr-day-end .cr-day-picture > .cr-art { width: 100%; max-height: 300px; margin: 0; }
+
+.rp.cl .cr-day-do { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 30px; border-radius: 28px; background: var(--rp-surface); overflow: auto; }
+.rp.cl .cr-day-do h3 { font: 600 21px/1.3 var(--rp-font-body); letter-spacing: -0.015em; }
+.rp.cl .cr-day-do h3.cr-day-also { margin-top: 10px; font-size: 16px; letter-spacing: 0; }
+.rp.cl .cr-day-do > p { font-size: 16px; line-height: 1.5; color: var(--rp-text-muted); }
+.rp.cl .cr-day-tick { display: flex; align-items: flex-start; gap: 14px; width: 100%; box-sizing: border-box; padding: 16px 18px; border: 0; border-radius: 18px; background: transparent; box-shadow: inset 0 0 0 1px var(--rp-border-strong); color: var(--rp-text); font: 400 15px/1.45 var(--rp-font-body); text-align: left; cursor: pointer; flex: none; }
+.rp.cl .cr-day-tick:hover:not(:disabled) { background: var(--rp-canvas); }
+.rp.cl .cr-day-tick:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rp.cl .cr-day-tick > i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--rp-border-strong); color: transparent; }
+.rp.cl .cr-day-tick > span { min-width: 0; }
+.rp.cl .cr-day-tick b { display: block; font-weight: 600; font-size: 16px; }
+.rp.cl .cr-day-tick small { display: block; font-size: 15px; color: var(--rp-text-muted); }
+.rp.cl .cr-day-tick[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--rp-text); background: var(--rp-canvas); }
+.rp.cl .cr-day-tick[aria-checked="true"] > i { border-color: var(--rp-text); background: var(--rp-text); color: var(--rp-surface); }
+.rp.cl .cr-day-tick[data-done] { cursor: default; opacity: 1; background: var(--cl-mint); box-shadow: none; color: var(--cl-on-tile); }
+.rp.cl .cr-day-tick[data-done] small { display: none; }
+.rp.cl .cr-day-said { display: block; margin-top: 4px; font-weight: 500; }
+.rp.cl .cr-day-said:empty { display: none; }
+.rp.cl .cr-day-said[data-tone="warn"] { color: var(--rp-danger); }
+.rp.cl .cr-day-do .cr-note { margin: 0; }
+.rp.cl .cr-day-do .cr-note[hidden] { display: none; }
+.rp.cl .cr-day-do .cr-note-box { margin: 0; }
+.rp.cl .cr-day-do .cr-answer { flex: 1; display: flex; flex-direction: column; margin: 0; }
+.rp.cl .cr-day-do .cr-answer textarea { flex: 1; min-height: 220px; font-size: 16px; }
+.rp.cl .cr-day-sites { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rp.cl .cr-day-sites .cr-day-tick { align-items: center; gap: 12px; padding: 10px 14px; }
+.rp.cl .cr-day-sites .cr-shot { flex: none; width: 74px; border-radius: 8px; }
+/* The name stands beside it. */
+.rp.cl .cr-day-sites .cr-shot b { display: none; }
+.rp.cl .cr-day-elsewhere { justify-content: center; align-items: center; text-align: center; }
+.rp.cl .cr-day-elsewhere .cr-art { position: static; width: 150px; height: auto; margin-bottom: 8px; }
+.rp.cl .cr-day-elsewhere > p { max-width: 36ch; }
+
+.rp.cl .cr-day-did { margin: 4px 0 0; padding: 0; list-style: none; }
+.rp.cl .cr-day-did li { display: flex; align-items: flex-start; gap: 14px; padding: 14px 0; border-top: 1px solid var(--rp-divider); }
+.rp.cl .cr-day-did li:first-child { border-top: 0; }
+.rp.cl .cr-day-did b { display: block; font-size: 16px; font-weight: 600; line-height: 1.35; }
+.rp.cl .cr-day-did p { margin-top: 2px; font-size: 15px; line-height: 1.45; color: var(--rp-text-muted); }
+
+.rp.cl .cr-day-foot { display: flex; align-items: center; gap: 10px; }
+.rp.cl .cr-day-foot .rp-btn { min-height: 52px; padding: 0 26px; font-size: 16px; }
+.rp.cl .cr-day-gap { flex: 1; }
+.rp.cl .cr-day-wait { align-self: center; justify-self: center; font-size: 17px; color: var(--rp-text-muted); }
+
+/* While one of them is open on its own page, the way back. */
+.rp.cl .cr-day-pill { position: fixed; left: 50%; bottom: 22px; z-index: 40; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 9px 9px 9px 22px; border-radius: 99px; background: var(--cl-screen); color: var(--cl-on-dark-tile); box-shadow: 0 0 0 1px var(--cl-dark-line); }
+.rp.cl .cr-day-pill[hidden] { display: none; }
+.rp.cl .cr-day-pill p { margin: 0; display: grid; font-size: 14px; line-height: 1.35; white-space: nowrap; }
+.rp.cl .cr-day-pill b { font-weight: 600; }
+.rp.cl .cr-day-pill span { color: var(--cl-on-dark-tile-2); }
+.rp.cl .cr-day-pill .rp-btn { min-height: 44px; padding: 0 22px; background: var(--cl-art-paper); color: var(--cl-art-ink); }
+.rp.cl .cr-day-pill .rp-icon-btn { width: 44px; height: 44px; color: inherit; background: transparent; }
+
+@media (max-width: 1000px) {
+  .rp.cl .cr-day { padding: 16px 16px 0; gap: 14px; grid-template-rows: auto auto; align-content: start; }
+  .rp.cl .cr-day-top { flex-wrap: wrap; gap: 10px 14px; }
+  .rp.cl .cr-day-top h1 { flex: 1; }
+  .rp.cl #day-steps { order: 3; flex: 1 0 100%; gap: 12px; }
+  .rp.cl .cr-day-bar { gap: 4px; }
+  .rp.cl #day-body { grid-template-rows: auto auto; gap: 0; }
+  .rp.cl .cr-day-card { grid-template-rows: auto auto; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .rp.cl .cr-day-about { padding: 22px 22px 24px; border-radius: 22px; }
+  .rp.cl .cr-day-about h2 { margin: 8px 0 10px; font-size: 31px; }
+  .rp.cl .cr-day-about p { font-size: 16px; }
+  .rp.cl .cr-day-about:not(.cr-day-end) .cr-day-picture { display: none; }
+  .rp.cl .cr-day-end .cr-day-picture > .cr-art { padding: 0; max-height: 130px; }
+  .rp.cl .cr-day-do { padding: 20px; border-radius: 22px; overflow: visible; }
+  .rp.cl .cr-day-do .cr-answer textarea { min-height: 190px; }
+  /* The buttons stay in reach of a thumb while the rest scrolls. */
+  .rp.cl .cr-day-foot { flex-wrap: wrap; gap: 8px; position: sticky; bottom: 0; margin: 0 -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--rp-canvas); }
+  .rp.cl .cr-day-foot .rp-btn { min-height: 48px; padding: 0 13px; font-size: 14px; }
+  .rp.cl .cr-day-foot .rp-btn-primary { flex: 1 0 auto; }
+  .rp.cl .cr-day-gap { display: none; }
+}
+@media (max-width: 767px) {
+  .rp.cl .cr-day-pill { left: 12px; right: 12px; bottom: calc(74px + env(safe-area-inset-bottom)); transform: none; }
+  .rp.cl .cr-day-pill p { flex: 1; min-width: 0; }
+  .rp.cl .cr-day-start { min-height: 44px; }
+}
+@media (max-width: 480px) { .rp.cl .cr-day-sites { grid-template-columns: minmax(0, 1fr); } }
+/* The bar never covers the last row of the page you went to. */
+.rp.cl:has(.cr-day-pill:not([hidden])) .rp-workspace::after { content: ""; display: block; flex: none; height: 84px; }

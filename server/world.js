@@ -179,6 +179,7 @@ import { createPlatformRuns, platformRunRoutes } from "../control-room/platformR
 import { githubRuns } from "../services/release-runner/githubRuns.js";
 import { SEND_WORKFLOW, startAskedUpdate } from "../services/release-runner/run-send-request.js";
 import { createThirtyDays, thirtyDaysRoutes } from "../control-room/thirtyDays.js";
+import { createNeighbours, neighbourRoutes } from "../control-room/neighbours.js";
 import { createPhoneAlerts, phoneAlertRoutes } from "../control-room/phoneAlerts.js";
 import { createOwnerAlerts } from "../services/ownerAlerts/index.js";
 import { createShopStories, shopStoryRoutes } from "../control-room/shopStory.js";
@@ -821,7 +822,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...billCareRoutes(billCare),
     ...referralDeskRoutes(createReferralDesk({ admins, referrals: { pairs: () => billing.referralPairs(), offer: () => billing.referralOffer() }, now })),
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now })),
-    ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, delivery: deliveryReader({ deliveryStats, sentLog, now }), now })),
+    ...neighbourRoutes(createNeighbours({ admins, fetch, now })),
+    ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, errors: errorStore, opening: (claims) => room.openingDoctor(claims), delivery: deliveryReader({ deliveryStats, sentLog, now }), now })),
     ...phoneAlertRoutes(createPhoneAlerts({ admins, now, alerts: createOwnerAlerts({ state: platformState, admins, fetch, subject: `mailto:${settings.supportEmail}`, now, print: log }) })),
     ...sendUpdateRoutes(sendUpdate),
     ...autopilotRoutes(autopilot),

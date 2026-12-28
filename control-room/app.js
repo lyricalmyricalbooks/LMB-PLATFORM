@@ -17,6 +17,7 @@ import { icon, renderFirstSteps, renderGrowth, renderReady, renderSnoozed, rende
 import { sampleRoom } from "./samples/samples.js";
 import { renderTown, townShops } from "./ui/streetUi.js";
 import { buildFixPanel, buildFixParts, buildNote } from "./ui/fixPanel.js";
+import { createDayPage } from "./ui/dayPage.js";
 import { isClosing, isGone, planWords, renderBoard, renderClosed, renderShopGrid, shopsLine, SORTS, sortShops } from "./ui/shopsUi.js";
 import { columns as twoColumns, renderOrders, renderShopFacts, renderShopTop, renderStory, renderStoryWaiting, renderTrouble, renderWorking, shopFacts, tile as shopTile, tilesFrom } from "./ui/shopPage.js";
 import { googleSteps, journeyReport, launchChecks, launchSteps, launchSummary, readTicks, saveTicks, walkSteps } from "./launch.js";
@@ -64,7 +65,7 @@ import { renderBreaches, renderLaunchList, renderLaunchSides, renderWalk, shopId
 import { keepLine, monthBars, PRICE_TILES, renderBills, renderCeiling, renderGoogle, renderMonth, renderOwnFees, renderTax, renderUse, renderUseTotal } from "./ui/moneyUi.js";
 import {
   addressLine, backupLine, JOB_NAMES, renderAddresses, renderAutomatic, renderBackups, renderEmailHealth, renderHistory, renderIfWrong, renderNextUpdate, renderPastUpdates, renderPeople,
-  addressSaid, renderProblems, renderRepairs, renderStrips, renderHelper, renderSwitches, renderUpdateRules, renderVersions, renderWatch, shortVersion,
+  addressSaid, renderProblems, renderRepairs, renderRunBoard, renderHelper, renderNeighbours, renderUpdateTile, renderSwitches, renderUpdateRules, renderVersions, renderWatch, shortVersion,
   autopilotSaid,
 } from "./ui/runUi.js";
 import { renderPlatformRuns } from "./ui/platformRunsUi.js";
@@ -1475,13 +1476,17 @@ document.addEventListener("keydown", (event) => {
 /** Putting Today lines aside for a day, a week or a month: saved at once, they come back by themselves. */
 async function snoozeNeeds(needs, days) {
   try {
-    for (const need of needs) await api("POST", need.kind === "drift" ? "/control/drift-snooze" : "/control/today-snooze", need.kind === "drift" ? { shopId: need.shopId, days } : { shopId: need.shopId, kind: need.kind, days });
+    for (const need of needs) await putAside(need, days);
     status.textContent = `Put aside ${days === 1 ? "for a day" : days === 7 ? "for a week" : "for a month"}. It comes back by itself.`;
     await (needs.some((n) => n.kind === "drift") ? Promise.all([loadToday(), loadMightLeave(), loadShops()]) : loadToday());
   } catch (failure) {
     status.textContent = failure.message;
   }
 }
+
+/** Puts one line aside for some days. A shop going quiet has its own snooze (driftWatch.js). */
+const putAside = (need, days) => (need.kind === "drift" ? api("POST", "/control/drift-snooze", { shopId: need.shopId, days }) : api("POST", "/control/today-snooze", { shopId: need.shopId, kind: need.kind, days }));
+const canPutAside = (need) => Boolean(need.shopId) && (need.kind === "drift" || TODAY_SNOOZABLE.has(need.kind));
 
 const sameDay = (iso) => Boolean(iso) && new Date(iso).toDateString() === new Date().toDateString();
 
@@ -1539,7 +1544,7 @@ function todoMenu(item) {
   const need = item.needs[0];
   if (!need) return null;
   const shop = item.shopId ? allShops.find((s) => s.shopId === item.shopId) : null;
-  const later = item.needs.filter((n) => n.shopId && (n.kind === "drift" || TODAY_SNOOZABLE.has(n.kind)));
+  const later = item.needs.filter(canPutAside);
   return moreMenu(item.title, [
     shop ? { words: "Open the shop’s page", run: () => openShop(shop) } : null,
     { words: item.needs.some((n) => todayNotes[noteKey(n)]) ? "Change the note" : "Add a note", run: () => editNote(item.needs.find((n) => todayNotes[noteKey(n)]) ?? need, item.title) },
@@ -1657,6 +1662,34 @@ function openFix(item) {
   openDrawer(item.panelTitle, null, buildFixPanel(fixContext(item))).classList.add("cr-fix");
 }
 
+// Every question still open, whatever the Inbox is narrowed to. Null until the first answer.
+let openTickets = null;
+async function readOpenTickets() {
+  ({ tickets: openTickets } = await api("POST", "/control/support", { status: "open" }));
+}
+// ── Go through your day (day.js, ui/dayPage.js): the same list, one thing at a time. ──
+const dayPage = createDayPage({
+  el, button, host: $("#day-body"), bar: $("#day-steps"), pill: $("#day-pill"),
+  room: {
+    items: () => (lastToday && openTickets ? todayItems : null),
+    starters: () => (offered?.starters ?? []).filter((s) => s.state === "waiting"),
+    ticket: (id) => openTickets.find((t) => t.id === id && t.status === "open" && t.messages.at(-1)?.from === "press") ?? null,
+    asker: (ticket) => { const shop = shopOf(ticket.shopId); return { name: ticket.pressName ?? "", website: shop?.website ?? null, owner: ticket.shopId && (!shop?.ownerEmail || shop.ownerEmail === ticket.email) ? lastToday?.owners?.[ticket.shopId] ?? "" : "" }; },
+    context: fixContext,
+    later: async (item, days) => {
+      const needs = item.needs.filter(canPutAside);
+      for (const need of needs) await putAside(need, days);
+      return needs.length > 0;
+    },
+    answerOf: (ticket) => answerOf(ticket),
+    draft: (ticket, show) => { const answer = answerOf(ticket); draftAnswer(ticket, answer, () => show(answer.words, draftWords(answer))); },
+    answer: async (ticket, body, requestId) => { await api("POST", "/control/support/answer", { id: ticket.id, body, requestId }); await readOpenTickets(); loadTickets(); },
+    turnOn: (ids) => saveStarters(offered.starters.map((s) => (ids.includes(s.id) ? { ...s, state: "shown" } : s)), "They show to every shop now.", ids),
+    changed: () => { loadToday().catch(() => {}); loadTickets(); loadRepairs(); },
+  },
+});
+document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector('[data-page="day"]').hidden && !document.querySelector(".rp-dialog-root")) location.hash = "#today"; });
+
 /** A note to one shop's owner, in the side panel. `written(owner, me)` drafts it. */
 function writeTo({ shopId, name, owner = "" }, written = null, sent = null) {
   const note = buildNote({ el, button, item: { shopId, name, owner }, me: myName() || "Colophon", written, send: noteSender(), changed: () => { loadTickets(); sent?.(); } });
@@ -1683,13 +1716,16 @@ function renderToday() {
   // One meaning for "needs you" on a shop: Today's line and the Shops page's pill use this set.
   attentionShopIds = new Set(allShops.filter((s) => s.health.level !== "ok" || needs.some((n) => n.shopId === s.shopId)).map((s) => s.shopId));
   const first = !faces.length;
+  $("#day-start").hidden = !items.length;
+  $("#day-start").textContent = items.length === 1 ? "Go through it" : "Go through them";
+  dayPage.update();
 
   $("#h-today").textContent = `${greeting()}${myName() ? `, ${myName()}` : ""}`;
   $("#today-line").textContent = first && !items.length ? "Nothing is broken. Next up is your first real shop." : greetingLine(items, { shops: faces.length });
 
   const switches = needs.filter((n) => n.kind === "switch").length;
   const list = [
-    ...renderTodo({ el, items, menu: todoMenu, notes: todoNotes, onFix: openFix }),
+    ...renderTodo({ el, items, menu: todoMenu, notes: todoNotes, onFix: openFix, walk: true }),
     switches > 1 ? el("div", { className: "cr-needs-foot" }, finishSwitchesButton(switches)) : null,
     renderSnoozed({ el, snoozed, when: dateOnly, back: (need) => needSnoozeButton(need, 0) }),
   ];
@@ -2275,6 +2311,7 @@ async function loadTickets() {
     if (!savedRepliesLoaded) { savedRepliesLoaded = true; await Promise.all([loadSavedReplies(), ideasPage.load().catch(() => {}), api("GET", "/control/support/speed").then(({ speed }) => { answersIn = speed; }).catch(() => {})]); }
     const { tickets } = await api("POST", "/control/support", { status: box.status });
     box.items = tickets;
+    if (box.status === "open") { openTickets = tickets; dayPage.update(); }
     if (box.status === "open") sayWaiting("tickets", tickets.length);
     paintTickets();
   } catch (failure) {
@@ -2568,6 +2605,19 @@ const answerOf = (ticket) => {
   if (!answers.has(key)) answers.set(key, { words: "", typed: false, draft: "none", from: [] });
   return answers.get(key);
 };
+/** Drafts one answer from the help pages, once. `show` is told as it starts and when it is over. */
+async function draftAnswer(ticket, answer, show) {
+  if (answer.draft !== "none" || answer.typed || ticket.status !== "open" || ticket.messages.at(-1)?.from !== "press") { show(); return; }
+  answer.draft = "asking";
+  show();
+  try {
+    const { draft, from } = await api("POST", "/control/support/draft", { id: ticket.id });
+    answer.draft = draft ? "ready" : "no";
+    answer.from = from;
+    if (draft && !answer.typed) answer.words = `${draft}\n\n${myName() || "Colophon"}`;
+  } catch { answer.draft = "no"; } // no draft: the box is simply empty
+  show();
+}
 const draftWords = (answer) => (answer.draft === "asking" ? "Writing a draft…" : answer.draft === "ready" && !answer.typed ? "Draft from your help pages" : "");
 let openAnswer = null; // { ticket, box } on the page now
 
@@ -2576,20 +2626,12 @@ async function draftOpen() {
   if (!openAnswer || pageFor(location.hash)?.dataset.page !== "support") return;
   const { ticket } = openAnswer;
   const answer = answerOf(ticket);
-  if (answer.draft !== "none" || answer.typed || ticket.status !== "open" || ticket.messages.at(-1)?.from !== "press") return;
-  answer.draft = "asking";
-  const show = () => { if (openAnswer && answerOf(openAnswer.ticket) === answer) openAnswer.box.hint.textContent = draftWords(answer); };
-  show();
-  try {
-    const { draft, from } = await api("POST", "/control/support/draft", { id: ticket.id });
-    answer.draft = draft ? "ready" : "no";
-    answer.from = from;
-    if (draft && !answer.typed) {
-      answer.words = `${draft}\n\n${myName() || "Colophon"}`;
-      if (openAnswer && answerOf(openAnswer.ticket) === answer) openAnswer.box.set(answer.words);
-    }
-  } catch { answer.draft = "no"; } // no draft: the box is simply empty
-  show();
+  const before = answer.words;
+  await draftAnswer(ticket, answer, () => {
+    if (!openAnswer || answerOf(openAnswer.ticket) !== answer) return;
+    openAnswer.box.hint.textContent = draftWords(answer);
+    if (answer.words !== before && !answer.typed) openAnswer.box.set(answer.words);
+  });
 }
 
 function ticketTalk(ticket) {
@@ -3180,10 +3222,12 @@ for (const page of PAGES) {
   const tabs = el("nav", { className: "cr-tabs", ariaLabel: group.name, ...only },
     ...group.tabs.map((t) => el("a", { href: `#${t.pages[0][0]}`, ...(t === tab ? { ariaCurrent: "page" } : {}) }, t.words, el("span", { className: "cr-tab-count", dataset: { tabTotal: t.pages[0][0] } }))));
   const [first] = tab.pages;
-  // Under a hub (Getting started), the pages it leads to show the way back to it.
-  const back = tab.hub && id !== first[0] ? el("a", { className: "cr-back-link", href: `#${first[0]}` }, icon("back", 18), first[1]) : null;
-  const pills = tab.pages.length > 1 && !tab.hub ? el("nav", { className: "cr-subtabs", ariaLabel: tab.words, ...only },
-    ...tab.pages.map(([to, words]) => el("a", { href: `#${to}`, ...(to === id ? { ariaCurrent: "page" } : {}) }, words, el("span", { className: "cr-tab-count", dataset: { tabCount: to } })))) : null;
+  // Under a hub (Getting started), or under a page of the row (Emergency), a page shows the way back.
+  const under = tab.pages.find(([to]) => to === id)?.[2];
+  const over = under ? tab.pages.find(([to]) => to === under) : tab.hub && id !== first[0] ? first : null;
+  const back = over ? el("a", { className: "cr-back-link", href: `#${over[0]}` }, icon("back", 18), over[1]) : null;
+  const pills = tab.pages.length > 1 && !tab.hub && !under ? el("nav", { className: "cr-subtabs", ariaLabel: tab.words, ...only },
+    ...tab.pages.filter(([, , over]) => !over).map(([to, words]) => el("a", { href: `#${to}`, ...(to === id ? { ariaCurrent: "page" } : {}) }, words, el("span", { className: "cr-tab-count", dataset: { tabCount: to } })))) : null;
   page.querySelector(".rp-page-header").after(...[tabs, back, pills].filter(Boolean));
 }
 // On a phone the menu also opens each place's pages: the tabs under a title run off a narrow screen (room.css hides these
@@ -3283,6 +3327,7 @@ function route() {
   featuresPage.close();
   if (page.dataset.page === "starting") loadStarting();
   // How things run changes by the minute, so those pages are read each time they open.
+  if (page.dataset.page !== "day") dayPage.away();
   ON_OPEN[page.dataset.page]?.();
   // From shops reads every live shop's log, so only once its tab is opened.
   if (page.dataset.page === "shop-emails" && !shopEmailsRead) loadShopEmails();
@@ -3311,7 +3356,7 @@ function route() {
   }
 }
 window.addEventListener("hashchange", route);
-const ON_OPEN = { "messages-auto": () => messagesDesk.openAutos(), "messages-readers": () => messagesDesk.openReaders(), "messages-site": () => siteLinePage.open(), flags: () => openFeatures(), live: () => openLive(), ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
+const ON_OPEN = { "messages-auto": () => messagesDesk.openAutos(), "messages-readers": () => messagesDesk.openReaders(), "messages-site": () => siteLinePage.open(), flags: () => openFeatures(), live: () => openLive(), day: () => { dayPage.open(); if (mail.tickets.status !== "open") readOpenTickets().then(() => dayPage.update()).catch(() => {}); }, ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 
@@ -4159,10 +4204,22 @@ document.addEventListener("keydown", (event) => {
 let updateView = null;
 async function loadRunning() {
   void loadHelperHealth();
+  void loadNeighbours();
   const [strips] = await Promise.allSettled([api("GET", "/control/running"), loadNextUpdate()]);
   if (strips.status === "rejected") return unread($("#running"), "The last 30 days couldn’t be read", strips.reason, loadRunning);
   $("#running-line").textContent = strips.value.line;
-  fill($("#running"), renderStrips({ el, view: strips.value }));
+  fill($("#running"), renderRunBoard({ el, view: strips.value }));
+}
+/** What Stripe, Google and GitHub say about themselves. "Tell shops" only starts the note: you read it, then send it. */
+async function loadNeighbours() {
+  const host = $("#neighbours");
+  try {
+    fill(host, renderNeighbours({ el, view: await api("GET", "/control/neighbours"), onTell: (title, area) => {
+      openProblems();
+      const form = $("#incidents-box form");
+      if (form) { form.elements.title.value = title; form.elements.area.value = area; }
+    } }));
+  } catch (failure) { unread(host, "Stripe’s, Google’s and GitHub’s pages couldn’t be read", failure, loadNeighbours); }
 }
 
 /** How well the shop helper answers, and the wrong answers owners told us about. */
@@ -4180,7 +4237,7 @@ async function loadHelperHealth() {
   } catch (failure) { unread(host, "How the shop helper is doing couldn’t be read", failure, loadHelperHealth); }
 }
 
-/** The next update, drawn on both pages that show it. */
+/** The next update: in short on Right now, in full on Updates. */
 async function loadNextUpdate() {
   const hosts = [$("#next-update"), $("[data-next-update]")];
   try {
@@ -4190,10 +4247,16 @@ async function loadNextUpdate() {
     fill($("#if-wrong"), renderIfWrong({ el, view: null, onNote: openProblems }));
     return;
   }
-  for (const host of hosts) fill(host, renderNextUpdate({ el, view: updateView, runs: UPDATE_RUNS, onSend: () => sendUpdate(false), onCancel: cancelUpdate }));
+  fill(hosts[0], renderUpdateTile({ el, view: updateView, onSend: () => sendUpdate(false) }));
+  fill(hosts[1], renderNextUpdate({ el, view: updateView, runs: UPDATE_RUNS, onSend: () => sendUpdate(false), onCancel: cancelUpdate }));
   fill($("#if-wrong"), renderIfWrong({ el, view: updateView, onBack: () => sendUpdate(true), onNote: openProblems }));
 }
-const openProblems = () => { location.hash = "#incidents-box"; $("#incidents-box input[name=title]")?.focus(); };
+const openProblems = () => {
+  const focus = () => $("#incidents-box input[name=title]")?.focus();
+  if (location.hash === "#incidents-box") return focus();
+  window.addEventListener("hashchange", focus, { once: true }); // the page shows first
+  location.hash = "#incidents-box";
+};
 
 /** Sends the update on the test shops to every shop, or takes every shop back to the one before. One yes first. */
 async function sendUpdate(back) {

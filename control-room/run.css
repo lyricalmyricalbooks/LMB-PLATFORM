@@ -142,3 +142,36 @@
 .rp.cl .cr-auto-number .rp-input { flex: 0 0 76px; height: 44px; font-size: 16px; font-variant-numeric: tabular-nums; }
 .rp.cl .cr-auto-number label { flex: 1; font-size: 15px; }
 .rp.cl .cr-cal-day[data-next] b { color: var(--rp-text-muted); }
+
+/* Behind the scenes › Right now: eight tiles of thirty days, whether it is us or them, and the next update. */
+.rp.cl .cr-run-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.rp.cl .cr-run-board > li { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 22px; }
+.rp.cl .cr-run-board > li:hover { box-shadow: inset 0 0 0 1.5px var(--rp-border-strong); }
+.rp.cl .cr-run-top { display: flex; align-items: center; justify-content: space-between; }
+.rp.cl .cr-run-top .cr-dot { width: 10px; height: 10px; }
+.rp.cl .cr-run-days { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 3px; margin: 22px 0 24px; }
+.rp.cl .cr-run-days i { height: 16px; border-radius: 3px; background: var(--cl-dot-good); opacity: 0.62; }
+.rp.cl .cr-run-days i[data-state="bad"] { background: var(--rp-text); opacity: 1; }
+.rp.cl .cr-run-days i[data-state="none"] { background: var(--cl-track); opacity: 1; }
+.rp.cl .cr-run-board h2 { margin: auto 0 4px; font: 600 18px/1.25 var(--rp-font-body); letter-spacing: -0.015em; }
+.rp.cl .cr-run-board h2 a { color: inherit; text-decoration: none; outline: none; }
+.rp.cl .cr-run-board h2 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.rp.cl .cr-run-board > li:has(a:focus-visible) { outline: 2px solid var(--rp-focus); outline-offset: 3px; }
+.rp.cl .cr-run-board p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--rp-text-muted); overflow-wrap: anywhere; }
+.rp.cl .cr-neighbours .cr-run-actions { margin-top: auto; padding-top: 18px; }
+.rp.cl .cr-update-tile { display: flex; flex-direction: column; align-items: flex-start; background: var(--cl-dark-tile); color: var(--cl-on-dark-tile); }
+.rp.cl .cr-update-tile :is(h2, p) { margin: 0; color: inherit; }
+.rp.cl .cr-update-tile .cr-update-figure { margin: 14px 0 8px; font: 600 clamp(28px, 2.6vw, 36px)/1.1 var(--rp-font-body); letter-spacing: -0.03em; color: inherit; }
+.rp.cl .cr-update-tile p { font-size: 15px; line-height: 1.5; color: var(--cl-on-dark-tile-2); }
+.rp.cl .cr-update-tile .cr-run-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 22px; }
+.rp.cl .cr-update-tile .cr-run-actions .rp-btn { background: var(--cl-art-paper); color: var(--cl-art-ink); }
+.rp.cl .cr-update-tile .cr-link-btn { display: inline-flex; align-items: center; min-height: 44px; margin: 0; color: inherit; }
+@media (max-width: 1180px) { .rp.cl .cr-run-board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+  .rp.cl .cr-run-board { gap: 10px; }
+  .rp.cl .cr-run-board > li { min-height: 132px; padding: 16px; border-radius: 20px; }
+  .rp.cl .cr-run-days { display: none; }
+  .rp.cl .cr-run-top { margin-bottom: 26px; }
+  .rp.cl .cr-run-board h2 { font-size: 16.5px; }
+  .rp.cl .cr-run-board p { font-size: 14px; }
+}
