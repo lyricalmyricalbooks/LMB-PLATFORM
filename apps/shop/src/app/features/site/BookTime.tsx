@@ -294,14 +294,15 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
     }).catch(() => setLoadFailed(true));
   };
   useEffect(load, []);
-  // In a preview, services that change while the page is open (the setup guide shows the one being typed) are read again.
+  // In a preview, services (or the people, or whether the shop takes bookings) that change while the page is open (the setup guide shows the one being typed) are read again.
   const previewServices = useRef("");
+  const previewShows = (state: any) => JSON.stringify([state?.starterServices ?? null, previewBookings(state)]);
   useEffect(() => {
     if (!isBookingPreview()) return;
-    previewServices.current = JSON.stringify(latestPreview()?.starterServices ?? previewBookings(latestPreview())?.services ?? null);
+    previewServices.current = previewShows(latestPreview());
     return subscribePreview((message) => {
       if (message.type !== "STUDIO_PREVIEW_STATE") return;
-      const next = JSON.stringify(message.starterServices ?? previewBookings(message)?.services ?? null);
+      const next = previewShows(message);
       if (next === previewServices.current) return;
       previewServices.current = next;
       setListed(null); setStep("service"); load();

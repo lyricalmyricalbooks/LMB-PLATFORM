@@ -5140,6 +5140,32 @@ for (const [where, viewport] of [["computer", { width: 1440, height: 900 }], ["p
     await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "bookings.deleteService") && window.__studioFixture.calls.some(c => c.method === "bookings.setLive" && c.args[0].live === false));
   }, "?starter=starter-salon&sells=hair&empty=1&bookings=1&closed=bookings#designer");
 
+// On a page without a price list, "Add your first" still asks for a service. The open booking page follows "See it as a
+// shopper" when only whether the shop takes bookings differs.
+await check("a new shop's sample prices: Publish adds a service from any page, and the booking page follows the shopper view", desktop, async page => {
+  const frame = page.frameLocator("[data-studio-editor] iframe").first();
+  await frame.locator("[data-service-id]").first().waitFor({ timeout: 20000 });
+  await openPage(page, "page:about");
+  await frame.locator("[data-service-id]").first().waitFor({ state: "detached" });
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await page.locator("[data-publish-services] button").click();
+  const box = page.locator("[data-studio-add-here=service]");
+  // Four services of its own and still closed: only what the shopper view says about booking changes, not the list.
+  for (const name of ["Fringe trim", "Dry cut", "Wash", "Braids"]) {
+    if (name !== "Fringe trim") await frame.locator("[data-service-id]:has([data-studio-sample])").first().click({ position: { x: 30, y: 20 } });
+    await box.getByLabel("Name").fill(name);
+    await box.getByLabel("Price").fill("25");
+    await box.getByLabel(/book it online/).uncheck();
+    await box.getByRole("button", { name: "Put it in my shop" }).click();
+    await page.getByText(`${name} is in your shop`).waitFor({ timeout: 10000 });
+    if (name === "Fringe trim") await openPage(page, "heroPage");
+  }
+  await openPage(page, "bookingsPage");
+  await frame.getByText("Braids").first().waitFor({ timeout: 10000 });
+  await page.locator("[data-studio-editor]").getByRole("button", { name: /shopper/i }).first().click();
+  await frame.getByText("Bookings aren't open right now").waitFor({ timeout: 10000 });
+}, "?starter=starter-salon&sells=hair&empty=1&bookings=1&closed=bookings#designer");
+
 // Connected main-app feature gating checks (27 December 2026):
 await check("feature gating: default shop hides Bookings pages, sections, header pieces, and redirects stale booking deep links", desktop, async page => {
   await expectText(page, "Preview connected", 30000);

@@ -1765,7 +1765,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         return;
       }
       if (d.type === "STRUCTURE") { const nodes = readStructure(d.nodes); if (nodes) setStructure(buildPageStructure(nodes)); return; }
-      if (d.type === "SAMPLE_FOUND") { setAddHere(d.service ? serviceSpot(String(d.service), onScreen(d.at), false) : { at: onScreen(d.at), category: "", clicked: false }); return; }
+      if (d.type === "SAMPLE_FOUND") { setAddHere(typeof d.service === "string" ? serviceSpot(String(d.service), onScreen(d.at), false) : { at: onScreen(d.at), category: "", clicked: false }); return; }
       if (d.type === "LINK_BLOCKED") {
         if (linkHintShown.current) return;
         linkHintShown.current = true;
