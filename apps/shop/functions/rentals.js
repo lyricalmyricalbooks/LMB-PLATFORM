@@ -589,10 +589,11 @@ function rentalActions({
           intent = await checkout.chargeSaved({
             customer: r.card.customer, paymentMethod: r.card.paymentMethod, amountMinor: amount, currency: String(r.currency || currency()).toLowerCase(),
             description: `${shopName() ? `${shopName()}: ` : ""}${r.itemName}, ${reason} fee`.slice(0, 250), metadata: { rentalOrder: id, fee: reason },
-          }, `rental-fee-${id}-${nth}`);
+            // A declined try is over: the next one is a new charge (another amount, or a card that works again).
+          }, `rental-fee-${id}-${nth}${r.feeDeclines ? `-${r.feeDeclines}` : ""}`);
         } catch (err) {
-          await rentals().doc(id).set({ feeCharging: null }, { merge: true });
           const declined = err?.statusCode === 402 || err?.type === "StripeCardError" || /card_declined|authentication_required|expired_card|insufficient_funds|incorrect_cvc/.test(String(err?.code || err?.decline_code || ""));
+          await rentals().doc(id).set({ feeCharging: null, ...(declined ? { feeDeclines: (r.feeDeclines || 0) + 1 } : {}) }, { merge: true });
           console.error(`rentals: ${id}'s fee failed:`, err?.type || "", err?.code || "", err?.message || err);
           if (declined) return fail(res, 402, "Their card was declined, so nothing was taken. Send them a pay link instead.", "declined");
           return fail(res, 502, "The fee couldn't be charged just now, and nothing was taken. Try again in a minute.");
@@ -616,7 +617,8 @@ function rentalActions({
         if (open.length >= MAX_OPEN_EXTRAS) return fail(res, 409, "This rental already has three pay links waiting. Wait for one to be paid or to close.", "too_many");
         const checkout = await payments.standaloneCheckout(r.mode === "test" ? "test" : "live").catch(() => null);
         if (!checkout) return fail(res, 409, "This shop can't take card payments yet.", "not_available");
-        const n = (r.extraPages || []).length + (r.extrasPaid || []).length + 1;
+        // Only ever goes up: closed links leave `extraPages`, and a number used twice would be refused by the card company.
+        const n = Math.max(Number(r.extraCount) || 0, (r.extraPages || []).length + (r.extrasPaid || []).length) + 1;
         const description = `${shopName() ? `${shopName()}: ` : ""}${r.itemName}${note ? `, ${note}` : ""}`.slice(0, 250);
         // The card page comes back to the customer's own rental page, with a key of its own.
         const backKey = randomKey();
@@ -634,7 +636,7 @@ function rentalActions({
           return fail(res, 502, "The pay link couldn't be made just now. Try again in a minute.");
         }
         const page = { session: session.id, url: session.url, amountMinor: amount, note, openedAt: new Date(nowMs).toISOString(), closesAt: new Date(nowMs + EXTRA_PAGE_HOURS * 3_600_000).toISOString(), by };
-        await rentals().doc(id).set({ extraPages: [...open, page], extraOpen: true, keyHashes: [...(r.keyHashes || []).slice(0, 1), ...(r.keyHashes || []).slice(1).slice(-8), hash(backKey)], updatedAt: page.openedAt }, { merge: true });
+        await rentals().doc(id).set({ extraPages: [...open, page], extraCount: n, extraOpen: true, keyHashes: [...(r.keyHashes || []).slice(0, 1), ...(r.keyHashes || []).slice(1).slice(-8), hash(backKey)], updatedAt: page.openedAt }, { merge: true });
         if (req.body?.send !== false) await tellAboutMoney(id, r, "link", { amountMinor: amount, note, url: session.url });
         return res.status(200).json({ ok: true, url: session.url, rental: adminRental(id, (await rentals().doc(id).get()).data()) });
       }

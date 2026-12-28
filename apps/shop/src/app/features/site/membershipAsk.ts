@@ -4,7 +4,7 @@
 import type { User } from "firebase/auth";
 import { functionFetch } from "../../lib/functionsBase";
 import { shopCurrency } from "../../../lib/shopProfile";
-import { isBookingPreview } from "./bookTimePreview";
+import { isBookingPreview, previewFeatureData } from "./bookTimePreview";
 import { previewMembershipAnswer } from "./membershipPreview";
 import type { BoxAddress, MemberState, PlanBox, PlanInterval } from "../../../shared/membershipRules";
 
@@ -28,7 +28,13 @@ export type MyMembership = {
 export type MembershipAction = "membershipInfo" | "membershipJoin" | "membershipMine" | "membershipCancel" | "membershipResume" | "membershipCard" | "membershipPage" | "membershipAddress" | "membershipSkip" | "membershipUnskip" | "membershipPause" | "membershipUnpause" | "membershipGift" | "membershipGiftStatus" | "membershipPosts";
 
 export async function askMembership(action: MembershipAction, body: Record<string, unknown> = {}, user?: User | null): Promise<Record<string, any>> {
-  if (isBookingPreview()) return previewMembershipAnswer(action, body, shopCurrency());
+  if (isBookingPreview()) {
+    if (action === "membershipInfo") {
+      const real = previewFeatureData<MembershipInfo>("previewMemberships");
+      if (real?.on && Array.isArray(real.plans) && real.plans.length > 0) return real;
+    }
+    return previewMembershipAnswer(action, body, shopCurrency());
+  }
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
   const locale = typeof document !== "undefined" ? document.documentElement.lang || "" : "";

@@ -16,7 +16,7 @@ const settings = platformSettings({});
 const LINK = "https://platform.example/accounts/";
 const ON = "2027-03-01T17:00:00.000Z";
 const SAMPLES = {
-  "shop-closed": [{ date: "March 1, 2027", on: ON, link: LINK }],
+  "shop-closed": [{ date: "March 1, 2027", on: ON, link: LINK }, { date: "March 1, 2027", on: ON, link: LINK, sooner: true }, { date: "March 1, 2027", on: ON, link: LINK, barred: true }],
   "shop-deletion-warning": [{ date: "March 1, 2027", on: ON, days: 30, link: LINK }, { date: "March 1, 2027", on: ON, days: 7, link: LINK }],
   "shop-deleted": [{}],
   "app-closing-soon": [{ apps: ["stockroom"], closing: "the stockroom", date: "March 1, 2027", on: ON, link: LINK }, { apps: ["shop", "stockroom"], closing: "the shop and the stockroom", date: "March 1, 2027", on: ON, link: LINK, signIn: true }],
@@ -117,7 +117,7 @@ test("a kind with no French twin (the platform's own alerts) goes in English eve
 });
 
 test("every email to a press has a French twin; only the platform's own alerts don't", () => {
-  const platformOnly = ["health-alert", "backup-access-used", "recovery-new", "support-new", "job-late", "apps-deleting-soon", "chitchats-late", "switch-stuck", "weekly-summary", "campaign-limit", "banned-scan", "release-stopped", "paid-no-order"];
+  const platformOnly = ["health-alert", "backup-access-used", "recovery-new", "support-new", "job-late", "apps-deleting-soon", "chitchats-late", "switch-stuck", "weekly-summary", "morning-note", "campaign-limit", "banned-scan", "release-stopped", "paid-no-order"];
   assert.deepEqual(Object.keys(TEMPLATES).filter((kind) => !TEMPLATES_FR[kind]).sort(), platformOnly.sort());
 });
 

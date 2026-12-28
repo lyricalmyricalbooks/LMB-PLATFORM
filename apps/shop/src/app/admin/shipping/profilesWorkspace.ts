@@ -1,5 +1,6 @@
 // The Shipping › Profiles workspace (Julian's "Shipping Profiles v2" mockup), pure parts: each zone's one price,
 // what stops Save, the "Try it" answer and the list of writes Save makes. The workspace keeps every edit as a draft.
+import { settleCommas } from "../typedAmount";
 import { MONEY_SIGN } from "../moneySign";
 import { computeShippingCost, findCountry, matchShippingZone, regionList } from "../../features/site/shippingZones";
 import { daysOnly, quoteShipping } from "../../../shared/shippingEngine";
@@ -9,7 +10,7 @@ export const GENERAL = "general-profile";
 export const isNewId = (id: string) => id.startsWith("new-");
 
 const blank = (v: unknown) => v === null || v === undefined || String(v).trim() === "";
-const num = (v: unknown) => Number(String(v ?? "").replace(/[$,\s]/g, ""));
+const num = (v: unknown) => Number(settleCommas(String(v ?? "").replace(/[$\s]/g, "")));
 
 /** The zone's price the workspace edits: its first rate. */
 export const zoneRate = (zone: any) => (Array.isArray(zone?.rates) && zone.rates[0]) || null;

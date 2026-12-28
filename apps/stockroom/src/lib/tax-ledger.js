@@ -7,19 +7,18 @@
 //
 //   sources = { books, states, taxCenter, fxRateCache }
 import { defaultState } from '../core/store.js';
-import { computeCashFlowMetrics, cashFlowDelta } from './cashflow.js';
+import { ledgerMetrics, cashFlowDelta } from './ledger-metrics.js';
 import { reconcileConsignmentMirrors } from './consignment.js';
 import { payoutDebtCollected, payoutNetted } from './earnings.js';
 import { deductibleAmount, deductibleRate } from './deductibility.js';
 import { canonicalExpenseCategory } from './expense-categories.js';
 import { fmt, getBookCurrencyCode, roundCents } from './money.js';
-import { datedCadRate, saleCadAmounts } from './sale-fx.js';
+import { datedCadRate, saleCadAmounts, expenseValue } from './sale-fx.js';
 import { isTestItem } from './test-book.js';
 
 /**
  * Every sale, expense, artist payout and business expense of a period as one list, plus the headline totals.
  * `selectedYear` is 'all' or 'YYYY'. Each sale is converted at its own date's rate, not today's.
- * @returns {{ totalGrossSales: number, totalOperatingExpenses: number, allLedger: object[] }}
  */
 export function buildTaxLedger(sources, selectedYear) {
   const BOOKS = sources?.books || {};
@@ -27,9 +26,7 @@ export function buildTaxLedger(sources, selectedYear) {
   const TAX_CENTER = sources?.taxCenter || {};
   const base = TAX_CENTER.settings?.baseCurrency || 'CAD';
   const _fxRateCache = sources?.fxRateCache || {};
-  let totalGrossSales = 0;
-  let totalOperatingExpenses = 0;
-  let allLedger = [];
+  const allLedger = [];
 
   Object.keys(BOOKS).forEach(bid => {
     if (isTestItem(bid, BOOKS[bid])) return;
@@ -41,6 +38,7 @@ export function buildTaxLedger(sources, selectedYear) {
     // the CSV export built from these rows) rather than the amount it was first
     // recorded at, and so an invoice rename reaches the Receipt/Ref column.
     reconcileConsignmentMirrors(s);
+    const settled = new Set((s.artistPayouts || []).filter(p => p.settlement?.balance && p.id && !p.voided).map(p => p.id));
 
     // Each sale is converted at its own date's rate (see lib/sale-fx.js), not
     // today's, so a past year's totals don't move with the exchange rate.
@@ -49,15 +47,16 @@ export function buildTaxLedger(sources, selectedYear) {
     // ⚡ Bolt Optimization: Use imperative loop to avoid array allocation from .filter()
     if (s.hist && s.hist.length > 0) {
       for (const h of s.hist) {
-        if (h.artistPending && !h.voided) continue;
+        if (h.gratuity || (h.artistPending && !h.voided && !sources.includeHeldSales)) continue;
 
         const hYear = h.date ? h.date.substring(0, 4) : '';
         if (selectedYear !== 'all' && hYear !== selectedYear) continue;
 
         const fx = saleCadAmounts(h, cur, _fxRateCache, base);
         const amt = fx.merchandise;
+        // Money held by an artist is received on settlement, not on sale.
+        const held = settled.has(h.artistSettlementId);
         const baseAmt = fx.merchandiseCad;
-        totalGrossSales = roundCents(totalGrossSales + baseAmt);
 
         allLedger.push({
           date: h.date,
@@ -69,11 +68,13 @@ export function buildTaxLedger(sources, selectedYear) {
           origCurrency: h.cur || cur,
           origAmount: amt,
           baseAmount: baseAmt,
+          ...(held ? { settlementAdjustment: -baseAmt } : {}),
           qty: h.qty || 1,
           voided: !!h.voided,
           hasRateError: fx.missing,
           rateEstimated: fx.estimated && !fx.missing && !h.voided,
           isIncome: true,
+          ...(sources.includeHeldSales ? { record: h } : {}),
           sourceType: 'sale',
           sourceId: bid,
           itemId: h.id || h.num
@@ -81,9 +82,8 @@ export function buildTaxLedger(sources, selectedYear) {
 
         // Customer shipping is recorded in CAD whatever the book's currency.
         const shippingIncome = h.voided ? 0 : (Number(h.shippingPaid) || 0);
-        if (shippingIncome > 0) {
+        if (shippingIncome !== 0) {
           const shippingBase = fx.shippingCad;
-          totalGrossSales = roundCents(totalGrossSales + shippingBase);
           allLedger.push({
             date: h.date,
             type: 'Shipping income',
@@ -93,6 +93,7 @@ export function buildTaxLedger(sources, selectedYear) {
             origCurrency: h.shippingCurrency || 'CAD',
             origAmount: shippingIncome,
             baseAmount: shippingBase,
+            ...(held ? { settlementAdjustment: -shippingBase } : {}),
             qty: 0,
             voided: false,
             hasRateError: fx.shippingMissing,
@@ -107,6 +108,7 @@ export function buildTaxLedger(sources, selectedYear) {
 
     // Add book specific expenses
     (s.expenses || []).forEach(e => {
+      if (e.deleted || e.voided || e.pendingAuth) return;
       const eYear = e.date ? e.date.substring(0, 4) : '';
       if (selectedYear !== 'all' && eYear !== selectedYear) return;
 
@@ -114,21 +116,7 @@ export function buildTaxLedger(sources, selectedYear) {
       // Fallback for legacy entries that don't have baseAmount stored.
       const displayOrigCur = e.origCurrency || e.currency || 'CAD';
       const displayOrigAmt = e.origAmount != null ? e.origAmount : (e.amount || 0);
-      const bookCur = e.currency || 'CAD';
-
-      let eBase;
-      let eRateMissing = false;
-      if (e.baseAmount != null) {
-        // Pre-calculated at submission time — no double conversion
-        eBase = e.baseAmount;
-      } else {
-        // No stored CAD value: convert at the expense's own date's rate.
-        const eRate = datedCadRate(bookCur, e.date, _fxRateCache, base);
-        eBase = roundCents((e.amount || 0) * eRate.rate);
-        eRateMissing = eRate.missing;
-      }
-
-      totalOperatingExpenses += eBase;
+      const { amount: eBase, missing: eRateMissing } = expenseValue(e, _fxRateCache, base);
 
       allLedger.push({
         date: e.date,
@@ -142,6 +130,8 @@ export function buildTaxLedger(sources, selectedYear) {
         baseAmount: eBase,
         hasRateError: eRateMissing,
         isIncome: false,
+        affectsCashFlow: e.affectsCashFlow !== false,
+        ...(sources.includeHeldSales ? { record: e } : {}),
         sourceType: 'bookExpense',
         sourceId: bid,
         itemId: e.id
@@ -168,7 +158,19 @@ export function buildTaxLedger(sources, selectedYear) {
         // another currency keeps that cash in `payment` for the audit trail.
         const pAmount = Number(p.amount) || 0;
         const pFx = datedCadRate(cur, tDate, _fxRateCache, base);
-        const pBase = roundCents(pAmount * pFx.rate);
+        const pBase = pFx.missing ? 0 : roundCents(pAmount * pFx.rate);
+        const debtCollected = payoutDebtCollected(p);
+        const debtBase = pFx.missing ? 0 : roundCents(debtCollected * pFx.rate);
+        let settlementAdjustment = 0;
+        if (p.settlement?.balance) {
+          const { balance, cur: paidIn } = p.settlement;
+          const rate = datedCadRate(paidIn || cur, tDate, _fxRateCache, base);
+          const cash = balance.direction === 'to-publisher' ? Number(balance.amount)
+            : balance.direction === 'to-artist' ? -Number(balance.amount) : 0;
+          // Expenses repaid in the combined payment were already deducted.
+          const received = rate.missing ? 0 : roundCents((cash + (Number(balance.expensesOwed) || 0)) * rate.rate);
+          settlementAdjustment = received + pBase - debtBase;
+        }
         allLedger.push({
           date: tDate,
           type: 'Expense',
@@ -184,20 +186,21 @@ export function buildTaxLedger(sources, selectedYear) {
           origCurrency: cur,
           origAmount: pAmount,
           baseAmount: pBase,
+          ...(p.settlement ? { settlementAdjustment } : {}),
           hasRateError: pFx.missing,
           rateEstimated: pFx.estimated && !pFx.missing,
           isIncome: false,
           // An artist payout is backed by the payment record, not a till slip.
+          ...(sources.includeHeldSales ? { record: p } : {}),
           receiptExempt: true,
           sourceType: 'artistPayout',
           sourceId: bid,
           itemId: p.id
         });
-        const debtCollected = payoutDebtCollected(p);
         if (debtCollected > 0) allLedger.push({
           date: tDate, type: 'Transfer', desc: `Author debt settled (${b.title}) — included in the combined payment; not another sale`,
           cat: 'Debt repayment', ref: p.method || '', origCurrency: cur,
-          origAmount: debtCollected, baseAmount: roundCents(debtCollected * pFx.rate),
+          origAmount: debtCollected, baseAmount: debtBase,
           hasRateError: pFx.missing, isIncome: true, sourceType: 'artistDebtRecovery', sourceId: bid, itemId: p.id,
         });
       }
@@ -205,21 +208,12 @@ export function buildTaxLedger(sources, selectedYear) {
   });
 
   (TAX_CENTER.businessExpenses || []).forEach(e => {
+    if (e.deleted || e.voided || e.pendingAuth) return;
     const eYear = e.date ? e.date.substring(0, 4) : '';
     if (selectedYear !== 'all' && eYear !== selectedYear) return;
 
     const eCur = e.currency || 'CAD';
-    // Use stored baseAmount when available to avoid re-conversion. Without one,
-    // a rate already known for the expense's date gives the value; otherwise it
-    // counts as 0 and is flagged until healExpenseRates fills it in.
-    const eFx = datedCadRate(eCur, e.date, _fxRateCache, base);
-    const eBase = e.baseAmount != null
-      ? e.baseAmount
-      : (e.fxMissing && eFx.estimated) || eFx.missing
-        ? 0
-        : roundCents((e.amount || 0) * eFx.rate);
-
-    if (e.affectsCashFlow !== false) totalOperatingExpenses += eBase;
+    const { amount: eBase, missing: eRateMissing } = expenseValue(e, _fxRateCache, base);
 
     allLedger.push({
       date: e.date,
@@ -232,10 +226,11 @@ export function buildTaxLedger(sources, selectedYear) {
       origCurrency: eCur,
       origAmount: e.amount || 0,
       baseAmount: eBase,
-      hasRateError: e.baseAmount == null && ((!!e.fxMissing && eFx.estimated) || eFx.missing),
+      hasRateError: eRateMissing,
       isIncome: false,
       // Inventory write-downs and the like carry this flag on the saved expense.
       receiptExempt: !!(e.receiptExempt || e.isRent),
+      ...(sources.includeHeldSales ? { record: e } : {}),
       sourceType: 'businessExpense',
       itemId: e.id,
       trip: e.trip || '',
@@ -243,7 +238,13 @@ export function buildTaxLedger(sources, selectedYear) {
     });
   });
 
-  return { totalGrossSales, totalOperatingExpenses, allLedger };
+  // The admin supplies already-valued bookings, tips, gifts and memberships.
+  // Apply the same period to these rows, including when comparing prior years.
+  for (const row of sources?.serviceRows || []) {
+    if (selectedYear === 'all' || row.date?.slice(0, 4) === selectedYear) allLedger.push(row);
+  }
+  const metrics = ledgerMetrics(allLedger);
+  return { totalGrossSales: metrics.grossSales, totalOperatingExpenses: metrics.operatingExpenses, allLedger, metrics };
 }
 
 /**
@@ -252,11 +253,7 @@ export function buildTaxLedger(sources, selectedYear) {
  * silent 1:1.
  */
 export function expenseBaseAmount(e, fxRateCache = {}, base = 'CAD') {
-  if (e.baseAmount != null) return e.baseAmount;
-  const eFx = datedCadRate(e.currency || 'CAD', e.date, fxRateCache, base);
-  return (e.fxMissing && eFx.estimated) || eFx.missing
-    ? 0
-    : roundCents((e.amount || 0) * eFx.rate);
+  return expenseValue(e, fxRateCache, base).amount;
 }
 
 /**
@@ -282,6 +279,7 @@ export function tripsSummary(taxCenter, fxRateCache = {}) {
     };
   });
   (tc.businessExpenses || []).forEach((e) => {
+    if (e.deleted || e.voided || e.pendingAuth) return;
     const t = (e.trip || '').trim();
     if (!t) return;
     const eCur = e.currency || 'CAD';
@@ -313,8 +311,9 @@ export function tripsForYear(taxCenter, fxRateCache = {}, selectedYear = 'all') 
     const name = (rec.name || '').trim();
     if (!name) return;
     if (selectedYear !== 'all') {
-      const years = [rec.startDate, rec.endDate, rec.created].filter(Boolean).map((d) => String(d).substring(0, 4));
-      if (years.length && !years.includes(selectedYear)) return;
+      const start = String(rec.startDate || rec.endDate || rec.created || '').slice(0, 4);
+      const end = String(rec.endDate || rec.startDate || rec.created || '').slice(0, 4);
+      if (start && (selectedYear < start || selectedYear > end)) return;
     }
     out[name] = {
       total: 0, count: 0,
@@ -324,6 +323,7 @@ export function tripsForYear(taxCenter, fxRateCache = {}, selectedYear = 'all') 
     };
   });
   (tc.businessExpenses || []).forEach((e) => {
+    if (e.deleted || e.voided || e.pendingAuth) return;
     const eYear = e.date ? e.date.substring(0, 4) : '';
     if (selectedYear !== 'all' && eYear !== selectedYear) return;
     const t = (e.trip || '').trim();
@@ -371,22 +371,21 @@ export function categorySummary(allLedger) {
   return { list, grandTotal, totalTxns };
 }
 
-/**
- * The headline cash-flow figures for a period and, for a single year, the change on the year before (the "vs last
- * year" chips). `ledger` is buildTaxLedger's result for the same year.
- */
-export function cashFlowSummary(sources, selectedYear, ledger) {
-  const { totalGrossSales, totalOperatingExpenses } = ledger;
-  const netCashFlow = totalGrossSales - totalOperatingExpenses;
-  const cur = computeCashFlowMetrics(sources, selectedYear);
+export function periodSummary(rows) {
+  return summaryOf(ledgerMetrics(rows));
+}
+
+function summaryOf(cur) {
+  const { grossSales: totalGrossSales, operatingExpenses: totalOperatingExpenses } = cur;
+  const netCashFlow = roundCents(totalGrossSales - totalOperatingExpenses);
   const netAfterPayouts = netCashFlow - cur.artistPayouts + (cur.artistDebtRecovered || 0) + (cur.artistSettlementCashAdjustment || 0);
-  const out = {
+  return {
     sales: totalGrossSales,
     expenses: totalOperatingExpenses,
     net: netCashFlow,
     artistPayouts: cur.artistPayouts,
     artistDebtRecovered: cur.artistDebtRecovered || 0,
-    netAfterPayouts,
+    netAfterPayouts: roundCents(netAfterPayouts),
     profitMargin: totalGrossSales > 0 ? (netCashFlow / totalGrossSales) * 100 : null,
     avgSale: cur.txnCount > 0 ? totalGrossSales / cur.txnCount : null,
     txnCount: cur.txnCount,
@@ -394,9 +393,19 @@ export function cashFlowSummary(sources, selectedYear, ledger) {
     prevYear: null,
     deltas: null,
   };
+}
+
+/**
+ * The headline cash-flow figures for a period and, for a single year, the change on the year before (the "vs last
+ * year" chips). `ledger` is buildTaxLedger's result for the same year.
+ */
+export function cashFlowSummary(sources, selectedYear, ledger) {
+  const cur = ledger.metrics || ledgerMetrics(ledger.allLedger);
+  const out = summaryOf(cur);
+  const netCashFlow = out.net;
   if (selectedYear !== 'all' && /^\d{4}$/.test(selectedYear)) {
     const prevYear = String(Number(selectedYear) - 1);
-    const prev = computeCashFlowMetrics(sources, prevYear);
+    const prev = buildTaxLedger(sources, prevYear).metrics;
     const prevNet = prev.grossSales - prev.operatingExpenses;
     out.prevYear = prevYear;
     out.deltas = {

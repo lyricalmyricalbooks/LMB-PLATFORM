@@ -148,7 +148,10 @@ function Drawn({ answered, all, page, settings, books, info, dates, next, cameFr
   const cards = page.cards, nowMs = Date.now();
   const from = cameFrom ? `from=${encodeURIComponent(cameFrom)}` : "";
   const book = (extra = "") => { const q = [extra, from].filter(Boolean).join("&"); return `/book${q ? `?${q}` : ""}`; };
-  const price = (p: ProductNow) => (p.from ? c("bookTimeFromPrice", { price: formatPrice(p.price) }) : formatPrice(p.price));
+  const price = (p: ProductNow) => {
+    const each = `${formatPrice(p.price)}${p.per ? ` / ${p.per}` : ""}`;
+    return p.from ? c("bookTimeFromPrice", { price: each }) : each;
+  };
   const productLine = (p: ProductNow) => (p.soldOut ? c("searchStockOut") : p.soon ? "" : [price(p), p.left ? c("onlyLeft", { count: p.left }) : ""].filter(Boolean).join(", "));
 
   const top = cards.find((card) => card.kind === "top" && card.to), above = top && linkedProduct(top.to, books)?.id, aboveEvent = top ? linkedEventId(top.to) : "";

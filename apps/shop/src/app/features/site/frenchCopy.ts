@@ -598,6 +598,7 @@ export const FRENCH_COPY: Record<string, string> = {
   wishlistSaveSharedDone: "{count} ajouté(s) à votre liste de souhaits",
   wishlistAddAll: "Tout ajouter au panier",
   wishlistAddAllDone: "{count} ajouté(s) à votre panier",
+  wishlistAddAllChoose: "{count} demande(nt) d’abord un choix, comme la taille",
   recentlyViewedHeading: "Vus récemment",
   filterSearchPlaceholder: "Rechercher par titre, auteur, catégorie…",
   filterClearAria: "Effacer la recherche",

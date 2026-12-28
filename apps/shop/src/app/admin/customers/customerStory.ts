@@ -1,5 +1,6 @@
 // What one customer's page says about them, worked out from their orders, bookings, in-person sales and messages. Pure.
 // Money is paid website orders after refunds, like the Customers list (customerInsights.ts).
+import { shopDayKey } from "../../lib/shopDay";
 import { refundedAmount } from "../overview/overviewInsights";
 import { orderContents, orderProgress } from "../orderBoard";
 import type { Booking } from "../bookingsApi";
@@ -17,20 +18,20 @@ const paid = (o: any) => o?.paymentStatus === "paid";
 const kept = (o: any) => Math.max(0, (Number(o?.total) || 0) - refundedAmount(o));
 
 export type MonthSpent = { key: string; at: number; spent: number; orders: number };
-/** What they spent in each of the last twelve months, this one last. */
+/** What they spent in each of the last twelve months, this one last, on the shop's own calendar. */
 export function spentByMonth(orders: readonly any[], now = Date.now()): MonthSpent[] {
-  const today = new Date(now);
+  const [year, month] = shopDayKey(now).split("-").map(Number);
   return Array.from({ length: 12 }, (_, i) => {
-    const first = new Date(today.getFullYear(), today.getMonth() - 11 + i, 1);
-    const next = new Date(first.getFullYear(), first.getMonth() + 1, 1).getTime();
-    const mine = orders.filter((o) => paid(o) && when(o.createdAt) >= first.getTime() && when(o.createdAt) < next);
-    return { key: `${first.getFullYear()}-${first.getMonth() + 1}`, at: first.getTime(), spent: mine.reduce((n, o) => n + kept(o), 0), orders: mine.length };
+    // The middle of the month, so its name reads the same on any computer's clock.
+    const at = Date.UTC(year, month - 12 + i, 15, 12), key = new Date(at).toISOString().slice(0, 7);
+    const mine = orders.filter((o) => paid(o) && when(o.createdAt) > 0 && shopDayKey(when(o.createdAt)).startsWith(key));
+    return { key, at, spent: mine.reduce((n, o) => n + kept(o), 0), orders: mine.length };
   });
 }
 
 /** The usual number of days between their orders (the middle gap), or null before there are three orders on different days. */
 export function usualGap(orders: readonly any[]): number | null {
-  const days = [...new Set(orders.filter(paid).map((o) => Math.floor(when(o.createdAt) / DAY)))].filter(Boolean).sort((a, b) => a - b);
+  const days = [...new Set(orders.filter(paid).map((o) => (when(o.createdAt) > 0 ? Date.parse(shopDayKey(when(o.createdAt))) / DAY : 0)))].filter(Boolean).sort((a, b) => a - b);
   if (days.length < 3) return null;
   const gaps = days.slice(1).map((d, i) => d - days[i]).sort((a, b) => a - b);
   const mid = gaps.length >> 1;

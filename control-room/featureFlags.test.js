@@ -77,6 +77,18 @@ test("off for everyone: each shop is told, one that is unreachable is named, and
   assert.equal(again.last.id, "newsletter", "trying again is not a change");
 });
 
+test("a feature shops only have when told starts with nobody, and one that is on is sent by name", async () => {
+  const w = world();
+  let page = await w.desk.flags(ADMIN);
+  assert.deepEqual([w.pick(page, "trywebsites"), page.behind], [{ id: "trywebsites", scope: "off", except: {} }, []], "no shop is waiting to hear about it");
+  page = await w.set({ id: "trywebsites", scope: "test" });
+  assert.deepEqual([w.store.get("test-press platform/features"), w.rows.get("test-press").featuresOn, w.rows.get("test-press").featuresOff], [{ off: [], kept: [], on: ["trywebsites"] }, ["trywebsites"], []]);
+  assert.equal(w.store.has("moth platform/features"), false, "a shop without it hears nothing");
+  assert.deepEqual([page.problems, page.behind], [[], []]);
+  page = await w.set({ id: "trywebsites", scope: "off" });
+  assert.deepEqual([w.store.get("test-press platform/features").on, w.rows.get("test-press").featuresOn, page.behind], [[], [], []]);
+});
+
 test("on again gives it back to whoever had it, and Undo puts the last change back", async () => {
   const w = world();
   await w.set({ id: "blog", scope: "canary" });
@@ -193,4 +205,31 @@ test("emergency switches save and are logged; a stranger can't change anything",
   await assert.rejects(w.set({ id: "ways-to-sell", scope: "all" }), /no feature with that id/);
   assert.deepEqual((await w.platformState.get(FLAG_RECORD)).killSwitches["bulk-email"].paused, true);
   assert.deepEqual(Object.keys(flagRoutes(w.desk)).sort(), ["GET /api/control/flags", "POST /api/control/flags/set"]);
+});
+
+test("a new feature starts off everywhere, and no shop has to be told about it", async () => {
+  const w = world();
+  const page = await w.desk.flags(ADMIN);
+  assert.deepEqual([w.pick(page, "newstart"), page.behind], [{ id: "newstart", scope: "off", except: {} }, []]);
+  await w.set({ id: "blog", on: false });
+  assert.equal("on" in w.store.get("moth platform/features"), false);
+});
+
+test("turning the new start on tells each shop what it has, its parts with it; off takes it all back", async () => {
+  const w = world();
+  await w.set({ id: "newstart", scope: "test" });
+  assert.deepEqual(w.store.get("test-press platform/features").on, ["newstart", "startsite", "drawings", "firstweek", "cardsmail"]);
+  assert.equal(w.store.has("moth platform/features"), false);
+  await w.set({ id: "drawings", on: false });
+  assert.deepEqual(w.rows.get("test-press").featuresOn, ["newstart", "startsite", "firstweek", "cardsmail"]);
+  const page = await w.set({ id: "newstart", on: false });
+  assert.deepEqual([w.store.get("test-press platform/features").on, page.behind], [[], []]);
+});
+
+test("a shop made while the new start is on for every shop is told at once", async () => {
+  const w = world();
+  await w.set({ id: "newstart", on: true });
+  w.rows.set("fresh", { shopId: "fresh", pressName: "Fresh", status: "live", plan: "both", createdAt: "2026-12-27" });
+  assert.deepEqual((await w.desk.applyToNewShop("fresh")).problems, []);
+  assert.ok(w.store.get("fresh platform/features").on.includes("newstart"));
 });

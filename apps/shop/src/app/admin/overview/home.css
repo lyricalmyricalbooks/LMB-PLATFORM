@@ -134,9 +134,7 @@ button.rp-hr-main { cursor: pointer; }
 [data-cell="best"][data-span="2"] .rp-hbest ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 [data-cell="best"][data-span="2"] .rp-hbest li:nth-child(n + 3) { display: none; }
 
-.rp-hsite-pic { position: relative; flex: 1 0 170px; margin-top: 16px; overflow: hidden; border-radius: 16px; background: var(--rp-surface-inset); }
-.rp-hsite-pic iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; pointer-events: none; opacity: 0; transition: opacity 0.2s ease; }
-.rp-hsite-pic[data-ready] iframe { opacity: 1; }
+.rp-wf.rp-hsite-pic { flex: 1 0 220px; height: auto; min-height: 220px; margin-top: 14px; }
 
 .rp-hfund { gap: 10px; }
 .rp .rp-hfund .gvg-bar { background: color-mix(in srgb, var(--rp-chart-lilac) 20%, transparent); }

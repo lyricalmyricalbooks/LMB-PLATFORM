@@ -1,5 +1,6 @@
 // Bookings (beta): the admin page's pure rules (bookingsView.test.ts). Days and times are the shop's own
 // (src/shared/shopTimeZone.ts), whatever the owner's computer is set to.
+import { plainCell } from "./csvCell";
 import { forgotten, hourlyOf, shiftMinutes, type Shift } from "../../shared/timeClock";
 import { cleanCheckInCode, cleanCommissionSteps, commissionFor, visitName, type CommissionStep } from "../../shared/bookingTimes";
 import { addDays, blockOn, hoursOnDay, personHoursOn, balanceDue, cardAsk, cardTaken, commissionOf, dayOf, moneyKept, moneyTaken, processingStretch, taxIn, tipTaken, weekdayOf, zonedTime, bookingChannel, CHANNEL_NAMES, type BookingChannel, type BookingService, type BookingSettings, type HoursWindow, type StaffMember, type TimeBlock } from "../../shared/bookingTimes";
@@ -95,12 +96,12 @@ export function dayList(list: readonly Booking[], zone: string, fr = false): Day
 export function dayListRows(groups: readonly DayListGroup[], attendance = false, fr = false): string[][] {
   if (attendance) return [
     fr ? ["Heure", "Service", "Nom", "État", "Présence"] : ["Time", "Service", "Name", "Status", "Here"],
-    ...groups.flatMap(g => g.people.map(p => [g.time, g.serviceName, p.name, p.tag, p.arrived ? (fr ? "Oui" : "Yes") : ""])),
+    ...groups.flatMap(g => g.people.map(p => [g.time, g.serviceName, plainCell(p.name), p.tag, p.arrived ? (fr ? "Oui" : "Yes") : ""])),
   ];
   const questions = [...new Set(groups.flatMap((g) => g.people.flatMap((p) => p.answers.map((a) => a.label))))];
   const rows = [fr ? ["Heure", "Service", "Nom", "Téléphone", "Courriel", "Paiement", "Note", ...questions] : ["Time", "Service", "Name", "Phone", "Email", "Payment", "Note", ...questions]];
   for (const g of groups) for (const p of g.people) {
-    rows.push([g.time, g.serviceName, p.name, p.phone, p.email, p.tag ? `${p.payment} (${p.tag})` : p.payment, p.note, ...questions.map((q) => p.answers.find((a) => a.label === q)?.answer || "")]);
+    rows.push([g.time, g.serviceName, plainCell(p.name), plainCell(p.phone), plainCell(p.email), p.tag ? `${p.payment} (${p.tag})` : p.payment, plainCell(p.note), ...questions.map((q) => plainCell(p.answers.find((a) => a.label === q)?.answer || ""))]);
   }
   return rows;
 }
@@ -993,7 +994,7 @@ export function futureRows(list: readonly Booking[], zone: string): string[][] {
     ["Day", "Time", "Client", "Email", "Phone", "Service", "With", "Status", "Price", "Paid", "To pay"],
     ...list.map((b) => {
       const due = b.status === "confirmed" ? balanceDue(b) : 0;
-      return [dayOf(Date.parse(b.start), zone), timeText(b.start, zone), b.customer.name, b.customer.email, b.customer.phone || "", visitName(b), b.staffName || "",
+      return [dayOf(Date.parse(b.start), zone), timeText(b.start, zone), plainCell(b.customer.name), plainCell(b.customer.email), plainCell(b.customer.phone || ""), visitName(b), b.staffName || "",
         b.status === "requested" ? "Waiting for your answer" : "Booked", money(b.priceMinor || 0), money(b.status === "confirmed" ? (b.priceMinor || 0) - due : 0), money(due)];
     }),
   ];
@@ -1144,7 +1145,7 @@ export function noShowReport(rows: readonly Booking[], zone: string, from: strin
 
 /** The no-show list as spreadsheet rows. */
 export function noShowRows(r: NoShowReport): string[][] {
-  return [["Client", "Email", "Phone", "No-shows", "Last one", "Kept"], ...r.clients.map((c) => [c.name, c.email, c.phone, String(c.count), c.lastDay, (c.keptMinor / 100).toFixed(2)])];
+  return [["Client", "Email", "Phone", "No-shows", "Last one", "Kept"], ...r.clients.map((c) => [plainCell(c.name), plainCell(c.email), plainCell(c.phone), String(c.count), c.lastDay, (c.keptMinor / 100).toFixed(2)])];
 }
 
 export type CalendarView = "week" | "day" | "month" | "list";

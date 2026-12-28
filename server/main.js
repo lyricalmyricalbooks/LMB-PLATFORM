@@ -37,7 +37,7 @@ export function buildServer({ env = process.env, fetch = globalThis.fetch, token
     }
     return roleHandle(request);
   };
-  return { role, world, metrics, server: createHttpServer(handle, { log, metrics, projectId: world.projectId }) };
+  return { role, world, metrics, server: createHttpServer(handle, { log, metrics, projectId: world.projectId, onError: world.errorBook?.record }) };
 }
 
 /** The web door's one job at its start: Google alone signs the control room's people in. Never stops the server. */

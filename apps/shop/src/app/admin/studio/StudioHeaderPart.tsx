@@ -39,11 +39,15 @@ import { placeColours, writePlaceColours } from "./pagePart";
 import type { OwnColours } from "../../features/site/colorSchemes";
 import { SectionFieldEditor } from "../ThemeEditorExtensions";
 import { uploadStudioImage } from "./mediaUpload";
+import { headerPieceState, type StudioFeatureKey, type StudioFeatures } from "./studioFeatures";
 
 type Change = (fn: (d: any) => any, meta?: { label?: string; coalesce?: string }) => void;
 export type HeaderPartProps = {
   view: HeaderView; onView: (view: HeaderView) => void;
   design: any; settings?: any; pages: any[];
+  features?: StudioFeatures;
+  onTurnOn?: (id: StudioFeatureKey) => void;
+  turningOn?: string | null;
   device: RegionDevice; scope: "all" | "page"; pageLabel: string; onScope: (scope: "all" | "page") => void;
   change: Change; onNotice: (text: string, undo?: boolean) => void;
   renderField: (picked: PickedField) => ReactNode;
@@ -117,17 +121,57 @@ export function StudioHeaderPart(p: HeaderPartProps) {
     <Plus size={16} aria-hidden="true" />
   </button>;
 
-  if (view === "add") return chooser("Add a piece", "Header and menu", () => p.onView("main"), "It goes where it fits the layout you picked.",
-    <div className="studio-piece-choices">
-      {addablePieces(p.design, p.settings).map(key => choice(key, ADDABLE[key]!.icon, PIECE_NAMES[key], ADDABLE[key]!.hint, () => {
-        if (key === "bookings" && p.settings?.bookingsLive !== true) { p.onNotice("Book a time shows here by itself once your shop takes bookings. Turn on Bookings in your admin first."); return; }
-        p.change(d => togglePiece(d, key, true), { label: `Add ${PIECE_NAMES[key]}` });
-        p.onNotice(key === "social" && !shopSocialLinks(p.settings).length
-          ? "Social icons are on. They show once you link an account in Settings, under Your shop." : `${PIECE_NAMES[key]} is now in your header.`, true);
-        p.onView(key);
-      }))}
-      {!addablePieces(p.design, p.settings).length && <p className="studio-hint">Everything that can go in the header is already there.</p>}
-    </div>);
+  if (view === "add") {
+    const addable = addablePieces(p.design, p.settings, p.features);
+    const turnOnPieces = p.features && !p.features.beforeShop
+      ? (["events", "classes", "support"] as HeaderPieceId[]).filter(key => headerPieceState(p.features!, key).state === "turnOn")
+      : [];
+    return chooser("Add a piece", "Header and menu", () => p.onView("main"), "It goes where it fits the layout you picked.",
+      <>
+        <div className="studio-piece-choices">
+          {addable.map(key => choice(key, ADDABLE[key]!.icon, PIECE_NAMES[key], ADDABLE[key]!.hint, () => {
+            if (key === "bookings" && !p.features && p.settings?.bookingsLive !== true) { p.onNotice("Book a time shows here by itself once your shop takes bookings. Turn on Bookings in your admin first."); return; }
+            p.change(d => togglePiece(d, key, true), { label: `Add ${PIECE_NAMES[key]}` });
+            p.onNotice(
+              key === "bookings" && p.settings?.bookingsLive !== true
+                ? "Book a time is set up in your header. It will show to shoppers once you turn bookings live in Bookings."
+                : key === "social" && !shopSocialLinks(p.settings).length
+                  ? "Social icons are on. They show once you link an account in Settings, under Your shop."
+                  : `${PIECE_NAMES[key]} is now in your header.`,
+              true,
+            );
+            p.onView(key);
+          }))}
+          {!addable.length && <p className="studio-hint">Everything that can go in the header is already there.</p>}
+        </div>
+        {turnOnPieces.length > 0 && (
+          <div className="studio-piece-more-settings" data-header-more-settings>
+            <p className="studio-hint">
+              Available for your shop: {turnOnPieces.map(key => headerPieceState(p.features!, key).label).join(", ")}.
+            </p>
+            <div className="studio-turnon-chips">
+              {p.onTurnOn && turnOnPieces.map(key => {
+                const state = headerPieceState(p.features!, key);
+                const fid = (key === "support" ? "giving" : key) as StudioFeatureKey;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className="studio-turnon-chip"
+                    data-turn-on={fid}
+                    disabled={p.turningOn === fid}
+                    onClick={() => p.onTurnOn!(fid)}
+                  >
+                    {p.turningOn === fid ? `Turning on…` : `Turn on ${state.label}`}
+                  </button>
+                );
+              })}
+              <SettingsLink to="general#gs-ways">Open Settings</SettingsLink>
+            </div>
+          </div>
+        )}
+      </>);
+  }
 
   if (view === "addLink") {
     const options = addableLinks(p.design, p.pages, shopLabel);
@@ -164,7 +208,7 @@ export function StudioHeaderPart(p: HeaderPartProps) {
       </div>
       {tile === "own" && <>
         <h3 className="studio-part-sub">Where each piece sits</h3>
-        <StudioHeaderBoard places={shownPlaces(p.design, p.settings)} onOpen={id => p.onView(id === "language" ? "main" : id)}
+        <StudioHeaderBoard places={shownPlaces(p.design, p.settings, p.features)} onOpen={id => p.onView(id === "language" ? "main" : id)}
           onPlace={(id, spot, before) => p.change(d => placePiece(d, id, spot, before), { label: `Move ${placedName(id)}: ${SPOT_NAMES[spot].toLowerCase()}` })} />
         <p className="studio-hint">Drag a piece where you want it. Phones keep one simple row.</p>
       </>}
@@ -174,7 +218,7 @@ export function StudioHeaderPart(p: HeaderPartProps) {
         onPatch={(patch, meta) => p.change(d => writePlaceColours(d, "header", patch), meta || { label: "Colours of the header" })} />
       <h3 className="studio-part-sub">What is in it</h3>
       <div className="studio-pieces studio-value-rows" data-studio-pieces>
-        {headerPieces(p.design, p.settings, rows.length).map(r => <div key={r.id} className="studio-tree-row" data-piece-row={r.id} data-hidden={r.hidden || undefined}>
+        {headerPieces(p.design, p.settings, rows.length, p.features).map(r => <div key={r.id} className="studio-tree-row" data-piece-row={r.id} data-hidden={r.hidden || undefined}>
           <button type="button" className="studio-tree-label" onClick={() => p.onView(r.id)}><strong>{r.name}</strong><small>{r.value}</small></button>
           <ChevronRight className="studio-row-go" size={16} aria-hidden="true" />
           {r.optional ? <IconButton label={`Take out ${r.name}`} onClick={() => { p.change(d => togglePiece(d, r.id, false), { label: `Take out ${r.name}` }); p.onNotice(`${r.name} is out of your header.`, true); }}><X size={14} /></IconButton>
@@ -288,8 +332,8 @@ export function StudioHeaderPart(p: HeaderPartProps) {
       {key === "logo" && !look.logoUrl && word("siteName", "Your shop’s name")}
       {WORDS[key] && word(WORDS[key]!, "Word")}
       {key === "social" && (shopSocialLinks(p.settings).length
-        ? <><p className="studio-hint studio-piece-intro">{shopSocialLinks(p.settings).map(l => l.name).join(", ")}. On phones they sit in the menu.</p><SettingsLink to="general">Change your accounts</SettingsLink></>
-        : <><p className="studio-hint studio-piece-intro">Link your accounts and their icons show here.</p><SettingsLink to="general">Link your accounts</SettingsLink></>)}
+        ? <><p className="studio-hint studio-piece-intro">{shopSocialLinks(p.settings).map(l => l.name).join(", ")}. On phones they sit in the menu.</p><SettingsLink to="general#gs-social">Change your accounts</SettingsLink></>
+        : <><p className="studio-hint studio-piece-intro">Link your accounts and their icons show here.</p><SettingsLink to="general#gs-social">Link your accounts</SettingsLink></>)}
       {first.filter(x => x.field.key !== "announcementText" || !list.length).map(x => p.renderField(x))}
       {key === "announcement" && <StudioAnnouncements design={p.design} change={p.change} onNotice={p.onNotice} />}
     </>;

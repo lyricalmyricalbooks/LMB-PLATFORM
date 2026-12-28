@@ -148,6 +148,16 @@ export function googleClients({ fetch, token, sleep, today = () => new Date().to
     if (!bucket) throw new Error(`${projectId} has no storage bucket yet (step 5)`);
     return bucket;
   };
+  const siteBuckets = new Map();
+  const siteBucket = (projectId) => {
+    if (!siteBuckets.has(projectId)) {
+      siteBuckets.set(projectId, needBucket(projectId).catch((error) => {
+        siteBuckets.delete(projectId);
+        throw error;
+      }));
+    }
+    return siteBuckets.get(projectId);
+  };
 
   return {
     projects: {
@@ -605,7 +615,7 @@ export function googleClients({ fetch, token, sleep, today = () => new Date().to
     // names the folder, and refuses a name outside it.
     siteFiles: {
       async list(projectId, folder) {
-        const bucket = await needBucket(projectId);
+        const bucket = await siteBucket(projectId);
         const names = [];
         let pageToken;
         do {
@@ -616,22 +626,22 @@ export function googleClients({ fetch, token, sleep, today = () => new Date().to
         return names;
       },
       async upload(projectId, folder, name, body, contentType) {
-        const bucket = await needBucket(projectId);
+        const bucket = await siteBucket(projectId);
         await call("POST", `${GCS_UPLOAD}/b/${bucket}/o`, { query: { uploadType: "media", name: inFolder(folder, name) }, raw: body, contentType });
       },
       async remove(projectId, folder, name) {
-        const bucket = await needBucket(projectId);
+        const bucket = await siteBucket(projectId);
         await orNull(call("DELETE", `${GCS}/b/${bucket}/o/${encodeURIComponent(inFolder(folder, name))}`));
       },
       // A published file's own labels (the catalogue file's `readTime`, setup/shopSite.js), read and written without
       // sending the file itself: { [key]: text }, or null when the file isn't there.
       async labels(projectId, folder, name) {
-        const bucket = await needBucket(projectId);
+        const bucket = await siteBucket(projectId);
         const object = await orNull(call("GET", `${GCS}/b/${bucket}/o/${encodeURIComponent(inFolder(folder, name))}`, { query: { fields: "metadata" } }));
         return object ? (object.metadata ?? {}) : null;
       },
       async label(projectId, folder, name, labels) {
-        const bucket = await needBucket(projectId);
+        const bucket = await siteBucket(projectId);
         await call("PATCH", `${GCS}/b/${bucket}/o/${encodeURIComponent(inFolder(folder, name))}`, { query: { fields: "metadata" }, body: { metadata: labels } });
       },
     },

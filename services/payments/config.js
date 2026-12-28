@@ -54,6 +54,11 @@ function readSquareConfig(env) {
 const text = (value) => (typeof value === "string" ? value.trim() : "");
 const list = (value) => text(value).split(",").map((item) => item.trim()).filter(Boolean);
 
+/** The Stripe account inside one of its keys (Stripe writes it into both), or null when the key doesn't say. Never the key. */
+export const accountInKey = (key) => /^(?:pk|sk|rk)_test_5\d([A-Za-z0-9]{14})/.exec(String(key ?? "").trim())?.[1] ?? null;
+/** The account the platform's own test key belongs to, so a public key from another one can be told apart. */
+export const platformTestAccount = (env = process.env) => accountInKey(env.STRIPE_PLATFORM_TEST_KEY);
+
 export function readServiceConfig(env = {}) {
   const live = text(env.STRIPE_PLATFORM_LIVE_KEY);
   const test = text(env.STRIPE_PLATFORM_TEST_KEY);

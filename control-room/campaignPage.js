@@ -2,6 +2,7 @@
 // the look of Colophon's public website (waitlist/site.css). Drawn by the server, so it needs no script; the button takes
 // the visitor to sign-up with that website picked and the campaign's name in the address.
 import { artSvg } from "./artwork.js";
+import { saysDays } from "./marketingWords.js";
 
 const escape = (text) => String(text ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><circle cx="17" cy="7" r="4.5"/><rect x="2.5" y="12" width="19" height="10" rx="4"/></svg>';
@@ -19,6 +20,7 @@ const CSS = `
 .go-say{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:48px;min-height:620px;padding:56px var(--pad);border-radius:var(--round);background:#fff}
 .go-say h1{font-size:clamp(46px,6vw,84px);line-height:.97;letter-spacing:-.05em}
 .go-say p{max-width:32ch;margin-bottom:28px;font-size:21px;line-height:1.4}
+.go-free{display:block;margin-top:16px;font-size:17px;font-weight:500}
 .go-shot{padding:44px 44px 0;border-radius:var(--round);background:var(--apr);overflow:hidden}
 .go-shot img{height:100%;object-fit:cover;object-position:50% 0;border-radius:22px 22px 0 0}
 .go-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);padding:0 0 var(--gap)}
@@ -38,6 +40,7 @@ export function drawCampaignPage({ campaign, starter, style, site }) {
   const picture = `/control/pictures/${starter.id}-${style}.jpg`;
   const title = escape(campaign.headline);
   const line = escape(campaign.line);
+  const free = campaign.trialDays && !saysDays(campaign.headline) && !saysDays(campaign.line) ? `<small class="go-free">Free for ${Number(campaign.trialDays)} days. No card needed.</small>` : "";
   return {
     status: 200,
     headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": POLICY },
@@ -45,7 +48,7 @@ export function drawCampaignPage({ campaign, starter, style, site }) {
 <meta property="og:title" content="${title}"><meta property="og:description" content="${line}"><meta property="og:image" content="${site}${picture}"><meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..700&amp;display=swap"><link rel="stylesheet" href="/waitlist/site.css"><style>${CSS}</style></head>
 <body><div class="w"><header class="bar"><a class="wm" href="${to("/")}">${LOGO}Colophon</a><nav class="wide" aria-label="Main"><a href="${to("/websites")}">Websites</a><a href="${to("/pricing")}">Pricing</a></nav><a class="btn small" href="${join}">Start your shop</a></header>
-<main><section class="go-hero"><div class="go-say"><h1>${title}</h1><div><p>${line}</p><a class="btn" href="${join}">Start with this website</a></div></div><div class="go-shot"><img src="${picture}" alt="A sample shop wearing the ${escape(starter.name)} website"></div></section>
+<main><section class="go-hero"><div class="go-say"><h1>${title}</h1><div><p>${line}</p><a class="btn" href="${join}">Start with this website</a>${free}</div></div><div class="go-shot"><img src="${picture}" alt="A sample shop wearing the ${escape(starter.name)} website"></div></section>
 <ul class="go-facts">${FACTS.map(([art, tint, name, words]) => `<li class="${CLASS[tint]}">${artSvg(art, tint)}<b>${name}</b><span>${words}</span></li>`).join("")}</ul></main>
 <footer class="go-foot"><a href="${to("/websites")}">See the other websites</a><a href="${to("/pricing")}">What it costs</a><a href="/privacy/">Privacy</a></footer></div></body></html>`,
   };

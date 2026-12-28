@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { realtimeRecords, sharedStores, shopPlaces, shopStores } from "./shared.js";
+import { realtimeRecords, realtimeSettings, sharedStores, shopPlaces, shopStores } from "./shared.js";
 import { FIRESTORE } from "./firestore.js";
 
 // Records every call and answers each with an empty document (Firestore) or a bare null (the Realtime Database).
@@ -141,4 +141,29 @@ test("a shop answers at its own addresses on the front door, and through the sha
   assert.deepEqual([own.site, own.stockroom, own.fn("stripeWebhook")], ["https://press-two.web.app", "https://press-two-stockroom.web.app", `https://${region}-press-two.cloudfunctions.net/stripeWebhook`]);
   assert.equal(shopPlaces({ shopId: "press-two", projectId: "press-two" }).fn, null, "no region, no function address");
   assert.throws(() => shopPlaces({ shopId: "../x" }), /isn't a shop id/);
+});
+
+test("a stockroom setting in the live database is changed only on the copy that was read, and tried again when it moved on", async () => {
+  let stored = { a: 1 };
+  let version = 1;
+  const asked = [];
+  let meddle = true;
+  const fetch = async (url, { method, headers, body }) => {
+    asked.push([method, url, headers["if-match"] ?? null]);
+    if (method === "GET") return new Response(JSON.stringify(stored), { headers: { etag: `v${version}` } });
+    if (meddle) { meddle = false; stored = { a: 1, b: 2 }; version += 1; }
+    if (headers["if-match"] !== `v${version}`) return new Response("{}", { status: 412 });
+    stored = JSON.parse(body);
+    version += 1;
+    return new Response(body);
+  };
+  const live = realtimeSettings({ fetch, token: async () => "t", databaseUrl: "https://lmb-test-shop-default-rtdb.firebaseio.com/" });
+  assert.equal(await live.change("moth", "bookOwners", (value) => ({ ...value, a: 9 })), true);
+  assert.deepEqual(stored, { a: 9, b: 2 }, "what was saved in between is kept");
+  assert.equal(asked[0][1], "https://lmb-test-shop-default-rtdb.firebaseio.com/shops/moth/lyrical/settings/bookOwners.json");
+  assert.deepEqual(asked.map(([method]) => method), ["GET", "PUT", "GET", "PUT"]);
+  assert.equal(await live.change("moth", "bookOwners", () => null), false);
+  await assert.rejects(live.change("moth", "../record", () => ({})), /not a stockroom setting/);
+  const down = realtimeSettings({ fetch: async () => new Response("", { status: 401 }), token: async () => "t", databaseUrl: "https://x.example" });
+  await assert.rejects(down.change("moth", "catalog", () => ({})), { status: 401 });
 });

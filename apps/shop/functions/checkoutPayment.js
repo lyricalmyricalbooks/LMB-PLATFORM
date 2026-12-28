@@ -70,7 +70,9 @@ function checkoutPaymentActions({
         ...(stockist ? { stockistId: stockist.id } : {}),
         customer: { name: contact.name.trim().slice(0, 200), email: contact.email.trim().toLowerCase().slice(0, 320), phone: typeof contact.phone === 'string' ? contact.phone.trim().slice(0, 80) : '', address: cleanAddress(contact.address), billingAddress: cleanAddress(contact.billingAddress) },
         items,
-        ...(selection ? { fulfillmentSelection: { method: selection.method, optionId: selection.optionId.slice(0, 200), ...(typeof selection.pickupAt === 'string' ? { pickupAt: selection.pickupAt.slice(0, 40) } : {}) } } : {}),
+        ...(selection ? { fulfillmentSelection: { method: selection.method, optionId: selection.optionId.slice(0, 200),
+          ...(selection.method === 'shipping' && Number.isSafeInteger(selection.livePriceCents) ? { livePriceCents: selection.livePriceCents } : {}),
+          ...(typeof selection.pickupAt === 'string' ? { pickupAt: selection.pickupAt.slice(0, 40) } : {}) } } : {}),
         ...(typeof source.shippingMethod === 'string' && source.shippingMethod ? { shippingMethod: source.shippingMethod.slice(0, 200) } : {}),
         ...(typeof source.cartId === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(source.cartId) ? { cartId: source.cartId } : {}),
         referralSource: typeof source.referralSource === 'string' ? source.referralSource.slice(0, 120) : 'direct',
@@ -124,9 +126,10 @@ function checkoutPaymentActions({
     const email = normMarketingEmail(req.body.email);
     const key = (await readAdminSecret("marketing")).unsubscribeKey;
     if (!email || !tokenMatches(email, String(req.body.token || ""), key)) return res.status(400).json({ error: "invalid_link" });
-    await db.collection("marketing-optout").doc(optOutId(email)).set({ at: new Date().toISOString(), source: "email-link" });
-    // The same link also takes the address off the newsletter list (the opt-out record above is kept as proof).
+    // The same link also takes the address off the newsletter list. First, so a signup confirmed at this very moment
+    // (which clears an earlier opt-out) never clears this one, kept as proof.
     await db.collection("newsletter").doc(email).delete().catch(() => {});
+    await db.collection("marketing-optout").doc(optOutId(email)).set({ at: new Date().toISOString(), source: "email-link" });
     // And forgets what they last looked at and what they saved (stillThinking.js, priceDrop.js).
     await Promise.all(["productLooks", "savedProducts"].map(name => db.collection(name).doc(optOutId(email)).delete().catch(() => {})));
     return res.status(200).json({ unsubscribed: true });

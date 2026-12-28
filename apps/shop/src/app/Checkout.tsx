@@ -16,6 +16,7 @@ import { applyFavicon } from "./features/site/favicon";
 import React, { Suspense, lazy, useState, useEffect, useMemo, useReducer, useRef } from "react";
 import { Link } from "react-router";
 import { useCart, catalogUnitPrice, repriceCart, type CartChange } from "./CartContext";
+import { lineChoices, linesToSave, savedLinesToBag } from "./savedBag";
 import { sameOrderLines } from "./features/site/orderLines";
 import { amountIn, orderMoney, orderChargedTotal, totalNeedsConfirming } from "./features/site/orderMoney";
 import { cardAttemptKey, intentIdOf, mayHaveGoneThrough, paymentSettled, reusableCardOrder, type PendingCardOrder } from "./features/site/cardAttempt";
@@ -504,54 +505,8 @@ export function Checkout() {
           // Save cart ID in sessionStorage to keep updating it and resolve it later
           sessionStorage.setItem("fm_checkout_cart_id", urlCartId);
 
-          // Restore cart items
-          const localBooksMap = new Map(books.map(b => [b.id, b]));
-          const restoredItems = (cartData.items || []).map((item: any) => {
-            const matchedBook = localBooksMap.get(item.id);
-            if (matchedBook) {
-              const photoUrl = smallPhotoUrl(matchedBook.photos?.[0]);
-              const shippingProfileId = matchedBook.shippingProfileId || "";
-
-              let variantName = item.variantName || "";
-              let stripePriceId = item.stripePriceId || "";
-              let price = item.price;
-
-              if (item.variantId) {
-                const matchedVariant = matchedBook.variants?.find((v: any) => v.id === item.variantId);
-                if (matchedVariant) {
-                  variantName = matchedVariant.name;
-                  price = catalogUnitPrice(matchedBook, matchedVariant);
-                  if (matchedVariant.stripePriceId) stripePriceId = matchedVariant.stripePriceId;
-                }
-              } else {
-                price = catalogUnitPrice(matchedBook);
-                if (matchedBook.stripePriceId) stripePriceId = matchedBook.stripePriceId;
-              }
-
-              return {
-                id: item.id,
-                variantId: item.variantId || undefined,
-                variantName: variantName || undefined,
-                title: item.title || matchedBook.title,
-                price: Number.isFinite(price) ? price : item.price,
-                quantity: item.qty || item.quantity || 1,
-                photoUrl: item.photoUrl || photoUrl,
-                stripePriceId: stripePriceId || undefined,
-                shippingProfileId: item.shippingProfileId || shippingProfileId,
-              };
-            }
-            return {
-              id: item.id,
-              variantId: item.variantId || undefined,
-              variantName: item.variantName || undefined,
-              title: item.title,
-              price: item.price,
-              quantity: item.qty || item.quantity || 1,
-              photoUrl: item.photoUrl || "",
-              stripePriceId: item.stripePriceId || undefined,
-              shippingProfileId: item.shippingProfileId || "",
-            };
-          });
+          // Restore the bag with its extras, amounts and rhythm
+          const restoredItems = savedLinesToBag(cartData.items, books, cart);
 
           if (restoredItems.length > 0) {
             clearCart();
@@ -704,7 +659,6 @@ export function Checkout() {
   useEffect(() => { if (fulfillmentSelection.method === "pickup" && !pickupTimesAsked) setPickupTimesAsked(1); }, [fulfillmentSelection.method]);
   const pickupTimesLoading = fulfillmentSelection.method === "pickup" && pickupTimes === null;
   const pickupTimeNeeded = fulfillmentSelection.method === "pickup" && (pickupTimesLoading || pickupTimes?.on === true);
-  const sentSelection: FulfillmentSelection = fulfillmentSelection.method === "pickup" && pickupAt ? { ...fulfillmentSelection, pickupAt } : fulfillmentSelection;
 
   const shippingItemsForCart = () => cart.map((item) => {
     const book: any = booksMap.get(item.id);
@@ -1176,6 +1130,9 @@ export function Checkout() {
 
   const isFreeShipping  = appliedDiscount ? appliedDiscount.type === "freeship" : Boolean(autoPick?.freeShipping);
   const selectedShippingQuote = availableRates.find(rate => rate.id === fulfillmentSelection.optionId || rate.name === fulfillmentSelection.optionId);
+  const sentSelection = fulfillmentSelection.method === "shipping" && selectedShippingQuote?.carrierEstimate
+    ? { ...fulfillmentSelection, livePriceCents: Math.round(selectedShippingQuote.price * 100) }
+    : fulfillmentSelection.method === "pickup" && pickupAt ? { ...fulfillmentSelection, pickupAt } : fulfillmentSelection;
   const selectedLocalQuote = localQuotes.find(quote => quote.id === fulfillmentSelection.optionId && quote.method === fulfillmentSelection.method);
   const shippingCost = !physicalItems.length ? 0 : fulfillmentSelection.method === "shipping" ? Number(selectedShippingQuote?.price || 0) : Number(selectedLocalQuote?.price || 0);
   const finalShipping   = isFreeShipping ? 0 : shippingCost;
@@ -1282,18 +1239,7 @@ export function Checkout() {
 
       abandonedCartApi.upsert(recoveryCartId, {
         email: customer.email,
-        items: cart.map(i => ({
-          id: i.id,
-          variantId: i.variantId || "",
-          variantName: i.variantName || "",
-          title: i.title,
-          price: i.price,
-          quantity: i.quantity,
-          photoUrl: i.photoUrl || "",
-          stripePriceId: i.stripePriceId || "",
-          stockLimit: i.stockLimit ?? null,
-          shippingProfileId: i.shippingProfileId || ""
-        })),
+        items: linesToSave(cart),
         subtotal: cartTotal,
         customer,
       });
@@ -1333,6 +1279,8 @@ export function Checkout() {
     // The shown rates were profile rates (the browser's carrier request failed or timed out) or old
     // carrier rates: fetch the carrier's rates again and make the shopper pick from them.
     if (shouldRefetchRates(data)) {
+      // Even an automatically selected service now needs an explicit choice.
+      setChosenTerms(shippingTerms(availableRates, fulfillmentSelection.optionId) ?? "");
       setFulfillmentSelection(current => (current.method === "shipping" ? { ...current, optionId: "" } : current));
       setRatesRefresh(n => n + 1);
     }
@@ -1571,12 +1519,7 @@ export function Checkout() {
           photoUrl: item.photoUrl,
           stripePriceId: item.stripePriceId || null,
           shippingProfileId: item.shippingProfileId || null,
-          // The server re-prices extras from the catalog; only their ids and wording are used.
-          ...(item.addOns?.length ? { addOns: item.addOns.map(addOn => ({ id: addOn.id, ...(addOn.text ? { text: addOn.text } : {}) })) } : {}),
-          ...(item.giftCardDetails ? { giftCardDetails: item.giftCardDetails } : {}),
-          ...(item.chosenPrice !== undefined ? { chosenPrice: item.chosenPrice } : {}),
-          ...(item.earlyPass ? { earlyPass: item.earlyPass } : {}),
-          ...(item.repeat ? { repeat: { every: item.repeat } } : {}),
+          ...lineChoices(item),
         })),
         ...(giftCards.length ? { giftCards: giftCards.map(card => ({ code: card.code })) } : {}),
         subtotal: itemsSubtotal,
@@ -1668,11 +1611,7 @@ export function Checkout() {
             currency: currency.toLowerCase(),
             orderDraft: {
               customer,
-              items: cart.map(item => ({ id: item.id, variantId: item.variantId || null, quantity: item.quantity,
-                ...(item.addOns?.length ? { addOns: item.addOns.map(addOn => ({ id: addOn.id, ...(addOn.text ? { text: addOn.text } : {}) })) } : {}),
-                ...(item.giftCardDetails ? { giftCardDetails: item.giftCardDetails } : {}),
-                ...(item.earlyPass ? { earlyPass: item.earlyPass } : {}),
-                ...(item.chosenPrice !== undefined ? { chosenPrice: item.chosenPrice } : {}) })),
+              items: cart.map(item => ({ id: item.id, variantId: item.variantId || null, quantity: item.quantity, ...lineChoices(item) })),
               ...(physicalItems.length ? { fulfillmentSelection: sentSelection } : {}),
               ...(orderData.shippingMethod ? { shippingMethod: orderData.shippingMethod } : {}),
               ...(checkoutCartId ? { cartId: checkoutCartId } : {}),

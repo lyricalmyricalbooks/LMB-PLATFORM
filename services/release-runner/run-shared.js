@@ -23,7 +23,7 @@ import { PLATFORM_PROJECT } from "../../setup/real.js";
 import { REGION } from "../../setup/steps.js";
 import { buildAndPublish } from "../../setup/shopSite.js";
 import { keepSitePictures } from "./sitePictures.js";
-import { deployClient } from "../../clients/deploy.js";
+import { deployClient, functionsFingerprint } from "../../clients/deploy.js";
 import { firestoreClient } from "../../clients/firestore.js";
 import { googleClients } from "../../clients/google.js";
 import { firestoreAuditLog, firestoreRegistry } from "../../clients/registry.js";
@@ -151,6 +151,9 @@ export async function realSharedRelease({ version, dryRun = false, testShopOnly 
   const result = await runSharedRelease({
     version, dryRun, print, region, platformUrl: env.PLATFORM_URL, projects, registry, auditLog, builder, deploy,
     keepOnFailedCheck: testShopOnly,
+    functionsHashOf: env.FORCE_FUNCTIONS_DEPLOY === "1"
+      ? null
+      : (v, { region: r, envFile }) => functionsFingerprint({ appDir: join(builder.dir(v), "apps", "shop"), region: r, envFile }),
     notesOf: (v) => releaseNotes(builder.dir(v)),
     migrations: createRequire(import.meta.url)("../../apps/shop/functions/migrations/list.js").length,
     siteCheck: siteCheckClient({ fetch }),

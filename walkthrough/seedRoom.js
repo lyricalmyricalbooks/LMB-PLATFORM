@@ -3,6 +3,7 @@
 // dealt with, and a few things in the activity log. Every step goes through the platform's own code (sign-up, the shop
 // maker, billing on the pretend Stripe, the repair queue, the support inbox, recovery, the breach register), so what
 // the control room shows is what those parts would really write. Made-up people and money only.
+import { createErrorBook } from "../services/errors/errorBook.js";
 import { readFile } from "node:fs/promises";
 import { adminClaims, person } from "./world.js";
 import { TERMS_VERSION } from "../terms/terms.js";
@@ -447,6 +448,19 @@ export async function seedRoom(world) {
     projects: [{ projectId: "lmb-test-shop", status: "shipped", pages: { done: ["test-shop", "test-goods"], failed: [] } }, ...(toShops ? [{ projectId: "demo-shops", status: "shipped", pages: { done: ["kestrel", "fieldnote", "moth-press"], failed: [] } }] : [])],
   });
 
+  // What went wrong lately, for the Errors page: two still open, one marked fixed, and two things in shops.
+  const broke = async (list, { method, path, words, at, shopId = null, state = null, provider = null, day = 1 }) => {
+    const error = Object.assign(new Error(words), { stack: `Error: ${words}\n    at ${at[0]}\n    at ${at[1]}`, ...(provider ? { fromProvider: provider } : {}) });
+    let id = null;
+    for (const [i, days] of [...list].sort((a, b) => b - a).entries()) id = await createErrorBook({ store: world.errorStore, now: () => new Date(daysAgo(days)) }).record({ method, path, error, shopId: Array.isArray(shopId) ? shopId[i % shopId.length] : shopId, code: `${String(day).padStart(2, "0")}${String(i).padStart(2, "0")}9a2b` });
+    if (state === "fixed") await world.errorStore.update(id, (was) => ({ ...was, state: "fixed", fixedAt: daysAgo(1), fixedBy: "admin@example.com" }));
+  };
+  await broke([0.05, 0.1, 1.2, 1.4, 3, 4.1], { day: 1, method: "POST", path: "/api/shop-billing/invoices", words: "The bill list didn’t answer in time", at: ["recentBills (/app/services/billing/billing.js:412:11)", "run (/app/accounts/shopBillingDoor.js:131:20)"], shopId: ["kestrel", "moth-press"], provider: "stripe" });
+  await broke([6], { day: 2, method: "POST", path: "/api/signup/address", words: "The address check gave no answer", at: ["checkWebAddress (/app/signup/signup.js:210:9)", "handle (/app/signup/api.js:158:22)"] });
+  await broke([5, 5.2, 8], { day: 3, method: "GET", path: "/api/control/income", words: "Cannot read the month of an empty list", at: ["incomeMonths (/app/control-room/incomeHistory.js:88:14)", "read (/app/control-room/incomeHistory.js:140:5)"], state: "fixed" });
+  world.shopErrors.set("kestrel", [{ app: "website", rows: [{ kind: "section", message: "The gallery section had no pictures to show", lastPath: "/", count: 7, lastSeenAt: daysAgo(0.6), section: "gallery", stack: "" }] }]);
+  world.shopErrors.set("fieldnote", [{ app: "website", rows: [{ kind: "section", message: "The gallery section had no pictures to show", lastPath: "/about", count: 2, lastSeenAt: daysAgo(1.1), section: "gallery", stack: "" }] }, { app: "stockroom", rows: [{ kind: "error", message: "The label printer didn’t answer", tab: "Orders", ts: Date.parse(daysAgo(2)), stack: "" }] }]);
+
   // Two presses still in setup mode, through the front door's own calls, for the Setting up page.
   for (const [owner, answers] of SETUP_PRESSES) {
     const made = await world.ask(owner, "POST", "/api/press", {});
@@ -454,6 +468,7 @@ export async function seedRoom(world) {
     const saved = await world.ask(owner, "POST", "/api/press/setup", { pressId: made.body.press.pressId, ...answers });
     if (saved.status !== 200) throw new Error(`the walkthrough couldn't save a press's setup: ${saved.body?.message}`);
   }
+  await seedAutopilot(world, { daysAgo });
   return world;
 }
 
@@ -473,7 +488,7 @@ async function seedMarketing(world, { daysAgo, dayOf }) {
     for (const [day, n] of Object.entries(days)) for (let i = 0; i < n; i += 1) await world.siteVisits.add(day, "campaign");
   };
   await put("potters", 18, [4, 9, 14, 11, 8, 12, 16, 10, 7, 9, 13, 11, 8, 6, 9, 12, 10, 7, 5], { title: "Potters on Instagram", place: "instagram", audience: "makers", starter: "juniper-slow-season", style: "sage", headline: "A shop for what you make, open today", limitCents: 15000, perDayCents: 500, perDaySince: dayOf(18) });
-  await put("market", 26, [21, 13, 4, 2, 0, 1, 6, 9, 3], { title: "The makers’ market flyer", place: "flyer", audience: "home", starter: "starter-commission", style: "walnut", headline: "Sell between markets, too", spent: [{ id: "flyers", cents: 3800, on: dayOf(27) }] });
+  await put("market", 26, [21, 13, 4, 2, 0, 1, 6, 9, 3], { title: "The makers’ market flyer", place: "flyer", audience: "home", starter: "starter-commission", style: "walnut", headline: "Sell between markets, too", trialDays: 60, trialLog: [{ at: daysAgo(26), days: 60 }], spent: [{ id: "flyers", cents: 3800, on: dayOf(27) }] });
   await put("newsletter", 9, [31, 12, 5, 2, 1], { title: "The Tuesday craft newsletter", place: "newsletter", audience: "art", starter: "starter-gallery", style: "linen", headline: "A shop for your prints, open today", spent: [{ id: "letter", cents: 6000, on: dayOf(9) }] });
   await put("summer-fair", 78, [8, 5, 2], { title: "Summer fair cards", place: "market", audience: "clothes", starter: "aurel-editorial", style: "sand", headline: "A shop for your clothes, open today", state: "stopped", spent: [{ id: "cards", cents: 2400, on: dayOf(78) }] });
   // Who came by them. Their sign-ups say which one, as the join page writes it.
@@ -515,10 +530,43 @@ async function seedLetters(world, { daysAgo, dayOf }) {
   const tile = (title, art, tint) => ({ id: "top", kind: "tile", title, art, tint });
   const words = (text) => ({ id: "words", kind: "words", text });
   const go = (label, to) => ({ id: "go", kind: "button", words: label, to });
+  // Three shops said yes to news, one stopped it; the rest haven't said (accounts/news.js).
+  for (const [i, shopId] of every.entries()) {
+    const { ownerEmail } = await world.registry.getShop(shopId);
+    if (i < 3) await world.registry.updateShop(shopId, { newsAskedAt: daysAgo(20 - i * 4), newsAskedBy: ownerEmail, newsAskedHow: "account" });
+    if (i === 4) await world.registry.updateShop(shopId, { newsStoppedAt: daysAgo(9) });
+  }
   const put = (id, row) => world.letterStore.create(id, { id, ...base, createdAt: daysAgo(3), savedAt: daysAgo(1), ...row });
   const gone = (days, shops, pressed) => ({ list: shops, to: Object.fromEntries(shops.map((shopId, i) => [shopId, { key: `${days}${i}`.padStart(16, "0"), tries: 1, at: daysAgo(days - i * 0.0002) }])), pressed: Object.fromEntries(shops.slice(0, pressed).map((shopId, i) => [shopId, daysAgo(days - (i < pressed - 1 ? 0.02 : 1.3) - i * 0.004)])), state: "sent", approvedAt: daysAgo(days), finishedAt: daysAgo(days) });
   await put("walkgiftcard", { start: "new", subject: "Send a gift card by email, on the day", line: "New in your shop, and it takes a minute to try.", blocks: [tile("Send a gift card by email", "gift", "sky"), words("Hello {name},\n\nYour customers can now pick the day a gift card arrives. They write a note, and it lands in the inbox that morning."), go("Try it in your shop", "giftCards"), { id: "own", kind: "numbers", month: "last" }], when: { day: dayOf(-5), time: "09:00" }, list: every, state: "waiting", approvedAt: daysAgo(0.2) });
   await put("walkbusyweek", { start: "tip", subject: "Ready for a busy week?", blocks: [tile("Ready for a busy week?", "calendar", "lilac"), words("Hello {name},\n\nThree small things to do before the rush.")], state: "draft", savedAt: daysAgo(1.1) });
   await put("walkdeposits", { start: "new", subject: "Ask for part of the price when someone books", blocks: [tile("Bookings can take a deposit", "calendar", "sky"), words("Hello {name},\n\nAsk for part of the price when someone books. It’s in Bookings, under each service."), go("Try it", "discounts")], ...gone(6, every.slice(0, 5), 3) });
   await put("walkmonthago", { start: "month", subject: "Your month", month: dayOf(40).slice(0, 7), onHome: false, blocks: [{ id: "numbers", kind: "numbers", month: "last" }, words("Hello {name},\n\nTwo things are new in your shop this month."), go("See your month", "analytics")], ...gone(23, every, Math.max(1, every.length - 2)) });
+  const said = (i, words = "") => ({ ask: { i, words, at: daysAgo(3.8) } });
+  await put("walkquestion", { start: "new", subject: "One quick question", onHome: false, blocks: [tile("What should we build next?", "chat", "lilac"), words("Hello {name},\n\nYou know best what would help {shop}."), { id: "ask", kind: "ask", text: "What would help you most?", answers: ["Selling in person", "Better emails", "Quicker posting"] }],
+    ...gone(4, every.slice(0, 6), 4), answers: Object.fromEntries(every.slice(0, 4).map((shopId, i) => [shopId, said([0, 0, 2, 0][i], ["We do four fairs a year, and the till is the hard part.", "", "Labels take me an hour every Friday.", ""][i])])) });
+  await put("walkhello001", { start: "new", subject: "How are your first weeks going?", auto: { when: "opened", days: 14, since: daysAgo(30) }, onHome: false, blocks: [tile("Two weeks open", "store", "mint"), words("Hello {name},\n\n{shop} has been open for two weeks. How is it going? Press reply, it comes to me.")], ...gone(5, every.slice(2, 4), 0), state: "auto", finishedAt: null });
+  await put("walkthanks01", { start: "new", subject: "Thank you for waiting", auto: { when: "waiting", days: 2 }, who: { groups: ["waiting"], shopIds: [] }, onHome: false, blocks: [tile("You’re in line", "letter", "sky"), words("Hello,\n\nThank you for asking about Colophon. We write to you the moment your place comes up.")], state: "draft" });
+}
+
+/** Two weeks of Autopilot (control-room/autopilot.js): what it did, one thing it couldn't settle, and a look at today. */
+async function seedAutopilot(world, { daysAgo }) {
+  await world.autopilot.run();
+  const did = (n, job, title, said, more = {}) => ({ id: `${job}.${String(n).padStart(24, "0")}`, job, key: `walk-${n}`, shopId: null, name: null, title, words: "", state: "done", said, by: "autopilot", tries: 1, at: daysAgo(more.days), firstAt: daysAgo(more.days), startedAt: daysAgo(more.days), doneAt: daysAgo(more.days), ...more.row });
+  const rows = [
+    did(1, "jobs-again", "Nightly backups of every shop and the stockroom", "Done again, and it went well this time.", { days: 0.2 }),
+    did(2, "errors-tidy", "The card company took too long to answer", "Marked fixed.", { days: 0.4 }),
+    did(3, "repairs-again", "Kestrel Books", "Fixed, and it passes its checks again.", { days: 1.1, row: { shopId: "kestrel" } }),
+    did(4, "questions-close", "Can I print my own labels?", "Closed.", { days: 1.3, row: { shopId: "kestrel" } }),
+    did(5, "questions-close", "Where do I change my hours?", "Closed.", { days: 1.3, row: { shopId: "lantern-zines" } }),
+    did(6, "runs-again", "Your test shops", "Started again.", { days: 2.2 }),
+    did(7, "stuck-emails", "Kestrel Books", "2 emails on their way.", { days: 3.1, row: { shopId: "kestrel", by: "admin@example.com" } }),
+    did(8, "jobs-again", "See what Google sees", "Done again, and it went well this time.", { days: 4.4 }),
+    did(9, "errors-tidy", "A picture was too big to save", "Marked fixed.", { days: 6.4 }),
+    did(10, "questions-close", "How do I add a second photo?", "Closed.", { days: 8.3 }),
+    did(11, "repairs-again", "Lantern Zines", "Fixed, and it passes its checks again.", { days: 9.2, row: { shopId: "lantern-zines" } }),
+    did(12, "jobs-again", "Time shops on a phone", "Done again, and it went well this time.", { days: 11.4 }),
+    { ...did(13, "runs-again", "Colophon itself", "It was started again earlier today and stopped again, so this one is for you.", { days: 0.6 }), state: "gave-up", doneAt: null },
+  ];
+  for (const row of rows) await world.autopilotStore.update(row.id, () => row);
 }

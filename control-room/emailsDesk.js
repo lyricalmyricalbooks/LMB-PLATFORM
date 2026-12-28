@@ -2,8 +2,9 @@
 // send to their shoppers and teams, with when each goes, who gets it, how many went out in 30 days and a preview.
 //
 // From Colophon (services/email/catalog.js): sends and failures per kind from the email service's sent log, a preview
-// drawn with sample words, "Send a test to me", and a pause for the friendly extras only (PAUSABLE_KINDS; the platform
-// record `emailPauses` = { kinds: { <kind>: { at, by } } }, read by the email service before each send).
+// drawn with sample words, "Send a test to me", a pause for the friendly extras only (PAUSABLE_KINDS; the platform
+// record `emailPauses` = { kinds: { <kind>: { at, by } } }, read by the email service before each send), and the owner's
+// own words (services/email/ownWords.js; `emailWords` = { kinds: { <kind>: { subject, line, subjectFr, lineFr, at, by } } }).
 // From shops (services/email/shopCatalog.js): each live shop's own email log (`emailLog`, 30 days) counted per email,
 // what each shop turned off or wrote in its own words (Settings › Notifications), and emails waiting to retry. Counts
 // only: never a shopper's name, address or what a shop wrote.
@@ -20,9 +21,11 @@
 import { ControlError, adminOf, eachInTurn } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
 import { PAUSABLE_KINDS, PLATFORM_EMAILS, SECTIONS, TO_WORDS, emailEntry, previewEmail } from "../services/email/catalog.js";
+import { LINE_KINDS, SUBJECT_KINDS, namesShop, readOwnWords, withOwnWords } from "../services/email/ownWords.js";
 import { SHOP_EMAILS, SHOP_SECTIONS, SHOP_TO_WORDS, previewShopEmail, shopEmailChoices, shopEmailFor } from "../services/email/shopCatalog.js";
 
 export const PAUSES_RECORD = "emailPauses";
+export const WORDS_RECORD = "emailWords";
 export const DAYS = 30;
 const SHOPS_AT_ONCE = 4;
 const LOG_READ = 5000;
@@ -31,7 +34,7 @@ const since = (now) => new Date(now.getTime() - DAYS * 86_400_000).toISOString()
 const pausesOf = (record) => (record?.kinds && typeof record.kinds === "object" ? record.kinds : {});
 
 /** From Colophon: each kind with its sends, failures and last send over 30 days, newest log first. */
-export function summarizePlatformEmails({ entries = [], pauses = {}, sending = false, now = new Date() }) {
+export function summarizePlatformEmails({ entries = [], pauses = {}, words = {}, sending = false, now = new Date() }) {
   const counts = new Map();
   // Stopped: an email failed in the last day and nothing has gone out since (Today shows a line while it lasts).
   const dayAgo = new Date(now.getTime() - 86_400_000).toISOString();
@@ -57,6 +60,7 @@ export function summarizePlatformEmails({ entries = [], pauses = {}, sending = f
     return {
       kind: e.kind, name: e.name, section: e.section, when: e.when, to: e.to, toWords: TO_WORDS[e.to],
       pausable: e.pausable, french: e.french, paused: e.pausable && Boolean(pauses[e.kind]), pausedAt: pauses[e.kind]?.at ?? null,
+      own: LINE_KINDS.has(e.kind) ? { subject: SUBJECT_KINDS.has(e.kind), shop: namesShop(e.kind), words: words[e.kind] ?? null } : null,
       sent: c.sent, failed: c.failed, lastAt: c.lastAt,
     };
   });
@@ -115,6 +119,8 @@ const liveShop = (row) => row && row.status === "live" && !row.closure;
 
 export function createEmailsDesk({ admins, sentLog, email, sending = () => false, state, registry, auditLog, shopData, activity = null, now = () => new Date() }) {
   const pauses = async () => pausesOf(await state.get(PAUSES_RECORD).catch(() => null));
+  const wordsKept = async () => pausesOf(await state.get(WORDS_RECORD).catch(() => null));
+  const own = (words, language) => (parts) => withOwnWords(parts, words, { french: language === "fr", pressName: "Moth Press" });
 
   return {
     /** Whether the email service should skip this friendly extra (passed to createEmailService as `paused`). */
@@ -122,23 +128,35 @@ export function createEmailsDesk({ admins, sentLog, email, sending = () => false
       return PAUSABLE_KINDS.has(kind) && Boolean((await pauses())[kind]);
     },
 
+    /** What the owner wrote for this email, or null (passed to createEmailService as `ownWords`). */
+    async ownWords(kind) {
+      return LINE_KINDS.has(kind) ? (await wordsKept())[kind] ?? null : null;
+    },
+
     /** Emails › From Colophon. */
     async platform(claims) {
       adminOf(claims, admins, now().getTime());
       const entries = sentLog?.listSince ? await sentLog.listSince(since(now())) : [];
-      const page = summarizePlatformEmails({ entries, pauses: await pauses(), sending: Boolean(sending()), now: now() });
+      const page = summarizePlatformEmails({ entries, pauses: await pauses(), words: await wordsKept(), sending: Boolean(sending()), now: now() });
       // Each email's subject in its sample words, so the list reads like an inbox.
-      for (const row of page.emails) row.subject = previewEmail(row.kind, { settings: email.settings }).subject;
+      for (const row of page.emails) row.subject = previewEmail(row.kind, { settings: email.settings, own: own(row.own?.words, "en") }).subject;
       return page;
     },
 
-    /** One Colophon email drawn with its sample words. */
-    async preview(claims, { kind, language = "en" } = {}) {
+    /** One Colophon email drawn with its sample words and the owner's own, or with `words` still being typed. */
+    async preview(claims, { kind, language = "en", words } = {}) {
       adminOf(claims, admins, now().getTime());
       const entry = emailEntry(kind);
       if (!entry) throw new ControlError(404, "There's no email by that name.");
-      const mail = previewEmail(kind, { settings: email.settings, language: language === "fr" ? "fr" : "en" });
-      return { kind, language: language === "fr" && entry.french ? "fr" : "en", subject: mail.subject, html: mail.html, text: mail.text };
+      let mine = words === undefined ? (await wordsKept())[kind] : null;
+      if (words) {
+        const typed = readOwnWords(kind, words);
+        if (typed.problem) throw new ControlError(400, typed.problem);
+        mine = typed.words;
+      }
+      const drawn = language === "fr" && entry.french ? "fr" : "en";
+      const mail = previewEmail(kind, { settings: email.settings, language: drawn, own: own(mine, drawn) });
+      return { kind, language: drawn, subject: mail.subject, html: mail.html, text: mail.text };
     },
 
     /** Sends one Colophon email with its sample words to the admin who asked, marked [Test]. */
@@ -155,6 +173,25 @@ export function createEmailsDesk({ admins, sentLog, email, sending = () => false
       return { sentTo: by };
     },
 
+    /** Keeps the owner's own words for one email; every box empty puts the usual words back. */
+    async saveWords(claims, { kind, words } = {}) {
+      const by = adminOf(claims, admins, now().getTime());
+      const entry = emailEntry(kind);
+      if (!entry) throw new ControlError(404, "There's no email by that name.");
+      const typed = readOwnWords(kind, words ?? {});
+      if (typed.problem) throw new ControlError(400, typed.problem);
+      // Read plainly: a record that can't be read must not be written over with this one email's words.
+      const kinds = { ...pausesOf(await state.get(WORDS_RECORD)) };
+      const at = now().toISOString();
+      const had = Boolean(kinds[kind]);
+      if (typed.words) kinds[kind] = { ...typed.words, at, by };
+      else delete kinds[kind];
+      if (!typed.words && !had) return { kind, words: null };
+      await state.set(WORDS_RECORD, { kinds, updatedAt: at, by });
+      if (activity) await activity.record(activityEntry({ at, by, what: typed.words ? "email-words" : "email-words-usual", detail: { kind, name: entry.name } }));
+      return { kind, words: kinds[kind] ?? null };
+    },
+
     /** Pauses or restarts one friendly extra. Anything else always sends. */
     async pause(claims, { kind, paused } = {}) {
       const by = adminOf(claims, admins, now().getTime());
@@ -165,7 +202,7 @@ export function createEmailsDesk({ admins, sentLog, email, sending = () => false
       if (paused === true) kinds[kind] = { at, by };
       else delete kinds[kind];
       await state.set(PAUSES_RECORD, { kinds, updatedAt: at, by });
-      if (activity) await activity.record(activityEntry({ at, by, what: paused === true ? "email-paused" : "email-resumed", detail: { kind } }));
+      if (activity) await activity.record(activityEntry({ at, by, what: paused === true ? "email-paused" : "email-resumed", detail: { kind, name: emailEntry(kind)?.name ?? null } }));
       return { kind, paused: paused === true };
     },
 
@@ -210,6 +247,7 @@ export function createEmailsDesk({ admins, sentLog, email, sending = () => false
 //   POST /api/control/emails/preview         { kind, language }
 //   POST /api/control/emails/test            { kind, language }  sends to the signed-in admin, marked [Test]
 //   POST /api/control/emails/pause           { kind, paused }    friendly extras only
+//   POST /api/control/emails/words           { kind, words }     the owner's own words; all empty puts the usual ones back
 //   GET  /api/control/emails/shops           From shops
 //   POST /api/control/emails/shop-preview    { id }
 export function emailsDeskRoutes(desk) {
@@ -219,6 +257,7 @@ export function emailsDeskRoutes(desk) {
     "POST /api/control/emails/preview": (claims, request) => desk.preview(claims, body(request)),
     "POST /api/control/emails/test": (claims, request) => desk.test(claims, body(request)),
     "POST /api/control/emails/pause": (claims, request) => desk.pause(claims, body(request)),
+    "POST /api/control/emails/words": (claims, request) => desk.saveWords(claims, body(request)),
     "GET /api/control/emails/shops": (claims) => desk.shops(claims),
     "POST /api/control/emails/shop-preview": (claims, request) => desk.shopPreview(claims, body(request)),
   };

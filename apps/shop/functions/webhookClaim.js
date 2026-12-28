@@ -40,6 +40,7 @@ async function releaseWebhookEvent(ref) {
 }
 
 module.exports = {
+  isAlreadyExists,
   claimWebhookEvent,
   completeWebhookEvent,
   releaseWebhookEvent,

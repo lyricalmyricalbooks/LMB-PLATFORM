@@ -26,7 +26,11 @@
 export function toCents(amount) {
   const n = Number(amount);
   if (!Number.isFinite(n)) return 0;
-  return Math.round((n + Number.EPSILON) * 100);
+  // Round ties away from zero so a reversal cancels the original entry.
+  // Compensate for binary drift at the scale of the amount being rounded.
+  const magnitude = Math.abs(n) * 100;
+  const cents = Math.round(magnitude + Math.min(1e-7, magnitude * Number.EPSILON));
+  return cents && n < 0 ? -cents : cents;
 }
 
 /** @param {number} cents @returns {number} */

@@ -2,6 +2,7 @@
 // from Orders by the calmer admin plan, choice B, so there is one list of every sale): website orders beside the fairs,
 // stockists, invoices and hand-entered sales the stockroom recorded, with a Where menu, a When menu and a search. A sale opens as a drawer (SaleStory.tsx), whose button leads to its order, or to the book in the stockroom, where
 // sales are changed. The stockroom stays the master count, so its sales are asked of it (stockroomBridge.ts).
+import { saveCsv } from "./xlsxWriter";
 import { useEffect, useMemo, useState } from "react";
 import { ActionMenu, DataTable, EmptyState, ErrorState, LoadingState, PageActions, SearchField, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
 import { FilterTabs, ListCard, Photo } from "./riso/board";
@@ -116,10 +117,7 @@ export function AllSales({ onOpenOrder }: { onOpenOrder: (id: string) => void })
   const copies = (n: number) => `${n.toLocaleString()} ${n === 1 ? (w("copies") === "copies" ? "copy" : "item") : w("copies")}`;
   // The rows on screen, every one (not only the first hundred), as a spreadsheet for the books or an accountant.
   const download = () => {
-    const url = URL.createObjectURL(new Blob([salesCsv(visible, { period: periodLabel, channel: channelLabel, words: w })], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url; a.download = salesCsvName(active, period); a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveCsv(salesCsvName(active, period), salesCsv(visible, { period: periodLabel, channel: channelLabel, words: w }));
   };
   // Each currency on a line of its own, sized to the tile (sales.css), so a sum never breaks in the middle.
   const takings = (

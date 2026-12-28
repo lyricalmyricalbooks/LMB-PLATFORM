@@ -6,9 +6,10 @@ import { Pan } from "./riso/popup";
 import { plainError } from "./plainError";
 import { NEW_DISCOUNT_KEY } from "./searchActions";
 import { useState, useEffect, useMemo } from "react";
-import { Clock, Link2, Plus, Tag, Trash2, Upload } from "lucide-react";
+import { Clock, Link2, Palette, Plus, Tag, Trash2, Upload } from "lucide-react";
 import { DiscountMoveDialog } from "./DiscountMoveDialog";
 import { MoreMenu } from "./riso/calm";
+import { openInDesigner } from "./studioBridge";
 import { BigFigure, Bars, Board, BoardTile, FilterTabs, Meter, RankBars, TileList, TileRow, RowPic } from "./riso/board";
 import { DiscountStory } from "./DiscountStory";
 import { averageWithout, discountNudges, discountResults, discountWeeks } from "./discountResults";
@@ -29,6 +30,7 @@ import { copyText } from "./clipboard";
 import { discountShareLink } from "../features/site/sharedDiscount";
 import { MAX_BATCH, batchCodes, cleanPrefix, codesCsv, randomCode } from "./discountCodes";
 import { useShopWords } from "./shopWords";
+import { saveCsv } from "./xlsxWriter";
 import { cleanTags, shopTags, tagKey } from "./productTags";
 import {
   ActionMenu, PageActions, Checkbox, ConfirmDialog, Dialog, EmptyState, ErrorState, GhostButton, IconButton, LoadingState,
@@ -104,7 +106,7 @@ function DiscountForm({ onPickSet, initial, otherCodes = [], books, shopCategori
 
   const validate = () => {
     const batching = batch.on && !isEdit && !automatic;
-    const e = validateDiscountDraft(batching ? { ...form, code: randomCode(batch.prefix), usageLimit: "" } : form, undefined, otherCodes, giftBook, isEdit ? String(initial?.expiryDate || "") : "");
+    const e = validateDiscountDraft(batching ? { ...form, code: randomCode(batch.prefix), usageLimit: "" } : form, undefined, otherCodes, giftBook, isEdit ? String(initial?.expiryDate || "") : "", w);
     const n = Number(batch.count);
     if (batching && !(Number.isInteger(n) && n >= 1 && n <= MAX_BATCH)) e.batch = `Choose between 1 and ${MAX_BATCH} codes.`;
     setErrors(e);
@@ -475,10 +477,7 @@ export function Discounts() {
     const failed = codes.length - created.length;
     if (created.length) {
       try {
-        const url = URL.createObjectURL(new Blob([codesCsv(created, describeDiscount(data, books || []))], { type: "text/csv;charset=utf-8" }));
-        const a = document.createElement("a");
-        a.href = url; a.download = `discount-codes-${today()}.csv`; a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        saveCsv(`discount-codes-${today()}.csv`, codesCsv(created, describeDiscount(data, books || [])));
       } catch { /* the codes are still in the list */ }
     }
     if (!failed) toast.success(`${created.length} single-use codes created`);
@@ -540,7 +539,16 @@ export function Discounts() {
 
   return (
     <div className="rp-stack">
-      {discounts.length > 0 && <PageActions><MoreMenu actions={[{ label: "New “Pick any three” offer", onSelect: () => { setEditing(null); setNewSet(true); } }, { label: "Bring codes over", onSelect: () => setMoving(true) }]} /><PrimaryButton onClick={() => { setEditing(null); setFormOpen(true); }}>New discount</PrimaryButton></PageActions>}
+      <PageActions>
+        <MoreMenu actions={[
+          ...(discounts.length > 0 ? [
+            { label: "New “Pick any three” offer", onSelect: () => { setEditing(null); setNewSet(true); } },
+            { label: "Bring codes over", onSelect: () => setMoving(true) },
+          ] : []),
+          { label: "Design Pick a set page", icon: <Palette size={16} aria-hidden />, onSelect: () => openInDesigner({ templateId: "setsPage", leftTab: "sections" }) },
+        ]} />
+        {discounts.length > 0 && <PrimaryButton onClick={() => { setEditing(null); setFormOpen(true); }}>New discount</PrimaryButton>}
+      </PageActions>
 
       {discounts.length === 0 ? (
         <SectionCard>

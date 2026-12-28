@@ -1,5 +1,5 @@
 import type { Book } from "./types";
-import { displayPrice, showsSale } from "./displayPrice";
+import { shelfPrice, showsSale } from "./displayPrice";
 import { preorderActive } from "./preorder";
 import { bookInCategory, categoryNames, normalizeCategories } from "./categoryMembership.mjs";
 import { bookSlug } from "./staffNotes";
@@ -114,8 +114,8 @@ function sortBooks(list: any[], sort: string, manual: string[]): any[] {
     indexed.sort(by(rank));
   } else if (sort === "newest") indexed.sort(by(bookDateMs, -1));
   else if (sort === "title") indexed.sort(by((b) => String(b?.title || "").toLocaleLowerCase()));
-  else if (sort === "priceLow") indexed.sort(by((b) => displayPrice(b)));
-  else if (sort === "priceHigh") indexed.sort(by((b) => displayPrice(b), -1));
+  else if (sort === "priceLow") indexed.sort(by((b) => shelfPrice(b)));
+  else if (sort === "priceHigh") indexed.sort(by((b) => shelfPrice(b), -1));
   else return inShopOrder(list);
   return indexed.map((x) => x.book);
 }

@@ -4,7 +4,7 @@
 import { ownerOf } from "../todo.js";
 import { waitsFor } from "./addressWords.js";
 import { blank, board, facts, nothing, pair, picks, rows } from "./rows.js";
-import { face, figureTile, split } from "./tiles.js";
+import { chipOf, face, figureTile, split } from "./tiles.js";
 import { icon } from "./todayUi.js";
 import { PROTECTION_ROWS, protectionCount } from "./protectionUi.js";
 
@@ -28,6 +28,8 @@ const outline = ({ el }, words, run, className = "") => press(el("button", { typ
 const rowBtn = (tools, words, run, label) => { const b = outline(tools, words, run, "cr-row-btn"); if (label) b.setAttribute("aria-label", label); return b; };
 const linkBtn = ({ el }, words, run) => press(el("button", { type: "button", className: "cr-link-btn", textContent: words }), run);
 const away = ({ el }, href, words, className = "rp-btn cr-outline") => el("a", { className, href, target: "_blank", rel: "noopener", textContent: words });
+/** A link to GitHub's own button. What was asked for here is taken back as it opens, so it never starts twice. */
+const byHand = (tools, href, takeBack) => { const link = away(tools, href, "Start it on GitHub instead"); link.addEventListener("click", takeBack); return link; };
 const para = ({ el }, words, className = "cr-run-words") => el("p", { className, textContent: words });
 
 // ── Right now ──
@@ -84,12 +86,12 @@ export function renderNextUpdate({ el, view, runs, onSend, onCancel, now = Date.
     el("span", { className: "cr-step-mark", ariaHidden: "true" }, state === "done" ? icon("check", 16) : state === "bad" ? icon("x", 16) : null), words, el("span", { className: "rp-sr-only", textContent: `: ${STEP[state]}` }))));
   if (!view.fresh) {
     const back = view.sending?.back && view.sending.state !== "done" ? view.sending : null;
-    return board(tools, { title: back ? "Going back one update" : "Every shop has the newest update", lead: back ? null : `Version ${shortVersion(view.live.version)}, since ${dayWords(view.live.at)}. The next one shows here once it’s on your test shops.` },
+    return board(tools, { title: back ? "Going back one update" : view.behind ? "Your test shops are on an earlier version" : "Every shop has the newest update", lead: back ? null : view.behind ? `They have ${shortVersion(view.test.version)}, and your shops have ${shortVersion(view.live.version)}. The next change brings them forward again.` : `Version ${shortVersion(view.live.version)}, since ${dayWords(view.live.at)}. The next one shows here once it’s on your test shops.` },
       ...(back ? sendingWords({ el, sending: back, runs, onCancel, now, paused: Boolean(view.paused) }) : [steps]));
   }
   const on = view.sending;
   const busy = on && ["waiting", "started"].includes(on.state);
-  const send = el("button", { type: "button", className: "rp-btn rp-btn-primary", textContent: on?.state === "failed" || on?.state === "lost" ? "Send it again" : "Send to all shops" });
+  const send = el("button", { type: "button", className: "rp-btn rp-btn-primary", textContent: ["failed", "lost", "unsure"].includes(on?.state) ? "Send it again" : "Send to all shops" });
   press(send, onSend);
   return board(tools, { title: "Next update for your shops" },
     ...(view.notesKnown ? whatsNew({ el, notes: view.notes }) : [para(tools, `Version ${shortVersion(view.test.version)}, on your test shops since ${dayWords(view.test.at)}.`)]),
@@ -103,14 +105,15 @@ export function renderNextUpdate({ el, view, runs, onSend, onCancel, now = Date.
 function sendingWords({ el, sending: on, runs, onCancel, now, paused = false }) {
   const tools = { el };
   if (on.state === "waiting") return [
-    para(tools, `Asked for ${agoWords(on.at, now)}. ${paused ? "It waits until updates are on again." : `${on.back ? "Going back" : "It"} starts by itself within 15 minutes.`}`, "cr-run-note"),
-    el("div", { className: "cr-run-actions" }, outline(tools, "Take it back", () => onCancel(on))),
+    para(tools, `Asked for ${agoWords(on.at, now)}. ${paused ? "It waits until updates are on again." : `${on.back ? "Going back" : "It"} starts by itself the next time GitHub looks, a few times a day. In a hurry? Start it there instead, with ${on.version} in the box.`}`, "cr-run-note"),
+    el("div", { className: "cr-run-actions" }, outline(tools, "Take it back", () => onCancel(on)), paused ? null : byHand(tools, runs, () => onCancel(on, { byHand: true }))),
   ];
   if (on.state === "started") return [para(tools, `Started at ${clock(on.startedAt ?? on.at)}. Your test shops get it once more and must pass, then every shop does. Nothing for you to do.`, "cr-run-note"), el("div", { className: "cr-run-actions" }, away(tools, runs, "Watch it"))];
   if (on.state === "failed") return [
     para(tools, on.untouched ? "It stopped on your test shops, so no real shop was touched." : "It stopped part-way. The shops it couldn’t finish went back to the version before by themselves.", "cr-run-note"),
     el("div", { className: "cr-run-actions" }, away(tools, runs, "See what happened")),
   ];
+  if (on.state === "unsure") return [para(tools, "GitHub didn’t say whether it started. Look there first, and send it again only if nothing is running.", "cr-run-note"), el("div", { className: "cr-run-actions" }, away(tools, runs, "Look on GitHub"))];
   if (on.state === "lost") return [para(tools, `Sent ${agoWords(on.startedAt ?? on.at, now)}, and it hasn’t reported back. Look at it before you send it again.`, "cr-run-note"), el("div", { className: "cr-run-actions" }, away(tools, runs, "See what happened"))];
   return [];
 }
@@ -149,19 +152,71 @@ export function shareWords(n, of) {
   const pct = (n / of) * 100;
   return pct < 0.1 ? "under 0.1%" : `${pct < 10 ? Number(pct.toFixed(1)) : Math.round(pct)}%`;
 }
+/** Average answer time in plain figures: "420 ms", "1.2 s", or "" when nothing answered. */
+export function latencyWords(totalMs, calls) {
+  if (!calls || calls <= 0 || !Number.isFinite(totalMs) || totalMs < 0) return "";
+  const avg = Math.round(totalMs / calls);
+  return avg < 1000 ? `${avg} ms` : `${(avg / 1000).toFixed(1)} s`;
+}
+/** Money saved on repeated text, from millionths of a US dollar: "$0.12", "under $0.01", or "". */
+export function savedWords(micros) {
+  if (!Number.isFinite(micros) || micros <= 0) return "";
+  const dollars = micros / 1_000_000;
+  return dollars < 0.01 ? "under $0.01" : `$${dollars.toFixed(2)}`;
+}
 const missWords = (m) => [`Asked: ${m.asked}`, m.said ? `It said: ${m.said}` : "", m.want ? `Should have: ${m.want}` : ""].filter(Boolean).join("\n");
-/** This month's answers and how many failed, how each AI did on the test, and the wrong answers waiting to be added to it. */
+/** This month's answers and how many failed, how each AI did on the test and in use, and the wrong answers waiting to be added to it. */
 export function renderHelper({ el, view, onCopy, onDone }) {
   const tools = { el };
-  const tried = view.calls + view.failed;
-  const share = tried ? view.failed / tried : 0;
-  const open = view.open ?? [];
+  const calls = view?.calls ?? 0;
+  const failed = view?.failed ?? 0;
+  const seconds = view?.seconds ?? 0;
+  const tried = calls + failed;
+  const share = tried ? failed / tried : 0;
+  const open = view?.open ?? [];
+  const byModel = view?.byModel && typeof view.byModel === "object" ? view.byModel : {};
+  const circuit = view?.circuit && typeof view.circuit === "object" ? view.circuit : null;
+  const savedTotal = savedWords(view?.savedMicros);
+  const summarySub = [
+    seconds ? `${plural(seconds, "change")} asked of both AIs before the owner saw it` : "Nobody has needed a second opinion",
+    savedTotal ? `Saved ${savedTotal} on repeated text` : "",
+  ].filter(Boolean).join(" · ");
+  const listed = Array.isArray(view?.models) ? view.models : [];
+  const seen = new Set(listed.map((m) => m.model));
+  const extra = Object.keys(byModel).filter((name) => !seen.has(name)).map((model) => ({ model, proven: false }));
+  const models = [...listed, ...extra];
   return board(tools, { title: "Shop helper", aside: "This month, every shop" }, rows(tools, [
-    { mark: "chat", tint: share >= 0.1 ? "apricot" : "mint", title: tried ? plural(view.calls, "answer").replace(/^\d+/, (n) => Number(n).toLocaleString("en")) : "No answers yet", sub: view.seconds ? `${plural(view.seconds, "change")} asked of both AIs before the owner saw it` : "Nobody has needed a second opinion", level: !tried ? "none" : share >= 0.1 ? "bad" : share >= 0.03 ? "warn" : "good", words: tried ? `Failed: ${shareWords(view.failed, tried)}` : "Quiet" },
-    ...view.models.map((m) => ({
-      mark: "spark", tint: m.proven ? "lilac" : "apricot", title: modelName(m.model), sub: m.of ? `${m.right} of ${m.of} right on the test, ${dayWords(`${m.on}T12:00:00Z`)}` : "Not tested yet",
-      level: m.proven ? "good" : "warn", words: m.proven ? "Answers and changes" : "Answers only",
-    })),
+    { mark: "chat", tint: share >= 0.1 ? "apricot" : "mint", title: tried ? plural(calls, "answer").replace(/^\d+/, (n) => Number(n).toLocaleString("en")) : "No answers yet", sub: summarySub, level: !tried ? "none" : share >= 0.1 ? "bad" : share >= 0.03 ? "warn" : "good", words: tried ? `Failed: ${shareWords(failed, tried)}` : "Quiet" },
+    ...models.map((m) => {
+      const stats = byModel[m.model] ?? null;
+      const mCalls = stats?.calls ?? 0;
+      const mFailed = stats?.failed ?? 0;
+      const mTried = mCalls + mFailed;
+      const avg = latencyWords(stats?.totalMs, mCalls);
+      const mSaved = savedWords(stats?.savedMicros);
+      const isResting = Boolean(circuit?.resting && circuit.model === m.model);
+      const restDate = isResting && circuit.restUntil ? new Date(circuit.restUntil) : null;
+      const restNote = isResting ? (restDate && !Number.isNaN(restDate.getTime()) ? `Resting until ${clock(restDate)}` : "Resting") : "";
+      const subParts = [
+        m.of ? `${m.right} of ${m.of} right on the test, ${dayWords(`${m.on}T12:00:00Z`)}` : "Not tested yet",
+        ...(mTried > 0 ? [
+          plural(mCalls, "call").replace(/^\d+/, (n) => Number(n).toLocaleString("en")),
+          `Failed: ${shareWords(mFailed, mTried)}`,
+          avg ? `avg ${avg}` : "",
+          mSaved ? `saved ${mSaved}` : "",
+        ] : []),
+        restNote,
+      ].filter(Boolean);
+      return {
+        mark: "spark",
+        tint: isResting ? "apricot" : m.proven ? "lilac" : "apricot",
+        title: modelName(m.model),
+        sub: subParts.join(" · "),
+        level: isResting ? "warn" : m.proven ? "good" : "warn",
+        words: m.proven ? "Answers and changes" : "Answers only",
+        tag: isResting ? chipOf(tools, "Resting", "apricot") : null,
+      };
+    }),
     open.length ? {
       mark: "pencil", tint: "apricot", title: plural(open.length, "wrong answer"), sub: "Owners told us. Add each one to the test, then tick it off.", level: "warn", words: "To add",
       more: [rows(tools, open.map((m) => ({ title: m.asked, sub: [m.said && `It said: ${m.said}`, m.want && `Should have: ${m.want}`].filter(Boolean).join(" · ") || null, action: rowBtn(tools, "Done", () => onDone(m), `Done: ${m.asked}`) })), { label: "Wrong answers", shown: 10 }),
@@ -239,21 +294,21 @@ export const JOB_NAMES = Object.freeze({
   "setup-clock": "Nudge shops that stopped setting up", "trial-tips": "Send tips during the free trial", "shop-checkup": "Send the monthly check-up", "connection-check": "Check connected accounts",
   bookkeeping: "Send sales to bookkeeping", "usage-meters": "Count what each shop used", "running-costs": "Bill last month’s running costs", "bank-feed": "Bill bank connections", texts: "Bill text reminders",
   helper: "Bill the shop helper", "income-record": "Write down the day’s income", "app-alerts": "Tell connected apps the news", "chitchats-tracking": "Fetch Chit Chats tracking numbers", ads: "Look after shops’ ads", connectors: "Keep connected apps in step", "mailchimp-sync": "Keep Mailchimp lists matching",
-  "press-messages": "Put up and take down notes to shops", "chitchats-note": "Email you about late Chit Chats parcels", "switch-note": "Email you about stuck card changes", "weekly-summary": "Email you the week in short",
-  "paid-no-order": "Look for cards charged with no order", "starter-scores": "Test how fast the starters are", "search-watch": "See what Google sees", "phone-speed": "Time shops on a phone", "morning-look": "Look over every shop at six", "shop-pages": "Redraw changed shop pages for Google", "banned-scan": "Look for things that can’t be sold",
+  "press-messages": "Put up and take down notes to shops", letters: "Send the messages you just approved", "chitchats-note": "Email you about late Chit Chats parcels", "switch-note": "Email you about stuck card changes", "weekly-summary": "Email you the week in short",
+  "paid-no-order": "Look for cards charged with no order", "starter-scores": "Test how fast the starters are", "search-watch": "See what Google sees", "phone-speed": "Time shops on a phone", "morning-look": "Look over every shop at six", "shop-pages": "Redraw changed shop pages for Google", "banned-scan": "Look for things that can’t be sold", autopilot: "Do what’s switched on in Autopilot", "morning-note": "Email you what the day needs",
   "deletion-note": "Email you what’s about to be deleted", "restore-drill": "Open a backup to prove it works",
 });
 const JOB_ICONS = [[/address/, "globe"], [/backup|keep-times|deletion|restore/, "box"], [/bot|banned|self-checks|health|watch|look|checkup/, "search"], [/chitchats/, "truck"], [/speed|scores/, "run"], [/mailchimp|note|summary|messages|terms|tips|setup-clock/, "mail"], [/paid|cost|usage|bank|book|income|texts|helper|switch/, "card"], [/app|connect/, "link"], [/shop|closing/, "shops"]];
 const jobIcon = (name) => JOB_ICONS.find(([is]) => is.test(name))?.[1] ?? "clock";
 const JOB_TINT = { good: "mint", bad: "alert", warn: "apricot", none: "paper" };
 const everyWords = (minutes) => (minutes < 60 ? `Every ${minutes} minutes` : minutes < 1440 ? (minutes === 60 ? "Every hour" : `Every ${minutes / 60} hours`) : minutes < 7 * 1440 ? "Every day" : minutes < 28 * 1440 ? "Every week" : "Every month");
-const JOB_WAITS = { switch: ["none", "Switched off"], email: ["warn", "Waiting for email"] };
+const JOB_WAITS = { switch: ["none", "Switched off"], you: ["none", "Paused by you"], email: ["warn", "Waiting for email"] };
 const jobState = (job) => JOB_WAITS[job.waitsOn] ?? (job.late ? ["bad", "Late"] : job.never ? ["none", "Hasn’t run yet"] : job.lastRun?.ok ? ["good", "On time"] : ["bad", "Didn’t work"]);
 const plainShop = (words) => String(words).replace(/\bpress(es)?\b/gi, (word, more) => `${word[0] === "P" ? "S" : "s"}hop${more ? "s" : ""}`);
 
 /** The daily jobs: the ones to look at first, then by how often they run. */
-export function renderAutomatic({ el, jobs, slo = null, onRun }) {
-  const groups = [["Needs a look", (j) => jobState(j)[0] === "bad"], ["Waiting for email", (j) => j.waitsOn === "email"], ["All day long", (j) => j.every < 1440], ["Every day", (j) => j.every < 7 * 1440], ["Every week or month", () => true]];
+export function renderAutomatic({ el, jobs, slo = null, onRun, onPause = null }) {
+  const groups = [["Needs a look", (j) => jobState(j)[0] === "bad"], ["Paused by you", (j) => j.waitsOn === "you"], ["Waiting for email", (j) => j.waitsOn === "email"], ["All day long", (j) => j.every < 1440], ["Every day", (j) => j.every < 7 * 1440], ["Every week or month", () => true]];
   const left = [...jobs];
   const n = { good: 0, bad: 0, warn: 0, none: 0 };
   for (const job of jobs) n[jobState(job)[0]] += 1;
@@ -272,7 +327,9 @@ export function renderAutomatic({ el, jobs, slo = null, onRun }) {
           para({ el }, `${plainShop(job.words)}.`),
           job.waitsOn === "switch" ? para({ el }, "It starts by itself once what it needs is switched on. Until then nothing calls it.") : null,
           !job.waitsOn && job.lastRun && !job.lastRun.ok ? para({ el }, `What it said: ${job.lastRun.error ?? "nothing"}${job.lastSuccessAt ? `. It last worked ${agoWords(job.lastSuccessAt)}.` : ""}`) : null,
-          job.canRun ? el("div", { className: "cr-run-actions" }, outline({ el }, "Run it now", () => onRun(job, name))) : null,
+          job.waitsOn === "you" ? para({ el }, `Paused ${agoWords(job.pausedAt)}${job.pausedBy ? ` by ${job.pausedBy}` : ""}. Nothing runs it until you start it again.`) : null,
+          job.canRun || (job.canPause && onPause) ? el("div", { className: "cr-run-actions" }, job.canRun ? outline({ el }, "Run it now", () => onRun(job, name)) : null,
+            job.canPause && onPause ? outline({ el }, job.waitsOn === "you" ? "Start it again" : "Pause it", () => onPause(job, name)) : null) : null,
         ].filter(Boolean),
       };
     }), { label: title, shown: list.length > 7 ? 6 : 0 }));
@@ -345,7 +402,7 @@ export function renderBackups({ el, data, siteOf, onTry, onOpen }) {
   const last = data.lastDrill;
   const proof = board({ el }, { title: "Does a copy really open?" },
     para({ el }, last ? `${last.ok ? "Yes." : "Not the last time."} ${ownerOf(last.pressName)} copy was opened ${agoWords(last.at)}${last.ok ? " and everything was in it." : ", and something was missing. Open the shop below to see what."}` : "Not tried yet. Once a month one shop’s copy is opened somewhere separate and counted against the real shop."),
-    data.drillAsked ? para({ el }, "A new try is on its way. It starts by itself within a few hours, and the answer shows here.")
+    data.drillAsked ? para({ el }, "A new try is on its way. It can take a few hours to start, and the answer shows here.")
       : drillDone(last, data.asOf) ? para({ el }, "The next one opens on the 1st.")
         : el("div", { className: "cr-run-actions" }, outline({ el }, last && !last.ok ? "Try again" : "Try one now", onTry)));
   if (!data.shops.length) return [blank({ el }, { art: "boxes", tint: "apricot", title: "No open shops to copy yet", words: "Each one is copied from its first night." })];
@@ -475,6 +532,8 @@ export function renderSwitches({ el, state, shops, act }) {
 
 // ── History ──
 const DID = [[/fee|price|setting|bill|payment/, "tag", "sky"], [/invite|waitlist|member|admin|sign/, "people", "lilac"], [/update|release|roll/, "up", "mint"], [/job|repair/, "tool", "mint"], [/email|message|newsletter|note/, "mail", "lilac"], [/clos|delet|breach|problem|incident/, "alert", "apricot"]];
+/** A job Autopilot did, in the history: by itself, or by somebody who pressed it. */
+export const autopilotSaid = (who, title) => `${who ? `${who} pressed` : "Autopilot"}: ${title.replace(/^./, (c) => c.toLowerCase())}`;
 const didIcon = (what) => { const found = DID.find(([is]) => is.test(String(what))); return found ? [found[1], found[2]] : ["pencil", "paper"]; };
 /** Everything anyone did, a tile a day. `say(entry)` puts one line in words. */
 export function renderHistory({ el, entries, say, nameOf, siteOf = () => null, onOpen }) {

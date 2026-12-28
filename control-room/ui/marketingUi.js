@@ -4,7 +4,7 @@
 import { artSrc } from "../artwork.js";
 import { pictureOf } from "../shopPicture.js";
 import { qrSvg } from "../qr.js";
-import { bestOf, bestWords, costOfShop, inWords, isRunning, placeIcon, placeWords, reachKind, REACH_STEPS, shopsWords } from "../marketingWords.js";
+import { bestOf, bestWords, costOfShop, inWords, isRunning, placeIcon, placeWords, reachKind, REACH_STEPS, shopsWords, withDays } from "../marketingWords.js";
 import { keptCents, renderHouses, renderJourney, renderWhatIf } from "./growthUi.js";
 import { backLine, letterButton as press, plural } from "./lettersUi.js";
 import { board } from "./rows.js";
@@ -125,8 +125,9 @@ export function renderCampaign({ el, view, campaign: c, money, now, on }) {
   const where = placeWords(c);
   const online = ["instagram", "facebook", "tiktok", "youtube", "pinterest", "reddit", "google", "linkedin"].includes(c.place);
   const over = c.limitCents && c.spentCents >= c.limitCents;
+  const freeDays = Math.max(c.running ? c.trialDays ?? 0 : 0, view.trialDays ?? 0);
   return [
-    el("div", { className: "cr-letter-top" }, el("div", {}, backLine({ el }, "Campaigns", "#campaigns"), el("h1", { className: "cr-letter-title", textContent: c.title }), el("p", { className: "cr-letter-lead", textContent: `${runWords(c, now)}, ${where}` })),
+    el("div", { className: "cr-letter-top" }, el("div", {}, backLine({ el }, "Campaigns", "#campaigns"), el("h1", { className: "cr-letter-title", textContent: c.title }), el("p", { className: "cr-letter-lead", textContent: `${runWords(c, now)}, ${where}${c.trialDays && c.running ? `. Shops it brings get ${c.trialDays} days free` : ""}` })),
       el("div", { className: "cr-letter-acts" }, el("a", { className: "rp-btn rp-btn-secondary cr-outline", href: `#posts/${c.id}`, textContent: "Make its pictures" }), c.running ? press({ el }, "Stop it", "ink", on.stop) : press({ el }, "Start it again", "ink", on.start))),
     el("div", { className: "cr-mk-pair" },
       el("section", { className: "cr-tile" }, el("h2", { textContent: "From seeing it to opening" }), el("div", { className: "cr-mk-steps" }, ...steps.map(([tint, n, words]) => el("div", { dataset: { tint } }, el("b", { textContent: n.toLocaleString("en") }), el("span", { textContent: words })))),
@@ -137,7 +138,7 @@ export function renderCampaign({ el, view, campaign: c, money, now, on }) {
     el("div", { className: "cr-mk-pair" },
       el("section", { className: "cr-tile cr-mk-pageof" }, el("div", { className: "cr-board-head" }, el("h2", { textContent: "The page it opens" }), el("div", { className: "cr-mk-acts" }, el("a", { className: "cr-link-btn", href: `${c.link}?look=1`, target: "_blank", rel: "noopener", textContent: "Open it" }), press({ el }, "Change it", "outline", on.edit))),
         style || c.opens === "pricing" ? null : el("p", { className: "cr-steps-note", textContent: "The website you chose isn’t offered to shops now, so the page shows another." }),
-        el("div", { className: "cr-mk-preview", ariaHidden: "true" }, el("div", {}, el("span", { className: "cr-mk-wm", textContent: "Colophon" }), ...(c.opens === "pricing" ? [el("b", { textContent: "The pricing page" }), el("p", { textContent: "People set how busy their shop is and see their own bill." })] : [el("b", { textContent: c.headline }), el("p", { textContent: c.line }), el("i", { textContent: "Start with this website" })])), sitePicture({ el }, c.opens === "pricing" || style || !starters.length ? c : { starter: starters[0].id, style: starters[0].styles[0]?.id }))),
+        el("div", { className: "cr-mk-preview", ariaHidden: "true" }, el("div", {}, el("span", { className: "cr-mk-wm", textContent: "Colophon" }), ...(c.opens === "pricing" ? [el("b", { textContent: "The pricing page" }), el("p", { textContent: "People set how busy their shop is and see their own bill." })] : [el("b", { textContent: withDays(c.headline, freeDays) }), el("p", { textContent: withDays(c.line, freeDays) }), el("i", { textContent: "Start with this website" })])), sitePicture({ el }, c.opens === "pricing" || style || !starters.length ? c : { starter: starters[0].id, style: starters[0].styles[0]?.id }))),
       el("section", { className: "cr-tile cr-mk-link" }, el("h2", { textContent: "Its own link" }), el("div", {}, codeOf({ el }, c.link, 124), el("p", {}, el("b", { textContent: `/go/${c.id}` }), "For a post, a flyer or a table card")), el("div", { className: "cr-mk-acts" }, press({ el }, "Copy link", "ink", on.copy), press({ el }, "Save the code", "outline", on.code)))),
     !c.pressed && !c.spent.length ? el("div", {}, press({ el }, "Throw this campaign away", "outline", on.remove)) : null,
   ];

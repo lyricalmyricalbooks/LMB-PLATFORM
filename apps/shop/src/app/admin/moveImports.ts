@@ -1,6 +1,7 @@
 // The two bring-overs the Move your shop page adds: discount codes and blog posts from the old shop's files. Pure
 // reading and planning, so the page can show every line before anything is saved. Nothing already here is overwritten:
 // a code or a post address the shop has is left alone, so a second run of the same file adds nothing.
+import { settleCommas } from "./typedAmount";
 import { parseCsv } from "./catalogImport";
 import { postSlug } from "../../shared/journalPosts";
 
@@ -24,7 +25,7 @@ function reader(headings: string[]) {
 }
 
 const num = (raw: string) => {
-  const n = Number(raw.replace(/[^0-9.-]/g, ""));
+  const n = Number(settleCommas(raw.replace(/[^0-9.,-]/g, "")));
   return Number.isFinite(n) ? n : NaN;
 };
 const day = (raw: string) => {

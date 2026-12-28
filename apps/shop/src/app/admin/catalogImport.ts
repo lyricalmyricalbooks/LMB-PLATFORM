@@ -453,6 +453,13 @@ export function planImport(text: string, books: any[], shopCategories: string[] 
       }
     }
 
+    // The sale price must stay under the price, whichever of the two the file changes. (With sizes, both were left out above.)
+    if ((["retailPrice", "salePrice"] as const).some(f => f in next && next[f] !== Number(book?.[f] ?? NaN))) {
+      const price = Number(next.retailPrice ?? book?.retailPrice) || 0;
+      const sale = Number(next.salePrice ?? book?.salePrice) || 0;
+      if ((next.isOnSale ?? book?.isOnSale) === true && price > 0 && sale >= price) errors.push(`The sale price (${sale}) must be lower than the price (${price}).`);
+    }
+
     const title = String(next.title ?? book?.title ?? value.title ?? "Untitled");
     if (errors.length) return { line, action: "error", ...(identityConflict ? { identityConflict } : {}), title, bookId: book?.id, patch: {}, changes: [], warnings, errors };
 

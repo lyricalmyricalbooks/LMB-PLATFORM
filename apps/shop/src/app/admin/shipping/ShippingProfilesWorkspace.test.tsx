@@ -19,3 +19,20 @@ it("a shop with no shipping prices gets one empty profile, saved only when the o
   expect(button("Save")).toBeTruthy();
   expect(api.createShippingProfile).not.toHaveBeenCalled();
 });
+
+it("a save that stops half way carries on with the profile it made, and never makes it twice", async () => {
+  api.createShippingProfile.mockClear();
+  api.assignProductsToShippingProfile.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(undefined);
+  const root = document.createElement("div");
+  document.body.replaceChildren(root);
+  const zones = [{ id: "z", name: "Everywhere else", countries: [], continents: [], regions: [], restOfWorld: true, rates: [{ id: "r", name: "Standard", type: "flat", enabled: true, base: 5, additional: 0 }] }];
+  await act(async () => { createRoot(root).render(<ProfilesWorkspace profiles={[{ id: "general-profile", name: "General", zones }]} books={[{ id: "b1", title: "Mug" }]} refreshProfiles={() => {}} reloadBooks={() => {}} />); });
+  const button = (words: string) => [...root.querySelectorAll("button")].find((b) => b.textContent?.trim() === words);
+  await act(async () => { button("Duplicate")!.click(); });
+  await act(async () => { button("Assign books")!.click(); });
+  await act(async () => { root.querySelector<HTMLInputElement>(".spw-book input")!.click(); });
+  await act(async () => { button("Save")!.click(); });
+  await act(async () => { button("Save")!.click(); });
+  expect(api.createShippingProfile).toHaveBeenCalledTimes(1);
+  expect(api.assignProductsToShippingProfile.mock.calls).toEqual([["made", ["b1"], []], ["made", ["b1"], []]]);
+});

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Mail, MessageSquare, Pin, PinOff, Star, Trash2, X } from "lucide-react";
+import { Check, Mail, MessageSquare, Palette, Pin, PinOff, Star, Trash2, X } from "lucide-react";
+import { openInDesigner } from "./studioBridge";
 import { adminApi } from "./api";
 import { getOrdersCached } from "./ordersCache";
 import { bestLoved, filterReviews, isVerifiedPurchase, moderationOutcome, monthOfPurchase, purchaseIndex, reviewStats } from "./reviewInsights";
@@ -16,7 +17,7 @@ import { usePhotoFinder } from "./productPhotos";
 import { Board, BoardTile, FilterTabs, ListCard, Meter, Photo, TileList, TileRow } from "./riso/board";
 import "./lists.css";
 import {
-  ActionMenu, Checkbox, ConfirmButton, ConfirmDialog, Dialog, EmptyState, ErrorState, LoadingState, PrimaryButton,
+  ActionMenu, Checkbox, ConfirmButton, ConfirmDialog, Dialog, EmptyState, ErrorState, LoadingState, PageActions, PrimaryButton,
   SearchField, SecondaryButton, StatusBadge, TextArea, ToastProvider, Toggle, useRisoToast, type BadgeTone,
 } from "./riso/components";
 import { productSegment } from "../lib/productHref";
@@ -248,6 +249,9 @@ function Queue() {
 
   return (
     <div className="rp-stack">
+      <PageActions>
+        <SecondaryButton size="sm" icon={<Palette size={15} aria-hidden />} onClick={() => openInDesigner({ templateId: "productPage", leftTab: "sections" })}>Design product page</SecondaryButton>
+      </PageActions>
       {/* What needs an answer comes first: with photos to look at, the figures move under them. */}
       {!desk && board}
 

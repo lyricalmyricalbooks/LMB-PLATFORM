@@ -4,7 +4,7 @@
 import { act, createElement as h } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const site = vi.hoisted(() => ({ data: {} as any }));
@@ -113,5 +113,24 @@ describe("the pieces of the shop page's products", () => {
   it("an arrangement that is the standard one draws the very same page", () => {
     const same = ["title", "categories", "filter", "cards", "more"].map(type => ({ id: type, type }));
     expect(draw({ shopPieces: same }).innerHTML).toBe(draw({}).innerHTML);
+  });
+});
+
+describe("a search on the shop page", () => {
+  it("doesn't follow the shopper to the next category", async () => {
+    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    site.data = dataFor([{ id: "b", name: "Books" }, { id: "z", name: "Zines" }]);
+    let go: (to: string) => void = () => {};
+    const Go = () => { const navigate = useNavigate(); go = navigate; return null; };
+    const page = h(MainSite, { showCatalog: true, setShowCatalog: () => {} } as any);
+    const el = document.createElement("div");
+    root = createRoot(el);
+    await act(async () => root!.render(h(MemoryRouter, { initialEntries: ["/collections/all?q=second"] }, h(CurrencyProvider, null, h(Go), h(Routes, null, h(Route, { path: "/collections/:slug", element: page }))))));
+    const titles = () => [...el.querySelectorAll("h3.fm-card-title")].map((n) => n.textContent);
+    expect(titles()).toEqual(["Second Title"]);
+    await act(async () => go("/collections/all?q=second#cards"));
+    expect(titles()).toEqual(["Second Title"]);
+    await act(async () => go("/collections/books"));
+    expect(titles()).toEqual(["First Title"]);
   });
 });

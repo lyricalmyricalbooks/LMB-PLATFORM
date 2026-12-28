@@ -85,4 +85,33 @@ describe("what the helper can look up", () => {
     expect((await run({ what: "sales", ...NOVEMBER, productId: "nope" })).result.problem).toContain("no such product");
     expect((await createShopLookups({ db: { collection: () => ({ limit: () => ({ get: async () => { throw new Error("down"); } }) }) }, now: () => NOW }).run({ what: "margins" })).result.problem).toBeTruthy();
   });
+
+  it("summarises link page visits, card taps and places via both what and kind, without PII", async () => {
+    const shop = {
+      ...SHOP,
+      "linkPageStats/2026-12-20": { day: "2026-12-20", visits: 12, taps: 5, cards: { "top-1": 3, "link-1": 2, "../bad": 99 }, places: { instagram: 8, direct: 4, "ada@example.com": 7 } },
+      "linkPageStats/2026-12-22": { day: "2026-12-22", visits: 10, taps: 4, cards: { "top-1": 4 }, places: { instagram: 6, tiktok: 4 } },
+      "linkPageStats/2026-11-01": { day: "2026-11-01", visits: 50, taps: 20, cards: { "top-1": 20 }, places: { google: 50 } },
+    };
+    const byKind = await run({ kind: "link_page", days: 7 }, shop);
+    expect(byKind.label).toContain("link page");
+    expect(byKind.result).toEqual({
+      from: "2026-12-16",
+      to: "2026-12-22",
+      visits: 22,
+      taps: 9,
+      tapsByCard: { "top-1": 7, "link-1": 2 },
+      places: { instagram: 14, direct: 4, tiktok: 4 },
+    });
+    expect(JSON.stringify(byKind.result)).not.toMatch(/ada|example\.com|\.\./i);
+
+    const byRange = await run({ what: "link_page", from: "2026-11-01", to: "2026-11-30" }, shop);
+    expect(byRange.result).toMatchObject({ visits: 50, taps: 20, tapsByCard: { "top-1": 20 }, places: { google: 50 } });
+
+    const byDefault = await run({ what: "link_page" }, shop);
+    expect(byDefault.result).toMatchObject({ from: "2026-11-25", to: "2026-12-22", visits: 22, taps: 9 });
+
+    expect((await run({ kind: "link_page", days: 0 }, shop)).result.problem).toContain("1 to 90");
+    expect((await run({ kind: "link_page", days: 91 }, shop)).result.problem).toContain("1 to 90");
+  });
 });

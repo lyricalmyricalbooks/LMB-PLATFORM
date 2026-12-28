@@ -118,7 +118,7 @@ function wishlistCss(): string {
     `${X} [data-store-region=wishlistPhoto]{border-color:${hair};border-radius:${R(18)};}`,
     `${X} [data-store-region=wishlistGrid] .fm-card-title{font:500 15px/1.35 var(--body-font, inherit);text-transform:none;letter-spacing:0;color:rgb(var(--fg-rgb));}`,
     `${X} [data-store-region=wishlistGrid] .fm-card-price{font:600 14px/1.35 var(--body-font, inherit);letter-spacing:0;color:var(--accent);}`,
-    `${X} [data-store-region=wishlistActions] button.fm-active{${berry}min-height:44px;font-size:14px;}`,
+    `${X} [data-store-region=wishlistActions] .fm-active{${berry}min-height:44px;font-size:14px;}`,
     `${X} [data-store-region=wishlistActions] button:not(.fm-active){border-color:${hair};width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;}`,
     `${E}{${card}max-width:860px;margin:32px auto 64px;padding:56px 24px;gap:16px;}`,
     `${PHONE}{${E}{margin:24px 16px 48px;padding:40px 20px;}}`,

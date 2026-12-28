@@ -147,6 +147,7 @@ import {
   receiptFolderPath,
   vendorFrom,
 } from '../lib/receipt-naming.js';
+import { expenseValue } from '../lib/sale-fx.js';
 import { isExpiringLabelUrl, isLabelUrlExpired, shippoTxIdFromRef } from '../lib/carriers/shippo-invoices.js';
 import { RECEIPT_QUERY, RECEIPT_NOISE, receiptTextForAi, receiptWorthReading } from '../lib/receipt-email.js';
 
@@ -4894,6 +4895,7 @@ async function _postBatchToBusinessLedger(rows) {
     const entry = {
       id: idBase + logged,
       desc, cat, currency, amount, fxRate: fxRate || null,
+      baseCurrency: base,
       baseAmount: fxRate ? roundCents(amount * fxRate) : null,
       ...(fxRate ? {} : { fxMissing: true }),
       date: row.date || today(),
@@ -4922,7 +4924,7 @@ async function _postBatchToProjectLedger(rows) {
   const book = getBook();
   const native = getBookCurrencyCode(book);
   await _warmBatchExpenseRates(rows.map(r => r.currency), native);
-  await _warmBatchExpenseRates([native, ...rows.map(r => r.currency)], 'CAD');
+  const baseCurrency = (TAX_CENTER.settings?.baseCurrency || 'CAD').toUpperCase();
 
   const author = isAuthor();
   const s = getState();
@@ -4971,17 +4973,17 @@ async function _postBatchToProjectLedger(rows) {
       if (!receipt) receiptsLost++;
     }
 
-    const cadRate = currency !== 'CAD' ? (_fxRateCache[`${currency}_CAD`] || null) : 1;
+    const date = row.date || today();
+    const reportRate = await resolveExpenseRate(currency, date, baseCurrency);
     const entry = {
       id: idBase + logged,
       desc, cat, amount, currency, origAmount, origCurrency,
-      date: row.date || today(),
+      date,
       ref: row.reference || '',
       receipt,
       fxRate,
-      // No CAD rate known: leave the CAD value empty so the Tax Centre converts
-      // it at the expense's date's rate, rather than booking it 1:1.
-      baseAmount: cadRate ? roundCents(amount * cadRate) : null
+      baseCurrency,
+      baseAmount: reportRate ? roundCents(amount * reportRate) : null
     };
     if (row._cloud || (author && receipt)) entry.receiptCloudAt = new Date().toISOString();
 
@@ -5951,6 +5953,7 @@ async function _fileReceiptDrafts(drafts, { fallbackCat = 'Other', attachedFiles
       origCurrency: currency,
       origAmount: amount,
       fxRate: fxRate || null,
+      baseCurrency: baseCurUp,
       baseAmount: fxRate ? roundCents(amount * fxRate) : null,
       ...(fxRate ? {} : { fxMissing: true }),
       date: item.date || today(),
@@ -6484,12 +6487,10 @@ async function submitExpense() {
   const origAmount = rawAmount;
   const origCurrency = cur;
 
-  // Calculate CAD equivalence for publisher reporting (only once, at submission time)
-  const cadRate = currency !== 'CAD' ? (_fxRateCache[`${currency}_CAD`] || null) : 1;
-  // No CAD rate known: leave the CAD value empty (like the batch path) so the
-  // Tax Centre fills it in at the expense's date's rate — never book it 1:1.
-  const baseAmount = cadRate ? roundCents(amount * cadRate) : null;
-  const newExpense = { id: Date.now(), desc: finalDesc, cat, amount, currency, origAmount, origCurrency, date, ref, fxRate: cur !== native ? expenseFxRate : null, baseAmount };
+  const baseCurrency = (TAX_CENTER.settings?.baseCurrency || 'CAD').toUpperCase();
+  const reportRate = await resolveExpenseRate(currency, date, baseCurrency);
+  const baseAmount = reportRate ? roundCents(amount * reportRate) : null;
+  const newExpense = { id: Date.now(), desc: finalDesc, cat, amount, currency, origAmount, origCurrency, date, ref, fxRate: cur !== native ? expenseFxRate : null, baseCurrency, baseAmount };
   writeReceiptRefs(newExpense, receiptRefs);
   // Starts the clock the Tax Centre reads when it counts what's waiting.
   if (receiptRefs.some(isOurCloudReceipt)) newExpense.receiptCloudAt = new Date().toISOString();
@@ -6888,7 +6889,8 @@ function renderExpenses() {
   // moves these totals.
   const expTotals = expenseLedgerTotals(combined, getBookCurrencyCode(book));
 
-  $('exp-head-row').innerHTML = `<tr>${showSelectCol ? '<th></th>' : ''}<th>Date</th><th>Description</th><th>Category</th><th>Ref</th><th>Receipt</th><th class="r">Amount</th>${window.IS_PUBLISHER ? '<th class="r">Amount (CAD)</th>' : ''}<th>Reimbursement</th><th></th></tr>`;
+  const reporting = normalizeCurrencyCode(TAX_CENTER.settings?.baseCurrency || 'CAD');
+  $('exp-head-row').innerHTML = `<tr>${showSelectCol ? '<th></th>' : ''}<th>Date</th><th>Description</th><th>Category</th><th>Ref</th><th>Receipt</th><th class="r">Amount</th>${window.IS_PUBLISHER ? `<th class="r">Amount (${reporting})</th>` : ''}<th>Reimbursement</th><th></th></tr>`;
 
   body.innerHTML = visible.map(e => {
     if (e.pendingAuth) {
@@ -6941,29 +6943,13 @@ function renderExpenses() {
       : '';
     const receiptCell = baseReceiptLink + trackLink;
 
-    // Calculate multi-currency stuff
-    const eCur = e.currency || cur;
-    const isBase = !eCur || eCur === 'CAD' || eCur === 'CA$' || normalizeCurrencyCode(eCur) === 'CAD';
-    let baseAmountText = '';
-    let baseAmountTitle = '';
-
-    if (window.IS_PUBLISHER) {
-      if (isBase) {
-        baseAmountText = '-';
-      } else if (e.baseAmount) {
-        baseAmountText = fmt(e.baseAmount, 'CAD');
-      } else if (Number(e.fxRate) > 0) {
-        baseAmountText = fmt(e.amount * Number(e.fxRate), 'CAD');
-      } else if (_fxRateCache[`${eCur}_CAD`]) {
-        baseAmountText = fmt(e.amount * _fxRateCache[`${eCur}_CAD`], 'CAD');
-      } else {
-        baseAmountText = '<span style="color:var(--amber);" title="Missing exchange rate">⚠️</span>';
-      }
-      // Audit trail: show the exact rate used and on which date.
-      const usedRate = (Number(e.fxRate) > 0) ? Number(e.fxRate) : _fxRateCache[`${eCur}_CAD`];
-      if (!isBase && usedRate > 0) {
-        baseAmountTitle = `1 ${eCur} = ${usedRate.toFixed(4)} CAD${e.date ? ` on ${e.date}` : ''}`;
-      }
+    const eCur = normalizeCurrencyCode(e.currency || cur);
+    let baseAmountText = '-';
+    if (window.IS_PUBLISHER && eCur !== reporting) {
+      const value = expenseValue({ ...e, currency: eCur }, _fxRateCache, reporting);
+      baseAmountText = value.missing
+        ? '<span style="color:var(--amber);" title="Missing exchange rate">⚠️</span>'
+        : fmt(value.amount, reporting);
     }
 
     const selectCell = showSelectCol
@@ -6981,7 +6967,7 @@ function renderExpenses() {
       <td class="exp-ref">${escapeHtml(e.ref) || '—'}</td>
       <td>${receiptCell}</td>
       <td class="r money-cell" style="color:${isSettledReimbursable ? 'var(--text4)' : 'var(--red)'};">${fmt(e.amount, eCur)}</td>
-      ${window.IS_PUBLISHER ? `<td class="r" style="font-family:var(--font-mono);color:var(--text3);"${baseAmountTitle ? ` title="${baseAmountTitle}"` : ''}>${baseAmountText}</td>` : ''}
+      ${window.IS_PUBLISHER ? `<td class="r" style="font-family:var(--font-mono);color:var(--text3);">${baseAmountText}</td>` : ''}
       <td>${statusCell}</td>
       <td>${actionCell}</td>
     </tr>`;

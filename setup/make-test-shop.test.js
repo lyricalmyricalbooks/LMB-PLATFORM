@@ -305,6 +305,9 @@ test("the test shop's card key comes from STRIPE_TEST_PUBLISHABLE_KEY, test mode
   assert.deepEqual(testPublishableKeys({}), { live: "", test: "" });
   assert.deepEqual(testPublishableKeys({ STRIPE_TEST_PUBLISHABLE_KEY: " pk_test_abcdefghijkl0123 " }), { live: "", test: "pk_test_abcdefghijkl0123" });
   assert.throws(() => testPublishableKeys({ STRIPE_TEST_PUBLISHABLE_KEY: "pk_live_abcdefghijkl0123" }), /test publishable key/);
+  // Added on the control room's Launch page instead: used when the variable is empty, and the variable wins.
+  assert.deepEqual(testPublishableKeys({}, { key: "pk_test_fromLaunch0123" }), { live: "", test: "pk_test_fromLaunch0123" });
+  assert.equal(testPublishableKeys({ STRIPE_TEST_PUBLISHABLE_KEY: "pk_test_abcdefghijkl0123" }, { key: "pk_test_fromLaunch0123" }).test, "pk_test_abcdefghijkl0123");
 });
 
 test("a test shop whose Stripe test account is gone gets a new one; a press's shop, or a live account, still stops for a person", async () => {

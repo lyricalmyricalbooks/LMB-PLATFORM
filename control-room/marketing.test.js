@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createMarketing, goPath, marketingPublicRoutes, marketingRoutes } from "./marketing.js";
-import { bestOf, costOfShop, linkName, pricePostOf, pricePosts, priceText, settled, spentCents } from "./marketingWords.js";
+import { DEFAULT_LINE, bestOf, costOfShop, linkName, pricePostOf, pricePosts, priceText, settled, spentCents, withDays } from "./marketingWords.js";
 import { createGrowth } from "./growth.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { fakeLetters } from "./lettersFakes.js";
@@ -43,7 +43,7 @@ async function world() {
   const funnel = { acrossShops: async () => ({ stopped: [{ shopId: "northline", stage: "signedUp" }, { shopId: "harbor", stage: "firstOrder" }] }) };
   const growth = createGrowth({ admins, registry, funnel, visits, signups: { list: async () => signups }, waitlist, settings: { currency: "CAD" }, now });
   const stores = { campaigns: fakeLetters(), stories: fakeLetters(), reach: fakeLetters() };
-  const marketing = createMarketing({ admins, ...stores, growth, registry, visits, signups: { list: async () => signups }, state: fakePlatformState(), auditLog, activity: fakeActivity(), email, settings: { platformUrl: "https://platform.example" }, now, log: () => {} });
+  const marketing = createMarketing({ admins, ...stores, growth, registry, visits, signups: { list: async () => signups }, state: fakePlatformState(), auditLog, activity: fakeActivity(), email, settings: { platformUrl: "https://platform.example", trialDays: 14 }, now, log: () => {} });
   const api = createApi({ signup: {}, verifyIdToken: fakeVerifyIdToken, settings: platformSettings({}), routes: marketingRoutes(marketing), publicRoutes: marketingPublicRoutes(marketing), log: () => {} });
   const claims = () => ({ uid: "a", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(clock / 1000) });
   const ask = (path, body, who = claims()) => api({ method: body === undefined ? "GET" : "POST", path: `/api/control/${path}`, body, headers: { Authorization: `Bearer ${JSON.stringify(who)}` } });
@@ -192,4 +192,53 @@ test("people to reach: kept, moved along, and due on their day", async () => {
 
 test("/go/<name> comes in as one route, for a link preview too", () => {
   assert.deepEqual(goPath({ method: "HEAD", path: "/go/potters?look=1" }, "/go/potters/"), { method: "GET", path: "/go", query: { name: "potters", look: "1" } });
+});
+
+test("a longer free trial: said on the campaign's page, given while it runs, and never promised after", async () => {
+  const w = await world();
+  await w.ask("campaigns/save", { title: "Potters", audience: "makers", trialDays: 60 });
+  assert.equal(await w.marketing.trialOf("potters"), 60);
+  assert.equal(await w.marketing.trialOf("nothing-here"), 0);
+  assert.equal(await w.marketing.trialOf("../x"), 0);
+  assert.match((await go(w, "potters")).html, /Free for 60 days, no card needed\./);
+  assert.doesNotMatch((await go(w, "potters")).html, /Free for 14 days/);
+
+  await w.ask("campaigns/save", { id: "potters", line: "Pick a website and open." });
+  assert.equal(await w.marketing.trialOf("potters"), 60, "changing its words keeps it");
+  assert.match((await go(w, "potters")).html, /go-free">Free for 60 days\. No card needed\./, "said under the button when the line doesn't");
+  await w.ask("campaigns/save", { id: "potters", line: "Free for 60 days.", trialDays: 45 });
+  assert.equal(await w.marketing.trialOf("potters"), 60, "only the choices offered");
+
+  await w.ask("campaigns/state", { id: "potters", state: "stopped" });
+  assert.equal(await w.marketing.trialOf("potters"), 0);
+  assert.doesNotMatch((await go(w, "potters")).html, /60 days/, "a flyer still out there promises the usual days");
+  await w.ask("campaigns/save", { title: "Fair", audience: "makers", trialDays: 30, until: "2027-01-06" });
+  w.pass(3);
+  assert.equal(await w.marketing.trialOf("fair"), 0);
+  // Given more days to run: from now on, not for the days it was over.
+  const over = new Date(START + 3 * DAY).toISOString();
+  w.pass(1);
+  await w.ask("campaigns/save", { id: "fair", until: "2027-01-20" });
+  assert.equal(await w.marketing.trialOf("fair"), 30);
+  assert.equal(await w.marketing.trialOf("fair", over), 0);
+  assert.equal(await w.marketing.trialOf("fair", new Date(START + DAY).toISOString()), 30);
+  // Stopped, then started again after its last day: it runs with no last day.
+  await w.ask("campaigns/state", { id: "fair", state: "stopped" });
+  w.pass(30);
+  await w.ask("campaigns/state", { id: "fair", state: "running" });
+  assert.equal(await w.marketing.trialOf("fair"), 30);
+  // Said in other words, or in the big words: still the days somebody coming now gets, and said once.
+  await w.ask("campaigns/save", { title: "Print", headline: "60 days free for printers", line: "Your first 60 days are free. Open in 2 days.", trialDays: 60 });
+  assert.doesNotMatch((await go(w, "print")).html, /go-free">/);
+  const monday = new Date(w.claims().auth_time * 1000).toISOString();
+  w.pass(1);
+  await w.ask("campaigns/state", { id: "print", state: "stopped" });
+  assert.match((await go(w, "print")).html, /14 days free for printers[\s\S]*Your first 14 days are free\. Open in 2 days\./);
+  assert.equal(await w.marketing.trialOf("print"), 0);
+  assert.equal(await w.marketing.trialOf("print", monday), 60, "somebody who came while it ran");
+  assert.equal(await w.marketing.trialOf("print", new Date(START).toISOString()), 0, "nobody from before it was made");
+  assert.equal(await w.marketing.trialOf("print", "soon"), 0);
+  assert.equal((await w.read()).campaigns.find((c) => c.id === "print").trialLog, undefined);
+  assert.equal(withDays(DEFAULT_LINE, 30), "Pick a website, add what you sell and open. Free for 30 days, no card needed.");
+  assert.equal(withDays("No days here", 30), "No days here");
 });

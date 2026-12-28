@@ -18,6 +18,7 @@ const COLLECTION = "abandoned-cart-throttle";
 const DAY = 86400000;
 const CREDIT_DAYS = 14; // an order this soon after a reminder counts as "bought"
 const CODE_KEEP_DAYS = 14; // a personal code nobody used is deleted this long after its last day
+const CODE_PAGE = 400;
 const PAID = ["paid", "partially_refunded", "refunded", "refund_pending"];
 const isPaidFor = (o) => !!o && PAID.includes(o.paymentStatus) && o.isTest !== true && !o.sandboxPayment && !o.practiceOrder;
 const iso = (ms) => new Date(ms).toISOString();
@@ -103,13 +104,22 @@ async function personalCode(db, { email, offer, prefix, madeFor, expiry, now = D
 /** Clears away personal codes nobody used, a while after they stopped working. Codes somebody used stay with their orders. */
 async function dropOldCodes(db, madeFor, now = Date.now()) {
   const before = iso(now - CODE_KEEP_DAYS * DAY).slice(0, 10);
-  const snap = await db.collection("discounts").where("madeFor", "==", madeFor).limit(400).get();
-  const old = snap.docs.filter((d) => { const c = d.data(); return c.expiryDate && c.expiryDate < before && !(Number(c.usageCount) > 0); });
-  if (!old.length) return 0;
-  const batch = db.batch();
-  old.forEach((d) => batch.delete(d.ref));
-  await batch.commit();
-  return old.length;
+  let cleared = 0;
+  // Page by page: the used codes stay for good, so one page would one day hold nothing but those.
+  for (let last = null; ;) {
+    let query = db.collection("discounts").where("madeFor", "==", madeFor).orderBy("__name__");
+    if (last) query = query.startAfter(last);
+    const { docs } = await query.limit(CODE_PAGE).get();
+    const old = docs.filter((d) => { const c = d.data(); return c.expiryDate && c.expiryDate < before && !(Number(c.usageCount) > 0); });
+    if (old.length) {
+      const batch = db.batch();
+      old.forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+      cleared += old.length;
+    }
+    if (docs.length < CODE_PAGE) return cleared;
+    last = docs[docs.length - 1].id;
+  }
 }
 
 /** A paid order from someone who was reminded lately: the latest reminder gets the credit, once. */

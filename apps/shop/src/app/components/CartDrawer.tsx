@@ -12,7 +12,7 @@ import { m, AnimatePresence } from "motion/react";
 import { Link, useLocation, useNavigate } from "react-router";
 import toast from "react-hot-toast";
 import { useCart, catalogUnitPrice, MAX_LINE_QUANTITY, repriceCart, type CartChange } from "../CartContext";
-import { quickAddChoice } from "../features/site/buyable";
+import { needsChoice, quickAddChoice } from "../features/site/buyable";
 import { bagGoesWellWith, dailyBagSuggestion } from "../features/site/bagSuggestion";
 import { cartUpsellPicks } from "../features/site/smartMerchandising";
 import { shopCollections } from "../features/site/categoryMembership.mjs";
@@ -179,6 +179,10 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
     return choice.inStock && Number.isFinite(catalogUnitPrice(b, choice.variant));
   });
   const recommendedChoice = (book: any) => quickAddChoice(book).variant;
+  /** A suggestion with sizes or extras to pick opens its page; the rest go straight in. */
+  const suggestionButton = (book: any, words: string, aria?: string) => (needsChoice(book)
+    ? <Link to={productHref(bookSlug(book) ?? "")} onClick={() => setIsCartOpen(false)} aria-label={`${getCopy(design, "quickAddChoose")}: ${book.title || ""}`} className="fm-bag-upsell-btn shrink-0 px-4 min-h-[44px] w-full md:w-auto inline-flex items-center justify-center">{getCopy(design, "quickAddChoose")}</Link>
+    : <button onClick={() => addToCart(book, recommendedChoice(book))} aria-label={aria} className="fm-bag-upsell-btn shrink-0 px-4 min-h-[44px] w-full md:w-auto">{words}</button>);
   const cartCategories = new Set(cart.flatMap((i) => booksMap.get(i.id)?.categories || []));
   // Smart merchandising: pick an item bridging a free-shipping gap when applicable, else today's daily pick
   // (respecting owner's "goes well with" / same collection preference).
@@ -458,9 +462,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
                           </h3>
                           <p className="fm-bag-meta mt-1 whitespace-nowrap" translate="no">{formatPrice(catalogUnitPrice(book, recommendedChoice(book)))}</p>
                         </div>
-                        <button onClick={() => addToCart(book, recommendedChoice(book))} aria-label={getCopy(design, "cartEmptyPicksAddAria", { title: book.title || "" })} className="fm-bag-upsell-btn shrink-0 px-4 min-h-[44px] w-full md:w-auto">
-                          {getCopy(design, "cartEmptyPicksAdd")}
-                        </button>
+                        {suggestionButton(book, getCopy(design, "cartEmptyPicksAdd"), getCopy(design, "cartEmptyPicksAddAria", { title: book.title || "" }))}
                       </li>
                     ))}
                   </ul>
@@ -483,9 +485,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
                       <h3 className="fm-bag-name fm-bag-upsell-name" title={recommendedBook.title}>{breakableTitle(recommendedBook.title)}</h3>
                       <p className="fm-bag-meta mt-1 whitespace-nowrap" translate="no">{formatPrice(catalogUnitPrice(recommendedBook, recommendedChoice(recommendedBook)))}</p>
                     </div>
-                    <button onClick={() => addToCart(recommendedBook, recommendedChoice(recommendedBook))} className="fm-bag-upsell-btn shrink-0 px-4 min-h-[44px] w-full md:w-auto">
-                      {getCopy(design, "cartUpsellAdd")}
-                    </button>
+                    {suggestionButton(recommendedBook, getCopy(design, "cartUpsellAdd"))}
                   </div>
                 </div>
               )}

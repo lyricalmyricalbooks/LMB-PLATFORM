@@ -2,9 +2,15 @@ import { lite } from "../../lib/lite";
 import { inEditorPreview } from "./trackingGuard";
 import type { ProductQuestion } from "../features/site/reviewInsights";
 
+/**
+ * Off until the shop admin has a page to read and answer questions: nothing can save or approve one yet, so every
+ * question a shopper asked was lost with an error (26 December 2026). Turning it on also needs the database rules.
+ */
+export const PRODUCT_QUESTIONS_READY: boolean = false;
+
 /** Reads approved Q&As for a product; returns [] gracefully if the collection is empty or unavailable. */
 export async function listApprovedQuestions(bookId: string): Promise<ProductQuestion[]> {
-  if (!bookId) return [];
+  if (!PRODUCT_QUESTIONS_READY || !bookId) return [];
   try {
     const { collection, getDocs, limit, orderBy, query, where, liteDb } = await lite();
     const snap = await getDocs(

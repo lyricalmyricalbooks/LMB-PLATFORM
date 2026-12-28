@@ -28,8 +28,10 @@ last updated (What's new).
 ## 3. Send the update to shops
 
 In the control room: **Behind the scenes**, Next update for your shops, **Send to all shops**. It can be pressed once the
-test shops have the update and their test purchase passed. It starts within 15 minutes (`shop-pages.yml` looks for the
-request and presses GitHub's button, `services/release-runner/run-send-request.js`) and can be taken back until then.
+test shops have the update and their test purchase passed. With the start key
+(server/README.md, "Start updates at once") it starts in seconds. Without it the request waits for `shop-pages.yml`, which
+presses GitHub's button (`services/release-runner/run-send-request.js`) and can be taken back until then. That job is
+set for every 15 minutes, but GitHub really ran it about four times a day in December 2026, so it can take hours.
 The page then says whether it went out, stopped or never reported back.
 
 It can also be started by hand on GitHub: Actions, "Send the update to shops", Run workflow, Run workflow. Leave the box empty: it sends the version the
@@ -40,8 +42,9 @@ Tick "Only say what it would do" for a look first, which changes nothing.
 
 ## Going back
 
-- **Test shops, for now:** on GitHub, Actions, "Update the test shop", Run workflow, and type the earlier version in the
-  box (copy it from that merge's own run). They stay on it until the next merge. Never use Re-run on an old run.
+- **Test shops, for now:** in the control room, Behind the scenes, Updates, "Start it from here", Your test shops: pick
+  the earlier version and press **Go back**. (Or on GitHub: Actions, "Update the test shop", Run workflow, with the
+  version typed in the box.) They stay on it until the next merge. Never use Re-run on an old run.
   Practised for real on 23 December 2026 (1.2.885 back to 1.2.883): the older website was sent out about 4 minutes after pressing
   Run, and every check had passed on all four test shops after 24. The next merge took them forward again by itself. Hold
   merges while the older version is needed, and trust the run's own release check: a page looked at just after another run

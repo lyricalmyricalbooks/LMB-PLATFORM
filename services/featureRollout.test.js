@@ -30,6 +30,8 @@ export const READERS = Object.freeze({
   ...Object.fromEntries(LISTED_FEATURES.map((feature) => [feature.id, [
     ["control-room/featureFlags.js", /LISTED_FEATURES\.filter/],
     ["apps/shop/src/shared/featureSwitches.ts", new RegExp(`\\b${feature.id}: \\{`)],
+    ...(feature.id === "cardsmail" ? [["server/world.js", /rollout\.offered\("cardsmail", row\)/], ["services/payments/service.js", /await cardsNews\(row\)/]] : []),
+    ...(feature.id === "newstart" ? [["server/world.js", /newStart/], ["apps/shop/src/app/admin/overview/startWay.ts", /"newstart"/]] : []),
   ]])),
   "bank-feed": [["server/world.js", /offeredBy\("bank-feed"\)/], ["services/bankfeed/index.js", /await offered\(row\)/]],
   "receipt-mail": [["server/world.js", /offeredBy\("receipt-mail"\)/], ["services/receipts/index.js", /await offered\(row\)/]],

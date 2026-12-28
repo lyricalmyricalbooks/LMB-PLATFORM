@@ -42,10 +42,10 @@ import { freeAddressTaken } from "../services/domains/freeAddress.js";
 import { accountRoutes, deletionRoutes } from "../accounts/routes.js";
 import { createAccountDeletion } from "../accounts/deleteAccount.js";
 import { identityClient, platformAuthUsers } from "../clients/identity.js";
-import { sharedSignInSafety, testShopOwnerAccess } from "../control-room/supportAccess.js";
+import { sharedSupportAccess, testShopOwnerAccess } from "../control-room/supportAccess.js";
 import { billingPublicRoutes, billingRoutes } from "../accounts/billingRoutes.js";
 import { createShopBillingDoor, SHOP_BILLING_PREFIX } from "../accounts/shopBillingDoor.js";
-import { createAccounts } from "../accounts/accounts.js";
+import { createAccounts, inviteEmail, teamLog } from "../accounts/accounts.js";
 import { controlRoutes } from "../control-room/routes.js";
 import { controlRoomAdmins, createControlRoom, profilePublisher, sharedPublisher, zoneWriter } from "../control-room/controlRoom.js";
 import { readFeeSettings } from "../services/payments/fees.js";
@@ -55,7 +55,7 @@ import { createBreachRegister } from "../control-room/breaches.js";
 import { republishStatus } from "../status/publish.js";
 import { runBook } from "../control-room/runbook.js";
 import { controlRoomPeople } from "../control-room/people.js";
-import { createInvites } from "../waitlist/invites.js";
+import { createInvites, inviteId } from "../waitlist/invites.js";
 import { googleReadinessFromEnv } from "../google/readiness.js";
 import { hostedGoogleLink } from "../google/hosted.js";
 import { accountingEnv, accountingStores, hostedAccounting } from "../services/accounting/hosted.js";
@@ -88,7 +88,9 @@ import { bankFeedShopDoorRoutes, createBankFeed } from "../services/bankfeed/ind
 import { createTexts, textShopDoorRoutes } from "../services/texts/index.js";
 import { createHelper, firestoreHelperStore, googleModel, helperShopDoorRoutes } from "../services/helper/index.js";
 import { createOwnAi, firestoreOwnAi, OWN_AI_PATHS, ownAiRoutes } from "../services/helper/ownAi.js";
-import { createRecovery, recoveryByHand } from "../accounts/recovery.js";
+import { createAccountMove } from "../accounts/moveAccount.js";
+import { moveInvites } from "../accounts/moveInvites.js";
+import { createRecovery } from "../accounts/recovery.js";
 import { recoveryRoutes } from "../accounts/recoveryRoutes.js";
 import { deviceWatch } from "../accounts/devices.js";
 import { sharedShopChecks } from "../control-room/selfChecks.js";
@@ -111,6 +113,7 @@ import { shopFiles } from "../clients/shopFiles.js";
 import { googleClients } from "../clients/google.js";
 import { hostedDrawing } from "../services/release-runner/drawing.js";
 import { REGION } from "./schedules.js";
+import { platformTestAccount } from "../services/payments/config.js";
 import { createPaymentsFromEnv, handlePayments, liveKeysMissing, platformBillingStripe, refuseLiveKeys, setupClient } from "../services/payments/index.js";
 import { createEmailService, hasEmailSending, mailAccount } from "../services/email/index.js";
 import { handleShopEmail } from "../services/email/http.js";
@@ -120,7 +123,8 @@ import { createAccessRequests } from "../control-room/accessRequests.js";
 import { accessRequestRoutes } from "../accounts/accessRequestRoutes.js";
 import { businessRoutes, createBusinessRoom } from "../control-room/business.js";
 import { createLive, liveRoutes } from "../control-room/live.js";
-import { createGrowth } from "../control-room/growth.js";
+import { createGrowth, goOf } from "../control-room/growth.js";
+import { createSiteLine, siteLinePublicRoutes, siteLineRoutes } from "../control-room/siteLine.js";
 import { createMarketing, goPath, marketingPublicRoutes, marketingRoutes } from "../control-room/marketing.js";
 import { createVisits, visitPublicRoutes } from "../signup/visits.js";
 import { createSitePictures, sitePictureRoutes } from "../control-room/sitePictures.js";
@@ -157,13 +161,23 @@ import { createIdeas, ideaRoutes } from "../control-room/ideas.js";
 import { createPlannedWork, plannedWorkRoutes } from "../control-room/plannedWork.js";
 import { aheadRoutes, createAhead } from "../control-room/ahead.js";
 import { billCareRoutes, createBillCare } from "../control-room/billCare.js";
+import { createLaunchDesk, launchDeskRoutes } from "../control-room/launchDesk.js";
 import { createReferralDesk, referralDeskRoutes } from "../control-room/referralDesk.js";
 import { askRoutes, createAsk } from "../control-room/ask.js";
 import { createDraftAnswers, draftAnswerRoutes } from "../control-room/draftAnswers.js";
 import { createFindOrders, findOrderRoutes } from "../control-room/findOrders.js";
 import { createReminders, reminderRoutes } from "../control-room/reminders.js";
-import { askForDrill } from "../services/health/drillRequest.js";
+import { DRILL_WORKFLOW, askForDrill, startAskedDrill } from "../services/health/drillRequest.js";
 import { createSendUpdate, sendUpdateRoutes } from "../control-room/sendUpdate.js";
+import { createErrorBook } from "../services/errors/errorBook.js";
+import { BY_ITSELF } from "../control-room/controlRoom.js";
+import { createMorningNote } from "../control-room/morningNote.js";
+import { autopilotRoutes, createAutopilot } from "../control-room/autopilot.js";
+import { autopilotJobs } from "../control-room/autopilotJobs.js";
+import { createErrorsDesk, errorsRoutes, shopErrorsReader } from "../control-room/errorsDesk.js";
+import { createPlatformRuns, platformRunRoutes } from "../control-room/platformRuns.js";
+import { githubRuns } from "../services/release-runner/githubRuns.js";
+import { SEND_WORKFLOW, startAskedUpdate } from "../services/release-runner/run-send-request.js";
 import { createThirtyDays, thirtyDaysRoutes } from "../control-room/thirtyDays.js";
 import { createPhoneAlerts, phoneAlertRoutes } from "../control-room/phoneAlerts.js";
 import { createOwnerAlerts } from "../services/ownerAlerts/index.js";
@@ -183,7 +197,7 @@ import { createSellReady, sellReadyRoutes } from "../control-room/sellReady.js";
 import { rateFilesStatus } from "../control-room/taxReturns.js";
 import { createNotSelling, notSellingRoutes } from "../control-room/notSelling.js";
 import { deliveryReader } from "../control-room/delivery.js";
-import { createJobs } from "../services/jobs/index.js";
+import { createJobs, jobSwitches } from "../services/jobs/index.js";
 import { createLetters, letterPublicRoutes, letterRoutes } from "../control-room/letters.js";
 import { cardPictureRoutes, createPressMessages, messageRoutes } from "../control-room/messages.js";
 import { createWeek, weekRoutes } from "../control-room/week.js";
@@ -213,7 +227,7 @@ import {
 } from "../clients/stores.js";
 import {
   firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreDataExports, firestoreFeeLedger, firestoreLetterPhotos, firestoreLetters, firestoreMarketing, firestoreShopReports, firestoreBankDisputes, firestoreShopIdeas, firestoreOwnCosts, firestorePressMessages,
-  firestoreFrontDoorStores, firestoreShopRecords, firestoreSignupStores, firestoreThrottle,
+  firestoreAutopilot, firestoreErrors, firestoreFrontDoorStores, firestoreShopRecords, firestoreSignupStores, firestoreThrottle,
 } from "../clients/platformStores.js";
 import { createFrontDoor, frontDoorPublicRoutes, frontDoorRoutes } from "../signup/frontDoor.js";
 import { inviteDoor } from "../signup/inviteDoor.js";
@@ -303,6 +317,9 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const { shared, shopDb, stockroomDb, recordsFor, storesOf } = shopStores({ env, fetch, token, rowOf: (shopId) => registry.getShop(shopId) });
   const platformState = firestorePlatformState(platform);
   const live = () => liveSettings({ env, store: platformState });
+  // What goes wrong, kept for the control room's Errors page (services/errors/errorBook.js).
+  const errorStore = firestoreErrors(platform);
+  const errorBook = createErrorBook({ store: errorStore, now, log });
   // The control room's Features & flags (services/featureRollout.js): each reader below asks it, one read a minute.
   const rollout = createRollout({ platformState });
   const offeredBy = (id) => (row) => rollout.offered(id, row);
@@ -322,7 +339,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   let emailsDesk = null;
   // Emails to shops from the control room, made below; the mailing address typed there signs the platform's news.
   let letters = null;
-  const email = createEmailService({ env, fetch, token, registry, sentLog, bulkPaused: () => rollout.paused("bulk-email"), paused: (kind) => emailsDesk?.isPaused(kind) ?? false, shopStart: (shopId) => shopData.get(shopId, "firstWeek/start"), mailingAddress: () => letters?.mailingAddress() ?? "", now });
+  const email = createEmailService({ env, fetch, token, registry, sentLog, bulkPaused: () => rollout.paused("bulk-email"), paused: (kind) => emailsDesk?.isPaused(kind) ?? false, ownWords: (kind) => emailsDesk?.ownWords(kind) ?? null, shopStart: (shopId) => shopData.get(shopId, "firstWeek/start"), mailingAddress: () => letters?.mailingAddress() ?? "", now });
 
   // Receipts by email (beta): each shop's own receipts address on the platform mailbox (services/receipts).
   const receiptMail = createReceiptMail({ env, fetch, token, registry, auditLog, offered: offeredBy("receipt-mail"), now });
@@ -369,13 +386,13 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // Each card payment as one line, for the control room's Live page (control-room/live.js).
   const liveSales = firestoreLiveSales(platform);
   const disputeStore = firestoreBankDisputes(platform);
-  const payments = createPaymentsFromEnv({ env, fetch, registry, auditLog, accounts: firestoreAccounts(platform), email, feeLedger, deliveryStats, liveSales, bankDisputes: disputeStore, now: nowMs });
+  const payments = createPaymentsFromEnv({ env, fetch, registry, auditLog, accounts: firestoreAccounts(platform), email, feeLedger, deliveryStats, liveSales, bankDisputes: disputeStore, cardsNews: async (row) => (await rollout.offered("cardsmail", row)) && (await shopData.get(row.shopId, "firstWeek/start").catch(() => null))?.finalCheck?.opened !== true, now: nowMs });
 
   // Sign-up and the shop maker. Making the shop itself waits for the Google organization (15.5): a queued shop stays
   // queued, and the shop-maker job answers that it isn't switched on.
   const stores = firestoreSignupStores(platform);
   const inviteStore = firestoreInvites(platform);
-  const invites = createInvites({ invites: inviteStore, email, settings, live, now });
+  const invites = createInvites({ invites: inviteStore, email, settings, live, promised: async (id) => { const row = (await waitlist.list()).find((one) => inviteId(one.email) === id); const go = goOf(row); return go ? { go, days: await marketing.trialOf(go, row.lastSignedUpAt ?? row.firstSignedUpAt ?? row.at) } : null; }, now });
   const signInLinkMaker = signInLinks({ fetch, token, projectId });
   const signup = createSignup({
     ...stores, registry, billing, email, auth: signInLinkMaker, settings, invites, admins: controlRoomAdmins(env), live, now,
@@ -395,7 +412,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     lastNudge = await nudge("shop-maker");
     return lastNudge;
   } : null;
-  const frontDoor = createFrontDoor({ ...firestoreFrontDoorStores(platform), email, auth: signInLinkMaker, settings, now, signup, stagedFiles, making: (shopId) => shopMaker.progress(shopId), domainLookup, freeNameTaken: freeAddressTaken(registry), live,
+  const frontDoor = createFrontDoor({ ...firestoreFrontDoorStores(platform), email, auth: signInLinkMaker, settings, now, signup, stagedFiles, making: (shopId) => shopMaker.progress(shopId), domainLookup, freeNameTaken: freeAddressTaken(registry), live, trialOf: (go, when) => marketing.trialOf(go, when),
     // On Cloud Run (K_SERVICE is set there), Open my shop runs the shop maker now instead of at the next minute (move 3).
     ...(startMaking ? { startMaking } : {}),
     // Whether anything makes shops here: read when asked, since the shared run is built below.
@@ -431,16 +448,20 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     devices: firestoreDevices(platform), authUsers: platformAuthUsers({ fetch, token, projectId }), email, now,
   });
   const admins = controlRoomAdmins(env);
+  // The runs that keep the platform going, started from the control room (services/release-runner/githubRuns.js).
+  const github = githubRuns({ fetch, key: env.GITHUB_START_KEY, now: nowMs });
   const people = controlRoomPeople(env);
   const activity = firestoreActivity(platform);
+  const platformRuns = createPlatformRuns({ admins, state: platformState, github, registry, activity, now });
+  const errorsDesk = createErrorsDesk({ admins, store: errorStore, registry, readShop: shopErrorsReader({ shopDb, stockroomDb }), activity, now });
   const supportStore = firestoreSupport(platform);
   const recoveryStore = firestoreRecoveries(platform);
   const waitlist = firestoreWaitlist(platform);
   const accessRequests = createAccessRequests({ store: firestoreAccessRequests(platform), email, settings, now });
-  // Only read-only team visibility is connected. Support visits and resets stay unavailable.
-  const shopAccess = { ...notConnectedClient(NOT_CONNECTED.supportSignIn, ["supportSignIn"]), ...notConnectedClient(NOT_CONNECTED.twoStepReset, ["removeTwoStep"]),
-    ...(shared ? { signInSafety: sharedSignInSafety({ identity: identityClient({ fetch, token }), registry, recordsFor, shopData }) }
-      : notConnectedClient(NOT_CONNECTED.signInSafety, ["signInSafety"])),
+  // Opening a shop's admin to help, two-step off for somebody locked out, and who has a second step: on each shop's own
+  // sign-in list in the shared project (control-room/supportAccess.js). No waiting on IAM: a refusal shows at once.
+  const shopVisits = shared ? sharedSupportAccess({ identity: identityClient({ fetch, token, signRetries: 0 }), registry, recordsFor, shopData, now }) : null;
+  const shopAccess = { ...(shopVisits ?? { ...notConnectedClient(NOT_CONNECTED.supportSignIn, ["supportSignIn"]), ...notConnectedClient(NOT_CONNECTED.twoStepReset, ["removeTwoStep"]), ...notConnectedClient(NOT_CONNECTED.signInSafety, ["signInSafety"]) }),
     // The platform's own test shops open signed in as their owner (the platform's admin). No waiting on IAM: a refusal
     // shows at once with what to run (control-room/supportAccess.js).
     ...testShopOwnerAccess({ identity: identityClient({ fetch, token, signRetries: 0 }), registry }) };
@@ -452,6 +473,10 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     parcels: () => chitChatsDesk.shops(),
     toReach: () => marketing.due(),
     ownDates: () => ahead.due(),
+    platformNeeds: () => platformRuns.needs(),
+    errorNeeds: () => errorsDesk.needs(),
+    autopilotNeeds: () => autopilot.needs(),
+    letterNeeds: () => letters.needs(),
     reports: () => reports.waiting(),
     bankDisputes: async () => (await disputes.toAnswer()).filter((d) => d.soon),
     registry, recordsFor, auditLog, profileFiles, shopAccess, repairs, signups: stores.signups, shopData, stockroomData, domains,
@@ -468,7 +493,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     statusPublisher: () => republishStatus({ registry, platform, state: platformState, now }),
   });
   // The Launch page (control room): shopMaking is on once the shared system makes shops here (shopMaker above).
-  const controls = createPlatformControls({ admins, testShops: async (claims) => (await room.testShop(claims)).testShops, settingsStore: platformState, env, activity, waitlist, signups: stores.signups, now, invites, project: projectId, shopMaking: Boolean(sharedRun) });
+  const controls = createPlatformControls({ admins, testShops: async (claims) => (await room.testShop(claims)).testShops, settingsStore: platformState, env, activity, waitlist, signups: stores.signups, now, invites, project: projectId, openShops: shopVisits ? async () => { const at = String(env.SHARED_SHOPS_PROJECT).trim(); return { project: at, ready: await shopVisits.canOpen(at) }; } : null, shopMaking: Boolean(sharedRun) });
   const backup = createBackupAccess({
     people, admins, state: platformState, email, registry, auditLog, now,
     runBook: runBook({ state: platformState, registry, platform, rollBack: notConnectedFn(NOT_CONNECTED.rollBack), now }),
@@ -544,7 +569,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
       const row = await stores.accounts.findByEmail(address);
       return row ? { accountId: row.accountId } : null;
     },
-    applyRecovery: async (move) => recoveryByHand(move),
+    applyRecovery: (() => { const invitesAgain = moveInvites({ invites: accountStores.invites, memberships: accountStores.memberships, registry, log: teamLog({ registry, auditLog, now }), sendInvite: async ({ invite, secret, row }) => email.sendPlatform(inviteEmail({ invite, secret, pressName: row.pressName ?? row.shopId, platformUrl: settings.platformUrl, days: Math.max(1, Math.ceil((Date.parse(invite.expiresAt) - now().getTime()) / 86400_000)) })) }); const calendars = { forgetAccount: async (shopId, address) => googleLink?.link?.service.forgetAccount(shopId, address) }; const move = createAccountMove({ registry, invites: invitesAgain, calendars, shopData, stockroomData, support: supportStore, apps: appStore, accounts: stores.accounts, memberships: accountStores.memberships, signups: stores.signups, presses, billing, storesOf, needsRecord: true, now }); return ({ accountId, ...rest }) => move({ ...rest, fromAccountId: accountId }); })(),
   });
 
   // The business side, the timeline, the jobs page, notes, messages to presses, costs and a press's data.
@@ -552,11 +577,12 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const business = createBusinessRoom({ registry, incomeHistory, admins, billing, activity, now });
   const timeline = createTimeline({ admins, registry, activity, supportStore, emailLog: sentLog, shopData, now });
   const jobRuns = firestoreJobRuns(platform);
-  const jobs = createJobs({ store: jobRuns, email, alertTo: String(env.HEALTH_ALERT_TO ?? "").trim() || null, waiting: waitingJobs(env), now });
+  const whole = {};
+  const jobs = createJobs({ store: jobRuns, email, alertTo: String(env.HEALTH_ALERT_TO ?? "").trim() || null, waiting: waitingJobs(env), switches: jobSwitches(platformState), now });
   const pressMessageStore = firestorePressMessages(platform);
   const pressMessages = createPressMessages({ store: pressMessageStore, registry, auditLog, shopData, email, activity, admins, now });
   const letterRows = firestoreLetters(platform);
-  letters = createLetters({ store: letterRows, photos: firestoreLetterPhotos(platform), state: platformState, registry, shopData, auditLog, email, messages: pressMessages, signups: stores.signups, activity, admins, settings, now });
+  letters = createLetters({ store: letterRows, photos: firestoreLetterPhotos(platform), state: platformState, registry, shopData, auditLog, email, messages: pressMessages, signups: stores.signups, waitlist, invites: inviteStore, activity, admins, settings, now });
   const week = createWeek({ admins, registry, store: pressMessageStore, messages: pressMessages, platformUrl: settings.platformUrl, now });
   const notes = createShopNotes({ admins, store: firestoreShopNotes(platform), registry, activity, now });
   // Presses still in setup mode or opening (the Setting up page): read only.
@@ -567,7 +593,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const signupFunnel = createSignupFunnel({ admins, registry, shopData, now });
   const growth = createGrowth({ admins, registry, funnel: signupFunnel, visits: siteVisits, signups: stores.signups, presses: firestoreFrontDoorStores(platform).presses, waitlist, live, settings, now });
   const marketingStores = firestoreMarketing(platform);
-  const marketing = createMarketing({ admins, ...marketingStores, growth, registry, visits: siteVisits, signups: stores.signups, state: platformState, auditLog, activity, email, settings, now });
+  const marketing = createMarketing({ admins, ...marketingStores, growth, registry, visits: siteVisits, signups: stores.signups, state: platformState, auditLog, activity, email, settings, usualTrial: async () => (await live()).trialDays, now });
+  const siteLine = createSiteLine({ admins, state: platformState, activity, now: now });
   const reportStore = firestoreShopReports(platform);
   const reports = createReports({ admins, registry, store: reportStore, email, activity, now });
   const disputes = createDisputes({ admins, registry, store: disputeStore, now });
@@ -687,19 +714,45 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
 
   // What the jobs can run (server/jobs.js reads these); the jobs page's "Run now" runs the ones that need nothing more.
   const parts = { platformState, drawing, selfCheck, bankFeed, texts, helper, sharedShops: Boolean(sharedRun), accounting, social, googleLink, ads, domains, usage, usageMeters, costReader, ownApps, chitchats, chitchatsStores, mailchimp, connectors, env, fetch, token, projectId, now, settings, live, platform, registry, auditLog, shopData, email, billing, closing, shopMaker, pressMessages, incomeHistory, trialTips, checkups, termsNotice };
+  // What the control room does by itself (control-room/autopilot.js): each job presses the same buttons its own page has.
+  const sendUpdate = createSendUpdate({ admins, registry, platformState, activity, hasShops: Boolean(String(env.SHARED_SHOPS_PROJECT ?? "").trim()), now,
+    atOnce: () => github.canStart,
+    startNow: () => startAskedUpdate({ state: platformState, releases: () => registry.listReleases(), dispatch: (inputs) => github.start(SEND_WORKFLOW, inputs), now }) });
+  const billCare = createBillCare({ admins, registry, billing, subscriptions: billingStores.subscriptions, closing, activity, now });
+  const autopilot = createAutopilot({ admins, state: platformState, actions: firestoreAutopilot(platform), registry, auditLog, activity, now: now, log, jobs: autopilotJobs({
+    byItself: BY_ITSELF, registry, state: platformState, repairs, selfCheck, publishPlan: (shopId) => billing.publishPlan(shopId), applyFeatures: (shopId) => flagDesk.applyToNewShop(shopId),
+    jobs, runJob: async (name) => {
+      // The web door has a minute for each press and the jobs server half an hour, so a press here is handed over to it.
+      if (String(env.PLATFORM_ROLE ?? "").trim() !== "jobs" && nudge) return { started: await nudge(name) };
+      return jobs.runJob(name, runnerFor(whole, name), { by: "autopilot" });
+    }, platformRuns, errorStore, errorsDesk, tickets: supportStore, inbox: support, morning,
+    freeAddress: domains ? (claims, ask) => room.useFreeAddress(claims, ask)  : null, signups: stores.signups, openAgain: (claims, ask) => room.forceResumeOpening(claims, ask),
+    billing, billCare, disputes, waitlist: (claims) => controls.waitlist(claims), invite: (claims, ask) => controls.invite(claims, ask), invites, sendUpdate,
+  }) });
+  const morningNote = createMorningNote({
+    today: () => room.today(BY_ITSELF), more: { testShops: async () => (await room.testShop(BY_ITSELF)).testShops, emails: () => emailsDesk.platform(BY_ITSELF), asks: async () => (await productApproval.waiting(BY_ITSELF)).asks }, shops: () => registry.listShops(), doneSince: (since) => autopilot.doneSince(since), email, link: `${settings.platformUrl}/control/`, now,
+    to: people.adminEmail ?? (String(env.HEALTH_ALERT_TO ?? "").trim() || null),
+  });
+
   const runNow = {
     "shop-pages": () => drawing.run(),
     "dropped-apps": () => billing.closeDroppedApps(),
     "every-app": () => billing.giveEveryApp(),
     "terms-notice": () => termsNotice.sweep(),
-    "press-messages": async () => ({ letters: await letters.run(), month: await letters.monthDraft(), messages: await pressMessages.sweep(), starters: await starterSites.sweep() }),
+    letters: () => letters.tick(), "press-messages": async () => ({ opened: await letters.noteOpened() && true, letters: await letters.run(), month: await letters.monthDraft(), messages: await pressMessages.sweep(), starters: await starterSites.sweep() }),
     "starter-scores": () => starterScores.run(),
     "search-watch": () => searchWatch.run(),
     "phone-speed": () => phoneSpeed.run(),
     "morning-look": () => morning.run(),
+    autopilot: () => autopilot.run(),
+    "morning-note": () => morningNote.run(),
     "setup-clock": () => setupClock.sweep(),
     "drift-watch": () => driftWatch.sweep(),
-    "restore-drill": () => askForDrill({ state: platformState, now }),
+    "restore-drill": async () => {
+      const asked = await askForDrill({ state: platformState, now });
+      if (github.canStart) await startAskedDrill({ state: platformState, dispatch: (inputs) => github.start(DRILL_WORKFLOW, inputs), now }).catch(() => {});
+      return asked;
+    },
     "chitchats-tracking": () => chitchats.sweep(),
     "mailchimp-sync": () => mailchimp.sweep(),
     connectors: () => connectors.sweep(),
@@ -711,7 +764,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   };
   // The Monday email, sent to the owner now (its own key, so it goes even after this week's one).
   runNow["weekly-summary"] = () => runnerFor({ parts }, "weekly-summary")({ byHand: true });
-  const jobsPage = createJobsPage({ admins, runner: jobs, activity, now, jobs: runNow });
+  const jobsPage = createJobsPage({ admins, runner: jobs, activity, now, state: platformState, jobs: runNow });
   const stories = createShopStories({ admins, registry, supportStore, signups: stores.signups, bills: (shopId) => billing.invoicePage(shopId, { limit: 12 }), now });
 
   // The platform's one web door, with the same routes as the practice one (walkthrough/world.js).
@@ -764,12 +817,16 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...ideaRoutes(ideas),
     ...bookRoutes(books),
     ...plannedWorkRoutes(plannedWork),
-    ...billCareRoutes(createBillCare({ admins, registry, billing, subscriptions: billingStores.subscriptions, activity, now })),
+    ...launchDeskRoutes(createLaunchDesk({ admins, state: platformState, registry, recordsFor, activity, env, testAccount: platformTestAccount(env), project: projectId, now })),
+    ...billCareRoutes(billCare),
     ...referralDeskRoutes(createReferralDesk({ admins, referrals: { pairs: () => billing.referralPairs(), offer: () => billing.referralOffer() }, now })),
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now })),
     ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, delivery: deliveryReader({ deliveryStats, sentLog, now }), now })),
     ...phoneAlertRoutes(createPhoneAlerts({ admins, now, alerts: createOwnerAlerts({ state: platformState, admins, fetch, subject: `mailto:${settings.supportEmail}`, now, print: log }) })),
-    ...sendUpdateRoutes(createSendUpdate({ admins, registry, platformState, activity, hasShops: Boolean(String(env.SHARED_SHOPS_PROJECT ?? "").trim()), now })),
+    ...sendUpdateRoutes(sendUpdate),
+    ...autopilotRoutes(autopilot),
+    ...platformRunRoutes(platformRuns),
+    ...errorsRoutes(errorsDesk),
     ...shopStoryRoutes(stories),
     ...askRoutes(createAsk({ admins, room, registry, stories, helper, now })),
     ...draftAnswerRoutes(createDraftAnswers({ admins, store: supportStore, registry, signups: stores.signups, helper, now })),
@@ -778,6 +835,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...signupFunnelRoutes(signupFunnel),
     ...liveRoutes(createLive({ admins, registry, store: liveSales, now })),
     ...marketingRoutes(marketing),
+    ...siteLineRoutes(siteLine),
     ...starterSitesRoutes(starterSites),
     ...emailsDeskRoutes(emailsDesk),
     ...starterScoresRoutes(starterScores),
@@ -808,16 +866,18 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
 
   const door = createApi({
     openingAvailable: Boolean(sharedRun),
-    signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...marketingPublicRoutes(marketing), ...reportPublicRoutes(reports), ...visitPublicRoutes(createVisits({ store: siteVisits, now, log })), ...shopLookPublicRoutes(createShopLook()), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors, shippo: shippoLink })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...helperShopDoorRoutes(helper), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
+    newStart: async () => (await rollout.scope("newstart")) === "all",
+    signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, trialOf: (go, when) => marketing.trialOf(go, when), plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...marketingPublicRoutes(marketing), ...siteLinePublicRoutes(siteLine), ...reportPublicRoutes(reports), ...visitPublicRoutes(createVisits({ store: siteVisits, now, log })), ...shopLookPublicRoutes(createShopLook()), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors, shippo: shippoLink })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...helperShopDoorRoutes(helper), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
     onSignedIn: deviceWatch({ devices: firestoreDevices(platform), email, now }),
     limits: apiLimits,
+    onError: errorBook.record,
     log,
   });
 
   // The billing hub inside each shop's admin (22.3): signed in to the shop's own project, one sign-in check per project.
   const shopVerifiers = new Map();
   const shopBilling = createShopBillingDoor({
-    billing, paymentWay, exports: dataExports, bankFeed, texts, meters: usageMeters, closing, shopData, stockroomData, accounts, registry, auditLog, settings, now, log,
+    billing, paymentWay, exports: dataExports, bankFeed, texts, meters: usageMeters, closing, shopData, stockroomData, accounts, registry, auditLog, settings, now, log, onError: errorBook.record,
     signups: stores.signups, proxyHops: proxyHopsOf(env),
     // A product shop changing its type to services turns Bookings on, while "Services shops can sign up" is on (read live).
     openBookings: async (shopId, by) => bookingsBeta.ownerOpen({ shopId, by, stopped: (await rollout.scope("bookings")) === "off", open: (await Promise.resolve().then(live).catch(() => null))?.servicesShops === true }),
@@ -941,9 +1001,10 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     return door(request);
   }
 
-  return {
-    projectId, settings, live, platform, registry, auditLog, shopData, stockroomData, email, billing, paymentWay, payments, signup, frontDoor, shopMaker, accounts, room, controls,
-    appAlerts, chitchats, mailchimp, accounting, social, ads, backup, support, recovery, business, timeline, jobs, jobRuns, jobsPage, notes, pressMessages, letters, marketing, starterSites, starterScores, searchWatch, phoneSpeed, morning, costsDesk, dataExports, trialTips, checkups, closing, setupClock, driftWatch,
+  // The jobs autopilot does again need the whole world, so it is filled in last.
+  return Object.assign(whole, {
+    projectId, errorBook, settings, live, platform, registry, auditLog, shopData, stockroomData, email, billing, paymentWay, payments, signup, frontDoor, shopMaker, accounts, room, controls,
+    appAlerts, chitchats, mailchimp, accounting, social, ads, backup, support, recovery, business, timeline, jobs, autopilot, morningNote, jobRuns, jobsPage, notes, pressMessages, letters, marketing, starterSites, starterScores, searchWatch, phoneSpeed, morning, costsDesk, dataExports, trialTips, checkups, closing, setupClock, driftWatch,
     routes, door, shopBilling, handle, parts, termsNotice, googleLink,
-  };
+  });
 }

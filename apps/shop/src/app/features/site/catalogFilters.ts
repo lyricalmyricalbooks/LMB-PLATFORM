@@ -1,7 +1,7 @@
 // The shop page's search, sort and filters as pure rules (CatalogControls.tsx draws them; Products › Filters shows the owner
 // what they give). Filters fill themselves from the products: any choice, any detail, the author or brand, format and price.
 // Everything runs in the shopper's own browser on products the page already has, so filters cost a shop nothing.
-import { displayPrice, showsSale } from "./displayPrice";
+import { shelfPrice, showsSale } from "./displayPrice";
 import { quickAddChoice } from "./buyable";
 import { matchesSearch } from "./bookSearch";
 import { compareShopOrder } from "./shopOrder";
@@ -275,7 +275,7 @@ export function filterRowsIn(items: any[], settings: ShopFilterSettings = NO_FIL
   const builtIn = (key: "format" | "price", there: boolean): FilterRow[] => (there ? [{ key, name: settings.names[key] ?? "", kind: key, shown: settings.shown[key] ?? true }] : []);
   const rows = [
     ...FILTER_OPTIONS.flatMap(row), ...builtIn("format", formatsIn(items).length >= 2), ...row("author"), ...row("brand"),
-    ...builtIn("price", new Set(items.map((item) => displayPrice(item))).size >= 2), ...extra.flatMap((g) => row(g.key)),
+    ...builtIn("price", new Set(items.map((item) => shelfPrice(item))).size >= 2), ...extra.flatMap((g) => row(g.key)),
   ];
   const place = (key: string) => { const i = settings.order.indexOf(key); return i < 0 ? settings.order.length : i; };
   return rows.map((r, i) => ({ r, i })).sort((a, b) => place(a.r.key) - place(b.r.key) || a.i - b.i).map((x) => x.r);
@@ -331,7 +331,7 @@ export function filterView(items: any[], settings: ShopFilterSettings = NO_FILTE
 
 /** The lowest and highest price in the list, in whole units of the shopper's currency. */
 export function priceBounds(items: any[], rate = 1): [number, number] {
-  const prices = items.map((item) => displayPrice(item) * (rate > 0 ? rate : 1)).filter((n) => Number.isFinite(n));
+  const prices = items.map((item) => shelfPrice(item) * (rate > 0 ? rate : 1)).filter((n) => Number.isFinite(n));
   return prices.length ? [Math.floor(Math.min(...prices)), Math.ceil(Math.max(...prices))] : [0, 0];
 }
 
@@ -392,7 +392,7 @@ function passesBasics(item: any, q: string, inStockOnly: boolean, priceRange: [n
   if (q && !matchesSearch(item, q)) return false;
   if (inStockOnly && !bookInStock(item)) return false;
   if (onSale && !showsSale(item)) return false;
-  const price = displayPrice(item);
+  const price = shelfPrice(item);
   return price >= priceRange[0] && price <= priceRange[1];
 }
 
@@ -421,8 +421,8 @@ export function applyCatalogControls(
   });
 
   const sorted = [...filtered].sort((a, b) => {
-    const pa = displayPrice(a);
-    const pb = displayPrice(b);
+    const pa = shelfPrice(a);
+    const pb = shelfPrice(b);
     switch (sort) {
       case "price_asc": return pa - pb;
       case "price_desc": return pb - pa;

@@ -192,3 +192,11 @@ describe("bookkeepingLinesBetween", () => {
     }
   });
 });
+
+test("a split refund reverses each tax and the sale exactly once across reporting years", () => {
+  const order = { paymentStatus: "refunded", paidAt: day(2), subtotal: 10.01, total: 10.52, taxLines: [{ name: "GST", cents: 51 }],
+    partialRefunds: [{ amountMinor: 526, createdAt: "2027-01-03" }, { amountMinor: 526, createdAt: "2026-12-31" }] };
+  const lines = ["2026-12", "2027-01"].flatMap(month => bookkeepingOrderLines([order], { ...opts, month }));
+  expect(lines.map(l => l.taxBack?.GST)).toEqual([26, 25]);
+  expect(lines.reduce((s, l) => s + (l.salesBackCents || 0), 0)).toBe(1001);
+});

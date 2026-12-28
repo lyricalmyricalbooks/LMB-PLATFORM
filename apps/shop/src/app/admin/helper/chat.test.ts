@@ -9,7 +9,7 @@ vi.mock("./photos", () => ({ fileData: async () => ({ fileType: "image/jpeg", fi
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { takeStep, addPublish, ask as askHelper, askInChat, askInStudio, sayInStudio, siteWaiting, takePending, draftReply, readSlip, resetChat, say, sendReply, settle, settleStock, settleWrite, pickLine, readNotices, writeInChat, useChat, reportFor, planSale, improveSeo, readProductFile, importClosed, openMiss, sendMiss, type HelperMessage } from "./chat";
+import { takeStep, addPublish, ask as askHelper, askInChat, askInStudio, sayInStudio, siteWaiting, takePending, draftReply, readSlip, resetChat, say, sendReply, settle, settleStock, settleWrite, pickLine, readNotices, writeInChat, useChat, reportFor, planSale, improveSeo, readProductFile, importClosed, openMiss, sendMiss, newThread, openThread, removeThread, saveOwnerShortcut, removeOwnerShortcut, type HelperMessage } from "./chat";
 
 function last(): HelperMessage {
   let chat!: ReturnType<typeof useChat>;
@@ -336,5 +336,70 @@ describe("photos with no description", () => {
       { productId: "a", photoId: "p2", alt: "Words for b" },
     ] } });
     expect(last()).toMatchObject({ text: "I looked at 3 photos.", change: { action: "photo.describe" } });
+  });
+});
+
+describe("F14 quick-asks, F16 playbooks, and F18 threads/shortcuts", () => {
+  beforeEach(() => {
+    resetChat();
+    vi.clearAllMocks();
+    localStorage.clear();
+    ask.mockResolvedValue({ items: [] });
+  });
+
+  const snap = () => {
+    let chat!: ReturnType<typeof useChat>;
+    renderToStaticMarkup(createElement(() => { chat = useChat(); return null; }));
+    return chat;
+  };
+
+  it("answers new quick-asks and playbooks locally without calling op: ask", async () => {
+    data.books.mockResolvedValue([{ id: "mug", title: "Blue Mug", status: "published", retailPrice: 20, isOnSale: true, salePrice: 15, trackInventory: true, stockLevel: 0 }]);
+    data.orders.mockResolvedValue([]);
+    data.settings.mockResolvedValue({ linkPage: { on: true, layout: "stack", cards: [] } });
+    (data as any).discounts = vi.fn().mockResolvedValue([{ code: "SAVE10", isActive: true, type: "percentage", value: 10 }]);
+    (data as any).bookings = vi.fn().mockResolvedValue([{ id: "b1", serviceName: "Studio tour", start: "2026-12-26T16:00:00Z", status: "confirmed", customerName: "Jane Doe" }]);
+    (data as any).linkPageCounts = vi.fn().mockResolvedValue({ days: [{ visits: 12, taps: 3, places: { instagram: 8 } }] });
+
+    await say("What's on sale?");
+    expect(last().report?.title).toBe("1 product on sale");
+    await say("What discount codes are active?");
+    expect(last().report?.title).toBe("1 active discount");
+    await say("What's booked today?");
+    expect(JSON.stringify(last().report)).toContain("Studio tour");
+    expect(JSON.stringify(last().report)).not.toContain("Jane Doe");
+    await say("How's my link page doing?");
+    expect(last().report?.title).toBe("Your link page is on");
+    ask.mockResolvedValueOnce({ rules: [{ id: "r1", kind: "note", text: "No exclamation marks" }] });
+    await say("What do you remember?");
+    expect(last().report?.title).toBe("I’m remembering 1 rule");
+
+    await say("Run the weekend sale prep");
+    expect(last().report?.title).toBe("Weekend sale prep");
+    expect(ask.mock.calls.some(([body]: any[]) => body.op === "ask")).toBe(false);
+  });
+
+  it("creates, switches, deletes threads and manages saved shortcuts", async () => {
+    data.books.mockResolvedValue([{ id: "mug", title: "Blue Mug", status: "published", trackInventory: true, stockLevel: 4 }]);
+    await say("What's sold out?");
+    const firstThread = snap().threadId;
+    expect(snap().threads).toHaveLength(1);
+
+    newThread();
+    expect(snap().messages).toHaveLength(0);
+    expect(snap().threadId).not.toBe(firstThread);
+
+    openThread(firstThread);
+    expect(snap().threadId).toBe(firstThread);
+    expect(snap().messages.length).toBeGreaterThan(0);
+
+    saveOwnerShortcut("Stockouts", "What's sold out?");
+    expect(snap().shortcuts).toHaveLength(1);
+    removeOwnerShortcut(snap().shortcuts[0].id);
+    expect(snap().shortcuts).toHaveLength(0);
+
+    removeThread(firstThread);
+    expect(snap().threads).toHaveLength(0);
+    expect(snap().messages).toHaveLength(0);
   });
 });

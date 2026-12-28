@@ -57,6 +57,8 @@ export function layout({ subject, greeting, paragraphs, buttons = [], footer, co
     greeting ? para(greeting) : "",
     ...paragraphs.map((p, i) => (i === 0 ? para(p) + codeBox : para(p))),
     buttons.length ? `<div style="padding:10px 0 8px">${buttons.map(pillButton).join("")}</div>` : "",
+    // Where the owner's own line goes (ownWords.js); ":foot" says a small last line follows it.
+    footer ? "<!--own-line:foot-->" : "<!--own-line-->",
     footer ? `<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid ${BENTO.line};font-family:${FONT};font-size:13px;line-height:1.5;color:${BENTO.muted}">${escapeHtml(footer)}</p>` : "",
     `</td></tr>`,
     `<tr><td style="padding:16px 4px 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${BENTO.faint}">${FOOT}</td></tr>`,
@@ -86,7 +88,7 @@ export function withIdentity(parts, settings) {
 }
 
 /** Kinds that are commercial messages to people who asked to hear from us: they must carry the mailing address. */
-export const COMMERCIAL_KINDS = Object.freeze(new Set(["waitlist-invite", "shop-news"]));
+export const COMMERCIAL_KINDS = Object.freeze(new Set(["waitlist-invite", "shop-news", "waitlist-news"]));
 
 const signOff = (settings) => `Sent by ${settings.platformName}. Reply to this email if you need a hand.`;
 
@@ -649,6 +651,18 @@ export const TEMPLATES = dressed({
     footer: signOff(settings),
   }),
 
+  /** A bill that hadn't been paid is cancelled (control room). `data`: { amount, billDate, number, nextBill, link }. */
+  "bill-let-go": ({ amount, billDate, number, nextBill, link }, { settings, pressName }) => layout({
+    subject: `You don't need to pay ${amount}`,
+    greeting: "Hello,",
+    paragraphs: [
+      `We cancelled the bill of ${billDate} for ${pressName}${number ? ` (${number})` : ""}. You owe nothing on it, and your card won't be tried for it again.`,
+      ...(nextBill ? ["Your next bill comes on its usual day."] : []),
+    ],
+    buttons: [["See your bills", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
   /** A season's break began. `data`: { date: when it opens again, fee, link }. */
   "season-pause-started": ({ date, fee, link }, { settings, pressName }) => layout({
     subject: `${pressName} is taking a break`,
@@ -674,10 +688,10 @@ export const TEMPLATES = dressed({
   }),
 
   /** The press asked to cancel: the shop stays open until the end of the period already paid for. */
-  "subscription-cancelled": ({ date, link }, { settings, pressName }) => layout({
+  "subscription-cancelled": ({ date, link, byUs }, { settings, pressName }) => layout({
     subject: `${pressName} will close on ${date}`,
     greeting: "Hello,",
-    paragraphs: [`You cancelled your ${settings.platformName} plan for ${pressName}. It stays open until ${date}, and you won't be charged again.`, "Before you go, download everything: sign in, open Settings, then Close shop, and press Download your shop. It gives you one zip with your products, customers, orders, pages and photos.", `After ${date} the shop closes to shoppers. For 90 days you can still sign in, download everything or start again; we email you 30 and 7 days before it is deleted.`, "Changed your mind? You can keep your plan with one click before then."],
+    paragraphs: [byUs ? `Your ${settings.platformName} plan for ${pressName} is set to end. The shop stays open until ${date}, and you won't be charged again.` : `You cancelled your ${settings.platformName} plan for ${pressName}. It stays open until ${date}, and you won't be charged again.`, "Before you go, download everything: sign in, open Settings, then Close shop, and press Download your shop. It gives you one zip with your products, customers, orders, pages and photos.", `After ${date} the shop closes to shoppers. For 90 days you can still sign in, download everything or start again; we email you 30 and 7 days before it is deleted.`, byUs ? "Would you rather stay open? You can keep your plan with one click before then, or reply to this email." : "Changed your mind? You can keep your plan with one click before then."],
     buttons: [["Keep my plan", safeLink(link)]],
     footer: signOff(settings),
   }),
@@ -972,7 +986,7 @@ export const TEMPLATES = dressed({
   "recovery-applied": ({ oldEmail, newEmail }, { settings }) => layout({
     subject: `Your ${settings.platformName} account has moved`,
     greeting: "Hello,",
-    paragraphs: [`The ${settings.platformName} account that used ${oldEmail} now signs in with ${newEmail}.`, "If you didn't expect this, reply to this email at once."],
+    paragraphs: [`The ${settings.platformName} account that used ${oldEmail} now signs in with ${newEmail}.`, "If your shop uses Gmail or Google Calendar, connect them again in its settings, because they were set up with the old address.", "If you didn't expect this, reply to this email at once."],
     footer: signOff(settings),
   }),
 
@@ -1113,6 +1127,21 @@ export const TEMPLATES = dressed({
       footer: `${settings.platformName} control room`,
     });
   },
+
+  /** The morning email to the platform owner (control-room/morningNote.js). `data`: { count, lines: [{ title, why }], done, did: [words], blind, link }. */
+  "morning-note": ({ count = 0, blind = false, lines = [], done = 0, did = [], link = null }, { settings }) => layout({
+    subject: count ? `${count === 1 ? "One thing needs" : `${count} things need`} you today` : blind ? "Part of this morning couldn't be read" : "Nothing needs you today",
+    greeting: "",
+    paragraphs: [
+      ...(count ? ["On your list this morning:"] : blind ? [] : ["Nothing is waiting for you on Today."]),
+      ...lines.map((l) => `• ${l.title}.${l.why ? ` ${l.why}` : ""}`),
+      ...(count > lines.length ? [`And ${count - lines.length} more on Today.`] : []),
+      ...(blind ? ["Part of Today couldn't be read just now, so something may be missing here. Open Today to see all of it."] : []),
+      ...(done ? [`Done by itself since yesterday (${done}):`, ...did.map((words) => `• ${words}`)] : []),
+    ],
+    buttons: link ? [["Open Today", safeLink(link)]] : [],
+    footer: `${settings.platformName} control room. Switch this email off under What shops get, Emails.`,
+  }),
 
   /**
    * The Chit Chats morning note to the platform owner (control-room/chitChatsNote.js). `data`: { shops: [{ shopId,

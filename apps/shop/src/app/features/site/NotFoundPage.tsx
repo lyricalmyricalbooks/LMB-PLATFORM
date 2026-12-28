@@ -31,7 +31,7 @@ export function NotFoundContent({ design, books = [] }: { design: any; books?: a
     <PageBeside design={design}>{design?.notFoundDesign === "large" || behind ? (
       <div className="fm-lost" data-photo={behind ? "" : undefined}>
         {behind && <div className="fm-lost-photo" data-studio-target="style:colors" data-studio-label="Photo on this page"><ResponsiveImage src={behind.url} media={behind.media} alt={behind.alt} sizes="100vw" style={{ objectPosition: behind.position }} decoding="async" /></div>}
-        {drawingIn(design, "notFoundDrawing") && <ShopDrawing design={design} eager className="fm-lost-drawing" />}
+        {!behind && drawingIn(design, "notFoundDrawing") && <ShopDrawing design={design} eager className="fm-lost-drawing" />}
         {design?.showNotFoundMessage !== false && <><h1 {...regionProps("notFoundHeading")} className="fm-half-title">{getCopy(design, "notFoundTitle")}</h1>
           <p>{getCopy(design, "notFoundBody")}</p></>}
         {design?.showNotFoundBack !== false && <Link to="/collections/all" className="fm-page-btn">{getCopy(design, "notFoundShop")}</Link>}

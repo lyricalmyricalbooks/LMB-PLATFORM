@@ -1,3 +1,4 @@
+import { saveCsv } from "./xlsxWriter";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
@@ -203,20 +204,20 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false,
     if (!g) return;
     setSeg(g.seg as any); setQ(g.q); setConsentFilter(g.consent as any); setTagFilter(g.tag); setCountry(g.country); setOnlyAccounts(false); setSort(g.sort);
   };
-  const storeGroups = async (next: CustomerGroup[], done: string) => {
+  const storeGroups = async (change: (was: CustomerGroup[]) => CustomerGroup[], done: string) => {
     setGroupBusy(true);
-    try { await customerGroupsStore.save(next); setGroups(next); toast.success(done); return true; }
+    try { setGroups(await customerGroupsStore.change(change)); toast.success(done); return true; }
     catch (e) { console.error(e); toast.error("The groups couldn't be saved. Try again."); return false; }
     finally { setGroupBusy(false); }
   };
   const nameProblem = naming === null ? null : groupNameProblem(naming, groups);
   const saveNamed = async () => {
     if (naming === null || nameProblem) return;
-    if (await storeGroups(saveGroup(groups, naming, current, () => crypto.randomUUID().slice(0, 12)), `Saved “${naming.trim()}”`)) setNaming(null);
+    if (await storeGroups((was) => saveGroup(was, naming, current, () => crypto.randomUUID().slice(0, 12)), `Saved “${naming.trim()}”`)) setNaming(null);
   };
   const deleteGroup = async (g: CustomerGroup) => {
     if (!(await ask({ title: `Delete “${g.name}”?`, message: "Only the saved group goes. No customer is changed.", confirmLabel: "Delete group" }))) return;
-    await storeGroups(removeGroup(groups, g.id), "Group deleted");
+    await storeGroups((was) => removeGroup(was, g.id), "Group deleted");
   };
   const clearFilters = () => { setSeg("all"); setQ(""); setConsentFilter("all"); setTagFilter(""); setCountry(""); setOnlyAccounts(false); };
 
@@ -224,11 +225,7 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false,
   const exporting = picked.size ? all.filter((c) => picked.has(c.key)) : rows;
   const exportCsv = () => {
     if (!exporting.length) return toast.error("Nothing to export");
-    const blob = new Blob([customersToCsv(exporting, consentFor, (c) => noteFor(c)?.tags || [])], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = `customers-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
-    URL.revokeObjectURL(url);
+    saveCsv(`customers-${new Date().toISOString().slice(0, 10)}.csv`, customersToCsv(exporting, consentFor, (c) => noteFor(c)?.tags || []));
     setExportOpen(false);
   };
 
@@ -267,7 +264,7 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false,
     const people = pickedRows.length === 1 ? "1 customer" : `${pickedRows.length} customers`;
     if (!on || !group) { toast.success(on ? `Tagged ${people}` : `Took the tag off ${people}`); return true; }
     const filters: GroupFilters = { seg: "all", q: "", consent: "all", tag, country: "", sort: "spent" };
-    return storeGroups(saveGroup(groups, tag, filters, () => crypto.randomUUID().slice(0, 12)), `Tagged ${people} and kept them as the group “${tag}”`);
+    return storeGroups((was) => saveGroup(was, tag, filters, () => crypto.randomUUID().slice(0, 12)), `Tagged ${people} and kept them as the group “${tag}”`);
   };
 
   const photoOf = usePhotoFinder();

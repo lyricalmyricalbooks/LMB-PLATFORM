@@ -826,11 +826,11 @@ function givingActions({
         const [paid, refunded] = await Promise.all(["paid", "refunded"].map((s) => gifts().where("status", "==", s).limit(MAX_LISTED).get()));
         const list = [...paid.docs, ...refunded.docs].map((d) => adminGift(d.id, d.data()))
           .sort((a, b) => String(b.paidAt || b.createdAt).localeCompare(String(a.paidAt || a.createdAt))).slice(0, MAX_LISTED);
-        const month = new Date(nowMs).toISOString().slice(0, 7);
+        const month = shopToday(nowMs).slice(0, 7);
         const counted = list.filter((g) => g.status === "paid" && !g.test);
         const totals = {
           givenMinor: counted.reduce((s, g) => s + g.amountMinor, 0),
-          monthMinor: counted.filter((g) => String(g.paidAt).startsWith(month)).reduce((s, g) => s + g.amountMinor, 0),
+          monthMinor: counted.filter((g) => g.paidAt && shopToday(Date.parse(g.paidAt)).startsWith(month)).reduce((s, g) => s + g.amountMinor, 0),
           gifts: counted.length,
           givers: new Set(counted.map((g) => g.email)).size,
         };

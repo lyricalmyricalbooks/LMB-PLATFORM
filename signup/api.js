@@ -30,6 +30,7 @@ import { randomBytes } from "node:crypto";
 
 /** The plans that have a website, so can be paid for as a share of its sales. */
 import { errorHelp } from "../help/errorHelp.js";
+import { shopOfRequest } from "../services/errors/errorBook.js";
 export const PAY_AS_YOU_SELL_PLANS = Object.freeze(["shop", "both"]);
 
 /** The pay-what-you-use words for the pricing page: the fee, example shops, the heads-up. */
@@ -74,7 +75,7 @@ const header = (headers, name) => {
 };
 
 // `plusTax`: whether plan prices are shown "plus tax" (billing's BILLING_TAX), so the plan choices say so only when it is true.
-export function createApi({ openingAvailable = true, signup, verifyIdToken, settings, routes = {}, publicRoutes = {}, onSignedIn, limits = null, live = () => liveSettings(), plusTax = false, log = console.error }) {
+export function createApi({ openingAvailable = true, signup, verifyIdToken, settings, routes = {}, publicRoutes = {}, onSignedIn, limits = null, live = () => liveSettings(), plusTax = false, newStart = async () => false, trialOf = async () => 0, onError = null, log = console.error }) {
   const pathOf = (request) => String(request?.path ?? "").split("?")[0].replace(/\/+$/, "");
   const queryOf = (request) => String(request?.path ?? "").split("?")[1] ?? "";
   const routeOf = (request) => `${request?.method} ${pathOf(request)}`;
@@ -99,11 +100,14 @@ export function createApi({ openingAvailable = true, signup, verifyIdToken, sett
   };
 
   const table = {
-    "GET /api/plans": async () => {
+    "GET /api/plans": async (request) => {
       // The live settings decide what the waitlist page shows (plan 6.1). If they can't be read, sign-up reads as
       // closed and the page stays the waitlist.
       const now = await Promise.resolve().then(live).catch(() => LIVE_DEFAULTS);
       const basisPoints = payAsYouSellShare(now);
+      const usualDays = Number.isInteger(now.trialDays) && now.trialDays >= 0 ? now.trialDays : settings.trialDays;
+      // Come from a campaign that gives a longer trial (`?go=potters`): the pages say the days that person will get.
+      const campaignDays = request?.query?.go ? await Promise.resolve().then(() => trialOf(request.query.go)).catch(() => 0) : 0;
       // The fee as the control room last set it (Settings > Platform fee), the same one billing charges.
       const priced = { ...settings, prices: { ...settings.prices, ...(now.prices ?? {}) }, usdPrices: { ...settings.usdPrices, ...(now.usdPrices ?? {}) } };
       return {
@@ -119,7 +123,7 @@ export function createApi({ openingAvailable = true, signup, verifyIdToken, sett
         // running cost at cost; three example shops priced the same way, so the page never promises a made-up number.
         usage: usageWords(priced),
         // Free trial days as the control room last set them, the same length billing gives the next plan.
-        trialDays: Number.isInteger(now.trialDays) && now.trialDays >= 0 ? now.trialDays : settings.trialDays,
+        trialDays: Math.max(usualDays, campaignDays),
         plusTax: plusTax === true,
         currency: settings.currency,
         productName: settings.platformName,
@@ -127,6 +131,8 @@ export function createApi({ openingAvailable = true, signup, verifyIdToken, sett
         openingAvailable: openingAvailable === true,
         // The Services kind of shop shows at sign-up only while the control room has it on.
         servicesOpen: now.servicesShops === true,
+        // The new way to start a shop (control-room/features.js `newstart`): these screens only once every shop has it.
+        newStart: (await Promise.resolve().then(newStart).catch(() => false)) === true,
         // The front door (14 November 2026): the countries a shop can open in today (the rest are kept on a later
         // list, signup.js), and the fee in each billing currency, so a US shop sees US dollars before it signs up.
         openCountries: [...(settings.openCountries ?? ["CA", "US"])],
@@ -165,6 +171,8 @@ export function createApi({ openingAvailable = true, signup, verifyIdToken, sett
       } catch {
         // A broken log never turns a plain answer into a crash.
       }
+      // Kept for the control room's Errors page too, so the code finds it (services/errors/errorBook.js; it never throws).
+      await onError?.({ source: "server", method: request?.method, path: request?.path, error, code: ref, shopId: shopOfRequest(request) });
       if (isOurError(error)) return { status: error.status, body: { ok: false, message: error.message, ref, ...errorHelp(error.status, request?.path) } };
       return {
         status: error?.fromProvider ? 502 : 500,

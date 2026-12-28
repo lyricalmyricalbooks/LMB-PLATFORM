@@ -68,7 +68,9 @@ it("says why in plain words, and never claims more than the ticked proof", () =>
   expect(draftWords("Dana", "general", [])).toBe("");
   expect(draftWords("Dana", "product_not_received", [{ id: "delivery", delivered: "", sent: "2026-12-05", carrier: "UPS", tracking: "" }])).toBe("The order was sent to Dana's address on December 5 with UPS.");
   expect(FILE_KINDS.at(-1)![1]).toBe("Something else");
-  const now = new Date(2026, 11, 24, 23);
-  expect(dueLeaf(new Date(2026, 11, 25, 1).toISOString(), now)!.left).toBe("Tomorrow");
+  // Ten in the evening of the 24th in the shop (Eastern time), whatever clock the computer keeps.
+  const now = new Date("2026-12-25T03:00:00Z");
+  expect(dueLeaf("2026-12-25T06:00:00Z", now)).toEqual({ month: "December", day: "25", left: "Tomorrow" });
+  expect(dueLeaf("2026-12-25T04:30:00Z", now)).toEqual({ month: "December", day: "24", left: "Today" });
   expect(dueLeaf("", now)).toBeNull();
 });

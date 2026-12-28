@@ -648,6 +648,7 @@ export const WORDS: Record<string, string> = {
   wishlistSaveSharedDone: "{count} en tu lista de deseos",
   wishlistAddAll: "Añadir todo a la bolsa",
   wishlistAddAllDone: "{count} en tu bolsa",
+  wishlistAddAllChoose: "{count} necesita(n) una elección antes, como la talla",
   accountBuyAgainDone: "{count} en tu bolsa",
   recentlyViewedHeading: "Lo que has visto",
   filterSearchPlaceholder: "Busca por nombre, autor o categoría…",

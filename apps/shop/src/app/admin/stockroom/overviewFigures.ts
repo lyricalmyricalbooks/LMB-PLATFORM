@@ -66,8 +66,10 @@ export type ChannelProfit = { name: string; sold: number; kept: number; per100: 
 export function channelProfit(input: TaxSeasonInput, year: string, f: YearFigures): ChannelProfit[] {
   const by = new Map<string, { sold: number; off: number }>();
   const line = (name: string) => { const l = by.get(name) || { sold: 0, off: 0 }; by.set(name, l); return l; };
-  for (const [i, book] of input.books.entries()) {
-    const stats = f.bookStats[i];
+  const byBook = new Map(f.bookStats.filter(b => b.id != null).map(b => [b.id, b]));
+  for (const book of input.books) {
+    const stats = byBook.get(book.id);
+    if (!stats) continue;
     for (const h of ((input.states[book.id]?.hist || []) as Row[])) {
       if (h.voided || h.gratuity || !inMoneyPeriod(h.date, year)) continue;
       const a = saleCadAmounts(h, getBookCurrencyCode(book), input.fxRateCache, SHOP_CURRENCY);

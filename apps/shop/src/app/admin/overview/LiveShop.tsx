@@ -1,5 +1,5 @@
 import { sellerPlace } from "../../features/site/sellerLine";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { sampleShopBooks } from "../../../designFirst/beforeShop";
 import { shopNameFromSettings } from "../../../shared/shopIdentity";
 import { wordsFor } from "../../../shared/shopSells";
@@ -9,9 +9,10 @@ import { starterSampleBooks, starterSampleCollections } from "../studio/presetCo
 import { applyStarter, starterForShop, type LeadSide, type StarterKind } from "../studio/starterDesign";
 import { starterPhotos } from "../studio/starterPhotos";
 import { sampleShipping, starterBookingSamples, starterSamplePages, starterShelves } from "../studio/starterWalkthrough";
-import { buildPreviewState, deliverPreviewState } from "../studio/studioWorkflow";
+import { buildPreviewState } from "../studio/studioWorkflow";
 import { getSectionMeta } from "../ThemeEditorExtensions";
 import { starterTheme, thumbUrl } from "../websiteChoice";
+import { WebsiteFrame, type PreviewDevice } from "../WebsiteFrame";
 import type { OpenerShop } from "./openerShop";
 
 export type LiveShopView = {
@@ -29,10 +30,22 @@ export type LiveShopView = {
   services?: any[];
   /** The design to draw as it is (Make it yours), with the starter's samples standing in for products. */
   design?: any;
-  /** Draws the phone's or the computer's layout whatever the room; the room decides when left out. */
-  device?: "phone" | "desktop";
+  /** Draws the phone's or the computer's layout whatever the room; defaults cleanly to desktop on desktop viewports. */
+  device?: PreviewDevice;
   /** Something on the page to open the picture at, such as its first product; its top when left out. */
   lookAt?: string;
+  /** Optional browser bar overrides and frame behaviour. */
+  address?: string;
+  status?: string;
+  locked?: boolean;
+  showDeviceSwitch?: boolean;
+  allowExpand?: boolean;
+  onExpand?: () => void;
+  compact?: boolean;
+  containScroll?: boolean;
+  placeholder?: ReactNode;
+  overlay?: ReactNode;
+  className?: string;
 };
 
 /**
@@ -63,83 +76,51 @@ export function liveShopState({ shop, starter, style, kind = shop.kind, lead = s
   };
 }
 
-const DESK = 1280, PHONE = 390;
-
-/** The shop itself, in a frame scaled to fit. A picture only: nothing in it can be pressed, saved or published. */
-export function LiveShop({ path, device, lookAt, ...view }: LiveShopView) {
-  const box = useRef<HTMLDivElement>(null);
-  const frame = useRef<HTMLIFrameElement>(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
-  const [ready, setReady] = useState(false);
-  const [drawn, setDrawn] = useState(false);
+/** The shop itself, inside the unified scrollable and clickable Colophon browser window. */
+export function LiveShop({
+  path,
+  device,
+  lookAt,
+  address,
+  status,
+  locked,
+  showDeviceSwitch,
+  allowExpand,
+  onExpand,
+  compact,
+  containScroll,
+  placeholder,
+  overlay,
+  className,
+  ...view
+}: LiveShopView) {
   const key = JSON.stringify([view.starter, view.style, view.kind, view.lead, view.sells, view.books, view.services, view.design, view.shop.name]);
   const [settled, setSettled] = useState(key);
   // Typing settles first, so the shop isn't redrawn on every letter.
   useEffect(() => { const t = setTimeout(() => setSettled(key), 250); return () => clearTimeout(t); }, [key]);
   // oxlint-disable-next-line react-hooks/exhaustive-deps
   const state = useMemo(() => liveShopState(view), [settled, view.shop.settings]);
+  const poster = view.starter && path === "/" ? thumbUrl(view.starter, view.style) : undefined;
 
-  useEffect(() => {
-    const el = box.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const onMessage = (e: MessageEvent) => {
-      if (e.source === frame.current?.contentWindow && e.data?.type === "PREVIEW_READY") setReady(true);
-    };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, []);
-
-  useEffect(() => {
-    const win = frame.current?.contentWindow;
-    if (!ready || !win) return;
-    deliverPreviewState(win, state, window.location.origin);
-    const t = setTimeout(() => {
-      try {
-        // A picture of the shop has no scrollbar.
-        win.document.documentElement.style.scrollbarWidth = "none";
-        const want = `${path}?preview=true`;
-        if (win.location.pathname + win.location.search !== want) {
-          win.history.replaceState(null, "", want);
-          win.dispatchEvent(new PopStateEvent("popstate"));
-          win.scrollTo(0, 0);
-        }
-      } catch { /* the frame is being replaced */ }
-      setDrawn(true);
-    }, drawn ? 0 : 350);
-    return () => clearTimeout(t);
-  }, [ready, state, path]);
-
-  useEffect(() => {
-    if (!drawn || !lookAt) return;
-    let tries = 0;
-    // The page's own code can arrive after it is asked for.
-    const t = setInterval(() => {
-      try {
-        const win = frame.current?.contentWindow;
-        const at = win?.document.querySelector("main")?.querySelector(lookAt) ?? win?.document.querySelector(lookAt);
-        if (win && at) { win.scrollTo(0, Math.max(0, win.scrollY + at.getBoundingClientRect().top - 150)); tries += 5; }
-      } catch { /* the frame is being replaced */ }
-      if (++tries > 20) clearInterval(t);
-    }, 250);
-    return () => clearInterval(t);
-  }, [drawn, lookAt, state, path]);
-
-  const width = device ? (device === "phone" ? PHONE : DESK) : size.w && size.w < 500 ? PHONE : DESK;
-  const scale = size.w ? size.w / width : 0;
-  const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
   return (
-    <div ref={box} className="rp-live-shop" data-drawn={drawn || undefined}>
-      {view.starter && path === "/" && device !== "phone" && <img src={thumbUrl(view.starter, view.style)} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}
-      {scale > 0 && (
-        <iframe ref={frame} src={`${window.location.origin}${base}/?preview=true`} title={`${view.shop.name}, as shoppers will see it`} tabIndex={-1} inert
-          style={{ width, height: Math.ceil(size.h / scale), transform: `scale(${scale})` }} />
-      )}
-    </div>
+    <WebsiteFrame
+      title={`${view.shop.name}, as shoppers will see it`}
+      state={state}
+      path={path}
+      lookAt={lookAt}
+      device={device}
+      address={address || view.shop.address || view.shop.name}
+      status={status}
+      locked={locked}
+      showDeviceSwitch={showDeviceSwitch}
+      allowExpand={allowExpand}
+      onExpand={onExpand}
+      compact={compact}
+      containScroll={containScroll}
+      poster={poster}
+      placeholder={placeholder}
+      overlay={overlay}
+      className={className}
+    />
   );
 }

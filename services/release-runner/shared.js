@@ -11,7 +11,7 @@
 //   4. a check: every part's stamp is this release, one shop in the project answers at its own address (home, /admin,
 //      its profile, the stockroom), and in the test project every test shop answers and passes the full release check
 //      (the book test shop and the general one, setup/testShopPlace.js);
-//   5. each shop's own pages drawn again from its own books (setup/shopSite.js), one shop at a time. A shop whose
+//   5. each shop's own pages drawn again from its own books (setup/shopSite.js), up to four shops at a time. A shop whose
 //      pages fail keeps its last good ones (nothing is uploaded), is listed, and the release goes on: the code is the
 //      same for every shop, so one shop's catalogue never holds the others back.
 //
@@ -25,6 +25,7 @@
 // in the registry (`recordRelease`, kind "shared-release"), each shop's pages in its audit log, and each shop whose
 // pages went out gets `release: { version, at, runId }` on its row.
 import { randomUUID } from "node:crypto";
+import { mapConcurrent } from "../../setup/mapConcurrent.js";
 import { REGION } from "../../setup/steps.js";
 import { shopPlaces } from "../../clients/shared.js";
 
@@ -119,7 +120,7 @@ export function sharedProjectProfile(projectId, { region = REGION } = {}) {
  */
 export async function runSharedRelease({
   version, projects = [], registry, auditLog, builder, deploy, siteCheck, releaseCheck, publishShop, migrations = 0,
-  migrationList = [], runMigration = null, prepareTestShops = null, notesOf = null,
+  migrationList = [], runMigration = null, prepareTestShops = null, notesOf = null, functionsHashOf = null,
   platformUrl, region = REGION, dryRun = false, print = () => {}, now = () => new Date(), runId = randomUUID(),
   lockMinutes = LOCK_MINUTES, paused = async () => null, keepOnFailedCheck = false,
 }) {
@@ -172,7 +173,7 @@ export async function runSharedRelease({
       print(`${error}. Nothing was deployed.`);
       return { ok: false, version, error, projects: results };
     }
-    const ctx = { deploy, siteCheck, releaseCheck, builder, envFile, region, print, now, runId, registry, auditLog, publishShop, keepOnFailedCheck, migrations, migrationList, runMigration, drawn: new Set() };
+    const ctx = { deploy, siteCheck, releaseCheck, builder, envFile, region, print, now, runId, registry, auditLog, publishShop, keepOnFailedCheck, migrations, migrationList, runMigration, functionsHashOf, functionsHashes: new Map(), drawn: new Set() };
     for (const [index, given] of projects.entries()) {
       const project = given.test ? { ...given, extraSites: extraSites(given.projectId, testShops) } : given;
       if (!(await registry.takeLock(SHARED_RELEASE_LOCK, lockFor())).taken) {
@@ -328,6 +329,19 @@ export function extraSites(projectId, testShops = []) {
   return [...sites].sort();
 }
 
+async function functionsHashFor(ctx, version) {
+  if (typeof ctx.functionsHashOf !== "function") return null;
+  if (!ctx.functionsHashes.has(version)) {
+    const hash = await ctx.functionsHashOf(version, { region: ctx.region, envFile: ctx.envFile });
+    ctx.functionsHashes.set(version, hash || null);
+  }
+  return ctx.functionsHashes.get(version);
+}
+
+const functionsMatch = (live, version, region, functionsHash) =>
+  live?.version === version
+  || (Boolean(functionsHash) && live?.hash === functionsHash && live?.region === region && !live?.version?.includes("+"));
+
 /**
  * The checked shops' own pages, drawn from the same build before they are checked. Sending the site replaces its script
  * files, so pages drawn from the build before point at files that are gone: checked like that the shop can't load,
@@ -335,33 +349,42 @@ export function extraSites(projectId, testShops = []) {
  */
 async function drawSample({ publishShop, print, drawn }, project, samples, version) {
   if (!project.test || !publishShop) return;
-  for (const sample of samples ?? []) {
+  await mapConcurrent(samples ?? [], 4, async (sample) => {
     try {
       await publishShop(sample, version);
       drawn?.add(`${sample.shopId}@${version}`);
     } catch (error) {
       print(`${sample.shopId}: its pages weren't drawn before the check (${message(error)}).`);
     }
-  }
+  });
 }
 
 /**
  * Rules, then the server code, then the site: the order the shop's own deploy uses, so new pages never meet old rules.
  * The site then goes to each of the project's `extraSites` too (a test shop at a site of its own).
  */
-async function ship({ deploy, envFile, region, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }, projectId, version, sites = []) {
+async function ship(ctx, projectId, version, sites = []) {
+  const { deploy, envFile, region, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), print = () => {} } = ctx;
   await deploy.rules(projectId, { version, apps: [...SHARED_APPS] });
-  try {
-    await deploy.functions(projectId, { version, region, envFile });
-  } catch (error) {
-    // A project's first database triggers often fail while Google still sets up their event delivery ("Failed to
-    // create function …"); Firebase's own advice is to deploy again a little later. Once, and only for that.
-    if (!/Failed to create function/.test(String(error?.message))) throw error;
-    await sleep(90_000);
-    await deploy.functions(projectId, { version, region, envFile });
+  const functionsHash = await functionsHashFor(ctx, version);
+  const live = functionsHash ? await deploy.deployed(projectId, "functions") : null;
+  if (functionsHash && live && live.hash === functionsHash && live.region === region && !live.version?.includes("+")) {
+    print(`${projectId}: server code unchanged (${live.version}), skipping functions deploy.`);
+  } else {
+    const options = { version, region, envFile, ...(functionsHash ? { functionsHash } : {}) };
+    try {
+      await deploy.functions(projectId, options);
+    } catch (error) {
+      // A project's first database triggers often fail while Google still sets up their event delivery ("Failed to
+      // create function …"); Firebase's own advice is to deploy again a little later. Once, and only for that.
+      if (!/Failed to create function/.test(String(error?.message))) throw error;
+      await sleep(90_000);
+      await deploy.functions(projectId, options);
+    }
   }
   await deploy.pages(projectId, { version, app: "shop" });
-  for (const site of sites) await deploy.copySite(projectId, { site, version });
+  // A late Hosting release could overwrite rollback, so drain every copy before reporting a failure.
+  await mapConcurrent(sites, sites.length, (site) => deploy.copySite(projectId, { site, version }));
 }
 
 /** What is wrong with the project on `version`, in plain words; empty when it passes. */
@@ -371,22 +394,28 @@ export async function checkProject(ctx, project, samples, version) {
 }
 
 /** Every part on `version` (each extra site too), and each sample shop answering at its addresses. */
-async function checkParts({ deploy, siteCheck }, project, samples, version) {
-  const problems = [];
+async function checkParts(ctx, project, samples, version) {
+  const { deploy, siteCheck, region } = ctx;
   const parts = ["rules", "functions", "pages:shop", ...(project.extraSites ?? []).map((site) => `site:${site}`)];
-  for (const part of parts) {
+  const functionsHash = await functionsHashFor(ctx, version);
+  const partProblems = await Promise.all(parts.map(async (part) => {
     const live = await deploy.deployed(project.projectId, part);
-    if (live?.version !== version) problems.push(`its ${part} are on ${live?.version ?? "nothing"}, not ${version}`);
-  }
+    if (part === "functions" && functionsMatch(live, version, region, functionsHash)) return null;
+    return live?.version === version ? null : `its ${part} are on ${live?.version ?? "nothing"}, not ${version}`;
+  }));
+  const problems = partProblems.filter(Boolean);
   if (problems.length) return problems;
-  for (const sample of samples ?? []) {
+  const urls = (samples ?? []).flatMap((sample) => {
     const { site, stockroom } = shopPlaces(sample);
-    for (const url of [site, `${site}/admin`, `${site}/shop-profile.js`, stockroom]) {
-      const { status, problems: found = [] } = await siteCheck.get(url);
-      if (status !== 200 || found.length) problems.push(`${url} answered ${status}${found.length ? ` (${found.join("; ")})` : ""}`);
-    }
-  }
-  return problems;
+    return [site, `${site}/admin`, `${site}/shop-profile.js`, stockroom];
+  });
+  const urlProblems = await Promise.all(urls.map(async (url) => {
+    const { status, problems: found = [] } = await siteCheck.get(url);
+    return status !== 200 || found.length
+      ? `${url} answered ${status}${found.length ? ` (${found.join("; ")})` : ""}`
+      : null;
+  }));
+  return urlProblems.filter(Boolean);
 }
 
 /**
@@ -397,12 +426,15 @@ async function checkParts({ deploy, siteCheck }, project, samples, version) {
  */
 async function checkPurchase({ releaseCheck, keepOnFailedCheck }, project, samples, version) {
   if (project.test !== true) return { problems: [] };
+  const list = samples ?? [];
+  const many = list.length > 1;
+  const outcomes = await mapConcurrent(list, 4, async (sample) => ({
+    who: many ? `${sample.shopId}: ` : "",
+    result: await releaseCheck(sample.shopId, version),
+  }));
   const problems = [];
   const waits = [];
-  const many = (samples ?? []).length > 1;
-  for (const sample of samples ?? []) {
-    const who = many ? `${sample.shopId}: ` : "";
-    const result = await releaseCheck(sample.shopId, version);
+  for (const { who, result } of outcomes) {
     if (!result?.ok) problems.push(`${who}the release check failed: ${result?.error ?? "no result"}`);
     else if (result.waiting && keepOnFailedCheck === true) waits.push(`${who}${result.waiting}`);
     else if (result.waiting) problems.push(`${who}the release check couldn't make a test purchase: ${result.waiting}`);
@@ -410,23 +442,27 @@ async function checkPurchase({ releaseCheck, keepOnFailedCheck }, project, sampl
   return problems.length || !waits.length ? { problems } : { problems, waiting: waits.join("; ") };
 }
 
-/** Every shop's own pages, one at a time. A failure keeps the shop's last good pages and is listed, never fatal. */
+/** Every shop's own pages, up to four at a time. A failure keeps the shop's last good pages and is listed, never fatal. */
 async function publishAll({ publishShop, registry, auditLog, print, now, runId, drawn }, rows, version) {
-  const done = [];
-  const failed = [];
-  for (const row of rows) {
+  const outcomes = await mapConcurrent(rows, 4, async (row) => {
     const at = now().toISOString();
     try {
       if (!drawn?.has(`${row.shopId}@${version}`)) await publishShop(row, version);
       await registry.updateShop(row.shopId, { release: { version, at, runId } });
       await auditLog.write(row.shopId, `${at}-release-${runId}`, { kind: "release", version, runId, at, status: "pages-published" });
-      done.push(row.shopId);
+      return { ok: true, shopId: row.shopId };
     } catch (publishError) {
       const error = message(publishError);
       print(`${row.shopId}: its pages weren't drawn again (${error}); its last good pages stay.`);
       await auditLog.write(row.shopId, `${at}-release-${runId}`, { kind: "release", version, runId, at, status: "pages-failed", error });
-      failed.push({ shopId: row.shopId, error });
+      return { ok: false, shopId: row.shopId, error };
     }
+  });
+  const done = [];
+  const failed = [];
+  for (const item of outcomes) {
+    if (item.ok) done.push(item.shopId);
+    else failed.push({ shopId: item.shopId, error: item.error });
   }
   return { done, failed };
 }

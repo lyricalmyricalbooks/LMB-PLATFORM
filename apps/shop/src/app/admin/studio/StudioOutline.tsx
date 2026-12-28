@@ -1,4 +1,5 @@
 import { SHOP_TZ, shopInstant, isoToTorontoLocal, isNonexistentTorontoTime } from "../../features/site/shopTime";
+import { MenuPicture } from "../pickers/MenuRows";
 import { sectionTransitions, scheduleIssue, useSectionSchedule } from "../../features/site/sectionSchedule";
 import { displayValue } from "../../features/site/dynamicSources";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
@@ -14,6 +15,7 @@ import { sectionPreviewNote } from "./sectionStatus";
 import { isPagePart, isRequiredPart } from "../../features/site/pageParts";
 import { partName, partPhoto, partSays } from "./partNames";
 import type { SharedBlock } from "../../features/site/sharedBlocks";
+import { StudioSearchInput } from "./StudioSearchInput";
 
 /** Extra list tools the editor provides (menus, copy/paste, moving, bulk actions). */
 export type OutlineActions = {
@@ -99,7 +101,7 @@ export function NestedBlocks({ blocks, section, depth, selectedId, blockId, labe
   </div>;
 }
 
-export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, blockId, onSelect, onReorder, onPatch, onAdd, onAddBlock, onDuplicate, onDelete, onToggle, hoveredId, onHover, onRename, actions, device = "desktop", sharedBlocks = [], templateId = "", tools = false, notes = {} }: {
+export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, blockId, onSelect, onReorder, onPatch, onAdd, onAddBlock, onDuplicate, onDelete, onToggle, hoveredId, onHover, onRename, actions, device = "desktop", sharedBlocks = [], templateId = "", tools = false, notes = {}, featureNotes = {} }: {
   sections: Section[]; selectedId: string | null; blockId: string | null;
   /** The previewed size, so rows can say when a section is hidden there (or scheduled) and so missing from the preview. */
   device?: string; previewAt?: number; onPreviewAt?: (at?: number) => void;
@@ -119,6 +121,8 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
   tools?: boolean;
   /** Extra words under a row's name, by section id (where a page's reviews show, for example). */
   notes?: Record<string, string>;
+  /** Already-placed sections whose feature is off: kept non-destructively with a quiet badge. */
+  featureNotes?: Record<string, { label: string; state: "off" | "turnOn"; settingsPage?: string }>;
 }) {
   // Sections picked for bulk actions (Ctrl/⌘-click, Shift-click for a range, or "Select" in a row's menu).
   const [picked, setPicked] = useState<string[]>([]);
@@ -191,7 +195,7 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
   const insert = (index: number) => <button className="studio-insert" onClick={() => onAdd(index)} aria-label={`Add section at position ${index + 1}`}><Plus size={13} aria-hidden="true" /><span>Add a section here</span></button>;
   return <div className="studio-outline">
     {tools && <div className="studio-outline-tools">
-      <input className="studio-search" aria-label={fr ? "Rechercher des sections et des blocs" : "Search sections and blocks"} placeholder={fr ? "Trouver une section ou un bloc…" : "Find a section or block…"} value={query} onChange={e => changeFilter(scope, e.target.value)} />
+      <StudioSearchInput ariaLabel={fr ? "Rechercher des sections et des blocs" : "Search sections and blocks"} placeholder={fr ? "Trouver une section ou un bloc…" : "Find a section or block…"} clearLabel={fr ? "Effacer la recherche" : "Clear search"} value={query} onChange={text => changeFilter(scope, text)} />
       <SelectField label={fr ? "Filtrer les sections" : "Filter sections"} hideLabel value={scope} onChange={e => changeFilter(e.target.value, query)}>
         <option value="all">{fr ? "Toutes les sections" : "All sections"}</option>
         <option value="sample">{fr ? "Contenu de démonstration" : "Sample content"}</option>
@@ -261,7 +265,8 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
         const key = getBlocksKey(section.type);
         const blocks = section.settings[key] || section.settings.blocks || [];
         const supportsBlocks = Boolean(meta?.blockType && getBlockFields(section.type).length);
-        const note = section.type === "PageContentSection" ? "This page's title and text (written in Pages)" : section.visible === false ? "Hidden" : sectionPreviewNote(section, device, previewAt, templateId) || notes[section.id] || "";
+        const offInfo = featureNotes[section.id];
+        const note = offInfo ? `${offInfo.label} is off` : section.type === "PageContentSection" ? "This page's title and text (written in Pages)" : section.visible === false ? "Hidden" : sectionPreviewNote(section, device, previewAt, templateId) || notes[section.id] || "";
         const part = isPagePart(section.type), fixed = isRequiredPart(section.type);
         const name = (section as any).label || partName(section.type, meta?.label);
         const photo = partPhoto(section.settings, blocks), says = (section as any).label ? "" : partSays(section.settings);
@@ -269,49 +274,56 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
         return <div key={section.id}>
           <SortableRow id={section.id} className="studio-tree-section">
             {({ handleProps }) => <>
-              <div className="studio-tree-row" data-selected={selectedId === section.id && !blockId} data-hidden={section.visible === false}
+              <div className="studio-tree-row" data-selected={selectedId === section.id && !blockId} data-hidden={section.visible === false || Boolean(offInfo)}
+                data-feature-off={offInfo ? "true" : undefined}
                 data-picked={picked.includes(section.id) || undefined}
                 data-hovered={hoveredId === section.id} onMouseEnter={() => onHover?.(section.id)} onMouseLeave={() => onHover?.(null)}
                 onContextMenu={e => openMenu(section.id, e)}>
                 {fixed ? <span className="studio-grip" title="Always on this page. Sections can go above and below it."><Lock size={14} aria-label="Always on this page" /></span>
-                  : <button {...(searching ? {} : handleProps)} disabled={searching} className="studio-grip" title={searching ? "Clear the search to reorder sections" : "Drag to reorder this section"} aria-label={`Reorder ${name}`}><GripVertical size={15} /></button>}
-                <button className="studio-tree-label" aria-current={selectedId === section.id && !blockId} aria-pressed={actions && !part ? picked.includes(section.id) : undefined}
+                  : <button type="button" {...(searching ? {} : handleProps)} disabled={searching} className="studio-grip" title={searching ? "Clear the search to reorder sections" : "Drag to reorder this section"} aria-label={`Reorder ${name}`}><GripVertical size={15} /></button>}
+                <button type="button" className="studio-tree-label" aria-current={selectedId === section.id && !blockId} aria-pressed={actions && !part ? picked.includes(section.id) : undefined}
                   onClick={e => { if (actions && !part && (e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); pick(section.id, e.shiftKey); return; } setPicked([]); onSelect(section.id); }}>
                   {photo ? <img className="studio-row-photo" src={photo} alt="" loading="lazy" decoding="async" /> : <span className="studio-row-photo" aria-hidden="true"><LayoutTemplate size={16} /></span>}
-                  <strong>{picked.includes(section.id) && <Check size={12} className="studio-picked-mark" aria-hidden="true" />}{name}</strong>
+                  <strong>{picked.includes(section.id) && <Check size={12} className="studio-picked-mark" aria-hidden="true" />}{name}{offInfo && <span className="studio-feature-off-pill">Feature off</span>}</strong>
                   {(note || says) && <small>{note || says}</small>}
                 </button>
                 {!fixed && <IconButton label={section.visible === false ? "Show section" : "Hide section"} onClick={() => onToggle(section.id)}>{section.visible === false ? <EyeOff size={14} /> : <Eye size={14} />}</IconButton>}
                 <details className="studio-row-menu" ref={el => { if (el) menus.current.set(section.id, el); else menus.current.delete(section.id); }}
                   onKeyDown={e => {
-                    if (e.key !== "Escape") return;
                     const menu = e.currentTarget as HTMLDetailsElement;
-                    menu.open = false; menu.querySelector<HTMLElement>("summary")?.focus();
+                    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); menu.open = false; menu.querySelector<HTMLElement>("summary")?.focus(); return; }
+                    if (!menu.open || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+                    const items = Array.from(menu.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled)"));
+                    if (!items.length) return;
+                    e.preventDefault();
+                    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+                    const next = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : e.key === "ArrowDown" ? (at + 1) % items.length : (at - 1 + items.length) % items.length;
+                    items[next]?.focus();
                   }}
-                  onClick={e => { if ((e.target as HTMLElement).closest("div button")) (e.currentTarget as HTMLDetailsElement).open = false; }}>
-                  <summary title={part ? "More actions" : "More actions: move, rename, duplicate, copy, remove"} aria-label={`Actions for ${name}`}>···</summary><div>
+                  onClick={e => { if ((e.target as HTMLElement).closest("[role=menuitem]")) (e.currentTarget as HTMLDetailsElement).open = false; }}>
+                  <summary aria-haspopup="menu" title={part ? "More actions" : "More actions: move, rename, duplicate, copy, remove"} aria-label={`Actions for ${name}`}>···</summary><div role="menu" aria-label={`Actions for ${name}`}>
                   {!searching && !fixed && <>
-                    <button disabled={index === 0} onClick={() => {
+                    <button type="button" role="menuitem" disabled={index === 0} onClick={() => {
                       const next = [...sections]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; onReorder(next);
-                    }}>Move up</button>
-                    <button disabled={index === sections.length - 1} onClick={() => {
+                    }}><MenuPicture of="Move up" />Move up</button>
+                    <button type="button" role="menuitem" disabled={index === sections.length - 1} onClick={() => {
                       const next = [...sections]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; onReorder(next);
-                    }}>Move down</button>
+                    }}><MenuPicture of="Move down" />Move down</button>
                   </>}
-                  {!searching && <button onClick={() => onAdd(index + 1)}><Plus size={13} /> Add a part below</button>}
-                  {!part && onRename && <button onClick={() => onRename(section.id)}>Rename</button>}
-                  {part && actions?.canPaste && <button onClick={() => actions.paste(section.id)}>Paste copied section below</button>}
-                  {!part && <button onClick={() => onDuplicate(section.id)}><Copy size={13} /> Duplicate</button>}
+                  {!searching && <button type="button" role="menuitem" onClick={() => onAdd(index + 1)}><Plus size={13} /> Add a part below</button>}
+                  {!part && onRename && <button type="button" role="menuitem" onClick={() => onRename(section.id)}><MenuPicture of="Rename" />Rename</button>}
+                  {part && actions?.canPaste && <button type="button" role="menuitem" onClick={() => actions.paste(section.id)}><MenuPicture of="Paste copied section below" />Paste copied section below</button>}
+                  {!part && <button type="button" role="menuitem" onClick={() => onDuplicate(section.id)}><Copy size={13} /> Duplicate</button>}
                   {!part && actions && <>
-                    <button onClick={() => actions.copy(section.id)}>Copy section</button>
-                    {actions.canPaste && <button onClick={() => actions.paste(section.id)}>Paste copied section below</button>}
-                    <button onClick={() => actions.copyStyle(section.id)}>Copy style</button>
-                    {actions.canPasteStyle && <button onClick={() => actions.pasteStyle([section.id])}>Paste style</button>}
-                    <button onClick={() => actions.moveToPage([section.id])}><ArrowRightLeft size={13} /> Move to another page…</button>
-                    <button onClick={() => actions.saveForReuse(section.id)}>Save for reuse</button>
-                    <button onClick={() => pick(section.id, false)}>{picked.includes(section.id) ? "Unselect" : "Select for bulk actions"}</button>
+                    <button type="button" role="menuitem" onClick={() => actions.copy(section.id)}><MenuPicture of="Copy section" />Copy section</button>
+                    {actions.canPaste && <button type="button" role="menuitem" onClick={() => actions.paste(section.id)}><MenuPicture of="Paste copied section below" />Paste copied section below</button>}
+                    <button type="button" role="menuitem" onClick={() => actions.copyStyle(section.id)}><MenuPicture of="Copy style" />Copy style</button>
+                    {actions.canPasteStyle && <button type="button" role="menuitem" onClick={() => actions.pasteStyle([section.id])}><MenuPicture of="Paste style" />Paste style</button>}
+                    <button type="button" role="menuitem" onClick={() => actions.moveToPage([section.id])}><ArrowRightLeft size={13} /> Move to another page…</button>
+                    <button type="button" role="menuitem" onClick={() => actions.saveForReuse(section.id)}><MenuPicture of="Save for reuse" />Save for reuse</button>
+                    <button type="button" role="menuitem" onClick={() => pick(section.id, false)}><MenuPicture of="Pick several" />{picked.includes(section.id) ? "Unselect" : "Select for bulk actions"}</button>
                   </>}
-                  {!part && <button onClick={() => onDelete(section.id)}><Trash2 size={13} /> Remove</button>}
+                  {!part && <button type="button" role="menuitem" data-removes onClick={() => onDelete(section.id)}><Trash2 size={13} /> Remove</button>}
                 </div></details>
                 <ChevronRight className="studio-row-go" size={16} aria-hidden="true" />
               </div>

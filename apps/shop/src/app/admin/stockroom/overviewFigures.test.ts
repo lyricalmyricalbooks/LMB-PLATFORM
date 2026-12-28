@@ -59,3 +59,17 @@ describe("the Overview's figures", () => {
     expect(one("HST · CA$4 more")).toMatch(/, HST, CA\$4 more$/);
   });
 });
+
+it("shows money held by an author when settled, without a phantom payout in the later month", () => {
+  const months = monthFlow([
+    { date: "2026-01-30", isIncome: true, sourceType: "sale", baseAmount: 100, settlementAdjustment: -100 },
+    { date: "2026-02-05", isIncome: false, sourceType: "artistPayout", baseAmount: 30, settlementAdjustment: 100 },
+  ], "2026");
+  expect(months.slice(0, 2)).toEqual([{ key: "2026-01", in: 0, out: 0 }, { key: "2026-02", in: 70, out: 0 }]);
+});
+
+it("matches each channel to its own costs even when a test title was removed from annual figures", () => {
+  const mixed = { ...input, books: [{ id: "demo", isTest: true }, ...input.books],
+    states: { ...input.states, demo: { hist: [{ date: "2026-04-01", qty: 3, price: 55, chan: "Website" }] } } };
+  expect(channelProfit(mixed, "2026", yearFigures(mixed, "2026"))).toEqual(channelProfit(input, "2026", yearFigures(input, "2026")));
+});

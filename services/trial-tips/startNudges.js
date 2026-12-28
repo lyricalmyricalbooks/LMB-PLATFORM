@@ -49,18 +49,42 @@ export const START_NUDGE_WORDS = Object.freeze({
   final: { subject: "Open your shop", paragraphs: ["Your shop stays private until you open it. Everything it needs is in place.", "Press Open my shop on Home when you're ready. You can close it again at any time."], action: "Open Home", hash: "overview" },
 });
 
+/**
+ * The same nudges for a shop with the new way to start (control-room/features.js `newstart`, 27 December 2026): plainer
+ * words, and a button that opens the page itself (`#overview/start/<page>`, admin overview/startCards.ts) instead of Home.
+ */
+export const NEW_START_WORDS = Object.freeze({
+  look: { subject: "Choose a website", paragraphs: ["Pick the one that feels closest. Your name goes on it straight away, and you can change it at any time."], action: "Choose a website", hash: "overview/start/look" },
+  bring: { subject: "Add a product", paragraphs: ["A photo, a name and a price are enough to start. No photo yet? Use a drawing for now.", "Everything you've done so far is saved, and your shop stays private until you open it."], action: "Add a product", hash: "overview/start/product" },
+  services: { subject: "Add a service", paragraphs: ["A name, a length and a price are enough to start.", "Everything you've done so far is saved, and your shop stays private until you open it."], action: "Add a service", hash: "overview/start/service" },
+  payments: { subject: "Get paid", paragraphs: ["About 5 minutes on Stripe's own page, with your bank details and an ID. You come straight back.", "If you stopped halfway, it opens where you left off."], action: "Get paid", hash: "overview/start/pay" },
+  hours: { subject: "Set when people can book", paragraphs: ["Your days, your hours and the place. People are only offered times inside them."], action: "Set my hours", hash: "overview/start/hours" },
+  final: { subject: "Open your shop", paragraphs: ["Everything your shop needs is in place. Have a last look, then let people in.", "You can close it again at any time."], action: "Open Home", hash: "overview" },
+});
+const HOW_MANY = ["", "One thing", "Two things", "Three things", "Four things"];
+/** "Two things left before you can open: add a product". `left` counts opening as one unless Stripe is still checking (stagesLeft); it is what the rest is for, so it isn't said. */
+export function newStartSubject(step, stage, left, checking = false) {
+  if (stage === "final") return "Your shop is ready to open";
+  const things = checking ? left : left - 1;
+  return `${HOW_MANY[things] ?? `${things} things`} left before you can open: ${step[0].toLowerCase()}${step.slice(1)}`;
+}
+
 /** The stages still to do for this press, in order: empty when the run is finished, not in use, or a stockroom-only plan. */
-export function stagesLeft(doc, { platformCards = false, open = false } = {}) {
+export function stagesLeft(doc, { platformCards = false, open = false, checking = false } = {}) {
   if (!doc || doc.plan === "stockroom" || open) return [];
   // Older shops chose a look before the run existed (no `firstRun`, nothing else done): they never had a run.
   if (doc.welcome && !doc.welcome.firstRun && !doc.details && !doc.bring) return [];
   const services = servicesOnly(doc);
   return START_STAGES.filter((stage) => {
     if (stage.platform && !platformCards) return false;
+    // Stripe has everything and is looking at it: nothing for the owner to do.
+    if (stage.id === "payments" && checking) return false;
     if (stage.products && services) return false;
     if (stage.services && !services) return false;
     return !stage.done(doc);
-  }).map((stage) => stage.id);
+  }).map((stage) => stage.id)
+    // With Stripe still looking, the shop can't open yet, so "open it" would be wrong.
+    .filter((id) => !(id === "final" && checking));
 }
 
 /** The first stage of the run that is not done yet, or null. */
@@ -84,11 +108,11 @@ export function nudgeDayOf(day) {
  * Whether a nudge is due today, and for which stage. `record` is the sweep's own row for the shop (`startNudges`, `off`).
  * Returns { nudge: { day, stage, left } } (`left`: stages still to do, this one included) or { nudge: null, why }.
  */
-export function startNudgeDue({ day, doc, platformCards = false, open = false, record }) {
+export function startNudgeDue({ day, doc, platformCards = false, open = false, checking = false, record }) {
   if (record?.off) return { nudge: null, why: "tips-off" };
   const nudgeDay = nudgeDayOf(day);
   if (nudgeDay === null) return { nudge: null, why: "not-a-nudge-day" };
-  const left = stagesLeft(doc, { platformCards, open });
+  const left = stagesLeft(doc, { platformCards, open, checking });
   if (!left.length) return { nudge: null, why: "nothing-to-nudge" };
   const stage = left[0];
   if (record?.startNudges?.[stage]) return { nudge: null, why: "already-sent" };

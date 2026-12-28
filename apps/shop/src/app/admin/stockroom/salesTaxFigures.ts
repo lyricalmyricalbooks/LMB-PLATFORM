@@ -1,7 +1,7 @@
 // Tax & Bookkeeping › Tax centre › Sales tax (round two, 24 December 2026): which return the page leads with, its three
 // figures, what still needs a look before it goes, and the sales and costs behind it. Pure; SalesTaxView.tsx draws it, and
 // every figure comes from salesTaxReturns.ts.
-import { HST_RATE, homeProvince, costsMissingTax, type OfficeReturn, type SavedReturn } from "./salesTaxReturns";
+import { HST_RATE, homeProvince, costsMissingTax, costTaxRows, type OfficeReturn, type SavedReturn } from "./salesTaxReturns";
 import type { BookkeepingOrderLine } from "../../../shared/bookkeeping";
 
 type Row = Record<string, any>;
@@ -52,7 +52,11 @@ export function withCostTax(tc: Row | null, typed: Record<string, string>): Row 
   return { ...(tc || {}), businessExpenses: rows.map((e) => {
     const v = e && typed[String(e.id)];
     if (!v) return e;
-    if (v === "none") return { ...e, noTax: true };
+    if (v === "none") {
+      const cleared: Row = { ...e, noTax: true };
+      delete cleared.taxPaid;
+      return cleared;
+    }
     const n = Math.round(Number(v) * 100) / 100;
     return n > 0 && n < (Number(e.origAmount ?? e.amount) || 0) ? { ...e, taxPaid: n, noTax: false } : e;
   }) };
@@ -63,10 +67,9 @@ export type Behind = { id: string; date: string; name: string; cents: number; ta
 export function behindReturn(lines: BookkeepingOrderLine[], tc: Row | null, start: string, end: string): { sales: Behind[]; costs: Behind[] } {
   const total = (taxes: Record<string, number> | undefined) => Object.values(taxes || {}).reduce((n, c) => n + c, 0);
   const sales = lines.map((l, i) => ({ id: `${l.kind}:${l.orderId}:${i}`, date: l.date, name: l.kind === "Refund" ? `Refund, order ${l.orderId}` : `Order ${l.orderId}`, cents: l.kind === "Refund" ? -(l.salesBackCents || 0) : l.salesCents - l.discountsCents, taxCents: l.kind === "Refund" ? -total(l.taxBack) : total(l.taxes) }));
-  const costs = ((Array.isArray(tc?.businessExpenses) ? tc!.businessExpenses : []) as Row[]).filter((e) => e && !e.voided && !e.deleted && e.date >= start && e.date <= end && Number(e.taxPaid) > 0).map((e) => {
-    const rate = Number(e.fxRate) > 0 ? Number(e.fxRate) : 1;
-    return { id: String(e.id), date: String(e.date), name: [e.desc, e.vendor].filter(Boolean).join(", ") || "A cost", cents: Math.round(Number(e.baseAmount ?? e.amount) * 100) || 0, taxCents: Math.round(Number(e.taxPaid) * rate * 100) };
-  });
+  const costs = costTaxRows(tc, start, end).map(({ cost, cents, taxCents }) => ({
+    id: String(cost.id), date: String(cost.date), name: [cost.desc, cost.vendor].filter(Boolean).join(", ") || "A cost", cents, taxCents,
+  }));
   const newest = (a: Behind, b: Behind) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id);
   return { sales: sales.sort(newest), costs: costs.sort(newest) };
 }

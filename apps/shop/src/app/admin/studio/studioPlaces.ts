@@ -1,6 +1,7 @@
 // The places of the designer: everything a shop owner can change, sorted by the thing it changes. Find shows this
 // list before a word is typed, and offers the matching places above single settings once one is.
 import type { SearchEntry } from "./studioSearch";
+import { filterPlace, type StudioFeatures } from "./studioFeatures";
 
 export type StudioPlace = {
   title: string;
@@ -36,6 +37,21 @@ export const STUDIO_PLACES: { id: string; title: string; places: StudioPlace[] }
   { id: "publish", title: "Before and after publishing", places: [
     p("Website check", "action:check", "problems mistakes links"), p("Earlier versions", "action:history", "history restore undo go back"), p("See it as a shopper", "action:preview-tab", "preview view website new tab"), p("Plan changes for a date", "action:schedule", "calendar schedule later")] },
 ];
+
+/** Places and actions that require a real shop (hidden/guarded while designing before sign-up). */
+export const SHOP_ONLY_PLACES = new Set(["nav:media", "action:history", "action:schedule", "action:preview-tab"]);
+export const SHOP_ONLY_ACTIONS = new Set(["publish", "discard", "history", "schedule", "try-first", "preview-tab", "fill-page-seo"]);
+
+/** Place groups filtered for the current mode and enabled features. */
+export const placesFor = (beforeShop?: boolean, features?: StudioFeatures) => STUDIO_PLACES
+  .map(g => ({
+    ...g,
+    places: g.places
+      .filter(x => !beforeShop || !SHOP_ONLY_PLACES.has(x.go))
+      .map(x => (features ? filterPlace(features, x) : x))
+      .filter((x): x is StudioPlace => x !== null),
+  }))
+  .filter(g => g.places.length > 0);
 
 /** The same places as search entries, so the words an owner types are understood the same way as for settings. */
 export const PLACE_ENTRIES: SearchEntry[] = STUDIO_PLACES.flatMap(g => g.places.map(x => ({

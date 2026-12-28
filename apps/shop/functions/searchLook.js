@@ -14,7 +14,38 @@ const { searchedPlace, searchedRange } = require("./shared/searchedPages");
 const { seoItem, seoKey, seoPlan } = require("./shared/seoPlan");
 const { productAiFacts } = require("./shared/productAiFacts");
 const { liveSectionPages } = require("./shared/sectionPages");
+const { findServicePage, savedServicePages, servicePages, serviceSlug } = require("./shared/servicePages");
 const { missedList } = require("./missedPagesStore");
+
+const slugOf = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+
+function attributedKey(url, things) {
+  const { place } = searchedPlace(url, things) || {};
+  if (place?.kind === "product") return `product:${place.id}`;
+  if (place?.kind === "home") return "home:home";
+  if (place?.kind === "page") {
+    const page = (things.pages || []).find((p) => p.slug === place.slug);
+    return page ? `${page.kind === "post" ? "post" : "page"}:${page.id}` : "";
+  }
+  let parts;
+  try { parts = new URL(url).pathname.split("/").filter(Boolean).map((p) => decodeURIComponent(p)); }
+  catch { return ""; }
+  const [kind, slug] = parts;
+  if (!slug) return "";
+  const want = slug.toLowerCase();
+  if (kind === "book" || kind === "services") {
+    const allPages = servicePages(things.places?.services || [], things.settings?.servicePages);
+    const hit = findServicePage(allPages, slug) || findServicePage(savedServicePages(things.settings?.servicePages), slug);
+    if (hit?.page?.id) return `service:${hit.page.id}`;
+    const svc = (things.places?.services || []).find((s) => String(s.id).toLowerCase() === want || String(s.slug || "").toLowerCase() === want || serviceSlug(s.name) === want);
+    return svc ? `service:${svc.id}` : "";
+  }
+  if (kind === "collections") {
+    const col = (things.places?.collections || things.settings?.collections || []).find((c) => c && (slugOf(c.slug || c.name) === want || String(c.id || "").toLowerCase() === want));
+    return col?.id ? `collection:${col.id}` : "";
+  }
+  return "";
+}
 
 const DAY = 86400000;
 /** Four weeks each side of the day the words changed. Google counts two to three days behind. */
@@ -71,6 +102,12 @@ function createSearchLook({ db, figures = async () => ({ body: {} }), write = nu
       const over = addDays(shopDate(new Date(c.appliedAt)), EACH_SIDE + GOOGLE_LAG);
       return over <= today && addDays(over, SHOWN_DAYS) > today;
     }).slice(0, MAX_CHECKED);
+    let lookup = things;
+    const needsServices = due.some((c) => (c.lines || []).some((l) => String(l.key || "").startsWith("service:")));
+    if (needsServices && !(things.places?.services || []).length) {
+      const services = await rows(db.collection("bookingServices").limit(200));
+      lookup = { ...things, places: { ...things.places, services } };
+    }
     const out = [];
     for (const change of due) {
       const day = shopDate(new Date(change.appliedAt));
@@ -80,16 +117,13 @@ function createSearchLook({ db, figures = async () => ({ body: {} }), write = nu
       const opened = (list) => {
         const by = new Map();
         for (const row of list || []) {
-          const { place } = searchedPlace(row.key, things) || {};
-          const page = place?.kind === "page" && things.pages.find((p) => p.slug === place.slug);
-          const key = place?.kind === "product" ? `product:${place.id}` : place?.kind === "home" ? "home:home" : page ? `${page.kind === "post" ? "post" : "page"}:${page.id}` : "";
+          const key = attributedKey(row.key, lookup);
           if (key) by.set(key, (by.get(key) || 0) + row.clicks);
         }
         return by;
       };
       const after = opened(report.pages), before = opened(report.pagesBefore);
-      // Services and collections have addresses of their own that this can't match yet, so nothing is claimed for them.
-      const pages = [...new Map(lines.filter((l) => /^(product|page|post|home):/.test(l.key || "")).map((l) => [pageOf(l), l.product])).entries()]
+      const pages = [...new Map(lines.filter((l) => /^(product|page|post|home|service|collection):/.test(l.key || "")).map((l) => [pageOf(l), l.product])).entries()]
         .map(([key, name]) => ({ key, name, after: after.get(key) || 0, before: before.get(key) || 0 }));
       if (pages.length) out.push({ id: change.id, day, pages });
     }

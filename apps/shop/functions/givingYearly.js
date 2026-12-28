@@ -15,6 +15,7 @@
 // good at the end of January; a year with no receipts sends nothing.
 "use strict";
 
+const { isAlreadyExists } = require("./webhookClaim");
 const { isPausedRefusal } = require("./newsletterSend");
 const { receiptAddressLine } = require("./shared/charityReceipts");
 
@@ -158,7 +159,12 @@ async function runYearlySummary(deps) {
       const claim = ref.collection("sent").doc(hashId);
       try {
         await claim.create({ at: new Date().toISOString() });
-      } catch {
+      } catch (err) {
+        if (!isAlreadyExists(err)) { // the claim couldn't be saved: this one is tried again, never passed over
+          stop = true;
+          finish.lastError = `The last try failed (${String(err?.message || err).slice(0, 200)}). It will try again in about 15 minutes.`;
+          break outer;
+        }
         cursor = row.id; // this giver already has theirs
         continue;
       }

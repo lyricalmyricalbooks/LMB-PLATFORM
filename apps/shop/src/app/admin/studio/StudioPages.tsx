@@ -30,11 +30,9 @@ import { useConfirm } from "../riso/components";
 import { friendlyError } from "./friendlyError";
 import { useWaysOn } from "../waysApi";
 
-const btn =
-  "inline-flex items-center gap-1.5 px-3 h-9 text-xs font-bold border border-neutral-300 rounded-lg bg-white hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed";
-const btnPrimary =
-  "inline-flex items-center gap-1.5 px-4 h-9 text-xs font-bold rounded-lg bg-neutral-900 text-white hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed";
-const iconBtn = "inline-flex items-center justify-center w-9 h-9 min-w-[36px] min-h-[36px] rounded-md text-neutral-600 hover:bg-neutral-200 disabled:opacity-30";
+const btn = "rp-btn rp-btn-secondary rp-btn-sm";
+const btnPrimary = "rp-btn rp-btn-primary rp-btn-sm";
+const iconBtn = "studio-icon-btn";
 
 const toSlug = (t: string) => t.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").trim();
 const publicUrl = (slug?: string) => `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}/page/${slug || ""}`;
@@ -46,7 +44,7 @@ const asIs = (title: string) => title;
 const dateWords = (d: string) => { const t = new Date(`${d}T12:00:00`); return Number.isNaN(t.getTime()) ? d : t.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); };
 
 /** Custom storefront pages, managed inside the Studio editor (Pages tab). Pages save immediately — they are not part of the theme draft. */
-export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest, newPageRequest, onNewPage, blogOff = false }: {
+export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest, newPageRequest, onNewPage, blogOff = false, membershipsOn: membershipsProp }: {
   pages: Page[]; setPages: (fn: (p: Page[]) => Page[]) => void; say: Say; onEditSections: (slug: string) => void;
   /** A saved page moved from /page/<from> to /page/<to>: Studio repoints menu links and forwards the old address. */
   onAddressChange?: (from: string, to: string, wasPublished: boolean) => Promise<string | void> | string | void;
@@ -60,6 +58,8 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   openSlug?: { slug: string; nonce: number } | null;
   /** The platform's control room has the blog off: posts are kept, and not shown here or on the website. */
   blogOff?: boolean;
+  /** Live memberships switch from StudioFeatures; falls back to watching ways directly when omitted. */
+  membershipsOn?: boolean;
   /** All pages › Add a page: opens the list of pages to start from. */
   newPageRequest?: number;
   /** Opens the finished pages (StudioAddPage.tsx). */
@@ -81,7 +81,8 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   const [topic, setTopic] = useState<string | null>(null);
   const [editing, setEditing] = useState<Partial<Page> | null>(null);
   // Members only (Memberships beta): offered while Memberships is on, or on a page that already is.
-  const membershipsOn = useWaysOn(active).includes("memberships");
+  const waysMembershipsOn = useWaysOn(active && membershipsProp === undefined).includes("memberships");
+  const membershipsOn = membershipsProp ?? waysMembershipsOn;
   const [original, setOriginal] = useState("");
   const [isNew, setIsNew] = useState(false);
   const [slugEdited, setSlugEdited] = useState(false);
@@ -402,7 +403,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
             : <button type="button" className="studio-back-pill" onClick={back} disabled={saving}><ArrowLeft size={15} aria-hidden /><span>All pages</span></button>}
           {!on && !isNew && live && <a className={btn} href={publicUrl(editing.slug)} target="_blank" rel="noreferrer"><ExternalLink size={13} /> View</a>}
         </div>
-        {error && <p role="alert" className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg p-2">{error}</p>}
+        {error && <p role="alert" className="studio-inline-alert">{error}</p>}
         {on && <div className="studio-topic" data-page-topic={on.id}><h3 className="studio-page-topic-name">{on.title}</h3>{on.render()}</div>}
         {/* Kept while a row is open: a picture still uploading lands in these words. */}
         <div hidden={Boolean(on)} className="studio-page-fields">
@@ -411,7 +412,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
               onChange={(e) => set({ title: e.target.value, slug: slugEdited ? editing.slug : toSlug(e.target.value) })} />}
           </PageField>
           {editing.sample && (
-            <p className="studio-sample-note text-[12px] leading-snug border border-neutral-300 bg-neutral-50 px-3 py-2">
+            <p className="studio-sample-note">
               <strong>Sample words.</strong> They came with your starter. Change them to your own, then save.
             </p>
           )}
@@ -429,8 +430,8 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
         <div className="studio-page-save">
           <button className={btnPrimary} onClick={save} disabled={saving || uploading || (!dirty && !isNew)}>{saving ? "Saving…" : uploading ? "Uploading pictures…" : isNew ? (post ? "Create post" : "Create page") : (post ? "Save post" : "Save page")}</button>
           {!isNew && editing.slug && <button className={btn} disabled={saving} onClick={() => onEditSections(editing.slug!)}><LayoutTemplate size={13} /> Design sections</button>}
-          {!isNew && <button className={`${btn} text-red-700`} disabled={saving} onClick={() => remove(editing)}><Trash2 size={13} /> Delete</button>}
-          {dirty && <span className="text-[11px] text-neutral-500">Unsaved changes</span>}
+          {!isNew && <button className={`${btn} studio-btn-danger`} disabled={saving} onClick={() => remove(editing)}><Trash2 size={13} /> Delete</button>}
+          {dirty && <span className="studio-unsaved-badge">Unsaved changes</span>}
         </div>
       </div>
     );
@@ -439,10 +440,10 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   return (
     <div className="p-4 space-y-3">
       {confirmNode}
-      {loadError && <div role="alert" className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg p-3 flex items-center justify-between gap-3"><span>Pages could not be loaded. Your existing list is preserved.</span><button className={btn} onClick={onRetryLoad}>Retry</button></div>}
+      {loadError && <div role="alert" className="studio-inline-alert flex items-center justify-between gap-3"><span>Pages could not be loaded. Your existing list is preserved.</span><button className={btn} onClick={onRetryLoad}>Retry</button></div>}
       <div>
         <p className="text-sm font-bold">Pages</p>
-        <p className="text-xs text-neutral-500">About, Shipping or Journal pages. Changes go live as soon as you save, without Publish.</p>
+        <p className="studio-hint">About, Shipping or Journal pages. Changes go live as soon as you save, without Publish.</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button className={btnPrimary} onClick={() => onNewPage?.()} disabled={filling} data-new-page><Plus size={14} /> New page</button>
@@ -452,44 +453,44 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
           </button>
         )}
       </div>
-      {ordered.length === 0 && <p className="text-xs text-neutral-500 border border-dashed border-neutral-300 rounded-lg p-4">No pages yet. Create one and it can appear in your website's menu.</p>}
+      {ordered.length === 0 && <p className="studio-list-empty">No pages yet. Create one and it can appear in your website's menu.</p>}
       {ordered.map((p, i) => (
-        <div key={p.id} className="border border-neutral-200 rounded-lg p-2 bg-white space-y-1">
+        <div key={p.id} className="studio-list-card space-y-1">
           <div className="flex items-center gap-1">
             <button className="flex-1 min-w-0 text-left" onClick={() => open({ ...p }, false)} aria-label={`Edit ${p.title}`}>
               <p className="text-xs font-bold truncate">{p.title}</p>
-              <p className="text-[11px] text-neutral-500 font-mono truncate">/page/{p.slug}</p>
+              <p className="studio-list-card-meta font-mono truncate">/page/{p.slug}</p>
             </button>
             <button className={iconBtn} disabled={i === 0} onClick={() => move(p.id, -1)} aria-label={`Move ${p.title} up in menu`}><ChevronUp size={14} /></button>
             <button className={iconBtn} disabled={i === ordered.length - 1} onClick={() => move(p.id, 1)} aria-label={`Move ${p.title} down in menu`}><ChevronDown size={14} /></button>
             <button className={iconBtn} onClick={() => open(duplicatePage(p, pages), true)} aria-label={`Duplicate ${p.title}`}><Copy size={14} /></button>
             <button className={iconBtn} onClick={() => remove(p)} aria-label={`Delete ${p.title}`}><Trash2 size={14} /></button>
           </div>
-          <p className="text-[11px] text-neutral-600">
+          <p className="studio-list-card-meta">
             {p.status === "published" ? "✓ Published" : p.status === "members" ? "✓ Members only" : p.status === "password" ? "✓ With a password" : "○ Draft"}{p.sample ? " · Sample words" : ""} · {LINK_PLACEMENTS.find(x => x.id === linkPlacement({ ...p, showInNav: !!p.showInNav }))?.short}{p.listsPosts ? " · Lists your posts" : ""}
           </p>
         </div>
       ))}
-      {!blogOff && <div role="region" className="space-y-2 border-t border-neutral-200 pt-3" aria-label="Blog posts" data-studio-blog>
+      {!blogOff && <div role="region" className="studio-divider-section space-y-2" aria-label="Blog posts" data-studio-blog>
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="text-sm font-bold">Blog posts</p>
-            <p className="text-xs text-neutral-500">News and notes with a date and a cover photo. The newest show in Blog posts sections{blogPage ? ` and on ${blogPage.title}` : ""}.</p>
+            <p className="studio-hint">News and notes with a date and a cover photo. The newest show in Blog posts sections{blogPage ? ` and on ${blogPage.title}` : ""}.</p>
           </div>
           <button className={`${btn} shrink-0 whitespace-nowrap`} onClick={newPost} disabled={filling}><Plus size={14} /> New post</button>
         </div>
         {!blogPage && (
-          <div className="text-[11px] text-neutral-600 border border-dashed border-neutral-300 rounded-lg p-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="studio-list-empty flex flex-wrap items-center justify-between gap-2">
             <span>No page lists your posts yet. A blog page shows every post, newest first.</span>
             <button type="button" className={btn} onClick={() => { const j = PAGE_STARTERS.find((x) => x.id === "journal"); if (j) openStarter(j); }}>Make a blog page</button>
           </div>
         )}
-        {posts.length === 0 && <p className="text-xs text-neutral-500">No posts yet. Your first one takes a title, a few words and a photo.</p>}
+        {posts.length === 0 && <p className="studio-hint">No posts yet. Your first one takes a title, a few words and a photo.</p>}
         {posts.map((p) => (
-          <div key={p.id} className="border border-neutral-200 rounded-lg p-2 bg-white flex items-center gap-1" data-studio-post={p.slug}>
+          <div key={p.id} className="studio-list-card flex items-center gap-1" data-studio-post={p.slug}>
             <button className="flex-1 min-w-0 text-left" onClick={() => open({ ...p }, false)} aria-label={`Edit ${p.title}`}>
               <p className="text-xs font-bold truncate">{p.title}</p>
-              <p className="text-[11px] text-neutral-600">{p.status !== "published" ? "○ Draft" : postScheduled(p) ? "◷ Scheduled" : "✓ Published"} · {dateWords(postDate(p))}{postTags(p).length ? ` · ${postTags(p).join(", ")}` : ""}</p>
+              <p className="studio-list-card-meta">{p.status !== "published" ? "○ Draft" : postScheduled(p) ? "◷ Scheduled" : "✓ Published"} · {dateWords(postDate(p))}{postTags(p).length ? ` · ${postTags(p).join(", ")}` : ""}</p>
             </button>
             <button className={iconBtn} onClick={() => open(duplicatePage(p, pages), true)} aria-label={`Duplicate ${p.title}`}><Copy size={14} /></button>
             <button className={iconBtn} onClick={() => remove(p)} aria-label={`Delete ${p.title}`}><Trash2 size={14} /></button>
@@ -509,7 +510,7 @@ function PageField({ label, hint, children }: { label: string; hint?: string; ch
 function PagePhoto({ label, src, says, wide, children }: { label: string; src?: string; says: string; wide?: boolean; children: ReactNode }) {
   return <div className="studio-page-field">
     <span className="studio-page-label">{label}</span>
-    <div className="studio-page-photo" data-wide={wide || undefined}>{src ? <img src={src} alt="" /> : <span aria-hidden />}<small>{says}</small></div>
+    <div className="studio-page-share-photo" data-wide={wide || undefined}>{src ? <img src={src} alt="" /> : <span aria-hidden />}<small>{says}</small></div>
     <div className="studio-page-buttons">{children}</div>
   </div>;
 }

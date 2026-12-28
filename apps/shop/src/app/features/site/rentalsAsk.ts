@@ -2,7 +2,7 @@
 // (rentalsPreview.ts) and never opens a card page.
 import { functionFetch } from "../../lib/functionsBase";
 import { shopCurrency } from "../../../lib/shopProfile";
-import { isBookingPreview } from "./bookTimePreview";
+import { isBookingPreview, previewFeatureData } from "./bookTimePreview";
 import { previewRentalAnswer } from "./rentalsPreview";
 
 export type RentalAction = "rentalsInfo" | "rentalTimes" | "rentalStart" | "rentalView";
@@ -24,7 +24,13 @@ export type RentalView = { status: "held" | "paid" | "out" | "returned" | "cance
 };
 
 export async function askRentals(action: RentalAction, body: Record<string, unknown> = {}): Promise<Record<string, any>> {
-  if (isBookingPreview()) return previewRentalAnswer(action, body, shopCurrency());
+  if (isBookingPreview()) {
+    if (action === "rentalsInfo") {
+      const real = previewFeatureData<RentalsInfo>("previewRentals");
+      if (real?.on && Array.isArray(real.items) && real.items.length > 0) return real;
+    }
+    return previewRentalAnswer(action, body, shopCurrency());
+  }
   const locale = typeof document !== "undefined" ? document.documentElement.lang || "" : "";
   const response = await functionFetch("validateDiscountCode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, locale, ...body }) });
   const data = await response.json().catch(() => ({}));

@@ -117,6 +117,11 @@ export function saveFile(name: string, data: string | Uint8Array, type: string) 
   URL.revokeObjectURL(url);
 }
 
+/** The CSV starting with the mark Excel needs to read é, ç and £ properly; our own importers skip it. */
+export const forExcel = (csv: string) => (csv.startsWith("\uFEFF") ? csv : `\uFEFF${csv}`);
+/** A CSV as a download. */
+export const saveCsv = (name: string, csv: string) => saveFile(name, forExcel(csv), "text/csv;charset=utf-8");
+
 /**
  * The CSV's cells for a workbook: the apostrophe the CSV puts before = + - @ (so a spreadsheet won't run it as a
  * formula) comes off, since a workbook's text cells never run. "-isms" stays "-isms" and a stock of -3 stays a number.
@@ -125,6 +130,6 @@ export const csvForSheet = (csv: string) => parseCsv(csv).map((row) => row.map((
 
 /** A table as a download: Excel unless the owner asked for CSV (the CSV text is what the shop's exporters write). */
 export function saveTable(base: string, csv: string, format: "xlsx" | "csv", sheetName: string) {
-  if (format === "csv") saveFile(`${base}.csv`, csv, "text/csv;charset=utf-8");
+  if (format === "csv") saveCsv(`${base}.csv`, csv);
   else saveFile(`${base}.xlsx`, toXlsx(csvForSheet(csv), sheetName), XLSX_TYPE);
 }

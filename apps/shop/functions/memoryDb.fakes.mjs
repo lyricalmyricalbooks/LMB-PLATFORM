@@ -19,9 +19,11 @@ export function makeDb(seed = {}) {
     };
     return ref;
   };
-  const query = (coll, filters = []) => ({
-    where: (f, op, v) => query(coll, [...filters, [f, op, v]]),
-    orderBy: () => query(coll, filters), limit: () => query(coll, filters),
+  // Reads by id (`orderBy("__name__")`) come a page at a time; any other order or limit is ignored.
+  const query = (coll, filters = [], page = null) => ({
+    where: (f, op, v) => query(coll, [...filters, [f, op, v]], page),
+    orderBy: f => query(coll, filters, f === '__name__' ? {} : page), limit: n => query(coll, filters, page && { ...page, n }),
+    startAfter: id => query(coll, filters, page && { ...page, after: id }),
     count() { return { get: async () => { const { size } = await this.get(); return { data: () => ({ count: size }) }; } }; },
     async get() {
       const docs = [];
@@ -32,6 +34,10 @@ export function makeDb(seed = {}) {
           return op === '==' ? x === v : op === '<' ? x < v : op === '>' ? x > v : op === '>=' ? x >= v : op === '<=' ? typeof x === typeof v && x <= v : op === 'in' ? v.includes(x) : op === 'array-contains' ? Array.isArray(x) && x.includes(v) : op === '!=' ? x !== v : true;
         });
         if (ok) { const id = key.slice(coll.length + 1); docs.push({ id, ref: docRef(coll, id), data: () => clone(data), get: f => dig(data, f), exists: true }); }
+      }
+      if (page) {
+        docs.sort((a, b) => (a.id < b.id ? -1 : 1));
+        docs.splice(0, docs.length, ...docs.filter(d => !page.after || d.id > page.after).slice(0, page.n));
       }
       return { docs, empty: !docs.length, size: docs.length, forEach: fn => docs.forEach(fn) };
     },

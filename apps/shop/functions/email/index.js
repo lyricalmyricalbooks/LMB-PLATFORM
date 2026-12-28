@@ -278,6 +278,7 @@ function createEmail({ db, crypto, Resend, nodemailer, ownerEmail, senderName, s
       toLower: to.map(addr => String(addr).toLowerCase()),
       ...(typeof about.orderId === "string" && about.orderId ? { orderId: about.orderId } : {}),
       ...(typeof about.giftCardId === "string" && about.giftCardId ? { giftCardId: about.giftCardId } : {}),
+      ...(typeof about.bookingId === "string" && about.bookingId ? { bookingId: about.bookingId, bookingStart: String(about.bookingStart || "") } : {}),
     };
     try {
       await db.collection("emailOutbox").doc(id).set(entry);

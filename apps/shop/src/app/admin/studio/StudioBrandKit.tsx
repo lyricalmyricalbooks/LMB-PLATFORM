@@ -1,7 +1,7 @@
 // Brand kit (Studio 3.0 phase 6): a five-step panel beside the preview — logo, colours, personality, Home page, review.
 // Each choice is shown on the canvas straight away (a preview only); "Apply brand kit" writes it to the draft as one
 // undoable change. Nothing is published until Publish.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ImageUp } from "lucide-react";
 import { PrimaryButton, SecondaryButton, StatusBadge } from "../riso/components";
 import { contrastRatio } from "../../features/site/colorSchemes";
@@ -23,6 +23,7 @@ export function StudioBrandKit({ design, onPreview, onApply, onClose }: {
   onClose: () => void;
 }) {
   const media = useMediaPicker();
+  const customColorId = useId();
   const [step, setStep] = useState(0);
   const [logoUrl, setLogoUrl] = useState<string | undefined>(undefined);
   const [logoBusy, setLogoBusy] = useState(false);
@@ -105,23 +106,25 @@ export function StudioBrandKit({ design, onPreview, onApply, onClose }: {
             <SecondaryButton size="sm" disabled={logoBusy} onClick={() => input.current?.click()}><ImageUp size={14} aria-hidden /> {logoBusy ? "Reading your logo…" : "Upload your logo"}</SecondaryButton>
             {media?.status === "ready" && <SecondaryButton size="sm" disabled={logoBusy} onClick={() => void pickLogoFromLibrary()}>Choose from library</SecondaryButton>}
           </div>
-          {colours.length > 0 && <p className="studio-hint" role="status">Colours found: <span className="studio-brand-swatches">{colours.map(c => <i key={c} style={{ background: c }} title={c} />)}</span></p>}
+          {colours.length > 0 && <p className="studio-hint" role="status">Colours found: <span className="studio-brand-swatches">{colours.map(c => <i key={c} aria-hidden="true" style={{ background: c }} title={c} />)}</span></p>}
           {logoNote && <p className="studio-hint" role="alert">{logoNote}</p>}
           <p className="studio-hint">No logo? Skip this step: the colours step has ready-made palettes and a colour picker.</p>
         </section>}
 
         {step === 1 && <section className="studio-library-group">
           <h3>Colours</h3>
-          <label className="studio-brand-custom">Add your brand colour
-            <input type="color" value={custom} onChange={e => setCustom(e.target.value)} aria-label="Brand colour" />
+          <div className="studio-brand-custom">
+            <label htmlFor={customColorId}>Add your brand colour</label>
+            <input id={customColorId} type="color" value={custom} onChange={e => setCustom(e.target.value)} aria-label="Brand colour" />
+            <code className="studio-brand-hex">{custom.toUpperCase()}</code>
             <SecondaryButton size="sm" onClick={() => { setChosen(custom); setPaletteId("logo-light"); }}>Use this colour</SecondaryButton>
-          </label>
+          </div>
           <div className="studio-library-grid" role="radiogroup" aria-label="Palette">
             {palettes.map(p => {
               const ratio = contrastRatio(p.text, p.bg) ?? 0;
               return <button key={p.id} type="button" role="radio" aria-checked={p.id === palette.id} className="studio-library-card" data-palette={p.id}
                 onClick={() => setPaletteId(p.id)}>
-                <span className="studio-brand-swatches studio-brand-swatches-lg">{[p.bg, p.text, p.accent].map((c, i) => <i key={i} style={{ background: c }} />)}</span>
+                <span className="studio-brand-swatches studio-brand-swatches-lg">{[p.bg, p.text, p.accent].map((c, i) => <i key={i} aria-hidden="true" style={{ background: c }} />)}</span>
                 <span className="studio-library-name">{p.label}</span>
                 <small><StatusBadge tone={ratio >= 7 ? "success" : "info"}>Text {ratio.toFixed(1)}:1</StatusBadge></small>
               </button>;

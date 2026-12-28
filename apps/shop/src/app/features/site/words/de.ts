@@ -648,6 +648,7 @@ export const WORDS: Record<string, string> = {
   wishlistSaveSharedDone: "{count} zur Wunschliste hinzugefügt",
   wishlistAddAll: "Alles in den Warenkorb",
   wishlistAddAllDone: "{count} in den Warenkorb gelegt",
+  wishlistAddAllChoose: "Bei {count} fehlt noch eine Auswahl, zum Beispiel die Größe",
   accountBuyAgainDone: "{count} in den Warenkorb gelegt",
   recentlyViewedHeading: "Zuletzt angesehen",
   filterSearchPlaceholder: "Nach Name, Autor oder Kategorie suchen…",

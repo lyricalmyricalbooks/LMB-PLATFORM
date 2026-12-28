@@ -14,6 +14,8 @@ import "./adminThemes.css";
 import "./riso.css";
 import "./calm.css";
 import "./popup.css";
+import { NewMenu } from "../pickers/MenuRows";
+import { useNewMenus } from "../pickers/newMenus";
 import { useFocusTrap } from "../../lib/useFocusTrap";
 import { useTypedGuard } from "../../lib/typedGuard";
 import { usePageScroll, type ScreenKey } from "./pageScroll";
@@ -1007,7 +1009,9 @@ export function SyncChip({ state, onRetry, lastSync }: { state: "offline" | "fai
 /** `hint`: a short count or word at the right of the row. `checked`: the row is one of a set of choices (a filter). */
 export type MenuAction = { label: string; onSelect: () => void; tone?: "danger"; icon?: ReactNode; hint?: string; checked?: boolean;
   /** Long menus: rows with the same heading sit together under it. */
-  group?: string };
+  group?: string;
+  /** What it does, in a few words, under its name in the new menus (pickers/menuLook.tsx knows most of them). */
+  line?: string };
 
 /** A ⋯ menu, or with `text` a pill button that names it ("More", "Filter"); `pressed` marks the pill as in use. */
 export function ActionMenu({ label, actions, text, pressed, size, primary }: {
@@ -1016,6 +1020,7 @@ export function ActionMenu({ label, actions, text, pressed, size, primary }: {
   primary?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const fresh = useNewMenus();
   // A menu opens leftwards from its button; one whose button sits near the left edge opens rightwards instead.
   const [alignStart, setAlignStart] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -1025,17 +1030,19 @@ export function ActionMenu({ label, actions, text, pressed, size, primary }: {
     const box = wrap.current?.getBoundingClientRect();
     // Measured from the page's own edge: the side menu covers whatever opens under it.
     setAlignStart(!!box && box.right - (wrap.current!.closest("main")?.getBoundingClientRect().left ?? 0) < 260);
-    wrap.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus();
+    const first = wrap.current?.querySelector<HTMLElement>('[role^="menuitem"]');
+    (fresh && wrap.current?.querySelector<HTMLElement>('[aria-checked="true"]') || first)?.focus();
     const away = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("mousedown", away);
     return () => document.removeEventListener("mousedown", away);
-  }, [open]);
+  }, [open, fresh]);
   const onKey = (e: React.KeyboardEvent) => {
     const items = Array.from(wrap.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') || []);
     const i = items.indexOf(document.activeElement as HTMLElement);
     if (e.key === "Escape") { setOpen(false); btn.current?.focus(); }
     else if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
     else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
+    else if (fresh && (e.key === "Home" || e.key === "End")) { e.preventDefault(); items.at(e.key === "Home" ? 0 : -1)?.focus(); }
     else if (e.key === "Tab") setOpen(false);
   };
   return (
@@ -1050,7 +1057,9 @@ export function ActionMenu({ label, actions, text, pressed, size, primary }: {
           <span aria-hidden="true" style={{ fontWeight: 800, letterSpacing: 1 }}>⋯</span>
         </IconButton>
       )}
-      {open && (
+      {open && fresh && <NewMenu label={label} actions={actions} named={!!text} align={alignStart ? "start" : undefined} onClose={() => setOpen(false)}
+        onPick={(a) => { setOpen(false); btn.current?.focus(); a.onSelect(); }} />}
+      {open && !fresh && (
         <div className="rp-menu" role="menu" aria-label={label} data-align={alignStart ? "start" : undefined}>
           {actions.map((a, i) => (<Fragment key={a.label}>
             {a.group && a.group !== actions[i - 1]?.group && <div className="rp-menu-group" role="presentation">{a.group}</div>}

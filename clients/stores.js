@@ -305,6 +305,12 @@ export function firestorePlatformState(firestore) {
   return {
     get: (name) => firestore.get(`platformState/${name}`),
     set: (name, value) => firestore.set(`platformState/${name}`, value),
+    /** Changes one record in a transaction: `fn(newest copy or null)` gives the next one, or null to leave it. */
+    change: (name, fn) => firestore.transaction(async (tx) => {
+      const next = fn((await tx.get(`platformState/${name}`)) ?? null);
+      if (next) tx.set(`platformState/${name}`, next);
+      return next ?? null;
+    }),
     log: (id, entry) => firestore.set(`emergencyLog/${id}`, entry),
   };
 }
@@ -325,6 +331,12 @@ export function firestoreRecoveries(firestore) {
   return {
     get: (id) => firestore.get(`recoveries/${id}`),
     put: (id, row) => firestore.set(`recoveries/${id}`, row),
+    /** `change(row)` -> { row, result } in one transaction, so a stop and a move can't both win (accounts/recovery.js). */
+    update: (id, change) => firestore.transaction(async (tx) => {
+      const { row, result } = change(await tx.get(`recoveries/${id}`));
+      if (row) tx.set(`recoveries/${id}`, row);
+      return result;
+    }),
     list: ({ status }) => rows([["status", "==", status]]),
     listByRequester: async (email) => (await rows([["requesterEmail", "==", email]])).sort(newestFirst),
     listByOld: async (email) => (await rows([["oldEmail", "==", email]])).sort(newestFirst),
@@ -361,6 +373,7 @@ export function firestoreInvites(firestore) {
   return {
     get: (id) => firestore.get(`invites/${id}`),
     set: (id, row) => firestore.set(`invites/${id}`, row),
+    since: async (at, field = "at") => (await firestore.query("invites", { where: [[field, ">=", at]], limit: 500 })).map((row) => row.data),
   };
 }
 

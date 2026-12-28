@@ -10,6 +10,10 @@ export function fakeStockroomData({ isReady = () => true } = {}) {
     ready: async (shopId) => Boolean(await isReady(shopId)),
     get: async (shopId, path) => structuredClone(docs.get(`${shopId} ${path}`) ?? null),
     set: async (shopId, path, data) => void docs.set(`${shopId} ${path}`, structuredClone(data)),
+    change: async (shopId, path, fn) => {
+      const next = fn(structuredClone(docs.get(`${shopId} ${path}`) ?? null));
+      if (next) docs.set(`${shopId} ${path}`, structuredClone(next));
+    },
     list: async (shopId, collection) => childrenOf(docs, shopId, collection),
   };
 }

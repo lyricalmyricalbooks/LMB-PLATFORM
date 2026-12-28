@@ -90,11 +90,18 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
     try {
       const plan = savePlan(profiles, draft, bookMap(books), assign);
       const ids = new Map<string, string>();
-      for (const p of plan.create) { const { id: _temp, ...rest } = cleanProfile(p); ids.set(p.id, (await adminApi.createShippingProfile(rest)).id); }
+      for (const p of plan.create) {
+        const { id: temp, ...rest } = cleanProfile(p);
+        const { id } = await adminApi.createShippingProfile(rest);
+        ids.set(temp, id);
+        // It exists from here on: if a later step fails, Save again must carry on with it, not make a second one.
+        setDraft((all) => all.map((x) => (x.id === temp ? { ...x, id } : x)));
+        setAssign((a) => Object.fromEntries(Object.entries(a).map(([b, on]) => [b, on === temp ? id : on])));
+        setSelected((was) => (was === temp ? id : was));
+      }
       for (const id of plan.remove) await adminApi.deleteShippingProfile(id);
       for (const p of plan.update) await adminApi.updateShippingProfile(p.id, cleanProfile(p));
       for (const a of plan.assign) await adminApi.assignProductsToShippingProfile(ids.get(a.profileId) || a.profileId, a.add, a.removed);
-      if (ids.has(selected)) setSelected(ids.get(selected)!);
       setTriedSave(false);
       await Promise.all([refreshProfiles(), reloadBooks()]);
       toast.success("Shipping saved. Customers see the new prices now.");
