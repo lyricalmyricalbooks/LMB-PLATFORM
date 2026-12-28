@@ -2,7 +2,7 @@
 // says what happened, the right one what can be done; one button does what is ticked and brings the next. It ends with
 // what you did. Pure DOM through what the page passes in: every press goes through the same code as the Fix it panel,
 // the Inbox and the Starter websites page.
-import { buildDeck, endLine, goWords, namesOf, noteOf, numberWord, optionsOf, restsAfterNote } from "../day.js";
+import { buildDeck, endLine, goWords, namesOf, noteOf, numberWord, optionsOf, questionCard, restsAfterNote } from "../day.js";
 import { shopPicture } from "../shopPicture.js";
 import { buildNote } from "./fixPanel.js";
 import { answerBox } from "./inboxUi.js";
@@ -58,9 +58,11 @@ export function createDayPage({ el, button, host, bar, pill, room }) {
   /** "Later": it rests until tomorrow, or stays on the list when it can't. */
   const laterButton = (item, name) => quiet("Later", async (event) => {
     event.currentTarget.disabled = true;
-    await room.later(item, 1).catch(() => false);
+    const aside = await room.later(item, 1).catch(() => false);
     log({ later: true, name });
     next();
+    // Today's list drops what was put aside, or it would be asked again the next time through.
+    if (aside) room.changed();
   });
   const isLast = () => deck.at === deck.cards.length - 1;
 
@@ -90,7 +92,7 @@ export function createDayPage({ el, button, host, bar, pill, room }) {
     note.box.querySelector("h3").remove();
     note.box.hidden = !noteOn;
     const go = button("", "primary");
-    const relabel = () => { go.textContent = goWords({ steps: options.filter((o) => o.on && !o.done).length, note: noteOn && !sent, last: isLast() }); };
+    const relabel = () => { go.textContent = goWords({ steps: options.filter((o) => o.on && !o.done).length, note: noteOn && !sent, last: isLast() && (noteOn || !ticket) }); };
 
     const list = [];
     for (const option of options) {
@@ -147,6 +149,8 @@ export function createDayPage({ el, button, host, bar, pill, room }) {
       const name = item.name || item.title;
       if (results.length) { log({ name, words: results.join(" "), icon: sent && results.length === 1 ? "mail" : "check" }); room.changed(); }
       else log({ later: true, name });
+      // They asked about it and no note went: their question is still open, so it comes next.
+      if (ticket && !sent) deck.cards.splice(deck.at + 1, 0, questionCard(item, ticket));
       return next();
     });
 
@@ -280,7 +284,7 @@ export function createDayPage({ el, button, host, bar, pill, room }) {
     shown = card?.key ?? "end";
     if (!card) return drawEnd();
     const item = card.itemKey ? itemOf(card) : null;
-    card.title = item?.name || item?.title || "New websites";
+    card.title = item?.name || item?.title || (card.kind === "question" ? room.asker(room.ticket(card.ticketId)).name || room.ticket(card.ticketId).subject : "New websites");
     if (card.kind === "question") return drawQuestion(card);
     if (card.kind === "websites") return drawWebsites();
     return card.kind === "fix" ? drawFix(card, item) : drawOpen(card, item);
@@ -291,7 +295,9 @@ export function createDayPage({ el, button, host, bar, pill, room }) {
     /** The page opened: carries on where you were, or starts today's list. */
     open() {
       pill.hidden = true;
-      if (room.items() && !going()) start();
+      // Coming back from the last card shows what you did; only a new visit starts again.
+      if (room.items() && !going() && !deck?.back) start();
+      if (deck) deck.back = false;
       if (!room.items()) deck = null;
       if (deck) draw(); else host.replaceChildren(el("p", { className: "cr-day-wait", role: "status", textContent: "Getting your day ready…" }));
       host.querySelector("h2")?.focus({ preventScroll: true });
@@ -306,6 +312,7 @@ export function createDayPage({ el, button, host, bar, pill, room }) {
       const on = button(isLast() ? "Finish" : "Next", "primary");
       on.addEventListener("click", () => {
         if (waits(card)) { settleLooked(); deck.at += 1; deck.looked = ""; }
+        deck.back = true;
         location.hash = "day";
       });
       const stop = el("button", { type: "button", className: "rp-icon-btn", ariaLabel: "Stop going through your day" }, icon("x", 18));

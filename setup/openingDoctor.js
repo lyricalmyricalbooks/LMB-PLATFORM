@@ -4,6 +4,27 @@ import { isStaleMaking } from "../signup/shopMaker.js";
 const STALLED_QUEUE_MS = 5 * 60_000;
 const LONG_SSL_WAIT_MS = 2 * 3600_000;
 
+/** The sign-ups that stopped half way: [{ shopId, status, ageMinutes, reason }]. */
+export function stuckNow(signups, now = Date.now()) {
+  const nowMs = typeof now === "number" ? now : Date.parse(now);
+  const stuckSignups = [];
+
+  for (const row of signups) {
+    if (!row || row.status === "ready" || row.status === "needs-help") continue;
+    if (isStaleMaking(row, nowMs)) {
+      const ageMinutes = Math.round((nowMs - Date.parse(row.lastTryAt)) / 60_000);
+      stuckSignups.push({ shopId: row.shopId, status: row.status, ageMinutes, reason: "stale-making" });
+    } else if (row.status === "queued" && row.createdAt && nowMs - Date.parse(row.createdAt) >= STALLED_QUEUE_MS) {
+      const ageMinutes = Math.round((nowMs - Date.parse(row.createdAt)) / 60_000);
+      stuckSignups.push({ shopId: row.shopId, status: row.status, ageMinutes, reason: "stalled-queue" });
+    } else if (row.status === "waiting" && row.waitingSince && nowMs - Date.parse(row.waitingSince) >= LONG_SSL_WAIT_MS) {
+      const ageMinutes = Math.round((nowMs - Date.parse(row.waitingSince)) / 60_000);
+      stuckSignups.push({ shopId: row.shopId, status: row.status, ageMinutes, reason: "long-securing" });
+    }
+  }
+  return stuckSignups;
+}
+
 /**
  * Operator-facing pre-flight diagnostic for the shop-opening pipeline:
  * checks required platform configuration, nudge health, stuck signups, and stale locks.
@@ -61,21 +82,7 @@ export function diagnoseShopOpening({
   });
 
   const nowMs = typeof now === "number" ? now : Date.parse(now);
-  const stuckSignups = [];
-
-  for (const row of signups) {
-    if (!row || row.status === "ready" || row.status === "needs-help") continue;
-    if (isStaleMaking(row, nowMs)) {
-      const ageMinutes = Math.round((nowMs - Date.parse(row.lastTryAt)) / 60_000);
-      stuckSignups.push({ shopId: row.shopId, status: row.status, ageMinutes, reason: "stale-making" });
-    } else if (row.status === "queued" && row.createdAt && nowMs - Date.parse(row.createdAt) >= STALLED_QUEUE_MS) {
-      const ageMinutes = Math.round((nowMs - Date.parse(row.createdAt)) / 60_000);
-      stuckSignups.push({ shopId: row.shopId, status: row.status, ageMinutes, reason: "stalled-queue" });
-    } else if (row.status === "waiting" && row.waitingSince && nowMs - Date.parse(row.waitingSince) >= LONG_SSL_WAIT_MS) {
-      const ageMinutes = Math.round((nowMs - Date.parse(row.waitingSince)) / 60_000);
-      stuckSignups.push({ shopId: row.shopId, status: row.status, ageMinutes, reason: "long-securing" });
-    }
-  }
+  const stuckSignups = stuckNow(signups, nowMs);
 
   const expiredLocks = (locks || []).filter((l) => l?.expiresAt && Date.parse(l.expiresAt) <= nowMs);
   checks.push({

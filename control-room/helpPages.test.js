@@ -126,6 +126,15 @@ test("a drafted answer reads your pages too", async () => {
   assert.equal(from[0], "Can I offer gift wrapping?");
 });
 
+test("what you add to one of our answers is drafted with it, whichever of the two was asked about", async () => {
+  const w = world();
+  await w.desk.save(admin, { about: "selling-legally", question: "What do I need to sell within the law?", answer: "Candles need a safety label.\n\n1. Print the label" });
+  await w.tickets.put("ticket-1", { id: "ticket-1", shopId: "fern", subject: "What do I need to sell within the law?", status: "open", openedAt: new Date(START).toISOString(), messages: [{ from: "press", body: "What do I need to sell within the law?" }] });
+  const { draft, from } = await createDraftAnswers({ admins: ["admin@example.com"], store: w.tickets, registry: w.registry, helpPages: w.desk, now: () => new Date(w.clock) }).draft(admin, { id: "ticket-1" });
+  assert.match(draft, /You're the seller[\s\S]*Candles need a safety label\.\n\n1\. Print the label/);
+  assert.equal(from.length, 1);
+});
+
 test("the words on the page", () => {
   assert.deepEqual(partsOf("One.\nTwo.\n\n1. Open it\n2) Press it\n\nLast."), { answer: ["One. Two.", "Last."], steps: ["Open it", "Press it"] });
   assert.equal(askedAs("gift wrap"), "Gift wrap");

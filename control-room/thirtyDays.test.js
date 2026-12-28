@@ -79,3 +79,16 @@ test("web addresses, errors and new shops: one broken address is one thing to lo
   const off = runningView({ rows: [shop("moth")], opening: { healthy: false, stuckSignups: [] }, now: NOW }).strips.at(-1);
   assert.deepEqual([off.words, off.level, off.days.at(-1).state], ["Not switched on yet", "none", "none"], "switched off is a choice, not trouble");
 });
+
+test("a day a sign-up got stuck stays red after it's fixed, and errors sit on the day they happened late in the evening too", async () => {
+  const state = fakePlatformState();
+  await recordDay({ rows: [shop("moth")], jobs: [job("shop-maker")], stuck: [{ shopId: "fern" }], state, now: NOW });
+  await recordDay({ rows: [shop("moth")], jobs: [job("shop-maker")], stuck: [], state, now: NOW });
+  const { days: saved } = state.docs.get(THIRTY_DAYS);
+  const making = runningView({ rows: [shop("moth")], jobs: [job("shop-maker")], opening: { healthy: true, stuckSignups: [] }, saved, now: NOW }).strips.at(-1);
+  assert.deepEqual([making.level, making.days.at(-1).state, making.days.at(-1).who], ["good", "bad", "1 sign-up got stuck"]);
+  // 9 PM in Toronto on the 28th is already the 29th by the errors' book.
+  const errors = [{ id: "e1", days: { "2026-12-26": 1, "2026-12-28": 4 } }];
+  const late = runningView({ rows: [shop("moth")], errors, now: new Date("2026-12-29T02:00:00Z") }).strips.find((s) => s.id === "errors");
+  assert.deepEqual(late.days.slice(-3).map((d) => [d.day, d.state]), [["2026-12-26", "good"], ["2026-12-27", "good"], ["2026-12-28", "bad"]]);
+});

@@ -9,6 +9,7 @@ import { answersForPage, helpList, type HelpEntry } from "./helpAnswers";
 import { goesTo, withWritten, type WrittenPage } from "./writtenHelp";
 import { appsApi } from "./appActivity";
 import { HelpPage } from "./HelpPage";
+import { HelpAnswer } from "./helper/HelpAnswer";
 
 const ours = articlesFor("both", "books") as HelpEntry[];
 const pages: WrittenPage[] = [
@@ -60,5 +61,17 @@ describe("the Help page", () => {
     await type("gift wrap"); await enter();
     await act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent === "No")!.click());
     expect(appsApi.helpVoted).toHaveBeenCalledWith("page-a", false);
+  });
+
+  it("shows what was added, and its button, in the helper's answer too", async () => {
+    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    document.body.append(host);
+    root = createRoot(host);
+    const onOpen = vi.fn();
+    const entry = withWritten(ours, pages).find((a) => a.id === "own-address")!;
+    await act(async () => root!.render(<HelpAnswer entry={entry} help={{ combined: true, sells: "books", kind: "products", askUrl: null, onOpen }} busy={false} onStart={() => {}} onElse={() => {}} />));
+    expect(host.textContent).toContain("It can take a day.");
+    await act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent === "Go to Your shop")!.click());
+    expect(onOpen).toHaveBeenCalledWith("settings/general");
   });
 });

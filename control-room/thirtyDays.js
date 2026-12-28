@@ -6,10 +6,10 @@
 // when something new went wrong or a new day began:
 //
 //   platformState/thirtyDays { days: { "2026-12-22": { websites: ["lantern-zines"], checkout: [], emails: [],
-//                              backups: [], jobs: [], addresses: [] } } }
+//                              backups: [], jobs: [], addresses: [], making: [] } } }
 //
-// Errors come from their own book, which already counts each day (services/errors/errorBook.js), and new shops from the
-// job that makes them, so neither is written here.
+// Errors come from their own book, which already counts each day (services/errors/errorBook.js), so they aren't
+// written here. A day is bad for new shops when the job that makes them failed or a sign-up got stuck (`making`).
 //
 // A day with no record was before this began, or nothing ran that day: it is drawn as "not looked at", never as fine.
 // Test shops never count.
@@ -45,13 +45,13 @@ export function troubleNow({ rows = [], jobs = null } = {}) {
   };
 }
 
-/** Adds what is wrong now to today's record. Writes only when it says something new. */
-export async function recordDay({ rows, jobs = null, state, now = new Date() }) {
+/** Adds what is wrong now to today's record. `stuck` are the sign-ups that stopped half way (setup/openingDoctor.js), null when they weren't read. Writes only when it says something new. */
+export async function recordDay({ rows, jobs = null, stuck = null, state, now = new Date() }) {
   const day = dayKey(now);
   const saved = (await state.get(THIRTY_DAYS))?.days ?? {};
   const before = saved[day] ?? {};
   const today = { ...before };
-  for (const [strip, ids] of Object.entries(troubleNow({ rows, jobs }))) today[strip] = [...new Set([...(before[strip] ?? []), ...ids])].sort();
+  for (const [strip, ids] of Object.entries({ ...troubleNow({ rows, jobs }), ...(stuck ? { making: stuck.map((s) => s.shopId) } : {}) })) today[strip] = [...new Set([...(before[strip] ?? []), ...ids])].sort();
   if (saved[day] && JSON.stringify(today) === JSON.stringify(before)) return { day, written: false };
   const oldest = dayKey(new Date(now.getTime() - DAYS_KEPT * DAY));
   const days = Object.fromEntries(Object.entries({ ...saved, [day]: today }).filter(([key]) => key > oldest).sort(([a], [b]) => (a < b ? -1 : 1)));
@@ -67,7 +67,7 @@ const list = (names) => (names.length < 3 ? names.join(" and ") : `${names[0]} a
  * one kept were before the book began. `rows` null when it couldn't be read. The book counts by UTC days, like the Errors page.
  */
 function errorDays(rows, now) {
-  if (!rows) return { now: undefined, today: 0, days: [] };
+  if (!rows) return { now: undefined, today: 0, on: () => undefined };
   const keys = Array.from({ length: DAYS_KEPT }, (_, i) => new Date(now.getTime() - (DAYS_KEPT - 1 - i) * DAY).toISOString().slice(0, 10));
   const first = rows.flatMap((row) => Object.keys(row.days ?? {})).sort()[0] ?? keys.at(-1);
   const often = (day) => rows.filter((row) => (Number(row.days?.[day]) || 0) >= TODAY_HITS).map((row) => row.id);
@@ -75,7 +75,7 @@ function errorDays(rows, now) {
   return {
     now: rows.filter((row) => row.state !== "fixed" && often(today).includes(row.id)).map((row) => row.id),
     today: rows.reduce((n, row) => n + (Number(row.days?.[today]) || 0), 0),
-    days: keys.map((day) => (day >= first ? often(day) : undefined)),
+    on: (day) => (day >= first && day <= today ? often(day) : undefined),
   };
 }
 
@@ -96,11 +96,11 @@ export function runningView({ rows = [], jobs = null, emails = null, errors = nu
     level: ids === undefined ? "none" : ids.length ? "bad" : "good",
     words: now_,
     days: keys.map((day, i) => {
-      const past = past_(day, i);
+      const past = past_(day);
       // Today's square also shows what is wrong this minute, before the next check writes it down.
       const bad = i === keys.length - 1 ? [...new Set([...(past ?? []), ...(ids ?? [])])] : past;
       if (!bad || (i === keys.length - 1 && !past && !ids)) return { day, state: "none" };
-      return bad.length ? { day, state: "bad", who: id === "jobs" ? plural(bad.length, "job") : id === "errors" ? plural(bad.length, "error") : id === "making" ? "none could be made" : names(bad) } : { day, state: "good" };
+      return bad.length ? { day, state: "bad", who: id === "jobs" ? plural(bad.length, "job") : id === "errors" ? plural(bad.length, "error") : id === "making" ? (bad.includes(MAKER) ? "none could be made" : `${plural(bad.length, "sign-up")} got stuck`) : names(bad) } : { day, state: "good" };
     }),
   });
   const down = wrong.websites;
@@ -123,9 +123,9 @@ export function runningView({ rows = [], jobs = null, emails = null, errors = nu
     strip("jobs", "Daily jobs", "automatic", !jobs ? "Couldn’t be read" : !ran.length ? "None has run yet" : wrong.jobs.length ? `${plural(wrong.jobs.length, "job")} ${wrong.jobs.length === 1 ? "needs" : "need"} a look` : `${ran.length} ran on time${forEmail ? `, ${forEmail} ${forEmail === 1 ? "waits" : "wait"} for email` : ""}`, ran.length ? wrong.jobs : undefined),
     // A web address that broke is the shop's website being down, counted once above: here it is amber, not one more thing.
     { ...strip("addresses", "Web addresses", "domains-watch", !own ? "No shop has its own yet" : lost ? (lost === 1 ? (own === 1 ? "It doesn’t open" : "All but one open") : `${lost} of ${own} don’t open`) : own === 1 ? "It opens" : `All ${own} open`, wrong.addresses), ...(lost ? { level: "warn" } : own ? {} : { level: "none" }) },
-    strip("errors", "Errors", "errors", !errors ? "Couldn’t be read" : often ? `${plural(often, "keeps", "keep")} happening today` : book.today ? `${book.today} today, all small` : "None today", book.now, (_, i) => book.days[i]),
-    strip("making", "New shops", "signups", !opening ? "Couldn’t be read" : stuck ? `${plural(stuck, "sign-up is", "sign-ups are")} stuck` : shut ? "Not switched on yet" : "Can be made right now", !opening || (shut && !stuck) ? undefined : stuck ? [MAKER] : [],
-      (day) => saved[day]?.jobs && saved[day].jobs.filter((name) => name === MAKER)),
+    strip("errors", "Errors", "errors", !errors ? "Couldn’t be read" : often ? `${plural(often, "keeps", "keep")} happening today` : book.today ? `${book.today} today, all small` : "None today", book.now, book.on),
+    strip("making", "New shops", "signups", !opening ? "Couldn’t be read" : stuck ? `${plural(stuck, "sign-up is", "sign-ups are")} stuck` : shut ? "Not switched on yet" : "Can be made right now", !opening || (shut && !stuck) ? undefined : stuck ? opening.stuckSignups.map((s) => s.shopId) : [],
+      (day) => saved[day]?.jobs && [...saved[day].jobs.filter((name) => name === MAKER), ...(saved[day].making ?? [])]),
   ];
   const trouble = strips.filter((s) => s.level === "bad");
   const first = (n, one, many) => (n === 1 ? `One ${one}` : `${n} ${many}`);

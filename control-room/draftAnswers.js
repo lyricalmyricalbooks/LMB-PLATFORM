@@ -31,6 +31,19 @@ function frenchArticles(list) {
   });
 }
 
+const numbered = (steps) => (steps?.length ? [steps.map((step, i) => `${i + 1}. ${step}`).join("\n")] : []);
+/** Our answers with what you added under them, so both are found, read and sent as one. An addition to an answer this shop doesn't have stands alone. */
+function withAdditions(list, written) {
+  const added = new Map(written.filter((page) => page.about).map((page) => [page.about, page]));
+  const ids = new Set(list.map((article) => article.id));
+  return [...list.map((article) => {
+    const more = added.get(article.id);
+    if (!more) return article;
+    const extra = [...more.answer, ...numbered(more.steps)];
+    return { ...article, answer: [...article.answer, ...extra], short: article.answer.slice(0, 2), extra };
+  }), ...written.filter((page) => !page.about || !ids.has(page.about))];
+}
+
 export function createDraftAnswers({ admins, store, registry, signups = null, helper = null, helpPages = null, now = () => new Date() }) {
   return {
     async draft(claims, { id } = {}) {
@@ -46,10 +59,11 @@ export function createDraftAnswers({ admins, store, registry, signups = null, he
       const language = ticket.language === "fr" || (!ticket.language && (row?.mailLanguage ?? row?.language) === "fr") ? "fr" : "en";
       // The help pages written here count too (helpPages.js); one that adds to an answer is read with it.
       const written = (await helpPages?.articles(language === "fr").catch(() => [])) ?? [];
-      const english = [...articlesFor(row?.plan ?? "both", signup?.publishes ?? row?.publishes ?? null), ...written];
+      const ours = articlesFor(row?.plan ?? "both", signup?.publishes ?? row?.publishes ?? null);
+      const english = withAdditions(ours, written);
       let pages;
       if (language === "fr") {
-        const french = [...frenchArticles(english), ...written];
+        const french = withAdditions(frenchArticles(ours), written);
         pages = searchArticles(asked, french, { related: true }).slice(0, 4);
         if (!pages.length) {
           const byId = new Map(french.map((article) => [article.id, article]));
@@ -77,9 +91,9 @@ export function createDraftAnswers({ admins, store, registry, signups = null, he
       }
       const [best] = pages;
       if (language === "fr") {
-        return { draft: `${greeting}\n\n${best.answer.slice(0, 2).join("\n\n")}`, from: [best.question] };
+        return { draft: `${greeting}\n\n${[...(best.short ?? best.answer.slice(0, 2)), ...(best.extra ?? [])].join("\n\n")}`, from: [best.question] };
       }
-      return { draft: `${greeting}\n\n${[...best.answer.slice(0, 2), ...(best.steps?.length ? [best.steps.map((step, i) => `${i + 1}. ${step}`).join("\n")] : []), ...(best.where?.length ? [`You’ll find it under ${best.where[0]}.`] : [])].join("\n\n")}`, from: [best.question] };
+      return { draft: `${greeting}\n\n${[...(best.short ?? best.answer.slice(0, 2)), ...numbered(best.steps), ...(best.extra ?? []), ...(best.where?.length ? [`You’ll find it under ${best.where[0]}.`] : [])].join("\n\n")}`, from: [best.question] };
     },
   };
 }
