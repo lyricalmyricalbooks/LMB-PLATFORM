@@ -158,6 +158,7 @@ describe('Compare with sales', () => {
     const text = $('stripe-fees-reconcile-wrap').textContent;
     expect(text).not.toContain('150.00');
     expect(text).toContain('waiting for an exchange rate');
+    expect(document.querySelector('#stripe-fees-reconcile-wrap tbody tr').cells[3].textContent.trim()).toBe('—');
   });
 });
 

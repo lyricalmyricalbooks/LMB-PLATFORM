@@ -868,7 +868,7 @@ async function reconcileStripeAgainstSales() {
       <td>${y}</td>
       <td class="r">${fmtCad(stripe)}</td>
       <td class="r">${fmtCad(recorded)}</td>
-      <td class="r ${aligned ? 'sf-ok' : 'sf-warn'}">${diff >= 0 ? '+' : ''}${fmtCad(diff)}</td>
+      <td class="r ${aligned ? 'sf-ok' : 'sf-warn'}">${waiting.has(y) ? '—' : `${diff >= 0 ? '+' : ''}${fmtCad(diff)}`}</td>
       <td class="r">${aligned ? '<span class="pill green">✓ Matches</span>' : waiting.has(y) ? '<span class="pill amber">! Rate missing</span>' : '<span class="pill amber">! Worth a look</span>'}</td>
     </tr>`;
   }).join('');
