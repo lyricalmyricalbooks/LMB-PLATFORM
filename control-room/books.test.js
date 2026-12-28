@@ -58,3 +58,14 @@ test("the desk: only you, checked words and amounts, and a reading that fails is
 test("amounts as people type them", () => {
   assert.deepEqual(["25", "$1,299.50", "3.5", "abc", "", "-4"].map(centsOf), [2500, 129950, 350, null, null, null]);
 });
+
+test("last year's money can be opened when nothing was typed that year: a shop or a campaign was enough", async () => {
+  const at = Date.parse("2027-01-03T12:00:00Z");
+  const books = (rows, campaigns) => createBooks({ admins: ["admin@example.com"], registry: { listShops: async () => rows }, settings: { currency: "CAD" }, store: fakeLetters(), bills: async () => ({ bills: [bill()], more: false }), cardFees: async () => [], campaigns: async () => campaigns, now: () => new Date(at) });
+  const who = { ...admin, auth_time: at / 1000 };
+  const shops = books([{ shopId: "fern", createdAt: "2026-10-01T00:00:00Z" }, { shopId: "test-press", testShop: true, createdAt: "2025-01-01T00:00:00Z" }], []);
+  assert.deepEqual((await shops.year(who)).years, [2027, 2026]);
+  assert.deepEqual([(await shops.year(who, { year: 2026 })).year, (await shops.year(who, { year: 2026 })).in], [2026, 1000]);
+  assert.deepEqual((await books([], [{ title: "Flyer", spent: [], days: {}, createdAt: "2026-11-01T00:00:00Z" }]).year(who)).years, [2027, 2026]);
+  assert.deepEqual((await books([{ shopId: "x" }], []).year(who)).years, [2027]);
+});
