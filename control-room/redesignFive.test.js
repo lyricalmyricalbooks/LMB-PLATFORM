@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { mightLeave, orderDrop } from "./ui/leavingUi.js";
-import { biggestStop, inLine, setupLine } from "./ui/joiningUi.js";
+import { biggestStop, inLine, renderMaking, setupLine } from "./ui/joiningUi.js";
 import { SETTING_WARNINGS } from "./ui/shopRecordUi.js";
 
 test("a shop on several lists shows once, the ones still paying first", () => {
@@ -40,4 +40,16 @@ test("every setting a shop's record can warn about has plain words", () => {
   const warned = [...readFileSync(new URL("./region.js", import.meta.url), "utf8").matchAll(/warnings\.push\("([^"]+)"/g)].map((m) => m[1]);
   assert.ok(warned.length > 10);
   for (const words of warned) assert.ok(SETTING_WARNINGS.some(([start]) => words.startsWith(start)), words);
+});
+
+test("a sign-up whose free trial hasn't started says so in plain words, with no Try again", () => {
+  const node = (tag, props = {}, ...kids) => ({ tag, ...props, dataset: {}, style: { setProperty() {} }, classList: { add() {} }, setAttribute() {}, addEventListener() {}, kids: kids.flat().filter(Boolean), append(...more) { this.kids.push(...more); } });
+  const button = (words) => node("button", { textContent: words });
+  const text = (n) => (typeof n === "string" ? n : `${n?.textContent ?? ""} ${(n?.kids ?? []).map(text).join(" ")}`);
+  const shown = (status) => text(renderMaking({ el: node, button, when: () => "today", onRetry() {}, shops: [{ shopId: "moth", pressName: "Moth Press", ownerEmail: "owner@example.com", createdAt: "2026-12-28", status }] }));
+  for (const [status, label] of [["starting", "Trial not started"], ["in-line", "Waiting for its day"], ["later", "Country not open yet"]]) {
+    assert.ok(shown(status).includes(label), `${status}: ${shown(status)}`);
+    assert.doesNotMatch(shown(status), /Try again/, status);
+  }
+  assert.match(shown("failed"), /Stopped[\s\S]*Try again|Try again[\s\S]*Stopped/);
 });

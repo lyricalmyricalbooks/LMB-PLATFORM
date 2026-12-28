@@ -1,5 +1,18 @@
 import { OWNER_WELCOME } from "../setup/later-steps.js";
 
+// Sign-ups whose free trial hasn't started (docs/decisions/2026-12-28-sign-up-starting.md): queued by hand, the shop would
+// be made with no plan behind it. Told by status, since an older row may not carry `trialStartedAt`.
+const NOT_STARTED = {
+  starting: "This shop's free trial hasn't started, so it can't be made yet. Its owner can carry on by finishing the sign-up page again.",
+  "in-line": "This shop is waiting for its day. Its free trial starts when there's room for it, and then it is made.",
+  later: "This shop is waiting for its country to open. Its free trial starts after that, and then it is made.",
+};
+
+/** Refuses, in plain words, to put a sign-up in line to be made before its free trial has started. */
+export function mustHaveStarted(row) {
+  if (Object.hasOwn(NOT_STARTED, row.status)) throw Object.assign(new Error(NOT_STARTED[row.status]), { status: 409 });
+}
+
 /**
  * Control Room operator tools for inspecting and rescuing stuck shop openings.
  */
@@ -8,6 +21,7 @@ export function createOpeningRescue({ signups, registry, email = null, now = () 
     const row = await signups.get(shopId);
     if (!row) throw new Error(`Signup not found for ${shopId}`);
     if (row.status === "ready") return { ok: true, shopId, status: "ready", alreadyReady: true };
+    mustHaveStarted(row);
 
     const lock = (await registry.readLock?.(shopId)) ?? null;
     if (lock?.runId && !(Date.parse(lock.expiresAt) <= now().getTime())) {
