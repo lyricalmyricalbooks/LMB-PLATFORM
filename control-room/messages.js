@@ -264,21 +264,24 @@ export function createPressMessages({ store, registry, auditLog, shopData, email
   }
 
   /** Puts a message in front of every shop it reaches; important ones are emailed. Safe to repeat. */
-  async function deliver(message) {
+  async function deliver(asked) {
+    let message = asked;
     const all = await store.list();
     let shops = 0;
     let emailed = 0;
-    const sentTo = { ...(message.emailed ?? {}) };
     const failed = [];
     for (const row of await targets(message)) {
       // One shop's failure never stops the rest; the hourly sweep tries the failed ones again.
       try {
+        // Read again for each shop: a message ended meanwhile stops here, and stays ended.
+        message = (await store.get(message.id)) ?? message;
+        if (message.endedAt) break;
         if (await publishShop(row, all)) shops += 1;
-        if (await emailOnce({ ...message, emailed: sentTo }, row)) {
-          sentTo[row.shopId] = at();
+        if (await emailOnce(message, row)) {
           emailed += 1;
           // Recorded after each email, so a run that stops half-way never emails a press twice.
-          await store.set(message.id, { ...message, emailed: sentTo });
+          message = (await store.get(message.id)) ?? message;
+          await store.set(message.id, { ...message, emailed: { ...message.emailed, [row.shopId]: at() } });
         }
       } catch (error) {
         failed.push(row.shopId);
@@ -416,7 +419,8 @@ export function createPressMessages({ store, registry, auditLog, shopData, email
       await log("press-message-ended", message, { by, reason: why });
       await store.set(id, ended);
       const all = await store.list();
-      for (const row of await targets(message)) await publishShop(row, all);
+      // One shop that can't be written keeps nobody else's up: the hourly sweep takes it off there.
+      for (const row of await targets(message)) await publishShop(row, all).catch((error) => console.error(`press message ${id} couldn't leave ${row.shopId}: ${error?.message ?? error}`));
       return { message: shown(ended), ended: true };
     },
 
