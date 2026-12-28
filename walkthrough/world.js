@@ -105,6 +105,9 @@ import { createFindOrders, findOrderRoutes } from "../control-room/findOrders.js
 import { createReminders, reminderRoutes } from "../control-room/reminders.js";
 import { createSendUpdate, sendUpdateRoutes } from "../control-room/sendUpdate.js";
 import { createPlatformRuns, platformRunRoutes } from "../control-room/platformRuns.js";
+import { createErrorBook } from "../services/errors/errorBook.js";
+import { createErrorsDesk, errorsRoutes } from "../control-room/errorsDesk.js";
+import { fakeErrorStore } from "../control-room/fakes.js";
 import { pretendGithub } from "./pretendGithub.js";
 import { createThirtyDays, thirtyDaysRoutes } from "../control-room/thirtyDays.js";
 import { createPhoneAlerts, phoneAlertRoutes } from "../control-room/phoneAlerts.js";
@@ -282,6 +285,11 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const platformState = fakePlatformState();
   const activity = fakeActivity();
   const platformRuns = createPlatformRuns({ admins, registry, state: platformState, activity, github: pretendGithub(clock.date), now: clock.date });
+  // What went wrong, on the platform and in shops (seedRoom.js fills it): shopErrors is shopId -> [{ app, rows }].
+  const errorStore = fakeErrorStore();
+  const errorBook = createErrorBook({ store: errorStore, now: clock.date });
+  const shopErrors = new Map();
+  const errorsDesk = createErrorsDesk({ admins, store: errorStore, registry, readShop: async (shopId) => shopErrors.get(shopId) ?? [], activity, now: clock.date });
   const supportStore = fakeSupportStore();
   const recoveryStore = fakeRecoveryStore();
   const waitlist = fakeWaitlist(waitlisted);
@@ -322,7 +330,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     registry, auditLog, profileFiles, shopAccess, repairs, signups: stores.signups, shopData,
     publish: profilePublisher({ deploy: services.deploy, registry }), settings: live, email, breaches: createBreachRegister({ store: fakeBreachStore(), registry, auditLog, now: clock.date }), people,
     activity, supportStore, recoveryStore, platformState, accessRequests, admins, now: clock.date, presses: frontDoorStores.presses,
-    platformNeeds: () => platformRuns.needs(),
+    platformNeeds: () => platformRuns.needs(), errorNeeds: () => errorsDesk.needs(),
     // Nothing of Google is set up in the practice world, so the control room shows every item still to do.
     googleReady: (at) => googleReadinessFromEnv({}, at),
     bills: (shopId, page) => billing.invoicePage(shopId, page),
@@ -558,6 +566,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...phoneAlertRoutes(createPhoneAlerts({ admins, now: clock.date, alerts: createOwnerAlerts({ state: platformState, admins, fetch: async () => new Response(null, { status: 201 }), subject: "mailto:help@example.com", now: clock.date }) })),
     ...sendUpdateRoutes(createSendUpdate({ admins, registry, platformState, activity, now: clock.date })),
     ...platformRunRoutes(platformRuns),
+    ...errorsRoutes(errorsDesk),
     ...shopStoryRoutes(stories),
     ...askRoutes(createAsk({ admins, room, registry, stories, helper: pretendHelper, now: clock.date })),
     ...draftAnswerRoutes(createDraftAnswers({ admins, store: supportStore, registry, signups: stores.signups, helper: pretendHelper, now: clock.date })),
@@ -598,6 +607,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     signup, verifyIdToken: fakeVerifyIdToken, settings, live, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...marketingPublicRoutes(marketing), ...reportPublicRoutes(reports), ...visitPublicRoutes(createVisits({ store: siteVisits, now: clock.date })), ...shopLookPublicRoutes(createShopLook(practiceShopReads)), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
     // Fair-use limits (19.5) on an in-memory counter, a hundred times the real ones so a person clicking never meets them.
     limits: createLimits({ throttle: fakeThrottle(), admins, limits: generousLimits(), now: clock.date, log: () => {} }),
+    onError: errorBook.record,
     log: () => {},
   });
   const ask = (claims, method, path, body) => door({ method, path, body, headers: claims ? { Authorization: `Bearer ${JSON.stringify(claims)}` } : {} });
@@ -606,7 +616,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     clock, settings, registry, auditLog, services, google, profileFiles, shopData, stockroomData, stripe, email, closed, billing, paymentWay, stripeEvent,
     stores, frontDoor, frontDoorStores, stagedFiles, signup, shopMaker, run, steps, repairs, repairStore, accounts, accountStores, shopAccess, driftWatch, morning, room, controls, backup, support, appMakers, appStore, appInstalls, appInstallStores, appAlertStores, socialConnections, adRecords, marketRecords, chitchatsStores, recovery, platformState, activity, door, routes, ask, invites, accessRequests,
     deliveryStats, liveSales, siteVisits, shopMail, timeline, jobs, jobRuns, jobsPage, notes,
-    pressMessages, pressMessageStore, letters, letterStore, letterPhotos, reports, reportStore, disputes, disputeStore, ideas, ideaStore, books, costStore, plannedWork, marketing, marketingStores, costsDesk, dataExports, exportStorage,
+    errorStore, errorBook, shopErrors, pressMessages, pressMessageStore, letters, letterStore, letterPhotos, reports, reportStore, disputes, disputeStore, ideas, ideaStore, books, costStore, plannedWork, marketing, marketingStores, costsDesk, dataExports, exportStorage,
     /** The shop's own database as the platform wrote it: a document, or null. */
     doc: (shopId, path) => services.world.docs.get(`${shopId} ${path}`) ?? null,
     // Income over time, why presses leave and failed plan payments (19.7-19.9), and their nightly run.

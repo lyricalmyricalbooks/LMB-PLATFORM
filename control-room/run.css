@@ -108,3 +108,17 @@
 .rp.cl .cr-run-back .rp-select { background-color: var(--rp-surface); }
 .rp.cl .cr-run-back .rp-btn { min-height: 44px; padding-inline: 18px; }
 @media (max-width: 640px) { .rp.cl .cr-run-back > * { flex: 1 1 100%; justify-content: center; } }
+
+/* Behind the scenes › Errors: the code box, two weeks as bars, and the lines of code behind a fold */
+.rp.cl .cr-error-find { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px 24px; }
+.rp.cl .cr-error-find .rp-field { display: grid; gap: 4px; margin: 0; }
+.rp.cl .cr-error-find .cr-fix-said { grid-column: 1 / -1; margin: 0; }
+.rp.cl .cr-error-find .cr-fix-said:empty { display: none; }
+.rp.cl .cr-error-line { display: flex; align-items: center; gap: 10px; }
+.rp.cl .cr-error-line .rp-input { flex: 0 1 200px; min-width: 0; height: 44px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.rp.cl .cr-error-line .rp-btn { height: 44px; flex: none; }
+@media (max-width: 640px) { .rp.cl .cr-error-find { grid-template-columns: minmax(0, 1fr); } .rp.cl .cr-error-line .rp-input { flex: 1 1 0; } }
+.rp.cl .cr-error-days { display: flex; align-items: end; gap: 4px; height: 64px; }
+.rp.cl .cr-error-days span { flex: 1; min-height: 3px; height: calc(var(--h) * 100%); border-radius: 4px; background: var(--rp-text); }
+.rp.cl .cr-error-days span[data-none] { background: var(--rp-divider); }
+.rp.cl .cr-error-where ul { margin: 8px 0 0; font-size: 14px; padding: 0; list-style: none; display: grid; gap: 6px; color: var(--rp-text-muted); overflow-wrap: anywhere; }

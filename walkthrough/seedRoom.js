@@ -3,6 +3,7 @@
 // dealt with, and a few things in the activity log. Every step goes through the platform's own code (sign-up, the shop
 // maker, billing on the pretend Stripe, the repair queue, the support inbox, recovery, the breach register), so what
 // the control room shows is what those parts would really write. Made-up people and money only.
+import { createErrorBook } from "../services/errors/errorBook.js";
 import { readFile } from "node:fs/promises";
 import { adminClaims, person } from "./world.js";
 import { TERMS_VERSION } from "../terms/terms.js";
@@ -446,6 +447,19 @@ export async function seedRoom(world) {
     notes: notes.map(([id, title], n) => ({ id, title, date: dayOf(days + n) })),
     projects: [{ projectId: "lmb-test-shop", status: "shipped", pages: { done: ["test-shop", "test-goods"], failed: [] } }, ...(toShops ? [{ projectId: "demo-shops", status: "shipped", pages: { done: ["kestrel", "fieldnote", "moth-press"], failed: [] } }] : [])],
   });
+
+  // What went wrong lately, for the Errors page: two still open, one marked fixed, and two things in shops.
+  const broke = async (list, { method, path, words, at, shopId = null, state = null, provider = null, day = 1 }) => {
+    const error = Object.assign(new Error(words), { stack: `Error: ${words}\n    at ${at[0]}\n    at ${at[1]}`, ...(provider ? { fromProvider: provider } : {}) });
+    let id = null;
+    for (const [i, days] of [...list].sort((a, b) => b - a).entries()) id = await createErrorBook({ store: world.errorStore, now: () => new Date(daysAgo(days)) }).record({ method, path, error, shopId: Array.isArray(shopId) ? shopId[i % shopId.length] : shopId, code: `${String(day).padStart(2, "0")}${String(i).padStart(2, "0")}9a2b` });
+    if (state === "fixed") await world.errorStore.update(id, (was) => ({ ...was, state: "fixed", fixedAt: daysAgo(1), fixedBy: "admin@example.com" }));
+  };
+  await broke([0.05, 0.1, 1.2, 1.4, 3, 4.1], { day: 1, method: "POST", path: "/api/shop-billing/invoices", words: "The bill list didn’t answer in time", at: ["recentBills (/app/services/billing/billing.js:412:11)", "run (/app/accounts/shopBillingDoor.js:131:20)"], shopId: ["kestrel", "moth-press"], provider: "stripe" });
+  await broke([6], { day: 2, method: "POST", path: "/api/signup/address", words: "The address check gave no answer", at: ["checkWebAddress (/app/signup/signup.js:210:9)", "handle (/app/signup/api.js:158:22)"] });
+  await broke([5, 5.2, 8], { day: 3, method: "GET", path: "/api/control/income", words: "Cannot read the month of an empty list", at: ["incomeMonths (/app/control-room/incomeHistory.js:88:14)", "read (/app/control-room/incomeHistory.js:140:5)"], state: "fixed" });
+  world.shopErrors.set("kestrel", [{ app: "website", rows: [{ kind: "section", message: "The gallery section had no pictures to show", lastPath: "/", count: 7, lastSeenAt: daysAgo(0.6), section: "gallery", stack: "" }] }]);
+  world.shopErrors.set("fieldnote", [{ app: "website", rows: [{ kind: "section", message: "The gallery section had no pictures to show", lastPath: "/about", count: 2, lastSeenAt: daysAgo(1.1), section: "gallery", stack: "" }] }, { app: "stockroom", rows: [{ kind: "error", message: "The label printer didn’t answer", tab: "Orders", ts: Date.parse(daysAgo(2)), stack: "" }] }]);
 
   // Two presses still in setup mode, through the front door's own calls, for the Setting up page.
   for (const [owner, answers] of SETUP_PRESSES) {

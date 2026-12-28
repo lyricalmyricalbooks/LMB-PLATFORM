@@ -145,6 +145,9 @@ Today or in its counts, except before the first real shop.
   The **Shop helper** tile under them (`GET /api/control/helper-health`) has this month's answers and how many failed,
   each AI's score on the repeat test and whether it may make changes, and the answers owners marked "Not right?". Add each
   to `apps/shop/scripts/askTasks.mjs` by hand, then press Done.
+- **Errors** (`errorsDesk.js`, `ui/errorsPage.js`), under Behind the scenes: what broke on the platform
+  (`services/errors/errorBook.js`, written by the web door, the shop's plan door and the server itself) and in shops. A
+  code somebody was shown finds its error, here or in the find bar.
 - **Inbox** (`ui/inboxUi.js`): who waits, the conversation, and the shop it came from, side by side; Questions and Lost
   access are the same page. **Draft an answer** (`draftAnswers.js`, `POST /api/control/support/draft`) writes from the help
   pages and the shop's own state; nothing is sent until you press Send. Saved answers and **Write to shops** open beside it.
