@@ -6,7 +6,7 @@ const RUNS = {
   "test-shop.yml": [[120, "stopped", "Make the test shop"], [300, "worked", "Make the test shop"]],
 };
 export const pretendGithub = (now) => ({
-  canStart: false,
+  canStart: false, keyRanOut: false,
   start: async () => {},
   latest: async (workflow) => (RUNS[workflow] ?? []).map(([hours, state, title], i) => {
     const at = new Date(now().getTime() - hours * 3_600_000);

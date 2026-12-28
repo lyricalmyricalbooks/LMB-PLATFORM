@@ -80,6 +80,11 @@ export function fakePlatformState() {
     entries: log,
     get: async (name) => structuredClone(docs.get(name) ?? null),
     set: async (name, value) => void docs.set(name, structuredClone(value)),
+    change: async (name, fn) => {
+      const next = fn(structuredClone(docs.get(name) ?? null)) ?? null;
+      if (next) docs.set(name, structuredClone(next));
+      return structuredClone(next);
+    },
     log: async (id, entry) => void log.set(id, structuredClone(entry)),
   };
 }

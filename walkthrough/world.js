@@ -281,6 +281,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const people = controlRoomPeople({ PLATFORM_ADMIN_EMAIL: ADMIN_EMAIL });
   const platformState = fakePlatformState();
   const activity = fakeActivity();
+  const platformRuns = createPlatformRuns({ admins, registry, state: platformState, activity, github: pretendGithub(clock.date), now: clock.date });
   const supportStore = fakeSupportStore();
   const recoveryStore = fakeRecoveryStore();
   const waitlist = fakeWaitlist(waitlisted);
@@ -321,6 +322,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     registry, auditLog, profileFiles, shopAccess, repairs, signups: stores.signups, shopData,
     publish: profilePublisher({ deploy: services.deploy, registry }), settings: live, email, breaches: createBreachRegister({ store: fakeBreachStore(), registry, auditLog, now: clock.date }), people,
     activity, supportStore, recoveryStore, platformState, accessRequests, admins, now: clock.date, presses: frontDoorStores.presses,
+    platformNeeds: () => platformRuns.needs(),
     // Nothing of Google is set up in the practice world, so the control room shows every item still to do.
     googleReady: (at) => googleReadinessFromEnv({}, at),
     bills: (shopId, page) => billing.invoicePage(shopId, page),
@@ -555,7 +557,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, delivery: deliveryReader({ deliveryStats, ...weekEmails, now: clock.date }), now: clock.date })),
     ...phoneAlertRoutes(createPhoneAlerts({ admins, now: clock.date, alerts: createOwnerAlerts({ state: platformState, admins, fetch: async () => new Response(null, { status: 201 }), subject: "mailto:help@example.com", now: clock.date }) })),
     ...sendUpdateRoutes(createSendUpdate({ admins, registry, platformState, activity, now: clock.date })),
-    ...platformRunRoutes(createPlatformRuns({ admins, registry, state: platformState, activity, github: pretendGithub(clock.date), now: clock.date })),
+    ...platformRunRoutes(platformRuns),
     ...shopStoryRoutes(stories),
     ...askRoutes(createAsk({ admins, room, registry, stories, helper: pretendHelper, now: clock.date })),
     ...draftAnswerRoutes(createDraftAnswers({ admins, store: supportStore, registry, signups: stores.signups, helper: pretendHelper, now: clock.date })),

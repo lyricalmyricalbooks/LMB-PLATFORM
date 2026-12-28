@@ -4010,7 +4010,7 @@ async function loadBackups() {
     fill(host, ...renderBackups({
       el, data, siteOf, onOpen: inspectShop,
       onTry: async () => {
-        if (!(await askYes("Open one shop’s copy somewhere separate and count what’s in it? The real shop isn’t touched. It starts within a few hours and costs a few cents.", { yes: "Try one" }))) return;
+        if (!(await askYes("Open one shop’s copy somewhere separate and count what’s in it? The real shop isn’t touched. It costs a few cents, and the answer shows here.", { yes: "Try one" }))) return;
         try {
           const { run } = await api("POST", "/control/jobs/run", { name: "restore-drill" });
           status.textContent = run.ok ? "Asked for. The answer shows here once it’s done." : run.error || run.summary || "It didn’t work.";
@@ -4124,9 +4124,9 @@ async function sendUpdate(back) {
   const words = back ? `Take ${view.shops === 1 ? "the shop" : `all ${shops}`} back from ${shortVersion(view.live?.version)} to ${shortVersion(version)}? Nothing shops saved is lost.` : `Send version ${shortVersion(version)} to ${view.shops === 1 ? "your shop" : `all ${shops}`}?${quiet} It ${view.atOnce ? "starts now" : "starts the next time GitHub looks"} and stops by itself if a check fails.`;
   if (!(await askYes(words, { yes: back ? "Take them back" : "Send it", danger: back }))) return;
   try {
-    await api("POST", "/control/send-update", { version, back });
-    const started = updateView?.atOnce;
-    status.textContent = started ? (back ? "Started. Every shop goes back within the hour." : "Started. Your test shops get it first.") : "Asked for. It starts the next time GitHub looks.";
+    const answer = await api("POST", "/control/send-update", { version, back });
+    const state = answer.sending?.state;
+    status.textContent = answer.slow ? `${answer.slow} It waits, and starts the next time GitHub looks.` : state === "unsure" ? "GitHub didn’t say whether it started. Look there before you send it again." : state === "started" ? (back ? "Started. Every shop goes back within the hour." : "Started. Your test shops get it first.") : "Asked for. It starts the next time GitHub looks.";
   } catch (failure) { status.textContent = failure.message; }
   await loadNextUpdate();
 }
@@ -4136,7 +4136,7 @@ async function loadPlatformRuns(seen = null) {
   const answer = async (step, body, said) => {
     try {
       const view = await api("POST", `/control/platform-runs/${step}`, body);
-      status.textContent = view.slow ? `${view.slow} It waits, and starts the next time GitHub looks.` : said(view);
+      status.textContent = view.slow ? `${view.slow} It waits, and starts the next time GitHub looks.` : said(view.runs.find((run) => run.id === body.id));
       await loadPlatformRuns(view);
     } catch (failure) { status.textContent = failure.message; }
   };
@@ -4145,16 +4145,16 @@ async function loadPlatformRuns(seen = null) {
       el, view: seen ?? await api("GET", "/control/platform-runs"),
       onStart: async (id, version, words) => {
         if (!(await askYes(words, { yes: version ? "Go back" : "Start it", danger: Boolean(version) }))) return;
-        await answer("start", { id, ...(version ? { version } : {}) }, (view) => (view.atOnce ? "Started. This page says how it goes." : "Asked for. It starts the next time GitHub looks."));
+        await answer("start", { id, ...(version ? { version } : {}) }, (run) => (run.state === "running" ? "Started. This page says how it goes." : run.state === "unsure" ? "GitHub didn’t say whether it started. Look there before you try again." : "Asked for. It starts the next time GitHub looks."));
       },
-      onCancel: (id) => answer("cancel", { id }, () => "Taken back. Nothing was started."),
+      onCancel: (id, byHand) => answer("cancel", { id }, () => (byHand ? "Taken back here, so it can’t start twice. On GitHub, press Run workflow." : "Taken back. Nothing was started.")),
     }));
   } catch (failure) { unread(host, "Colophon’s own runs couldn’t be read", failure, () => loadPlatformRuns()); }
 }
-async function cancelUpdate(sending) {
+async function cancelUpdate(sending, { byHand = false } = {}) {
   try {
     await api("POST", "/control/send-update-cancel", { id: sending.id });
-    status.textContent = "Taken back. Nothing was sent.";
+    status.textContent = byHand ? "Taken back here, so it can’t go out twice. On GitHub, press Run workflow." : "Taken back. Nothing was sent.";
   } catch (failure) { status.textContent = failure.message; }
   await loadNextUpdate();
 }

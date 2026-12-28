@@ -305,6 +305,12 @@ export function firestorePlatformState(firestore) {
   return {
     get: (name) => firestore.get(`platformState/${name}`),
     set: (name, value) => firestore.set(`platformState/${name}`, value),
+    /** Changes one record in a transaction: `fn(newest copy or null)` gives the next one, or null to leave it. */
+    change: (name, fn) => firestore.transaction(async (tx) => {
+      const next = fn((await tx.get(`platformState/${name}`)) ?? null);
+      if (next) tx.set(`platformState/${name}`, next);
+      return next ?? null;
+    }),
     log: (id, entry) => firestore.set(`emergencyLog/${id}`, entry),
   };
 }
