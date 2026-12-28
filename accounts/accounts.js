@@ -24,6 +24,7 @@ import { personOf, SignupError } from "../signup/signup.js";
 import { ROLES, ROLE_WORDS } from "./roles.js";
 import { ownerTwoStepProblem } from "./twoStep.js";
 import { checkMyShop } from "./checkMyShop.js";
+import { newsChoice, setNews } from "./news.js";
 import { PLAN_APPS } from "../services/billing/plans.js";
 import { downloadHolds } from "../services/billing/closedApps.js";
 import { TERMS_VERSION } from "../terms/terms.js";
@@ -142,8 +143,9 @@ export function createAccounts({ accounts, memberships, invites, registry, shopD
         const role = await roleIn(person, shopId);
         if (!role) continue;
         // The plan's dates show on the owner's shop card (trial days left, the next bill); only owners see them.
-        const billing = role === "owner" ? (await registry.getShop(shopId))?.billing : null;
-        shops.push({ shopId, role, ...(await placesOf(shopId)), ...(billing ? { billing: planSummary(billing) } : {}) });
+        const row = role === "owner" ? await registry.getShop(shopId) : null;
+        const billing = row?.billing ?? null;
+        shops.push({ shopId, role, ...(await placesOf(shopId)), ...(billing ? { billing: planSummary(billing) } : {}), ...(row && normal(row.ownerEmail) === person.email ? { news: newsChoice(row) === "yes" } : {}) });
       }
       return { email: person.email, shops: shops.sort((a, b) => a.pressName.localeCompare(b.pressName)) };
     },
@@ -170,6 +172,17 @@ export function createAccounts({ accounts, memberships, invites, registry, shopD
       if (!row) throw new SignupError(404, "We can't find that shop.");
       const shopBackupAt = shopBackup ? await shopBackup(shopId).catch(() => undefined) : undefined;
       return checkMyShop({ row, profile: await registry.getProfile(shopId), now: now(), shopBackupAt });
+    },
+
+    /** Colophon's own news by email: the owner's yes or no for one shop (news.js). Off until they say yes. */
+    async news(claims, { shopId, on } = {}) {
+      const person = await ownerOnly(claims, shopId);
+      // The news goes to the address the shop is under, so only the person at that address can say yes for it.
+      if (normal((await registry.getShop(shopId))?.ownerEmail) !== person.email) throw new SignupError(403, "Only the person whose address the shop is under can choose that.");
+      if (typeof on !== "boolean") throw new SignupError(400, "Choose yes or no.");
+      const kept = await setNews({ registry, auditLog, shopId, on, how: "account", at: at() });
+      if (!kept) throw new SignupError(404, "We can't find that shop.");
+      return { shopId, on };
     },
 
     /** The shop's team and open invites, for its owner. */

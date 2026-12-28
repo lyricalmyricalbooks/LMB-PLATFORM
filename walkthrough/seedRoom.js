@@ -530,12 +530,23 @@ async function seedLetters(world, { daysAgo, dayOf }) {
   const tile = (title, art, tint) => ({ id: "top", kind: "tile", title, art, tint });
   const words = (text) => ({ id: "words", kind: "words", text });
   const go = (label, to) => ({ id: "go", kind: "button", words: label, to });
+  // Three shops said yes to news, one stopped it; the rest haven't said (accounts/news.js).
+  for (const [i, shopId] of every.entries()) {
+    const { ownerEmail } = await world.registry.getShop(shopId);
+    if (i < 3) await world.registry.updateShop(shopId, { newsAskedAt: daysAgo(20 - i * 4), newsAskedBy: ownerEmail, newsAskedHow: "account" });
+    if (i === 4) await world.registry.updateShop(shopId, { newsStoppedAt: daysAgo(9) });
+  }
   const put = (id, row) => world.letterStore.create(id, { id, ...base, createdAt: daysAgo(3), savedAt: daysAgo(1), ...row });
   const gone = (days, shops, pressed) => ({ list: shops, to: Object.fromEntries(shops.map((shopId, i) => [shopId, { key: `${days}${i}`.padStart(16, "0"), tries: 1, at: daysAgo(days - i * 0.0002) }])), pressed: Object.fromEntries(shops.slice(0, pressed).map((shopId, i) => [shopId, daysAgo(days - (i < pressed - 1 ? 0.02 : 1.3) - i * 0.004)])), state: "sent", approvedAt: daysAgo(days), finishedAt: daysAgo(days) });
   await put("walkgiftcard", { start: "new", subject: "Send a gift card by email, on the day", line: "New in your shop, and it takes a minute to try.", blocks: [tile("Send a gift card by email", "gift", "sky"), words("Hello {name},\n\nYour customers can now pick the day a gift card arrives. They write a note, and it lands in the inbox that morning."), go("Try it in your shop", "giftCards"), { id: "own", kind: "numbers", month: "last" }], when: { day: dayOf(-5), time: "09:00" }, list: every, state: "waiting", approvedAt: daysAgo(0.2) });
   await put("walkbusyweek", { start: "tip", subject: "Ready for a busy week?", blocks: [tile("Ready for a busy week?", "calendar", "lilac"), words("Hello {name},\n\nThree small things to do before the rush.")], state: "draft", savedAt: daysAgo(1.1) });
   await put("walkdeposits", { start: "new", subject: "Ask for part of the price when someone books", blocks: [tile("Bookings can take a deposit", "calendar", "sky"), words("Hello {name},\n\nAsk for part of the price when someone books. It’s in Bookings, under each service."), go("Try it", "discounts")], ...gone(6, every.slice(0, 5), 3) });
   await put("walkmonthago", { start: "month", subject: "Your month", month: dayOf(40).slice(0, 7), onHome: false, blocks: [{ id: "numbers", kind: "numbers", month: "last" }, words("Hello {name},\n\nTwo things are new in your shop this month."), go("See your month", "analytics")], ...gone(23, every, Math.max(1, every.length - 2)) });
+  const said = (i, words = "") => ({ ask: { i, words, at: daysAgo(3.8) } });
+  await put("walkquestion", { start: "new", subject: "One quick question", onHome: false, blocks: [tile("What should we build next?", "chat", "lilac"), words("Hello {name},\n\nYou know best what would help {shop}."), { id: "ask", kind: "ask", text: "What would help you most?", answers: ["Selling in person", "Better emails", "Quicker posting"] }],
+    ...gone(4, every.slice(0, 6), 4), answers: Object.fromEntries(every.slice(0, 4).map((shopId, i) => [shopId, said([0, 0, 2, 0][i], ["We do four fairs a year, and the till is the hard part.", "", "Labels take me an hour every Friday.", ""][i])])) });
+  await put("walkhello001", { start: "new", subject: "How are your first weeks going?", auto: { when: "opened", days: 14, since: daysAgo(30) }, onHome: false, blocks: [tile("Two weeks open", "store", "mint"), words("Hello {name},\n\n{shop} has been open for two weeks. How is it going? Press reply, it comes to me.")], ...gone(5, every.slice(2, 4), 0), state: "auto", finishedAt: null });
+  await put("walkthanks01", { start: "new", subject: "Thank you for waiting", auto: { when: "waiting", days: 2 }, who: { groups: ["waiting"], shopIds: [] }, onHome: false, blocks: [tile("You’re in line", "letter", "sky"), words("Hello,\n\nThank you for asking about Colophon. We write to you the moment your place comes up.")], state: "draft" });
 }
 
 /** Two weeks of Autopilot (control-room/autopilot.js): what it did, one thing it couldn't settle, and a look at today. */

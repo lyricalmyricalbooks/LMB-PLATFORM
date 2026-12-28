@@ -58,16 +58,35 @@ Plan with pictures: "Build it all, with The street (A)". The decision is in `doc
   `apps/shop/src/app/admin/overview/NewsTile.tsx`; it keeps what its owner saw and pressed, which "Sent" counts. A new
   page for the button goes in `newsArt.js`.
 
+## Messages (28 December 2026): everything written to everybody
+
+Why it works this way: `docs/decisions/2026-12-28-messages.md`.
+
+- **Write** (`#messages`), **Sends by itself** (`#messages-auto`) and **Who hears from you** (`#messages-readers`). The two
+  new pages are `ui/messagesDesk.js`; all three read `/control/letters`.
+- **Who can be reached**: `letterPeople.js`. Shops, and people on the waiting list (`w-…`, shaped like a shop so one letter
+  reads for both). Never a shop's own customers.
+- **News needs a yes** (`accounts/news.js`). `leftOut` in `letterWords.js` is the one rule for who the email skips and why;
+  the page, the sending and the result all use it. `isService` letters ("About their shop", "A change they must know")
+  go whatever an owner chose, and carry no stop link: never put an offer in one.
+- **Nothing leaves for five minutes** (`UNDO_MS`). `letters.tick` (job `letters`) is one small read unless something was
+  just approved; the hourly `press-messages` job does the chosen days and the ones that send themselves.
+- **A few first** (`few`): the rest wait in `held` for a second yes, and Today says so (`needs`).
+- **Sends by itself**: a letter with `auto: { when, days }`. On is state `auto`, off is `draft`. `MOMENTS` and `momentDue`
+  decide who is due; it never writes about anything from before it was switched on, and looks again just before it sends.
+- **A question** is the block `ask`; `letterAnswers.js` is its public page and its count. Opening the link counts nothing.
+- **Stop every message** is `platformState/letterPause`. Bills, sign-in and order emails don't go through here.
+
 ## Round three (24 December 2026): emails to shops, and Marketing
 
 Plan with pictures: "Build it all". Why it works this way: `docs/decisions/2026-12-24-emails-to-shops.md`.
 
-- **Emails and news** (Inbox; `letters.js` on the server, `letterWords.js` shared with the page, `ui/lettersPage.js`,
+- **Messages** (its own place in the menu since 28 December 2026, see "Messages" below; `letters.js` on the server, `letterWords.js` shared with the page, `ui/lettersPage.js`,
   `ui/lettersUi.js`, `ui/letterWriter.js`, `ui/letterView.js`, `letters.css`). One letter is a list of blocks. The page
   draws them in `letterView.js`; the real email draws the same shapes in `services/email/letterParts.js`: **change both
   together**. A new block also needs `keepBlocks`, `missing` and `blocksFor` in `letterWords.js`.
 - **Who**: `GROUPS` in `letterWords.js`, joined with "and". The list is fixed the moment it is sent or set.
-- **When**: each shop's own clock (`shopClock`). The ten-minute job sends what is due, 200 a run and 800 a day, so sign-in
+- **When**: each shop's own clock (`shopClock`). The hourly job sends what is due, and the five-minute one what was just approved, 200 a run and 800 a day, so sign-in
   codes and order emails always have room.
 - **Pressed**, never opened: links go through `/n/go`, `/n/stop` stops the news and brings it back. Neither says who
   the owner is; the key in it is random.

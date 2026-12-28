@@ -14,8 +14,51 @@ export const GROUPS = Object.freeze([
   { id: "every", words: "Every shop" }, { id: "products", words: "Sells products" }, { id: "bookings", words: "Takes bookings" },
   { id: "trial", words: "On trial" }, { id: "paying", words: "Paying" }, { id: "nosale", words: "Open, but no sale yet" },
   { id: "closed", words: "Not open yet" }, { id: "canada", words: "In Canada" }, { id: "us", words: "In the United States" },
-  { id: "french", words: "Reads French" }, { id: "fresh", words: "Hasn’t tried this yet" }, { id: "tests", words: "Your test shops" },
+  { id: "newcomer", words: "New in the last 30 days" }, { id: "gonequiet", words: "No order in 30 days" }, { id: "asked", words: "Asked for news by email" },
+  { id: "french", words: "Reads French" }, { id: "fresh", words: "Hasn’t tried this yet" }, { id: "waiting", words: "The waiting list" }, { id: "tests", words: "Your test shops" },
 ]);
+/** Groups that stand alone: nobody is in one of these and in another one too. */
+export const ALONE = Object.freeze(["every", "tests", "waiting"]);
+export const toWaiting = (letter) => Boolean(letter?.who?.groups?.includes("waiting"));
+/** About the shop itself, not news: it needs no yes to news, and has no stop link (terms/terms.js, "How we write to you"). */
+export const isService = (letter) => ["must", "service"].includes(letter?.start) && !toWaiting(letter);
+
+/** How long a tile or a bar stays in a shop's admin. */
+export const HOME_DAYS = Object.freeze([1, 3, 7, 14, 30]);
+/** Why the email doesn't go to this one, or null when it does. `shop` is a shop or someone waiting (letterPeople.js). */
+export function leftOut(letter, shop) {
+  if (letter.byEmail === false) return null;
+  if (!shop.email) return "noemail";
+  if (isService(letter)) return null;
+  return shop.stopped ? "stopped" : shop.asked ? null : "notasked";
+}
+/** [one, many], after a number: "3 haven’t asked for news by email". */
+export const LEFT_OUT_WORDS = Object.freeze({ noemail: ["has no email address", "have no email address"], stopped: ["stopped the news", "stopped the news"], notasked: ["hasn’t asked for news by email", "haven’t asked for news by email"], gone: ["has left", "have left"], passed: ["no longer fits", "no longer fit"] });
+
+/**
+ * When an email sends itself (letters.js autos): so many days after something in a shop. `most` is the furthest it can be,
+ * `days` what it starts at.
+ */
+export const MOMENTS = Object.freeze([
+  { id: "joined", words: "After a shop joins", after: "after they joined", days: 1, most: 730 },
+  { id: "notopen", words: "Still not open", after: "after they joined, if the shop isn’t open", days: 10, most: 90 },
+  { id: "opened", words: "After a shop opens", after: "after they opened", days: 14, most: 365 },
+  { id: "nosale", words: "Open, but no sale yet", after: "after they opened, if nothing has sold", days: 30, most: 180 },
+  { id: "sale", words: "After their first sale", after: "after their first sale", days: 1, most: 90 },
+  { id: "quiet", words: "No order for a while", after: "without an order", days: 45, most: 180 },
+  { id: "waiting", words: "After joining the waiting list", after: "after they joined the waiting list", days: 2, most: 180 },
+]);
+export const momentNamed = (id) => MOMENTS.find((m) => m.id === id) ?? null;
+const DUE_FOR = 7 * DAY;
+/** The time an email sends itself for this shop, or null when the moment hasn't come, has long gone, or doesn't fit. */
+export function momentDue(when, days, shop, { since, now, opened = null, late = false }) {
+  if (Boolean(shop.person) !== (when === "waiting")) return null;
+  const from = { joined: shop.joinedAt, waiting: shop.joinedAt, notopen: shop.open ? null : shop.joinedAt, opened: shop.open ? opened : null, nosale: shop.open && !shop.sold ? opened : null,
+    sale: shop.firstOrderOn && `${shop.firstOrderOn}T12:00:00Z`, quiet: shop.lastOrderOn && `${shop.lastOrderOn}T12:00:00Z` }[when];
+  const due = Date.parse(from ?? "") + days * DAY;
+  // Never for what happened before it was switched on: turning one on writes to nobody about the past.
+  return due >= Date.parse(since) && due <= now && (late || now - due < DUE_FOR) ? new Date(due).toISOString() : null;
+}
 
 /** The shops a choice reaches, of `shops` (letters.js shopsNow). `users` are the shops that already use what it's about. */
 export function reaches(who, shops, users = []) {
@@ -78,9 +121,12 @@ const KEEP = {
   two: (b) => ({ items: [0, 1].map((i) => ({ title: oneLine(b.items?.[i]?.title, 48), text: oneLine(b.items?.[i]?.text, 120), art: art(b.items?.[i]?.art), tint: colour(b.items?.[i]?.tint) })) }),
   website: (b) => ({ text: clean(b.text, 240) }),
   numbers: (b) => ({ month: b.month === "this" ? "this" : "last" }),
+  ask: (b) => ({ text: oneLine(b.text, 160), answers: (Array.isArray(b.answers) ? b.answers : []).slice(0, MOST_ANSWERS).map((a) => oneLine(a, 32)) }),
 };
+/** A question has two to four answers, each a button. */
+export const MOST_ANSWERS = 4;
 /** The words of a block a French version replaces. */
-export const FRENCH_FIELDS = Object.freeze({ tile: ["title"], words: ["text"], button: ["words"], photo: ["alt"], website: ["text"] });
+export const FRENCH_FIELDS = Object.freeze({ tile: ["title"], words: ["text"], button: ["words"], photo: ["alt"], website: ["text"], ask: ["text"] });
 
 /** The blocks as kept, dropping anything that isn't one. */
 export function keepBlocks(blocks) {
@@ -93,7 +139,8 @@ export function keepFrench(fr, blocks) {
   for (const b of blocks) {
     const mine = fr.blocks?.[b.id];
     if (!mine) continue;
-    if (b.kind === "two") words[b.id] = { items: [0, 1].map((i) => ({ title: oneLine(mine.items?.[i]?.title, 60), text: oneLine(mine.items?.[i]?.text, 140) })) };
+    if (b.kind === "ask") words[b.id] = { text: oneLine(mine.text, 200), answers: b.answers.map((_, i) => oneLine(mine.answers?.[i], 40)) };
+    else if (b.kind === "two") words[b.id] = { items: [0, 1].map((i) => ({ title: oneLine(mine.items?.[i]?.title, 60), text: oneLine(mine.items?.[i]?.text, 140) })) };
     else words[b.id] = Object.fromEntries((FRENCH_FIELDS[b.kind] ?? []).map((field) => [field, clean(mine[field], 3000)]));
   }
   return { subject: oneLine(fr.subject, MAX_SUBJECT), line: oneLine(fr.line, 160), blocks: words };
@@ -110,8 +157,13 @@ export function missing(letter) {
     if (b.kind === "words" && !b.text.trim()) return "One of the white tiles is empty. Write in it, or take it out.";
     if (b.kind === "photo" && !b.photo) return "Choose the photo, or take it out.";
     if (b.kind === "button" && (!b.words || !b.to)) return "Say what the button opens.";
+    if (b.kind === "button" && toWaiting(letter) && !b.to.startsWith("https://")) return "People on the waiting list have no shop yet. Give the button a web address, or take it out.";
+    if (b.kind === "ask" && !b.text) return "Write the question.";
+    if (b.kind === "ask" && b.answers.filter(Boolean).length < 2) return "A question needs at least two answers to press.";
     if (b.kind === "two" && b.items.some((item) => !item.title)) return "Both small tiles need a few words.";
   }
+  const gap = unfilled(letter);
+  if (gap) return `Write your own words where it says ${gap}.`;
   return null;
 }
 
@@ -125,6 +177,10 @@ export function blocksFor(letter, shop, { french = false, now = new Date() } = {
       const key = b.month === "this" ? now.toISOString().slice(0, 7) : letter.month ?? monthBefore(now.toISOString().slice(0, 7));
       const month = shop.months?.[key];
       if (month?.orders) out.push({ ...b, figure: month.orders.toLocaleString(french ? "fr-CA" : "en"), text: monthWords(month, shop.name, key, french) });
+    } else if (b.kind === "ask") {
+      // An answer keeps its number whatever language it is read in; an empty one isn't shown.
+      const answers = b.answers.map((words, i) => ({ i, words: fr?.answers?.[i] || words })).filter((a) => a.words);
+      out.push({ ...b, text: say(fr?.text || b.text), answers });
     } else if (b.kind === "website") { if (shop.picture) out.push({ ...b, text: say(fr?.text || b.text) }); }
     else if (b.kind === "two") out.push({ ...b, items: b.items.map((item, i) => ({ ...item, title: say(fr?.items?.[i]?.title || item.title), text: say(fr?.items?.[i]?.text || item.text) })) });
     else out.push({ ...b, ...Object.fromEntries((FRENCH_FIELDS[b.kind] ?? []).map((field) => [field, say(fr?.[field] || b[field])])) });
@@ -138,7 +194,7 @@ export const aboutPlace = (blocks, canTell) => blocks?.find((b) => b.kind === "b
 /** The four ways to start. `news` are the newest things in shops ([{ title, text, art, tint, to }]), for the month. */
 export function startingPoint(kind, { news = [], month = null, takesEffect = null } = {}) {
   const hello = "Hello {name},";
-  const base = { start: kind, line: "", fr: null, who: { groups: ["every"], shopIds: [] }, when: { now: true }, byEmail: true, onHome: true, tries: null };
+  const base = { start: kind, line: "", fr: null, who: { groups: ["every"], shopIds: [] }, when: { now: true }, byEmail: true, onHome: true, onBar: false, homeDays: 30, first: false, tries: null };
   if (kind === "month") {
     const shown = news.slice(0, 2);
     const count = ["No", "One", "Two", "Three", "Four", "Five", "Six"][news.length] ?? String(news.length);
@@ -151,6 +207,8 @@ export function startingPoint(kind, { news = [], month = null, takesEffect = nul
   }
   if (kind === "tip") return { ...base, subject: "", blocks: [{ id: "top", kind: "tile", title: "", art: "calendar", tint: "lilac" }, { id: "words", kind: "words", text: `${hello}\n\n` }, { id: "website", kind: "website", text: "" }].slice(0, 2) };
   if (kind === "must") return { ...base, subject: "", takesEffect, notice: null, blocks: [{ id: "top", kind: "tile", title: "", art: "clock", tint: "apricot" }, { id: "words", kind: "words", text: `${hello}\n\n` }] };
+  if (kind === "service") return { ...base, subject: "", onHome: false, onBar: true, homeDays: 7, blocks: [{ id: "top", kind: "tile", title: "", art: "clock", tint: "apricot" }, { id: "words", kind: "words", text: `${hello}\n\n` }] };
+  if (kind === "waiting") return { ...base, start: "new", subject: "", who: { groups: ["waiting"], shopIds: [] }, onHome: false, blocks: [{ id: "top", kind: "tile", title: "", art: "letter", tint: "mint" }, { id: "words", kind: "words", text: "Hello,\n\n" }] };
   return { ...base, start: "new", subject: "", blocks: [{ id: "top", kind: "tile", title: "", art: "gift", tint: "sky" }, { id: "words", kind: "words", text: `${hello}\n\n` }, { id: "go", kind: "button", words: "Try it in your shop", to: "catalog" }] };
 }
 
@@ -161,3 +219,34 @@ export function shopClock(ms, zone) {
 }
 export const isDue = (when, ms, zone) => { if (!when?.day) return true; const here = shopClock(ms, zone); return here.day > when.day || (here.day === when.day && here.time >= when.time); };
 export const daysFrom = (ms, days) => new Date(ms + days * DAY).toISOString().slice(0, 10);
+
+/** Written already: a start for the messages every platform sends now and then. The brackets are for Julian to fill in. */
+export const READY = Object.freeze([
+  { id: "slow", title: "Something was slow or closed", line: "What happened, and that it works again", start: "service", art: "clock", tint: "apricot", make: () => ({
+    subject: "This morning’s trouble is fixed", line: "Everything works again.", onBar: false, blocks: [tile("It works again", "clock", "apricot"),
+      words("Hello {name},\n\nBetween [time] and [time] today, some shops were slow to open. {shop} may have been one of them.\n\nIt is fixed, and nothing in your shop was lost. We are sorry for the trouble.")] }) },
+  { id: "todo", title: "Something to do in their shop", line: "One thing, and a button to it", start: "service", art: "list", tint: "sky", make: () => ({
+    subject: "One thing to check in {shop}", line: "It takes a minute.", onHome: true, onBar: false, blocks: [tile("One thing to check", "list", "sky"), words("Hello {name},\n\nPlease look at [what to check] in {shop}. [Why it matters.]"), button("Open it", "payments")] }) },
+  { id: "question", title: "Ask them something", line: "One question, answered with a press", start: "new", art: "chat", tint: "lilac", make: () => ({
+    subject: "One quick question", line: "One press answers it.", blocks: [tile("What should we build next?", "chat", "lilac"), words("Hello {name},\n\nWe are choosing what to work on next, and you know best what would help {shop}."),
+      { id: "ask", kind: "ask", text: "What would help you most?", answers: ["Selling in person", "Better emails", "Quicker posting", "Something else"] }] }) },
+  { id: "season", title: "A busy season is coming", line: "Three things to do before it starts", start: "tip", art: "calendar", tint: "lilac", make: () => ({
+    subject: "Ready for a busy week?", line: "Three small things to do first.", blocks: [tile("Ready for a busy week?", "calendar", "lilac"), words("Hello {name},\n\nThree small things before it gets busy:\n\n1. Count what you have on the shelf.\n\n2. Say your last posting day on your website.\n\n3. Print a few labels ahead."), button("Check your stock", "catalog")] }) },
+  { id: "asknews", title: "Ask who wants your news", line: "On their Home only. News by email goes to those who say yes", start: "new", art: "letter", tint: "mint", make: (site) => ({
+    subject: "Our news by email", line: "", byEmail: false, onHome: true, blocks: [tile("Want our news by email?", "letter", "mint"), words("What’s new in your shop, once or twice a month. You can stop it whenever you like."), { ...button("Yes, send it to me", null), to: `${site}/accounts/#news` }] }) },
+  { id: "place", title: "News for the waiting list", line: "Where things stand, and what comes next", start: "waiting", art: "letter", tint: "mint", make: () => ({
+    subject: "Your place at Colophon", line: "Where things stand.", blocks: [tile("You’re still in line", "letter", "mint"), words("Hello,\n\nThank you for waiting. [How it is going, and when the next places open.]\n\nYou don’t need to do anything. We write to you the moment your place comes up.")] }) },
+]);
+function tile(title, art, tint) { return { id: "top", kind: "tile", title, art, tint }; }
+function words(text) { return { id: "words", kind: "words", text }; }
+function button(label, to) { return { id: "go", kind: "button", words: label, to }; }
+/** The letter one of these starts, or null. */
+export function readyLetter(id, { site = "" } = {}) {
+  const ready = READY.find((one) => one.id === id);
+  return ready ? { ...startingPoint(ready.start), ...ready.make(site) } : null;
+}
+/** Words still in square brackets: something of Julian's own that hasn't been written yet. */
+export function unfilled(letter) {
+  const all = [letter.subject, letter.line, ...letter.blocks.flatMap((b) => [b.title, b.text, ...(b.items ?? []).flatMap((i) => [i.title, i.text])])];
+  return all.map((text) => /\[[^\]\n]{2,80}\]/.exec(text ?? "")?.[0]).find(Boolean) ?? null;
+}

@@ -131,7 +131,7 @@ export function messagesForShop(row, messages, nowMs) {
   const cards = mine.filter((m) => m.card && !m.notice).sort((a, b) => ms(b.startsAt) - ms(a.startsAt)).slice(MOST_CARDS);
   return mine.filter((m) => !cards.includes(m))
     .sort((a, b) => (a.level === b.level ? 0 : a.level === "important" ? -1 : 1) || ms(a.startsAt) - ms(b.startsAt) || a.id.localeCompare(b.id))
-    .map(({ id, words, level, startsAt, endsAt, card, notice }) => ({ id, words, level, startsAt, endsAt, ...(card ? { card: cardForShop(card) } : {}), ...(card && notice ? { banner: true } : {}) }));
+    .map(({ id, words, level, startsAt, endsAt, card, notice, bar }) => ({ id, words, level, startsAt, endsAt, ...(card ? { card: cardForShop(card) } : {}), ...(card && (notice || bar) ? { banner: true } : {}) }));
 }
 
 /** The part of a card the shop's Home draws. */
@@ -379,7 +379,7 @@ export function createPressMessages({ store, registry, auditLog, shopData, email
      * The tile on Home for an email to shops (letters.js), or the banner and the record of a promised notice. Called as
      * each shop's turn comes: `shopIds` only grows, and a shop that has it already isn't written again.
      */
-    async fromLetter({ id, by, shopIds, days, title, words, picture, button, notice, onHome, emailed }) {
+    async fromLetter({ id, by, shopIds, days, title, words, picture, button, notice, onHome, onBar = false, emailed }) {
       const before = await store.get(id);
       if (before?.endedAt) return;
       const startsAt = before?.startsAt ?? at();
@@ -387,7 +387,7 @@ export function createPressMessages({ store, registry, auditLog, shopData, email
       const text = String(words || title).slice(0, MAX_WORDS);
       const message = {
         id, letter: true, words: notice && !text.includes(dateText(notice.takesEffect)) ? `${text.slice(0, MAX_WORDS - 60)} This takes effect on ${dateText(notice.takesEffect)}.` : text, level: notice ? "important" : "info", audience: { shopIds: [...new Set([...(before?.audience?.shopIds ?? []), ...shopIds])] },
-        startsAt, endsAt: before?.endsAt ?? new Date(nowMs() + days * DAY).toISOString(), by, reason: "", createdAt: before?.createdAt ?? at(), endedAt: null, emailed, ...(notice ? { notice } : {}), ...(card ? { card } : {}),
+        startsAt, endsAt: before?.endsAt ?? new Date(nowMs() + days * DAY).toISOString(), by, reason: "", createdAt: before?.createdAt ?? at(), endedAt: null, emailed, ...(notice ? { notice } : {}), ...(card ? { card } : {}), ...(onBar ? { bar: true } : {}),
       };
       await store.set(id, message);
       const all = await store.list();

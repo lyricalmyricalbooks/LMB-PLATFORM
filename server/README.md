@@ -67,6 +67,7 @@ Not connected yet (`notConnected.js`). Each answers in plain words, never with m
 | shop-pages | every 5 minutes | on (starts a drawing run on Google when a shop changed: `services/release-runner/drawing.js`) |
 | web-addresses | every 10 minutes | paused until the shared system is on |
 | press-messages | every hour, at 7 past | on |
+| letters | every 5 minutes | on (one small read unless a message was just approved) |
 | nightly-backups | 01:00 | on |
 | keep-times | 01:30 | on |
 | closing | 02:00 | on |

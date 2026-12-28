@@ -1,4 +1,4 @@
-/* Inbox › Emails and news (ui/lettersUi.js, ui/letterWriter.js; README "Round three"). The email itself is drawn in the
+/* Messages (ui/lettersUi.js, ui/messagesDesk.js, ui/letterWriter.js; README "Round three"). The email itself is drawn in the
    art colours, which stay the same at night: the real one is light too. Colours are tokens only. */
 .rp.cl .cr-letters { display: grid; gap: 16px; min-width: 0; }
 .rp.cl .cr-letters > * { min-width: 0; }
@@ -11,6 +11,7 @@
 .rp.cl [data-tint="apricot"]:is(.cr-again, .cr-letter-address) { background: var(--cl-apricot); }
 .rp.cl [data-tint="sky"].cr-result-n { background: var(--cl-sky); }
 .rp.cl [data-tint="mint"].cr-result-n { background: var(--cl-mint); }
+.rp.cl [data-tint="lilac"].cr-result-n { background: var(--cl-lilac); }
 .rp.cl .cr-letters .rp-btn { min-height: 42px; padding: 0 18px; font-size: 14px; white-space: nowrap; }
 .rp.cl .cr-letters .rp-btn.cr-on-tint.cr-on-tint { background: var(--cl-soft); color: var(--cl-on-tile); }
 .rp.cl .cr-letters .rp-btn.cr-on-tint.cr-on-tint:hover { background: var(--rp-surface); color: var(--rp-text); }
@@ -56,14 +57,14 @@
 .rp.cl .cr-letters [role="textbox"].is-empty::before { content: attr(data-empty); opacity: 0.48; pointer-events: none; }
 
 /* Start with. */
-.rp.cl .cr-starts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.rp.cl .cr-starts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
 .rp.cl .cr-start { display: flex; flex-direction: column; min-width: 0; padding: 10px 10px 18px; border: 0; border-radius: 22px; background: var(--rp-surface); color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); text-align: left; cursor: pointer; }
-.rp.cl .cr-start > b { padding: 14px 8px 0; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
-.rp.cl .cr-start-line { padding: 2px 8px 0; color: var(--rp-text-muted); }
-.rp.cl .cr-start-mail { position: relative; display: block; height: 236px; overflow: hidden; border-radius: 15px; background: var(--cl-lamp); }
-.rp.cl .cr-start-mail .cr-epost { position: absolute; top: 14px; left: 50%; transform: translateX(-50%) scale(0.38); transform-origin: 50% 0; width: 560px; max-width: none; pointer-events: none; }
+.rp.cl .cr-start > b { padding: 12px 6px 0; font-size: 16px; font-weight: 600; letter-spacing: -0.015em; }
+.rp.cl .cr-start-line { padding: 2px 6px 0; color: var(--rp-text-muted); }
+.rp.cl .cr-start-mail { position: relative; display: block; height: 158px; overflow: hidden; border-radius: 15px; background: var(--cl-lamp); }
+.rp.cl .cr-start-mail .cr-epost { position: absolute; top: 12px; left: 50%; transform: translateX(-50%) scale(0.255); transform-origin: 50% 0; width: 560px; max-width: none; pointer-events: none; }
 .rp.cl .cr-start-mail::after { content: ""; position: absolute; inset: auto 0 0; height: 40px; background: linear-gradient(to top, var(--cl-lamp), transparent); }
-.rp.cl .cr-start:hover .cr-start-mail .cr-epost { transform: translateX(-50%) translateY(-6px) scale(0.38); }
+.rp.cl .cr-start:hover .cr-start-mail .cr-epost { transform: translateX(-50%) translateY(-6px) scale(0.255); }
 .rp.cl .cr-start-mail .cr-epost { transition: transform 0.2s ease; }
 .rp.cl :is(.cr-start, .cr-who-card, .cr-letter-bin):focus-visible { outline: 3px solid var(--rp-focus); outline-offset: 2px; }
 
@@ -158,8 +159,9 @@
 .rp.cl .cr-letter-side .cr-picks { gap: 7px; margin: 0; }
 .rp.cl .cr-letter-side .cr-picks button { min-height: 38px; padding: 0 13px; background: var(--rp-canvas); }
 .rp.cl .cr-letter-side .cr-picks button[aria-pressed="true"] { background: var(--rp-primary); }
-.rp.cl .cr-letter-count { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.rp.cl .cr-letter-count { display: grid; justify-items: start; gap: 10px; margin-top: 16px; }
 .rp.cl .cr-letter-count p { margin: 0; font-size: 14px; line-height: 1.35; color: var(--rp-text-muted); }
+.rp.cl .cr-letter-count p span { display: block; }
 .rp.cl .cr-letter-count b { display: block; color: var(--rp-text); }
 .rp.cl .cr-letter-note { margin: 12px 0 0; font-size: 14px; color: var(--rp-text-muted); }
 .rp.cl .cr-letter-note:empty { display: none; }
@@ -245,7 +247,7 @@
 @media (max-width: 1240px) {
   .rp.cl .cr-letter-desk { grid-template-columns: minmax(0, 1fr) 300px; }
   .rp.cl .cr-letter-canvas { padding: 16px 16px 22px; }
-  .rp.cl .cr-starts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rp.cl .cr-starts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 960px) {
   .rp.cl :is(.cr-letter-desk, .cr-letter-pair, .cr-result-pair) { grid-template-columns: minmax(0, 1fr); }
@@ -300,6 +302,44 @@
   .rp.cl .cr-result-n b { margin-top: 10px; font-size: 14px; line-height: 1.25; }
   .rp.cl .cr-result-n p { display: none; }
   .rp.cl .cr-letters .cr-link-btn { min-height: 44px; }
+}
+/* Messages, 28 December 2026: what is written already, the switch that stops them all, a question, and the two pages
+   beside Write. */
+.rp.cl .cr-written { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+.rp.cl :is(.cr-written-one, .cr-moment) { min-width: 0; border: 0; background: var(--rp-surface); color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); text-align: left; cursor: pointer; }
+.rp.cl .cr-written-one { display: flex; align-items: center; gap: 14px; padding: 12px 16px 12px 12px; border-radius: 20px; }
+.rp.cl .cr-written-one > span:last-child { display: grid; min-width: 0; }
+.rp.cl :is(.cr-written-one, .cr-moment) b { font-size: 15.5px; font-weight: 600; letter-spacing: -0.01em; }
+.rp.cl :is(.cr-written-one > span:last-child, .cr-moment) > span { color: var(--rp-text-muted); }
+.rp.cl :is(.cr-written-one, .cr-moment):hover { background: var(--cl-hover); }
+.rp.cl :is(.cr-written-one, .cr-moment):focus-visible { outline: 3px solid var(--rp-focus); outline-offset: 2px; }
+.rp.cl .cr-letters-off { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; background: var(--cl-apricot); color: var(--cl-on-tile); }
+.rp.cl .cr-letters-off :is(h2, p) { margin: 0; color: inherit; }
+.rp.cl .cr-letters-off > div { flex: 1 1 300px; }
+.rp.cl .cr-letters-off p { margin-top: 4px; font-size: 15px; }
+.rp.cl .cr-going-stop { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--cl-track); }
+.rp.cl .cr-epost-ask { display: grid; gap: 8px; }
+.rp.cl .cr-epost-question { margin-bottom: 6px; font-size: 20px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
+.rp.cl .cr-epost-answer { padding: 13px 18px; border-radius: 16px; background: color-mix(in srgb, var(--cl-art-ink) 7%, var(--cl-art-paper)); font-weight: 600; }
+.rp.cl .cr-who-why { color: var(--rp-text-muted); font-size: 13px; }
+/* One figure alone sits on one line, not in a tall tile. */
+.rp.cl .cr-result-three > .cr-result-n:only-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.rp.cl .cr-result-three > .cr-result-n:only-child > :is(b, p) { margin: 0; }
+.rp.cl .cr-letter-flip + .rp-select { margin-top: 12px; }
+.rp.cl .cr-letter-days { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.rp.cl .cr-letter-days .rp-input { width: 88px; }
+.rp.cl .cr-said { display: grid; gap: 12px; margin: 18px 0 0; padding: 0; list-style: none; }
+.rp.cl .cr-said p { margin: 0; color: var(--rp-text); overflow-wrap: anywhere; }
+.rp.cl .cr-said span { color: var(--rp-text-muted); font-size: 13.5px; }
+.rp.cl .cr-moments { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.rp.cl .cr-moment { display: grid; gap: 2px; align-content: start; padding: 16px 18px; border-radius: 18px; background: var(--rp-canvas); }
+.rp.cl .cr-readers-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 767px) {
+  .rp.cl .cr-written { grid-template-columns: minmax(0, 1fr); }
+  /* The answers come before the list of who got it. */
+  .rp.cl .cr-result-pair > .cr-result-side:has(.cr-bar-lines) { order: -1; }
+  .rp.cl .cr-readers-three { gap: 8px; }
+  .rp.cl .cr-readers-three .cr-tile { padding: 16px 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rp.cl :is(.cr-letters-wait, .cr-start-mail .cr-epost, .cr-toggle, .cr-toggle-dot, .cr-epost-live) { animation: none; transition: none; }

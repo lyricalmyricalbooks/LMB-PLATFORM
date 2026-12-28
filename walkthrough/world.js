@@ -325,6 +325,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ownDates: () => ahead.due(),
     reports: () => reports.waiting(),
     bankDisputes: async () => (await disputes.toAnswer()).filter((d) => d.soon),
+    letterNeeds: () => letters.needs(),
     // Web addresses for the Fix it panel: a broken address stays broken here, and the free one can stand in for it.
     domains: {
       check: async (shopId, name) => ({ state: (await registry.getShop(shopId))?.domains?.find((d) => d.name === name)?.state ?? "waiting_dns" }),
@@ -344,7 +345,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     taxWatch: async () => watchTaxLines({ invoices: [], now: clock.date().getTime() }),
     delivery: deliveryReader({ deliveryStats, ...weekEmails, now: clock.date }),
   });
-  const waitlistInvites = createInvites({ invites: fakeInviteStore(), email, settings, live, now: clock.date });
+  const inviteStore = fakeInviteStore();
+  const waitlistInvites = createInvites({ invites: inviteStore, email, settings, live, now: clock.date });
   const controls = createPlatformControls({ openShops: async () => ({ project: "lmb-test-shop", ready: true }),
     admins, settingsStore: platformState, env: settingsEnv, activity, waitlist, signups: stores.signups, now: clock.date,
     // Every key is pretend here, so the Launch page shows them all in place.
@@ -397,7 +399,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const driftWatch = createDriftWatch({ registry, shopData, stockroomData, shopAccess, memberships: accountStores.memberships, email, settings, liveSales, reports: { forget: () => reports.forget() }, now: clock.date });
   const jobsPage = createJobsPage({
     admins, runner: jobs, activity, state: platformState, now: clock.date,
-    jobs: { "morning-note": () => morningNote.run(), autopilot: () => autopilot.run(), "shop-maker": () => shopMaker.sweep(), "dropped-apps": () => billing.closeDroppedApps(), "every-app": () => billing.giveEveryApp(), "income-record": () => runBusinessNightly({ registry, settings, incomeHistory, billing, now: clock.date }), "press-messages": async () => { await letters.run(); await letters.monthDraft(); return pressMessages.sweep(); }, "drift-watch": () => driftWatch.sweep(), "restore-drill": () => askForDrill({ state: platformState, now: clock.date }), "weekly-summary": () => weeklySummary({ registry, email, to: ADMIN_EMAIL, shopData, byHand: true, now: clock.date }) },
+    jobs: { "morning-note": () => morningNote.run(), autopilot: () => autopilot.run(), "shop-maker": () => shopMaker.sweep(), "dropped-apps": () => billing.closeDroppedApps(), "every-app": () => billing.giveEveryApp(), "income-record": () => runBusinessNightly({ registry, settings, incomeHistory, billing, now: clock.date }), letters: () => letters.tick(), "press-messages": async () => { await letters.noteOpened(); await letters.run(); await letters.monthDraft(); return pressMessages.sweep(); }, "drift-watch": () => driftWatch.sweep(), "restore-drill": () => askForDrill({ state: platformState, now: clock.date }), "weekly-summary": () => weeklySummary({ registry, email, to: ADMIN_EMAIL, shopData, byHand: true, now: clock.date }) },
   });
   const notes = createShopNotes({ admins, store: fakeShopNotes(), registry, activity, now: clock.date });
   // Presses still in setup mode or opening (the Setting up page): read only.
@@ -454,7 +456,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const pressMessages = createPressMessages({ store: pressMessageStore, registry, auditLog, shopData, email, activity, admins, now: clock.date });
   const letterStore = fakeLetters();
   const letterPhotos = fakeLetterPhotos();
-  const letters = createLetters({ store: letterStore, photos: letterPhotos, state: platformState, registry, shopData, auditLog, email, messages: pressMessages, signups: stores.signups, activity, admins, settings: { ...settings, mailingAddress: "" }, now: clock.date });
+  const letters = createLetters({ store: letterStore, photos: letterPhotos, state: platformState, registry, shopData, auditLog, email, messages: pressMessages, signups: stores.signups, waitlist, invites: inviteStore, activity, admins, settings: { ...settings, mailingAddress: "" }, now: clock.date });
   const signupFunnel = createSignupFunnel({ admins, registry, shopData, now: clock.date });
   const marketingStores = { campaigns: fakeLetters(), stories: fakeLetters(), reach: fakeLetters() };
   const growth = createGrowth({ admins, registry, funnel: signupFunnel, visits: siteVisits, signups: stores.signups, presses: frontDoorStores.presses, waitlist, live, settings, now: clock.date });

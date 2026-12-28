@@ -1,7 +1,7 @@
-// Inbox › Emails and news, as a page: reads /control/letters, and shows the home, the writer, who it goes to or how one
+// Messages › Write, as a page: reads /control/letters, and shows the home, the writer, who it goes to or how one
 // did, by the address (#messages, #messages/<id>, #messages/<id>/who). app.js only hands it the room's own helpers.
-import { renderLetters, renderResult, renderWho, countWords, nameOfLetter, plural } from "./lettersUi.js";
-import { aboutPlace, reaches } from "../letterWords.js";
+import { renderLetters, renderResult, renderWho, countWords, nameOfLetter, plural, readersWords } from "./lettersUi.js";
+import { aboutPlace, toWaiting } from "../letterWords.js";
 import { buildWriter } from "./letterWriter.js";
 import { board, rows } from "./rows.js";
 
@@ -27,6 +27,7 @@ export function createLettersPage({ el, api, host, page, say, askYes, openDrawer
   let writer = null;
   let users = {};
   let turn = 0;
+  let again = null;
   const top = () => [...page.children].filter((node) => node !== host);
   const draw = (inside, ...nodes) => {
     for (const node of top()) node.hidden = inside;
@@ -39,18 +40,23 @@ export function createLettersPage({ el, api, host, page, say, askYes, openDrawer
   const openPanel = (title, body) => { if (title === null) return closeDrawer(); openDrawer(title, null, body); };
 
   /** `shopIds` picks who it goes to from the start: Marketing writes to the shops one campaign brought. */
-  async function begin(kind, from, shopIds = null) {
+  async function begin(kind, from, shopIds = null, more = {}) {
     if (from) from.disabled = true;
-    try { fresh = (await post("start", { kind })).letter; if (shopIds) fresh.who = { groups: [], shopIds }; go(fresh.id); } catch (failure) { say(failure.message); }
+    try { fresh = (await post("start", { kind, ...more })).letter; if (shopIds) fresh.who = { groups: [], shopIds }; go(fresh.id); } catch (failure) { say(failure.message); }
     if (from) from.disabled = false;
   }
   async function hold(letter) {
-    if (!(await askYes(letter.got ? `Stop it going to the other ${plural(letter.left, "shop")}? ${plural(letter.got, "shop")} already ${letter.got === 1 ? "has" : "have"} it.` : `Hold “${nameOfLetter(letter)}”? It goes back to your unfinished ones.`, { yes: letter.got ? "Stop the rest" : "Hold it" }))) return;
-    try { await post("hold", { id: letter.id }); say("Held."); await open(); } catch (failure) { say(failure.message); }
+    if (!(await askYes(letter.got ? `Stop it going to the other ${readersWords(letter, letter.left)}? ${readersWords(letter, letter.got)} already ${letter.got === 1 ? "has" : "have"} it.` : `Stop “${nameOfLetter(letter)}”? Nobody has it yet, and it goes back to your unfinished ones.`, { yes: letter.got ? "Stop the rest" : "Stop it" }))) return;
+    try { await post("hold", { id: letter.id }); say(letter.got ? "Stopped." : "Stopped. Nobody got it."); await open(); } catch (failure) { say(failure.message); }
   }
   async function drop(letter, first = () => {}) {
     if (!(await askYes(`Throw away “${nameOfLetter(letter)}”?`, { yes: "Throw it away", danger: true }))) return;
     try { first(); if (letter !== fresh || letter.kept) await post("remove", { id: letter.id }); fresh = null; writer = null; say("Thrown away."); if (location.hash === "#messages") await open(); else go(""); } catch (failure) { say(failure.message); }
+  }
+
+  async function pauseAll(on) {
+    if (on && !(await askYes("Stop every message? Anything on its way stops now, and nothing written here goes until you let it. Bills, sign-in and order emails still go.", { yes: "Stop them all" }))) return;
+    try { await post("pause", { on }); say(on ? "Every message is stopped." : "Messages go again."); await open(); } catch (failure) { say(failure.message); }
   }
 
   async function home(mine) {
@@ -64,7 +70,10 @@ export function createLettersPage({ el, api, host, page, say, askYes, openDrawer
     const notices = old.notices?.length ? board({ el }, { title: "Promised notices", lead: "Your proof of the 30 days’ notice the terms promise." }, rows({ el }, old.notices.map((n) => ({
       mark: "flag", tint: "paper", title: `Notice of ${noticeWords[n.kind] ?? n.kind}`, sub: `Sent ${dateOnly(n.sentAt)}, starts ${dateOnly(n.takesEffect)}: ${plural(n.daysNotice, "day")}’ notice. ${plural(n.emailed, "owner")} emailed.`, more: [el("p", { textContent: n.words })],
     })), { label: "Promised notices", shown: 5 })) : null;
-    draw(false, ...renderLetters({ el, view, notices, nameOf, news: olderNews({ el, messages: old.messages, to: audienceWords, onTakeDown: takeDown }), onStart: begin, onHold: hold, onDrop: drop }));
+    draw(false, ...renderLetters({ el, view, notices, news: olderNews({ el, messages: old.messages, to: audienceWords, onTakeDown: takeDown }), onStart: begin, onReady: (ready, from) => begin("new", from, null, { ready }), onHold: hold, onDrop: drop, onPause: pauseAll }));
+    // Counts the minutes down, and shows it gone when they are up.
+    clearTimeout(again);
+    if (view.letters.some((l) => l.undoUntil || (l.state === "waiting" && !l.when.day))) again = setTimeout(() => { if (mine === turn && !document.hidden) open(); }, 30_000);
   }
 
   async function one(id, part, mine) {
@@ -73,7 +82,7 @@ export function createLettersPage({ el, api, host, page, say, askYes, openDrawer
     if (!letter) { ({ letter } = await post("open", { id })); letter.kept = true; }
     if (mine !== turn) return;
     if (letter.state !== "draft") return result(letter, mine);
-    const about = aboutPlace(letter.blocks, view.canTell);
+    const about = toWaiting(letter) ? null : aboutPlace(letter.blocks, view.canTell);
     if (part === "who") {
       return draw(true, ...renderWho({ el, letter, view, users: users[about], onFresh: about ? () => usersOf(about) : null, onUse: async (who) => {
         letter.who = who;
@@ -87,31 +96,34 @@ export function createLettersPage({ el, api, host, page, say, askYes, openDrawer
     if (mine !== turn) return;
     writer = buildWriter({
       el, letter, view, users: known, askYes, say, openPanel, onDrop: (first) => drop(letter, first),
-      ask: { save: (l) => post("save", l), test: (shopId) => post("test", { id, shopId }), send: (count) => post("send", { id, count }), photo: (src) => post("photo", { src }), address: (text) => post("address", { text }) },
+      ask: { save: (l) => post("save", l), test: (shopId) => post("test", { id, shopId }), send: (count) => post("send", { id, count }), photo: (src) => post("photo", { src }), address: (text) => post("address", { text }), auto: () => post("auto", { id, on: true }) },
       onSent: async ({ letter: sent }) => {
         writer = null; fresh = null; users = {};
-        say(sent.state === "waiting" && sent.when.day ? "It’s set. You can hold it until then." : `${countWords(sent.got)} on ${sent.got === 1 ? "its" : "their"} way${sent.left ? `, ${sent.left} more within the hour` : ""}.`);
-        if (sent.state === "waiting" && sent.when.day) go(""); else await open();
+        if (sent.auto) { say("It’s on. It writes to each one as their day comes."); location.hash = "messages-auto"; return; }
+        say(sent.state === "waiting" ? (sent.when.day ? "It’s set. You can hold it until then." : `It leaves in ${plural(view.undoMinutes, "minute")}. You can stop it until then.`) : `${countWords(sent.got)} on ${sent.got === 1 ? "its" : "their"} way${sent.left ? `, ${sent.left} more within the hour` : ""}.`);
+        if (sent.state === "waiting") go(""); else await open();
       },
     });
     draw(true, ...writer.nodes);
   }
 
   async function result(letter, mine) {
-    const [answer, old] = await Promise.all([post("result", { id: letter.id }), letter.onHome ? api("GET", "/control/messages") : { messages: [] }]);
+    const answer = await post("result", { id: letter.id });
     if (mine !== turn) return;
-    const tile = old.messages.find((m) => m.id === `letter-${letter.id}` && m.state !== "ended" && m.card);
-    const again = async (everyone) => { try { fresh = (await post("again", { id: letter.id, everyone })).letter; fresh.kept = true; go(fresh.id); } catch (failure) { say(failure.message); } };
+    const showing = answer.inAdmin && !["waiting", "held"].includes(answer.letter.state) && answer.letter.start !== "must";
+    const once = async (everyone) => { try { fresh = (await post("again", { id: letter.id, everyone })).letter; fresh.kept = true; go(fresh.id); } catch (failure) { say(failure.message); } };
     draw(true, ...renderResult({
-      el, letter: answer.letter, result: answer, shops: view.shops, placeWords: view.places.find((p) => p.id === answer.about)?.words ?? null,
-      onAgain: () => again(false), onLike: () => again(true), onHold: () => hold(answer.letter),
-      onResume: async () => { if (!(await askYes(`Send it to the other ${plural(answer.letter.left, "shop")}?`, { yes: "Send it" }))) return; try { await post("send", { id: letter.id }); await open(); } catch (failure) { say(failure.message); } },
-      onTakeDown: tile ? async () => { if (!(await askYes("Take it off every shop’s Home?", { yes: "Take it off" }))) return; try { await api("POST", "/control/messages/end", { id: tile.id }); say("It’s off their Home."); await open(); } catch (failure) { say(failure.message); } } : null,
+      el, letter: answer.letter, result: answer, shops: toWaiting(letter) ? view.people : view.shops, placeWords: view.places.find((p) => p.id === answer.about)?.words ?? null,
+      onAgain: () => once(false), onLike: () => once(true), onHold: () => hold(answer.letter),
+      onResume: async () => { if (!(await askYes(`Send it to the other ${readersWords(letter, answer.letter.left)}? It leaves in ${plural(view.undoMinutes, "minute")}, and you can stop it until then.`, { yes: "Send it" }))) return; try { await post("send", { id: letter.id }); await open(); } catch (failure) { say(failure.message); } },
+      onTakeDown: showing ? async () => { if (!(await askYes("Take it down in every shop?", { yes: "Take it down" }))) return; try { await post("take-down", { id: letter.id }); say("It’s down."); await open(); } catch (failure) { say(failure.message); } } : null,
+      onAuto: async (on) => { if (!(await askYes("Turn it off? Nobody else gets it. You can change it and turn it on again.", { yes: "Turn it off" }))) return; try { await post("auto", { id: letter.id, on }); say("It’s off."); await open(); } catch (failure) { say(failure.message); } },
     }));
   }
 
   async function open() {
     const mine = (turn += 1);
+    clearTimeout(again);
     const [, id = "", part = ""] = decodeURIComponent(location.hash.slice(1)).split("/");
     if (id === "new") { history.replaceState(null, "", "#messages"); return begin("new"); }
     // Leaving the writer keeps what wasn't kept yet.

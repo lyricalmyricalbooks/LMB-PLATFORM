@@ -164,9 +164,14 @@
         <button class="shortcut" data-icon="shield" id="account-recovery">Recover an account from a lost email address</button>
         <button class="shortcut" data-icon="exit" id="account-logout">Sign out</button>
       </div>
+      <div class="card" id="account-news" tabindex="-1" hidden>
+        <h3 id="news-title">Our news by email</h3>
+        <p class="hint" id="news-hint">What’s new in your shop, once or twice a month. Off unless you turn it on. Bills and messages about your shop always come.</p>
+        <div id="news-shops" class="news-choices"></div>
+      </div>
       <div class="card">
-        <h3>Delete account</h3>
-        <p class="hint">Review your shops and what will be permanently deleted before you confirm.</p>
+        <h3 id="delete-account-title">Delete account</h3>
+        <p class="hint" id="delete-account-hint">Review your shops and what will be permanently deleted before you confirm.</p>
         <button type="button" class="danger" id="open-delete">Delete my account</button>
       </div>
     </div>

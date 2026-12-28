@@ -1,20 +1,23 @@
-// Writing an email to shops on the email itself (Inbox › Emails and news): press any part to change it, move it or take
+// Writing an email to shops on the email itself (Messages › Write): press any part to change it, move it or take
 // it out, and beside it who gets it, when, and how. Every change is kept a moment later. The blocks are letterView.js,
 // the rules letterWords.js, and the real email services/email/letterParts.js.
 import { ARTWORK, TINTS, artSrc } from "../artwork.js";
-import { FRENCH_FIELDS, LETTER_COLOURS, MAX_BLOCKS, MAX_SUBJECT, blocksFor, goesTo, missing, reaches, whoWords } from "../letterWords.js";
+import { FRENCH_FIELDS, HOME_DAYS, LETTER_COLOURS, MAX_BLOCKS, MAX_SUBJECT, MOMENTS, MOST_ANSWERS, LEFT_OUT_WORDS, blocksFor, goesTo, isService, leftOut, missing, momentNamed, reaches, toWaiting, whoWords } from "../letterWords.js";
 import { drawBlock, wordsFrom, wordsInto } from "./letterView.js";
-import { backLine, faces, letterButton as button, nameOfLetter, plural, whenWords } from "./lettersUi.js";
+import { autoWords, backLine, faces, leftOutLines, letterButton as button, nameOfLetter, plural, readersOf, readersWords, whenWords } from "./lettersUi.js";
 import { icon } from "./todayUi.js";
+import { rows } from "./rows.js";
+import { face } from "./tiles.js";
 
-const ADD = [["words", "Words", "text"], ["photo", "Photo", "image"], ["button", "Button", "press"], ["two", "Two things", "grid"], ["website", "Their website", "shop"], ["numbers", "Their numbers", "chart"]];
-const NAMES = { tile: "Headline", words: "Words", photo: "Photo", button: "Button", two: "Two things", website: "Their website", numbers: "Their numbers" };
+const ADD = [["words", "Words", "text"], ["photo", "Photo", "image"], ["button", "Button", "press"], ["two", "Two things", "grid"], ["ask", "A question", "chat"], ["website", "Their website", "shop"], ["numbers", "Their numbers", "chart"]];
+const NAMES = { tile: "Headline", words: "Words", photo: "Photo", button: "Button", two: "Two things", ask: "Question", website: "Their website", numbers: "Their numbers" };
 const COLOUR_WORDS = { sky: "Blue", mint: "Green", apricot: "Orange", lilac: "Purple", paper: "White" };
-const QUICK = ["every", "products", "bookings", "trial", "nosale"];
+const QUICK = ["every", "products", "bookings", "trial", "nosale", "waiting"];
+const FEW_FROM = 5; // letters.js: a few first only makes sense with more than this
 const NOTICES = { "price-rise": "A price rise", "new-helper": "A new helper company", "terms-change": "A change to the terms" };
 const SAVE_AFTER = 700;
 const today = (more = 0) => { const d = new Date(Date.now() + more * 86_400_000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const newBlock = (kind) => ({ id: Math.random().toString(36).slice(2, 9), kind, ...({ words: { text: "" }, photo: { photo: null, alt: "" }, button: { words: "Have a look", to: "catalog" }, two: { items: [{ title: "", text: "", art: "tag", tint: "lilac" }, { title: "", text: "", art: "parcel", tint: "apricot" }] }, website: { text: "" }, numbers: { month: "last" }, tile: { title: "", art: "gift", tint: "sky" } })[kind] });
+const newBlock = (kind) => ({ id: Math.random().toString(36).slice(2, 9), kind, ...({ words: { text: "" }, photo: { photo: null, alt: "" }, button: { words: "Have a look", to: "catalog" }, two: { items: [{ title: "", text: "", art: "tag", tint: "lilac" }, { title: "", text: "", art: "parcel", tint: "apricot" }] }, website: { text: "" }, ask: { text: "", answers: ["", ""] }, numbers: { month: "last" }, tile: { title: "", art: "gift", tint: "sky" } })[kind] });
 
 /** A photo made small enough to send, as a JPEG address. */
 export async function mailPhoto(file, most = 600_000) {
@@ -38,15 +41,16 @@ export async function mailPhoto(file, most = 600_000) {
  */
 export function buildWriter({ el, letter, view, users = [], ask, askYes, say, openPanel, onSent, onDrop }) {
   const must = letter.start === "must";
-  const shops = view.shops.filter((s) => s.canEmail || s.home);
+  const service = isService(letter);
+  let shops = readersOf(letter, view);
   const chosen = () => reaches(letter.who, shops, users);
-  const readers = () => (letter.byEmail ? chosen().filter((s) => s.canEmail && (must || !s.stopped)) : chosen().filter((s) => s.home));
+  const readers = () => (letter.byEmail ? chosen().filter((s) => !leftOut(letter, s)) : chosen().filter((s) => s.home));
   // Shown as a shop with a picture and orders, when one gets it, so the parts filled in for each shop show what they do.
   const best = (list) => [...list].sort((a, b) => (Boolean(b.picture) + Object.values(b.months ?? {}).some((m) => m?.orders)) - (Boolean(a.picture) + Object.values(a.months ?? {}).some((m) => m?.orders)))[0];
   let shown = best(chosen()) ?? best(shops.filter((s) => !s.test)) ?? shops[0] ?? null;
   let picked = null;
   let phone = false;
-  let askAddress = view.askAddress && !must;
+  let askAddress = view.askAddress && !service;
 
   // ── Keeping it. ──
   const kept = el("span", { className: "cr-letter-kept", role: "status", textContent: letter.kept ? "Saved" : "" });
@@ -77,7 +81,7 @@ export function buildWriter({ el, letter, view, users = [], ask, askYes, say, op
   });
   const drop = el("button", { type: "button", className: "cr-letter-bin", ariaLabel: "Throw this one away", title: "Throw away" }, icon("bin", 19));
   drop.addEventListener("click", () => onDrop(() => { clearTimeout(timer); dirty = false; }));
-  const head = el("div", { className: "cr-letter-top" }, el("div", {}, backLine({ el }, "Emails and news", "#messages"), title), el("div", { className: "cr-letter-acts" }, kept, drop, test, send));
+  const head = el("div", { className: "cr-letter-top" }, el("div", {}, backLine({ el }, letter.auto ? "Sends by itself" : "Messages", letter.auto ? "#messages-auto" : "#messages"), title), el("div", { className: "cr-letter-acts" }, kept, drop, test, send));
   const foot = el("div", { className: "cr-letter-foot" });
 
   /** Says what is missing, and puts the cursor there. */
@@ -87,13 +91,24 @@ export function buildWriter({ el, letter, view, users = [], ask, askYes, say, op
     at?.focus();
   }
   async function sendIt() {
-    const problem = missing(letter) ?? (!letter.byEmail && !letter.onHome ? "Choose at least one way for it to reach them." : null) ?? (askAddress && letter.byEmail ? "Add your mailing address first. It goes at the foot of every news email." : null)
+    const problem = missing(letter) ?? (!letter.byEmail && !letter.onHome && !letter.onBar ? "Choose at least one way for it to reach them." : null) ?? (askAddress && letter.byEmail ? "Add your mailing address first. It goes at the foot of every news email." : null)
       ?? (letter.when.day && letter.when.day < today() ? "That day has gone. Pick another one." : null);
     if (problem) return stuck(problem);
     const list = chosen();
     const n = readers().length;
-    const how = letter.byEmail ? `“${letter.subject}” goes to ${plural(n, "owner")}${letter.onHome ? " and on their Home" : ""}` : `“${letter.subject}” goes on Home in ${plural(n, "shop")}`;
-    if (!(await askYes(`${how}${letter.when.day ? `, ${whenWords(letter.when)}` : " now"}. ${letter.when.day ? "You can hold it until then." : "It can’t be taken back once it’s sent."}`, { yes: letter.when.day ? "Yes, send it then" : "Yes, send it" }))) return;
+    if (letter.auto) {
+      if (!(await askYes(`Turn on “${letter.subject}”? It goes ${autoWords(letter.auto).toLowerCase()}, once each, from today on. Nobody hears about anything from before.`, { yes: "Turn it on" }))) return;
+      send.disabled = true;
+      try { dirty = true; await save(); await onSent(await ask.auto()); } catch (failure) { say(failure.message); send.disabled = false; }
+      return;
+    }
+    const where = [letter.onHome ? "their Home" : null, letter.onBar ? "the top of their admin" : null].filter(Boolean).join(" and ");
+    const homes = where ? `${where} in ${plural(list.filter((s) => s.home).length, "shop")}` : "";
+    const how = `“${letter.subject}” goes ${[letter.byEmail && n ? `to ${toWaiting(letter) ? plural(n, "person", "people") : plural(n, "owner")} by email` : null, homes ? `on ${homes}` : null].filter(Boolean).join(", and ")}`;
+    const out = leftOutLines(letter, list);
+    const few = letter.first && list.length > FEW_FROM ? " A few get it first, and the rest wait for your yes." : "";
+    const undo = letter.when.day ? "You can hold it until then." : `It leaves in ${plural(view.undoMinutes, "minute")}, and you can stop it until then.`;
+    if (!(await askYes(`${how}${letter.when.day ? `, ${whenWords(letter.when)}` : ""}.${out.length ? ` ${out.join(", and ")}, so ${homes ? "they only see it in their shop" : "they don’t get it"}.` : ""}${few} ${undo}`, { yes: letter.when.day ? "Yes, send it then" : "Yes, send it" }))) return;
     send.disabled = true;
     try { dirty = true; await save(); await onSent(await ask.send(list.length)); } catch (failure) { say(failure.message); send.disabled = false; }
   }
@@ -170,6 +185,10 @@ export function buildWriter({ el, letter, view, users = [], ask, askYes, say, op
       web.addEventListener("input", () => { block.to = web.value.trim(); changed(); });
       box.append(to, web);
     }
+    if (block.kind === "ask") {
+      const n = block.answers.length;
+      box.append(...[n < MOST_ANSWERS ? ["Add an answer", () => block.answers.push("")] : null, n > 2 ? ["Take out the last answer", () => block.answers.pop()] : null].filter(Boolean).map(([words, run]) => button({ el }, words, "plain", () => { run(); changed(); redraw(); })));
+    }
     if (block.kind === "photo") {
       const file = el("input", { type: "file", accept: "image/*", hidden: true });
       file.addEventListener("change", async () => {
@@ -224,10 +243,11 @@ export function buildWriter({ el, letter, view, users = [], ask, askYes, say, op
   function drawMail() {
     title.textContent = nameOfLetter(letter);
     mail.replaceChildren(el("span", { className: "cr-epost-brand", textContent: "Colophon" }), ...letter.blocks.map(blockNode),
-      el("p", { className: "cr-epost-foot" }, askAddress ? "Colophon, your mailing address." : "Colophon and your mailing address.", el("br"), must ? "Every shop gets this one." : el("u", { textContent: "Stop news like this" }), must ? "" : ". Bills and safety notes still come."));
+      el("p", { className: "cr-epost-foot" }, askAddress ? "Colophon, your mailing address." : "Colophon and your mailing address.", el("br"), service ? (must ? "Every shop gets this one." : "It’s about their shop, so it has no way to stop it.") : el("u", { textContent: toWaiting(letter) ? "Stop emails like this" : "Stop news like this" }), service ? "" : toWaiting(letter) ? ". We still write when their place comes up." : ". Bills and safety notes still come."));
     seenAs.replaceChildren(...shops.map((s) => el("option", { value: s.shopId, textContent: s.owner ? `${s.owner}, ${s.name}` : s.name, selected: s === shown })));
   }
-  const add = el("div", { className: "cr-letter-add", role: "group", ariaLabel: "Add to the email" }, ...ADD.map(([kind, words, mark]) => {
+  // Someone with no shop yet has no website or orders to show.
+  const add = el("div", { className: "cr-letter-add", role: "group", ariaLabel: "Add to the email" }, ...ADD.filter(([kind]) => !toWaiting(letter) || !["website", "numbers"].includes(kind)).map(([kind, words, mark]) => {
     const b = el("button", { type: "button" }, icon(mark, 17), words);
     b.addEventListener("click", () => {
       if (letter.blocks.length >= MAX_BLOCKS) return say("That’s as long as one email gets. Take something out first.");
@@ -260,13 +280,19 @@ export function buildWriter({ el, letter, view, users = [], ask, askYes, say, op
   };
   function drawSide() {
     const list = chosen();
-    const stopped = must || !letter.byEmail ? 0 : list.filter((s) => s.stopped).length;
+    const out = leftOutLines(letter, list);
     const n = readers().length;
     const single = !letter.who.shopIds?.length && letter.who.groups?.length === 1 && QUICK.includes(letter.who.groups[0]) ? letter.who.groups[0] : null;
     const to = `#messages/${letter.id}/who`;
-    const setGroup = (id) => { letter.who = { groups: [id], shopIds: [] }; changed(); if (!reaches(letter.who, shops, users).includes(shown)) { shown = best(reaches(letter.who, shops, users)) ?? shown; drawMail(); } drawSide(); };
-    const count = el("div", { className: "cr-letter-count" }, faces({ el }, list), el("p", {}, el("b", { textContent: letter.byEmail ? plural(n, "owner") : plural(n, "shop") }), stopped ? el("span", { textContent: `${stopped} ${stopped === 1 ? "has" : "have"} stopped news` }) : null));
-    const who = tile("Who gets it", must ? el("p", { className: "cr-letter-note", textContent: "A change they must know goes to every shop, whatever they chose about news." }) : el("div", { className: "cr-picks" }, ...QUICK.map((id) => pill(view.groups.find((g) => g.id === id).words, id === single, () => setGroup(id))), pill("Other", !single, () => { location.hash = to; })),
+    const setGroup = (id) => {
+      const before = toWaiting(letter);
+      letter.who = { groups: [id], shopIds: [] };
+      if (toWaiting(letter)) Object.assign(letter, { byEmail: true, onHome: false, onBar: false });
+      changed();
+      if (before !== toWaiting(letter)) { shops = readersOf(letter, view); shown = best(chosen()) ?? shops[0] ?? null; drawMail(); } if (!reaches(letter.who, shops, users).includes(shown)) { shown = best(reaches(letter.who, shops, users)) ?? shown; drawMail(); } drawSide(); };
+    const count = el("div", { className: "cr-letter-count" }, faces({ el }, list), el("p", {}, el("b", { textContent: letter.auto ? `${readersWords(letter, list.length)} it could reach today` : toWaiting(letter) ? plural(n, "person", "people") : letter.byEmail ? `${plural(n, "owner")} by email` : plural(n, "shop") }), ...out.map((words) => el("span", { textContent: words }))),
+      list.length && !letter.auto ? el("button", { type: "button", className: "cr-link-btn", textContent: "See everyone", onclick: () => openPanel("Who gets it", [everyone(list)]) }) : null);
+    const who = tile("Who gets it", must ? el("p", { className: "cr-letter-note", textContent: "A change they must know goes to every shop, whatever they chose about news." }) : letter.auto?.when === "waiting" ? el("p", { className: "cr-letter-note", textContent: "Everyone who joins the waiting list from the day you turn it on, unless they stop the emails." }) : el("div", { className: "cr-picks" }, ...QUICK.filter((id) => id !== "waiting" || (!letter.auto && ((view.people.length && letter.start !== "service") || id === single))).map((id) => pill(view.groups.find((g) => g.id === id).words, id === single, () => setGroup(id))), pill("Other", !single, () => { location.hash = to; })),
       !single && !must ? el("p", { className: "cr-letter-note" }, el("b", { textContent: whoWords(letter.who, (id) => shops.find((s) => s.shopId === id)?.name ?? "") || "Nobody yet" })) : null, count);
 
     const day = el("input", { className: "rp-input", type: "date", min: today(), max: today(89), value: letter.when.day ?? today(1), ariaLabel: "Day" });
@@ -287,7 +313,12 @@ export function buildWriter({ el, letter, view, users = [], ask, askYes, say, op
       change = tile("What changes", el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "It’s about" }), kind), el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "It starts on" }), from), note);
       paint();
     }
-    const how = tile(null, must ? null : flip("Send it by email", "From Colophon, to the owner", letter.byEmail, (on) => { letter.byEmail = on; }), flip("Show it on their Home", "Until they close it", letter.onHome, (on) => { letter.onHome = on; }));
+    const stay = el("select", { className: "rp-select", ariaLabel: "How long it stays" }, ...HOME_DAYS.map((d) => el("option", { value: d, textContent: `Stays up for ${plural(d, "day")}`, selected: d === (letter.homeDays ?? 30) })));
+    stay.addEventListener("change", () => { letter.homeDays = Number(stay.value); changed(); });
+    const how = letter.auto || toWaiting(letter) ? null : tile("How", must ? null : flip("Send it by email", service ? "From Colophon, to the owner" : "To owners who asked for news", letter.byEmail, (on) => { letter.byEmail = on; }), flip("Show it on their Home", "A card, until they close it", letter.onHome, (on) => { letter.onHome = on; }),
+      must ? null : flip("Across the top of every page", "A line in their admin, for what can’t wait", letter.onBar, (on) => { letter.onBar = on; }), (letter.onHome || letter.onBar) && !must ? stay : null);
+    const first = letter.auto || must || !letter.byEmail || list.length <= FEW_FROM ? null : tile(null, flip("Send to a few first", "The rest wait for a second yes", letter.first, (on) => { letter.first = on; }));
+    const moment = letter.auto ? momentTile() : null;
 
     let address = null;
     if (askAddress && letter.byEmail) {
@@ -297,16 +328,40 @@ export function buildWriter({ el, letter, view, users = [], ask, askYes, say, op
     }
     const french = list.filter((s) => s.language !== "en").length;
     const words = french ? tile(null, el("div", { className: "cr-letter-flip" }, el("div", {}, el("b", { textContent: "French words" }), el("p", { textContent: letter.fr?.subject ? "Written" : `${plural(french, "shop")} ${french === 1 ? "reads" : "read"} French` })), button({ el }, letter.fr?.subject ? "Change" : "Add", "outline", () => openPanel("French words", [frenchForm()])))) : null;
-    side.replaceChildren(...[address, who, change, when, how, words].filter(Boolean));
+    side.replaceChildren(...[address, moment, who, change, letter.auto ? null : when, how, first, words].filter(Boolean));
     drawSend();
   }
+  /** When one that sends itself goes: what happens in a shop, and how many days after. */
+  function momentTile() {
+    const pick = el("select", { className: "rp-select", ariaLabel: "What starts it" }, ...MOMENTS.filter((m) => m.id !== "waiting" || view.people.length || letter.auto.when === "waiting").map((m) => el("option", { value: m.id, textContent: m.words, selected: m.id === letter.auto.when })));
+    const wait = el("input", { className: "rp-input", type: "number", min: 0, max: momentNamed(letter.auto.when).most, value: letter.auto.days, ariaLabel: "How many days after", inputMode: "numeric" });
+    const said = el("b", { textContent: autoWords(letter.auto) });
+    pick.addEventListener("change", () => {
+      const m = momentNamed(pick.value);
+      letter.auto = { when: m.id, days: m.days };
+      const waiting = m.id === "waiting";
+      if (waiting !== toWaiting(letter)) { letter.who = { groups: [waiting ? "waiting" : "every"], shopIds: [] }; if (waiting) letter.blocks = letter.blocks.filter((b) => !["website", "numbers"].includes(b.kind)); shops = readersOf(letter, view); shown = best(chosen()) ?? shops[0] ?? null; drawMail(); }
+      changed();
+      drawSide();
+    });
+    wait.addEventListener("input", () => { const m = momentNamed(letter.auto.when); letter.auto = { ...letter.auto, days: Math.min(m.most, Math.max(0, Math.round(Number(wait.value)) || 0)) }; said.textContent = autoWords(letter.auto); changed(); });
+    return tile("When it sends", pick, el("label", { className: "cr-letter-days" }, wait, el("span", { textContent: "days later" })), el("div", { className: "cr-letter-when" }, said, el("p", { textContent: "Once each, in the daytime where they are" })));
+  }
+  /** Everyone chosen, and why any of them is left out. */
+  function everyone(list) {
+    const bits = list.map((s) => ({ s, why: leftOut(letter, s) })).sort((a, b) => Number(Boolean(a.why)) - Number(Boolean(b.why)) || a.s.name.localeCompare(b.s.name));
+    const inShop = letter.onHome || letter.onBar || must;
+    return rows({ el }, bits.map(({ s, why }) => ({ ...(s.person ? { picture: face({ el }, s.name) } : { shop: { name: s.name, website: s.website } }), title: s.name, level: why ? "none" : "good", sub: why ? LEFT_OUT_WORDS[why][0].replace(/^./, (c) => c.toUpperCase()) : null, words: why ? (inShop && s.home ? "In their shop only" : "Left out") : letter.byEmail ? "Gets the email" : "In their shop" })), { label: "Who gets it", shown: 50 });
+  }
   function drawSend() {
-    const n = readers().length;
-    const words = letter.byEmail ? `Send to ${n === chosen().length || !n ? plural(n, "shop") : plural(n, "owner")}` : `Show it in ${plural(n, "shop")}`;
+    const n = letter.byEmail ? readers().length : chosen().filter((s) => s.home).length;
+    const seen = (letter.onHome || letter.onBar) && chosen().some((s) => s.home);
+    const words = letter.auto ? "Turn it on" : toWaiting(letter) ? `Send to ${plural(n, "person", "people")}` : letter.byEmail && n ? `Send to ${n === chosen().length || !n ? plural(n, "shop") : plural(n, "owner")}` : `Show it in ${plural(chosen().filter((s) => s.home).length, "shop")}`;
     send.textContent = words;
-    send.disabled = !n;
+    const off = !n && !seen && !letter.auto;
+    send.disabled = off;
     const again = button({ el }, "Test to me", "outline", () => test.click());
-    const go = button({ el }, words, "ink", () => send.click(), { disabled: !n });
+    const go = button({ el }, words, "ink", () => send.click(), { disabled: off });
     foot.replaceChildren(again, go);
   }
 
@@ -321,6 +376,7 @@ export function buildWriter({ el, letter, view, users = [], ask, askYes, say, op
     };
     const fields = [field(letter.subject || "Subject", fr.subject, (v) => { fr.subject = v; }), letter.line ? field(letter.line, fr.line, (v) => { fr.line = v; }) : null];
     for (const block of letter.blocks) {
+      if (block.kind === "ask") block.answers.forEach((words, i) => { const mine = ((fr.blocks[block.id] ??= {}).answers ??= []); if (words) fields.push(field(words, mine[i], (v) => { mine[i] = v; })); });
       if (block.kind === "two") block.items.forEach((item, i) => {
         const mine = ((fr.blocks[block.id] ??= { items: [{}, {}] }).items[i] ??= {});
         for (const key of ["title", "text"]) if (item[key]) fields.push(field(item[key], mine[key], (v) => { mine[key] = v; }));

@@ -262,7 +262,7 @@ const PRESS_EMAILS = {
   "problem-fixed": [{ title: "Checkout is slow for some shops", note: "", link: LINK }, { title: "Checkout is slow", note: "A card company answered slowly for 50 minutes. Every order went through.", link: LINK }],
   "shop-card": ["first", "orders", "year", "best", "opened", "address"].map((moment) => ({ moment, n: 100, domain: "mothpress.example", line: "Lovely to see.", picture: null, link: SHOP_LINKS.shopAdmin })),
   "story-ask": [{ orders: 104, link: LINK }, { orders: 0, link: LINK }],
-  "shop-news": [LETTER], "shop-notice": [LETTER],
+  "shop-news": [LETTER], "shop-notice": [LETTER], "waitlist-news": [LETTER],
   "press-message": [{ words: "New: shipping labels from your admin.", endsOn: "9 November 2026", link: SHOP_LINKS.shopAdmin }, { words: "Card payments pause tonight.\n\nNothing to do.", endsOn: "9 November 2026", link: null }],
   "data-export-ready": [{ link: LINK, until: "9 November 2026", asked: "owner" }, { link: LINK, until: "9 November 2026", asked: "platform", reason: "your privacy request" }],
 };
