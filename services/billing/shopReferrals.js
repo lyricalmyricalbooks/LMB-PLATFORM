@@ -33,9 +33,9 @@ function nextCredit(row) {
   return null;
 }
 
-/** The platform's own fee inside a paid bill: every line that isn't a cost passed on (running cost, bank feed, texts). */
+/** The platform's own fee inside a paid bill: every line that isn't a cost passed on (running cost, bank feed, texts, shop helper). */
 export function feeInBill(invoice) {
-  const passedOn = new Set(["running-cost", "bank-feed", "texts"]);
+  const passedOn = new Set(["running-cost", "bank-feed", "texts", "helper"]);
   return Math.max(0, (invoice?.lines?.data ?? []).filter((line) => !passedOn.has(line.metadata?.lmb_kind)).reduce((total, line) => total + (line.amount ?? 0), 0));
 }
 
@@ -68,6 +68,9 @@ export function createShopReferrals({ call, save, logChange, ownPrice, cur, mone
     return shop;
   }
 
+  /** One more line on the row as it is when it's saved; a line already there (two sweeps at once) isn't added twice. */
+  const addLine = (line) => (saved) => ((saved.feeCreditLines ?? []).some((one) => one.itemId === line.itemId) ? null : { feeCreditLines: [...(saved.feeCreditLines ?? []), line] });
+
   /** Puts the next free month on the shop's next bill, when there is one to put and nothing of ours is waiting already. */
   async function placeNext(shopId) {
     let row = await subscriptions.get(shopId);
@@ -85,12 +88,12 @@ export function createShopReferrals({ call, save, logChange, ownPrice, cur, mone
       if (on === row.subscriptionId) {
         here = true;
         // A line made on an earlier run whose record didn't save.
-        if (!known) row = await save(shopId, { feeCreditLines: [...(row.feeCreditLines ?? []), { itemId: item.id, cents: -item.amount, at: at() }] }, null);
+        if (!known) row = await save(shopId, addLine({ itemId: item.id, cents: -item.amount, at: at() }), null);
         continue;
       }
       // It was waiting for a plan that ended before its next bill: taken back, and given again on this one.
       await call("DELETE", `/v1/invoiceitems/${item.id}`);
-      if (known) row = await save(shopId, { feeCreditLines: row.feeCreditLines.filter((line) => line.itemId !== item.id) }, null);
+      if (known) row = await save(shopId, (saved) => ({ feeCreditLines: (saved.feeCreditLines ?? []).filter((line) => line.itemId !== item.id) }), null);
     }
     const cents = Math.min(creditLeft(row), ownPrice(row).amount);
     if (here || cents <= 0) return false;
@@ -106,7 +109,7 @@ export function createShopReferrals({ call, save, logChange, ownPrice, cur, mone
       },
       idempotencyKey: `free-month-${shopId}-${row.subscriptionId}-${number}`,
     });
-    await save(shopId, { feeCreditLines: [...(row.feeCreditLines ?? []), { itemId: item.id, cents, at: at() }] }, null);
+    await save(shopId, addLine({ itemId: item.id, cents, at: at() }), null);
     await logChange(shopId, "free-month-on-bill", { cents, name: credit.name });
     return true;
   }
@@ -114,7 +117,12 @@ export function createShopReferrals({ call, save, logChange, ownPrice, cur, mone
   async function give(shopId, credit) {
     const row = await subscriptions.get(shopId);
     if (!row || (row.feeCredits ?? []).some((one) => one.id === credit.id)) return;
-    await save(shopId, { feeCredits: [...(row.feeCredits ?? []), { ...credit, at: at() }] }, null);
+    let given = false;
+    await save(shopId, (saved) => {
+      given = !(saved.feeCredits ?? []).some((one) => one.id === credit.id);
+      return given ? { feeCredits: [...(saved.feeCredits ?? []), { ...credit, at: at() }] } : null;
+    }, null);
+    if (!given) return;
     await logChange(shopId, "free-month-given", { kind: credit.kind, cents: credit.cents, name: credit.name, ...(credit.months ? { months: credit.months } : {}) });
   }
 
@@ -137,7 +145,9 @@ export function createShopReferrals({ call, save, logChange, ownPrice, cur, mone
       if (!why && earned + months > offer.yearlyCap) why = "most";
       settled = { at: at(), cents: why ? 0 : worth(offer, owner), months: why ? 0 : months, currency: owner ? cur(owner) : cur(row), ...(why ? { why } : {}) };
       // Kept on the friend first: if giving it fails, tomorrow's sweep gives exactly this, not another.
-      await save(row.shopId, { referredBy: { ...from, reward: settled } }, null);
+      // The one kept is the one given: another run may have settled it a moment before.
+      const saved = await save(row.shopId, ({ referredBy }) => (!referredBy || referredBy.reward ? null : { referredBy: { ...referredBy, reward: settled } }), null);
+      settled = saved?.referredBy?.reward ?? settled;
     }
     if (settled.cents > 0) await give(from.shopId, { id: `reward-${row.shopId}`, kind: "reward", cents: settled.cents, months: settled.months, name: row.pressName || row.shopId });
   }
