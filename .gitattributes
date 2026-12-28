@@ -4,3 +4,5 @@ docs/decisions.md merge=union
 apps/shop/docs/agent-notes/*.md merge=union
 apps/shop/tasks/lessons.md merge=union
 tasks/lessons.md merge=union
+# The screen lists are sorted, written by screens/run.mjs and checked by a test, so two pull requests can each add lines.
+screens/lists/*.txt merge=union
