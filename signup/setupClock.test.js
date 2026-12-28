@@ -147,3 +147,22 @@ test("daily cleanup removes expired partial drafts without resetting the version
   assert.equal(w.row().draftVersion, 3);
   assert.equal(w.row().pressName, "Moth Press");
 });
+
+test("after a setup ran out, coming back starts a new one: none of the old answers are kept, or shown", async () => {
+  const typed = { timeZone: "America/Vancouver", sellingToday: "online", alsoSells: ["digital"], productGroups: ["clothing"], sellsProducts: true, kinds: "books", otherSells: "Hand-made kites",
+    leadSide: "products", design: { pages: [] }, keptUploadId: "up1", pendingUploadId: "up2" };
+  const w = world(record(typed));
+  w.at(day(SETUP_EXPIRY_DAYS - 7));
+  await w.clock.sweep();
+  w.at(day(SETUP_EXPIRY_DAYS + 1));
+  assert.equal((await w.clock.sweep()).cleared, 1);
+  for (const key of Object.keys(typed)) assert.ok(!w.row()[key] || w.row()[key].length === 0, `${key} is cleared, as the email said`);
+
+  // What the page does next (join/app.js arrive): its presses, else a new one.
+  const door = createFrontDoor({ presses: w.presses, codes: {}, email: {}, auth: {}, settings: {}, stagedFiles: {}, now: () => new Date(day(SETUP_EXPIRY_DAYS + 2)) });
+  const claims = { uid: "uid-moth", email: "moth@example.com", email_verified: true };
+  assert.deepEqual((await door.myPresses(claims)).presses, []);
+  const { press } = await door.startPress(claims, {});
+  assert.deepEqual([press.status, press.pressName], ["setup", ""]);
+  assert.deepEqual((await door.myPresses(claims)).presses.map((p) => p.pressId), [press.pressId]);
+});
