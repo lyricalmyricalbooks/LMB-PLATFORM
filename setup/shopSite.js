@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { profileScript } from "../profile/profile.js";
+import { mapConcurrent } from "./mapConcurrent.js";
 import { CATALOGUE_FILE, siteFolder } from "./siteFolder.js";
 import { PICTURES_FILE } from "../apps/shop/scripts/homePicture.mjs";
 import { publicRoutes, routeOutputPath } from "../apps/shop/scripts/prerenderHtml.mjs";
@@ -95,18 +96,6 @@ export async function catalogueReadTime(file) {
 
 const typeOf = (name) => TYPES[name.slice(name.lastIndexOf("."))] ?? "application/octet-stream";
 
-async function runConcurrent(items, limit, fn) {
-  let next = 0;
-  const count = Math.min(limit, items.length);
-  await Promise.all(Array.from({ length: count }, async () => {
-    while (next < items.length) {
-      const index = next;
-      next += 1;
-      await fn(items[index], index);
-    }
-  }));
-}
-
 /**
  * Uploads `files` from `workDir` to the shop's site folder, then removes the folder's other files.
  * `siteFiles` is clients/google.js `siteFiles`. Returns { uploaded, removed }.
@@ -114,21 +103,21 @@ async function runConcurrent(items, limit, fn) {
 export async function publishShopSite({ siteFiles, projectId, shopId, workDir, files, version, print = () => {} }) {
   const folder = siteFolder(shopId);
   if (!files.includes("index.html")) throw new Error(`Shop ${shopId}: the build drew no home page, so nothing was published.`);
-  await runConcurrent(files, 8, async (name) => {
+  await mapConcurrent(files, 8, async (name) => {
     await siteFiles.upload(projectId, folder, name, await readFile(join(workDir, name)), typeOf(name));
   });
   // The catalogue file's snapshot time goes on the file as a label, so the page refresh (services/release-runner/
   // pageRefresh.js) can tell whether the shop changed since without fetching the file; the version that drew it goes along.
   const readTime = files.includes(CATALOGUE_FILE) ? await catalogueReadTime(join(workDir, CATALOGUE_FILE)) : null;
-  const [, listed] = await Promise.all([
-    readTime && typeof siteFiles.label === "function"
+  const [, listed] = await mapConcurrent([
+    () => readTime && typeof siteFiles.label === "function"
       ? siteFiles.label(projectId, folder, CATALOGUE_FILE, { readTime, ...(version ? { version } : {}) })
       : null,
-    siteFiles.list(projectId, folder),
-  ]);
+    () => siteFiles.list(projectId, folder),
+  ], 2, (task) => task());
   const keep = new Set(files.map((name) => folder + name));
   const stale = listed.filter((name) => !keep.has(name));
-  await runConcurrent(stale, 8, async (name) => {
+  await mapConcurrent(stale, 8, async (name) => {
     await siteFiles.remove(projectId, folder, name);
   });
   const removed = stale.map((name) => name.slice(folder.length));

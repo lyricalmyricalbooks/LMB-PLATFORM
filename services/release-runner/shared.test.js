@@ -570,3 +570,20 @@ test("drawSample and checkPurchase run concurrently across test shops while pres
   assert.equal(failing.ok, false);
   assert.equal(failing.projects[0].error, "test-goods: the release check failed: fail-test-goods; test-press: the release check failed: fail-test-press");
 });
+
+test("a thrown purchase check waits for the other shop before rollback checks begin", async () => {
+  const { run } = await setup({ rows: TWO_TEST_SHOPS });
+  const events = [];
+  const result = await run("1.1.0", {
+    async releaseCheck(shop, version) {
+      if (version === "1.1.0" && shop === "test-goods") throw new Error("session failed");
+      if (version === "1.0.0") assert.deepEqual(events.slice(0, 1), ["1.1.0"]);
+      await new Promise((resolve) => setImmediate(resolve));
+      events.push(version);
+      return { ok: true };
+    },
+  });
+  assert.equal(result.projects[0].status, "rolled-back");
+  assert.match(result.error, /session failed/);
+  assert.deepEqual(events, ["1.1.0", "1.0.0", "1.0.0"]);
+});

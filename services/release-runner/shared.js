@@ -11,7 +11,7 @@
 //   4. a check: every part's stamp is this release, one shop in the project answers at its own address (home, /admin,
 //      its profile, the stockroom), and in the test project every test shop answers and passes the full release check
 //      (the book test shop and the general one, setup/testShopPlace.js);
-//   5. each shop's own pages drawn again from its own books (setup/shopSite.js), one shop at a time. A shop whose
+//   5. each shop's own pages drawn again from its own books (setup/shopSite.js), up to four shops at a time. A shop whose
 //      pages fail keeps its last good ones (nothing is uploaded), is listed, and the release goes on: the code is the
 //      same for every shop, so one shop's catalogue never holds the others back.
 //
@@ -25,6 +25,7 @@
 // in the registry (`recordRelease`, kind "shared-release"), each shop's pages in its audit log, and each shop whose
 // pages went out gets `release: { version, at, runId }` on its row.
 import { randomUUID } from "node:crypto";
+import { mapConcurrent } from "../../setup/mapConcurrent.js";
 import { REGION } from "../../setup/steps.js";
 import { shopPlaces } from "../../clients/shared.js";
 
@@ -328,20 +329,6 @@ export function extraSites(projectId, testShops = []) {
   return [...sites].sort();
 }
 
-async function mapConcurrent(items, limit, fn) {
-  const results = new Array(items.length);
-  let next = 0;
-  const count = Math.min(limit, items.length);
-  await Promise.all(Array.from({ length: count }, async () => {
-    while (next < items.length) {
-      const index = next;
-      next += 1;
-      results[index] = await fn(items[index], index);
-    }
-  }));
-  return results;
-}
-
 async function functionsHashFor(ctx, version) {
   if (typeof ctx.functionsHashOf !== "function") return null;
   if (!ctx.functionsHashes.has(version)) {
@@ -397,9 +384,7 @@ async function ship(ctx, projectId, version, sites = []) {
   }
   await deploy.pages(projectId, { version, app: "shop" });
   // A late Hosting release could overwrite rollback, so drain every copy before reporting a failure.
-  const copies = await Promise.allSettled(sites.map(async (site) => deploy.copySite(projectId, { site, version })));
-  const failed = copies.find((copy) => copy.status === "rejected");
-  if (failed) throw failed.reason;
+  await mapConcurrent(sites, sites.length, (site) => deploy.copySite(projectId, { site, version }));
 }
 
 /** What is wrong with the project on `version`, in plain words; empty when it passes. */

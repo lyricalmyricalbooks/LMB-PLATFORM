@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { BUILD_SCRIPTS, buildAndPublish, buildShopSite, publishShopSite, publishedProfile, siteFolder } from "./shopSite.js";
@@ -240,4 +240,23 @@ test("publishShopSite uploads and removes files concurrently and waits for uploa
   assert.equal(listedAfterUploads, true);
   assert.ok(maxInFlight > 1 && maxInFlight <= 8, `expected 2..8 concurrent uploads, saw ${maxInFlight}`);
   assert.deepEqual(removed.sort(), stale.sort());
+});
+
+test("a failed upload drains the first batch and never starts the next file", async (t) => {
+  const workDir = await mkdtemp(join(tmpdir(), "failed-upload-"));
+  t.after(() => rm(workDir, { recursive: true, force: true }));
+  const files = ["index.html", ...Array.from({ length: 8 }, (_, i) => i + ".html")];
+  for (const name of files) await writeFile(join(workDir, name), name);
+  let started = 0;
+  let finished = 0;
+  const siteFiles = {
+    async upload() {
+      if (++started === 1) throw new Error("upload failed");
+      await new Promise((resolve) => setImmediate(resolve));
+      finished++;
+    },
+  };
+  await assert.rejects(publishShopSite({ siteFiles, projectId: "p", shopId: "press-a", workDir, files }), /upload failed/);
+  assert.equal(started, 8);
+  assert.equal(finished, 7);
 });
