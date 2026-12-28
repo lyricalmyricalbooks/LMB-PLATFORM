@@ -84,7 +84,7 @@ import { inSiteStyle, matchTheRest } from "./siteStyle";
 import { ownFonts, ownFontsCss } from "../../features/site/ownFonts";
 import { websiteColours } from "./colourMath";
 import { StudioSearch } from "./StudioSearch.tsx";
-import { buildStudioIndex, contextCommands, searchedDevice, searchStudio, suggestSearches, type SearchEntry, type StudioActionId } from "./studioSearch";
+import { HOW_TO_NEXT, buildStudioIndex, contextCommands, searchedDevice, searchStudio, suggestSearches, type SearchEntry, type StudioActionId } from "./studioSearch";
 import { SHOP_ONLY_ACTIONS } from "./studioPlaces";
 import { resolveProductRoutes } from "../../features/site/productRoutes";
 import { groupLabel, isGroupSurface, SECTION_GROUP_KEYS, type SectionGroupKey } from "../../features/site/sectionGroups";
@@ -185,6 +185,7 @@ const isConnectedValue = (v: any) => isDynamic(v) || hasTokens(v);
 import { allPages, type PageCard } from "./allPages";
 import { createPageCamera, PART_WIDTH, PICTURE_WIDTH, type PageCamera, type Snap } from "./pageCamera";
 import { troubleOf } from "../../features/site/previewCheckoutTrouble";
+import { pageToTurnTo, styleShowsOn, wordShowsOn, type ShowsOn } from "./settingPages";
 import { afterPayingAs, previewPath, showsAfterPaying } from "./previewPaths";
 import { StudioCheckoutSide } from "./StudioCheckoutSide";
 import type { AfterPaying } from "../../features/site/previewSampleCart";
@@ -465,8 +466,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   }, [initialLocation?.sectionId, showGlobal, design, templateId]);
   const [adding, setAdding] = useState<number | null>(null);
   /** Add opened from Find anything › Draft with AI: it starts there. */
-  const [addWithAi, setAddWithAi] = useState(false);
-  useEffect(() => { if (adding === null) setAddWithAi(false); }, [adding]);
+  const [addWithAi, setAddWithAi] = useState(false), [addFind, setAddFind] = useState("");
+  useEffect(() => { if (adding === null) { setAddWithAi(false); setAddFind(""); } }, [adding]);
   const [blockId, setBlockId] = useState<string | null>(null);
   const [mode, setMode] = useState<"edit" | "browse">("edit");
   // Which panel shows: the list or a workspace ("outline"), what is picked ("settings"), or only the page ("preview").
@@ -1672,7 +1673,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const editingPopup = showGlobal && globalGroup === "overlaySections";
   // Opening a Style category for a pop-over (Cart drawer, Pop-up window) opens it in the preview too,
   // so its controls change something the owner can see; leaving the category closes it again.
-  const categoryOverlay = leftTab === "style" && styleCategory ? CATEGORY_PAGES[styleCategory]?.overlay : undefined;
+  const [wordOverlay, setWordOverlay] = useState<{ group: string; overlay: ShowsOn["overlay"] } | null>(null); // a word picked in Find that is inside the bag, the search or the cookie notice
+  const categoryOverlay = leftTab === "style" && styleCategory ? CATEGORY_PAGES[styleCategory]?.overlay
+    : leftTab === "text" && wordOverlay?.group === textCategory ? wordOverlay.overlay : undefined;
   useEffect(() => {
     if (previewStatus !== "ready") return;
     if (editingPopup) { postPreview({ type: "OPEN_OVERLAY", overlay: "popup" }); return; }
@@ -2112,13 +2115,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setLeftTab("sections"); setStyleFocus(null); setSelectedId(null); setBlockId(null); setMobilePanel("outline");
     if (selectedElement) { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); }
   };
-  const openAdd = () => {
-    if (adding !== null) { closePanel(); return; }
+  /** `find` turns the list to the parts with that name (Find › Add to this page). */
+  const openAdd = (find = "") => {
+    if (adding !== null && !find) { closePanel(); return; }
     if (helperOpen) showHelper(false);
     setPagesOpen(false); setPlan(null);
     const at = selected ? sections.findIndex(x => x.id === selected.id) : -1;
     closePanel();
-    setLeftTab("sections"); setStyleFocus(null); setAdding(at < 0 ? sections.length : at + 1);
+    setLeftTab("sections"); setStyleFocus(null); setAdding(at < 0 ? sections.length : at + 1); setAddFind(find);
   };
   const openLook = () => {
     if (openNow === "look") { closePanel(); return; }
@@ -2754,10 +2758,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const flashPanel = (selector: string, focusInside = false) => setTimeout(() => {
     const el = document.querySelector<HTMLElement>(selector);
     if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    // A whole panel already in sight stays put: centring it would push its title out of view.
+    const at = el.getBoundingClientRect().top;
+    if (focusInside) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    else if (at < 0 || at > window.innerHeight * .5) el.scrollIntoView({ behavior: "smooth", block: "start" });
     el.classList.add("studio-flash");
     setTimeout(() => el.classList.remove("studio-flash"), 1600);
-    if (focusInside) el.querySelector<HTMLElement>("input, textarea, select, button")?.focus({ preventScroll: true });
+    // The setting itself, not the little "About" button beside its name.
+    if (focusInside) el.querySelector<HTMLElement>("input:not([disabled]), textarea, select, button:not([aria-label^='About'])")?.focus({ preventScroll: true });
   }, 160);
   flashPanelRef.current = flashPanel;
   /** Opens a word where it lives: its group, the thing it belongs to, then its own box. False when there is no such word. */
@@ -2965,6 +2973,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (page && page !== template.id) { setTemplateId(page); placeTimerRef.current = setTimeout(act, kind === "bag" ? 1800 : 60); }
     else act();
   };
+  /** Turns the preview to a page that shows these settings or words: a change nobody can see feels broken. */
+  const turnToShow = (kind: "style" | "copy", group: string, key?: string) => {
+    const shows = kind === "style" ? styleShowsOn(group) : wordShowsOn(group, key);
+    const page = pageToTurnTo(shows, template.id, templates.map(x => x.id), group);
+    if (page) { setShowGlobal(false); setTemplateId(page); }
+    setWordOverlay(kind === "copy" && shows.overlay ? { group, overlay: shows.overlay } : null);
+  };
   const goToResult = (entry: SearchEntry, query = "") => {
     if (placeTimerRef.current) { clearTimeout(placeTimerRef.current); placeTimerRef.current = null; }
     const t = entry.target;
@@ -2974,6 +2989,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setMobilePanel("outline");
     if (t.type === "action") { runAction(t.id); return; }
     if (t.type === "context") { runContext(t.id); return; }
+    if (t.type === "part") { openAdd(t.find); return; }
     if (t.type === "place") { goPlace(t.go, entry.title, t.page); return; }
     if (t.type === "settings") {
       if (t.featureId && features.states[t.featureId as StudioFeatureKey] === "turnOn") {
@@ -2983,7 +2999,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       openAdmin(`settings/${t.page}`);
       return;
     }
-    if (t.type === "style" && t.key) turnCheckout(t.key.replace(/^regions\./, ""));
+    if (t.type === "style" || t.type === "copy") {
+      turnToShow(t.type, t.type === "style" ? t.groupId : t.group, t.key);
+      if (t.key) turnCheckout(t.key.replace(/^regions\./, ""));
+    }
     if (t.type === "element") {
       const item = structure && [...structure.header, ...structure.main, ...structure.footer, ...structure.overlay, ...structure.page]
         .flatMap(function all(i: StructureItem): StructureItem[] { return [i, ...i.children.flatMap(all)]; }).find(i => i.key === t.key);
@@ -2995,6 +3014,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       // "Browse Style / Text & labels" means the browse home, not the last category used.
       setLeftTab(t.tab); setStyleFocus(null); setSelectedId(null); setBlockId(null);
       setStyleCategory(null); setStyleSearch(""); setTextCategory(""); setCopyFilter("");
+      if (HOW_TO_NEXT[entry.id]) say("ok", HOW_TO_NEXT[entry.id]);
       return;
     }
     if (t.type === "style") {
@@ -3286,7 +3306,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 onMakeAll={(key, value) => change(d => writeDesignValue(d, key, value, "all"))} />
             )}
             {leftTab === "style" && !styleSearch.trim() && !styleCategory && !styleFocus && (
-              <SettingsHome headings={themeHome} map={SHOP_MAP} onOpen={(id) => setStyleCategory(id)} onShowOnPage={showOnPage}
+              <SettingsHome headings={themeHome} map={SHOP_MAP} onOpen={(id) => { turnToShow("style", id); setStyleCategory(id); }} onShowOnPage={showOnPage}
                 changedTotal={changed.total} onOpenChanged={() => setStyleCategory(CHANGED_CATEGORY)} />
             )}
             {leftTab === "style" && !styleSearch.trim() && styleCategory && !styleFocus && (() => {
@@ -3407,7 +3427,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                     {copyFilter && <button type="button" className="studio-search-clear" aria-label="Clear search" onClick={() => setCopyFilter("")}><X size={14} aria-hidden="true" /></button>}
                   </div>
                 </div>
-                {!q && !textCategory && <SettingsHome headings={textHome} onOpen={(id) => setTextCategory(id)}
+                {!q && !textCategory && <SettingsHome headings={textHome} onOpen={(id) => { turnToShow("copy", id); setTextCategory(id); }}
                   changedTotal={textChangedTotal} changedNoun="label" onOpenChanged={() => setTextCategory(CHANGED_CATEGORY)} />}
                 {!q && !textCategory && (
                   <section className="studio-words-language" data-studio-panel="copy:Shop language">
@@ -4063,7 +4083,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           </section>)}
         </div>}
       </Dialog>
-      <StudioSearch open={findOpen} onClose={() => setFindOpen(false)} index={searchIndex} context={paletteContext} beforeShop={beforeShop} features={features} onPick={goToResult} />
+      <StudioSearch open={findOpen} onClose={() => setFindOpen(false)} index={searchIndex} context={paletteContext} beforeShop={beforeShop} features={features} parts={SECTION_REGISTRY} onPick={goToResult} />
       <StudioShareLink share={shareDraft} onClose={() => setShareDraft(null)}
         links={{ create: (d, name, days) => adminApi.createPreviewLink(d, name, days), list: () => adminApi.listPreviewLinks(), revoke: token => adminApi.revokePreviewLink(token) }}
         askConfirm={askConfirm} say={(kind, text) => say(kind, text)} />
@@ -4123,7 +4143,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         pageLabel={showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label} deviceLabel={REGION_DEVICE_LABELS[device].toLowerCase()}
         designResults={checksOpen ? [...designChecks(design), designSize(design)] : []} onShow={showFinding} onFix={fixFinding} site={sitePanel} />
       {adding !== null && <StudioSectionLibrary registry={SECTION_REGISTRY} appBlocks={appBlocks} features={features} design={design} look={thumbLook} draw={drawParts} ready={ready} services={shopKind(shopSells) === "services"}
-        surface={showGlobal ? globalGroup : template.id} place={addPlace} startOnAi={addWithAi}
+        surface={showGlobal ? globalGroup : template.id} place={addPlace} startOnAi={addWithAi} startFind={addFind}
         onPick={addSection} onPickBestPlace={addSectionBestPlace} onPickPreset={addPreset} onAddDraft={aiOn ? addDraftedSection : undefined}
         onRenamePreset={renamePresetAsk} onDeletePreset={deletePresetNow} onRenameShared={renameSharedAsk} onDeleteShared={deleteSharedNow}
         small={fixedPart && { text: fixedPart.type === SHOP_PART.type ? "Something small above the products, such as a delivery note?" : "Something small beside the price, such as a shipping note?",

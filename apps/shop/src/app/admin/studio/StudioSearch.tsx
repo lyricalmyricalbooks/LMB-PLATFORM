@@ -1,9 +1,10 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useShopWords } from "../shopWords";
-import { ChevronRight, Search, X } from "lucide-react";
+import { ChevronRight, Plus, Search, X } from "lucide-react";
 import { Dialog } from "../riso/components";
 import { paletteGroups, pushRecent, suggestSearches, warmSearchIndex, type SearchEntry } from "./studioSearch";
 import { oneSmallPiece, plainName, PLACE_ENTRIES, placesFor, shortTrail, SHOP_ONLY_PLACES } from "./studioPlaces";
+import { knownAnswers, partsToAdd } from "./studioAnswers";
 import { filterPlace, type StudioFeatures } from "./studioFeatures";
 
 const RECENT_KEY = "studio-find-recent";
@@ -18,7 +19,7 @@ const FIRST = 8;
 type Group = { title: string; entries: SearchEntry[]; note?: string };
 
 /** What a query finds, in the order an owner needs it: places, then settings and words, then single small pieces. */
-export function findGroups(index: SearchEntry[], query: string, options: { context: SearchEntry[]; recent: string[]; all?: boolean; beforeShop?: boolean; features?: StudioFeatures }): { groups: Group[]; more: number } {
+export function findGroups(index: SearchEntry[], query: string, options: { context: SearchEntry[]; recent: string[]; all?: boolean; beforeShop?: boolean; features?: StudioFeatures; parts?: { type: string; label: string }[] }): { groups: Group[]; more: number } {
   const placeEntries = PLACE_ENTRIES.flatMap(e => {
     if (e.target.type !== "place") return [e];
     if (options.beforeShop && SHOP_ONLY_PLACES.has(e.target.go)) return [];
@@ -32,16 +33,21 @@ export function findGroups(index: SearchEntry[], query: string, options: { conte
   if (query.trimStart().startsWith(">")) return { groups: groups.map(g => ({ ...g, title: "What the designer can do", entries: g.entries.filter(e => e.target.type !== "place") })), more: 0 };
   const found = groups.flatMap(g => g.entries), note = groups.find(g => g.note)?.note?.replace(" — ", ": ");
   const places = note?.startsWith("Closest") ? [] : found.filter(e => e.target.type === "place").slice(0, 3);
+  // What an owner asks for in their own words comes first, and once: a known answer, then a part to add to the page.
+  const answers = knownAnswers([...placeEntries, ...index], query), adds = partsToAdd(options.parts || [], query, options.features);
+  const answered = new Set(answers.map(e => e.id));
   const seen = new Set<string>();
   const rest = found.filter(e => {
-    if (e.target.type === "place") return false;
+    if (e.target.type === "place" || answered.has(e.id)) return false;
     const same = `${plainName(e.title)}|${shortTrail(e.trail || e.where)}`;
     return !seen.has(same) && Boolean(seen.add(same));
   });
   const main = rest.filter(e => !oneSmallPiece(e)), small = rest.filter(oneSmallPiece);
   const ordered = [...main, ...small], shown = options.all ? ordered : ordered.slice(0, FIRST);
   const out: Group[] = [
-    { title: "Places", entries: places },
+    { title: "Most likely", entries: answers },
+    { title: "Places", entries: places.filter(e => !answered.has(e.id)) },
+    { title: "Add to this page", entries: places.length ? adds.filter(e => e.bias) : adds }, // beside a place, only a part that is really called that
     { title: "Settings and words", entries: shown.filter(e => !oneSmallPiece(e)), note },
     { title: "One small piece only", entries: shown.filter(oneSmallPiece), note: main.length ? undefined : note },
   ];
@@ -52,8 +58,8 @@ export function findGroups(index: SearchEntry[], query: string, options: { conte
  * Find: every place of the designer in one list, and one box that looks through all of it (settings, words, pages,
  * products, parts and actions). Typing ">" lists what the designer can do; the button under the places does the same.
  */
-export function StudioSearch({ open, onClose, index, context = [], beforeShop = false, features, onPick }: {
-  open: boolean; onClose: () => void; index: SearchEntry[]; context?: SearchEntry[]; beforeShop?: boolean; features?: StudioFeatures; onPick: (entry: SearchEntry, query: string) => void;
+export function StudioSearch({ open, onClose, index, context = [], beforeShop = false, features, parts, onPick }: {
+  open: boolean; onClose: () => void; index: SearchEntry[]; context?: SearchEntry[]; beforeShop?: boolean; features?: StudioFeatures; parts?: { type: string; label: string }[]; onPick: (entry: SearchEntry, query: string) => void;
 }) {
   const w = useShopWords();
   const [q, setQ] = useState("");
@@ -62,7 +68,7 @@ export function StudioSearch({ open, onClose, index, context = [], beforeShop = 
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
   const [all, setAll] = useState(false);
-  const { groups, more } = useMemo(() => findGroups(index, q, { context, recent, all, beforeShop, features }), [index, q, context, recent, all, beforeShop, features]);
+  const { groups, more } = useMemo(() => findGroups(index, q, { context, recent, all, beforeShop, features, parts }), [index, q, context, recent, all, beforeShop, features, parts]);
   const placeGroups = useMemo(() => placesFor(beforeShop, features), [beforeShop, features]);
   const results = useMemo(() => groups.flatMap(g => g.entries), [groups]);
   useEffect(() => { if (open) { setQ(""); setAll(false); setActive(0); setRecent(readRecent()); setTimeout(() => inputRef.current?.focus(), 30); } }, [open]);
@@ -111,8 +117,8 @@ export function StudioSearch({ open, onClose, index, context = [], beforeShop = 
                   return (
                     <li key={`${g.title}:${r.id}`} id={`${listId}-${i}`} role="option" aria-selected={i === active} className="studio-find-row" data-kind={r.kind}
                       data-active={i === active || undefined} onMouseEnter={() => setActive(i)} onClick={() => pick(r)}>
-                      <span className="studio-find-main"><strong>{w(plainName(r.title))}</strong>{shortTrail(r.trail || r.where) && <small>{w(shortTrail(r.trail || r.where))}</small>}</span>
-                      {r.keys ? <kbd className="studio-find-keys">{r.keys}</kbd> : <ChevronRight size={16} aria-hidden />}
+                      <span className="studio-find-main"><strong>{w(plainName(r.title))}</strong>{r.target.type !== "part" && shortTrail(r.trail || r.where) && <small>{w(shortTrail(r.trail || r.where))}</small>}</span>
+                      {r.keys ? <kbd className="studio-find-keys">{r.keys}</kbd> : r.target.type === "part" ? <Plus size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
                     </li>
                   );
                 })}

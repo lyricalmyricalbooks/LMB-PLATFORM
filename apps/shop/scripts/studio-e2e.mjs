@@ -4989,6 +4989,32 @@ await check("the thank-you page shows in the designer: by its own switch, by Fin
   await form.waitFor({ timeout: 15000 });
 }, "?starter=starter-homeware&goods=starter-homeware#designer");
 
+await check("Find answers an owner's own words: it offers the part to add, and turns the page to where a setting shows", desktop, async page => {
+  await previewReady(page);
+  const frame = page.frameLocator("iframe").first(), box = page.getByRole("combobox", { name: /^Find a setting/ });
+  const find = async words => {
+    await page.getByRole("button", { name: "Find", exact: true }).click();
+    await box.fill(words);
+    await page.waitForTimeout(700);
+  };
+  await find("add a video");
+  await page.getByRole("option", { name: "Video", exact: true, selected: true }).waitFor({ timeout: 5000 });
+  await page.keyboard.press("Enter");
+  const add = page.getByRole("textbox", { name: "Find a part" });
+  await add.waitFor({ timeout: 10000 });
+  if (await add.inputValue() !== "Video") throw new Error("Add did not open with the part asked for");
+  if (!await add.evaluate(el => el === document.activeElement)) throw new Error("Add did not start in its search box");
+  await page.getByRole("button", { name: /^Video, centred/ }).first().waitFor({ timeout: 15000 });
+  await page.keyboard.press("Escape");
+  await find("description link colour");
+  await page.keyboard.press("Enter");
+  await frame.getByRole("button", { name: /add to bag/i }).first().waitFor({ timeout: 20000 });
+  await find("wishlist title");
+  await page.keyboard.press("Enter");
+  await page.locator('[data-copy-key="wishlistTitle"] textarea').fill("Things I like");
+  await frame.getByText("Things I like").first().waitFor({ timeout: 20000 });
+}, "?starter=starter-homeware&goods=starter-homeware#designer");
+
 await check("every page after paying shows in the designer, and a word only one of them has turns the page to it", desktop, async page => {
   await previewReady(page);
   const frame = page.frameLocator("iframe").first(), stands = page.getByRole("combobox", { name: "The payment is" });

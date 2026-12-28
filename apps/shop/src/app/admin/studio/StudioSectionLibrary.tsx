@@ -10,6 +10,7 @@ import { placementHint, sharedBlockUsage, type LibraryMeta } from "./sectionLibr
 import { designGroups, inWantedOrder, kindsFor, sectionDesigns, withAppDesigns, type SectionKind } from "./sectionDesigns";
 import { SectionThumb, type ThumbLook } from "./sectionThumbs";
 import { layoutName, partName } from "./partNames";
+import { partWords } from "./studioAnswers";
 import { PagePicture } from "./PagePicture";
 import type { Snap } from "./pageCamera";
 import { googleFontHref } from "../../features/site/fonts";
@@ -52,6 +53,8 @@ export type LibraryProps = {
   onAddDraft?: (sections: Section[]) => void;
   /** Find anything › Draft a section with AI: opens on the AI's place. */
   startOnAi?: boolean;
+  /** Find anything › Add to this page: opens on the parts with this name. */
+  startFind?: string;
 };
 
 const defaultsOf = (registry: LibraryMeta[], type: string) => (registry.find(m => m.type === type) as any)?.defaults || {};
@@ -100,7 +103,7 @@ export function StudioSectionLibrary(p: LibraryProps) {
     const link = Object.assign(document.createElement("link"), { id, rel: "stylesheet", href: googleFontHref(font) });
     document.head.appendChild(link);
   }, [p.look?.font]);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(p.startFind || "");
   const designs = useMemo(() => {
     const all = inWantedOrder(withAppDesigns(sectionDesigns(p.registry), p.appBlocks ?? []));
     return p.features ? all.filter(d => isSectionDesignAvailable(p.features!, d)) : all;
@@ -122,7 +125,7 @@ export function StudioSectionLibrary(p: LibraryProps) {
   const shared: SharedBlock[] = p.design.sharedBlocks || [];
   const everywhere = view === "all" || Boolean(q.trim());
   const groups = useMemo(() => view === "saved" && !q.trim() || view === "ai" && !q.trim() ? [] : designGroups(designs, q, everywhere ? null : view as SectionKind,
-    d => `${layoutName(d)} ${metaOf.get(d.type)?.label || ""} ${partName(d.type, "")} ${metaOf.get(d.type)?.bestIn?.note || ""}`, p.services), [designs, q, view, everywhere, metaOf, p.services]);
+    d => `${layoutName(d)} ${metaOf.get(d.type)?.label || ""} ${partName(d.type, "")} ${partWords(d.type)} ${metaOf.get(d.type)?.bestIn?.note || ""}`, p.services), [designs, q, view, everywhere, metaOf, p.services]);
   const foundPresets = presets.filter(x => q.trim() ? String(x.name || "").toLowerCase().includes(q.trim().toLowerCase()) : view === "saved" || view === "all");
 
   const pictures = usePictures(p.draw, [
@@ -147,7 +150,7 @@ export function StudioSectionLibrary(p: LibraryProps) {
           </div>
           <label className="studio-library-search">
             <Search size={16} aria-hidden />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Find a part" aria-label="Find a part" />
+            <input data-autofocus={p.startFind ? "" : undefined} value={q} onChange={e => setQ(e.target.value)} placeholder="Find a part" aria-label="Find a part" />
           </label>
           <IconButton label="Close" onClick={p.onClose}><X size={18} aria-hidden /></IconButton>
         </header>

@@ -61,9 +61,10 @@ export const PLACE_ENTRIES: SearchEntry[] = STUDIO_PLACES.flatMap(g => g.places.
 const NOT_A_PLACE = /^(designer|style|look|every setting|text & labels|more choices)$/i;
 /** "Style › Every setting › Product page › Price" as an owner needs it: "Product page › Price". */
 export const shortTrail = (trail: string) => trail.split(" › ").filter(x => !NOT_A_PLACE.test(x.trim())).filter((x, i, a) => x !== a[i - 1]).slice(-2).join(" › ");
-/** A setting's name without what only its own box needs: "Price size · desktop (0 = automatic)" reads "Price size, on computers". */
+/** A setting's name without what only its own box needs, or a long aside: "Price size · desktop (0 = automatic)" reads "Price size, on computers". */
 export const plainName = (title: string) => title
   .replace(/\s*\((?=[^)]*(=|automatic|blank|empty|leave))[^)]*\)/gi, "")
+  .replace(/\s*\([^)]{25,}\)/g, "")
   .replace(/\s*·\s*desktop\b/i, ", on computers").replace(/\s*·\s*tablet\b/i, ", on tablets").replace(/\s*·\s*(phone|mobile)\b/i, ", on phones");
 /** The controls for one small piece of a page ("Fine-tune one element"): useful when asked for by name, noise above the real setting. */
 export const oneSmallPiece = (e: SearchEntry) => /fine-tune/i.test(e.trail || e.where) || (e.target.type === "style" && Boolean(e.target.key?.startsWith("regions.")));
