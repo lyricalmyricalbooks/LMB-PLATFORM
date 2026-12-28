@@ -133,7 +133,8 @@ test("the new address never ends up with less than it had", async () => {
   await w.registry.createShop("mine", { shopId: "mine", pressName: "Mine", ownerEmail: NEW, status: "live" });
   await w.registry.createShop("both", { shopId: "both", pressName: "Both", ownerEmail: "cy@example.com", status: "live" });
   await w.registry.createShop("co", { shopId: "co", pressName: "Co", ownerEmail: "cy@example.com", status: "live" });
-  for (const [shopId, email, role] of [["mine", OLD, "staff"], ["both", OLD, "author"], ["both", NEW, "staff"], ["co", OLD, "owner"], ["co", NEW, "staff"]]) {
+  await w.registry.createShop("more", { shopId: "more", pressName: "More", ownerEmail: "cy@example.com", status: "live" });
+  for (const [shopId, email, role] of [["mine", OLD, "staff"], ["both", OLD, "author"], ["both", NEW, "staff"], ["co", OLD, "owner"], ["co", NEW, "staff"], ["more", OLD, "staff"], ["more", NEW, "bookkeeper"]]) {
     await w.memberships.set(shopId, email, { shopId, email, role });
     await w.shopData.set(shopId, `members/${email}`, { role });
   }
@@ -142,5 +143,22 @@ test("the new address never ends up with less than it had", async () => {
   assert.equal((await w.memberships.get("both", NEW)).role, "staff");
   assert.equal((await w.memberships.get("co", NEW)).role, "owner");
   assert.equal((await w.shopData.get("co", `members/${NEW}`)).role, "owner");
-  for (const shopId of ["mine", "both", "co"]) assert.deepEqual([await w.memberships.get(shopId, OLD), await w.shopData.get(shopId, `members/${OLD}`)], [null, null]);
+  assert.equal((await w.shopData.get("more", `members/${NEW}`)).role, "staff", "the bigger of the two");
+  for (const shopId of ["mine", "both", "co", "more"]) assert.deepEqual([await w.memberships.get(shopId, OLD), await w.shopData.get(shopId, `members/${OLD}`)], [null, null]);
+});
+
+test("help given for today only still ends today, and somebody taken off a team isn't put back", async () => {
+  const w = await world();
+  const until = "2026-12-29T05:00:00.000Z";
+  // As the shop's database answers: a time comes back as words, and has to go back as a time.
+  await w.shopData.set("fern", `members/${OLD}`, { role: "fairHelper", name: "Ada", until, lastSignInAt: "2026-12-28T09:00:00Z" });
+  await w.registry.createShop("left", { shopId: "left", pressName: "Left", ownerEmail: "cy@example.com", status: "live" });
+  await w.memberships.set("left", OLD, { shopId: "left", email: OLD, role: "staff" });
+  await w.make()(w.ask);
+  const moved = await w.shopData.get("fern", `members/${NEW}`);
+  assert.ok(moved.until instanceof Date);
+  assert.equal(moved.until.toISOString(), until);
+  assert.deepEqual([moved.role, moved.name, moved.lastSignInAt], ["fairHelper", "Ada", undefined]);
+  assert.equal((await w.memberships.get("fern", NEW)).role, "fairHelper", "the shop's own list is the truth");
+  assert.deepEqual([await w.shopData.get("left", `members/${NEW}`), await w.memberships.get("left", NEW), await w.memberships.get("left", OLD)], [null, null, null]);
 });

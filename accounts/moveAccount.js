@@ -15,6 +15,18 @@
 //                 the new account's own list, which is where its page looks for its shops (accounts.js myShops)
 //   not yet a shop  sign-ups still in line and unfinished set-ups (`presses`), so they are made in the new name
 //   teams         other people's shops the old address helps in: the same role, never a smaller one than the new had
+/** Most access first (accounts/roles.js), for somebody who is on a team at both addresses. */
+const RANK = ["owner", "staff", "bookkeeper", "frontDesk", "fairHelper", "provider", "author"];
+const lasts = (doc) => (doc?.until ? Date.parse(doc.until) : Infinity);
+/** Whether `a` lets somebody do more than `b`: a bigger role, or the same one for longer. */
+const more = (a, b) => !b || RANK.indexOf(a.role) < RANK.indexOf(b.role) || (a.role === b.role && lasts(a) > lasts(b));
+/**
+ * A place on a shop's team, for the new address: everything it said, a "today only" end above all, less what was about
+ * the old sign-in. The end goes back as a time: as words the shop would never see it pass (apps/shop roles.js `until`).
+ */
+function placeFor({ lastSignInAt: _signIn, inviteRequestedAt: _asked, changedAt: _changed, until, ...doc }, at) {
+  return { ...doc, ...(until ? { until: new Date(until) } : {}), addedBy: "recovery", addedAt: at };
+}
 const normal = (email) => String(email ?? "").trim().toLowerCase();
 
 /** `nothingMoved` is true when it was found before the first write: the request can still be stopped or said no to. */
@@ -92,9 +104,14 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
       const has = await memberships.get(shopId, fresh);
       const alive = row && started(row);
       // The shop's own owner needs no place on its team, and a place would make them less than the owner (accounts.js roleIn).
-      if (normal(row?.ownerEmail) !== fresh && (!has || (member.role === "owner" && has.role !== "owner"))) {
-        if (alive) await shopData.set(shopId, `members/${fresh}`, { role: member.role, addedBy: "recovery", addedAt: at() });
-        await memberships.set(shopId, fresh, { ...member, email: fresh });
+      if (normal(row?.ownerEmail) !== fresh) {
+        // The shop's own list is the truth; the platform's row is only a copy (teamSync.js). Off the list means off the team.
+        const held = alive ? await shopData.get(shopId, `members/${old}`) : member;
+        const there = alive ? await shopData.get(shopId, `members/${fresh}`) : has;
+        if (held && more(held, there)) {
+          if (alive) await shopData.set(shopId, `members/${fresh}`, placeFor(held, at()));
+          await memberships.set(shopId, fresh, { ...member, email: fresh, role: held.role });
+        } else if (there && !has) await memberships.set(shopId, fresh, { ...member, email: fresh, role: there.role });
       }
       if (alive) await shopData.remove(shopId, `members/${old}`);
       if (!rows.some((mine) => mine.shopId === shopId)) teams.push(shopId);
