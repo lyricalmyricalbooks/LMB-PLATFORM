@@ -95,6 +95,7 @@ import { handOver } from "./helper/handOver";
 import { pagesIn, pointAt, SPOTS, SWITCHED_ON, WAYS } from "./helper/goTo";
 import { firstGuides, GUIDES, guidesForPage, TOUR, type Guide } from "./guides/guides";
 import { GUIDE_ASKED_EVENT } from "./guides/startGuides";
+import { useWrittenHelp, withWritten } from "./writtenHelp";
 import { PageHelpPanel } from "./pageHelp/PageHelpPanel";
 import { pageHelpFor, pageHelpKey } from "./pageHelp/pageHelp";
 import { announceShopOpened, askToOpen, HOME_ASKED_EVENT, isTourSuppressedForVisit, useRunLeft, useSetupBusy, useSetupShowing } from "./overview/firstStep";
@@ -623,6 +624,7 @@ export function Dashboard() {
   const [helpAnswer, setHelpAnswer] = useState("");
   // The "?" by the page title: its panel, or its tour of the page from one part (pageHelp/PageHelpPanel.tsx).
   const [pageHelp, setPageHelp] = useState<{ mode: "panel" } | { mode: "tour"; start: number } | null>(null);
+  const writtenHelp = useWrittenHelp(pageHelp?.mode === "panel");
   useEffect(() => { setPageHelp(null); }, [activeTab, settingsTab, subTab]);
   const endTour = () => { markTourSeen(); void markTourSeenOnAccount(); };
   // On Home the welcome waits only while a setup page is open or still loading: a new owner is offered the tour and the
@@ -1577,7 +1579,7 @@ export function Dashboard() {
         }} />}
 
       {helpForPage && <PageHelpPanel open={pageHelp?.mode === "panel"} onClose={() => setPageHelp(null)} title={helpTitle} help={helpForPage} appearance={appearance}
-        guides={guidesForPage(helpPageKey)} answers={answersForPage(articlesFor(COMBINED ? "both" : "shop", sellsAnswer, shopType), helpPageKey, { combined: COMBINED })}
+        guides={guidesForPage(helpPageKey)} answers={answersForPage(withWritten(articlesFor(COMBINED ? "both" : "shop", sellsAnswer, shopType), writtenHelp.pages), helpPageKey, { combined: COMBINED })}
         onGuide={(g) => { setPageHelp(null); setGuide(g); }} onAnswer={(id) => { setHelpAnswer(id); setPageHelp(null); void goTo("help"); }}
         onMoreHelp={() => { setPageHelp(null); void goTo("help"); }} />}
 

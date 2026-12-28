@@ -6,6 +6,7 @@ import { guideForAnswer, type Guide } from "../guides/guides";
 import type { Page } from "./goTo";
 import { saidParts } from "./tileRules";
 import { Lead, Steps } from "./tiles";
+import { goesTo } from "../writtenHelp";
 
 export type HelperHelp = {
   combined: boolean; sells: string | null; kind: "products" | "services" | "both" | null;
@@ -21,6 +22,8 @@ const JOBS: Record<string, string> = { discounts: "Make a discount code", "add-a
 export function HelpAnswer({ entry, help, busy, onStart, onElse }: { entry: HelpEntry; help: HelperHelp; busy: boolean; onStart: (skill: string) => void; onElse: () => void }) {
   const w = useShopWords();
   const page = (entry.where || []).map((path) => ({ path, page: wherePage(path, { combined: help.combined }) })).find((p) => p.page);
+  // A page written in the control room says where it takes its reader.
+  const written = entry.open ? goesTo(entry, { combined: help.combined }) : null;
   const job = JOBS[entry.id];
   const guide = help.onGuide ? guideForAnswer(entry.id) : undefined;
   // The answer comes first; what was asked is on the quiet line under the card.
@@ -30,8 +33,13 @@ export function HelpAnswer({ entry, help, busy, onStart, onElse }: { entry: Help
       <Lead tone="white" title={said.title || entry.question} />
       {rest.map((line) => <p key={line} className="hb-words">{line}</p>)}
       {!!entry.steps?.length && <Steps steps={entry.steps} />}
+      {entry.more?.answer.map((line) => <p key={line} className="hb-words">{line}</p>)}
+      {!!entry.more?.steps?.length && <Steps steps={entry.more.steps} />}
       <div className="hp-acts">
-        {page?.page && <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" onClick={() => help.onOpen(page.page!)}>Go to {page.path}</button>}
+        {written && (written.url
+          ? <a className="rp-btn rp-btn-primary rp-btn-sm" href={written.url} target="_blank" rel="noopener noreferrer">Go to {written.label}</a>
+          : <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" onClick={() => help.onOpen(written.page!)}>Go to {written.label}</button>)}
+        {!written && page?.page && <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" onClick={() => help.onOpen(page.page!)}>Go to {page.path}</button>}
         {guide && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => help.onGuide!(guide)}>Show me</button>}
         {job && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={busy} onClick={() => onStart(job)}>{w(job)}</button>}
       </div>

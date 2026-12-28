@@ -5,8 +5,8 @@
 .rp .rp-help-page p { margin: 0; }
 .rp-help-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; }
 .rp-help-top[data-one] { grid-template-columns: minmax(0, 1fr); }
-.rp-help-ask { display: grid; align-content: center; justify-items: start; gap: 18px; padding: 30px 32px; border-radius: var(--rp-radius-lg); background: var(--rp-tile-mint); color: var(--rp-on-tile); }
-.rp:not(.studio-editor) .rp-help-page .rp-help-ask h2 { font-size: clamp(26px, 2.6vw, 36px); line-height: 1.08; letter-spacing: -.035em; }
+.rp-help-ask { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start; gap: 18px; padding: 30px 32px; border-radius: var(--rp-radius-lg); background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.rp:not(.studio-editor) .rp-help-page .rp-help-ask h2 { white-space: normal; text-wrap: balance; font-size: clamp(26px, 2.6vw, 36px); line-height: 1.08; letter-spacing: -.035em; }
 .rp .rp-help-box { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; min-height: 60px; padding: 0 20px; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text-muted); }
 .rp .rp-help-box:focus-within { box-shadow: var(--rp-focus-ring); }
 .rp .rp-help-box input, .rp .rp-help-box input:focus { appearance: none; flex: 1; min-width: 0; height: auto; min-height: 0; padding: 0; border: 0; border-radius: 0; outline: 0; box-shadow: none; background: transparent; color: var(--rp-text); font: inherit; font-size: 17px; line-height: 1.4; }

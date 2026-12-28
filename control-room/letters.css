@@ -406,3 +406,17 @@
   .rp.cl .cr-site-page[data-width="wide"] { display: none; }
   .rp.cl .cr-site-page[data-width="phone"] { flex: 1 1 100%; }
 }
+
+/* Inbox › Help pages (ui/helpPagesPage.js): the page being written, and how it reads in a shop. */
+.rp.cl .cr-help-form { display: grid; gap: 18px; align-content: start; align-self: start; min-width: 0; }
+.rp.cl .cr-help-form > * { margin: 0; min-width: 0; }
+.rp.cl .cr-help-form .rp-field { display: grid; gap: 8px; }
+.rp.cl .cr-help-form .rp-field[hidden] { display: none; }
+.rp.cl .cr-help-form textarea { resize: vertical; line-height: 1.5; }
+.rp.cl .cr-help-side { align-content: start; align-self: start; }
+.rp.cl .cr-help-done { gap: 12px; }
+.rp.cl .cr-help-look { display: grid; gap: 14px; justify-items: start; margin-top: 16px; font-size: 16px; line-height: 1.55; overflow-wrap: anywhere; }
+.rp.cl .cr-help-look > * { margin: 0; }
+.rp.cl .cr-help-look > h3 { font-size: 22px; line-height: 1.25; }
+.rp.cl .cr-help-look > ol { display: grid; gap: 10px; padding-inline-start: 24px; }
+.rp.cl .cr-help-look > .rp-btn { pointer-events: none; margin-top: 6px; }

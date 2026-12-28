@@ -10,11 +10,12 @@
 //   apps.connect { app, values, by }, apps.choose { app, choice, by }, apps.test { app }, apps.disconnect { app, by }
 //                                the app's new state (services/connectors/connectors.js); the shop let only its owner ask
 //   apps.phrase { app }          { phrase }   what Another app checks our messages with
+//   help.*                       Help pages written in the control room (control-room/helpPages.js `shopSide`), when `help` is passed in
 //   shippo.*                     Connect Shippo (services/shippo/link.js), when `shippo` is passed in
 //
 // Our own apps carry `own` (their short name) in both lists, so the shop can match them to its own pages.
 //
-//   createAppShopDoor({ registry, installs, makers, connections?, connectors?, shippo? })  ->  shopCall(request)
+//   createAppShopDoor({ registry, installs, makers, connections?, connectors?, shippo?, help? })  ->  shopCall(request)
 import { serviceKeyMatches } from "../email/http.js";
 import { SignupError } from "../../signup/signup.js";
 import { ownAppNameOf } from "./ownApps.js";
@@ -24,9 +25,10 @@ const header = (headers, name) => {
   return typeof found?.[1] === "string" ? found[1] : "";
 };
 
-export function createAppShopDoor({ registry, installs, makers, connections = null, connectors = null, shippo = null }) {
+export function createAppShopDoor({ registry, installs, makers, connections = null, connectors = null, shippo = null, help = null }) {
   const named = (app) => { const own = ownAppNameOf(app.appId); return own ? { ...app, own } : app; };
   const OPS = {
+    ...(help ?? {}),
     "apps.installed": async (shopId) => ({ apps: (await installs.installedOn(shopId)).map(named) }),
     "apps.connections": async (shopId) => ({ apps: connections ? await connections.statesFor(shopId) : {} }),
     "apps.store": async (_shopId, args) => {

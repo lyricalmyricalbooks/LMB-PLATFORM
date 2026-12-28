@@ -3,7 +3,9 @@
 import { NAV, SETTINGS_ITEM_PREFIX } from "./riso/nav";
 import { STOCKROOM_ITEM_PREFIX } from "./combined";
 
-export interface HelpEntry { id: string; topic: string; question: string; answer: string[]; steps?: string[]; where?: string[] }
+export interface HelpEntry { id: string; topic: string; question: string; answer: string[]; steps?: string[]; where?: string[];
+  /** From a page Colophon wrote since (writtenHelp.ts): other words for it, a part under the answer, and what its button opens. */
+  also?: string; more?: { answer: string[]; steps?: string[] }; open?: { page?: string; url?: string; words: string } }
 
 /** The answers most owners need in their first weeks, in order (missing ones are skipped). */
 export const POPULAR = ["add-a-book", "shipping", "get-paid", "send-order", "open-shop", "fairs", "copy-of-everything"];
@@ -157,7 +159,7 @@ const stemsOf = (text: string) => new Set(words(text).map(stem));
 function indexed(entry: HelpEntry): Indexed {
   let got = INDEX.get(entry);
   if (!got) {
-    got = { entry, question: stemsOf(entry.question), also: stemsOf(ALSO_ASKED[entry.id] || ""), steps: stemsOf([...(entry.steps || []), ...(entry.where || [])].join(" ")), answer: stemsOf(entry.answer.join(" ")) };
+    got = { entry, question: stemsOf(entry.question), also: stemsOf(`${ALSO_ASKED[entry.id] || ""} ${entry.also || ""}`), steps: stemsOf([...(entry.steps || []), ...(entry.where || [])].join(" ")), answer: stemsOf([...entry.answer, ...(entry.more?.answer || []), ...(entry.more?.steps || [])].join(" ")) };
     INDEX.set(entry, got);
   }
   return got;
@@ -241,7 +243,7 @@ export function wherePage(path: string, { combined }: { combined: boolean }): st
 export function answersForPage(list: readonly HelpEntry[], page: string | null | undefined, { combined }: { combined: boolean }): HelpEntry[] {
   if (!page || page === "help") return [];
   // An answer that names only this page is about it; one that names many just passes through.
-  return list.filter((a) => (a.where || []).some((p) => wherePage(p, { combined }) === page))
+  return list.filter((a) => a.open?.page === page || (a.where || []).some((p) => wherePage(p, { combined }) === page))
     .sort((a, b) => (a.where || []).length - (b.where || []).length);
 }
 
