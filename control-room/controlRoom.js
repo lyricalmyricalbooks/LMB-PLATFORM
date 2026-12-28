@@ -212,7 +212,14 @@ export function adminOf(claims, admins, nowMs = Date.now()) {
   return adminRoleOf(claims, admins, nowMs).email;
 }
 
+/**
+ * Who Autopilot acts as (autopilot.js): this very object, compared by identity. A sign-in arrives as text over the web and is
+ * always a new object, so nothing a browser sends can ever be it. Every rule a desk has still holds for it.
+ */
+export const BY_ITSELF = Object.freeze({ email: "autopilot" });
+
 export function adminRoleOf(claims, rolesOrAdmins, nowMs = Date.now()) {
+  if (claims === BY_ITSELF) return { email: BY_ITSELF.email, role: "super-admin" };
   if (!claims?.uid) throw new ControlError(401, "Sign in first.");
   const email = String(claims.email ?? "").toLowerCase();
   const role = rolesOrAdmins instanceof Map
@@ -389,7 +396,7 @@ function accessActions(client, allowed = null) {
 
 export function createControlRoom({
   lastNudgeOk = () => null,
-  registry, recordsFor, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, toReach = null, platformNeeds = null, errorNeeds = null, ownDates = null, reports = null, bankDisputes = null, writeZone = null, statusPublisher = null, domains = null,
+  registry, recordsFor, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, toReach = null, platformNeeds = null, errorNeeds = null, autopilotNeeds = null, ownDates = null, reports = null, bankDisputes = null, writeZone = null, statusPublisher = null, domains = null,
 }) {
   /** Whether Google lets the control room open shops in this project: true, false, or null when it can't be told. */
   const mayOpenIn = async (projectId) => (projectId && shopAccess?.canOpen ? shopAccess.canOpen(projectId).catch(() => null) : null);
@@ -952,6 +959,7 @@ export function createControlRoom({
         ownDates: ownDates ? await ownDates().catch(() => []) : [],
         platform: platformNeeds ? await platformNeeds().catch(() => []) : [],
         errors: errorNeeds ? await errorNeeds().catch(() => []) : [],
+        autopilot: autopilotNeeds ? await autopilotNeeds().catch(() => []) : [],
         reports: reports ? await reports().catch(() => []) : [],
         bankDisputes: bankDisputes ? await bankDisputes().catch(() => []) : [],
         opening: presses?.list ? setupSummary({ records: await presses.list(), rows, now: now().getTime() }).presses.filter((p) => p.flag === "stuck") : [],

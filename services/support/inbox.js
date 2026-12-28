@@ -295,9 +295,11 @@ export function createSupportInbox({ store, email, sentLog = null, registry, rol
       return mailStatus(ticket, true);
     },
 
-    async close(claims, { id } = {}) {
+    /** `seen`: how many messages it had when that was decided, so a word that came since is never closed unread. */
+    async close(claims, { id, seen = null } = {}) {
       const by = staff(claims);
       const ticket = await adminTicket(id);
+      if (seen !== null && ticket.messages.length !== seen) throw new SignupError(409, "They wrote again since.");
       if (ticket.status === "closed") return { ticket };
       Object.assign(ticket, { status: "closed", closedBy: by, updatedAt: at() });
       await save(ticket);

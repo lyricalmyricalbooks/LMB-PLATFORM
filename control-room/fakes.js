@@ -105,7 +105,8 @@ export function fakeActivity() {
 /** Waitlist invites' store and the waitlist itself, in memory (clients/stores.js `firestoreInvites`, `firestoreWaitlist`). */
 export function fakeInviteStore() {
   const rows = new Map();
-  return { rows, get: async (id) => structuredClone(rows.get(id) ?? null), set: async (id, row) => void rows.set(id, structuredClone(row)) };
+  return { rows, get: async (id) => structuredClone(rows.get(id) ?? null), set: async (id, row) => void rows.set(id, structuredClone(row)),
+    since: async (at) => structuredClone([...rows.values()].filter((row) => row.at >= at)) };
 }
 
 export const fakeWaitlist = (rows = []) => ({ list: async () => structuredClone(rows) });
@@ -158,5 +159,21 @@ export function fakeErrorStore() {
     },
     code: async (code) => structuredClone(codes.get(code) ?? null),
     saveCode: async (code, row) => void codes.set(code, structuredClone(row)),
+  };
+}
+
+/** What Autopilot did (autopilot.js), in memory (clients/platformStores.js firestoreAutopilot). */
+export function fakeAutopilotStore() {
+  const rows = new Map();
+  return {
+    rows,
+    get: async (id) => structuredClone(rows.get(id) ?? null),
+    list: async ({ since, limit = 200 }) => structuredClone([...rows.values()].filter((row) => row.at >= since).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, limit)),
+    withState: async (states) => structuredClone([...rows.values()].filter((row) => states.includes(row.state))),
+    update: async (id, fn) => {
+      const next = fn(structuredClone(rows.get(id) ?? null)) ?? null;
+      if (next) rows.set(id, structuredClone(next));
+      return structuredClone(next);
+    },
   };
 }

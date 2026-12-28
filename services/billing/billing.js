@@ -197,6 +197,9 @@ function provinceOf(rows, customerId) {
   return known ? { province: known.province } : {};
 }
 
+/** A plan's state at Stripe, for a person. */
+const PLAN_WORDS = { trialing: "a free trial", active: "paid", past_due: "a payment failed", unpaid: "not paid", incomplete: "waiting for its first payment", incomplete_expired: "never started", canceled: "ended", paused: "paused" };
+
 /** The parts of a Stripe subscription the platform keeps. */
 export function fromSubscription(sub) {
   const item = sub.items?.data?.[0];
@@ -743,15 +746,27 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     await save(row.shopId, { access: ACCESS[row.status] ?? "paused" }, "pay-as-you-sell-ended");
   }
 
+  /** Writes a shop's plan down again from Stripe, which is always right about it. */
+  async function refresh(shopId) {
+    const row = await subscriptions.get(shopId);
+    return sync(shopId, await call("GET", `/v1/subscriptions/${row.subscriptionId}`), "stripe-refreshed");
+  }
+
+  /** Where Stripe and our own record of a plan disagree, in words ({ ours, theirs }), or null. Reads only. */
+  async function compareWithStripe(shopId) {
+    const row = await subscriptions.get(shopId);
+    if (!row?.subscriptionId || row.paymentWay === "payAsYouSell") return null;
+    const theirs = fromSubscription(await call("GET", `/v1/subscriptions/${row.subscriptionId}`));
+    const words = (one) => (one.cancelAtPeriodEnd && !ENDED.has(one.status) ? "it ends with the time it has paid for" : PLAN_WORDS[one.status] ?? one.status);
+    return words(row) === words(theirs) ? null : { ours: words(row), theirs: words(theirs) };
+  }
+
   const hub = createBillingHub({
     call, rowFor, save, logChange, subscriptions, settings, tax, BillingError, money: moneyText, cardNowPays, syncInvoiceLanguage, currencyOf: cur,
     iso, nowIso: at,
     bills: (shopId, page) => api.invoicePage(shopId, page),
     sendTo: (shopId, to, kind, data, key) => notify(shopId, kind, { ...data, bills: data.bills.map((bill) => ({ ...bill, date: dateText(bill.date) })) }, key, to),
-    refresh: async (shopId) => {
-      const row = await subscriptions.get(shopId);
-      return sync(shopId, await call("GET", `/v1/subscriptions/${row.subscriptionId}`), "stripe-refreshed");
-    },
+    refresh: (shopId) => refresh(shopId),
   });
 
   // Refer a shop: a month's fee free for a shop and the one it invited (shopReferrals.js).
@@ -771,6 +786,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
 
   // Named, so a call can use another (keepClosingApps goes through changePlan).
   const api = {
+    refresh, compareWithStripe,
     ...favours,
     ...endings,
     ensurePrice,

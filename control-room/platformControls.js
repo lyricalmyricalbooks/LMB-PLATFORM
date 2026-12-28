@@ -167,7 +167,7 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
         people.push({
           email: row.email, name: row.name ?? "", press: row.press ?? "", plan: row.plan ?? "unsure",
           joinedAt: row.firstSignedUpAt ?? row.at ?? null,
-          invited: invites ? await invites.isInvited(row.email) : false,
+          invited: invites ? await (invites.wasSent ?? invites.isInvited)(row.email) : false,
         });
       }
       people.sort((a, b) => String(b.joinedAt ?? "").localeCompare(String(a.joinedAt ?? "")));

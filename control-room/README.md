@@ -719,3 +719,16 @@ What still meant leaving the control room, one round at a time. Why: `docs/decis
   three days or less left comes to Today, and each deadline is on Coming up.
 - **Money › Books** (`books.js`, kinds in `bookWords.js`, `ui/booksPage.js`): Colophon's own year, read from Stripe and Marketing plus the costs typed here.
 - **Ideas** (`ideas.js`, `ui/ideasPage.js`), **answer times** (`services/support/speed.js`) and **planned work** (`plannedWork.js`, words in `plannedWords.js`, `ui/plannedWorkUi.js`; shown by `status/page.js`).
+
+## Autopilot (`autopilot.js`, `autopilotJobs.js`, `ui/autopilotPage.js`, 28 December 2026)
+
+Behind the scenes › Autopilot: what the control room does by itself, why and how safely in
+`docs/decisions/2026-12-28-autopilot.md`. `autopilotJobs.js` says what each job finds and does; `autopilot.js` decides when
+one may act and keeps the record (`platformState/autopilot` what people chose, `platformState/autopilotRuns` what each last
+found, `autopilotActions/<id>` each thing it did, kept a year). The scheduled job `autopilot` runs it every 15 minutes.
+
+To add a job: one entry in `autopilotJobs.js` whose `find` only reads and whose `act` calls the desk of its own page.
+`startsOn` is false, with `touches` saying why, for anything that bills, writes to people, closes, sends an update or
+changes a shop. `outward` is true when doing it twice would be noticed. Give each thing a `key` with the day its trouble
+began, and add its failures and its repeats to `autopilotJobs.test.js`. A new scheduled job goes in `SAFE_AGAIN`,
+`CAREFUL_AGAIN` or the test's own list of neither.

@@ -98,6 +98,8 @@ export const RUNNERS = Object.freeze({
   "search-watch": ({ searchWatch }) => () => searchWatch.run(),
   "phone-speed": ({ phoneSpeed }) => () => phoneSpeed.run(),
   "morning-look": ({ morning }) => () => morning.run(),
+  // What the control room does by itself (control-room/autopilot.js). Off jobs only look.
+  autopilot: ({ autopilot }) => () => autopilot.run(),
   "banned-scan": ({ parts }) => () => weeklyBannedScan({ registry: parts.registry, shopData: parts.shopData ?? null, email: parts.email, to: ownerOf(parts.env), now: parts.now }),
   "deletion-note": ({ parts }) => () => weeklyDeletionNote({ registry: parts.registry, email: parts.email, to: ownerOf(parts.env), now: parts.now }),
   "weekly-summary": ({ parts }) => async ({ byHand = false } = {}) => weeklySummary({ byHand, registry: parts.registry, email: parts.email, to: ownerOf(parts.env), settings: await parts.live(), shopData: parts.shopData ?? null, now: parts.now }),

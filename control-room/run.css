@@ -133,3 +133,11 @@
 .rp.cl .cr-key-form .cr-error-line { margin-top: 8px; }
 .rp.cl .cr-key-form .cr-error-line .rp-input { flex: 1 1 380px; background: var(--rp-canvas); }
 .rp.cl .cr-key-form .cr-how { justify-self: stretch; }
+
+/* Autopilot (ui/autopilotPage.js): the week's figure beside two weeks of bars, and a job's own switch and number in its panel. */
+.rp.cl .cr-auto-days { margin-top: 20px; }
+.rp.cl .cr-auto-switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 0; }
+.rp.cl .cr-auto-switch .rp-label { margin: 0; }
+.rp.cl .cr-auto-number { display: flex; align-items: center; gap: 10px; }
+.rp.cl .cr-auto-number .rp-input { flex: 0 0 76px; height: 44px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.rp.cl .cr-auto-number label { flex: 1; font-size: 15px; }

@@ -184,6 +184,9 @@ const PLATFORM = {
     ? { rank: 7, title: "Colophon’s newest work isn’t live", why: `${n.title ? `“${runTitle(n.title)}” stopped on its way.` : "It stopped on its way."} Everything keeps running as it was before it.`, action: "See why", mark: "run" }
     : { rank: 18, title: "What you asked for hasn’t started", why: "GitHub hasn’t picked it up yet. You can start it there yourself.", action: "Open", mark: "clock" }),
   error: (n) => ({ rank: n.back ? 7 : 12, title: n.count === 1 ? n.back ? "Something you fixed broke again" : "Something keeps going wrong" : `${n.count} things keep going wrong`, why: !n.hits ? "It was marked as fixed, and people met it again yesterday." : `People met ${n.count === 1 ? "it" : "them"} ${n.hits === 1 ? "once" : `${n.hits} times`} today.`, action: "See what", mark: "flag" }),
+  autopilot: (n) => ({ rank: n.what === "left" ? 13 : 8, action: "Look", mark: "run",
+    title: n.what === "left" ? `Autopilot left ${n.count === 1 ? "something" : plural(n.count, "thing")} for you` : n.what === "blind" ? "Autopilot can’t look at something" : "Autopilot stopped one of its jobs",
+    why: n.what === "left" ? sentence(n.title) : n.what === "blind" ? `“${n.title}” couldn’t read what it needs, three times in a row.` : `“${n.title}” ${n.why === "many" ? "found far more than usual, so it did nothing." : "failed three times in a row."}` }),
   emails: (n) => ({ rank: 0, title: "Emails have stopped going out", why: sentence(n.words.split(": ").slice(1).join(": ") || n.words), action: "See why", mark: "inbox" }),
   recovery: (n) => ({ rank: 9, title: n.count === 1 ? "Someone lost their way in" : `${n.count} people lost their way in`, why: "Check it’s really them, then let them back in.", action: "Check", mark: "inbox" }),
   signup: (n) => ({ rank: 5, title: n.count === 1 ? "A new shop is stuck being made" : `${n.count} new shops are stuck being made`, why: "They signed up and are waiting.", action: "See it", mark: "shops" }),

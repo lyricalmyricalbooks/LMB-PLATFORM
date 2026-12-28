@@ -165,3 +165,11 @@ test("test shops that were taken back are never offered to every shop", () => {
   const back = at({ runs: [...RUNS, run("1.2.3", "2026-12-21T10:00:00Z", ["shipped", "shipped"]), run("1.2.2", "2026-12-22T10:00:00Z", ["shipped"])] });
   assert.deepEqual([back.test.version, back.live.version, back.behind, back.fresh, back.canSend], ["1.2.2", "1.2.3", true, false, false]);
 });
+
+test("an update that was asked for once is marked, taken back or failed on the shops alike, so nothing sends it again by itself", () => {
+  assert.equal(at().askedBefore, false);
+  assert.equal(at({ request: { id: "r", version: "1.2.3", state: "cancelled", at: "2026-12-21T10:00:00Z" } }).askedBefore, true);
+  assert.equal(at({ request: { id: "r", version: "1.2.2", state: "cancelled", at: "2026-12-08T10:00:00Z" } }).askedBefore, false);
+  const failed = at({ runs: [...RUNS, run("1.2.3", "2026-12-21T10:00:00Z", ["already-on", "failed"], { ok: false })] });
+  assert.deepEqual([failed.canSend, failed.askedBefore], [true, true], "a person still may");
+});

@@ -75,6 +75,7 @@ export const JOBS = Object.freeze([
   { name: "search-watch", words: "Nightly read of what Google reads on every live shop's website (robots file, sitemap, home page, three product pages), shown on Websites › Search", every: DAY, code: "control-room/searchWatch.js run" },
   { name: "phone-speed", words: "Nightly test of how fast shops' home pages open on a phone (Google PageSpeed Insights, free): each shop once a week, a slow one every night, shown on Websites › Speed on phones", every: DAY, code: "control-room/phoneSpeed.js run" },
   { name: "morning-look", words: "Early look at every open shop: its last sale, last email, emails that are stuck and its last backup, shown on Shops › This morning", every: DAY, code: "control-room/morning.js run" },
+  { name: "autopilot", words: "What the control room does by itself: finds what needs doing, and does the parts that are switched on", every: 15, code: "control-room/autopilot.js run" },
   { name: "banned-scan", words: "Weekly look through live shops' products for things that can't be sold on Colophon, with a note to the platform owner", every: 7 * DAY, code: "control-room/bannedScan.js weeklyBannedScan" },
   { name: "deletion-note", words: "Weekly note to the platform owner listing closed apps about to be deleted", every: 7 * DAY, code: "control-room/deletionNote.js weeklyDeletionNote" },
   { name: "restore-drill", words: "Monthly test that a backup can be restored", every: 30 * DAY, code: "services/health/run.js drill" },

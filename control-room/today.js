@@ -91,7 +91,7 @@ export function incomeByCurrency(shops, settings) {
   return out;
 }
 
-export function todaySummary({ rows, settings, profiles = {}, checks = {}, open = {}, support = [], recoveries = [], making = [], opening = [], parcels = [], toReach = [], ownDates = [], reports = [], bankDisputes = [], platform = [], errors = [], now = new Date() }) {
+export function todaySummary({ rows, settings, profiles = {}, checks = {}, open = {}, support = [], recoveries = [], making = [], opening = [], parcels = [], toReach = [], ownDates = [], reports = [], bankDisputes = [], platform = [], errors = [], autopilot = [], now = new Date() }) {
   const shops = rows.filter((row) => row.testShop !== true);
   const counts = {
     shops: shops.length,
@@ -191,6 +191,9 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
   // Colophon itself (platformRuns.js): its newest work didn't go live, or GitHub never started what was asked for.
   for (const p of platform) needs.push({ kind: "platform", pressId: p.what, words: p.what === "stopped" ? `Colophon’s newest work isn’t live: ${p.title ?? "the last one"} stopped` : "Something you asked for hasn’t started", what: p.what, title: p.title ?? "", at: p.at ?? null, go: "#updates" });
   // Something of ours broke for several people, or came back after being fixed (errorsDesk.js).
+  // Something the control room does by itself stopped, can't look, or left a thing it couldn't settle (autopilot.js).
+  for (const a of autopilot) needs.push({ kind: "autopilot", pressId: `${a.what}:${a.id ?? ""}`, what: a.what, title: a.title, why: a.why ?? null, count: a.count ?? null, at: a.at ?? null, go: "#autopilot",
+    words: a.what === "left" ? `Autopilot left ${a.count === 1 ? "something" : `${a.count} things`} for you` : `Autopilot stopped: ${a.title}` });
   for (const e of errors) needs.push({ kind: "error", pressId: "errors", words: e.count === 1 ? "Something keeps going wrong" : `${e.count} things keep going wrong`, count: e.count, hits: e.hits, back: e.back, since: e.at, go: "#errors" });
   for (const p of toReach) needs.push({ kind: "reach", pressId: p.id, words: `Write to ${p.name}${p.step === "write" ? "" : " again"}`, name: p.name, note: p.note ?? "", first: p.step === "write", go: "#reach" });
   const repairCount = shops.reduce((n, row) => n + (open[row.shopId]?.length ?? 0), 0);

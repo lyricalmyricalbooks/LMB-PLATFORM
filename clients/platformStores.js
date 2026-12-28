@@ -21,6 +21,7 @@
 //   firestoreShopIdeas          shopIdeas/<id>                           control-room/lettersFakes.js
 //   firestoreBankDisputes       bankDisputes/<shopId>_<dispute>          control-room/lettersFakes.js
 //   firestoreErrors             platformErrors/<id>, platformErrorCodes/<code>   control-room/fakes.js fakeErrorStore
+//   firestoreAutopilot          autopilotActions/<id>                    control-room/fakes.js fakeAutopilotStore
 //   firestoreLetterPhotos       shopLetterPhotos/<id>                    control-room/lettersFakes.js
 //   firestoreDataExports        dataExports/<id>                         services/export/fakes.js fakeExportStore
 //   firestoreShopRecords        trialTips/<shopId>, checkups/<shopId>    services/trial-tips/fakes.js fakeTipStore
@@ -308,6 +309,16 @@ export function firestoreErrors(firestore) {
     update: updateIn(firestore, path),
     code: (code) => firestore.get(`platformErrorCodes/${safe(code)}`),
     saveCode: (code, row) => firestore.set(`platformErrorCodes/${safe(code)}`, row),
+  };
+}
+/** What Autopilot did, one row a thing (control-room/autopilot.js). */
+export function firestoreAutopilot(firestore) {
+  const path = (id) => `autopilotActions/${safe(id)}`;
+  return {
+    get: (id) => firestore.get(path(id)),
+    list: async ({ since, limit = 200 }) => rowsOf(await firestore.query("autopilotActions", { where: [["at", ">=", since]], orderBy: [["at", "desc"]], limit })),
+    withState: async (states) => rowsOf(await firestore.query("autopilotActions", { where: [["state", "in", states]], limit: 300 })),
+    update: updateIn(firestore, path),
   };
 }
 export function firestoreLetterPhotos(firestore) {
