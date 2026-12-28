@@ -87,23 +87,39 @@ export function batchCustomsDeclaration({ signer, originCountry = 'CA', destCoun
 }
 
 /**
+ * What each rate costs on one scale. Carriers can answer in different
+ * currencies, and 10 USD is not less than 12 CAD: with more than one currency
+ * the amounts are compared through `toCad` (currency → rate), and one with no
+ * known rate can't be ranked (Infinity).
+ */
+export function comparableRatePrice(rates = [], toCad = {}) {
+  const currencyOf = r => String(r?.currency || '').toUpperCase();
+  const mixed = new Set(rates.map(currencyOf)).size > 1;
+  return r => {
+    const price = parseFloat(r?.amount) * (mixed ? Number(toCad[currencyOf(r)]) : 1);
+    return Number.isFinite(price) ? price : Infinity;
+  };
+}
+
+/**
  * The cheapest usable rate. Ties go to the faster service, so saving nothing
  * never costs a day.
  */
-export function pickCheapestRate(rates = []) {
+export function pickCheapestRate(rates = [], toCad = {}) {
   const usable = (Array.isArray(rates) ? rates : [])
     .filter(r => r && r.object_id && Number.isFinite(parseFloat(r.amount)) && parseFloat(r.amount) > 0);
   if (!usable.length) return null;
   const days = r => (Number.isFinite(Number(r.estimated_days)) ? Number(r.estimated_days) : 99);
 
   // ⚡ Bolt Optimization: Use O(N) imperative loop instead of O(N log N) sort()[0] to find cheapest rate
+  const priceOf = comparableRatePrice(usable, toCad);
   let bestRate = null;
   let minAmount = Infinity;
   let minDays = Infinity;
 
   for (let i = 0; i < usable.length; i++) {
     const r = usable[i];
-    const amount = parseFloat(r.amount);
+    const amount = priceOf(r);
     const d = days(r);
 
     if (amount < minAmount) {
@@ -163,8 +179,10 @@ const WORD_FORMS = {
 };
 
 function comparable(value) {
-  return String(value || '').toLowerCase()
-    .replace(/[^a-z0-9 ]+/g, ' ')
+  // Letters of every alphabet count: dropping them made two different
+  // addresses in Japanese or Greek look the same. Accents don't.
+  return String(value || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase()
+    .replace(/[^\p{L}\p{N} ]+/gu, ' ')
     .split(/\s+/).filter(Boolean)
     .map(word => WORD_FORMS[word] || word)
     .join('');
@@ -179,7 +197,8 @@ export function isCosmeticCorrection(correction = {}) {
   const from = comparable(correction.from);
   const to = comparable(correction.to);
   if (from === to) return true;
-  return correction.field === 'zip' && !!from && to.startsWith(from);
+  // Only a full ZIP gaining its +4: a ZIP with a digit missing is a wrong ZIP.
+  return correction.field === 'zip' && /^\d{5}$/.test(from) && /^\d{9}$/.test(to) && to.startsWith(from);
 }
 
 /**

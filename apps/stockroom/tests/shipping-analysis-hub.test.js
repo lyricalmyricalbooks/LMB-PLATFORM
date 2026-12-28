@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { appSource, extractDecl } from './helpers/extract-decl.js';
+import { appSource, buildHarness, extractDecl } from './helpers/extract-decl.js';
 import { pricingRegionOf } from '../src/lib/home-region.js';
+import * as saleFx from '../src/lib/sale-fx.js';
+import { expenseValue, saleCadAmounts } from '../src/lib/sale-fx.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -294,7 +296,7 @@ describe('Shipping Analysis Hub Functions', () => {
         function normalizeShippingOrderNumber(num) { return num; }
       `;
 
-      getSmartShippingRecommendations = new Function('pricingRegionOf', 'allOrders', 'shippoExpenses', 'weightOverride', 'recoMode', 'recoPercentile', `
+      getSmartShippingRecommendations = new Function('pricingRegionOf', 'saleFx', 'allOrders', 'shippoExpenses', 'weightOverride', 'recoMode', 'recoPercentile', `
         const BOOK_LIST = [{ id: 'book1', title: 'The Hound', shipWeight: 0.8, shipWeightUnit: 'kg' }];
         let shipAnalysisBookFilter = 'all';
         const getShipWeightOverride = () => weightOverride || 'default';
@@ -302,6 +304,10 @@ describe('Shipping Analysis Hub Functions', () => {
         const getShipRecoPercentile = () => recoPercentile || 75;
         function normalizeShippingOrderNumber(num) { return num; }
         const estimateRegion = (region) => region;
+        const { datedCadRate, expenseValue } = saleFx;
+        const TAX_CENTER = {}; const HOME_CURRENCY = 'CAD'; const _fxRateCache = {}; const today = () => '2026-12-28';
+        ${extractDecl('shopCurrency')}
+        ${extractDecl('postageWorth')}
         const pricingRegion = (o) => pricingRegionOf(o, { country: 'CA', code: 'ON', name: 'Ontario' });
 
         ${getPercentileMatch[0]}
@@ -311,7 +317,7 @@ describe('Shipping Analysis Hub Functions', () => {
         ${getWeightInKgMatch[0]}
         ${getSmartRecosMatch[0]}
         return getSmartShippingRecommendations(allOrders, shippoExpenses);
-      `).bind(null, pricingRegionOf);
+      `).bind(null, pricingRegionOf, saleFx);
     });
 
     it('returns weight-based defaults if there are no historical orders', () => {
@@ -625,5 +631,105 @@ describe('Shipping Analysis Hub Functions', () => {
       // For 1.75kg in ON, fallback postage is $17.00 CAD
       expect(resultsPanel.innerHTML).toContain('$17.00 CAD');
     });
+  });
+});
+
+// The shipping hub's P&L cards, its ledger and the ledger's CSV export all
+// filter orders through one shared check, so the three always count the same
+// orders. These pin that check's rules.
+function harness() {
+  return buildHarness({
+    names: ['shipAnalysisWeightBand', 'passesShipAnalysisFilters', 'shopCurrency', 'postageWorth', 'deliveryPaid'],
+    deps: {
+      TAX_CENTER: {}, HOME_CURRENCY: 'CAD', _fxRateCache: {}, expenseValue, saleCadAmounts,
+      normalizeShippingOrderNumber: (n) => String(n || '').replace(/^#/, ''),
+      parseCarrierInfo: (desc) => ({ provider: String(desc).split(' ')[0] }),
+      shipmentRegion: (country) => (country === 'CA' ? 'Canada' : 'International'),
+      getWeightInKg: (qty, book) => qty * (book?.kg ?? 0),
+    },
+    moduleState: `
+      let shipAnalysisMarginFilter = 'all';
+      let shipAnalysisCarrierFilter = 'all';
+      let shipAnalysisRegionFilter = 'all';
+      let shipAnalysisWeightFilter = 'all';
+      function set(f) {
+        shipAnalysisMarginFilter = f.margin || 'all';
+        shipAnalysisCarrierFilter = f.carrier || 'all';
+        shipAnalysisRegionFilter = f.region || 'all';
+        shipAnalysisWeightFilter = f.weight || 'all';
+      }`,
+    returns: '{ shipAnalysisWeightBand, passesShipAnalysisFilters, set }',
+  });
+}
+
+const postage = { '101': [{ desc: 'UPS label', amount: 12 }] };
+const linkedFor = (num) => (num && postage[num]) || [];
+const books = { b1: { kg: 0.4 } };
+const bookFor = (id) => books[id];
+
+describe('shipAnalysisWeightBand', () => {
+  it('uses the weight table buckets, upper edge inclusive', () => {
+    const { shipAnalysisWeightBand } = harness();
+    expect(shipAnalysisWeightBand(0.49)).toBe('Under 0.5 kg');
+    expect(shipAnalysisWeightBand(0.5)).toBe('0.5 - 1 kg');
+    expect(shipAnalysisWeightBand(1)).toBe('0.5 - 1 kg');
+    expect(shipAnalysisWeightBand(2)).toBe('1 - 2 kg');
+    expect(shipAnalysisWeightBand(2.01)).toBe('Over 2 kg');
+    expect(shipAnalysisWeightBand(NaN)).toBe('Over 2 kg');
+  });
+});
+
+describe('passesShipAnalysisFilters', () => {
+  const order = { num: '#101', shippingPaid: 10, shipCountry: 'CA', bookId: 'b1', qty: 1 };
+
+  it('lets every order through with no filter set', () => {
+    const h = harness();
+    expect(h.passesShipAnalysisFilters({}, linkedFor, bookFor)).toBe(true);
+  });
+
+  it('splits loss and profit on what the customer paid against linked postage', () => {
+    const h = harness();
+    h.set({ margin: 'loss' });
+    expect(h.passesShipAnalysisFilters(order, linkedFor, bookFor)).toBe(true);
+    h.set({ margin: 'profit' });
+    expect(h.passesShipAnalysisFilters(order, linkedFor, bookFor)).toBe(false);
+    expect(h.passesShipAnalysisFilters({ ...order, manualPostagePaid: true, postagePaid: 4 }, linkedFor, bookFor)).toBe(true);
+  });
+
+  it('drops orders with no postage from margin views, and "missing" keeps unpaid shipping', () => {
+    const h = harness();
+    h.set({ margin: 'loss' });
+    expect(h.passesShipAnalysisFilters({ ...order, num: '#999' }, linkedFor, bookFor)).toBe(false);
+    h.set({ margin: 'missing' });
+    expect(h.passesShipAnalysisFilters(order, linkedFor, bookFor)).toBe(false);
+    expect(h.passesShipAnalysisFilters({ ...order, shippingPaid: 0 }, linkedFor, bookFor)).toBe(true);
+  });
+
+  it('matches carrier, region and weight band', () => {
+    const h = harness();
+    h.set({ carrier: 'UPS', region: 'Canada', weight: 'Under 0.5 kg' });
+    expect(h.passesShipAnalysisFilters(order, linkedFor, bookFor)).toBe(true);
+    h.set({ carrier: 'Unlinked' });
+    expect(h.passesShipAnalysisFilters(order, linkedFor, bookFor)).toBe(false);
+    expect(h.passesShipAnalysisFilters({ ...order, num: '#999' }, linkedFor, bookFor)).toBe(true);
+    h.set({ carrier: 'Manual Override' });
+    expect(h.passesShipAnalysisFilters({ ...order, manualPostagePaid: true }, linkedFor, bookFor)).toBe(true);
+    h.set({ region: 'International' });
+    expect(h.passesShipAnalysisFilters(order, linkedFor, bookFor)).toBe(false);
+    h.set({ weight: '0.5 - 1 kg' });
+    expect(h.passesShipAnalysisFilters({ ...order, qty: 2 }, linkedFor, bookFor)).toBe(true);
+    expect(h.passesShipAnalysisFilters(order, linkedFor, bookFor)).toBe(false);
+  });
+});
+
+const styles = fs.readFileSync(path.resolve(__dirname, '../src/style.css'), 'utf8');
+
+describe('Shipping P&L dashboard redesign', () => {
+  it('uses an operational dashboard structure instead of inline card styling', () => {
+    expect(appSource).toContain('class="shipping-pnl-dashboard"');
+    expect(appSource).toContain('class="shipping-pnl-attention"');
+    expect(appSource).toContain('class="shipping-pnl-ledger"');
+    expect(appSource).toContain('Postage not linked');
+    expect(styles).toContain('#ship-analysis-hub .shipping-pnl-dashboard');
   });
 });

@@ -151,6 +151,7 @@ export function withHomeCurrency(taxCenter, home) {
   return taxCenter;
 }
 export const HOME_SIGN = HOME_CURRENCY === "USD" ? "US$" : "CA$";
+export const HOME_COUNTRY = HOME_CURRENCY === "USD" ? "US" : "CA";
 
 // The shared system (LMB-PLATFORM docs/shared-system.md): every shop lives in one Firebase project, each in its own
 // folder `shops/<shopId>`, in the Realtime Database, the stockroom's Firestore database and its file bucket. The shop id
