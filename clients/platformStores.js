@@ -20,6 +20,7 @@
 //   firestoreOwnCosts           ownCosts/<id>                            control-room/lettersFakes.js
 //   firestoreShopIdeas          shopIdeas/<id>                           control-room/lettersFakes.js
 //   firestoreBankDisputes       bankDisputes/<shopId>_<dispute>          control-room/lettersFakes.js
+//   firestoreErrors             platformErrors/<id>, platformErrorCodes/<code>   control-room/fakes.js fakeErrorStore
 //   firestoreLetterPhotos       shopLetterPhotos/<id>                    control-room/lettersFakes.js
 //   firestoreDataExports        dataExports/<id>                         services/export/fakes.js fakeExportStore
 //   firestoreShopRecords        trialTips/<shopId>, checkups/<shopId>    services/trial-tips/fakes.js fakeTipStore
@@ -298,6 +299,17 @@ export const firestoreOwnCosts = (firestore) => rowStore(firestore, "ownCosts");
 /** What shops ask for (control-room/ideas.js). */
 export const firestoreShopIdeas = (firestore) => rowStore(firestore, "shopIdeas");
 export const firestoreBankDisputes = (firestore) => rowStore(firestore, "bankDisputes");
+/** What went wrong on the platform's own server (services/errors/errorBook.js). */
+export function firestoreErrors(firestore) {
+  const path = (id) => `platformErrors/${safe(id)}`;
+  return {
+    get: (id) => firestore.get(path(id)),
+    list: async ({ since, limit = 200 }) => rowsOf(await firestore.query("platformErrors", { where: [["lastAt", ">=", since]], orderBy: [["lastAt", "desc"]], limit })),
+    update: updateIn(firestore, path),
+    code: (code) => firestore.get(`platformErrorCodes/${safe(code)}`),
+    saveCode: (code, row) => firestore.set(`platformErrorCodes/${safe(code)}`, row),
+  };
+}
 export function firestoreLetterPhotos(firestore) {
   return { get: (id) => firestore.get(`shopLetterPhotos/${safe(id)}`), set: (id, row) => firestore.set(`shopLetterPhotos/${safe(id)}`, row) };
 }

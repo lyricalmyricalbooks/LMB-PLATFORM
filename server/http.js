@@ -18,6 +18,8 @@
 import { createServer } from "node:http";
 import { safetyHeaders } from "../security/headers.js";
 import { createLogger, parseTraceContext } from "./logger.js";
+import { errorRef } from "../signup/api.js";
+import { shopOfRequest } from "../services/errors/errorBook.js";
 
 export const MAX_BODY_BYTES = 1024 * 1024;
 /**
@@ -106,14 +108,15 @@ export function writeAnswer(res, answer) {
 
 /**
  * A Node web server around one `handle(request) -> answer`. It never shows an error's own words: a door that throws
- * is logged and answers 500.
+ * is logged and answers 500 with a code. `onError` keeps it for the control room (services/errors/errorBook.js; it never throws).
  */
-export function createHttpServer(handle, { maxBytes = MAX_BODY_BYTES, log = console.error, metrics = null, projectId = null, logger = null } = {}) {
+export function createHttpServer(handle, { maxBytes = MAX_BODY_BYTES, log = console.error, metrics = null, projectId = null, logger = null, onError = null } = {}) {
   const emitLog = logger ?? createLogger({ write: (line) => log(line), projectId });
   const server = createServer(async (req, res) => {
     const startedAt = Date.now();
     const traceCtx = parseTraceContext(req.headers, projectId);
     let requestPath = "/";
+    let asked = null;
     let answer;
     try {
       const door = String(req.url ?? "").split("?")[0];
@@ -121,12 +124,14 @@ export function createHttpServer(handle, { maxBytes = MAX_BODY_BYTES, log = cons
       requestPath = request.path;
       request.requestId = traceCtx.requestId;
       request.trace = traceCtx;
+      asked = request;
       answer = await handle(request);
     } catch (error) {
       if (error instanceof TooLarge) answer = { status: 413, body: { ok: false, message: error.message }, headers: { Connection: "close" } };
       else {
+        const ref = errorRef();
         try {
-          emitLog.error(`${req.method} ${req.url} failed`, {
+          emitLog.error(`${req.method} ${req.url} failed [${ref}]`, {
             requestId: traceCtx.requestId,
             traceId: traceCtx.traceId,
             spanId: traceCtx.spanId,
@@ -138,7 +143,8 @@ export function createHttpServer(handle, { maxBytes = MAX_BODY_BYTES, log = cons
         } catch {
           // A broken log never stops the answer.
         }
-        answer = { status: 500, body: { ok: false, message: "Something went wrong on our side. Try again in a minute." } };
+        await onError?.({ source: "server", method: req.method, path: requestPath, error, code: ref, shopId: shopOfRequest(asked) });
+        answer = { status: 500, body: { ok: false, ref, message: `Something went wrong on our side. Try again in a minute. If it keeps happening, tell us this code: ${ref}.` } };
       }
     }
     const status = Number.isInteger(answer?.status) && answer.status >= 100 && answer.status < 600 ? answer.status : 500;

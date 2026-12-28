@@ -14,6 +14,8 @@ export const MAX_BATCHES = 20;
 export const KEEP = Object.freeze([
   { name: "control room activity", collection: "controlActivity", field: "at", days: 365 },
   { name: "account recovery requests", collection: "recoveries", field: "askedAt", days: 730 },
+  { name: "server error reports", collection: "platformErrors", field: "lastAt", days: 30 },
+  { name: "error codes", collection: "platformErrorCodes", field: "at", days: 30 },
   { name: "shop history", perShop: "events", field: "at", days: 730 },
   { name: "setup step history", perShop: "steps", field: "recordedAt", days: 730 },
 ]);

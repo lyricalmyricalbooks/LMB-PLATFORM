@@ -104,6 +104,15 @@ test("a door that throws answers 500 in plain words and the error goes only to t
   assert.match(logged.join("\n"), /secret detail/);
 });
 
+test("a door that throws is kept for the control room under the code the person is shown", async () => {
+  const kept = [];
+  await withServer(async () => { throw new Error("broke"); }, async (base) => {
+    const body = await (await fetch(`${base}/api/x?shopId=kestrel`)).json();
+    assert.match(body.message, new RegExp(body.ref));
+    assert.deepEqual(kept.map((k) => [k.code, k.path, k.shopId, k.error.message]), [[body.ref, "/api/x", "kestrel", "broke"]]);
+  }, { log: () => {}, onError: async (entry) => { kept.push(entry); } });
+});
+
 test("the shop helper's door takes a whole emailed receipt, other doors still refuse it", async () => {
   await withServer(async (request) => ({ status: 200, body: { got: request.rawBody.length } }), async (base) => {
     const send = (path, size) => fetch(`${base}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ file: "a".repeat(size) }) });

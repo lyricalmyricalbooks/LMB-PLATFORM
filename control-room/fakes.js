@@ -142,3 +142,21 @@ export function fakeIncomeHistory() {
     list: async ({ since = "" } = {}) => structuredClone([...rows.values()].filter((r) => r.day >= since).sort((a, b) => (a.day < b.day ? -1 : 1))),
   };
 }
+
+/** What went wrong on the platform's own server, in memory (clients/platformStores.js firestoreErrors). */
+export function fakeErrorStore() {
+  const rows = new Map();
+  const codes = new Map();
+  return {
+    rows, codes,
+    get: async (id) => structuredClone(rows.get(id) ?? null),
+    list: async ({ since, limit = 200 }) => structuredClone([...rows.values()].filter((row) => row.lastAt >= since).sort((a, b) => (a.lastAt < b.lastAt ? 1 : -1)).slice(0, limit)),
+    update: async (id, fn) => {
+      const next = fn(structuredClone(rows.get(id) ?? null)) ?? null;
+      if (next) rows.set(id, structuredClone(next));
+      return structuredClone(next);
+    },
+    code: async (code) => structuredClone(codes.get(code) ?? null),
+    saveCode: async (code, row) => void codes.set(code, structuredClone(row)),
+  };
+}

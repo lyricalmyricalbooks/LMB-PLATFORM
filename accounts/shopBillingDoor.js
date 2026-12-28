@@ -27,6 +27,7 @@ import { siteUrlOf } from "../services/domains/names.js";
 import { handleSampleBillingCall } from "../services/billing/sampleBilling.js";
 import { termsCalls } from "../terms/agreeing.js";
 import { networkOf } from "../signup/limits.js";
+import { shopOfRequest } from "../services/errors/errorBook.js";
 
 export const SHOP_BILLING_PREFIX = "/api/shop-billing/";
 
@@ -63,7 +64,7 @@ class DoorError extends Error {
  * `verifierFor(projectId)` -> async verify(token) -> claims (server/verifyIdToken.js createIdTokenVerifier, one per
  * shop project). `limits` is the platform door's fair-use limits (optional).
  */
-export function createShopBillingDoor({ billing, paymentWay = null, exports = null, bankFeed = null, meters = null, texts = null, closing = null, openBookings = null, shopData = null, stockroomData = null, signups = null, proxyHops = 0, accounts, registry, auditLog, settings, verifierFor, limits = null, now = () => new Date(), log = console.error }) {
+export function createShopBillingDoor({ billing, paymentWay = null, exports = null, bankFeed = null, meters = null, texts = null, closing = null, openBookings = null, shopData = null, stockroomData = null, signups = null, proxyHops = 0, accounts, registry, auditLog, settings, verifierFor, limits = null, onError = null, now = () => new Date(), log = console.error }) {
   // Agreeing to the terms before opening (terms/agreeing.js, legal protection plan part 3): only with the sign-up rows.
   const calls = { ...billingCalls({ billing, paymentWay, settings, exports, bankFeed, meters, texts, closing, openBookings }), ...(signups ? termsCalls({ signups, registry, auditLog, now }) : {}) };
   const record = billingCallLog({ registry, auditLog, now, source: "shop-billing-door" });
@@ -155,6 +156,7 @@ export function createShopBillingDoor({ billing, paymentWay = null, exports = nu
       } catch {
         // A broken log never turns a plain answer into a crash.
       }
+      await onError?.({ source: "shop-admin", method: "POST", path: request?.path, error, code: ref, shopId: shopOfRequest(request) });
       // Our own failure with plain words (an export whose email couldn't go, 502) keeps them, as the platform's door does.
       if (isOurError(error)) return { status: error.status, body: { ok: false, ref, message: error.message }, headers: CORS };
       return { status: 500, body: { ok: false, ref, message: `Something went wrong on our side. Try again in a minute. If it keeps happening, tell us this code: ${ref}.` }, headers: CORS };

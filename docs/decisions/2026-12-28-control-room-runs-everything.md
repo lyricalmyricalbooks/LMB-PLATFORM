@@ -21,3 +21,17 @@ important first. Each round is its own pull request.
 - **Going back is only for what was there.** A waiting "Go back" is dropped once something newer reaches the test shops, and
   test shops that went back are never offered to real shops as the next update.
 - **Today** hears when Colophon's own update stopped, and when a request has waited over eight hours.
+
+## Round two: what went wrong
+
+- **Errors** (`control-room/errorsDesk.js`, `services/errors/errorBook.js`): people whose page breaks are shown an
+  eight-letter code and told to quote it, but only Google's logs knew what it meant. Now the code goes in the find bar, or
+  the box on this page, and says what happened, when and to which shop.
+  - One record per distinct error, counted by day. A number, a name or a line that moved doesn't make a new one.
+  - Nothing personal is saved: addresses, phone numbers, keys, passes and long numbers are taken out first. Kept 30 days.
+  - "Copy for Claude" gives the message, the place in the code and how often, ready to paste. Nothing is sent by itself.
+  - Marked fixed, it opens again by itself when it returns, and that is on Today the same day. Otherwise Today hears of
+    one only when people met it three times in a day.
+  - A flood is counted, not saved one by one, and saving never holds an answer up for more than 1.5 seconds.
+- **In shops this week** reads what shops' own websites and stockrooms wrote down, on request, and shows the same thing in
+  several shops as one line: every shop wears one version, so it is one fix.

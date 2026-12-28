@@ -57,6 +57,7 @@ export const GROUPS = [
   { id: "run", name: "Behind the scenes", tabs: [
     { words: "Right now", hub: true, pages: [["jobs", "Right now"], ["repairs", "To repair"], ["deliverability", "Emails"], ["automatic", "Runs by itself"], ["phone-alerts", "On your phone"]] },
     { words: "Updates", pages: [["updates"]] },
+    { words: "Errors", pages: [["errors"]] },
     { words: "Web addresses", pages: [["domains-watch"]] },
     { words: "Backups", pages: [["backups"]] },
     { words: "Emergency", pages: [["runbook", "Switches"], ["payments", "Move card payments"], ["breaches", "Privacy breaches"]] },
@@ -120,6 +121,7 @@ export const PLACES = Object.freeze([
   { words: "What Google sees", go: "search", group: "What shops get", keywords: "seo search robots sitemap noindex indexed found ready for google products search console" },
   { words: "How it’s running", go: "jobs", group: "Behind the scenes", keywords: "platform health last 30 days strips down websites checkout right now" },
   { words: "Updates for shops", go: "updates", group: "Behind the scenes", keywords: "send the next update release version pause resume rings behind past updates start github deploy put live test shops go back repair" },
+  { words: "What went wrong", go: "errors", group: "Behind the scenes", keywords: "errors bugs crash broken code reference something went wrong on our side fix copy for claude logs exceptions" },
   { words: "What runs by itself", go: "automatic", group: "Behind the scenes", keywords: "jobs daily nightly cron run now late slo speed availability p95 errors server" },
   { words: "Alerts on your phone", go: "phone-alerts", group: "Behind the scenes", keywords: "buzz notifications push phone iphone android quiet hours outage down stopped" },
   { words: "Things to repair", go: "repairs", group: "Behind the scenes", keywords: "self-check broken errors fix queue repairs" },
@@ -169,6 +171,8 @@ export function findResults(typed, { shops = [], tags = {}, recent = [], mode = 
     .slice(0, words || mode === "shops" ? max : 0)
     .map((shop) => ({ kind: "shop", words: shop.pressName ?? shop.shopId, detail: [shop.ownerName, shop.ownerEmail, shop.shopId].filter(Boolean).join(", "), shopId: shop.shopId }));
   if (mode === "shops") return shopRows;
+  // The code a person is shown when something goes wrong (signup/api.js errorRef) leads straight to what happened.
+  const code = /^[0-9a-f]{8}$/i.test(words) ? [{ kind: "action", go: `errors/code-${words.toLowerCase()}`, words: `See what code ${words.toLowerCase()} is about`, detail: "Errors" }] : [];
   // A question goes to the Ask panel, as it was typed.
   const question = words.length > 7 && (words.endsWith("?") || /^(who|which|what|when|why|how|is|are|did|does|has|have)\s/i.test(words)) ? [{ kind: "ask", run: "ask", words, detail: "Ask", question: words }] : [];
   if (!words) {
@@ -188,5 +192,5 @@ export function findResults(typed, { shops = [], tags = {}, recent = [], mode = 
   }
   const actions = ACTIONS.filter((a) => has(`${a.words} ${a.keywords ?? ""}`, words)).map((a) => ({ kind: "action", ...a }));
   const places = PLACES.filter((p) => has(`${p.words} ${p.group} ${p.keywords ?? ""}`, words)).map((p) => ({ kind: "place", ...p, detail: p.group }));
-  return [...question, ...shopRows, ...actions, ...places];
+  return [...code, ...question, ...shopRows, ...actions, ...places];
 }

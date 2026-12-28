@@ -164,6 +164,8 @@ import { createFindOrders, findOrderRoutes } from "../control-room/findOrders.js
 import { createReminders, reminderRoutes } from "../control-room/reminders.js";
 import { DRILL_WORKFLOW, askForDrill, startAskedDrill } from "../services/health/drillRequest.js";
 import { createSendUpdate, sendUpdateRoutes } from "../control-room/sendUpdate.js";
+import { createErrorBook } from "../services/errors/errorBook.js";
+import { createErrorsDesk, errorsRoutes, shopErrorsReader } from "../control-room/errorsDesk.js";
 import { createPlatformRuns, platformRunRoutes } from "../control-room/platformRuns.js";
 import { githubRuns } from "../services/release-runner/githubRuns.js";
 import { SEND_WORKFLOW, startAskedUpdate } from "../services/release-runner/run-send-request.js";
@@ -216,7 +218,7 @@ import {
 } from "../clients/stores.js";
 import {
   firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreDataExports, firestoreFeeLedger, firestoreLetterPhotos, firestoreLetters, firestoreMarketing, firestoreShopReports, firestoreBankDisputes, firestoreShopIdeas, firestoreOwnCosts, firestorePressMessages,
-  firestoreFrontDoorStores, firestoreShopRecords, firestoreSignupStores, firestoreThrottle,
+  firestoreErrors, firestoreFrontDoorStores, firestoreShopRecords, firestoreSignupStores, firestoreThrottle,
 } from "../clients/platformStores.js";
 import { createFrontDoor, frontDoorPublicRoutes, frontDoorRoutes } from "../signup/frontDoor.js";
 import { inviteDoor } from "../signup/inviteDoor.js";
@@ -306,6 +308,9 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const { shared, shopDb, stockroomDb, recordsFor, storesOf } = shopStores({ env, fetch, token, rowOf: (shopId) => registry.getShop(shopId) });
   const platformState = firestorePlatformState(platform);
   const live = () => liveSettings({ env, store: platformState });
+  // What goes wrong, kept for the control room's Errors page (services/errors/errorBook.js).
+  const errorStore = firestoreErrors(platform);
+  const errorBook = createErrorBook({ store: errorStore, now, log });
   // The control room's Features & flags (services/featureRollout.js): each reader below asks it, one read a minute.
   const rollout = createRollout({ platformState });
   const offeredBy = (id) => (row) => rollout.offered(id, row);
@@ -439,6 +444,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const people = controlRoomPeople(env);
   const activity = firestoreActivity(platform);
   const platformRuns = createPlatformRuns({ admins, state: platformState, github, registry, activity, now });
+  const errorsDesk = createErrorsDesk({ admins, store: errorStore, registry, readShop: shopErrorsReader({ shopDb, stockroomDb }), activity, now });
   const supportStore = firestoreSupport(platform);
   const recoveryStore = firestoreRecoveries(platform);
   const waitlist = firestoreWaitlist(platform);
@@ -459,6 +465,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     toReach: () => marketing.due(),
     ownDates: () => ahead.due(),
     platformNeeds: () => platformRuns.needs(),
+    errorNeeds: () => errorsDesk.needs(),
     reports: () => reports.waiting(),
     bankDisputes: async () => (await disputes.toAnswer()).filter((d) => d.soon),
     registry, recordsFor, auditLog, profileFiles, shopAccess, repairs, signups: stores.signups, shopData, stockroomData, domains,
@@ -784,6 +791,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
       atOnce: () => github.canStart,
       startNow: () => startAskedUpdate({ state: platformState, releases: () => registry.listReleases(), dispatch: (inputs) => github.start(SEND_WORKFLOW, inputs), now }) })),
     ...platformRunRoutes(platformRuns),
+    ...errorsRoutes(errorsDesk),
     ...shopStoryRoutes(stories),
     ...askRoutes(createAsk({ admins, room, registry, stories, helper, now })),
     ...draftAnswerRoutes(createDraftAnswers({ admins, store: supportStore, registry, signups: stores.signups, helper, now })),
@@ -826,13 +834,14 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...marketingPublicRoutes(marketing), ...reportPublicRoutes(reports), ...visitPublicRoutes(createVisits({ store: siteVisits, now, log })), ...shopLookPublicRoutes(createShopLook()), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors, shippo: shippoLink })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...helperShopDoorRoutes(helper), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
     onSignedIn: deviceWatch({ devices: firestoreDevices(platform), email, now }),
     limits: apiLimits,
+    onError: errorBook.record,
     log,
   });
 
   // The billing hub inside each shop's admin (22.3): signed in to the shop's own project, one sign-in check per project.
   const shopVerifiers = new Map();
   const shopBilling = createShopBillingDoor({
-    billing, paymentWay, exports: dataExports, bankFeed, texts, meters: usageMeters, closing, shopData, stockroomData, accounts, registry, auditLog, settings, now, log,
+    billing, paymentWay, exports: dataExports, bankFeed, texts, meters: usageMeters, closing, shopData, stockroomData, accounts, registry, auditLog, settings, now, log, onError: errorBook.record,
     signups: stores.signups, proxyHops: proxyHopsOf(env),
     // A product shop changing its type to services turns Bookings on, while "Services shops can sign up" is on (read live).
     openBookings: async (shopId, by) => bookingsBeta.ownerOpen({ shopId, by, stopped: (await rollout.scope("bookings")) === "off", open: (await Promise.resolve().then(live).catch(() => null))?.servicesShops === true }),
@@ -957,7 +966,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   }
 
   return {
-    projectId, settings, live, platform, registry, auditLog, shopData, stockroomData, email, billing, paymentWay, payments, signup, frontDoor, shopMaker, accounts, room, controls,
+    projectId, errorBook, settings, live, platform, registry, auditLog, shopData, stockroomData, email, billing, paymentWay, payments, signup, frontDoor, shopMaker, accounts, room, controls,
     appAlerts, chitchats, mailchimp, accounting, social, ads, backup, support, recovery, business, timeline, jobs, jobRuns, jobsPage, notes, pressMessages, letters, marketing, starterSites, starterScores, searchWatch, phoneSpeed, morning, costsDesk, dataExports, trialTips, checkups, closing, setupClock, driftWatch,
     routes, door, shopBilling, handle, parts, termsNotice, googleLink,
   };
