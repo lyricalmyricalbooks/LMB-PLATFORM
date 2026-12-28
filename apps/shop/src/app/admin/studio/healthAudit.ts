@@ -296,8 +296,17 @@ export function auditDocument(doc: Document, win: Window = doc.defaultView as Wi
     const product = m[1] === "books" || m[1] === "products";
     const set = product ? opts.known.books : m[1] === "page" ? opts.known.pages : opts.known.collections;
     if (!set || set.has(slug)) continue;
+    // Not a broken link: an address no category answers to opens every product, and the category itself once there is one
+    // (MainSite's collectionCategory). A starter's "Shop jeans" is usually that, in a shop without jeans.
+    if (m[1] === "collections") {
+      const name = slug.replace(/-/g, " ");
+      add("wholeshop", { category: "links", severity: "tip", owner, element: el, groupKey: path,
+        title: `“${clip(accessibleName(el) || name, 40)}” opens your whole shop`,
+        detail: `You don't have a category called “${name}”. Make one and this opens it by itself, or choose one of yours with the link picker.` });
+      continue;
+    }
     add("broken", { category: "links", severity: "issue", owner, element: el, groupKey: path,
-      title: `A link leads to a missing ${product ? "book" : m[1] === "page" ? "page" : "collection"}`,
+      title: `A link leads to a missing ${product ? "book" : "page"}`,
       detail: `“${clip(accessibleName(el) || raw, 40)}” goes to ${path}, which doesn't exist (or isn't published). Choose it again with the link picker.` });
   }
 
