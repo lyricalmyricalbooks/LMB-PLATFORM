@@ -103,15 +103,28 @@ export async function playwrightBrowser({ chromium, launchOptions = {}, timeoutM
       await dialog.locator("button").filter({ hasText: /reject/i }).first().click({ force: true, timeout: 2000 });
     } catch { /* no banner or covered by coming-soon wall */ }
   };
-  const signedInOrigins = new Set();
-  // Signs the page's origin in as the test owner once per browser context, then reloads so the app starts signed in.
+  // Each origin's sign-in, once per browser context: a tab opened meanwhile waits for it instead of starting signed out.
+  const signingIn = new Map();
+  /**
+   * Signs an origin in as the test owner, then opens the page, so the app starts signed in. The sign-in is written from an
+   * empty page of the same origin, answered here and never by the shop, because an app that is already starting settles
+   * "nobody is signed in" a moment later and takes the freshly written sign-in away again (28 December 2026: Test Studio's
+   * stockroom stayed on its sign-in screen in two updates of four, once four shops were checked side by side).
+   */
   const signIn = async (page, url, session) => {
-    const key = `${new URL(url).origin}|${session.apiKey}|${session.user?.uid ?? ""}`;
+    const { origin } = new URL(url);
+    const key = `${origin}|${session.apiKey}|${session.user?.uid ?? ""}`;
+    if (!signingIn.has(key)) signingIn.set(key, writeSignIn(page, `${origin}/__release-check`, session));
+    try { await signingIn.get(key); } catch (error) { signingIn.delete(key); throw error; }
     await page.goto(url);
-    if (signedInOrigins.has(key)) return;
+  };
+  const writeSignIn = async (page, empty, session) => {
+    await page.route(empty, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>Release check</title>" }));
+    await page.goto(empty);
+    // A worker the shop installed can answer in place of the line above, with the app itself: then it is left to settle first.
+    if (!(await page.evaluate(() => document.title === "Release check"))) await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     await page.evaluate(seedAuthInPage, { db: AUTH_DB, key: authKey(session.apiKey), value: session.user });
-    signedInOrigins.add(key);
-    await page.reload();
+    await page.unroute(empty);
   };
   const openPages = [];
 
