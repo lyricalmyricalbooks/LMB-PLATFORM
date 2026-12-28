@@ -252,6 +252,8 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
           shop = await (auto && !shop.person ? people.shopAgain(shop) : asNow(shop));
         }
         const why = !shop ? "gone" : leftOut(letter, shop) ?? (auto && (!reaches(letter.who, [shop]).length || !momentDue(letter.auto.when, letter.auto.days, shop, { since: letter.auto.since, now: nowMs(), opened: opened?.shops?.[shopId], late: true })) ? "passed" : null);
+        // A shop that couldn't be read isn't one that no longer fits: it waits for the next run.
+        if (why === "passed" && shop.unread) continue;
         const skipped = Boolean(why) || letter.byEmail === false;
         if (!skipped && room <= 0) continue;
         if (!skipped && !isService(letter) && !shop.test && full(readerKey(shop.email), letter)) continue;
@@ -361,7 +363,7 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
     return { undoUntil: letter.state === "waiting" && !letter.when?.day && Date.parse(letter.goAt ?? "") > nowMs() ? letter.goAt : null, ...letter, got: got.length, skippedCount: Object.values(to).filter((t) => t.skipped).length, failed: letter.list.filter((id) => !to[id]?.at && (to[id]?.tries ?? 0) >= MOST_TRIES).length, left: letter.list.filter((id) => !to[id]?.at).length, firstAt: got.map(([, t]) => t.at).sort()[0] ?? null, pressedCount: Object.keys(letter.pressed ?? {}).length, answerCount: Object.keys(letter.answers ?? {}).length };
   };
   // An owner's address stays here. The waiting list's own page shows theirs, so a person with no name shows by it here too.
-  const forPage = ({ email: _email, ...shop }) => ({ ...shop, email: Boolean(_email), canEmail: Boolean(_email) });
+  const forPage = ({ email: _email, unread: _unread, ...shop }) => ({ ...shop, email: Boolean(_email), canEmail: Boolean(_email) });
   const keyOf = async (query) => {
     const letter = LETTER_ID.test(String(query?.l ?? "")) ? await store.get(query.l) : null;
     const shopId = letter && /^[0-9a-f]{16}$/.test(String(query.k ?? "")) ? Object.keys(letter.to).find((id) => letter.to[id].key === query.k) ?? null : null;

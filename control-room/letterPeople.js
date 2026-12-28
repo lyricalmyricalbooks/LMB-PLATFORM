@@ -66,7 +66,7 @@ export function createLetterPeople({ registry, shopData, state, signups = null, 
       (row.country ?? "CA") === "CA" && "canada", row.country === "US" && "us", news === "yes" && "asked", language !== "en" && "french"].filter(Boolean);
     const url = String(profile?.siteUrl ?? "").replace(/\/+$/, "");
     return {
-      shopId: row.shopId, name: row.pressName ?? row.shopId, email: row.ownerEmail ?? null, owner, test, groups, language, home: PLANS[row.plan]?.shop === true,
+      shopId: row.shopId, name: row.pressName ?? row.shopId, email: row.ownerEmail ?? null, owner, test, groups, unread, language, home: PLANS[row.plan]?.shop === true,
       zone: realTimeZone(row.timeZone) ?? EASTERN_TIME, stopped: row.newsStoppedAt ?? null, asked: test || news === "yes", askedAt: news === "yes" ? row.newsAskedAt : null,
       picture: row.sitePictures?.id ?? null, site: HTTPS.test(url) ? url : null, website: row.website ?? null,
       joinedAt: row.createdAt ?? null, open, sold, firstOrderAt: firstOrderAt(row.sales?.firstOrderOn, start?.done?.firstSale), lastOrderOn: last,

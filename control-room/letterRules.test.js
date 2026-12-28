@@ -265,6 +265,27 @@ test("one that sends itself checks again before it goes: a shop that has opened 
   assert.equal(w.store.rows.get(letter.id).to.slow.why, "passed");
 });
 
+test("one that sends itself: a shop that can't be read for a while waits, and gets it once it can", async () => {
+  const w = await world();
+  const { letter } = (await w.ask("/start", { auto: "notopen" })).body;
+  await w.ask("/save", { ...letter, subject: "Need a hand?", blocks: [WORDS], auto: { when: "notopen", days: 2 } });
+  await w.ask("/auto", { id: letter.id, on: true });
+  w.pass(-9 * 3_600_000 + DAY);
+  await w.registry.createShop("slow", { shopId: "slow", pressName: "Slow", ownerEmail: "slow@example.com", plan: "both", status: "live", createdAt: w.now().toISOString(), newsAskedAt: "x", newsAskedBy: "slow@example.com" });
+  w.pass(2 * DAY + 1000);
+  await w.letters.run();
+  assert.deepEqual(w.store.rows.get(letter.id).list, ["slow"]);
+  w.pass(12 * 3_600_000);
+  const get = w.shopData.get;
+  w.shopData.get = async (shopId, path) => { if (path === "settings/website") throw new Error("pretend error"); return get.call(w.shopData, shopId, path); };
+  await w.letters.run();
+  assert.equal(w.store.rows.get(letter.id).to.slow, undefined, "nothing is decided about a shop that wasn't read");
+  w.shopData.get = get;
+  w.pass(3_600_000);
+  await w.letters.run();
+  assert.deepEqual(w.sent.map((m) => m.shopId), ["slow"]);
+});
+
 test("the moments", () => {
   const now = Date.parse("2027-01-10T12:00:00Z");
   const since = "2027-01-01T00:00:00.000Z";
