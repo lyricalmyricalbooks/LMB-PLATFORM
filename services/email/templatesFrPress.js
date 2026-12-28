@@ -975,7 +975,7 @@ export const PRESS_TEMPLATES_FR = {
       greeting: "Bonjour,",
       paragraphs: [
         `Voici le bilan mensuel de ${pressName}. ${fixes.length ? "Chaque chose qui demande votre attention a son bouton." : "Rien ne demande votre attention ce mois-ci."}`,
-        ...lines.map((l) => `${l.state === "ok" ? "Bien : " : "À faire : "}${l.words}`),
+        ...lines.map((l) => `${l.state === "ok" ? "✓ " : "• À faire : "}${l.words}`),
         `Vous ne voulez pas recevoir ce courriel chaque mois? Désactivez-le ici : ${safeLink(offLink)}. Les courriels sur votre forfait et vos paiements continueront d'arriver.`,
       ],
       buttons: fixes.filter((l) => l.fix).map((l) => [l.fix.label, safeLink(l.fix.link)]),

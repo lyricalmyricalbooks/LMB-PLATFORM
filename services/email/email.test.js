@@ -6,7 +6,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createEmailService, cleanName, fromLine } from "./index.js";
 import { GMAIL_SEND_SCOPE, GMAIL_SEND_URL, encodeAddress, gmailClient } from "./gmail.js";
 import { handleShopEmail, hashServiceKey, serviceKeyMatches } from "./http.js";
-import { TEMPLATES, layout } from "./templates.js";
+import { PLATFORM_EMAILS, previewEmail } from "./catalog.js";
+import { TEMPLATES, layout, tileHtml } from "./templates.js";
 import { fakeGmailFetch, fakeSentLog , pretendEmailEnv } from "./fakes.js";
 import { fakeRegistry } from "../../setup/fakes.js";
 import { OWNER_WELCOME } from "../../setup/later-steps.js";
@@ -371,6 +372,24 @@ test("email body: links can be tapped, references keep their dash, typed breaks 
   assert.match(parts.html, /background:#1f1e1b;color:#ffffff[^>]*>Main</);
   assert.match(parts.html, /border:2px solid #1f1e1b;color:#1f1e1b[^>]*>Other</);
   assert.equal(parts.text.includes("<"), true); // the plain part is the words as written, untouched
+});
+
+test("a time a job wrote down reads as people write it, in every email that carries one", () => {
+  const settings = { platformName: "Colophon", platformUrl: "https://platform.example", supportEmail: "help@platform.example" };
+  const context = { settings, pressName: "Moth Press" };
+  const at = "2026-12-28T15:04:12.345Z";
+  assert.match(TEMPLATES["new-device"]({ browser: "Chrome on a Mac", at }, context).text, /Chrome on a Mac, on December 28, 2026 at 3:04 PM \(UTC\)\./);
+  assert.match(TEMPLATES["recovery-approved"]({ oldEmail: "old@example.com", newEmail: "new@example.com", holdUntil: at }, context).text, /It will move after December 28, 2026 at 3:04 PM \(UTC\)\./);
+  const samples = PLATFORM_EMAILS.map((e) => [e.kind, previewEmail(e.kind, { settings }).text]);
+  assert.deepEqual(samples.filter(([, text]) => /\d{4}-\d{2}-\d{2}T\d{2}/.test(text)), []);
+});
+
+test("a list keeps its room before the words after it, and an amount the title already says isn't said twice", () => {
+  const { html } = layout({ subject: "List", paragraphs: ["Before", "• One", "✓ Two", "After"] });
+  assert.match(html, /margin:0 0 8px;[^>]*>•&nbsp;&nbsp;One/);
+  assert.match(html, /margin:0 0 16px;[^>]*>✓&nbsp;&nbsp;Two/);
+  assert.doesNotMatch(tileHtml("You don't need to pay $7.40", { figure: "$7.40" }), /font-size:44px/);
+  assert.match(tileHtml("Your receipt", { figure: "$7.40" }), /font-size:44px[^>]*>\$7\.40</);
 });
 
 test("retryable Gmail failures queue into outbox and drainOutbox delivers them later", async () => {

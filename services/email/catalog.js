@@ -23,6 +23,8 @@ export const SECTIONS = Object.freeze([
 export const TO_WORDS = Object.freeze({ owner: "Owner", person: "The person", you: "You" });
 
 const L = "https://colophon.example/account";
+// The times a job writes down reach an email as the computer wrote them, so the samples do too.
+const moment = (n, time) => `${new Date(Date.UTC(2026, 11, 8 + n)).toISOString().slice(0, 10)}T${time}:00.000Z`;
 // Dates in the samples read the way the real emails write them (services/billing dateText), not as 2026-12-08.
 const day = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }).format(new Date(Date.UTC(2026, 11, 8 + n, 12)));
 
@@ -90,11 +92,11 @@ const ROWS = [
   ["data-export-ready", "Data ready to download", "closing", "A copy of the shop's data is ready", "owner", { link: L, until: day(7) }],
   ["account-deleted", "Account deleted", "closing", "Someone deletes their account", "person", { shops: [] }],
 
-  ["new-device", "Signed in from a new device", "safety", "The account is used from a new device", "owner", { browser: "Chrome on a Mac", at: `${day(0)} 15:04` }],
+  ["new-device", "Signed in from a new device", "safety", "The account is used from a new device", "owner", { browser: "Chrome on a Mac", at: moment(0, "15:04") }],
   ["recovery-asked", "Account move asked", "safety", "Someone asks to move the account to a new address", "owner", { newEmail: "new@example.com" }],
   ["recovery-received", "Account move: we have it", "safety", "Someone asks to move an account to them", "person", { oldEmail: "old@example.com" }],
   ["recovery-stopped", "Account move stopped", "safety", "A move is stopped by either side", "person", { requestId: "R-12", by: "the old owner" }],
-  ["recovery-approved", "Account move approved", "safety", "You approve a move; it waits three days", "person", { oldEmail: "old@example.com", newEmail: "new@example.com", holdUntil: day(3) }],
+  ["recovery-approved", "Account move approved", "safety", "You approve a move; it waits three days", "person", { oldEmail: "old@example.com", newEmail: "new@example.com", holdUntil: moment(3, "12:00") }],
   ["recovery-denied", "Account move refused", "safety", "You refuse a move", "person", { oldEmail: "old@example.com", reason: "We couldn't check it was you." }],
   ["recovery-applied", "Account moved", "safety", "A move goes through", "person", { oldEmail: "old@example.com", newEmail: "new@example.com" }],
   ["support-access-request", "Support asks to make changes", "safety", "Support asks to open a shop's admin", "owner", { by: "Julian", reason: "To fix your shipping rates", until: day(1), link: L }],
@@ -130,11 +132,11 @@ const ROWS = [
 
   ["support-new", "New support request", "you", "Someone writes to support", "you", { ticketId: "T-88", subject: "Shipping to the US", body: "How do I add US shipping?", from: "owner@example.com" }],
   ["recovery-new", "Account move to review", "you", "Someone asks to move an account", "you", { requestId: "R-12", oldEmail: "old@example.com", newEmail: "new@example.com", accountFound: true, shopCount: 1 }],
-  ["health-alert", "Shop health alert", "you", "A shop's health check starts failing or recovers", "you", { shopId: "moth-press", check: "checkout", state: "failing", detail: "Checkout answered 500", since: `${day(0)} 09:12` }],
-  ["paid-no-order", "Cards charged, no finished order", "you", "The daily check finds paid cards with unpaid orders", "you", { orders: [{ pressName: "Moth Press", shopId: "moth-press", orderId: "1042", at: `${day(0)} 08:00` }] }],
+  ["health-alert", "Shop health alert", "you", "A shop's health check starts failing or recovers", "you", { shopId: "moth-press", check: "checkout", state: "failing", detail: "Checkout answered 500", since: moment(0, "09:12") }],
+  ["paid-no-order", "Cards charged, no finished order", "you", "The daily check finds paid cards with unpaid orders", "you", { orders: [{ pressName: "Moth Press", shopId: "moth-press", orderId: "1042", at: moment(0, "08:00") }] }],
   ["release-stopped", "Updates paused by themselves", "you", "Shops start failing right after an update", "you", { version: "2026.12.08", reason: "Two shops' checkout failed after the update.", shops: [{ shopId: "moth-press", checks: ["checkout"] }] }],
-  ["job-late", "A job stopped running on time", "you", "A scheduled job is late; sent once", "you", { job: "nightly", words: "Nightly checks", every: 1440, lastRunAt: `${day(-2)} 03:00` }],
-  ["backup-access-used", "Backup access was used", "you", "Your backup person opens or uses their sealed access", "you", { by: "Alex", action: "opened the sealed access", at: `${day(0)} 10:00`, reason: "Julian unreachable" }],
+  ["job-late", "A job stopped running on time", "you", "A scheduled job is late; sent once", "you", { job: "nightly", words: "Nightly checks", every: 1440, lastRunAt: moment(-2, "03:00") }],
+  ["backup-access-used", "Backup access was used", "you", "Your backup person opens or uses their sealed access", "you", { by: "Alex", action: "opened the sealed access", at: moment(0, "10:00"), reason: "Julian unreachable" }],
   ["apps-deleting-soon", "Closed apps to delete this week", "you", "Weekly, when a closed app is due to be deleted", "you", { apps: [{ shopId: "moth-press", pressName: "Moth Press", app: "the stockroom", date: day(5), overdue: false, warned: day(2) }] }],
   ["banned-scan", "Products to look at", "you", "Weekly, when a product uses words from the can't-be-sold list", "you", { products: [{ shopId: "moth-press", pressName: "Moth Press", title: "The Gun Seller", groups: "weapons", words: "gun" }] }],
   ["campaign-limit", "A campaign reached its limit", "you", "What you spent on a campaign reaches the limit you set", "you", { title: "Potters, on Instagram", place: "Instagram", spent: 15000, limit: 15000, currency: "CAD", link: L }],

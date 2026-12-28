@@ -152,7 +152,7 @@ test("the late alert email says which job and since when, in plain words", () =>
   assert.match(parts.subject, /Job late: Health checks of every shop/);
   assert.match(parts.text, /every 5 minutes/);
   assert.match(parts.text, /once/);
-  assert.match(TEMPLATES[JOB_LATE]({ job: "nightly-backups", every: 1440 }, { settings: platformSettings({}) }).text, /every 1 day/);
+  assert.match(TEMPLATES[JOB_LATE]({ job: "nightly-backups", every: 1440 }, { settings: platformSettings({}) }).text, /every day, but nothing says/);
   assert.throws(() => TEMPLATES[JOB_LATE]({}, { settings: platformSettings({}) }), /names no job/);
 });
 
