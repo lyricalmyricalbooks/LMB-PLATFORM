@@ -320,3 +320,16 @@ test("an author whose books are where the live database can't be reached is refu
   await make()(w.ask);
   await assertMoved(w);
 });
+
+test("a place that stays is kept over help for today only, whichever address had it", async () => {
+  const today = { role: "fairHelper", until: "2026-12-29T05:00:00.000Z" };
+  for (const [had, already] of [[today, { role: "provider" }], [{ role: "provider" }, today]]) {
+    const w = await world();
+    await w.shopData.set("fern", `members/${OLD}`, had);
+    await w.shopData.set("fern", `members/${NEW}`, already);
+    await w.memberships.set("fern", NEW, { shopId: "fern", email: NEW, role: already.role });
+    await w.make()(w.ask);
+    const kept = await w.shopData.get("fern", `members/${NEW}`);
+    assert.deepEqual([kept.role, kept.until, (await w.memberships.get("fern", NEW)).role], ["provider", undefined, "provider"]);
+  }
+});
