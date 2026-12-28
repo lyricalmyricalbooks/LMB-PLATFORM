@@ -89,6 +89,8 @@ export function nextUpdate({ runs = [], request = null, paused = null, window = 
     test, live, fresh, behind, notes: notes.slice(0, NOTES_SHOWN).map(({ id, date, title }) => ({ id, date, title })), notesKnown: Boolean(onTest?.notes),
     testShops: rows.filter((row) => row.testShop === true && row.status === "live").length,
     shops: rows.filter((row) => row.testShop !== true && row.status === "live" && row.closing?.stage !== "deleted").length,
+    // Asked for once already, whatever came of it (sent, taken back, failed): Autopilot leaves that version to a person.
+    askedBefore: Boolean(test) && (request?.version === test.version || all.some((run) => run.version === test.version && toShops(run))),
     requestId: request?.id ?? null, sending, canSend: why === null, why,
     before: before ? { version: before.version, at: before.finishedAt ?? before.startedAt } : null,
     canGoBack: Boolean(before) && hasShops && !busy && !paused,

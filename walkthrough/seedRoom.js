@@ -468,6 +468,7 @@ export async function seedRoom(world) {
     const saved = await world.ask(owner, "POST", "/api/press/setup", { pressId: made.body.press.pressId, ...answers });
     if (saved.status !== 200) throw new Error(`the walkthrough couldn't save a press's setup: ${saved.body?.message}`);
   }
+  await seedAutopilot(world, { daysAgo });
   return world;
 }
 
@@ -535,4 +536,26 @@ async function seedLetters(world, { daysAgo, dayOf }) {
   await put("walkbusyweek", { start: "tip", subject: "Ready for a busy week?", blocks: [tile("Ready for a busy week?", "calendar", "lilac"), words("Hello {name},\n\nThree small things to do before the rush.")], state: "draft", savedAt: daysAgo(1.1) });
   await put("walkdeposits", { start: "new", subject: "Ask for part of the price when someone books", blocks: [tile("Bookings can take a deposit", "calendar", "sky"), words("Hello {name},\n\nAsk for part of the price when someone books. It’s in Bookings, under each service."), go("Try it", "discounts")], ...gone(6, every.slice(0, 5), 3) });
   await put("walkmonthago", { start: "month", subject: "Your month", month: dayOf(40).slice(0, 7), onHome: false, blocks: [{ id: "numbers", kind: "numbers", month: "last" }, words("Hello {name},\n\nTwo things are new in your shop this month."), go("See your month", "analytics")], ...gone(23, every, Math.max(1, every.length - 2)) });
+}
+
+/** Two weeks of Autopilot (control-room/autopilot.js): what it did, one thing it couldn't settle, and a look at today. */
+async function seedAutopilot(world, { daysAgo }) {
+  await world.autopilot.run();
+  const did = (n, job, title, said, more = {}) => ({ id: `${job}.${String(n).padStart(24, "0")}`, job, key: `walk-${n}`, shopId: null, name: null, title, words: "", state: "done", said, by: "autopilot", tries: 1, at: daysAgo(more.days), firstAt: daysAgo(more.days), startedAt: daysAgo(more.days), doneAt: daysAgo(more.days), ...more.row });
+  const rows = [
+    did(1, "jobs-again", "Nightly backups of every shop and the stockroom", "Done again, and it went well this time.", { days: 0.2 }),
+    did(2, "errors-tidy", "The card company took too long to answer", "Marked fixed.", { days: 0.4 }),
+    did(3, "repairs-again", "Kestrel Books", "Fixed, and it passes its checks again.", { days: 1.1, row: { shopId: "kestrel" } }),
+    did(4, "questions-close", "Can I print my own labels?", "Closed.", { days: 1.3, row: { shopId: "kestrel" } }),
+    did(5, "questions-close", "Where do I change my hours?", "Closed.", { days: 1.3, row: { shopId: "lantern-zines" } }),
+    did(6, "runs-again", "Your test shops", "Started again.", { days: 2.2 }),
+    did(7, "stuck-emails", "Kestrel Books", "2 emails on their way.", { days: 3.1, row: { shopId: "kestrel", by: "admin@example.com" } }),
+    did(8, "jobs-again", "See what Google sees", "Done again, and it went well this time.", { days: 4.4 }),
+    did(9, "errors-tidy", "A picture was too big to save", "Marked fixed.", { days: 6.4 }),
+    did(10, "questions-close", "How do I add a second photo?", "Closed.", { days: 8.3 }),
+    did(11, "repairs-again", "Lantern Zines", "Fixed, and it passes its checks again.", { days: 9.2, row: { shopId: "lantern-zines" } }),
+    did(12, "jobs-again", "Time shops on a phone", "Done again, and it went well this time.", { days: 11.4 }),
+    { ...did(13, "runs-again", "Colophon itself", "It was started again earlier today and stopped again, so this one is for you.", { days: 0.6 }), state: "gave-up", doneAt: null },
+  ];
+  for (const row of rows) await world.autopilotStore.update(row.id, () => row);
 }

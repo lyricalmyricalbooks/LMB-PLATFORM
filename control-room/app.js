@@ -12,7 +12,7 @@ import { shopMatches, orderNumber, routeId, shopRoute } from "./shopSearch.js";
 import { findResults, GROUPS, placeOf } from "./palette.js";
 import { morningLine, renderMorning, renderPhoneSpeed, slowNote } from "./ui/morningUi.js";
 import { alertSupport, dropPhone, isPhone, renderPhoneAlerts, signUpPhone, thisPhone } from "./ui/phoneUi.js";
-import { buildTodo, firstShop, greeting, greetingLine, ownerOf } from "./todo.js";
+import { buildTodo, firstShop, greeting, greetingLine, inSentence, moreNeeds, ownerOf } from "./todo.js";
 import { icon, renderFirstSteps, renderGrowth, renderReady, renderSnoozed, renderTodo, renderWaiting } from "./ui/todayUi.js";
 import { sampleRoom } from "./samples/samples.js";
 import { renderTown, townShops } from "./ui/streetUi.js";
@@ -42,6 +42,7 @@ import { createAheadPage } from "./ui/aheadPage.js";
 import { createDisputesPage } from "./ui/disputesPage.js";
 import { createBooksPage } from "./ui/booksPage.js";
 import { createErrorsPage } from "./ui/errorsPage.js";
+import { createAutopilotPage } from "./ui/autopilotPage.js";
 import { createIdeasPage } from "./ui/ideasPage.js";
 import { createPlannedWorkBoard } from "./ui/plannedWorkUi.js";
 import { createReportsPage } from "./ui/reportsPage.js";
@@ -1039,7 +1040,7 @@ async function loadTestShop() {
     return;
   }
   const lastUpdate = testShops[0].lastUpdate;
-  todayExtras.update = lastUpdate && !lastUpdate.ok ? { kind: "update", words: `Last update to shops failed: ${lastUpdate.version ?? "the newest update"} didn't pass on the test shops`, go: "#updates" } : null;
+  todayExtras.update = moreNeeds({ testShops }).update;
   testLabShops = testShops;
   renderToday();
   $("#test-lab-reset-all").hidden = !testShops.some((shop) => shop.status === "live");
@@ -1367,6 +1368,7 @@ const deskTools = {
   me: () => myName(), writeTo: (shop, written, sent) => writeTo({ ...shop, owner: lastToday?.owners?.[shop.shopId] ?? "" }, written, sent), changed: () => { loadToday().catch(() => {}); },
 };
 const errorsPage = createErrorsPage({ ...deskTools, host: $("#errors") });
+const autopilotPage = createAutopilotPage({ ...deskTools, host: $("#autopilot") });
 const reportsPage = createReportsPage({ ...deskTools, host: $("#reports") });
 const ideasPage = createIdeasPage({ ...deskTools, host: $("#ideas"), addButton: $("#idea-add") });
 const booksPage = createBooksPage({ ...deskTools, host: $("#books"), addButton: $("#book-add"), moreSlot: $("#book-more"), moreMenu, downloadCsv });
@@ -2701,10 +2703,11 @@ function recoveryTalk(request) {
   const decide = async (clicked, path, body, done) => {
     clicked.disabled = true;
     try {
-      await api("POST", path, { id: request.id, ...body });
+      const answer = await api("POST", path, { id: request.id, ...body });
+      const unsent = (answer?.request?.history ?? []).findLast((h) => h.what === "applied")?.result?.invited?.failed ?? [];
       mail.recoveries.picked = "";
       mail.recoveries.reading = false;
-      status.textContent = done;
+      status.textContent = unsent.length ? `${done} The invite to join ${unsent.map(nameOf).join(", ")} couldn’t be emailed to the new address. Ask the owner there to send it again.` : done;
       await loadRecoveries();
       loadToday().catch(() => {});
     } catch (failure) {
@@ -2736,7 +2739,7 @@ function recoveryTalk(request) {
       const moved = button("Move the account", "primary", { disabled: early });
       moved.addEventListener("click", async () => {
         const shops = (request.shops ?? []).map(nameOf);
-        if (await askYes(`Move ${shops.length ? shops.join(", ") : "the account"} from ${request.oldEmail} to ${request.requesterEmail}? The old address can’t get in any more, and both are told.`, { yes: "Move it", danger: true })) decide(moved, "/control/recovery/apply", {}, "Moved. Both addresses are told.");
+        if (await askYes(`Move ${shops.length ? shops.join(", ") : "the account"} from ${request.oldEmail} to ${request.requesterEmail}? The old address can’t get in any more, and both are told. Invites still waiting there are sent to the new one, and its calendar is unlinked.`, { yes: "Move it", danger: true })) decide(moved, "/control/recovery/apply", {}, "Moved. Both addresses are told.");
       });
       words.hint.replaceChildren(early ? `Can move after ${when(request.holdUntil)}.` : "Three days have passed and nobody stopped it.");
       actions.append(moved);
@@ -3045,6 +3048,7 @@ const ACTIVITY_WORDS = {
   "newsletter-paused": "paused the newsletter", "payments-moved": "moved card payments", "roll-back": "rolled a shop back to an earlier version", "plan-changed": "changed a shop's plan", "trial-started": "started a free trial", "address-live": "put a web address live", "member-deleted-account": "deleted their account", "repair-opened": "opened a repair",
   "address-checked": "checked a web address", "free-address-used": "switched the shop to its free address for now",
   "today-snoozed": "put a line on Today aside", "today-woken": "put a line back on Today", "reminder-set": "set a reminder", "cost-kept": "added a cost to the books", "cost-stopped": "stopped a cost", "cost-removed": "took a cost out of the books", "idea-kept": "kept an idea", "idea-moved": "moved an idea along", "idea-told": "told shops an idea is here", "idea-removed": "took an idea off", "work-planned": "told shops about planned work", "work-longer": "gave planned work more time", "work-done": "finished planned work", "work-off": "called planned work off", "report-asked": "asked a shop about a report", "report-closed": "closed a report", "report-opened": "opened a report again", "trial-longer": "made a shop’s free trial longer", "free-months-given": "gave a shop free months", "money-back": "sent money back on a bill", "plan-kept": "kept a shop’s plan going", "plan-ended": "ended a shop’s plan", "card-tried-again": "tried a shop’s card again", "bill-let-go": "cancelled a bill a shop hadn’t paid", "reminder-cleared": "took a reminder off",
+  "job-paused": "paused a job that runs by itself", "job-started": "started a paused job again", autopilot: "did a job on Autopilot", "autopilot-on": "turned on a job on Autopilot", "autopilot-off": "turned off a job on Autopilot", "autopilot-paused": "paused Autopilot", "autopilot-resumed": "started Autopilot again", "autopilot-number": "changed a job on Autopilot", "autopilot-stopped": "stopped a job on Autopilot", "autopilot-again": "started a job on Autopilot again", "autopilot-seen": "took something off Autopilot’s list",
   "error-fixed": "marked an error as fixed", "error-open": "opened an error again",
   "run-asked": "started one of Colophon’s own runs", "run-back-asked": "took the test shops back a version", "run-cancelled": "took back a run before it started",
   "update-send-asked": "sent the next update to every shop", "update-back-asked": "took every shop back one update", "update-send-cancelled": "took back an update before it left",
@@ -3054,10 +3058,10 @@ const ACTIVITY_WORDS = {
 let lastActivityEntries = [];
 /** One line of the history in words: who, what they did, and what changed. */
 function sayEntry(entry) {
-  const who = !entry.by ? "Colophon" : entry.by === auth.currentUser?.email ? "You" : entry.by;
+  const who = !entry.by ? "Colophon" : entry.by === auth.currentUser?.email ? "You" : entry.by === "autopilot" ? "Autopilot" : entry.by;
   const d = entry.detail ?? {};
   const shown = (path, value) => { const field = settingsFields.find((f) => f.path === path); return typeof value === "boolean" ? (value ? "on" : "off") : field && typeof value === "number" ? toShown(field, value) : String(value ?? "nothing"); };
-  const detail = [d.reason, ...(d.changes ?? []).map((c) => `${settingWords(c.path)}: from ${shown(c.path, c.from)} to ${shown(c.path, c.to)}`), d.email, entry.what === "job-run" ? JOB_NAMES[d.name] ?? d.name : null, /^update-/.test(entry.what) && d.version ? `Version ${shortVersion(d.version)}` : null];
+  const detail = [d.reason, ...(d.changes ?? []).map((c) => `${settingWords(c.path)}: from ${shown(c.path, c.from)} to ${shown(c.path, c.to)}`), d.email, ...(entry.what.startsWith("autopilot") ? [d.title, d.thing, d.words, Number.isInteger(d.to) ? `From ${d.from} to ${d.to}` : null] : []), entry.what === "job-run" ? JOB_NAMES[d.name] ?? d.name : null, /^update-/.test(entry.what) && d.version ? `Version ${shortVersion(d.version)}` : null];
   return { words: `${who} ${ACTIVITY_WORDS[entry.what] ?? String(entry.what).replace(/-/g, " ")}`, detail: detail.filter(Boolean).join(". ") };
 }
 
@@ -3257,7 +3261,7 @@ function route() {
   }
 }
 window.addEventListener("hashchange", route);
-const ON_OPEN = { flags: () => openFeatures(), live: () => openLive(), ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null) };
+const ON_OPEN = { flags: () => openFeatures(), live: () => openLive(), ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 
@@ -4205,6 +4209,14 @@ async function loadJobs() {
         status.textContent = run.ok ? `Done${run.summary ? `: ${run.summary}` : ""}.` : `It didn’t work: ${run.error}`;
         await loadJobs();
       } catch (failure) { status.textContent = failure.message; }
+    }, onPause: async (job, name) => {
+      const on = job.waitsOn === "you";
+      if (!on && !(await askYes(`Pause “${name}”? Nothing runs it until you start it again.`, { yes: "Pause it" }))) return;
+      try {
+        await api("POST", "/control/jobs/runs", { name: job.name, on });
+        status.textContent = on ? "It runs by itself again." : "Paused.";
+        await loadJobs();
+      } catch (failure) { status.textContent = failure.message; }
     } }));
   } catch (failure) {
     unread(host, "The daily jobs couldn’t be read", failure, loadJobs);
@@ -4654,7 +4666,7 @@ async function loadEmails() {
           el("p", { className: "cr-banner-words", textContent: "Switch on the notifications mailbox. Sign-in codes and bills wait until then." })),
         el("a", { className: "rp-btn rp-btn-primary rp-btn-sm", href: "#launch", textContent: "How to switch it on" })));
     lineOf("emails", !page.sending ? "Nothing goes out until the mailbox is on" : page.totals.failed ? `${plural(page.totals.failed, "email")} didn’t go out this month, and ${page.totals.failed === 1 ? "is" : "are"} tried again` : `${plural(page.totals.sent, "email")} went out in ${page.days} days`);
-    todayExtras.emails = page.stopped ? [{ kind: "emails", words: `Colophon's emails have stopped going out: ${plural(page.stopped.failed, "email")} didn't go out since ${when(page.stopped.since)}`, go: "#emails" }] : [];
+    todayExtras.emails = moreNeeds({ emails: page, when }).emails;
     renderToday();
     setBadge("emails", page.stopped ? 1 : 0);
     fill(slot, mailBoard({
@@ -4769,7 +4781,6 @@ function bookingsBetaSection(shop) {
 // Products that need a check (control-room/productApproval.js): alcohol, supplements and CBD stay drafts in a shop until
 // you say yes here. A yes is a plain confirm; a no asks for one sentence the owner reads under the product.
 /** A type's name inside a sentence: "wine, beer and spirits", "supplements", but "CBD and hemp" stays. */
-const inSentence = (name) => name.replace(/^[A-Z][a-z]/, (m) => m.toLowerCase());
 function productApprovalSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the shop's asks…" }));
   const name = shop.pressName ?? shop.shopId;
@@ -4808,9 +4819,7 @@ function productApprovalSection(shop) {
 async function loadApprovals() {
   try {
     const { asks } = await api("GET", "/control/approvals/waiting");
-    todayExtras.approvals = asks.map((a) => ({ kind: "approval", shopId: a.shopId, words: a.typeId
-      ? `${a.pressName} asks to sell ${inSentence(a.name)}: ${a.note ? `“${a.note}”` : "no note"}${a.askedAt ? `, asked ${dateOnly(a.askedAt)}` : ""}`
-      : `${a.pressName}: couldn't read its product checks` }));
+    todayExtras.approvals = moreNeeds({ asks, dateOnly }).approvals;
   } catch {
     todayExtras.approvals = [];
   }

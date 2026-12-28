@@ -56,6 +56,7 @@ export const GROUPS = [
   ] },
   { id: "run", name: "Behind the scenes", tabs: [
     { words: "Right now", hub: true, pages: [["jobs", "Right now"], ["repairs", "To repair"], ["deliverability", "Emails"], ["automatic", "Runs by itself"], ["phone-alerts", "On your phone"]] },
+    { words: "Autopilot", pages: [["autopilot"]] },
     { words: "Updates", pages: [["updates"]] },
     { words: "Errors", pages: [["errors"]] },
     { words: "Web addresses", pages: [["domains-watch"]] },
@@ -121,6 +122,7 @@ export const PLACES = Object.freeze([
   { words: "What Google sees", go: "search", group: "What shops get", keywords: "seo search robots sitemap noindex indexed found ready for google products search console" },
   { words: "How it’s running", go: "jobs", group: "Behind the scenes", keywords: "platform health last 30 days strips down websites checkout right now" },
   { words: "Updates for shops", go: "updates", group: "Behind the scenes", keywords: "send the next update release version pause resume rings behind past updates start github deploy put live test shops go back repair" },
+  { words: "What Colophon does by itself", go: "autopilot", group: "Behind the scenes", keywords: "autopilot automatic automation automate by itself switch pause remind retry again" },
   { words: "What went wrong", go: "errors", group: "Behind the scenes", keywords: "errors bugs crash broken code reference something went wrong on our side fix copy for claude logs exceptions" },
   { words: "What runs by itself", go: "automatic", group: "Behind the scenes", keywords: "jobs daily nightly cron run now late slo speed availability p95 errors server" },
   { words: "Alerts on your phone", go: "phone-alerts", group: "Behind the scenes", keywords: "buzz notifications push phone iphone android quiet hours outage down stopped" },

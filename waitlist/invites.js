@@ -3,7 +3,7 @@
 // lets them straight in. Inviting the same address twice sends nothing new.
 //
 // Clients passed in (fakes in control-room/fakes.js):
-//   invites   get(id) -> { email, by, at, usedAt?, shopId? } | null; set(id, row)
+//   invites   get(id) -> { email, by, at, sentAt, usedAt?, shopId? } | null; set(id, row); since(iso, "at" | "sentAt") -> rows
 //   email     sendPlatform({ kind, to, data, idempotencyKey }) (services/email)
 import { createHash } from "node:crypto";
 
@@ -28,6 +28,20 @@ export function createInvites({ invites, email, settings, live = null, now = () 
   };
   return {
     isInvited: (address) => isInvited({ invites }, address),
+    /**
+     * Everyone whose invite went out since then, whoever invited them (control-room/autopilotJobs.js counts the week's):
+     * an email that failed and went out weeks later counts for the week it went. Invites from before `sentAt` was kept
+     * go by the day they were made.
+     */
+    async recent(since) {
+      const [sent, made] = await Promise.all([invites.since(since, "sentAt"), invites.since(since, "at")]);
+      return [...sent, ...made.filter((row) => row.sentAt === undefined)];
+    },
+    /** Invited, and the email went out: someone whose email failed is still waiting for it. */
+    async wasSent(address) {
+      const row = typeof address === "string" ? await invites.get(inviteId(address)) : null;
+      return Boolean(row) && row.sentAt !== null;
+    },
 
     /** Invites one address. Returns { email, invited: true, sent } where `sent` is false for a repeat. */
     async invite({ by, to }) {
@@ -35,10 +49,13 @@ export function createInvites({ invites, email, settings, live = null, now = () 
       if (!EMAIL.test(address) || address.length > 254) throw Object.assign(new Error("That isn't an email address."), { status: 400 });
       const id = inviteId(address);
       const before = await invites.get(id);
-      if (before) return { email: address, invited: true, sent: false, at: before.at };
-      const at = now().toISOString();
-      await invites.set(id, { email: address, by, at, usedAt: null, shopId: null });
+      if (before && before.sentAt !== null) return { email: address, invited: true, sent: false, at: before.at };
+      const at = before?.at ?? now().toISOString();
+      // Written first, so they can sign up the moment the email lands; `sentAt` stays empty until it went out, and then the
+      // next invite sends it (the key keeps it to one).
+      if (!before) await invites.set(id, { email: address, by, at, sentAt: null, usedAt: null, shopId: null });
       await email.sendPlatform({ kind: "waitlist-invite", to: address, data: { link: `${settings.platformUrl}/join/`, trialDays: await trialDays() }, idempotencyKey: `waitlist-invite/${id}` });
+      await invites.set(id, { ...((await invites.get(id)) ?? {}), sentAt: now().toISOString() });
       return { email: address, invited: true, sent: true, at };
     },
 

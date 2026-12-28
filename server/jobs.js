@@ -98,6 +98,9 @@ export const RUNNERS = Object.freeze({
   "search-watch": ({ searchWatch }) => () => searchWatch.run(),
   "phone-speed": ({ phoneSpeed }) => () => phoneSpeed.run(),
   "morning-look": ({ morning }) => () => morning.run(),
+  // What the control room does by itself (control-room/autopilot.js). Off jobs only look.
+  autopilot: ({ autopilot }) => () => autopilot.run(),
+  "morning-note": ({ morningNote }) => () => morningNote.run(),
   "banned-scan": ({ parts }) => () => weeklyBannedScan({ registry: parts.registry, shopData: parts.shopData ?? null, email: parts.email, to: ownerOf(parts.env), now: parts.now }),
   "deletion-note": ({ parts }) => () => weeklyDeletionNote({ registry: parts.registry, email: parts.email, to: ownerOf(parts.env), now: parts.now }),
   "weekly-summary": ({ parts }) => async ({ byHand = false } = {}) => weeklySummary({ byHand, registry: parts.registry, email: parts.email, to: ownerOf(parts.env), settings: await parts.live(), shopData: parts.shopData ?? null, now: parts.now }),
@@ -161,7 +164,8 @@ export function jobsHandler(world, { log = console.error, locks = null, fetch = 
       const waiting = waitingJobs(world.parts?.env ?? {});
       const statuses = new Map((await world.jobs.jobsStatus({ now: new Date(nowMs), newestOnly: true })).map((s) => [s.name, s]));
       const due = JOBS.filter((job) => {
-        if (waiting[job.name] || !RUNNERS[job.name]) return false;
+        // Paused by the owner, or waiting for something to be switched on: nothing calls it.
+        if (waiting[job.name] || statuses.get(job.name)?.waitsOn === "you" || !RUNNERS[job.name]) return false;
         const lastMs = statuses.get(job.name)?.lastRun?.startedAt ? Date.parse(statuses.get(job.name).lastRun.startedAt) : 0;
         return isCronDue(job, nowMs, lastMs);
       });

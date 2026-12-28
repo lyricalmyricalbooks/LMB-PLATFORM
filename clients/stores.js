@@ -373,6 +373,7 @@ export function firestoreInvites(firestore) {
   return {
     get: (id) => firestore.get(`invites/${id}`),
     set: (id, row) => firestore.set(`invites/${id}`, row),
+    since: async (at, field = "at") => (await firestore.query("invites", { where: [[field, ">=", at]], limit: 500 })).map((row) => row.data),
   };
 }
 

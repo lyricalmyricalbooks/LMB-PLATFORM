@@ -37,14 +37,28 @@ const EMAIL = /^[^\s@<>"',;/]+@[^\s@<>"',;/]+\.[^\s@<>"',;/]+$/;
 const hash = (token) => createHash("sha256").update(String(token)).digest("hex");
 const normal = (email) => String(email ?? "").trim().toLowerCase();
 
+/** What happens on a shop's team, written in the registry and the shop's own record. */
+export function teamLog({ registry, auditLog, now = () => new Date() }) {
+  return async (shopId, what, detail) => {
+    const at = now().toISOString();
+    const entry = { id: `accounts-${at}-${what}-${hash(JSON.stringify(detail)).slice(0, 8)}`, source: "accounts", at, what, ...detail };
+    await registry.recordEvent(shopId, entry);
+    if (await auditLog.ready(shopId)) await auditLog.write(shopId, entry.id, entry);
+  };
+}
+
+/** The email that carries an invite's link: the only place its secret is ever kept. `days` is how long it still works. */
+export function inviteEmail({ invite, secret, pressName, platformUrl, days = INVITE_DAYS }) {
+  return {
+    kind: "invite", to: invite.email, shopId: invite.shopId, idempotencyKey: `invite/${invite.id}`,
+    data: { pressName, invitedBy: invite.invitedBy, roleWords: ROLE_WORDS[invite.role], link: `${platformUrl}/accounts/?invite=${encodeURIComponent(secret)}`, days },
+  };
+}
+
 export function createAccounts({ accounts, memberships, invites, registry, shopData, auditLog, email, settings, shopBackup = null, signedInUrl = null, now = () => new Date(), token = () => randomBytes(32).toString("base64url") }) {
   const at = () => now().toISOString();
 
-  async function log(shopId, what, detail) {
-    const entry = { id: `accounts-${at()}-${what}-${hash(JSON.stringify(detail)).slice(0, 8)}`, source: "accounts", at: at(), what, ...detail };
-    await registry.recordEvent(shopId, entry);
-    if (await auditLog.ready(shopId)) await auditLog.write(shopId, entry.id, entry);
-  }
+  const log = teamLog({ registry, auditLog, now });
 
   /**
    * The person's role in a shop: their membership, or "owner" for the shop's own owner address. Null: no role. The
@@ -189,10 +203,7 @@ export function createAccounts({ accounts, memberships, invites, registry, shopD
       const invite = { id, shopId, email: to, role, invitedBy: person.email, createdAt: at(), expiresAt: new Date(now().getTime() + INVITE_DAYS * 86400_000).toISOString(), tokenHash: hash(secret) };
       await invites.set(id, invite);
       const { pressName } = await placesOf(shopId);
-      await email.sendPlatform({
-        kind: "invite", to, shopId, idempotencyKey: `invite/${id}`,
-        data: { pressName, invitedBy: person.email, roleWords: ROLE_WORDS[role], link: `${settings.platformUrl}/accounts/?invite=${encodeURIComponent(secret)}`, days: INVITE_DAYS },
-      });
+      await email.sendPlatform(inviteEmail({ invite, secret, pressName, platformUrl: settings.platformUrl }));
       await log(shopId, "invite-sent", { email: to, role, by: person.email });
       return { id, email: to, role, expiresAt: invite.expiresAt };
     },

@@ -79,6 +79,8 @@ Not connected yet (`notConnected.js`). Each answers in plain words, never with m
 | shop-checkup | 10:00 (each shop gets one a month) | on |
 | deletion-note | 08:00 on Mondays (only when a closed app's records go that week) | on |
 | weekly-summary | 08:10 on Mondays | on |
+| morning-note | 07:30 | on |
+| autopilot | every 15 minutes | on |
 | restore-drill | 04:00 on the 1st of each month | on (only asks for it: GitHub's "Shared system" workflow does it, `services/health/drillRequest.js`) |
 
 A daily or monthly job is tried twice more if Google can't reach it; a frequent one just waits for its next turn. A late

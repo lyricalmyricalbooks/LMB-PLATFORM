@@ -295,20 +295,20 @@ export const JOB_NAMES = Object.freeze({
   bookkeeping: "Send sales to bookkeeping", "usage-meters": "Count what each shop used", "running-costs": "Bill last month’s running costs", "bank-feed": "Bill bank connections", texts: "Bill text reminders",
   helper: "Bill the shop helper", "income-record": "Write down the day’s income", "app-alerts": "Tell connected apps the news", "chitchats-tracking": "Fetch Chit Chats tracking numbers", ads: "Look after shops’ ads", connectors: "Keep connected apps in step", "mailchimp-sync": "Keep Mailchimp lists matching",
   "press-messages": "Put up and take down notes to shops", "chitchats-note": "Email you about late Chit Chats parcels", "switch-note": "Email you about stuck card changes", "weekly-summary": "Email you the week in short",
-  "paid-no-order": "Look for cards charged with no order", "starter-scores": "Test how fast the starters are", "search-watch": "See what Google sees", "phone-speed": "Time shops on a phone", "morning-look": "Look over every shop at six", "shop-pages": "Redraw changed shop pages for Google", "banned-scan": "Look for things that can’t be sold",
+  "paid-no-order": "Look for cards charged with no order", "starter-scores": "Test how fast the starters are", "search-watch": "See what Google sees", "phone-speed": "Time shops on a phone", "morning-look": "Look over every shop at six", "shop-pages": "Redraw changed shop pages for Google", "banned-scan": "Look for things that can’t be sold", autopilot: "Do what’s switched on in Autopilot", "morning-note": "Email you what the day needs",
   "deletion-note": "Email you what’s about to be deleted", "restore-drill": "Open a backup to prove it works",
 });
 const JOB_ICONS = [[/address/, "globe"], [/backup|keep-times|deletion|restore/, "box"], [/bot|banned|self-checks|health|watch|look|checkup/, "search"], [/chitchats/, "truck"], [/speed|scores/, "run"], [/mailchimp|note|summary|messages|terms|tips|setup-clock/, "mail"], [/paid|cost|usage|bank|book|income|texts|helper|switch/, "card"], [/app|connect/, "link"], [/shop|closing/, "shops"]];
 const jobIcon = (name) => JOB_ICONS.find(([is]) => is.test(name))?.[1] ?? "clock";
 const JOB_TINT = { good: "mint", bad: "alert", warn: "apricot", none: "paper" };
 const everyWords = (minutes) => (minutes < 60 ? `Every ${minutes} minutes` : minutes < 1440 ? (minutes === 60 ? "Every hour" : `Every ${minutes / 60} hours`) : minutes < 7 * 1440 ? "Every day" : minutes < 28 * 1440 ? "Every week" : "Every month");
-const JOB_WAITS = { switch: ["none", "Switched off"], email: ["warn", "Waiting for email"] };
+const JOB_WAITS = { switch: ["none", "Switched off"], you: ["none", "Paused by you"], email: ["warn", "Waiting for email"] };
 const jobState = (job) => JOB_WAITS[job.waitsOn] ?? (job.late ? ["bad", "Late"] : job.never ? ["none", "Hasn’t run yet"] : job.lastRun?.ok ? ["good", "On time"] : ["bad", "Didn’t work"]);
 const plainShop = (words) => String(words).replace(/\bpress(es)?\b/gi, (word, more) => `${word[0] === "P" ? "S" : "s"}hop${more ? "s" : ""}`);
 
 /** The daily jobs: the ones to look at first, then by how often they run. */
-export function renderAutomatic({ el, jobs, slo = null, onRun }) {
-  const groups = [["Needs a look", (j) => jobState(j)[0] === "bad"], ["Waiting for email", (j) => j.waitsOn === "email"], ["All day long", (j) => j.every < 1440], ["Every day", (j) => j.every < 7 * 1440], ["Every week or month", () => true]];
+export function renderAutomatic({ el, jobs, slo = null, onRun, onPause = null }) {
+  const groups = [["Needs a look", (j) => jobState(j)[0] === "bad"], ["Paused by you", (j) => j.waitsOn === "you"], ["Waiting for email", (j) => j.waitsOn === "email"], ["All day long", (j) => j.every < 1440], ["Every day", (j) => j.every < 7 * 1440], ["Every week or month", () => true]];
   const left = [...jobs];
   const n = { good: 0, bad: 0, warn: 0, none: 0 };
   for (const job of jobs) n[jobState(job)[0]] += 1;
@@ -327,7 +327,9 @@ export function renderAutomatic({ el, jobs, slo = null, onRun }) {
           para({ el }, `${plainShop(job.words)}.`),
           job.waitsOn === "switch" ? para({ el }, "It starts by itself once what it needs is switched on. Until then nothing calls it.") : null,
           !job.waitsOn && job.lastRun && !job.lastRun.ok ? para({ el }, `What it said: ${job.lastRun.error ?? "nothing"}${job.lastSuccessAt ? `. It last worked ${agoWords(job.lastSuccessAt)}.` : ""}`) : null,
-          job.canRun ? el("div", { className: "cr-run-actions" }, outline({ el }, "Run it now", () => onRun(job, name))) : null,
+          job.waitsOn === "you" ? para({ el }, `Paused ${agoWords(job.pausedAt)}${job.pausedBy ? ` by ${job.pausedBy}` : ""}. Nothing runs it until you start it again.`) : null,
+          job.canRun || (job.canPause && onPause) ? el("div", { className: "cr-run-actions" }, job.canRun ? outline({ el }, "Run it now", () => onRun(job, name)) : null,
+            job.canPause && onPause ? outline({ el }, job.waitsOn === "you" ? "Start it again" : "Pause it", () => onPause(job, name)) : null) : null,
         ].filter(Boolean),
       };
     }), { label: title, shown: list.length > 7 ? 6 : 0 }));
