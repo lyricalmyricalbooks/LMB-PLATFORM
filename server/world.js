@@ -561,7 +561,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
       const row = await stores.accounts.findByEmail(address);
       return row ? { accountId: row.accountId } : null;
     },
-    applyRecovery: (() => { const move = createAccountMove({ registry, shopData, stockroomData, accounts: stores.accounts, memberships: accountStores.memberships, signups: stores.signups, presses, billing, storesOf, now }); return ({ accountId, ...rest }) => move({ ...rest, fromAccountId: accountId }); })(),
+    applyRecovery: (() => { const move = createAccountMove({ registry, shopData, stockroomData, accounts: stores.accounts, memberships: accountStores.memberships, signups: stores.signups, presses, billing, storesOf, needsRecord: true, now }); return ({ accountId, ...rest }) => move({ ...rest, fromAccountId: accountId }); })(),
   });
 
   // The business side, the timeline, the jobs page, notes, messages to presses, costs and a press's data.

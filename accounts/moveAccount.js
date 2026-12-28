@@ -38,15 +38,20 @@ export class MoveError extends Error {
   constructor(message) { super(message); this.status = 409; this.nothingMoved = true; }
 }
 
-export function createAccountMove({ registry, shopData, accounts, memberships, signups, presses = null, billing = null, stockroomData = null, storesOf = () => null, now = () => new Date() }) {
+export function createAccountMove({ registry, shopData, accounts, memberships, signups, presses = null, billing = null, stockroomData = null, storesOf = () => null, needsRecord = false, now = () => new Date() }) {
   const at = () => now().toISOString();
   const nameOf = (row) => row.pressName ?? row.shopId;
   /** Deleted shops keep a row with nothing behind it; one still being made has no record until the maker writes it. */
   const erased = (row) => row.status === "deleted";
   const started = (row) => !erased(row) && !["creating", "waiting"].includes(row.status);
 
-  /** A shop's own record, checked to be its own. Null: this shop has none to change. */
+  /**
+   * A shop's own record, checked to be its own. Null: this shop has none to change. With `needsRecord` (the hosted server) a
+   * shop with no record to reach is refused: one on a server of its own trusts the owner written into that server, so the
+   * old address would keep its way in.
+   */
   async function recordOf(row, stores, old, fresh) {
+    if (needsRecord && !stores && started(row)) throw new MoveError(`${nameOf(row)} runs on a server of its own, where its owner can’t be changed from here, so nothing was moved.`);
     if (!stores || erased(row)) return null;
     const record = await stores.records.get(row.shopId);
     if (!record && !started(row)) return null;
@@ -85,7 +90,8 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
       const { shopId } = row;
       const stores = storesOf(row);
       if (started(row)) await shopData.set(shopId, `members/${fresh}`, { role: "owner", addedBy: "recovery", addedAt: at() });
-      const record = await recordOf(row, stores, old, fresh);
+      // Checked again, now with writes behind it: a refusal here is a move to finish, never one that can be called off.
+      const record = await recordOf(row, stores, old, fresh).catch((error) => { throw Object.assign(new Error(`${nameOf(row)} changed while it was being moved. Finish the move to try it again.`), { status: 409, cause: error }); });
       if (record) await moveRecord(row, record, stores, fresh);
       await moveHolder(shopId, await signups.get(shopId));
       await registry.updateShop(shopId, { ownerEmail: fresh });

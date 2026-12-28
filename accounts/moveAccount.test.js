@@ -235,3 +235,23 @@ test("somebody who takes bookings keeps them: their place at the desk, their shi
   assert.equal(staffMoved([people[1]], OLD, NEW), null);
   assert.deepEqual(staffMoved([{ id: "a", email: OLD }, { id: "b", email: NEW }], OLD, NEW).map((p) => p.email), ["", NEW], "never two people at one address, and no list to the lost one");
 });
+
+test("a shop on a server of its own is refused before anything moves, because its owner is written into that server", async () => {
+  const w = await world();
+  await w.registry.updateShop("moth", { shared: false });
+  await assert.rejects(w.make({ needsRecord: true })(w.ask), (error) => error.nothingMoved === true && /server of its own/.test(error.message));
+  assert.equal(await w.shopData.get("moth", `members/${NEW}`), null);
+  // Somebody else's shop on a server of its own is only a team place, and that moves as before.
+  await w.make({ needsRecord: true })({ ...w.ask, shops: [] });
+  assert.equal((await w.memberships.get("fern", NEW)).role, "staff");
+});
+
+test("a shop that changes while it is being moved leaves a move to finish, never one that can be called off", async () => {
+  const w = await world();
+  let reads = 0;
+  const records = { ...w.stores.records, get: async (id) => { reads += 1; const doc = await w.stores.records.get(id); return reads === 2 ? { ...doc, tenant: "another" } : doc; } };
+  await assert.rejects(w.make({ storesOf: () => ({ ...w.stores, records }) })(w.ask), (error) => error.nothingMoved === undefined && /changed while/.test(error.message));
+  assert.equal((await w.shopData.get("moth", `members/${NEW}`)).role, "owner", "something was written, so it isn't called nothing");
+  await w.make()(w.ask);
+  await assertMoved(w);
+});
