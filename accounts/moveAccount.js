@@ -26,8 +26,11 @@ const RANK = ["owner", "staff", "bookkeeper", "frontDesk", "fairHelper", "provid
 const lasts = (doc) => (doc?.until ? Date.parse(doc.until) : Infinity);
 /** A place that has run out ("today only", yesterday) counts for nothing, though its record may still be there. */
 const current = (doc, at) => (doc && lasts(doc) > at.getTime() ? doc : null);
-/** Whether `a` lets somebody do more than `b`: a bigger role, or the same one for longer. */
-const more = (a, b) => !b || RANK.indexOf(a.role) < RANK.indexOf(b.role) || (a.role === b.role && lasts(a) > lasts(b));
+/**
+ * Whether `a` is the place to keep over `b`: the one that lasts longer, and of two that last as long, the bigger role. A
+ * place for today only never replaces one that stays, or tomorrow they would have neither.
+ */
+const more = (a, b) => !b || lasts(a) > lasts(b) || (lasts(a) === lasts(b) && RANK.indexOf(a.role) < RANK.indexOf(b.role));
 /**
  * A place on a shop's team, for the new address: everything it said, a "today only" end above all, less what was about
  * the old sign-in. The end goes back as a time: as words the shop would never see it pass (apps/shop roles.js `until`).
