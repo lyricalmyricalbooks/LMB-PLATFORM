@@ -83,7 +83,7 @@ function errorDays(rows, now) {
  * The eight tiles, each with how it is now in plain words, and the one line at the top of the page. `errors` are the rows
  * of the errors' book, `opening` what the check before a new shop says (setup/openingDoctor.js); null when they weren't read.
  */
-export function runningView({ rows = [], jobs = null, emails = null, errors = null, opening = null, saved = {}, now = new Date() }) {
+export function runningView({ rows = [], jobs = null, emails = null, sending = true, errors = null, opening = null, saved = {}, now = new Date() }) {
   const shops = counted(rows);
   const nameOf = new Map(rows.map((row) => [row.shopId, row.pressName ?? row.shopId]));
   const wrong = troubleNow({ rows, jobs });
@@ -118,7 +118,8 @@ export function runningView({ rows = [], jobs = null, emails = null, errors = nu
   const strips = [
     strip("websites", "Shops’ websites", at(down, "shops"), !lookedAt ? "Not checked yet" : down.length ? `${names(down)} ${down.length === 1 ? "is" : "are"} down` : shops.length === 1 ? "Open right now" : `All ${shops.length} open right now`, lookedAt ? down : undefined),
     strip("checkout", "Checkout", at(wrong.checkout, "shops"), !lookedAt ? "Not checked yet" : wrong.checkout.length ? `Not working at ${names(wrong.checkout)}` : "Open right now", lookedAt ? wrong.checkout : undefined),
-    strip("emails", "Emails", "deliverability", wrong.emails.length ? `${names(wrong.emails)}: newsletter stopped` : emails ? `${emails.sent.toLocaleString("en-CA")} sent this week` : "Going out", wrong.emails),
+    // With no sending set up, nothing reaches anyone: that is never green. Switching it on is a step on the Launch list.
+    !sending ? { ...strip("emails", "Emails", "launch", "Not switched on yet", undefined), level: "warn" } : strip("emails", "Emails", "deliverability", wrong.emails.length ? `${names(wrong.emails)}: newsletter stopped` : emails ? `${emails.sent.toLocaleString("en-CA")} sent this week` : "Going out", wrong.emails),
     strip("backups", "Backups", "backups", !lookedAt ? "Not checked yet" : wrong.backups.length ? `${names(wrong.backups)} ${wrong.backups.length === 1 ? "has" : "have"} no fresh copy` : "Last night, all shops", lookedAt ? wrong.backups : undefined),
     strip("jobs", "Daily jobs", "automatic", !jobs ? "Couldn’t be read" : !ran.length ? "None has run yet" : wrong.jobs.length ? `${plural(wrong.jobs.length, "job")} ${wrong.jobs.length === 1 ? "needs" : "need"} a look` : `${ran.length} ran on time${forEmail ? `, ${forEmail} ${forEmail === 1 ? "waits" : "wait"} for email` : ""}`, ran.length ? wrong.jobs : undefined),
     // A web address that broke is the shop's website being down, counted once above: here it is amber, not one more thing.
@@ -140,12 +141,12 @@ export function runningView({ rows = [], jobs = null, emails = null, errors = nu
   };
   return {
     checkedAt: checked, strips,
-    line: !trouble.length ? (lookedAt ? "Everything is running." : "The first check hasn’t run yet.")
+    line: !trouble.length ? (lookedAt ? (sending ? "Everything is running." : "Everything is running, but emails aren’t switched on yet.") : "The first check hasn’t run yet.")
       : trouble.length === 1 ? `${said[trouble[0].id]} The rest is running.` : `${trouble.length} things need a look. The rest is running.`,
   };
 }
 
-export function createThirtyDays({ admins, registry, platformState, jobs = null, delivery = null, errors = null, opening = null, now = () => new Date() }) {
+export function createThirtyDays({ admins, registry, platformState, jobs = null, delivery = null, sending = () => true, errors = null, opening = null, now = () => new Date() }) {
   return {
     async view(claims) {
       adminOf(claims, admins, now().getTime());
@@ -155,7 +156,7 @@ export function createThirtyDays({ admins, registry, platformState, jobs = null,
         errors ? errors.list({ since }).catch(() => null) : null, opening ? opening(claims).catch(() => null) : null,
       ]);
       const sent = delivery ? await Promise.all(counted(rows).map((row) => delivery(row.shopId).then((d) => Number(d?.email?.sent) || 0, () => 0))) : null;
-      return runningView({ rows, jobs: jobRows, emails: sent ? { sent: sent.reduce((a, b) => a + b, 0) } : null, errors: errorRows, opening: making, saved: saved?.days ?? {}, now: now() });
+      return runningView({ rows, jobs: jobRows, emails: sent ? { sent: sent.reduce((a, b) => a + b, 0) } : null, sending: sending(), errors: errorRows, opening: making, saved: saved?.days ?? {}, now: now() });
     },
   };
 }
