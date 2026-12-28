@@ -551,3 +551,27 @@ test("a first sale while others are being written to: that shop isn't told it ha
   assert.deepEqual(w.sent.map((m) => m.shopId), ["one"]);
   assert.equal(w.store.rows.get(letter.id).to.two.why, "passed");
 });
+
+test("a bar stays up when newer cards take the place of its card on Home", async () => {
+  const w = await world();
+  for (let i = 0; i < 4; i += 1) { const letter = await w.write({ byEmail: false, onHome: true, onBar: true, blocks: [{ ...TILE, title: `Card ${i}` }, WORDS] }); await w.ask("/send", { id: letter.id }); w.pass(MIN); }
+  const { messages } = await w.shopData.get("moth", MESSAGES_DOC);
+  assert.equal(messages.length, 4);
+  assert.deepEqual(messages.map((m) => Boolean(m.card)), [false, true, true, true]);
+});
+
+test("one that sends itself: a shop that left the group before its email goes doesn't get it", async () => {
+  const w = await world();
+  const { letter } = (await w.ask("/start", { auto: "joined" })).body;
+  await w.ask("/save", { ...letter, subject: "Your trial", blocks: [WORDS], who: { groups: ["trial"] } });
+  await w.ask("/auto", { id: letter.id, on: true });
+  w.pass(-9 * 3_600_000 + DAY);
+  await w.registry.createShop("new", { shopId: "new", pressName: "New", ownerEmail: "new@example.com", plan: "both", status: "live", billing: { status: "trialing" }, createdAt: w.now().toISOString(), newsAskedAt: "x", newsAskedBy: "new@example.com" });
+  w.pass(DAY + 1000);
+  await w.letters.run();
+  assert.deepEqual(w.store.rows.get(letter.id).list, ["new"]);
+  await w.registry.updateShop("new", { billing: { status: "active" } });
+  w.pass(12 * 3_600_000);
+  await w.letters.run();
+  assert.equal(w.sent.length, 0);
+});

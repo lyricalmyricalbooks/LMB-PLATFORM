@@ -128,8 +128,9 @@ export function messageState(message, nowMs) {
 export function messagesForShop(row, messages, nowMs) {
   const mine = messages.filter((m) => messageReaches(m, row) && messageState(m, nowMs) !== "ended");
   // Pictures take room, so a shop holds the three newest cards; Home shows them one at a time anyway.
+  // An older one that is also a bar across the top keeps its bar, without its card.
   const cards = mine.filter((m) => m.card && !m.notice).sort((a, b) => ms(b.startsAt) - ms(a.startsAt)).slice(MOST_CARDS);
-  return mine.filter((m) => !cards.includes(m))
+  return mine.filter((m) => !cards.includes(m) || m.bar).map((m) => (cards.includes(m) ? { ...m, card: undefined } : m))
     .sort((a, b) => (a.level === b.level ? 0 : a.level === "important" ? -1 : 1) || ms(a.startsAt) - ms(b.startsAt) || a.id.localeCompare(b.id))
     .map(({ id, words, level, startsAt, endsAt, card, notice, bar }) => ({ id, words, level, startsAt, endsAt, ...(card ? { card: cardForShop(card) } : {}), ...(card && (notice || bar) ? { banner: true } : {}) }));
 }

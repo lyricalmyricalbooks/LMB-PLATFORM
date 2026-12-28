@@ -249,7 +249,7 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
           if ((await state.get(PAUSE_RECORD))?.on || !(await take())) { halted = true; break; }
           shop = await (auto && !shop.person ? people.shopAgain(shop) : asNow(shop));
         }
-        const why = !shop ? "gone" : leftOut(letter, shop) ?? (auto && !momentDue(letter.auto.when, letter.auto.days, shop, { since: letter.auto.since, now: nowMs(), opened: opened?.shops?.[shopId], late: true }) ? "passed" : null);
+        const why = !shop ? "gone" : leftOut(letter, shop) ?? (auto && (!reaches(letter.who, [shop]).length || !momentDue(letter.auto.when, letter.auto.days, shop, { since: letter.auto.since, now: nowMs(), opened: opened?.shops?.[shopId], late: true })) ? "passed" : null);
         const skipped = Boolean(why) || letter.byEmail === false;
         if (!skipped && room <= 0) continue;
         if (!skipped && !isService(letter) && !shop.test && full(readerKey(shop.email), letter)) continue;
