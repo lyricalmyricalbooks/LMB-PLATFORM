@@ -106,7 +106,7 @@ export function fakeActivity() {
 export function fakeInviteStore() {
   const rows = new Map();
   return { rows, get: async (id) => structuredClone(rows.get(id) ?? null), set: async (id, row) => void rows.set(id, structuredClone(row)),
-    since: async (at) => structuredClone([...rows.values()].filter((row) => row.at >= at)) };
+    since: async (at, field = "at") => structuredClone([...rows.values()].filter((row) => row[field] && row[field] >= at)) };
 }
 
 export const fakeWaitlist = (rows = []) => ({ list: async () => structuredClone(rows) });

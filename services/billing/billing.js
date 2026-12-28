@@ -757,8 +757,12 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     const row = await subscriptions.get(shopId);
     if (!row?.subscriptionId || row.paymentWay === "payAsYouSell") return null;
     const theirs = fromSubscription(await call("GET", `/v1/subscriptions/${row.subscriptionId}`));
-    const words = (one) => (one.cancelAtPeriodEnd && !ENDED.has(one.status) ? "it ends with the time it has paid for" : PLAN_WORDS[one.status] ?? one.status);
-    return words(row) === words(theirs) ? null : { ours: words(row), theirs: words(theirs) };
+    const leaving = (one) => Boolean(one.cancelAtPeriodEnd) && !ENDED.has(one.status);
+    const moved = row.status !== theirs.status;
+    if (!moved && leaving(row) === leaving(theirs)) return null;
+    // The words only say what differs. Two that are leaving can still differ in whether they are paid.
+    const words = (one) => (!moved && leaving(one) ? "it ends with the time it has paid for" : PLAN_WORDS[one.status] ?? one.status);
+    return { ours: words(row), theirs: words(theirs) };
   }
 
   const hub = createBillingHub({
