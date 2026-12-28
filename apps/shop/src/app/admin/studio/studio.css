@@ -1600,7 +1600,6 @@ select.studio-field-input { appearance: none; padding-right: 28px; background-im
   .studio-segments > [data-shape] { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 56px; }
   .studio-segments > [data-shape] > i { border: 1.5px solid currentColor; border-radius: 2px; }
   .studio-segments[data-three] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .studio-segments[data-three] > [data-wide] { grid-column: 1 / -1; }
   /* The page on a phone, beside the computer one (StudioPhoneBeside.tsx). */
   .studio-canvas-col { position: relative; }
   .studio-phone-beside { flex: none; display: flex; flex-direction: column; gap: 10px; width: clamp(236px, 20vw, 320px); min-height: 0; padding: 14px 14px 14px 0; background: var(--rp-surface-sunken); }
