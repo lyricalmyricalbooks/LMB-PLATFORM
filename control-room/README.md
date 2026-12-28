@@ -756,6 +756,8 @@ What still meant leaving the control room, one round at a time. Why: `docs/decis
 - **Money › Disputes** (`disputes.js`, `ui/disputesPage.js`): payments shoppers' banks took back, in every shop. One with
   three days or less left comes to Today, and each deadline is on Coming up.
 - **Money › Books** (`books.js`, kinds in `bookWords.js`, `ui/booksPage.js`): Colophon's own year, read from Stripe and Marketing plus the costs typed here.
+- **Do shops stay?** (`staying.js`, `ui/stayingPage.js`), under Marketing: how many of the shops that joined each month are
+  still here, when the others left, and a letter to the ones on trial. Read from the registry each time, nothing is kept.
 - **Help pages** (`helpPages.js`, `helpText.js`, `ui/helpPagesPage.js`), under Inbox: what owners looked for in Help and
   didn't find, what didn't help, and the page you write about it, which every shop's Help reads through the app store door
   (`docs/decisions/2026-12-28-help-pages-you-write.md`).

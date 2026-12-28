@@ -45,6 +45,7 @@ import { createBooksPage } from "./ui/booksPage.js";
 import { createErrorsPage } from "./ui/errorsPage.js";
 import { createAutopilotPage } from "./ui/autopilotPage.js";
 import { createIdeasPage } from "./ui/ideasPage.js";
+import { createStayingPage } from "./ui/stayingPage.js";
 import { createHelpPagesPage } from "./ui/helpPagesPage.js";
 import { createPlannedWorkBoard } from "./ui/plannedWorkUi.js";
 import { createReportsPage } from "./ui/reportsPage.js";
@@ -1379,6 +1380,7 @@ const autopilotPage = createAutopilotPage({ ...deskTools, host: $("#autopilot") 
 const reportsPage = createReportsPage({ ...deskTools, host: $("#reports") });
 const ideasPage = createIdeasPage({ ...deskTools, host: $("#ideas"), addButton: $("#idea-add") });
 const helpPagesPage = createHelpPagesPage({ ...deskTools, host: $("#help-pages") });
+const stayingPage = createStayingPage({ ...deskTools, host: $("#staying"), writeTo: (shopIds) => lettersPage.begin("new", null, shopIds) });
 const booksPage = createBooksPage({ ...deskTools, host: $("#books"), addButton: $("#book-add"), moreSlot: $("#book-more"), moreMenu, downloadCsv });
 const plannedWork = createPlannedWorkBoard({ ...deskTools, host: $("#planned-work") });
 const disputesPage = createDisputesPage({ ...deskTools, host: $("#disputes") });
@@ -3358,7 +3360,7 @@ function route() {
   }
 }
 window.addEventListener("hashchange", route);
-const ON_OPEN = { "messages-auto": () => messagesDesk.openAutos(), "messages-readers": () => messagesDesk.openReaders(), "messages-site": () => siteLinePage.open(), flags: () => openFeatures(), live: () => openLive(), day: () => { dayPage.open(); if (mail.tickets.status !== "open") readOpenTickets().then(() => dayPage.update()).catch(() => {}); }, ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), "help-pages": () => helpPagesPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
+const ON_OPEN = { "messages-auto": () => messagesDesk.openAutos(), "messages-readers": () => messagesDesk.openReaders(), "messages-site": () => siteLinePage.open(), flags: () => openFeatures(), live: () => openLive(), day: () => { dayPage.open(); if (mail.tickets.status !== "open") readOpenTickets().then(() => dayPage.update()).catch(() => {}); }, ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), "help-pages": () => helpPagesPage.open(), staying: () => stayingPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 

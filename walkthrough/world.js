@@ -97,6 +97,7 @@ import { createDisputes, disputeRoutes } from "../control-room/disputes.js";
 import { createReports, reportPublicRoutes, reportRoutes } from "../control-room/reports.js";
 import { bookRoutes, createBooks } from "../control-room/books.js";
 import { createIdeas, ideaRoutes } from "../control-room/ideas.js";
+import { createStaying, stayingRoutes } from "../control-room/staying.js";
 import { createHelpPages, helpPageRoutes } from "../control-room/helpPages.js";
 import { createPlannedWork, plannedWorkRoutes } from "../control-room/plannedWork.js";
 import { aheadRoutes, createAhead } from "../control-room/ahead.js";
@@ -596,6 +597,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...reportRoutes(reports),
     ...ideaRoutes(ideas),
     ...helpPageRoutes(helpPages),
+    ...stayingRoutes(createStaying({ admins, registry, live, now: clock.date })),
     ...bookRoutes(books),
     ...plannedWorkRoutes(plannedWork),
     ...launchDeskRoutes(createLaunchDesk({ admins, state: platformState, registry, activity, env: settingsEnv, now: clock.date })),
