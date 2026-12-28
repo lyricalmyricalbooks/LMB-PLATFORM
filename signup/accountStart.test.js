@@ -131,3 +131,17 @@ test("Start another shop: a press with a shop gets a second empty record, once",
   assert.equal((await start.start(ADA, { another: true })).pressId, second.pressId);
   assert.equal(presses.rows.size, 2);
 });
+
+test("a person whose setup ran out starts again with a new one, and ones that ran out don't use up their places", async () => {
+  const presses = fakePresses();
+  const start = createAccountStart({ presses, now: () => NOW });
+  const first = await start.start(ADA, {});
+  for (let round = 2; round <= MAX_SETUP_PRESSES + 2; round += 1) {
+    for (const row of presses.rows.values()) row.status = "expired";
+    const again = await start.start(ADA, {});
+    assert.deepEqual(again, { pressId: `${first.pressId}-${round}`, status: "setup" });
+    assert.deepEqual(await start.start(ADA, {}), again, "a second tab gets the same one");
+  }
+  for (const row of presses.rows.values()) row.status = "expired";
+  assert.equal((await start.start(ADA, { another: true })).status, "setup");
+});

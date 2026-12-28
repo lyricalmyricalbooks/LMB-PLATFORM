@@ -57,8 +57,9 @@ export function setupClockDue(record, nowMs) {
 }
 
 /** The typed answers and kept file a cleared record no longer holds (pressRecord.js newPressRecord's fields). */
-const CLEARED = Object.freeze({ setupDraft: null, plan: "", pressName: "", sells: "", country: "", look: "", lookStyle: "", adminLook: "", moving: "", language: "",
-  domainChoice: "", freeName: "", domain: "", domainSeller: "", domainEasy: false, stagedImportPath: "", stagedImport: null, pendingImportPath: "" });
+const CLEARED = Object.freeze({ setupDraft: null, plan: "", pressName: "", sells: "", country: "", timeZone: "", look: "", lookStyle: "", adminLook: "", moving: "", language: "",
+  domainChoice: "", freeName: "", domain: "", domainSeller: "", domainEasy: false, stagedImportPath: "", stagedImport: null, pendingImportPath: "", pendingUploadId: "", keptUploadId: "",
+  sellingToday: "", alsoSells: [], productGroups: [], sellsProducts: false, kinds: "", otherSells: "", leadSide: "", design: null });
 
 export function createSetupClock({ presses, stagedFiles, email, settings, now = () => new Date() }) {
   const link = () => `${String(settings.platformUrl ?? "").replace(/\/$/, "")}/${START_PAGE}/`;

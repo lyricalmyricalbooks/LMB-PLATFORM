@@ -5,7 +5,7 @@
 // The shop domain is a domain of its own, never the platform's or one under it, so a shop's pages can't read the
 // platform's sign-in (each shop is a stranger to the platform, as on the big builders). Its lines live in the platform's
 // own zone (platformZone.js), so connecting one needs no press at all. Unset, every shop keeps its web.app address.
-import { slugFromPressName } from "../../signup/form.js";
+import { plainLetter, slugFromPressName } from "../../signup/form.js";
 import { normalDomain } from "./names.js";
 
 const DOMAIN = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$/;
@@ -60,7 +60,7 @@ const BLOCKED_WORDS = new Set([
 /** A name a press typed, made into an address part: "Moth Press!" -> "moth-press". "" when nothing usable is left. */
 export function cleanHandle(text) {
   return String(text ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
-    .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, MAX_HANDLE).replace(/-+$/, "");
+    .replace(/[œæøłßđðþı]/g, plainLetter).replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, MAX_HANDLE).replace(/-+$/, "");
 }
 
 /** Why a name can't be a free address, in plain words, or "" when it can. */

@@ -146,3 +146,8 @@ test("what the page says over the figure", async () => {
   assert.equal(weekTitle({ orders: 0, best: false, bars, before: 2 }), "No orders this week");
   assert.equal(weekChange({ orders: 1, before: 3 }), "order, 2 fewer than the week before");
 });
+
+test("a shop whose plan ended isn't congratulated on a year open", () => {
+  const ended = { ...SHOPS.find((r) => r.shopId === "oldest"), billing: { status: "canceled", access: "closed" } };
+  assert.deepEqual(weekOf({ rows: [ended], nowMs: NOW }).moments, []);
+});

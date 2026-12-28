@@ -132,7 +132,7 @@ export function envFileText(shop, { senderEmail, paymentsServiceUrl, region = RE
     // The currency the shop prices and sells in (sign-up's country). The shop treats one it doesn't know as CAD.
     `SHOP_CURRENCY=${quote(/^[A-Za-z]{3}$/.test(shop.currency ?? "") ? shop.currency.toUpperCase() : "CAD")}`,
     // The shop's own time zone; the shop reads a missing or unknown one as Eastern time.
-    `SHOP_TIME_ZONE=${quote(/^[A-Za-z_]+\/[A-Za-z0-9_+\-/]{1,60}$/.test(shop.timeZone ?? "") ? shop.timeZone : "America/Toronto")}`,
+    `SHOP_TIME_ZONE=${quote(zoneOf(shop))}`,
     `SHOP_PAYMENTS_SERVICE_URL=${quote(paymentsServiceUrl)}`,
     // Where the server code runs (step 8 deploys it there); the shop reads it for its function addresses.
     `SHOP_FUNCTIONS_REGION=${quote(region)}`,
@@ -161,9 +161,13 @@ export function envFileText(shop, { senderEmail, paymentsServiceUrl, region = RE
   ].join("\n");
 }
 
-/** Toronto's calendar day (YYYY-MM-DD), the day the shop's link counts sales by. */
-export function torontoDay(date) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+const ZONE_NAME = /^[A-Za-z_]+\/[A-Za-z0-9_+\-/]{1,60}$/;
+/** The clock a shop's day follows: its own time zone, or Eastern time when it has none. */
+const zoneOf = (shop) => (ZONE_NAME.test(shop?.timeZone ?? "") ? shop.timeZone : "America/Toronto");
+
+/** The shop's own calendar day (YYYY-MM-DD), the day its link counts sales by (the shop's functions/inventoryLink.js). */
+export function shopDay(shop, date) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: zoneOf(shop), year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 }
 
 /**
@@ -455,8 +459,8 @@ export function laterSteps({ deploy, envFiles, google, shopData, providers, emai
         // The shop refuses to start sending sales before its own check reaches the stockroom.
         const { ok, problem } = await inventoryLink.check(shop.shopId);
         if (!ok) throw new Error(`the shop can't reach its stockroom${problem ? ` (${problem})` : ""}; a person checks the link`);
-        // Sales count from today (Toronto), so the test purchases after setup are sent and earlier days are not.
-        await inventoryLink.startSales(shop.shopId, { startDay: torontoDay(now()) });
+        // Sales count from today (the shop's own day), so the test purchases after setup are sent and earlier days are not.
+        await inventoryLink.startSales(shop.shopId, { startDay: shopDay(shop, now()) });
       },
     },
     // Plan 15.16: one scheduled job and a build cleanup rule (setup/upkeep.js). Last, so an existing shop gets it on a re-run.

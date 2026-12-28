@@ -12,6 +12,7 @@
 import { createHash } from "node:crypto";
 import { ControlError, EASTERN_TIME, adminOf, realTimeZone } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
+import { shopEnded } from "./closure.js";
 import { NOTICE_WORDS as NOTICE } from "./plannedWords.js";
 
 export const PLANNED_RECORD = "plannedWork";
@@ -56,7 +57,7 @@ export function createPlannedWork({ admins, registry, state, email, settings, re
     }
     return told;
   }
-  const openShops = async () => (await registry.listShops()).filter((row) => row?.status === "live" && row.ownerEmail && row.testShop !== true && !row.closure);
+  const openShops = async () => (await registry.listShops()).filter((row) => row?.status === "live" && row.ownerEmail && row.testShop !== true && !shopEnded(row));
 
   async function change(claims, id, what, work) {
     const by = adminOf(claims, admins, now().getTime());

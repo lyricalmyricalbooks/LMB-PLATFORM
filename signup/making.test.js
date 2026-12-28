@@ -90,3 +90,13 @@ test("securing-address shows calm securing phase and staleMaking triggers retry"
   assert.equal(stale.slow, true);
   assert.equal(stale.canRetry, true);
 });
+
+test("a store let in from the line no longer says it is next in line", () => {
+  const openedAt = "2026-12-01T12:00:00.000Z";
+  const press = { status: "opening", openedAt, shopStatus: "in-line", shopMessage: "You're next in line." };
+  const nextDay = Date.parse(openedAt) + 86_400_000;
+  assert.equal(makingView({ ...press, making: { status: "in-line", done: 0, total: 11 } }, nextDay).message, "You're next in line.");
+  assert.equal(makingView({ ...press, making: { status: "making", done: 3, total: 11 } }, nextDay).message, "");
+  assert.equal(makingView({ ...press, making: { status: "queued", done: 0, total: 11 } }, nextDay).message, SLOW_WORDS);
+  assert.equal(makingView({ ...press, making: { status: "making", staleMaking: true, canRetry: true, done: 3, total: 11 } }, nextDay).message, SLOW_WORDS);
+});

@@ -119,14 +119,16 @@ export async function histOf(stockroomData, shopId) {
 
 /**
  * Fair till sales by month, from many presses' history rows: for each of the last `months` months (oldest first), the
- * checkouts, copies, money and how many presses sold at a fair. `perShop` is [{ shopId, hist }].
+ * checkouts, copies, money and how many presses sold at a fair. `perShop` is [{ shopId, hist, currency? }]. `amount` is
+ * Canadian dollars; money taken in another currency is kept apart in `others` ({ USD: 12.5 }), there only when there is some.
  */
 export function fairTillMonths(perShop, nowMs, months = FAIR_MONTHS) {
   // This month is Toronto's, like the till's own days: on the last evening of a month UTC is already in the next one.
   const [year, month] = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit" }).format(nowMs).split("-").map(Number);
   const keys = Array.from({ length: months }, (_, i) => new Date(Date.UTC(year, month - 1 - (months - 1 - i), 1)).toISOString().slice(0, 7));
   const byMonth = new Map(keys.map((k) => [k, { month: k, sales: new Set(), copies: 0, amount: 0, presses: new Set() }]));
-  for (const { shopId, hist } of perShop) {
+  for (const { shopId, hist, currency = "CAD" } of perShop) {
+    const code = String(currency || "CAD").toUpperCase();
     for (const [bookId, rows] of Object.entries(hist)) {
       for (const [i, row] of rows.entries()) {
         if (!row || row.chan !== FAIR_CHANNEL || row.voided || typeof row.date !== "string") continue;
@@ -135,12 +137,14 @@ export function fairTillMonths(perShop, nowMs, months = FAIR_MONTHS) {
         const qty = Number(row.qty) || 0;
         month.sales.add(`${shopId} ${row.num ? `${row.date} ${row.num}` : `${bookId} ${i}`}`);
         month.copies += qty;
-        month.amount = cents(month.amount + qty * (Number(row.price) || 0));
+        const took = qty * (Number(row.price) || 0);
+        if (code === "CAD") month.amount = cents(month.amount + took);
+        else month.others = { ...month.others, [code]: cents((month.others?.[code] ?? 0) + took) };
         month.presses.add(shopId);
       }
     }
   }
-  return [...byMonth.values()].map((m) => ({ month: m.month, sales: m.sales.size, copies: m.copies, amount: m.amount, presses: m.presses.size }));
+  return [...byMonth.values()].map((m) => ({ month: m.month, sales: m.sales.size, copies: m.copies, amount: m.amount, presses: m.presses.size, ...(m.others ? { others: m.others } : {}) }));
 }
 
 /** The live shops whose plan has the stockroom (not the test shop, not closed). */
@@ -193,7 +197,7 @@ export function createSalesChannels({ admins, registry, shopData, stockroomData 
       const unread = [];
       await eachInTurn(fairShops(await registry.listShops()), 4, async (row) => {
         try {
-          if (await stockroomData.ready(row.shopId)) perShop.push({ shopId: row.shopId, hist: await histOf(stockroomData, row.shopId) });
+          if (await stockroomData.ready(row.shopId)) perShop.push({ shopId: row.shopId, currency: row.currency, hist: await histOf(stockroomData, row.shopId) });
         } catch (failure) {
           unread.push({ shopId: row.shopId, pressName: row.pressName ?? row.shopId, error: failure.message });
         }

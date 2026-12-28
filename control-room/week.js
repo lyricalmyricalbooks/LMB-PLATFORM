@@ -94,7 +94,7 @@ export function weekOf({ rows, nowMs, back = 0 }) {
   }
   sellers.sort((a, b) => b.orders - a.orders || a.name.localeCompare(b.name));
   const RANK = ["first", "orders", "year", "best", "opened", "address"];
-  const moments = shops.flatMap((row) => momentsOf(row, { from, to, weeks })).sort((a, b) => RANK.indexOf(a.kind) - RANK.indexOf(b.kind) || (b.n ?? 0) - (a.n ?? 0) || a.name.localeCompare(b.name));
+  const moments = shops.filter((row) => row.billing?.access !== "closed").flatMap((row) => momentsOf(row, { from, to, weeks })).sort((a, b) => RANK.indexOf(a.kind) - RANK.indexOf(b.kind) || (b.n ?? 0) - (a.n ?? 0) || a.name.localeCompare(b.name));
   // One moment a shop, the one that matters most: two cards in one week would be one too many.
   const each = moments.filter((m, i) => moments.findIndex((other) => other.shopId === m.shopId) === i);
   const orders = bars.at(-1) ?? 0;

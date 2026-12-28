@@ -5,11 +5,12 @@
 //
 // Clients passed in:
 //   registry  getShop(shopId); listShops(); updateShop(shopId, patch)
-//   shopData  find(shopId, "orders", { where, limit })
+//   shopData  find(shopId, "orders", { where, orderBy, limit })
 //   email     sendPlatform({ kind, to, shopId, idempotencyKey, data })
 //   activity  optional: record(entry)
 import { ControlError, adminOf, eachInTurn } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
+import { shopEnded } from "./closure.js";
 
 const DAY = 86_400_000;
 export const QUIET_DAYS = 14;
@@ -18,7 +19,7 @@ export const TIPS_REST_DAYS = 7;
 export const FIRST_SALE_TIPS = "first-sale-tips";
 const LOOK = 50;
 
-const candidate = (row, nowMs) => row.testShop !== true && row.status === "live" && !row.closure && row.plan !== "stockroom"
+const candidate = (row, nowMs) => row.testShop !== true && row.status === "live" && !shopEnded(row) && row.plan !== "stockroom"
   && Boolean(row.createdAt) && nowMs - Date.parse(row.createdAt) > QUIET_DAYS * DAY;
 export const realSale = (data) => data?.paymentStatus === "paid" && !data.isTest && !data.sandboxPayment && data.source !== "import";
 
@@ -29,7 +30,8 @@ export async function notSellingShops({ rows, shopData, nowMs, restDays = 0 }) {
   const resting = (r) => restDays > 0 && nowMs - Date.parse(r.firstSaleTipsAt ?? "") < restDays * DAY;
   await eachInTurn(rows.filter((r) => candidate(r, nowMs) && !resting(r)), 5, async (row) => {
     try {
-      const docs = await shopData.find(row.shopId, "orders", { where: [["paymentStatus", "==", "paid"]], limit: LOOK });
+      // Newest first: orders brought over from an old shop keep their old dates, and there can be hundreds of them.
+      const docs = await shopData.find(row.shopId, "orders", { where: [["paymentStatus", "==", "paid"]], orderBy: [["createdAt", "desc"]], limit: LOOK });
       if (docs.some(({ data }) => realSale(data))) return;
       shops.push({ shopId: row.shopId, pressName: row.pressName ?? row.shopId, ownerEmail: row.ownerEmail ?? null, days: Math.floor((nowMs - Date.parse(row.createdAt)) / DAY), tipsSentAt: row.firstSaleTipsAt ?? null });
     } catch {

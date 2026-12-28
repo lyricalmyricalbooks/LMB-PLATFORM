@@ -184,6 +184,17 @@ test("an admin can try making a stopped shop again; a shop on its way is left al
   assert.equal((await w.activity.list()).filter((e) => e.what === "signup-retry").length, 1);
 });
 
+test("Try again never puts a sign-up in line to be made before its free trial has started", async () => {
+  const w = world();
+  for (const [status, words] of [["starting", /free trial hasn't started/], ["in-line", /waiting for its day/], ["later", /country/]]) {
+    const row = { ...(await w.signups.get("moth-press-a1b2c")), status, canRetry: false };
+    await w.signups.set("moth-press-a1b2c", row);
+    await assert.rejects(w.controls.retry(ADMIN, { shopId: "moth-press-a1b2c", reason: "it looked stuck" }), (error) => error.status === 409 && words.test(error.message), status);
+    assert.deepEqual(await w.signups.get("moth-press-a1b2c"), row, status);
+  }
+  assert.equal((await w.activity.list()).filter((e) => e.what === "signup-retry").length, 0);
+});
+
 test("a ready shop whose plan change stopped is listed with the reason, and Try again clears it for the next sweep", async () => {
   const w = world();
   const stopped = { plan: "both", tries: 1, failedStep: 5, error: "the database is marked for deletion", nextTryAt: null, needsHelp: true };

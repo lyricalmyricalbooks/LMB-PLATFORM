@@ -21,6 +21,7 @@ import { hourIn } from "./autopilot.js";
 import { PAYMENT_PROBLEM, paymentReminder } from "./today.js";
 import { MORNING_RECORD } from "./morning.js";
 import { reasonWords } from "./ui/disputesPage.js";
+import { shopMailLanguage } from "../services/email/templatesFr.js";
 import { inviteId } from "../waitlist/invites.js";
 
 const MINUTE = 60_000;
@@ -261,7 +262,10 @@ export function autopilotJobs(parts) {
       words: "Once a day each plan is compared with Stripe. When Stripe’s news never reached us, our record is put right.",
       async find() {
         const rows = (await registry.listShops()).filter((row) => real(row) && row.billing);
-        const read = await inTurns(rows, async (row) => ({ row, off: await billing.compareWithStripe(row.shopId) }));
+        // One plan that can't be compared never keeps the others from being looked at; when none can, Stripe is away.
+        const failed = [];
+        const read = await inTurns(rows, async (row) => { try { return { row, off: await billing.compareWithStripe(row.shopId) }; } catch (error) { failed.push(error); console.error(`${row.shopId}'s plan couldn't be compared: ${error?.message ?? error}`); return { row, off: null }; } });
+        if (failed.length && failed.length === rows.length) throw failed[0];
         return read.filter(({ off }) => off).map(({ row, off }) => ({ key: `${row.shopId}|${off.ours}|${off.theirs}`, shopId: row.shopId, name: nameOf(row), title: nameOf(row), words: `Stripe says ${off.theirs}, our record says ${off.ours}` }));
       },
       async act(item) {
@@ -281,7 +285,7 @@ export function autopilotJobs(parts) {
       },
       async act(item, { claims }) {
         const row = await registry.getShop(item.shopId);
-        const french = (row?.mailLanguage ?? row?.language) === "fr";
+        const french = shopMailLanguage(row) === "fr";
         const money = new Intl.NumberFormat(french ? "fr-CA" : "en-CA", { style: "currency", currency: item.currency || "CAD" }).format(item.cents / 100);
         const day = new Intl.DateTimeFormat(french ? "fr-CA" : "en-CA", { timeZone: zoneOf(row) ?? "America/Toronto", month: "long", day: "numeric" }).format(new Date(item.dueAt));
         const note = french
