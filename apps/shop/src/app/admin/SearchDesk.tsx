@@ -3,6 +3,7 @@
 // holds what the buttons do; the rules are in searchOrder.ts and the tiles in SearchFigures.tsx. Notes:
 // docs/agent-notes/admin/2026-12-29-one-search-page.md. The control room's `onesearch` switch brings the two views back.
 import { useEffect, useMemo, useState } from "react";
+import { SEARCH_WORDS_CHANGED } from "./helper/seo";
 import { fillWrites, homeWords, type CheckItem, type CheckKind, type FillWrite, type SearchCheck } from "../../shared/searchCheck";
 import { servicePages } from "../../shared/servicePages";
 import { HelperLogo } from "./helper/HelperLogo";
@@ -75,7 +76,14 @@ export function SearchDesk({ check, data, settings, site, photoOf, writable, bus
   const [shown, setShown] = useState(FIRST);
   const connected = !!report;
   useEffect(() => { onFigures(report); }, [report]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (connected) googleAnalyticsApi.searchFixes().then((r) => setNoted(r.pages || []), () => {}); }, [connected]);
+  useEffect(() => {
+    if (!connected) return;
+    const read = () => void googleAnalyticsApi.searchFixes().then((r) => setNoted(r.pages || []), () => {});
+    read();
+    // The Helper changed words in its side panel, or took them back: the page rests, and is marked on the chart.
+    window.addEventListener(SEARCH_WORDS_CHANGED, read);
+    return () => window.removeEventListener(SEARCH_WORDS_CHANGED, read);
+  }, [connected]);
   useEffect(() => { const back = takeGoogleOutcome(); if (back) onNotice({ ...OUTCOME[back] }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const seen = !!report?.totals.current.impressions;
