@@ -1,5 +1,5 @@
 // Small parts the redesigned Shipping pages share: an amount box, a pile of photos, how many, and a line to press.
-import { useId, type ReactNode } from "react";
+import { useId, type KeyboardEvent, type ReactNode } from "react";
 import { ChevronRight, Package } from "lucide-react";
 import { MONEY_SIGN } from "../moneySign";
 import { productPhoto } from "../productPhoto";
@@ -28,6 +28,12 @@ export const goTo = (id: string) => whenDrawn(id, (el) => {
   };
   el.scrollIntoView?.({ block: "center" }); hold();
 });
+/** Enter in a box does what the main button does. Not in a search box or a longer text, where Enter has its own job. */
+export const onEnter = (then: () => void) => (e: KeyboardEvent) => {
+  const box = e.target;
+  if (e.key !== "Enter" || e.nativeEvent.isComposing || e.defaultPrevented || !(box instanceof HTMLInputElement) || ["checkbox", "radio", "search"].includes(box.type)) return;
+  e.preventDefault(); then();
+};
 /** A box for an amount, a weight or a few words. An amount tidies itself when you leave it: "12" reads 12.00. */
 export function Amount({ id, label, value, onChange, unit = "money", note, placeholder, error, wide, invalid }: {
   id?: string; label: string; value: unknown; onChange: (v: string) => void; unit?: "money" | "g" | "%" | "words" | "count"; note?: ReactNode; placeholder?: string; error?: string; wide?: boolean; invalid?: boolean;
