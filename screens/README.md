@@ -32,7 +32,8 @@ node screens/compare.mjs /tmp/before /tmp/after --scope orders,catalog --reviewe
 
 `compare.mjs` writes `/tmp/after/report.html` (before and after, side by side) and ends with an error while any screen
 in scope did not change and has no written reason, still uses a colour, font or corner the redesign replaced, or can
-no longer be reached. Leave `--scope` out for the whole app. `reasons.json` is `{ "screen name": "why it stays" }`;
+no longer be reached. It also names every pop-up, menu, fold and question that was never photographed (from
+`missed.json`): look at those by hand, then give each a line in `reasons.json` under its list name. Leave `--scope` out for the whole app. `reasons.json` is `{ "screen name": "why it stays" }`;
 show the owner those reasons.
 
 ## Adding an app

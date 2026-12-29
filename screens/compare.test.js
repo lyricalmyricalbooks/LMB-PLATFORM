@@ -20,3 +20,10 @@ test("a written reason settles a screen, scope leaves the others out, and a scre
   const r = judge(before, after, { scope: ["orders"], reviewed: { orders: "kept on purpose" }, same: (a, b) => a === b });
   assert.deepEqual([r.unchanged, r.old, r.missing], [[], [], ["orders › Refund"]]);
 });
+
+test("a pop-up that was never photographed stays open until someone says why", () => {
+  const map = { screens: [] }, never = [{ id: "popup:A.tsx#A/Dialog", kind: "popup" }, { id: "view:A.tsx#B", kind: "view" }];
+  const r = judge(map, map, { same: () => true, never });
+  assert.deepEqual(r.unseen, ["popup:A.tsx#A/Dialog"]);
+  assert.deepEqual(judge(map, map, { same: () => true, never, reviewed: { "popup:A.tsx#A/Dialog": "looked" } }).unseen, []);
+});

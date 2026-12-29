@@ -38,7 +38,8 @@ export async function openTab(browser, app, view) {
   const context = await browser.newContext({ viewport: { width: view.width, height: view.height }, reducedMotion: "reduce", locale: "en-CA", timezoneId: "America/Vancouver", deviceScaleFactor: view.scale || 1 });
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
-  page.on("dialog", (d) => d.dismiss().catch(() => {}));
+  // "Leave without saving?" from a half-filled form must be agreed to, or the next page never loads.
+  page.on("dialog", (d) => (d.type() === "beforeunload" ? d.accept() : d.dismiss()).catch(() => {}));
   page.on("popup", (p) => p.close().catch(() => {}));
   page.crashes = [];
   page.on("pageerror", (e) => page.crashes.push(e.message));
