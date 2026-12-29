@@ -77,7 +77,7 @@ export function ShipOverview({ profiles, goods, home, sentFrom, settings, live, 
           </ul></section>
       </div>
     </div>
-    {total && <PriceChecker onClose={() => setTotal(false)} liveRates={live.length > 0} />}
+    {total && <PriceChecker start={goods.length ? { id: (goods.find((g) => g.id === ask.pick) || goods[0]).id, quantity: Math.min(999, Math.max(1, Math.floor(Number(ask.qty)) || 1)), dest: ask.dest || home } : undefined} onClose={() => setTotal(false)} liveRates={live.length > 0} />}
     </>
   );
 }

@@ -220,15 +220,19 @@ export function FoldSection({
   title,
   summary,
   defaultOpen = false,
+  needs = false,
   children,
 }: {
   title: string;
   summary: string;
   defaultOpen?: boolean;
+  /** Something inside needs the owner, so it opens. */
+  needs?: boolean;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = useState(defaultOpen || needs);
   const bodyId = useId();
+  useEffect(() => { if (needs) setOpen(true); }, [needs]);
   return (
     <div className="rp-fold" data-open={open ? "true" : "false"}>
       {!open ? (

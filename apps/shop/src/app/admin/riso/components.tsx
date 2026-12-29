@@ -478,7 +478,7 @@ const describe = (id: string, hint?: string, error?: string) =>
 export function TextField({ label, hint, error, hideLabel, className, asTyped, rate, ...rest }: FieldWrap & InputHTMLAttributes<HTMLInputElement> & {
   /** Hands over exactly what was typed, for a refund that must ask what "1,234" means. */ asTyped?: boolean;
   /** An exchange rate, where a comma is always the decimal one. */ rate?: boolean }) {
-  const id = useId();
+  const own = useId(), id = rest.id ?? own; // the label follows a caller's own id
   const decimals = !asTyped && (rest.inputMode === "decimal" || (rest.type === "number" && rest.step !== undefined && !Number.isInteger(Number(rest.step))));
   const box = { id, className: cx("rp-input", className), "aria-invalid": !!error || undefined, "aria-describedby": describe(id, hint, error), ...rest };
   return (
@@ -489,7 +489,7 @@ export function TextField({ label, hint, error, hideLabel, className, asTyped, r
 }
 
 export function TextArea({ label, hint, error, hideLabel, className, ...rest }: FieldWrap & TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  const id = useId();
+  const own = useId(), id = rest.id ?? own; // the label follows a caller's own id
   return (
     <Field id={id} label={label} hint={hint} error={error} hideLabel={hideLabel}>
       <textarea id={id} className={cx("rp-textarea", className)} aria-invalid={!!error || undefined}
@@ -499,7 +499,7 @@ export function TextArea({ label, hint, error, hideLabel, className, ...rest }: 
 }
 
 export function SelectField({ label, hint, error, hideLabel, className, children, ...rest }: FieldWrap & SelectHTMLAttributes<HTMLSelectElement>) {
-  const id = useId();
+  const own = useId(), id = rest.id ?? own; // the label follows a caller's own id
   return (
     <Field id={id} label={label} hint={hint} error={error} hideLabel={hideLabel}>
       <select id={id} className={cx("rp-select", className)} aria-invalid={!!error || undefined}

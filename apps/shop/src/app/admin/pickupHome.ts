@@ -1,6 +1,6 @@
 // Where a shop's pickup starts, and who is near it: read from the shop's own address (Settings › General), never from
 // one city. Used by LocalFulfillmentSettings.tsx.
-import type { PickupLocation } from '../../shared/localFulfillment';
+import type { DeliveryZone, LocalFulfillmentConfig, PickupLocation } from '../../shared/localFulfillment';
 import { normalizePostalCode } from '../../shared/localFulfillment';
 import { US_SHOP } from './moneySign';
 
@@ -36,6 +36,15 @@ export const newPickup = (home: ShopHome, withStreet = false): PickupLocation =>
   address: { street: withStreet ? home.street : '', city: home.city, state: home.state, zip: withStreet ? home.zip : '', country: home.country === 'US' ? 'United States' : 'Canada' },
   instructions: PICKUP_WORDS, hours: '', estimate: '',
 });
+
+/** A delivery area to fill in: free and off, with no areas yet. */
+export const newZone = (): DeliveryZone => ({ id: crypto.randomUUID(), enabled: false, name: '', price: 0, minimumSubtotal: 0, postalPrefixes: [], postalCodes: [], instructions: '', estimate: '' });
+
+/** Pickup switched on: the first spot, or a new one in the shop's own city. */
+export function pickupOnHere(base: LocalFulfillmentConfig, home: ShopHome): LocalFulfillmentConfig {
+  const [first, ...rest] = base.pickupLocations.length ? base.pickupLocations : [newPickup(home)];
+  return { ...base, enabled: true, pickupLocations: [{ ...first, enabled: true, address: { ...first.address, state: first.address.state || home.state, country: first.address.country || (home.country === 'US' ? 'United States' : 'Canada') } }, ...rest] };
+}
 
 /** The areas or codes typed in a box, separated by commas or new lines. */
 export const codeList = (text: string): string[] => text.split(/[,\n]/).map(value => value.trim()).filter(Boolean);
