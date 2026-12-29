@@ -295,7 +295,7 @@ export function createAppMakers({
      * can find, including listed apps whose maker is changing them.
      */
     async list(claims, { status = "in-review" } = {}) {
-      adminOf(claims, admins);
+      adminOf(claims, admins, now().getTime());
       if (!STATUSES.includes(status) && status !== "on-store") throw new SignupError(400, "Pick draft, in-review, listed, unlisted or on-store.");
       const apps = status === "on-store" ? (await store.listOnStore()).filter((app) => app.onStore) : await store.listByStatus(status);
       // `ours`: made by the platform team, so it may carry a company logo (shared/brand-logos/README.md).
@@ -304,7 +304,7 @@ export function createAppMakers({
 
     /** The draft becomes the copy on the store. */
     async approve(claims, { appId } = {}) {
-      const by = adminOf(claims, admins);
+      const by = adminOf(claims, admins, now().getTime());
       const app = await adminsApp(appId);
       if (app.status !== "in-review") throw new SignupError(409, "Only an app waiting for review can be approved.");
       app.listing = { details: structuredClone(app.draft), approvedAt: at(), approvedBy: by, firstApprovedAt: app.listing?.firstApprovedAt ?? at() };
@@ -318,7 +318,7 @@ export function createAppMakers({
 
     /** Back to the maker with a reason. An approved copy already on the store stays there. */
     async sendBack(claims, { appId, reason } = {}) {
-      const by = adminOf(claims, admins);
+      const by = adminOf(claims, admins, now().getTime());
       const app = await adminsApp(appId);
       if (app.status !== "in-review") throw new SignupError(409, "Only an app waiting for review can be sent back.");
       const why = reasonFrom(reason);
@@ -330,7 +330,7 @@ export function createAppMakers({
 
     /** Off the store, with a reason. The maker can change it and send it for review again. */
     async unlist(claims, { appId, reason } = {}) {
-      const by = adminOf(claims, admins);
+      const by = adminOf(claims, admins, now().getTime());
       const app = await adminsApp(appId);
       if (!app.onStore) throw new SignupError(409, "That app isn't on the store.");
       const why = reasonFrom(reason);
@@ -345,7 +345,7 @@ export function createAppMakers({
      * about which company the app connects to, so it goes on the draft and on the approved copy at once.
      */
     async setBrand(claims, { appId, brand } = {}) {
-      const by = adminOf(claims, admins);
+      const by = adminOf(claims, admins, now().getTime());
       const app = await adminsApp(appId);
       const picked = oneLine(brand);
       if (picked && !Object.hasOwn(BRAND_LOGOS, picked)) throw new SignupError(400, "Pick a logo from the kit.", { brand: "Pick a logo from the kit." });
