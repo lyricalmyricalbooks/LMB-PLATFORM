@@ -2,6 +2,8 @@
 import { TEST_PROFILE_ACTIVE } from './test-profile-boot.js';
 import { financialPeriod, artistEarningsInYear } from "./lib/financial-period.js";
 import { HOME_CURRENCY, HOME_SIGN, withHomeCurrency } from './lib/shop-profile.js';
+import { shopDisplayName } from './lib/shop-contact.js';
+import { paintShopName } from './lib/shell-name.js';
 // Design system foundation (tokens + interaction baseline) loads first so that
 // unlayered legacy rules in style.css keep winning on any conflict.
 import './styles/system.css';
@@ -4052,6 +4054,7 @@ function initTheme() {
 // main.js is a deferred module, so the document is fully parsed by the time
 // this runs — the controls' host markup exists and needs no DOMContentLoaded.
 initTheme();
+paintShopName();
 applyAdminLook();
 setSelectCurrency($('tc-exp-cur'), HOME_CURRENCY);
 
@@ -18474,7 +18477,7 @@ async function sendInvoiceReminder(inv, bookId, { kind = 'auto' } = {}) {
   const mail = buildReminderEmail(inv, {
     settings: reminderSettings(settings),
     payLink: effectivePaymentLink(inv) || '',
-    publisher: settings.name || 'Your Press',
+    publisher: shopDisplayName('Your shop'),
     amountLabel: invoiceAmountLabel(inv),
     attached: !!attachment,
   });
@@ -18742,7 +18745,7 @@ async function sendTestReminderEmail() {
   const mail = buildReminderEmail(inv, {
     settings: cfg,
     payLink: livePayLink,
-    publisher: ($('ivs-name') ? $('ivs-name').value : stored.name) || 'Your Press',
+    publisher: ($('ivs-name') ? $('ivs-name').value : stored.name) || shopDisplayName('Your shop'),
     amountLabel,
     attached: !!attachment,
   });

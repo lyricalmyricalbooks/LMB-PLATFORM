@@ -21,6 +21,7 @@ body.rp {
   --text4: var(--rp-text-faint);
   --gold: var(--rp-primary);
   --gold2: var(--rp-primary-hover);
+  --on-gold: var(--rp-on-primary);
   --gold-text: var(--rp-primary-text);
   --gold-bg: var(--rp-primary-tint);
   --green: var(--rp-success);

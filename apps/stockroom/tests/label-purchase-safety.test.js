@@ -267,7 +267,7 @@ describe('orders with more than one row', () => {
   });
 });
 
-function canadaPost({ confirm = async () => true, buyLabel, settings = {}, save = async () => true } = {}) {
+function canadaPost({ confirm = async () => true, buyLabel, settings = {}, save = async () => true, email = 'hello@mothpress.test' } = {}) {
   const states = { a: { hist: [{ num: '#WEB-1' }, { num: '#WEB-2' }] } };
   const TAX_CENTER = { settings, businessExpenses: [] };
   const toasts = []; const dialogs = [];
@@ -289,7 +289,7 @@ function canadaPost({ confirm = async () => true, buyLabel, settings = {}, save 
       writeShippingLink: (e, n) => { e.shippingOrderNumber = n; }, saveTaxCenter: () => save(), COST_NOT_SAVED: 'Don’t buy it again', renderTaxCenter: noop,
       renderShippingAnalysisHub: noop, showCanadaPostLabelModal: async () => {}, nextOrderCardHtml: () => '', escapeHtml: String,
       shippingFormFingerprint: () => '', getCanadaPostRates: quotes, estimateOfflineCanadaPostRates: () => [], setCarrierTilePrice: noop,
-      renderCanadaPostRatesCard: noop, getArchivedShipmentContext: () => null, refundCanadaPostShipment: refund,
+      renderCanadaPostRatesCard: noop, getArchivedShipmentContext: () => null, refundCanadaPostShipment: refund, shopContactEmail: () => email,
       recordLabelRefundRequest: async () => {}, closeCanadaPostLabelModal: noop, showArchivedCanadaPostLabels: noop,
       HOME_CURRENCY: 'CAD', resolveExpenseRate, rateCoverageNoteHtml: () => '', selectedOrderShippingPaid: () => 0,
     },
@@ -395,7 +395,14 @@ describe('refunding a Canada Post label', () => {
   it('never refunds the label that happens to be open instead', async () => {
     const s = canadaPost({ buyLabel: vi.fn() });
     await s.voidCanadaPostLabelAction('1234');
-    expect(s.refund.mock.calls[0][0]).toMatchObject({ trackingPin: '1234', shipmentId: '1234' });
+    expect(s.refund.mock.calls[0][0]).toMatchObject({ trackingPin: '1234', shipmentId: '1234', email: 'hello@mothpress.test' });
+  });
+
+  it('asks for the shop’s own address when it has none, and asks Canada Post for nothing', async () => {
+    const s = canadaPost({ buyLabel: vi.fn(), email: '' });
+    await s.voidCanadaPostLabelAction('1234');
+    expect(s.refund).not.toHaveBeenCalled();
+    expect(s.toasts.at(-1)).toMatch(/Add your shop’s email/);
   });
 
   it('a real label is refunded for real, even with practice mode on', async () => {

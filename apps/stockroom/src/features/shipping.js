@@ -93,6 +93,7 @@ import {
 } from './bigcartel.js';
 import { renderTaxCenter, saveTaxCenter } from './taxcentre.js';
 import { escapeHtml } from '../lib/html.js';
+import { shopContactEmail, shopDisplayName } from '../lib/shop-contact.js';
 import {
   REGION_LABELS,
   countryIsUnrecognized,
@@ -7190,10 +7191,15 @@ async function voidCanadaPostLabelAction(pin) {
   const context = getArchivedShipmentContext(pin) || { trackingPin: pin };
   const targetPin = context.trackingPin || pin;
   const shipmentId = context.shipmentId || targetPin;
+  const email = shopContactEmail();
+  if (!email && !context.isSimulated) {
+    showToast('Add your shop’s email in your invoice settings first. Canada Post writes to it about the refund.', 'warn', 8000);
+    return;
+  }
 
   const userConfirmed = await confirmDialog({
     title: 'Refund this label?',
-    message: `Canada Post is asked to cancel and refund ${escapeHtml(targetPin)}, and the label comes off this device.`,
+    message: `Canada Post is asked to cancel and refund ${escapeHtml(targetPin)}, and the label comes off this device.${email ? ` They write to ${escapeHtml(email)} about it.` : ''}`,
     confirmText: 'Ask for refund',
     cancelText: 'Keep label',
     danger: true
@@ -7210,6 +7216,7 @@ async function voidCanadaPostLabelAction(pin) {
       customerNumber: context.customerNumber || customerNumber,
       apiKey,
       apiSecret,
+      email,
       // By how the label was bought, not today's setting: with practice mode on,
       // a refused refund of a real label would read as granted.
       isTest: !!context.isSimulated
@@ -11803,7 +11810,7 @@ function downloadFilteredShippingLedgerCSV() {
     return;
   }
 
-  let csv = 'Your Press Book Shipping Reconciliation Report\n';
+  let csv = `${csvCell(shopDisplayName('Shop') + ' Shipping Reconciliation Report')}\n`;
   csv += 'Generated on: ' + today() + '\n';
   csv += `Active Filters: Book: ${shipAnalysisBookFilter}, Margin: ${shipAnalysisMarginFilter}, Carrier: ${shipAnalysisCarrierFilter}, Region: ${shipAnalysisRegionFilter}, Weight Band: ${shipAnalysisWeightFilter}\n\n`;
 

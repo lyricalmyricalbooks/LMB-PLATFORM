@@ -134,15 +134,20 @@ export function buildCustomerList({ books = {}, states = {}, orders = [], applie
   return list;
 }
 
-/** A buyer's total spend as one number for the spend filter: other currencies at the tab's rough rates to dollars. */
-export function customerSpendRough(spend) {
+/** Rough Canadian dollars for one of each currency, close enough to sort big buyers from small ones. */
+const ROUGH_CAD = { CAD: 1, USD: 1.35, EUR: 1.48, GBP: 1.75 };
+
+/**
+ * A buyer's total spend as one number for the spend filters, in the shop's own currency (`home`): a US shop's "$50"
+ * means fifty US dollars. A currency without a rough rate counts as it is.
+ */
+export function customerSpendRough(spend, home = 'CAD') {
+  const one = ROUGH_CAD[home] || 1;
   let sum = 0;
   Object.keys(spend || {}).forEach(c => {
     const amt = spend[c] || 0;
-    if (c === 'USD') sum += amt * 1.35;
-    else if (c === 'EUR') sum += amt * 1.48;
-    else if (c === 'GBP') sum += amt * 1.75;
-    else sum += amt;
+    if (c === home) sum += amt;
+    else sum += ROUGH_CAD[c] ? (amt * ROUGH_CAD[c]) / one : amt;
   });
   return sum;
 }
@@ -163,7 +168,7 @@ export function applyCustomerFilter(list, f = {}) {
   }
   if (f.spend) {
     const min = Number(f.spend);
-    out = out.filter(r => customerSpendRough(r.spend) >= min);
+    out = out.filter(r => customerSpendRough(r.spend, f.home) >= min);
   }
   if (f.orders === 'repeat') {
     out = out.filter(r => r.orders >= 2);

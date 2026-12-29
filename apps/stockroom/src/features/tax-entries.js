@@ -53,10 +53,10 @@ import { payoutNetted } from '../lib/earnings.js';
 import { canonicalExpenseCategory } from '../lib/expense-categories.js';
 import { expensesRepaidBySettlement } from '../lib/receipt-storage.js';
 import { escapeHtml } from '../lib/html.js';
+import { shopDisplayName } from '../lib/shop-contact.js';
 import { closeM, confirmDialog, openM, promptDialog } from '../lib/modal.js';
 import { fmt, getSym, roundCents, setSelectCurrency } from '../lib/money.js';
 import { followableUrl } from '../lib/receipt-links.js';
-import { shopProfile } from '../lib/shop-profile.js';
 import {
   _localReceiptCell,
   _runReceiptScan,
@@ -1040,7 +1040,7 @@ function downloadFullTaxSeasonExport() {
   const file = taxSeasonFile({
     books: BOOK_LIST.filter(book => !isTestBook(book) && !isTestBookId(book.id)),
     states, taxCenter: TAX_CENTER, fxRateCache: _fxRateCache,
-  }, year, { pressName: shopProfile.name || 'Your Press', today: today() }, base);
+  }, year, { pressName: shopDisplayName('Shop'), today: today() }, base);
   downloadCsv(file.text, file.name);
   if (file.waiting || file.unconverted.length) {
     showToast('Some amounts are still waiting for an exchange rate. Refresh rates and export again.', 'warn', 7000);

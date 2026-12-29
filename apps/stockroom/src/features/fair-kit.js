@@ -27,6 +27,7 @@ import {
 import { codeToSymbol, convertCurrency, currencyToCode, posBooksMap, posResolveBook } from './pos.js';
 import { closeM, confirmDialog, openM, promptDialog } from '../lib/modal.js';
 import { escapeHtml } from '../lib/html.js';
+import { shopDisplayName } from '../lib/shop-contact.js';
 import { hangTagsHtml } from '../lib/hang-tags.js';
 import { deriveOnHand } from '../lib/inventory.js';
 import { computeTallyRowHeights, computeQrCardSize, estimateTallyPages, estimateQrPages } from '../lib/print-sheet-layout.js';
@@ -1415,7 +1416,7 @@ async function printPaymentQRCodes(opts = {}) {
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Your Press — Payment QR Codes</title>
+<title>${escapeHtml(shopDisplayName('Our shop'))} — Payment QR Codes</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -1529,7 +1530,7 @@ async function printPaymentQRCodes(opts = {}) {
 <body>
 
 <header class="header">
-  <div class="brand"><em>Your Press</em> Books</div>
+  <div class="brand"><em>${escapeHtml(shopDisplayName('Our shop'))}</em></div>
   <div class="tagline">Scan to purchase · Secured by Stripe</div>
   <div class="date-line" id="date-line"></div>
 </header>
@@ -1539,7 +1540,7 @@ async function printPaymentQRCodes(opts = {}) {
 </main>
 
 <footer class="footer">
-  <span class="footer-brand">Your Press</span>
+  <span class="footer-brand">${escapeHtml(shopDisplayName('Our shop'))}</span>
   <span class="footer-note">All transactions secured by Stripe · Adaptive Pricing enabled</span>
 </footer>
 

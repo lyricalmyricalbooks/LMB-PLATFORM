@@ -335,9 +335,11 @@ describe('Canada Post Label & Shipment Creation', () => {
       trackingPin: '7012787522410271',
       customerNumber: '0001298882',
       apiKey: 'test_key',
-      apiSecret: 'test_secret'
+      apiSecret: 'test_secret',
+      email: 'hello@mothpress.test'
     });
 
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body).email).toBe('hello@mothpress.test');
     expect(result.ok).toBe(true);
     expect(result.refunded).toBe(true);
     expect(result.shipmentId).toBe('12345678');
