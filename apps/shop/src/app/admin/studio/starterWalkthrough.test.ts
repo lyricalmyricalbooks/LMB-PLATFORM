@@ -29,6 +29,15 @@ describe("starterWalkthrough (Online store › Preview and the demo shops walk t
     }
   });
 
+  it("counts the bag to the amount the shop's own words promise, in English and French", () => {
+    const books = [{ retailPrice: 20 }];
+    expect(sampleShipping(books, { announcementText: "Free delivery over $80" })[0].freeShippingOver).toBe(80);
+    expect(sampleShipping(books, [{}, [{ content: "It's $9, and free over $60." }]])[0].freeShippingOver).toBe(60);
+    expect(sampleShipping(books, { announcementText: "Livraison offerte dès 50 $" })[0].freeShippingOver).toBe(50);
+    expect(sampleShipping(books, { announcementText: "New stitching is free, and hardware is $20." })).toEqual(sampleShipping(books));
+    expect(sampleShipping([], { announcementText: "Free delivery over $80" })).toEqual([]);
+  });
+
   it("brings sample services for the starters made for appointments", () => {
     for (const id of ["starter-salon", "starter-workshop"]) {
       const theme = starters.find((t: any) => t.id === id);

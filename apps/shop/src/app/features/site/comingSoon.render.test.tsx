@@ -55,7 +55,7 @@ it("with Join the list off, shows Coming soon, not Sold out, and the button open
   expect(card.querySelector(".fm-pdp-stock")?.getAttribute("data-state")).toBe("soon");
   expect(card.querySelector(".fm-pdp-stock")?.textContent).toMatch(/^Coming .*2099/);
   const button = card.querySelector<HTMLButtonElement>('button[data-section="buttons"]')!;
-  expect(button.textContent).toMatch(/COMING SOON/);
+  expect(button.textContent).toMatch(/Coming soon/);
   expect(button.disabled).toBe(false);
   expect(button.getAttribute("aria-expanded")).toBe("false");
   expect(el.querySelector("#pdp-coming-soon-signup")).toBeNull();

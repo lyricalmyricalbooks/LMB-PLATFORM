@@ -1558,7 +1558,7 @@ export default function BookDetail() {
                         productCtaSize === "medium" ? "py-3" : "py-4"
                       } ${galleryLayout || panels ? "" : "text-[10px]"} font-black tracking-[0.3em] transition-colors duration-300 ${
                         isOutOfStock
-                          ? "bg-white/[0.06] text-white/25 cursor-not-allowed border border-white/[0.06]"
+                          ? "bg-white/[0.06] text-white/60 cursor-not-allowed border border-current/30"
                           : added
                           ? "fm-success-solid"
                           : `custom-btn${productCtaAnimation === "glow" ? " fm-cta-glow" : ""} ${buttonShadow ? "shadow-2xl" : ""} ${buttonUppercase ? "uppercase" : ""}`

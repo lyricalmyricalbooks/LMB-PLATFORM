@@ -128,6 +128,6 @@ export function demoSnapshot(choice: DemoChoice, sample: ReturnType<typeof demoD
   const kind = choice.kind === "both" ? { sellsProducts: true, shopKind: "both", shopLead: choice.lead ?? "services" } : choice.kind ? { shopKind: choice.kind } : {};
   return {
     settings: { design, sells, collections, ...kind, ...(takesBookings ? { bookingsLive: true } : {}), info: { name: shopName } },
-    books, pages, ...bookingSamples, shippingProfiles: demoShipping(books),
+    books, pages, ...bookingSamples, shippingProfiles: demoShipping(books, [design, pages]),
   };
 }

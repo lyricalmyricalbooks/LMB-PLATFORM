@@ -148,7 +148,7 @@ export function CookieConsent() {
           <p {...regionProps("cookieTag")} className="fm-cookie-tag mb-2 inline-flex -rotate-1 border-2 border-[var(--rp-outline)] bg-[var(--warning)] px-2.5 py-1 text-[9px] md:mb-3 md:px-3 md:py-1.5 font-black uppercase tracking-[0.28em] text-[var(--on-accent,#100f0d)] shadow-[3px_3px_0_var(--rp-shadow-color)]">
             {c("cookieTag")}
           </p>
-          <h2 {...regionProps("cookieHeading")} className="fm-cookie-title mb-1.5 text-2xl uppercase leading-none md:mb-2 md:text-3xl" style={{ fontFamily: "var(--heading-font, 'Anton', Impact, sans-serif)", fontWeight: 400 }}>
+          <h2 {...regionProps("cookieHeading")} className="fm-cookie-title mb-1.5 text-2xl uppercase leading-none md:mb-2 md:text-3xl" style={{ fontFamily: "var(--heading-font, 'Anton', Impact, sans-serif)", fontWeight: "var(--rp-heading-weight, 400)" as any }}>
             {c("cookieHeading")} <span className="text-[var(--accent)]">{c("cookieHeadingAccent")}</span>
           </h2>
           <p {...regionProps("cookieBody")} className="fm-cookie-body mb-3 max-w-md text-[13px] font-medium leading-snug text-[var(--muted)] md:mb-5 md:text-sm md:leading-relaxed">
@@ -160,7 +160,7 @@ export function CookieConsent() {
               <label className="flex items-start gap-3 opacity-60">
                 <input type="checkbox" checked disabled className="mt-0.5 accent-[var(--accent)]" />
                 <span>
-                  <strong className="text-[rgb(var(--fg-rgb))]">{c("cookieNecessary")}</strong> — {c("cookieNecessaryText")}
+                  <strong className="text-[rgb(var(--fg-rgb))]">{c("cookieNecessary")}</strong>: {c("cookieNecessaryText")}
                 </span>
               </label>
               <label className="flex items-start gap-3 cursor-pointer">
@@ -171,7 +171,7 @@ export function CookieConsent() {
                   className="mt-0.5 accent-[var(--accent)]"
                 />
                 <span>
-                  <strong className="text-[rgb(var(--fg-rgb))]">{c("cookieAnalytics")}</strong> — {c("cookieAnalyticsText")}
+                  <strong className="text-[rgb(var(--fg-rgb))]">{c("cookieAnalytics")}</strong>: {c("cookieAnalyticsText")}
                 </span>
               </label>
               <label className="flex items-start gap-3 cursor-pointer">
@@ -182,7 +182,7 @@ export function CookieConsent() {
                   className="mt-0.5 accent-[var(--accent)]"
                 />
                 <span>
-                  <strong className="text-[rgb(var(--fg-rgb))]">{c("cookieMarketing")}</strong> — {c("cookieMarketingText")}
+                  <strong className="text-[rgb(var(--fg-rgb))]">{c("cookieMarketing")}</strong>: {c("cookieMarketingText")}
                 </span>
               </label>
             </div>

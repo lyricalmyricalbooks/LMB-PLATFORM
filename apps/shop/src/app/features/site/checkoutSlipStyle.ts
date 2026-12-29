@@ -93,15 +93,15 @@ export function checkoutSlipCss(design: any): string {
   // The soft page style (Studio › Corners & page style, softPagesStyle.ts) starts the fields as pills on the page colour;
   // the field controls below still win when the owner sets them.
   const soft = pageKind(d) === "soft";
-  // The quiet page style keeps square fields, on the page colour with the hairline.
+  // The quiet page style gives the fields the shop's own button corners, on the page colour with the hairline.
   // The open style draws one line under each field instead of a box (softPagesStyle.ts › openPagesCss).
   const open = pageKind(d) === "open";
-  const calm = soft || pageKind(d) === "quiet" || open;
+  const quiet = pageKind(d) === "quiet", calm = soft || quiet || open;
   const fieldBg = color(d, "checkoutFieldBg", calm ? "var(--bg-color)" : "var(--surface, rgba(var(--fg-rgb), .05))");
   const fieldText = color(d, "checkoutFieldText", "inherit");
   const fieldBorder = color(d, "checkoutFieldBorder", calm ? "rgb(var(--border-rgb, var(--fg-rgb)))" : "rgba(var(--fg-rgb), .32)");
   const fieldH = num(d, "checkoutFieldHeight", 48, 40, 64);
-  const radius = has(d.checkoutInputRadius) || !soft ? `${num(d, "checkoutInputRadius", 0, 0, 24)}px` : "999px";
+  const radius = !has(d.checkoutInputRadius) && soft ? "999px" : !has(d.checkoutInputRadius) && quiet ? "var(--btn-radius, 0px)" : `${num(d, "checkoutInputRadius", 0, 0, 24)}px`;
   const suggestEdge = calm ? `1px solid ${fieldBorder}` : `2px solid ${fg}`;
   const suggestRadius = soft ? "16px" : "0";
   const headerRule = num(d, "checkoutHeaderRuleWidth", 2, 0, 6);
@@ -167,7 +167,7 @@ export function checkoutSlipCss(design: any): string {
     `${P} .fm-co-field{display:flex;flex-direction:column;gap:8px;min-width:0;position:relative;}`,
     `${P} .fm-co-label{color:var(--co-muted);}`,
     `${P} .fm-co-input:not(#fm-studio){box-sizing:border-box;width:100%;height:${fieldH}px;padding:0 16px;background:${fieldBg} !important;color:${fieldText};border:${open ? "0" : `1px solid ${fieldBorder}`} !important;border-radius:var(--co-field-r, ${radius}) !important;font:400 16px/24px var(--body-font, inherit);outline:none;box-shadow:none;transition:border-color .12s, box-shadow .12s;}`,
-    `${P} textarea.fm-co-input:not(#fm-studio){height:auto;padding:12px 16px;${soft && !has(d.checkoutInputRadius) ? "--co-field-r:20px;" : ""}}`,
+    `${P} textarea.fm-co-input:not(#fm-studio){height:auto;padding:12px 16px;${has(d.checkoutInputRadius) ? "" : soft ? "--co-field-r:20px;" : quiet ? "--co-field-r:min(var(--btn-radius, 0px), 20px);" : ""}}`,
     `${P} .fm-co-input::placeholder{color:rgba(var(--fg-rgb), .4);}`,
     `${P} .fm-co-input:not(#fm-studio):focus{border-color:${accent} !important;box-shadow:inset 0 0 0 1px ${accent};outline:none;}`,
     `${P} .fm-co-input:not(#fm-studio)[aria-invalid="true"]{border-color:var(--danger, #e8402a) !important;}`,

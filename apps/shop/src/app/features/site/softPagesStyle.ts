@@ -23,22 +23,25 @@ let quiet = false;
 const R = (n: number) => (quiet ? "0" : `${n}px`);
 const hair = "rgb(var(--border-rgb, var(--fg-rgb)))";
 // Set by pickKit before any rule is written.
-let card = "", field = "", pill = "", berry = "", outline = "";
-const heading = "font-family:var(--heading-font, inherit);font-weight:400;text-transform:none;letter-spacing:-0.01em;";
+let card = "", field = "", pill = "", berry = "", outline = "", heading = "", btnR = "0";
 const small = "font-family:var(--body-font, inherit);text-transform:none;letter-spacing:0;";
 
 /**
  * "quiet" (Aurel, Slow Season and Catalogue, from their Figma designs): the same pages square and calm instead of round,
- * hairline cards and fields with no shadow, buttons in the shop's button colours and lettering, headings in the heading
- * font in sentence case. Swaps the building blocks above; every rule below reads them.
+ * hairline cards with no shadow, buttons and fields in the shop's own button corners, colours and lettering, headings in
+ * the heading font and weight in sentence case. Swaps the building blocks above; every rule below reads them.
  */
-function pickKit(kind: "soft" | "quiet" | "open") {
+function pickKit(kind: "soft" | "quiet" | "open", design?: any) {
   quiet = kind !== "soft";
+  // Only "quiet" follows the shop's button corners and heading weight; "open" sets its own sizes and weights below.
+  const own = kind === "quiet", capitals = design?.buttonUppercase === true;
+  btnR = own ? "var(--btn-radius, 0px)" : quiet ? "0" : "999px";
+  heading = `font-family:var(--heading-font, inherit);font-weight:${own ? "var(--rp-heading-weight, 400)" : "400"};text-transform:none;letter-spacing:-0.01em;`;
   const base = "display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;";
   card = `background:var(--surface);border:1px solid ${hair};border-radius:${R(24)};box-shadow:none;`;
-  field = `background:var(--bg-color);border:1px solid ${hair};border-radius:${R(999)};color:rgb(var(--fg-rgb));font:400 15px/1.4 var(--body-font, inherit);text-transform:none;letter-spacing:0;`;
+  field = `background:var(--bg-color);border:1px solid ${hair};border-radius:${btnR};color:rgb(var(--fg-rgb));font:400 15px/1.4 var(--body-font, inherit);text-transform:none;letter-spacing:0;`;
   pill = quiet
-    ? `${base}padding:0 24px;border-radius:0;font:500 13px/1.2 var(--body-font, inherit);text-transform:var(--tpl-btn-case, none);letter-spacing:.08em;`
+    ? `${base}padding:0 24px;border-radius:${btnR};font:500 ${own && !capitals ? 15 : 13}px/1.2 var(--body-font, inherit);text-transform:var(--tpl-btn-case, none);letter-spacing:${own && !capitals ? "0" : ".08em"};`
     : `${base}padding:0 22px;border-radius:999px;font:600 15px/1.2 var(--body-font, inherit);text-transform:none;letter-spacing:0;`;
   berry = quiet
     ? `${pill}background:var(--btn-bg, rgb(var(--fg-rgb)));color:var(--btn-text, var(--bg-color));border:0;`
@@ -120,7 +123,7 @@ function wishlistCss(): string {
     `${X} [data-store-region=wishlistGrid] .fm-card-price{font:600 14px/1.35 var(--body-font, inherit);letter-spacing:0;color:var(--accent);}`,
     `${X} [data-store-region=wishlistActions] .fm-active{${berry}min-height:44px;font-size:14px;}`,
     `${X} [data-store-region=wishlistActions] button:not(.fm-active){border-color:${hair};width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;}`,
-    `${E}{${card}max-width:860px;margin:32px auto 64px;padding:56px 24px;gap:16px;}`,
+    `${E}{${card}max-width:${quiet ? "calc(72rem - 48px)" : "860px"};margin:32px auto 64px;padding:56px 24px;gap:16px;}`,
     `${PHONE}{${E}{margin:24px 16px 48px;padding:40px 20px;}}`,
     `${E} > div:first-child{width:56px;height:56px;border:0;background:var(--accent-2);}`,
     `${E} > div:first-child svg{color:var(--accent);}`,
@@ -150,6 +153,8 @@ function trackingCss(): string {
     `${T} [data-store-region=checkoutSuccessHeading]{font-size:clamp(40px, 6vw, 56px);margin-top:12px;}`,
     `${T} [data-store-region=checkoutSuccessHeader] .fm-track-rule{border-top:0;padding-top:0;margin-top:12px;}`,
     `${T} [data-store-region=trackingHeader]{border-bottom-width:1px;border-color:${hair};}`,
+    // "Your order" already stands at the top right: not a second time above the heading.
+    `${T} [data-store-region=trackingIntro] > p:first-child{display:none;}`,
     `${T} .fm-track-mono{${small}font-size:13px;font-weight:500;}`,
     // Book a time: a group of services (Classes, Tastings) is a heading, not a small label.
     `${T} h2.fm-book-group-name.fm-track-mono{${heading}font-size:24px;line-height:1.2;color:rgb(var(--fg-rgb));}`,
@@ -355,7 +360,7 @@ function emptyStatesCss(): string {
     `${M}{padding:48px 20px;}`,
     `${M} > svg{display:none;}`,
     `${M} .fm-missing-text{${heading}font-size:clamp(32px, 5vw, 48px);line-height:1.1;text-align:center;color:rgb(var(--fg-rgb)) !important;}`,
-    `${M} .fm-missing-btn{${berry}background:${quiet ? "var(--btn-bg, rgb(var(--fg-rgb)))" : "var(--accent)"} !important;color:${quiet ? "var(--btn-text, var(--bg-color))" : "var(--on-accent, #fff)"} !important;border:0 !important;border-radius:${R(999)} !important;}`,
+    `${M} .fm-missing-btn{${berry}background:${quiet ? "var(--btn-bg, rgb(var(--fg-rgb)))" : "var(--accent)"} !important;color:${quiet ? "var(--btn-text, var(--bg-color))" : "var(--on-accent, #fff)"} !important;border:0 !important;border-radius:${btnR} !important;}`,
   ].join("\n");
 }
 
@@ -450,8 +455,8 @@ function openPagesCss(): string {
 export function softPagesCss(design: any): string {
   // What opens over any page keeps the shop's look; the page itself may have its own (pageLook.ts).
   const site = siteKind(design), page = pageKind(design), css: string[] = [];
-  if (site) { pickKit(site); css.push(searchCss(), popupCss(), cookieCss(), filterDrawerCss(), menusCss(), emptyStatesCss(), ...(site === "open" ? [openSearchCss()] : [])); }
-  if (page) { pickKit(page); css.push(wishlistCss(), accountCss(), trackingCss(), checkoutCss(), ...(page === "open" ? [openPagesCss()] : [])); }
+  if (site) { pickKit(site, design); css.push(searchCss(), popupCss(), cookieCss(), filterDrawerCss(), menusCss(), emptyStatesCss(), ...(site === "open" ? [openSearchCss()] : [])); }
+  if (page) { pickKit(page, design); css.push(wishlistCss(), accountCss(), trackingCss(), checkoutCss(), ...(page === "open" ? [openPagesCss()] : [])); }
   return css.join("\n");
 }
 
@@ -459,6 +464,6 @@ export function softPagesCss(design: any): string {
 export function softSignupBoxCss(design: any): string {
   const kind = design?.utilityPagesDesign;
   if (kind !== "soft" && kind !== "quiet" && kind !== "open") return "";
-  pickKit(kind);
+  pickKit(kind, design);
   return signupBoxSoftCss() + (kind === "open" ? openReviewsCss() : "");
 }

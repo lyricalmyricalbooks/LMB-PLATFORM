@@ -101,6 +101,12 @@ export function makeStarter(r: Recipe, others: { id: string; global: any }[]) {
   return themeFrom(r, frame);
 }
 
+/** Checkout's boxes as round as the buttons, up to a full pill. Square starters keep square boxes, and the open page style has none. */
+function checkoutCorners(r: Recipe) {
+  const corners = Number(r.extra?.buttonRadius ?? r.shape.corners);
+  return corners > 0 && r.extra?.utilityPagesDesign !== "open" ? { checkoutInputRadius: Math.min(24, corners) } : {};
+}
+
 /** The ordinary theme entry a recipe and its chosen parts make. Mix your own (mixYourOwn.ts) uses it with the shop's own
  *  things. `roles` are colours for the parts a recipe doesn't name; the recipe's own always win. */
 export function themeFrom(r: Recipe, frame: Parts, roles: Record<string, string> = {}) {
@@ -116,7 +122,7 @@ export function themeFrom(r: Recipe, frame: Parts, roles: Record<string, string>
       headerLayout: frame.header, pdpLayout: frame.product, cardDesign: frame.card, shopPageLayout: frame.shop, footerDesign: frame.footer, cartDrawerSide: frame.bag,
       headingFont: r.fonts.heading, headingWeight: r.fonts.headingWeight, bodyFont: body, cartDrawerMetaFont: body, pdpMetaFont: body, checkoutMetaFont: body, cardPriceFont: body,
       backgroundColor: c.paper, textColor: c.ink, primaryColor: c.accent, secondaryColor: c.soft, surfaceColor: c.soft, mutedTextColor: c.muted, borderColor: c.line,
-      buttonColor: c.ink, buttonTextColor: c.paper, buttonHoverBgColor: c.accent, buttonHoverTextColor: c.onAccent, buttonRadius: r.shape.corners,
+      buttonColor: c.ink, buttonTextColor: c.paper, buttonHoverBgColor: c.accent, buttonHoverTextColor: c.onAccent, buttonRadius: r.shape.corners, ...checkoutCorners(r),
       ...statusColours(c.paper), headerBg: c.paper, headerColor: c.ink, navLinkOpacity: 0.75, footerBg: c.footer, footerTextColor: c.onFooter, footerHeadingColor: c.footerMuted,
       showAnnouncement: true, announcementText: r.notice, announcementBg: c.footer, announcementColor: c.onFooter,
       cartDrawerBg: c.paper, cartDrawerText: c.ink, cartDrawerSurface: c.soft, cartDrawerBorder: c.line, cartDrawerEdgeColor: c.line, checkoutAccentColor: c.ink, checkoutBgColor: c.paper, linkColorHover: c.accent, navLinkActiveColor: c.ink,

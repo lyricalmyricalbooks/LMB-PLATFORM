@@ -68,11 +68,12 @@ export function liveShopState({ shop, starter, style, kind = shop.kind, lead = s
   if (shaped && own && !asIs) design = menuFromShop(withOwnBanner(design, shaped, sells), shown);
   design = { ...design, copy: { ...(design.copy || {}), siteName: name }, showUnderConstruction: false, ...(own ? {} : { categories: starterShelves(shown) }) };
   const bookings = !bookingsLive ? { starterServices: [], starterTeam: [] } : theme ? starterBookingSamples(theme) : {};
+  const pages = shaped ? starterSamplePages(shaped) : [];
   return {
-    ...buildPreviewState({ ...settings, info, sellsProducts, bookingsLive, ...(own ? {} : { collections: starterSampleCollections(shown) }) }, design, shaped ? starterSamplePages(shaped) : [], shown),
+    ...buildPreviewState({ ...settings, info, sellsProducts, bookingsLive, ...(own ? {} : { collections: starterSampleCollections(shown) }) }, design, pages, shown),
     ...bookings,
     ...(services ? { starterServices: services, starterTeam: [] } : {}),
-    shippingProfiles: own ? [] : sampleShipping(shown),
+    shippingProfiles: own ? [] : sampleShipping(shown, [design, pages]),
   };
 }
 

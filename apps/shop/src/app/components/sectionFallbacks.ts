@@ -120,7 +120,7 @@ export const SECTION_FALLBACKS: Record<string, string> = {
   "ContactFormSection.messageLabel": "Message",
   "ContactFormSection.otherChoice": "Other",
   "ContactFormSection.visitTitle": "Visit us",
-  "ContactFormSection.errorMessage": "Sorry — your message couldn't be sent. Please try again.",
+  "ContactFormSection.errorMessage": "Sorry, your message couldn't be sent. Please try again.",
   "BookTimeSection.title": "Book a time",
   "BookTimeSection.buttonLabel": "Book",
   "BookTimeSection.allLabel": "See everything you can book",
