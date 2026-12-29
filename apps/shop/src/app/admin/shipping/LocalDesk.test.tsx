@@ -92,3 +92,13 @@ it("fills in the area around the shop with one press, and Enter saves", async ()
   await act(async () => { field("Name shoppers see").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); });
   expect(saved().deliveryZones[0]).toMatchObject({ name: "Nearby", postalPrefixes: ["B0J"] });
 });
+
+it("keeps a pause when the only spot is edited, and ends it when the only spot is switched on", async () => {
+  await show({ enabled: false, pickupLocations: [spot("a")], deliveryZones: [] });
+  await press(/Spot a/); await type("Name shoppers see", "The studio"); await press("Save");
+  expect(saved()).toMatchObject({ enabled: false, pickupLocations: [{ name: "The studio" }] });
+  await act(async () => root.unmount());
+  await show({ enabled: false, pickupLocations: [spot("a", { enabled: false })], deliveryZones: [] });
+  await press(/Spot a/); await act(async () => { (document.querySelector('[role="dialog"] [role="switch"]') as HTMLElement).click(); }); await press("Save");
+  expect(saved()).toMatchObject({ enabled: true, pickupLocations: [{ enabled: true }] });
+});

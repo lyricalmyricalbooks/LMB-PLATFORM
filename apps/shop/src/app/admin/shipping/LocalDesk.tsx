@@ -56,10 +56,10 @@ export function LocalDesk({ draft }: { draft: ReturnType<typeof useLocalFulfillm
     void now(next, "Pickup is on");
   };
   const put = (kind: LocalKind, record: Entry) => {
-    const list: Entry[] = config[kind], had = list.some((r) => r.id === record.id);
-    // Switching on the only one there is means offering it: nothing was paused on purpose.
-    const others = [...spots, ...zones].some((r) => r.id !== record.id);
-    return { ...config, enabled: config.enabled || (record.enabled && !others), [kind]: had ? list.map((r) => (r.id === record.id ? record : r)) : [...list, record] };
+    const list: Entry[] = config[kind], had = list.find((r) => r.id === record.id);
+    // Switching on the only one there is means offering it. One that was on already may be paused on purpose, so it stays so.
+    const first = record.enabled && !had?.enabled && !some;
+    return { ...config, enabled: config.enabled || first, [kind]: had ? list.map((r) => (r.id === record.id ? record : r)) : [...list, record] };
   };
   const move = (kind: LocalKind, from: number, by: number) => { const list: Entry[] = [...config[kind]]; [list[from], list[from + by]] = [list[from + by], list[from]]; void now({ ...config, [kind]: list }, "Order saved"); };
   const remove = async (kind: LocalKind, record: Entry) => {
