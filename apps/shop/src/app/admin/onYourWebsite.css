@@ -16,3 +16,6 @@
 /* Beside a product or an order: one narrow column, its lines under each other. */
 .oyw[data-compact] { grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 18px 20px; border: 0; border-radius: 22px; }
 .oyw[data-compact] ul { grid-template-columns: minmax(0, 1fr); margin: 0 -12px; }
+/* Inside a card that is already called "On your website": only the line and its links, under what the card had. */
+.oyw[data-inside] { grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--rp-border); border-radius: 0; background: none; }
+.oyw[data-inside] ul { grid-template-columns: minmax(0, 1fr); margin: 0 -12px; }

@@ -34,9 +34,10 @@ vi.mock("firebase/storage", () => ({ getStorage: vi.fn(() => ({})), ref: vi.fn()
 vi.mock("firebase/database", () => ({ ref: vi.fn(), get: vi.fn() }));
 vi.mock("../../lib/firebase", () => ({ firestore: {}, db: {}, auth: { currentUser: null }, storage: {}, googleProvider: {} }));
 vi.mock("../../lib/firebaseApp", () => ({ app: {}, db: {}, appCheck: null, authState: { loaded: true } }));
-import { getDoc } from "firebase/firestore";
+import { getDoc, runTransaction } from "firebase/firestore";
 import { adminApi } from "./api";
 import { changedFields } from "./changedFields";
+import { COLLECTIONS_SAVED } from "./settingsDirty";
 import { customerGroupsStore } from "./customerGroupsStore";
 import { removeGroup, saveGroup } from "./customerGroups";
 
@@ -81,5 +82,20 @@ describe("saved customer groups", () => {
     vi.mocked(getDoc).mockRejectedValueOnce(new Error("offline"));
     await expect(customerGroupsStore.change((was) => saveGroup(was, "Two", filters, () => "2"))).rejects.toThrow("offline");
     expect((await customerGroupsStore.load()).map((g) => g.name)).toEqual(["One"]);
+  });
+});
+
+describe("collections", () => {
+  it("tells the open admin what was saved, so the designer lists a new one at once", async () => {
+    records.set("settings/website", { shopName: "Your Press", collections: [] });
+    vi.mocked(runTransaction).mockImplementationOnce(async (_db: any, run: any) => run({ get: async (ref: any) => ({ data: () => records.get(ref.path) }), set: (ref: any, data: any, options: any) => save(ref.path, data, options) }));
+    const heard: any[] = [], target = new EventTarget();
+    vi.stubGlobal("window", target);
+    target.addEventListener(COLLECTIONS_SAVED, (e) => heard.push((e as CustomEvent).detail));
+    try {
+      const saved = await adminApi.changeCollections((live) => [...live, { id: "col-1", name: "Gifts", slug: "gifts", productIds: [] } as any], "Added");
+      expect(heard).toEqual([saved]);
+      expect(records.get("settings/website")).toMatchObject({ shopName: "Your Press", collections: [{ slug: "gifts" }] });
+    } finally { vi.unstubAllGlobals(); }
   });
 });

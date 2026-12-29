@@ -10,6 +10,8 @@ import "./lists.css";
 import { Board, BoardTile, Photo, RankBars, TileList, TileRow } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
 import { openInDesigner } from "./studioBridge";
+import { collectionOnWebsite } from "./connections";
+import { WebsiteLinks } from "./OnYourWebsite";
 import { copyText } from "./clipboard";
 import { getOrdersCached } from "./ordersCache";
 import { inNoCollection, putInOrder, soldFrom, soldLately, type ShelfOrder } from "./collectionSales";
@@ -41,7 +43,8 @@ const siteLink = (slug: string) => `${import.meta.env.BASE_URL || "/"}collection
 const fullLink = (slug: string) => new URL(siteLink(slug), window.location.origin).href;
 const money = (n: number) => `${MONEY_SIGN}${amountText(n)}`;
 
-export default function Collections() {
+/** `onOpened`: which collection is open, or null for the list. `back`: where its Back goes when it was opened from the designer. */
+export default function Collections({ onOpened, back }: { onOpened?: (id: string | null) => void; back?: { id: string; label: string; onClick: () => void } | null }) {
   const w = useShopWords();
   const [list, setList] = useState<ShopCollection[] | null>(null);
   const [books, setBooks] = useState<any[]>([]);
@@ -52,6 +55,7 @@ export default function Collections() {
   const [sold, setSold] = useState<Map<string, number> | null>(null);
   useEffect(() => { let on = true; getOrdersCached().then((o) => on && setSold(soldLately(o)), () => {}); return () => { on = false; }; }, []);
   useHandOver<{ id: string }>("collection", (c) => setOpenId(c.id));
+  useEffect(() => { onOpened?.(openId); }, [openId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const load = async () => {
     setFailed(false);
@@ -80,7 +84,7 @@ export default function Collections() {
   const open = openId ? list.find((c) => c.id === openId) : null;
   if (open) {
     return <CollectionEditor key={open.id} collection={open} list={list} books={books} categories={categories} sold={sold}
-      onBack={() => setOpenId(null)} onSaved={setList} onDeleted={(next) => { setList(next); setOpenId(null); }} />;
+      backLabel={back?.id === open.id ? back.label : undefined} onBack={() => { if (back?.id === open.id) back.onClick(); else setOpenId(null); }} onSaved={setList} onDeleted={(next) => { setList(next); setOpenId(null); }} />;
   }
   return <CollectionList list={list} books={books} categories={categories} sold={sold} onList={setList} onOpen={setOpenId} onCreate={create} w={w} />;
 }
@@ -193,9 +197,9 @@ function PlaceProduct({ book, list, onClose, onSaved, onNew }: { book: any; list
   );
 }
 
-function CollectionEditor({ collection, list, books, categories, sold, onBack, onSaved, onDeleted }: {
+function CollectionEditor({ collection, list, books, categories, sold, backLabel = "Collections", onBack, onSaved, onDeleted }: {
   collection: ShopCollection; list: ShopCollection[]; books: any[]; categories: unknown[]; sold: Map<string, number> | null;
-  onBack: () => void; onSaved: (list: ShopCollection[]) => void; onDeleted: (list: ShopCollection[]) => void;
+  backLabel?: string; onBack: () => void; onSaved: (list: ShopCollection[]) => void; onDeleted: (list: ShopCollection[]) => void;
 }) {
   const w = useShopWords();
   const start = useMemo(() => ({ ...collection, productIds: withoutMissing(collection, books) }), [collection, books]);
@@ -246,9 +250,8 @@ function CollectionEditor({ collection, list, books, categories, sold, onBack, o
 
   return (
     <div className="col-page">
-      <PageHead title={draft.name || "Untitled collection"} description={`Collection · ${productCount(items.length, w("book"))}`} back={{ label: "Collections", onClick: back }} />
+      <PageHead title={draft.name || "Untitled collection"} description={`Collection · ${productCount(items.length, w("book"))}`} back={{ label: backLabel, onClick: back }} />
       <PageActions>
-        <MoreMenu actions={[{ label: "Design this collection", icon: <Palette size={16} aria-hidden />, onSelect: () => openInDesigner({ templateId: "collectionPage", collectionSlug: start.slug, leftTab: "sections" }) }]} />
         {!draft.hidden && items.length > 0 && <SecondaryButton icon={<Link2 size={16} aria-hidden />} onClick={() => void copyText(fullLink(start.slug), "Link")}>Copy link</SecondaryButton>}
         {!draft.hidden && items.length > 0 && <a className="rp-btn rp-btn-secondary" href={siteLink(start.slug)} target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden /> View on website</a>}
       </PageActions>
@@ -339,6 +342,10 @@ function CollectionEditor({ collection, list, books, categories, sold, onBack, o
               onChange={(e) => { slugTouched.current = true; set({ slug: e.target.value.toLowerCase().replace(/\s+/g, "-") }); }}
               error={problem && draft.name.trim() ? problem : undefined}
               hint={start.slug !== slugOfName(draft.slug || draft.name) ? "Links to the old address stop working once you save." : `Your page: /collections/${slugOfName(draft.slug || draft.name) || "…"}`} />
+            <WebsiteLinks inside name="collection" says="Change how it looks in the designer." links={collectionOnWebsite(start)} onOpen={(to) => {
+              if (dirty) { toast.error("Save the collection first, so the designer shows what you changed."); return; }
+              openInDesigner(to);
+            }} />
             </div>
           </SectionCard>
           <SectionCard title="Search words" description="How this page shows on Google. Left empty, the name and description are used.">

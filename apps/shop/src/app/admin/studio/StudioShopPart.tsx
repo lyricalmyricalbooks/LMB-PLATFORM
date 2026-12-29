@@ -32,6 +32,9 @@ const ADDABLE: { type: Addable; title: string; hint: string; icon: typeof Plus }
   { type: "divider", title: "Line", hint: "A thin line between two pieces", icon: Minus },
 ];
 
+/** The shop page's own title and line: a collection or a category shows its name and words instead. */
+const SHOP_PAGE_ONLY = new Set(["catalogHeading", "catalogIntro"]);
+
 export function StudioShopPart(p: PartProps) {
   const w = useShopWords();
   const look = shopLook(p.design);
@@ -39,6 +42,7 @@ export function StudioShopPart(p: PartProps) {
   const piece = p.blockId ? list.find(x => x.id === p.blockId) : undefined;
   const id = piece ? shopSettingsId(piece.type) : "shopMain";
   const name = piece ? shopPieceName(piece.type) : "Products";
+  const named = piece?.type === "title" ? p.named : null;
   const own = Array.isArray(p.design?.storefront?.shopPieces);
 
   const [adding, setAdding] = useState(false);
@@ -121,7 +125,9 @@ export function StudioShopPart(p: PartProps) {
     </>}
     {piece && !isBuiltInShopPiece(piece.type) && piece.type !== "divider" && <PieceFields piece={piece} name={name} edit={(patch, key) => write(updateShopPiece(list, piece.id, patch), `Edit ${name}`, `shop-${piece.id}-${key}`)} />}
     {piece?.type === "more" && words.map(f => <StudioCopyField key={f.key} field={f} design={p.design} settings={p.settings} onChange={value => p.onCopy(f.key, value)} />)}
-    {first.map(x => p.renderField(x))}
+    {named && <div className="studio-kept-in" data-kept-in="page-name"><p>{named.says}</p>
+      {named.button && <button type="button" className="studio-settings-link" onClick={named.open}>{named.button}</button>}</div>}
+    {first.filter(x => !named || !SHOP_PAGE_ONLY.has(x.field.key)).map(x => p.renderField(x))}
   </>;
 
   const moreGroups: MoreGroup[] = p.inside.length && !(piece && !isBuiltInShopPiece(piece.type)) ? [{
