@@ -89,6 +89,8 @@ exports.FEATURE_SWITCHES = {
     searchfind: {},
     // "Is it working?" on the same page: what Google sold, new people, and pages that compete.
     searchsales: {},
+    // Edit as a table and "Also worth a look" on the same page, and the monthly email about Google (functions/monthlySearch.js).
+    searchtable: {},
     stockists: { pages: ["stockroom/consignment"] },
     invoices: { pages: ["stockroom/invoices", "stockroom/quotes", "stockroom/recurring"] },
     suppliers: { pages: ["reorder"] },

@@ -76,6 +76,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("searchcheck", "SEO page", "What Google sees, and what is missing.", "search"),
     f("onesearch", "SEO on one page", "Google's figures and what to fix, together.", "search", "The figures keep being counted. SEO goes back to its two smaller views.", { needs: "searchcheck" }),
     f("searchsales", "What Google brings in", "Sales by page, and who is new.", "search", "Nothing is lost: it is worked out again from their orders when it comes back.", { needs: "onesearch" }),
+    f("searchtable", "Faster SEO fixing", "One table of titles, and a monthly email.", "search", "Words already saved stay on their pages.", { needs: "onesearch" }),
     f("searchfind", "Can Google find you?", "Pages left out, and links that lead nowhere.", "search", "Google isn't asked about their pages any more. Old links already sent somewhere keep working.", { needs: "onesearch" }),
   ] },
   { name: "Stock and money", tint: "mint", features: [

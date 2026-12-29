@@ -15,7 +15,7 @@ import { StillThinkingSettings } from "./StillThinkingSettings";
 import { displayPrice } from "../features/site/displayPrice";
 import { GmailSendingCard } from "./GmailSendingCard";
 import { PhoneAlertsCard } from "./PhoneAlertsCard";
-import { CalendarDays, CircleAlert, PackageOpen, ReceiptText, ChartColumn, Store, MessageCircleWarning, ChevronRight, Eye, HeartHandshake, Mail, ShoppingBag, Truck, type LucideIcon } from "lucide-react";
+import { CalendarDays, CircleAlert, PackageOpen, ReceiptText, ChartColumn, Store, MessageCircleWarning, ChevronRight, Eye, HeartHandshake, Search, Mail, ShoppingBag, Truck, type LucideIcon } from "lucide-react";
 import { Board, BoardTile, type BoardTone } from "./riso/board";
 import { EMAIL_MOMENTS, emailLine, plainTokens, takeNextEmail, tokenLabel, whenLine } from "./emailMoments";
 import { EmailWords, type EmailWordsHandle } from "./EmailWords";
@@ -75,7 +75,9 @@ const MOMENT_LOOK: Record<string, [LucideIcon, BoardTone]> = {
 };
 const MOMENTS = [...EMAIL_MOMENTS, { title: "Other", emails: TEMPLATE_IDS.filter((id) => !EMAIL_MOMENTS.some((m) => m.emails.some((e) => e.id === id))).map((id) => emailLine(id)) }].filter((m) => m.emails.length);
 
-export function NotificationEditor({ focus, subTab, onSubTabChange }: {
+export function NotificationEditor({ focus, monthlySearch = true, subTab, onSubTabChange }: {
+  /** The monthly email about Google (control room switch `searchtable`). */
+  monthlySearch?: boolean;
   focus?: "sender";
   /** The open sub tab when the Dashboard keeps it in the address bar (`#settings/notifications/deliveries`). */
   subTab?: string;
@@ -716,6 +718,10 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
                 onChange={(on) => setShopAlert({ weeklySummary: on })}>
                 <WeeklySummaryNow />
               </AlertRow>
+              {monthlySearch && <AlertRow icon={Search} tone="lilac" name="Google each month" about="Early each month: who found you on Google, and what they bought." checked={shopAlerts.monthlySearch !== false}
+                onChange={(on) => setShopAlert({ monthlySearch: on })}>
+                <MonthlySearchNow />
+              </AlertRow>}
               {combinedAdmin() && <AlertRow icon={Store} tone="lilac" name="Fair day summary" about="9pm, on a day the Till sold something: takings and what sold." checked={shopAlerts.fairDaySummary !== false}
                 onChange={(on) => setShopAlert({ fairDaySummary: on })}>
                 <FairDaySummaryNow />
@@ -796,7 +802,7 @@ function FairDaySummaryNow() {
       if (answer && answer.sent === false) {
         toast(answer.reason === "no-stockroom" ? "The stockroom isn't set up in this shop yet, so there's nothing to send." : "The Till hasn't uploaded any sales today, so there's nothing to send yet.");
       } else {
-        toast.success("Today's fair summary is on its way to owner@example.com");
+        toast.success("Today's fair summary is on its way to your email");
       }
     } catch (err: any) {
       toast.error(plainError(err, "The fair summary wasn't sent"));
@@ -811,6 +817,28 @@ function FairDaySummaryNow() {
   );
 }
 
+/** Settings › Emails › To you › Send me last month's now: what Google brought in. */
+function MonthlySearchNow() {
+  const [sending, setSending] = useState(false);
+  const send = async () => {
+    setSending(true);
+    try {
+      const answer = await emailFunction({ action: "monthlySearchNow" }) as { sent?: boolean; reason?: string } | undefined;
+      if (answer?.sent) toast.success("Last month on Google is on its way to your email");
+      else toast(answer?.reason === "quiet" ? "Google didn't show your shop to anyone last month, so there's nothing to send." : "Google isn't connected, or can't answer just now. See Settings, Google.");
+    } catch (err: any) {
+      toast.error(plainError(err, "That email wasn't sent"));
+    } finally {
+      setSending(false);
+    }
+  };
+  return (
+    <div>
+      <button type="button" className="es-pill" onClick={send} disabled={sending}>{sending ? "Sending…" : "Send me last month's now"}</button>
+    </div>
+  );
+}
+
 /** Settings › Emails › To you › Send me last week's summary now (the Monday email, on demand). */
 function WeeklySummaryNow() {
   const [sending, setSending] = useState(false);
@@ -818,7 +846,7 @@ function WeeklySummaryNow() {
     setSending(true);
     try {
       await emailFunction({ action: "weeklySummaryNow" });
-      toast.success("Last week's summary is on its way to owner@example.com");
+      toast.success("Last week's summary is on its way to your email");
     } catch (err: any) {
       toast.error(plainError(err, "The summary wasn't sent"));
     } finally {

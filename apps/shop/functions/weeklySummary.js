@@ -210,4 +210,4 @@ function firstOrders(orders) {
   return new Set([...first.values()].map(o => o.id));
 }
 
-module.exports = { WEEKLY_PDF_LINE, lastWeek, buildWeeklySummary, weeklyHighlights, weeklySummaryEnabled, firstOrders, countsAsSale, isOwnOrder, torontoDay };
+module.exports = { WEEKLY_PDF_LINE, lastWeek, buildWeeklySummary, weeklyHighlights, weeklySummaryEnabled, firstOrders, countsAsSale, refundedAmount, isOwnOrder, torontoDay };

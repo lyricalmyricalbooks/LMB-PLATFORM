@@ -21,6 +21,7 @@ import { dayWords, deskRows, fixPins, grainFor, nextFix, searchDays, waitWords, 
 import { CanGoogleFind } from "./CanGoogleFind";
 import { NewPeopleTile, SalesFromGoogle, useGoogleSales } from "./SalesFromGoogle";
 import { competing, newPeople } from "./searchSales";
+import { AlsoLook } from "./AlsoLook";
 import { climbs, movedBy, type Climb } from "./searchClimb";
 import { SEARCHED_PERIODS, searchedRange, wordsTyped, type SearchedDays } from "./searchedWords";
 import { useShopWords } from "./shopWords";
@@ -61,13 +62,14 @@ function useFigures(days: SearchedDays) {
 type Tab = "fix" | "rare" | "all";
 const FIRST = 10;
 
-export function SearchDesk({ check, data, settings, site, photoOf, writable, busy, notice, onNotice, aiOn, justChanged, onFigures, onUndo, onFillAll, onHelper, onAi, onShow, onWrite, onOpen, onOpenHome, onGoogleSettings, find, sales, onMenus, onChanged }: {
+export function SearchDesk({ check, data, settings, site, photoOf, writable, busy, notice, onNotice, aiOn, justChanged, onFigures, onUndo, onFillAll, onHelper, onAi, onShow, onWrite, onOpen, onOpenHome, onGoogleSettings, find, sales, more, onTable, onIdeas, onMenus, onChanged }: {
   check: SearchCheck | null; data: { books: any[]; pages: any[]; places: any } | null; settings: any; site: { name: string; host: string; products: string };
   photoOf: (p: { id: string; title: string }) => string | undefined; /** Pages the Helper can write for. */ writable: Set<string>; busy: string | null;
   notice: Notice | null; onNotice: (n: Notice | null) => void; aiOn: boolean; /** Written since the page opened. */ justChanged: SearchFix[]; onFigures: (report: SearchConsoleAnswer["report"]) => void;
   onUndo: (list: FillWrite[]) => void; onFillAll: () => void; onHelper: () => void; onAi: (on: boolean) => void; onShow: (item: CheckItem) => void;
   onWrite: (row: DeskRow, rows: DeskRow[]) => void; onOpen: (item: CheckItem) => void; /** The home page's title or description, each where it is written. */ onOpenHome: (row: DeskRow) => void; onGoogleSettings: () => void;
-  /** "Can Google find you?" (control room switch `searchfind`). */ find: boolean; /** "Is it working?" (`searchsales`). */ sales: boolean; onMenus: () => void; onChanged: () => void;
+  /** "Can Google find you?" (control room switch `searchfind`). */ find: boolean; /** "Is it working?" (`searchsales`). */ sales: boolean;
+  /** "Also worth a look" (`searchtable`). */ more: boolean; /** Every title and description side by side; absent when there is nothing to write or it is off. */ onTable?: () => void; onIdeas: () => void; onMenus: () => void; onChanged: () => void;
 }) {
   const w = useShopWords();
   const [days, setDays] = useState<SearchedDays>(readPeriod);
@@ -102,6 +104,7 @@ export function SearchDesk({ check, data, settings, site, photoOf, writable, bus
   const sold = useGoogleSales(sales, days, rows, data);
   const people = useMemo(() => (sales && seen ? newPeople(report!, site.name) : null), [sales, seen, report, site.name]);
   const rivals = useMemo(() => (sales && seen && data ? competing(report, rows, data, site.name) : undefined), [sales, seen, report, rows, data, site.name]);
+  const also = useMemo(() => ({ books: data?.books || [], pages: data?.pages || [], settings }), [data, settings]);
   if (!check || !data) return <LoadingState label="Checking your pages…" />;
 
   const period = SEARCHED_PERIODS.find((p) => p.days === figures.days)!;
@@ -198,7 +201,8 @@ export function SearchDesk({ check, data, settings, site, photoOf, writable, bus
           {kinds.length > 1 && <SelectField label="Show" hideLabel className="sp-kind" value={kind} onChange={(e) => { setKind(e.target.value as CheckKind | "all"); setShown(FIRST); }}>
             <option value="all">Every kind</option>
             {kinds.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
-          </SelectField>}</div>
+          </SelectField>}
+          {onTable && <SecondaryButton size="sm" className="sf-table" onClick={onTable} disabled={!!busy}>Edit as a table</SecondaryButton>}</div>
         {!check.checked ? <EmptyState inline title={w("Nothing to check yet")} description={w("Publish a book or a page and it shows up here, with anything Google would miss.")} />
         : waiting ? <LoadingState label="Checking your pages…" /> : (<>
           <div className="sf-tabs"><FilterTabs label="Which pages" value={view} onChange={(id) => { setTab(id); setShown(FIRST); }} tabs={[{ id: "fix", label: "To fix", count: counts.fix }, ...(counts.rare ? [{ id: "rare" as const, label: "Seen, rarely opened", count: counts.rare }] : []), { id: "all", label: "All", count: counts.all }]} /></div>
@@ -230,6 +234,8 @@ export function SearchDesk({ check, data, settings, site, photoOf, writable, bus
           </>}
         </>)}
       </ListCard>
+
+      {more && check.checked > 0 && <AlsoLook queries={seen ? report!.queries : null} shop={also} onIdeas={onIdeas} shopping={!!status?.steps?.some((s) => s.step === "merchantCenter" && s.state === "done")} />}
 
       <section className="rp-cardbox rp-search-ai" aria-label="AI tools">
         <div className="rp-search-ai-text">

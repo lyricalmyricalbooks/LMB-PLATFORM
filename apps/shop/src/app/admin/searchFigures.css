@@ -145,9 +145,10 @@
 .sf-figures[aria-busy] { opacity: .6; transition: opacity .2s; }
 @media (max-width: 640px) {
   .sf-head { flex-wrap: wrap; }
-  .sf-head .sf-ready { margin: 0; order: 3; flex: 1 1 100%; }
+  .sf-head .sf-table { margin-left: auto; }
+  .sf-head .sf-ready { margin: 0; order: 3; flex: 1 1 170px; }
   .sf-head .sf-ready .rp-meter { flex: 1; }
-  .sf-head .sp-kind { margin-left: auto; }
+  .sf-head .sp-kind { order: 4; }
   .rp .sf-res li:has(.sf-res-wait) .sf-res-wait { grid-column: 2; margin-top: -8px; }
   .sf-bar { align-items: flex-start; flex-direction: column; }
 }
@@ -210,3 +211,34 @@
 .rp .sf-clash:hover { text-decoration: underline; }
 @media (max-width: 1100px) { .an-tiles.sf-works { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .rp .sf-lines.sf-money li { grid-template-columns: auto minmax(0, 1fr) auto; } .rp .sf-clash { display: block; margin: 5px 0 0; } }
+.rp:not(.studio-editor) .sf-head .sf-table { background: var(--rp-surface-2); }
+/* Edit as a table: every title and description side by side; what isn't saved yet is green. */
+.st { display: grid; gap: 14px; justify-items: start; }
+.st > :is(ul, .st-head, .rp-search, .st-said, .rp-empty) { width: 100%; }
+.st-head, .st li { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1.6fr); gap: 6px 14px; }
+.st-head { font-size: 13px; color: var(--rp-text-muted); }
+.st ul { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.st li > b { padding-top: 11px; font-size: 14.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.rp .st .rp-textarea { display: block; width: 100%; min-height: 64px; padding: 10px 12px; font-size: 14px; line-height: 1.45; resize: none; field-sizing: content; }
+.rp .st .rp-textarea[data-new] { background: color-mix(in srgb, var(--rp-tile-mint) 34%, var(--rp-surface)); }
+.st small { display: block; margin: 4px 12px 0; font-size: 12.5px; color: var(--rp-text-muted); font-variant-numeric: tabular-nums; }
+.st small[data-over] { font-weight: 600; color: var(--rp-warning); }
+.rp .st-said { margin: 0; padding: 12px 16px; border-radius: var(--rp-corner-m); background: var(--rp-tile-mint); color: var(--rp-on-tile); font-size: 14px; line-height: 1.45; }
+.rp .st-said[data-bad] { background: var(--rp-tile-apricot); }
+@media (max-width: 720px) {
+  .st-head { display: none; }
+  .st li { grid-template-columns: minmax(0, 1fr); padding-top: 14px; border-top: 1px solid var(--rp-divider); }
+  .st li:first-child { padding-top: 0; border-top: 0; }
+  .st li > b { padding-top: 0; }
+}
+/* "Also worth a look": four small doors. */
+.sf-also { display: grid; gap: 14px; }
+.sf-also ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.sf-also li { display: grid; }
+.rp .sf-also li > :is(a, button) { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 16px 16px 16px 20px; border: 0; border-radius: var(--rp-corner-m); background: var(--rp-surface); color: var(--rp-text); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.rp .sf-also li > :is(a, button):hover { background: var(--rp-surface-2); }
+.rp .sf-also li[data-needs] > :is(a, button) { background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
+.sf-also b { display: block; margin-bottom: 3px; font-size: 15px; font-weight: 600; }
+.sf-also small { display: block; font-size: 13.5px; line-height: 1.4; color: var(--rp-text-muted); }
+.sf-also li[data-needs] small { color: inherit; }
+.sf-also svg { flex: none; }

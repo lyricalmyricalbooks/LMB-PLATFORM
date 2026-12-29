@@ -650,6 +650,7 @@ export function planSale(asked = "Plan a sale") {
 /** Pages whose Google words were already written in this conversation, so "the next 8" moves on. */
 let seoWritten = new Set<string>();
 /** The button on Marketing › Search: open the chat and start. */
+export function showIdeasInChat() { restore(); wantsOpen = true; emit(); showReport("ideas"); }
 export function improveSeoInChat() { restore(); wantsOpen = true; emit(); return improveSeo(); }
 /** What each kind of page is called in the middle of a sentence. */
 const SEO_NOUN = { home: "your home page", product: "one product", collection: "one collection", service: "one service", page: "one page", post: "one blog post" } as const;

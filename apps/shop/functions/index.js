@@ -18,7 +18,7 @@ const { referralProgram } = require("./shared/referrals");
 const { shopTimeZone } = require("./shared/shopTimeZone");
 const { onSchedule: onScheduleReal } = require("firebase-functions/v2/scheduler");
 // Code plan 15.16: sweeps register with the tick (tick.js) instead of each owning a Cloud Scheduler job.
-const { TICK_EVERY_MINUTES, TICK_TIMEOUT_SECONDS, createTickRegistry, runTick } = require("./tick");
+const { SHOP_ZONE, TICK_EVERY_MINUTES, TICK_TIMEOUT_SECONDS, createTickRegistry, runTick } = require("./tick");
 const tickRegistry = createTickRegistry();
 const onSchedule = tickRegistry.register;
 const { setGlobalOptions } = require("firebase-functions/v2/options");
@@ -5757,7 +5757,7 @@ const shopMail = shopEmails({
   onBrowserRequest, onDocumentCreated, admin, db, mailer, applyCors, requireAdmin, ADMIN_TO,
   DEFAULT_NOTIFICATIONS, RESEND_API_KEY, claimEmailSend, cleanRecipients, compileEmailTemplate,
   loadNotificationSettings, logEmailAttempt, publicOutboxEntry, sendEmail: lateSendEmail, sendQueuedEmail,
-  sendWeeklySummary, sendFairDaySummary, siteLink, zone: () => shopTimeZone(),
+  sendWeeklySummary, sendFairDaySummary, sendMonthlySearch: () => monthlySearch().sendNow(), siteLink, zone: () => shopTimeZone(),
   onNewMessage: (id, message) => phoneAlerts.alert("messages", messageAlertWords(id, message)),
 });
 
@@ -6009,6 +6009,13 @@ exports.receiptInboxSweep = onSchedule({ schedule: "every 15 minutes", name: "re
 exports.googlePagesSweep = onSchedule({ schedule: "every 15 minutes", name: "googlePagesSweep", timeoutSeconds: 120 }, async () => {
   await require("./searchFinding").createSearchFinding({ db, figures: require("./adminReports").searchFigures({ admin, readAdminSecret }), site: shopConfig.siteUrl }).sweep();
 });
+
+// Marketing › SEO: the monthly email about what Google brought in (monthlySearch.js). Looks each morning, writes once a month.
+const monthlySearch = () => require("./monthlySearch").createMonthlySearch({
+  db, figures: require("./adminReports").searchFigures({ admin, readAdminSecret }), link: siteLink,
+  send: ({ subject, html }) => sendEmail({ to: ADMIN_TO(), kind: "monthly-search", subject, html, secret: RESEND_API_KEY.value() }),
+});
+exports.monthlySearch = onSchedule({ schedule: "every day 08:00", name: "monthlySearch", timeZone: SHOP_ZONE, timeoutSeconds: 120, secrets: withPlatformKey([RESEND_API_KEY]) }, async () => { await monthlySearch().due(); });
 
 // Bank feed (beta): collects new bank transactions for shops with a bank connected.
 exports.bankFeedSweep = onSchedule({ schedule: "every 3 hours", name: "bankFeedSweep", timeoutSeconds: 300, secrets: withPlatformKey([]) }, async () => {

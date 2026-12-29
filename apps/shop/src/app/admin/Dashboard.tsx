@@ -1314,7 +1314,7 @@ export function Dashboard() {
         {activeTab === "linkPage" ? <LinkPageEditor settings={settings} onSaved={(linkPage) => setSettings((prev: any) => prev && ({ ...prev, linkPage }))} onOpen={(page) => { if (page === "social") { setActiveTab("settings"); setSettingsTab("general"); } else void goTo(page); }} /> : <CampaignLinks settings={settings} />}
       </>;
       case "tellFriend": return settings ? <TellFriend settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
-      case "searchCheck": return settings ? <SearchPage classic={features.off.includes("onesearch")} find={!features.off.includes("searchfind")} sales={!features.off.includes("searchsales")} settings={settings} subTab={subTab} onSubTabChange={openSubTab} onOpenBook={(id, at) => openBookById.current(id, at)}
+      case "searchCheck": return settings ? <SearchPage classic={features.off.includes("onesearch")} find={!features.off.includes("searchfind")} sales={!features.off.includes("searchsales")} table={!features.off.includes("searchtable")} settings={settings} subTab={subTab} onSubTabChange={openSubTab} onOpenBook={(id, at) => openBookById.current(id, at)}
         onConnectGoogle={() => { setActiveTab("settings"); setSettingsTab("google"); }} onOpenServices={() => goTo("bookings")} onOpenCollections={() => goTo("collections")} onOpenEvents={() => goTo("events")}
         onOpenStudio={(at) => { setStudioLocation(at ? { ...at, key: Date.now() } : null); setActiveTab("settings"); setSettingsTab("designer"); }}
         onOpenSettings={() => { setActiveTab("settings"); setSettingsTab("general"); }}
@@ -1364,6 +1364,7 @@ export function Dashboard() {
             onRetrySettings={() => { setSettingsLoading(true); void loadSettings(); }}
             saveSection={saveSection}
             onUnderConstruction={toggleUnderConstruction}
+            monthlySearch={!["searchcheck", "onesearch", "searchtable"].some((id) => features.off.includes(id as never))}
             onOpenOrders={() => goTo("orders")}
             onOpenExtra={(page: string) => { void goTo(page === "reports" ? "analytics" : page).then((ok) => { if (ok && page === "reports") openSubTab("an-reports", "analytics"); }); }}
           />
