@@ -21,9 +21,11 @@ const LISTS = { events: "Events", classes: "Classes", support: "Support", member
 const fromSlug = (slug) => { const words = slug.replace(/[-_]+/g, " ").trim(); return words.charAt(0).toUpperCase() + words.slice(1); };
 /** A page's address on Google → its name in the shop. Null for a page that isn't in the shop any more. */
 function searchedPlace(url, shop) {
-    let parts;
+    let parts, event;
     try {
-        parts = new URL(url).pathname.split("/").filter(Boolean).map((p) => decodeURIComponent(p));
+        const at = new URL(url);
+        event = at.searchParams.get("event");
+        parts = at.pathname.split("/").filter(Boolean).map((p) => decodeURIComponent(p));
     }
     catch {
         return null;
@@ -40,6 +42,9 @@ function searchedPlace(url, shop) {
         const page = shop.pages.find((p) => p?.slug === slug);
         return page ? { key: `page:${slug}`, title: String(page.title || slug), place: { kind: "page", slug } } : null;
     }
+    // One event lives at /events?event=<id> (sectionPages.ts).
+    if (kind === "events" && !slug && event)
+        return { key: `/events/${event}`, title: LISTS.events, place: null };
     if (kind === "book")
         return { key, title: slug ? fromSlug(slug) : "Book a time", place: { kind: "services" } };
     return { key, title: slug ? fromSlug(slug) : LISTS[kind] || fromSlug(kind), place: null };

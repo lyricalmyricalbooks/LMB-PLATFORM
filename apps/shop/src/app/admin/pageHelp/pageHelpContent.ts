@@ -381,8 +381,8 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "How people find your shop on Google, which page to fix next, and whether it helped.",
     parts: [
       { title: "Worth fixing next", text: "The page that could win you the most visitors. Write its words right there.", at: ["Worth fixing next"] },
+      { title: "Climb higher on Google", text: "Searches you nearly win, and what would help that page move up. Steps tick themselves.", at: ["Climb higher on Google"] },
       { title: "Did your fixes help?", text: "How often each page was opened in the four weeks before you changed its words, and after.", at: ["Did your fixes help?"] },
-      { title: "What people typed", text: "The searches that showed your shop, and your place in the results.", at: ["What people typed"] },
       { title: "Your pages", text: "Each page with something missing. Click one to open it.", at: ["Your pages", "Page by page"] },
       { title: "AI tools", text: "Choose whether ChatGPT and other AI tools may read your shop.", at: ["Let AI tools read my shop"] },
     ],
