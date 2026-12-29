@@ -29,6 +29,7 @@ import {
 import { CATEGORIES } from "../../features/site/constants";
 import { designEqual } from "../../features/site/designEqual";
 import { buildNavItems, intoWholeOrder, normalizeCategories, parentOf, reslotPages } from "../../features/site/navItems";
+import { shopCollections } from "../../features/site/categoryMembership.mjs";
 import { COPY_SCHEMA as BOOK_COPY_SCHEMA, DEFAULT_COPY, getCopy } from "../../features/site/storeCopy";
 import { slugify } from "../../features/site/storeMenu";
 import {
@@ -1081,15 +1082,17 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       ? applyPageStyle(next, template.id, path, undefined) : applyGlobalStyle(next, path, undefined, surfaceIds);
   }, d));
 
-  // The shop's own categories (sub-categories as "Parent › Child"), for Preview collection.
+  // The shop's own categories (sub-categories as "Parent › Child"), then its collections, for Preview collection.
+  const shownCollections = useMemo(() => shopCollections(settings?.collections).filter((c: any) => !c.hidden), [settings?.collections]);
   const previewCollections = useMemo(() => {
     const cats = normalizeCategories(Array.isArray(design.categories) ? design.categories : [...CATEGORIES]);
-    return cats.filter((c: any) => c?.name).map((c: any) => {
+    const own = cats.filter((c: any) => c?.name).map((c: any) => {
       const parent = parentOf(c, cats);
       const parentName = parent ? cats.find((p: any) => p.id === parent)?.name : "";
       return { slug: slugify(c.name), label: parentName ? `${parentName} › ${c.name}` : c.name };
     });
-  }, [design.categories]);
+    return [...own, ...shownCollections.map((c: any) => ({ slug: c.slug, label: c.name }))];
+  }, [design.categories, shownCollections]);
 
   const pickerList = useMemo(() => pickerOptions({ templates, books: stageBooks, collections: previewCollections }), [templates, stageBooks, previewCollections]);
   const pickedPage = currentOption(pickerList, { templateId: template.id, showGlobal, productSlug, collectionSlug });
@@ -2988,9 +2991,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   /** The shop's own product whose page is shown: what is kept on it opens that product, not the whole list. */
   const shownBook = template.id.split("~")[0] === "productPage" && !sampleProduct ? clickedProduct(stageBooks, { slug: productSlug }) : null;
-  /** One product's page, and the pages after an order: where the product or the order itself is kept. */
+  const shownCollection = template.id.split("~")[0] === "collectionPage" ? shownCollections.find((c: any) => c.slug === collectionSlug) : null;
+  /** One product's page, one collection's, and the pages after an order: where the product or the order itself is kept. */
   const shownFrom = beforeShop ? null
     : shownBook ? { statusLabel: shownBook.title, hint: shopWords("Its photos, words and price are kept on the book."), manageLabel: shopWords("Open this book"), adminPlace: `products/${shownBook.id}` }
+    : shownCollection ? { statusLabel: shownCollection.name, hint: shopWords("Its name, picture and books are kept on the collection."), manageLabel: "Open this collection", adminPlace: `collections/${shownCollection.id}` }
     : template.id === "trackingPage" || (template.id === "cartPage" && after) ? { statusLabel: after ? "A sample order" : "Where shoppers follow an order", hint: "Your shop’s own orders are in Orders.", manageLabel: "Open Orders", adminPlace: "orders" } : null;
   /** Opens one of Find's places (studioPlaces), on the page where the change can be seen. */
   const goPlace = (go: string, title: string, page?: string) => {
@@ -3177,7 +3182,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const lookOpen = lookOn && railHome(leftTab) === "style";
   useEffect(() => { if (railHome(leftTab) !== "style" || styleCategory || styleFocus) setLookOn(false); }, [leftTab, styleCategory, styleFocus]);
   // The open page in the owner's words: "Home page", "Every page · Footer".
-  const pageName = showGlobal ? `Every page · ${groupLabel(globalGroup)}` : /^home$/i.test(template.label) ? "Home page" : template.id === "productPage" ? "Product page" : template.label;
+  const pageName = showGlobal ? `Every page · ${groupLabel(globalGroup)}` : /^home$/i.test(template.label) ? "Home page" : template.id === "productPage" ? "Product page" : shownCollection ? "Collection page" : template.label;
   // Which card and wallet pictures the footer shows: ticked in Style › Payment icons and in Footer › Payment icons.
   const paymentIconChoices = <div className="studio-tick-list">
     {!resolveFooterBadges(design, settings).length && <p className="studio-hint">None are ticked, so none show. Tick the ones you take.</p>}
@@ -3651,7 +3656,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       // The page of settings that was open, so coming back lands on it and not on the whole list.
       setting: settingOpen(),
     },
-    label: showGlobal ? "Every page" : template.label,
+    label: showGlobal ? "Every page" : shownCollection ? "Collection page" : template.label,
   });
   /** Another admin page, once the last change is kept. */
   const openAdmin = (place: string) => leaving(() => {
@@ -3762,6 +3767,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const ownPage = template.id === "productPage" && !showGlobal && selected?.type === "ProductMainSection";
   const productRow = { product: beforeShop ? null : ownPage ? clickedProduct(stageBooks, { slug: productSlug }) : clicked && clicked.of === (selectedId || selectedElement?.key) ? clickedProduct(stageBooks, clicked) : null,
     open: (p: { id: string; sample?: boolean }) => p.sample ? setAddHere({ at: null, category: "", clicked: false }) : openAdmin(`products/${p.id}`) };
+  const shownName = template.id.split("~")[0] === "collectionPage" ? previewCollections.find(c => c.slug === collectionSlug)?.label : undefined;
+  const namedPage = !shownName ? null
+    : shownCollection ? { says: `“${shownCollection.name}” is the collection’s own name. Change it, and the words under it, on the collection.`, button: beforeShop ? undefined : "Open this collection", open: () => openAdmin(`collections/${shownCollection.id}`) }
+    : { says: `“${shownName.split(" › ").pop()}” is the category’s own name. Change it, and the words under it, in Shop categories.`, button: "Open Shop categories", open: () => openTarget("menus:categories") };
   const PartPanel = selected?.type === SHOP_PART.type ? StudioShopPart : StudioProductPart;
   const partPanel = selected && isPagePart(selected.type) && (
           <PartPanel section={selected} blockId={blockId} design={design} settings={effectiveSettings} features={features} surface={productSurface}
@@ -3775,7 +3784,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             renderField={({ group, field }) => renderStyleField(group, field)} onCopy={(key, value) => setCopy(key, value)}
             onToggle={() => setList(l => toggleSection(l, selected.id), { label: `${selected.visible === false ? "Show" : "Hide"} ${sectionTitle(selected).label}` })}
             onBack={() => { setSelectedId(null); setBlockId(null); setMobilePanel("outline"); }} backLabel={pageName}
-            addAsked={addPiece} onAddSeen={() => setAddPiece(false)} />
+            addAsked={addPiece} onAddSeen={() => setAddPiece(false)} named={namedPage} />
   );
   const saveColoursAs = async (colours: OwnColours, use: (d: any, id: string) => any) => {
     const name = await askText({ title: "Save these colours", label: "Name", defaultValue: "My colours", confirmLabel: "Save colours" });

@@ -36,6 +36,8 @@ export function pageToTurnTo(shows: ShowsOn, now: string, available: string[], g
   const want = shows.template;
   if (!want || !available.includes(want)) return undefined;
   const base = now.split("~")[0];
-  if (base === want || (want === "page" && now.startsWith("page:")) || (CARD_GROUPS.has(group) && CARD_PAGES.has(base))) return undefined;
+  if (base === want || (want === "page" && now.startsWith("page:")) || (CARD_GROUPS.has(group) && CARD_PAGES.has(base))
+    // The shop page's own parts are on a category's and a collection's page too, and its banner is only there.
+    || (group === "catalogElements" && base === "collectionPage")) return undefined;
   return want;
 }

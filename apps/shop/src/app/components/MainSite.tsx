@@ -883,6 +883,8 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
       ) : null;
 
       // A category page opens with its own name, words and picture.
+      // A category's name and words are in the designer's Shop categories; a collection's are in the admin.
+      const nameKeptIn = activeCategory?.collection ? "" : "|menus:categories";
       const categoryHeader = (
     <AnimatePresence mode="wait">
       {activeCategory && activeCategory !== "ALL" && (activeCategory.description || activeCategory.imageUrl || onCollectionRoute) && (
@@ -892,7 +894,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
           {...regionProps("categoryBanner")}
-          data-studio-target={regionProps("categoryBanner")["data-studio-target"] + "|menus:categories"}
+          data-studio-target={regionProps("categoryBanner")["data-studio-target"] + nameKeptIn}
           data-collection-page={activeCategory.collection?.id || undefined}
           className="mb-16 space-y-8"
         >
@@ -920,18 +922,18 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
             })()}
             {/* On /collections/<slug> the category name is the page's single <h1> (in the prerendered HTML too). */}
             {onCollectionRoute ? (
-              <h1 {...regionProps("categoryBannerTitle")} data-studio-target={regionProps("categoryBannerTitle")["data-studio-target"] + "|menus:categories"} className="fm-catalog-heading text-3xl md:text-5xl font-bold tracking-tighter mb-4 uppercase">
+              <h1 {...regionProps("categoryBannerTitle")} data-studio-target={regionProps("categoryBannerTitle")["data-studio-target"] + nameKeptIn} className="fm-catalog-heading text-3xl md:text-5xl font-bold tracking-tighter mb-4 uppercase">
                 {activeCategory.name}
               </h1>
             ) : (
-              <h2 {...regionProps("categoryBannerTitle")} data-studio-target={regionProps("categoryBannerTitle")["data-studio-target"] + "|menus:categories"} className="fm-catalog-heading text-3xl md:text-5xl font-bold tracking-tighter mb-4 uppercase">
+              <h2 {...regionProps("categoryBannerTitle")} data-studio-target={regionProps("categoryBannerTitle")["data-studio-target"] + nameKeptIn} className="fm-catalog-heading text-3xl md:text-5xl font-bold tracking-tighter mb-4 uppercase">
                 {activeCategory.name}
               </h2>
             )}
             {(() => {
               const intro = onCollectionRoute ? collectionIntro(activeDesign, collectionSlug, activeCategory) : activeCategory.description;
               return intro ? (
-                <p {...regionProps("categoryBannerText")} data-studio-target={regionProps("categoryBannerText")["data-studio-target"] + "|menus:categories"} className="text-sm md:text-base text-white/60 leading-relaxed font-medium">
+                <p {...regionProps("categoryBannerText")} data-studio-target={regionProps("categoryBannerText")["data-studio-target"] + nameKeptIn} className="text-sm md:text-base text-white/60 leading-relaxed font-medium">
                   {intro}
                 </p>
               ) : null;

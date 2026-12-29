@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONNECTIONS, forProduct, keptIn, orderOnWebsite, pageOfPlace, productOnWebsite, shownOnWebsite } from "./connections";
+import { CONNECTIONS, collectionOnWebsite, forProduct, keptIn, orderOnWebsite, pageOfPlace, productOnWebsite, shownOnWebsite } from "./connections";
 import { SPOTS } from "./helper/goTo";
 import { NAV } from "./riso/nav";
 import { keysOf } from "./studio/topicSpec";
@@ -56,6 +56,17 @@ describe("the admin and the designer, both ways", () => {
     expect(orderOnWebsite({})).toHaveLength(2);
     expect(orderOnWebsite({ source: "import" })).toEqual([]);
     expect(orderOnWebsite({ elsewhere: true })).toEqual([]);
+  });
+  it("leads one collection to its own page, and nowhere while it is hidden", () => {
+    const links = collectionOnWebsite({ slug: "staff-picks", hidden: false });
+    for (const { to, label } of links) {
+      expect(parseStudioLocation(studioHash(to)), label).toMatchObject(to);
+      expect(to, label).toMatchObject({ templateId: "collectionPage", collectionSlug: "staff-picks" });
+      if (to.setting) { const [group, topic] = to.setting.split("/"); expect(STYLE_TOPICS[group]?.some((t) => t.id === topic), to.setting).toBe(true); }
+    }
+    expect(links).toHaveLength(2);
+    expect(collectionOnWebsite({ slug: "staff-picks", hidden: true })).toEqual([]);
+    expect(collectionOnWebsite(null)).toEqual([]);
   });
   it("opens the product itself while its page is shown", () => {
     const price = keptIn(["productCard/price"], () => true);

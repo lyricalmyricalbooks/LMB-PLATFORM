@@ -241,8 +241,9 @@ export function Dashboard() {
   // Choice F (calmer admin plan): a setup step the guide sends to its own page shows "Back to setup" where the path line
   // goes, on that first page only (SETUP_LEAVE_EVENT from SetupStart). "pending" until the page has changed.
   const [fromSetup, setFromSetup] = useState<string | null>(null);
-  const [fromDesigner, setFromDesigner] = useState<{ pageKey: string; location: StudioLocation; label: string; bookId?: string } | null>(null);
-  const beforeDesigner = useRef<{ tab: string; settingsTab: string; subTab?: string; orderId?: string; bookId?: string } | null>(null);
+  const [fromDesigner, setFromDesigner] = useState<{ pageKey: string; location: StudioLocation; label: string; bookId?: string; collectionId?: string } | null>(null);
+  const [openCollection, setOpenCollection] = useState<string | null>(null);
+  const beforeDesigner = useRef<{ tab: string; settingsTab: string; subTab?: string; orderId?: string; bookId?: string; collectionId?: string | null } | null>(null);
   const pageKey = `${activeTab}|${settingsTab}`;
   useEffect(() => {
     const leave = () => { setFromSetup("pending"); setFromDesigner(null); };
@@ -367,8 +368,8 @@ export function Dashboard() {
   const editingId = showEditor ? editingBook?.id : undefined;
   useEffect(() => {
     if (fromDesigner || (activeTab === "settings" && settingsTab === "designer")) return;
-    beforeDesigner.current = { tab: activeTab, settingsTab, subTab, orderId: selectedOrder?.id, bookId: editingId };
-  }, [fromDesigner, activeTab, settingsTab, subTab, selectedOrder?.id, editingId]);
+    beforeDesigner.current = { tab: activeTab, settingsTab, subTab, orderId: selectedOrder?.id, bookId: editingId, collectionId: openCollection };
+  }, [fromDesigner, activeTab, settingsTab, subTab, selectedOrder?.id, editingId, openCollection]);
   // Any other page closes the customer's, so the menu always opens the whole list.
   useEffect(() => { if (activeTab !== "customers") setOpenCustomer(null); }, [activeTab]);
 
@@ -1014,6 +1015,8 @@ export function Dashboard() {
     // `catalog/<id>` and `books` were handed over before 25 December 2026, and a kept chat may still hold them.
     const product = /^(?:products|catalog)\/(.+)$/.exec(rawPlace)?.[1];
     if (product) { void goTo("catalog").then((went) => { if (went) openBookById.current(product); }); return; }
+    const collection = /^collections\/(.+)$/.exec(rawPlace)?.[1];
+    if (collection) { void goTo("collections").then((went) => { if (went) handOver("collection", { id: collection }); }); return; }
     // Studio's own parts (`studio/pages`: the pages and blog posts).
     const part = /^studio\/(style|text|menus|pages)$/.exec(rawPlace)?.[1];
     if (part) {
@@ -1032,7 +1035,7 @@ export function Dashboard() {
   /** Jumping out of the Shop Designer keeps the exact page and section for a one-click return bar. */
   const openAdminFromDesigner = (place: string, ret?: StudioReturn) => {
     setFromSetup(null);
-    if (ret) setFromDesigner({ pageKey: "pending", location: ret.location, label: ret.label, bookId: /^products\/(.+)$/.exec(place)?.[1] });
+    if (ret) setFromDesigner({ pageKey: "pending", location: ret.location, label: ret.label, bookId: /^products\/(.+)$/.exec(place)?.[1], collectionId: /^collections\/(.+)$/.exec(place)?.[1] });
     openFromHelper(place);
   };
   /** From an admin page or the top search: one setting in the designer, or its Find with the words filled in. */
@@ -1055,6 +1058,7 @@ export function Dashboard() {
     setSubTabState({ page: subTabPage({ tab: back.tab, settingsTab: back.settingsTab }), id: back.subTab });
     setSelectedOrder(back.orderId ? { id: back.orderId } : null);
     if (back.bookId) openBookById.current(back.bookId);
+    if (back.tab === "collections" && back.collectionId) handOver("collection", { id: back.collectionId });
   };
   const returnToDesigner = async () => {
     const target = fromDesigner;
@@ -1305,7 +1309,8 @@ export function Dashboard() {
       case "design": return settings ? <DesignHome settings={settings} onViewSite={openSite}
         onOpenStudio={(at) => { setStudioLocation(at ? { ...at, key: Date.now() } : null); setActiveTab("settings"); setSettingsTab("designer"); }} /> : <LoadingState label="Loading…" />;
       case "reviews": return <ReviewsModeration />;
-      case "collections": return <Collections />;
+      case "collections": return <Collections onOpened={setOpenCollection}
+        back={backToDesigner && fromDesigner?.collectionId ? { id: fromDesigner.collectionId, label: `Back to designer · ${fromDesigner.label}`, onClick: () => { void returnToDesigner(); } } : null} />;
       case "filters": return <Filters onOpenProducts={() => void goTo("catalog")} />;
       case "launches": return settings ? <Launches settings={settings} /> : <LoadingState label="Loading…" />;
       case "repeats": return !repeatsOn ? <EmptyState title="Repeat deliveries is switched off" description="Switch it on to let customers get the same thing again by itself." action={extrasButton} /> : <RepeatDeliveries onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }} onOpenOrders={() => goTo("orders")} onOpenProducts={() => goTo("catalog")} />;

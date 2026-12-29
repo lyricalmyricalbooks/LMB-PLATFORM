@@ -3584,6 +3584,7 @@ if (new URLSearchParams(window.location.search).has("designer")) {
   const fixture = createStudioFixture();
   installFakeStudioApi(adminApi, fixture);
   localStorage.setItem((await import("../app/admin/studio/StudioTour")).TOUR_KEY, "1");
+  fixture.settings.collections = await (adminApi as any).getCollections();
   // The same products on both sides, so one can be followed from its own page to the designer and back.
   Object.assign(adminApi, { getSettings: async () => structuredClone(fixture.settings), getBooks: async () => structuredClone(fixture.books), getAllBooks: async () => structuredClone(fixture.books),
     getBook: async (id: string) => structuredClone(fixture.books.find((b: any) => b.id === id) || null) });

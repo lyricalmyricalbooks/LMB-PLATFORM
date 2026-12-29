@@ -102,6 +102,31 @@ try {
     await page.getByText("Where shoppers follow an order").waitFor({ timeout: 60000 });
     await shot(page, "order-tracking");
   });
+  await check("a collection opens its own page in the designer, which lists it, opens it and comes back", "collections", async (page) => {
+    await page.getByRole("button", { name: /^Staff picks/ }).first().click({ timeout: 60000 });
+    const list = page.locator("[data-on-your-website=collection]");
+    await list.waitFor({ timeout: 30000 });
+    await list.scrollIntoViewIfNeeded();
+    await shot(page, "collection");
+    await list.getByRole("button", { name: "This collection’s page" }).click();
+    const open = page.getByRole("button", { name: "Open this collection" });
+    await open.waitFor({ timeout: 60000 });
+    await page.frameLocator("iframe").first().getByRole("heading", { name: "Staff picks" }).waitFor({ timeout: 60000 });
+    await shot(page, "collection-page");
+    // Its name is not the shop page's title, so clicking it says where the name is kept.
+    await page.frameLocator("iframe").first().getByRole("heading", { name: "Staff picks" }).click();
+    await page.locator("[data-kept-in=page-name]").waitFor({ timeout: 15000 });
+    if (await page.locator("[data-style-key=catalogHeading]").count()) throw new Error("the shop page's title is offered on a collection's page");
+    await shot(page, "collection-title");
+    await open.click();
+    await page.getByRole("heading", { name: "Staff picks" }).waitFor({ timeout: 15000 });
+    await page.getByRole("button", { name: /Back to designer/ }).click({ timeout: 15000 });
+    // Back on that collection's page, with the part that was open.
+    await page.locator("[data-studio-pieces]").waitFor({ timeout: 30000 });
+    await page.frameLocator("iframe").first().getByRole("heading", { name: "Staff picks" }).waitFor({ timeout: 30000 });
+    await page.getByRole("button", { name: "Exit" }).click();
+    await list.waitFor({ timeout: 15000 });
+  });
 } finally {
   await browser.close();
   if (!listCovers("admin", server)) failed = true;

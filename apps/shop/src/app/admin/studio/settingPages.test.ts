@@ -16,6 +16,8 @@ describe("the page a setting picked in Find is shown on", () => {
     expect(turn("header", "cartPage")).toBeUndefined();
     expect(turn("products")).toBeUndefined(); // the home page has product cards too
     expect(turn("products", "cartPage")).toBe("storefront");
+    expect(turn("catalogElements", "collectionPage")).toBeUndefined(); // its banner is only on this page
+    expect(turn("catalogElements")).toBe("storefront");
     expect(turn("customPages", "page:about")).toBeUndefined();
     expect(turn("bookingsPage")).toBeUndefined(); // this shop has no such page
   });
