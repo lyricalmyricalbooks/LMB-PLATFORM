@@ -170,9 +170,10 @@ export function cardPriceLayoutCss(d: any): string {
  *   - "list":      an index: one product per row, a small photo beside the name and price, rows ruled like a catalogue.
  *   - "staggered": the grid with every other column set lower, like a magazine spread (computers only).
  *   - "ruled":     the grid with no gaps, each product in a cell between thin lines, its name under a rule (Warehouse).
+ *   - "band":      each product in a cell of its category's colour, edge to edge; a category's page is all one colour (bandLayout.ts).
  *   - "wall":      the page filled edge to edge in cells that share their lines, the first product large (wallLayout.ts).
  */
-export const SHOP_PAGE_LAYOUTS = ["", "list", "staggered", "ruled", "wall"] as const;
+export const SHOP_PAGE_LAYOUTS = ["", "list", "staggered", "ruled", "wall", "band"] as const;
 export type ShopPageLayout = (typeof SHOP_PAGE_LAYOUTS)[number];
 export const SHOP_PAGE_LAYOUT_OPTIONS: { value: ShopPageLayout; label: string }[] = [
   { value: "", label: "Grid (default)" },
@@ -180,6 +181,7 @@ export const SHOP_PAGE_LAYOUT_OPTIONS: { value: ShopPageLayout; label: string }[
   { value: "staggered", label: "Staggered grid: every other column set lower" },
   { value: "ruled", label: "Ruled grid: each product in a cell between thin lines" },
   { value: "wall", label: "Wall: products fill the page in joined cells, the first one large" },
+  { value: "band", label: "Colour bands: each product stands on its own colour, edge to edge" },
 ];
 export function shopPageLayout(d: any): ShopPageLayout {
   return (SHOP_PAGE_LAYOUTS as readonly string[]).includes(d?.shopPageLayout) ? d.shopPageLayout : "";

@@ -35,7 +35,8 @@ function pickKit(kind: "soft" | "quiet" | "open", design?: any) {
   quiet = kind !== "soft";
   // Only "quiet" follows the shop's button corners and heading weight; "open" sets its own sizes and weights below.
   const own = kind === "quiet", capitals = design?.buttonUppercase === true;
-  btnR = own ? "var(--btn-radius, 0px)" : quiet ? "0" : "999px";
+  // A shop that picked fully round buttons gets them on these pages too, in every look.
+  btnR = own || Number(design?.buttonRadius) >= 100 ? "var(--btn-radius, 0px)" : quiet ? "0" : "999px";
   heading = `font-family:var(--heading-font, inherit);font-weight:${own ? "var(--rp-heading-weight, 400)" : "400"};text-transform:none;letter-spacing:-0.01em;`;
   const base = "display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;";
   card = `background:var(--surface);border:1px solid ${hair};border-radius:${R(24)};box-shadow:none;`;

@@ -12,6 +12,8 @@ export function openingPhoto(design: any): any | null {
   const lit = first.type === "PhotoOpeningSection" ? !!s.imageUrl && s.layout !== "words" && s.layout !== "drawing"
     : first.type === "ImageBannerSection" ? !!s.imageUrl
     : first.type === "SplitOpeningSection" ? !!s.imageUrl && s.layout === "image-top"
+    // A colour band runs under the header like a photo does (features/site/bandLayout.ts).
+    : first.type === "ProductShowcaseGridSection" ? s.gridStyle === "band"
     : (first.type === "SlideshowSection" || first.type === "VideoHeroSection") && s.wordsLook === "photo";
   return lit ? first : null;
 }

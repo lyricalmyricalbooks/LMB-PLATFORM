@@ -127,7 +127,9 @@ import { DescriptionText } from "./DescriptionText";
 import DescriptionFold from "./DescriptionFold.tsx";
 import { googleFontHref } from "./fonts";
 import { trackStart } from "./headerOffset";
-import { productPageCss, productPageFontNames, photosOnTop, productPageLayout, panelsOn, photosFromEdge, titleFitSize } from "./productPageStyle";
+import { BandWord, StandingProducts } from "./ColourBands";
+import { bandVars, productColour } from "./bandLayout";
+import { productPageCss, productPageFontNames, photosOnTop, productPageLayout, panelsOn, groupedLayout, photosFromEdge, titleFitSize } from "./productPageStyle";
 import { roomForBar } from "./roomForBar";
 import { softSignupBoxCss } from "./softPagesStyle";
 import { contrastRatio, schemeButtonColors } from "./colorSchemes";
@@ -1217,6 +1219,8 @@ export default function BookDetail() {
   const descriptionFirst = productDetailsLayout === "sections" && tokenSource.pdpDescriptionFirst === true;
   // "Panels" (productPageStyle.ts): the words always stand beside the photo, whichever way the details are drawn.
   const panels = panelsOn(tokenSource);
+  // The other designs that fill the page draw the owner's parts in named groups (`groupedParts` below).
+  const grouped = groupedLayout(tokenSource), pageWide = panels || !!grouped;
   const descriptionPart = () => bk.description && regionVisible(regionDesign, "productDescription") && (
                       productDescriptionStyle === "designed" ? (
                         <div {...regionProps("productDescription")} className="w-full">
@@ -1391,7 +1395,7 @@ export default function BookDetail() {
                         price={selectedVariant ? convertPrice(variantSalePrice(book, selectedVariant) ?? selectedVariant.price) : getBookPrice(book)} />
                     )}
                   </div>
-                  {descriptionFirst && !panels && descriptionPart()}
+                  {descriptionFirst && !pageWide && descriptionPart()}
         </Fragment>;
       }
       case "formats": {
@@ -1722,7 +1726,7 @@ export default function BookDetail() {
       case "details": {
         if (!(productDetailsLayout === "sections" && ((bk.description && regionVisible(regionDesign, "productDescription")) || hasSpecs))) return null;
         return <Fragment key={block.id}>
-                    {!descriptionFirst && !panels && descriptionPart()}
+                    {!descriptionFirst && !pageWide && descriptionPart()}
                     {hasSpecs && <div {...regionProps("productSpecs")}>{renderSpecs()}</div>}
         </Fragment>;
       }
@@ -1748,13 +1752,31 @@ export default function BookDetail() {
     </>;
   };
 
+  // The full-width designs of `groupedLayout`: the same parts in two groups a design places where it likes. What it is (the
+  // name, the words) and how to buy it (the price, the facts, the choices, the button).
+  const groupedParts = () => {
+    const shown = buyBlocks.filter((b) => !b.hidden && b.type !== "divider");
+    const draw = (types: (type: string) => boolean) => shown.filter((b) => types(b.type)).map((b) => piece(b.id, renderBlock(b))).filter(Boolean);
+    const buying = ["buy", "addOns", "giftCard", "backInStock"], named = ["tag", "heading", "price", "formats", "details", ...buying];
+    const words = productDetailsLayout === "sections" && shown.some((b) => b.type === "details") && descriptionPart();
+    const group = (name: string, parts: React.ReactNode) => (Array.isArray(parts) ? parts.length : parts) ? <div className={`fm-gp-${name}`}>{parts}</div> : null;
+    // The price as a very large number behind the photo; a product without one shows the first word of its name.
+    const behind = grouped === "band" && tokenSource.pdpBandWord !== "none" && (
+      (tokenSource.pdpBandWord !== "name" && retailPrice > 0 && (bookPriceText().match(/\d[\d.,\s]*/)?.[0].trim().replace(/[.,]00$/, "") || "")) || String(book?.title || "").split(/\s+/)[0]);
+    return <>
+      {behind && <div className="fm-gp-behind" data-studio-target="style:productCard" data-studio-label="Large letters behind the photo"><BandWord text={behind} design={tokenSource} /></div>}
+      <div className="fm-gp-what">{group("name", draw((t) => t === "tag" || t === "heading"))}{group("words", <>{words}{draw((t) => !named.includes(t))}</>)}</div>
+      <div className="fm-gp-how">{group("price", draw((t) => t === "price"))}{group("facts", draw((t) => t === "details"))}{group("pick", draw((t) => t === "formats"))}{group("buy", draw((t) => buying.includes(t)))}</div>
+    </>;
+  };
+
   // The "gallery" design: a big photo with two under it beside the words; with five or more photos the rest go under both
   // columns, two across the whole page.
   const galleryLayout = photosFromEdge(tokenSource) && !onTop;
   const galleryUnder = productPageLayout(tokenSource) === "gallery" && !onTop && productImageLayout === "grid" && photos.length >= 5 && tokenSource.pdpGalleryWide !== false ? 3 : photos.length;
   /** One photo when they are all laid out (one below the other, or in a grid). */
   const laidOutPhoto = (photo: any, i: number) => (
-                    <div key={i} data-photo-at={i} className={`${productImageLayout !== "grid" ? `shrink-0 snap-start lg:w-full ${photos.length > 1 ? "w-[88%]" : "w-full"}` : i === 0 || (i === photos.length - 1 && photos.length % 2 === 0) ? "col-span-2" : ""} relative fm-surface fm-pdp-frame fm-photo-frame-pdp overflow-hidden`} style={{ aspectRatio: galleryLayout || panels ? undefined : frameFor(photo.url), borderRadius: `${productBorderRadius}px` }}>
+                    <div key={i} data-photo-at={i} className={`${productImageLayout !== "grid" ? `shrink-0 snap-start lg:w-full ${photos.length > 1 ? "w-[88%]" : "w-full"}` : i === 0 || (i === photos.length - 1 && photos.length % 2 === 0) ? "col-span-2" : ""} relative fm-surface fm-pdp-frame fm-photo-frame-pdp overflow-hidden`} style={{ aspectRatio: galleryLayout || pageWide ? undefined : frameFor(photo.url), borderRadius: `${productBorderRadius}px` }}>
                       {isVideoItem(photo)
                         ? <video src={photo.videoUrl} poster={photo.url} controls muted ref={muteVideo} playsInline preload="none" aria-label={mediaName(photo, i)} data-fm-video className={`w-full h-full bg-black ${productImageFitClass}`} />
                         : <PhotoMagnifier on={pdpMagnifier} level={pdpMagnifierLevel}><img loading={i === 0 ? "eager" : "lazy"} {...(i === 0 ? { fetchpriority: "high" } : {})} onLoad={(e) => notePhotoSize(photo.url, e.currentTarget)} src={photo.url} {...photoSrcSet(photo, photoSizes(photo))} alt={mediaName(photo, i)} decoding="async" className={`w-full h-full ${productImageFitClass}`} style={framingStyle(photo)} /></PhotoMagnifier>}
@@ -1842,7 +1864,7 @@ export default function BookDetail() {
       <main className="relative z-10">
         <SectionPageContext.Provider value={sectionPage}>
         <ProductPartsContext.Provider value={{ ProductMainSection: (
-        <div className="mx-auto px-6 pt-2 pb-12 lg:pb-20" data-pdp-page={productPageLayout(tokenSource) || undefined} style={{ maxWidth: galleryLayout || panels ? undefined : pageMaxWidth }}>
+        <div className="mx-auto px-6 pt-2 pb-12 lg:pb-20" data-pdp-page={productPageLayout(tokenSource) || undefined} style={{ maxWidth: galleryLayout || pageWide ? undefined : pageMaxWidth }}>
           {/* ── back link (Studio › Style › Product page · "Show Back link") ── */}
           {pdpShowBackLink && (
             <button
@@ -1877,7 +1899,7 @@ export default function BookDetail() {
           )}
 
           {/* Style › Product page › Product page design (frame designs): empty is the boxed buy card. */}
-          <div ref={panels ? trackStart : undefined} data-pdp-layout={productPageLayout(tokenSource) || undefined} className={`fm-pdp-grid mt-8 lg:mt-10 grid grid-cols-1 ${onTop ? "" : "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"} gap-10 xl:gap-14 items-start ${
+          <div ref={pageWide ? trackStart : undefined} style={grouped === "band" ? bandVars(productColour(settings?.design, book), tokenSource, tokenSource.bandWordColor) : undefined} data-pdp-layout={productPageLayout(tokenSource) || undefined} className={`fm-pdp-grid mt-8 lg:mt-10 grid grid-cols-1 ${onTop ? "" : "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"} gap-10 xl:gap-14 items-start ${
             productContentPosition === "left" ? "lg:[&>*:first-child]:order-2 lg:[&>*:last-child]:order-1" : ""
           }`}>
 
@@ -1891,7 +1913,7 @@ export default function BookDetail() {
               className={`fm-pdp-photos w-full min-w-0 mx-auto${onTop ? "" : " lg:mx-0 lg:justify-self-end"}${stickyPhotos && !onTop ? " lg:sticky lg:top-[calc(var(--fm-header-offset,0px)+1.5rem)]" : ""}`}
               style={{
                 // The gallery fills its column unless the owner sets a size (its own rule reads --pdp-photo-max).
-                maxWidth: galleryLayout || panels ? undefined : (onTop ? Math.max(productImageMaxWidth, 760) : productImageMaxWidth) + (showThumbRail && pdpThumbPosition === "side" ? thumbRailWidth : 0),
+                maxWidth: galleryLayout || pageWide ? undefined : (onTop ? Math.max(productImageMaxWidth, 760) : productImageMaxWidth) + (showThumbRail && pdpThumbPosition === "side" ? thumbRailWidth : 0),
                 // A layout that lets the photos fill their column still takes the owner's own Photo size (max width).
                 ...(storefrontDesign.productImageMaxWidth != null && storefrontDesign.productImageMaxWidth !== ""
                   ? { "--pdp-photo-max": `${productImageMaxWidth + (showThumbRail && pdpThumbPosition === "side" ? thumbRailWidth : 0)}px` } : {}),
@@ -1940,7 +1962,7 @@ export default function BookDetail() {
                         productImageShadow === "md" ? "shadow-md" :
                         productImageShadow === "xl" ? "shadow-[0_50px_150px_rgba(0,0,0,0.85)]" : "shadow-[0_40px_120px_rgba(0,0,0,0.7)]"
                       }`}
-                      style={{ borderRadius: `${productBorderRadius}px`, aspectRatio: panels ? undefined : frameFor(activeUrl) }}
+                      style={{ borderRadius: `${productBorderRadius}px`, aspectRatio: pageWide ? undefined : frameFor(activeUrl) }}
                     >
                       {/* Still placeholder while the first photo loads (no pulsing: it flashed over the photo). */}
                       {!imageLoaded && (
@@ -2139,14 +2161,14 @@ export default function BookDetail() {
             <div ref={infoColumnRef} data-section="products" className={`fm-pdp-info flex flex-col gap-8 w-full min-w-0 ${onTop ? "mx-auto max-w-[760px]" : "lg:sticky lg:top-[calc(var(--fm-header-offset,0px)+1.5rem)]"}`}>
               <div className="fm-pdp-card" data-studio-target="style:productCard|copy:Product page" data-studio-label="Buy card">
 
-                {panels ? panelParts() : (pdpRuledRows ? ruledSections(cardSections(buyBlocks)) : cardSections(buyBlocks)).map((section, index) => {
+                {panels ? panelParts() : grouped ? groupedParts() : (pdpRuledRows ? ruledSections(cardSections(buyBlocks)) : cardSections(buyBlocks)).map((section, index) => {
                   // A section shows only when something in it does (the description section used to be conditional).
                   const parts = section.map(b => piece(b.id, renderBlock(b))).filter(part => part !== null && part !== false && part !== undefined);
                   return parts.length ? <div key={index} className={`fm-pdp-card-section ${alignCls}`}>{parts}</div> : null;
                 })}
               </div>
 
-              {!pdpDetailsBelow && !panels && piece("details", detailsBlock)}
+              {!pdpDetailsBelow && !pageWide && piece("details", detailsBlock)}
 
               {/* Frequently Bought Together Widget */}
               {showBundleWidget !== false && bundleBook && (
@@ -2205,7 +2227,7 @@ export default function BookDetail() {
               {photos.slice(galleryUnder).map((photo: any, i: number) => laidOutPhoto(photo, galleryUnder + i))}
             </div>
           )}
-          {(pdpDetailsBelow || panels) && detailsBlock && <div className={panels ? "fm-pn-below" : "mt-12 lg:mt-16"}>{piece("details", detailsBlock)}</div>}
+          {(pdpDetailsBelow || pageWide) && detailsBlock && <div className={pageWide ? "fm-pn-below" : "mt-12 lg:mt-16"}>{piece("details", detailsBlock)}</div>}
         </div>
         ),
 
@@ -2222,6 +2244,15 @@ export default function BookDetail() {
                 return <WallProduct key={rel.id} product={rel} design={tokenSource} href={siteHref(to)} cell={{ across: 1, down: 1, phone: otherBooks.length % 2 && i === otherBooks.length - 1 ? 2 : 1 }} label={rel.title || ""} onOpen={(e) => followInPage(e, () => navigate(to))} />;
               })}
             </div>
+          </section>
+        ) : tokenSource.relatedLook === "standing" ? (
+          // "Standing": the products stand side by side on the page, each as tall as its photo (ColourBands.tsx).
+          <section data-section="products" {...regionProps("relatedBooks")} data-ga-list="Related books" className="fm-related-standing relative z-10">
+            <h2 {...regionProps("relatedHeading")} className="fm-related-standing-head">{related.artist ? getCopy(settings?.design, "relatedArtistHeading", { artist: related.artist }) : getCopy(settings?.design, "relatedHeading")}</h2>
+            <StandingProducts attrs={regionProps("relatedGrid")} design={tokenSource} items={otherBooks.map((rel) => {
+              const to = productHref((rel as any).slug || rel.id);
+              return { product: rel, href: siteHref(to), label: rel.title || "", onOpen: (e: any) => followInPage(e, () => navigate(to)) };
+            })} />
           </section>
         ) : (
           <section data-section="products" {...regionProps("relatedBooks")} data-ga-list="Related books" className="fm-related relative z-10 mt-16 border-t border-white/[0.06]">

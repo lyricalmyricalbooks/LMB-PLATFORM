@@ -64,6 +64,7 @@ import { breadcrumbData, collectionStructuredData, leadSentences, profileLinks, 
 import { useWideScreen } from "../features/site/useWideScreen";
 import { CatalogControls, FILTER_PANEL_ID, applyCatalogControls, soldOutLastOn, appliedFilters, filterCounts, filterLayout, filterView, filtersActive, priceBounds, shopFilterSettings, EMPTY_FILTERS, type CatalogControlsProps, type CatalogFilterState, type SortKey } from "../features/site/CatalogControls";
 import RecentlyViewedRow from "../features/site/RecentlyViewedRow";
+import { bandHeading, bandVars, pageColour, productColour } from "../features/site/bandLayout";
 import { StoreHeader } from "../features/site/StoreHeader";
 import { StoreFooter } from "../features/site/StoreFooter";
 import { designNumber } from "../features/site/designNumber";
@@ -585,6 +586,9 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
     ? storefrontDesign : null;
   // "Wall" (wallLayout.ts): every cell's size, counting the page's own words and that photo when they stand among the products.
   const onWall = shopPageLayout(storefrontDesign) === "wall";
+  // "Colour bands" (bandLayout.ts): edge to edge as well, every product on its colour; a category's whole page has one.
+  const onBand = shopPageLayout(storefrontDesign) === "band", edgeToEdge = onWall || onBand;
+  const bandHere = onBand ? pageColour(activeDesign, storefrontDesign, location.pathname, []) : "";
   // Studio › Style › Shop page heading & filters › Show more button › load by themselves (off by default).
   const autoLoad = catalogAutoLoadOn(storefrontDesign);
   const showMoreRef = useRef<HTMLDivElement>(null);
@@ -1025,7 +1029,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                 </p>
               )}
 
-              <div data-ga-list={activeCategory && activeCategory !== "ALL" && catNameForSEO(activeCategory) ? `Shop · ${catNameForSEO(activeCategory)}` : "Shop"} data-studio-target="style:products|style:catalogLayout|copy:Catalog & empty states" data-studio-label="Product grid" data-shop-layout={shopPageLayout(storefrontDesign) || undefined} className={onWall ? (shownItems.length ? "fm-shop-grid fm-wall" : "") : `fm-shop-grid grid ${mobileColsClass} ${desktopColsClass}`} style={onWall ? { "--wall-cols": storefrontDesktopColumns } as CSSProperties : shopPageLayout(storefrontDesign) === "ruled" ? { gap: 0 } : pageGridOn(storefrontDesign) ? undefined : { gap: storefrontGridGap, rowGap: Math.min(isReferenceCatalog ? Math.max(40, storefrontGridGap * 3) : shopSectionSpacing, storefrontGridGap * 1.5) }}>
+              <div data-ga-list={activeCategory && activeCategory !== "ALL" && catNameForSEO(activeCategory) ? `Shop · ${catNameForSEO(activeCategory)}` : "Shop"} data-studio-target="style:products|style:catalogLayout|copy:Catalog & empty states" data-studio-label="Product grid" data-shop-layout={shopPageLayout(storefrontDesign) || undefined} className={onWall ? (shownItems.length ? "fm-shop-grid fm-wall" : "") : `fm-shop-grid grid ${mobileColsClass} ${desktopColsClass}`} style={onWall ? { "--wall-cols": storefrontDesktopColumns } as CSSProperties : onBand ? { gap: 0, "--band-cols": storefrontDesktopColumns, "--band-cols-phone": storefrontMobileColumns } as CSSProperties : shopPageLayout(storefrontDesign) === "ruled" ? { gap: 0 } : pageGridOn(storefrontDesign) ? undefined : { gap: storefrontGridGap, rowGap: Math.min(isReferenceCatalog ? Math.max(40, storefrontGridGap * 3) : shopSectionSpacing, storefrontGridGap * 1.5) }}>
                 {wallAt === 0 && wordsCell}
                 {shownItems.map((item: any, index: number) => {
                   const slug = getBookSlug(item);
@@ -1049,7 +1053,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                     {index === wallAt && index > 0 && wordsCell}
                     {gridPhoto && index === SHOP_PHOTO_AFTER && gridPhoto}
                     <m.article
-                      initial={skipEntrance || onWall ? false : (storefrontDesign?.enableAnimations ?? true) ? { opacity: 0, y: 30 } : { opacity: 1, y: 0 }}
+                      initial={skipEntrance || edgeToEdge ? false : (storefrontDesign?.enableAnimations ?? true) ? { opacity: 0, y: 30 } : { opacity: 1, y: 0 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={(storefrontDesign?.enableAnimations ?? true)
                         // Stagger only the first rows: deep in a big catalog, cards must not sit invisible for seconds.
@@ -1058,7 +1062,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                       }
                       // CSS transitions skip opacity/transform, which the entrance animation drives every frame.
                       className={`fm-card group relative min-w-0 transition-[translate,background-color,border-color,box-shadow] duration-500 ${storefrontDesign?.productHoverEffect === "lift" ? "hover:-translate-y-2" : ""} ${cardStyle === "card" ? "fm-surface border border-white/10 p-3" : ""}`}
-                      style={onWall ? wallCellStyle(cellOf(index)) : cardStyle === "card" ? { borderRadius: storefrontCardRadius } : undefined}
+                      style={onWall ? wallCellStyle(cellOf(index)) : onBand ? bandVars(productColour(activeDesign, item), storefrontDesign) : cardStyle === "card" ? { borderRadius: storefrontCardRadius } : undefined}
                       data-large={onWall && index === 0 && (cellOf(0)?.phone === 2 || (cellOf(0)?.down ?? 1) > 1) && shopWallLarge(storefrontDesign) ? "" : undefined}
                       // Sizes, colours or other choices on this product: the starter walk opens its quick view (starterScreens.ts).
                       data-choices={Array.isArray(item.options) && item.options.length > 0 ? "true" : undefined}
@@ -1077,7 +1081,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                       </button>
                       )}
                       <Link to={productHref(slug)}>
-                        <div className={`relative fm-surface fm-photo-frame mb-4 overflow-hidden ${isReferenceCatalog || cardStyle === "minimal" ? "" : "border border-white/5 shadow-2xl"}`} style={onWall ? undefined : { borderRadius: storefrontCardRadius, aspectRatio: imageAspectStyle }}>
+                        <div className={`relative fm-surface fm-photo-frame mb-4 overflow-hidden ${isReferenceCatalog || cardStyle === "minimal" ? "" : "border border-white/5 shadow-2xl"}`} style={edgeToEdge ? undefined : { borderRadius: storefrontCardRadius, aspectRatio: imageAspectStyle }}>
                           <SkeletonImage
                             src={item.photos?.[0]?.url || placeholderImage(activeDesign, item)}
                             {...photoSrcSet(item.photos?.[0], gridPhotoSizes(gridSteps, { photo: item.photos?.[0], frame: imageAspect, cover: storefrontImageFit === "object-cover" }))}
@@ -1395,7 +1399,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
             />
           </main>
         ) : (
-        <main data-shop-wall={onWall ? "" : undefined} className="fm-shop-main mx-auto w-full flex-1 px-6 py-12 md:py-20" style={{ maxWidth: onWall ? "none" : isReferenceCatalog ? storefrontHeaderMaxWidth : storefrontMaxWidth }}>
+        <main data-shop-wall={onWall ? "" : undefined} data-shop-look={onBand ? "band" : undefined} data-coloured={bandHere ? "" : undefined} className="fm-shop-main mx-auto w-full flex-1 px-6 py-12 md:py-20" style={{ ...(onBand ? bandHeading(storefrontDesign, activeCategory?.name || storefrontDesign?.catalogHeading || getCopy(activeDesign, "catalogHeading")) : {}), ...(bandHere ? bandVars(bandHere, storefrontDesign) : {}), maxWidth: edgeToEdge ? "none" : isReferenceCatalog ? storefrontHeaderMaxWidth : storefrontMaxWidth }}>
           {/* The shop page's own sections with the products among them (Studio › Shop page) */}
           <ProductPartsContext.Provider value={{ ShopMainSection: drawShopProducts() }}>
           <SectionPageContext.Provider value={categoryContext}>

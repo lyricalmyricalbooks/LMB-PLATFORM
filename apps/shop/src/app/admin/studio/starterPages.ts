@@ -195,6 +195,28 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "", newsletterHeading: "New things, a few times a year", newsletterText: "", notFoundTitle: "This page isn't here", cartCheckoutButton: "Check out", cartTitle: "Bag", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", specDimensions: "Size", specMaterial: "Made of", relatedHeading: "Goes with", productDescriptionLabel: "", specDelivery: "Delivery", specDeliveryText: "Leaves within two working days.", specDeliveryLink: "Delivery and returns", newsletterPlaceholder: "Your email", footerCopyright: "© {year} {name}", coSummary: "Your order", trackTitle: "Track your order", coSlipFooter: "" },
   },
+  "starter-spectrum": {
+    words: {
+      about: page(p("Hollin started with one orange bag and nowhere to put it. Every shelf we tried sorted things by what they were. We wanted to sort them by how they looked."), p("So we have four colours, and a few things in each. When we find a fifth thing we love, something else has to go."), p("It keeps the shop small. It also makes it very easy to find.")),
+      contact: page(p("Ask about a size, an order or a colour. We answer within one working day.")),
+      shipping: page(h2("Delivery"), p("Orders leave within two working days. We email you a tracking link when the parcel is on its way."), h2("Cost"), p("Worked out at checkout from your address and the weight of the parcel."), h2("Returns"), p("Send anything back within 30 days, unused. You get your money back the day the parcel reaches us."), h2("Wrong colour"), p("It happens. Tell us which one you meant and we hold it for you while yours is in the post.")),
+    },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/hollin/lost.webp", alt: "Someone in an orange dress, waving", ctaText: "", ctaUrl: "" },
+    contact: { title: "Contact", subtitle: "Ask about a size, an order or a colour. We answer within one working day.", buttonLabel: "Send message" },
+    sections: {
+      "page:about": [
+        { type: "PageContentSection", settings: { design: "half", titleOverride: "Four colours, sixteen things", showTitle: true, showBody: true, imageUrl: "/starters/hollin/lost.webp", imageUrl__focalX: 50, imageUrl__focalY: 0, imageAlt: "Someone in an orange dress, waving" } },
+        { type: "ProductShowcaseGridSection", settings: { gridStyle: "band", title: "Hello", bandWordAt: "top-left", note: "", linkText: "See everything", linkUrl: "/collections/all", productSource: "manual", productSort: "picked", manualSlugs: "mug, bottle-vase, striped-cushion", productLimit: 3 } },
+      ],
+      "page:contact": [
+        { type: "ContactFormSection", settings: { layout: "photo", fieldLook: "boxes", title: "Contact", subtitle: "Ask about a size, an order or a colour. We answer within one working day.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "hello@hollin.example", imageUrl: "/starters/hollin/romper2.webp", imageAlt: "Someone laughing in a pink romper" } },
+      ],
+      "page:shipping-returns": [
+        { type: "PageContentSection", settings: { design: "half", bodyRows: "lines", rowHeads: "plain", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: "/starters/hollin/ruched2.webp", imageAlt: "A gathered yellow bag, close up" } },
+      ],
+    },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "", navShopLabel: "Shop all", footerLinkShop: "Shop all", footerCopyright: "© {year} {name}", newsletterHeading: "One email a month", newsletterText: "", newsletterButton: "Sign up", newsletterPlaceholder: "Your email", notFoundTitle: "Lost", notFoundBody: "The page may have moved, or the link may be wrong.", notFoundShop: "Go to the shop", cartTitle: "Bag", cartCheckoutButton: "Check out", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", relatedHeading: "Looks good with", productDescriptionLabel: "", tabSizeGuide: "Size help", coSummary: "Your order" },
+  },
   "starter-mural": {
     words: {
       about: page(p("Ordway is five people in one room, making clothes that go together. We started because our own wardrobes didn't."), p("Every new piece has to work with everything already on the rail. If it needs something new to go with it, we don't make it."), p("That's why there are fourteen things here and not four hundred.")),
