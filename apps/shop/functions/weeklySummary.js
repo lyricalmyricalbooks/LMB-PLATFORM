@@ -133,7 +133,7 @@ function buildWeeklySummary({ orders, daily, week, firstOrderIds = new Set(), to
       ${todo}
       ${withPdf ? pdfLine : ""}
       <p style="margin:24px 0 0;"><a href="${link("/admin#overview")}">See everything on the Overview &rarr;</a></p>
-      <p style="margin:24px 0 0;color:#999;font-size:12px;">Test orders and your own orders are left out. Turn this email off in Settings › Email sender › Shop alerts.</p>
+      <p style="margin:24px 0 0;color:#999;font-size:12px;">Test orders and your own orders are left out. Turn this email off in Settings, Emails, To you.</p>
     </div>`;
   const subject = `[WEEKLY] ${cur.orders === 0 ? "No sales" : `${money(cur.revenue)} · ${cur.orders} ${cur.orders === 1 ? "order" : "orders"}`} last week`;
   return { subject, html, pdfLine, figures: { cur, prev, traffic: tCur, conversion: conv } };

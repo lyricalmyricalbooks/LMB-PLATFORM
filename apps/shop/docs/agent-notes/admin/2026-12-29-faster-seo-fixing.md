@@ -10,5 +10,5 @@ Marketing › SEO, control room switch `searchtable` (needs `onesearch`): the ta
   Helper's own ideas, else Studio's pages.
 - **Last month on Google** (`functions/monthlySearch.js`, alert `monthlySearch`): the 4th, because Google counts late; the 5th to
   8th only while Google can't answer. Marked in `helperSearch/month` before sending. Sends nothing in a month nobody saw the shop.
-  "Send me last month's now" is under Emails, Shop alerts.
+  "Send me last month's now" is under Settings, Emails, To you.
 - Fixture: `admin-fixture.html?page=search-check&look=fine|none`.

@@ -1,6 +1,6 @@
 // "Last month on Google" (Marketing › SEO, plan approved 29 December 2026, part 3): once a month the owner gets how many
 // people opened the shop from Google, which pages they opened, what those people bought and the few things worth doing.
-// On until Emails › Shop alerts turns it off. Google counts two to three days behind, so it goes out on the 4th, or on
+// On until Emails › To you turns it off. Google counts two to three days behind, so it goes out on the 4th, or on
 // one of the four mornings after it when Google can't answer. A month nobody saw the shop on Google sends nothing. No AI, no added cost.
 //
 //   createMonthlySearch({ db, figures, send, link, now }) -> { due() each morning, sendNow() from the button }
@@ -85,12 +85,12 @@ function buildMonthlySearch({ month, report, shop, sales, things = [], link = (p
       ${pages.length ? `${heading("Opened most")}${table(pages.map((p) => line(p.title, against(p.opened, p.before), n(p.opened))))}` : ""}
       ${things.length ? `${heading("Worth doing next")}<ul style="margin:0;padding:0 0 0 20px;">${things.slice(0, 3).map((t) => `<li style="margin:8px 0;font-size:15px;line-height:1.45;">${esc(t.title)}</li>`).join("")}</ul>` : ""}
       <p style="margin:28px 0 0;"><a href="${esc(link("/admin#searchCheck"))}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:#1d1c19;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;">Open SEO</a></p>
-      <p style="margin:28px 0 0;color:#66645d;font-size:13px;line-height:1.5;">Google leaves very rare searches out of its counts. Turn this email off in your shop under Emails, Shop alerts.</p>
+      <p style="margin:28px 0 0;color:#66645d;font-size:13px;line-height:1.5;">Google leaves very rare searches out of its counts. Turn this email off in your shop under Settings, Emails, To you.</p>
     </div>`;
   return { subject: `${name} on Google: ${people}`, html };
 }
 
-/** Emails › Shop alerts › Google each month (on unless switched off). */
+/** Emails › To you › Google each month (on unless switched off). */
 const monthlySearchEnabled = (settings) => settings?.shopAlerts?.monthlySearch !== false;
 
 function createMonthlySearch({ db, figures, send, link = (p) => p, zone = shopTimeZone, now = () => new Date() }) {

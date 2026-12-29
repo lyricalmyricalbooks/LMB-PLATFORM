@@ -128,7 +128,7 @@
 
 /* Shop alerts: the emails as rows, with alerts on your phone beside them. */
 .rp .es-alerts { display: grid; grid-template-columns: minmax(0, 1fr) 304px; gap: 14px; align-items: start; }
-.rp .es-alert-list { display: grid; gap: 24px; padding: 26px 28px; }
+.rp .es-alert-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 26px 28px; }
 .rp .es-alert-group .es-kicker { margin-bottom: 4px; }
 .rp .es-alert-rows { margin: 0; padding: 0; list-style: none; }
 .rp .es-alert-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 0; }

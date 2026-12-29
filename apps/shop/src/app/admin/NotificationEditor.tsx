@@ -792,7 +792,7 @@ export function NotificationEditor({ focus, monthlySearch = true, subTab, onSubT
   );
 }
 
-/** Settings › Emails › To you › Send me today's fair summary now (the evening email, on demand). */
+/** Settings › Emails › To you › Send me today's now (the evening email, on demand). */
 function FairDaySummaryNow() {
   const [sending, setSending] = useState(false);
   const send = async () => {
@@ -812,7 +812,7 @@ function FairDaySummaryNow() {
   };
   return (
     <div>
-      <button type="button" className="es-pill" onClick={send} disabled={sending}>{sending ? "Sending…" : "Send me today's fair summary now"}</button>
+      <button type="button" className="es-pill" onClick={send} disabled={sending}>{sending ? "Sending…" : "Send me today's now"}</button>
     </div>
   );
 }
@@ -839,7 +839,7 @@ function MonthlySearchNow() {
   );
 }
 
-/** Settings › Emails › To you › Send me last week's summary now (the Monday email, on demand). */
+/** Settings › Emails › To you › Send me last week's now (the Monday email, on demand). */
 function WeeklySummaryNow() {
   const [sending, setSending] = useState(false);
   const send = async () => {
@@ -855,7 +855,7 @@ function WeeklySummaryNow() {
   };
   return (
     <div>
-      <button type="button" className="es-pill" onClick={send} disabled={sending}>{sending ? "Sending…" : "Send me last week's summary now"}</button>
+      <button type="button" className="es-pill" onClick={send} disabled={sending}>{sending ? "Sending…" : "Send me last week's now"}</button>
     </div>
   );
 }
