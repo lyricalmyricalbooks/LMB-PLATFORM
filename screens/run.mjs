@@ -11,7 +11,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { codeList, papers } from "./code-list.mjs";
 import { explore, indexList, stamps } from "./finder.mjs";
-import { shoot } from "./shoot.mjs";
+import { keyOf, shoot } from "./shoot.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(here, process.env.SCREENS_ROOT || "..");
@@ -87,12 +87,17 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       live.app.isPage = (p) => pages.has(p);
       live.app.samePage = (a, b) => a === b || a.startsWith(`${b}/`) || (b === "overview" && !a);
       if (only) starts = starts.filter((s) => only.includes(s.page));
+      // Running some pages again (--pages) adds to what the folder already holds instead of replacing it.
+      const kept = only && fs.existsSync(path.join(out, "map.json")) ? JSON.parse(fs.readFileSync(path.join(out, "map.json"), "utf8")).screens : [];
       const screens = [], t = Date.now();
       const { covered, stats } = await explore({ browser: live.browser, app: live.app, list: one.list, starts, workers: Number(flag("workers", 4)), depth: Number(flag("depth", 4)), minutes: Number(flag("minutes", 90)), perPage: Number(flag("per-page", 6)), log: (m) => console.log(m), found: async (s) => {
         screens.push(s);
         // Kept as it goes, so a run that is cut off still leaves its map.
         if (screens.length % 20 === 0) { fs.writeFileSync(path.join(out, "map.json"), JSON.stringify({ app: name, screens }, null, 1)); console.log(`      … ${screens.length} screens so far, ${Math.round((Date.now() - t) / 60000)} min`); }
       } });
+      const again = new Set(screens.map(keyOf));
+      screens.push(...kept.filter((x) => !again.has(keyOf(x))));
+      for (const x of screens) for (const id of x.ids) covered.add(id);
       const missed = one.list.items.filter((i) => !covered.has(i.id));
       fs.writeFileSync(path.join(out, "map.json"), JSON.stringify({ app: name, screens }, null, 1));
       fs.writeFileSync(path.join(out, "missed.json"), JSON.stringify(missed, null, 1));
