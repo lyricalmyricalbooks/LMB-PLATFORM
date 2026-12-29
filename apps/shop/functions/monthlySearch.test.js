@@ -43,7 +43,7 @@ function fakeDb(docs, lists = {}) {
 describe("when it goes out", () => {
   const run = (day, { docs = {}, answer = { connected: true, report: google() } } = {}) => {
     const sent = [], all = { "settings/website": {}, ...docs };
-    const desk = createMonthlySearch({ db: fakeDb(all, { books: shop.books, orders: [order()] }), figures: async () => ({ body: answer }), send: async (m) => { sent.push(m); }, zone: () => "America/Toronto", now: () => new Date(`${day}T13:00:00Z`) });
+    const desk = createMonthlySearch({ db: fakeDb(all, { books: shop.books, orders: [order()] }), figures: async () => ({ body: typeof answer === "function" ? answer() : answer }), send: async (m) => { sent.push(m); }, zone: () => "America/Toronto", now: () => new Date(`${day}T13:00:00Z`) });
     return { desk, sent, all };
   };
   it("once, on the 4th", async () => {
@@ -57,7 +57,10 @@ describe("when it goes out", () => {
   it("tries again the next morning when Google can't answer, and stays quiet when nobody saw the shop", async () => {
     const busy = run("2027-01-04", { answer: { connected: false, code: "quota" } });
     expect((await busy.desk.due()).reason).toBe("google");
-    expect(busy.all["helperSearch/month"].month).toBe("");
+    expect(busy.all["helperSearch/month"]).toBeUndefined();
+    const slow = run("2027-01-04", { answer: () => { throw new Error("timed out"); } });
+    await expect(slow.desk.due()).rejects.toThrow("timed out");
+    expect(slow.all["helperSearch/month"]).toBeUndefined();
     const quiet = run("2027-01-04", { answer: { connected: true, report: google(0, 0) } });
     expect((await quiet.desk.due()).reason).toBe("quiet");
     expect((await quiet.desk.due()).reason).toBe("done");

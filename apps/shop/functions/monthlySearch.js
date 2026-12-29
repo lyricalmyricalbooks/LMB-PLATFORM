@@ -98,7 +98,7 @@ function createMonthlySearch({ db, figures, send, link = (p) => p, zone = shopTi
   const isOn = () => shopHas(db, "searchtable", "searchcheck", "onesearch");
 
   /** `{ sent, reason?, subject? }`: "google" when it isn't connected or can't answer, "quiet" when nobody saw the shop. */
-  async function make(month) {
+  async function make(month, beforeSending = async () => {}) {
     const { startDate, endDate, prevStartDate, prevEndDate } = month;
     const { body } = await figures({ op: "report", range: { startDate, endDate, prevStartDate, prevEndDate } });
     if (!body?.connected || !body.report) return { sent: false, reason: "google" };
@@ -111,6 +111,7 @@ function createMonthlySearch({ db, figures, send, link = (p) => p, zone = shopTi
     const missed = await missedList({ db, now }).catch(() => []);
     const { things } = searchWeek(shop, body.report, now().toISOString(), missed);
     const email = buildMonthlySearch({ month, report: body.report, shop, sales, things, link });
+    await beforeSending();
     await send(email);
     return { sent: true, subject: email.subject };
   }
@@ -123,10 +124,11 @@ function createMonthlySearch({ db, figures, send, link = (p) => p, zone = shopTi
     if (had.exists && had.data().month === month.key) return { sent: false, reason: "done" };
     const saved = await db.collection("settings").doc("notifications").get();
     if (!monthlySearchEnabled(saved.exists ? saved.data() : {}) || !await isOn()) return { sent: false, reason: "off" };
-    // Marked first, so a fault after the email has gone never sends it twice; taken back when Google couldn't answer.
-    await mark().set({ month: month.key });
-    const out = await make(month);
-    if (out.reason === "google") await mark().set({ month: "" });
+    // Marked right before it goes, so a fault in sending never sends it twice, and one in reading (Google slow, or no
+    // answer) leaves the next morning to try again.
+    const done = () => mark().set({ month: month.key });
+    const out = await make(month, done);
+    if (out.reason === "quiet") await done();
     return out;
   }
 

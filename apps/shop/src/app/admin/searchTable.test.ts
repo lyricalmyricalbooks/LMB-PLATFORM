@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changesIn, sharedTitles } from "./SearchTable";
+import { changesIn, sharedTitles, leftToSave } from "./SearchTable";
 import { askedLook, ideasLook, shoppingLook, speedLook } from "./worthALook";
 
 const page = (id: string, title: string, description = "", shown = title): any => ({ item: { kind: "product", id, title: id }, saved: { title, description }, shown: { title: shown, description: "" }, ready: { title: "", description: "" }, about: "", url: "" });
@@ -42,4 +42,10 @@ describe("Also worth a look", () => {
     expect(ideasLook(null, shop)!.text).toContain("The story behind Moss mug");
     expect(ideasLook(null, { ...shop, books: [] })).toBeNull();
   });
+});
+
+it("keeps the words typed while a save was running, and the pages that failed", () => {
+  const words = (title: string) => ({ title, description: "" }), sent = new Map([["product:a", words("A")], ["product:b", words("B")], ["product:c", words("C")]]);
+  const now = new Map([...sent, ["product:b", words("B again")], ["product:d", words("D")]]);
+  expect([...leftToSave(now, sent, [{ item: { kind: "product", id: "c" } } as any]).values()].map((w) => w.title)).toEqual(["B again", "C", "D"]);
 });

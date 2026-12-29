@@ -44,6 +44,12 @@ const Row = memo(function Row({ page, words, twin, onType }: { page: WordsPage; 
   );
 });
 
+/** What is still to save once a save is over: pages that failed, and any words typed while it ran. */
+export const leftToSave = (now: ReadonlyMap<string, GoogleWords>, sent: ReadonlyMap<string, GoogleWords>, failed: WordsPage[]) => {
+  const left = new Set(failed.map(idOf));
+  return new Map([...now].filter(([id, words]) => left.has(id) || sent.get(id) !== words));
+};
+
 export function SearchTable({ pages, canUndo, onSave, onUndo, onClose }: {
   pages: WordsPage[]; /** There is a save to put back. */ canUndo: boolean;
   /** Saves these; answers with the pages that couldn't be saved, and why. */ onSave: (list: WordsChange[]) => Promise<{ failed: WordsPage[]; problem: string }>;
@@ -64,8 +70,7 @@ export function SearchTable({ pages, canUndo, onSave, onUndo, onClose }: {
     setBusy("save"); setSaid(null);
     const { failed, problem } = await onSave(changes);
     setBusy(null);
-    const left = new Set(failed.map(idOf));
-    setTyped((had) => new Map([...had].filter(([id]) => left.has(id))));
+    setTyped((had) => leftToSave(had, typed, failed));
     const done = n - failed.length;
     setSaid(failed.length ? { bad: true, text: `${done ? `${done} of ${n} saved. ` : ""}${problem}` } : { text: `${done === 1 ? "One page" : `${done} pages`} saved. Google shows new words once it reads the page again.` });
   };
