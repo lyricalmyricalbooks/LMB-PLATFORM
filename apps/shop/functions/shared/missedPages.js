@@ -2,6 +2,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.MISSED_ENOUGH = void 0;
+exports.missedPlaces = missedPlaces;
 exports.forwards = forwards;
 // Addresses people asked for that lead nowhere (platform search plan, stage 3, 23 December 2026). The front door counts
 // them (functions/missedPagesStore.js); here each gets the shop's nearest page, for the owner to say yes to. Shared: the weekly
@@ -21,14 +22,18 @@ function alike(a, b) {
             both += 1;
     return a.size + b.size ? (2 * both) / (a.size + b.size) : 0;
 }
-/** Each lost address with the page most like it, most asked for first. Two pages equally alike: the owner picks. */
-function forwards(missed, shop) {
+/** Every page of the shop an old address can lead to, with the words it is known by. */
+function missedPlaces(shop) {
     const base = (0, shopSells_1.productBase)(shop.settings?.sells);
-    const places = [
+    return [
         ...(shop.settings?.shopKind === "services" ? [] : shop.books.filter((b) => b?.status === "published" && (b.slug || b.id)).map((b) => ({ to: `/${base}/${encodeURIComponent(b.slug || b.id)}`, name: String(b.title || "Untitled"), words: [wordsOf(String(b.slug || "")), wordsOf(String(b.title || ""))] }))),
         ...shop.pages.filter((p) => p?.status === "published" && p.slug).map((p) => ({ to: `/page/${encodeURIComponent(p.slug)}`, name: String(p.title || "Untitled"), words: [wordsOf(String(p.slug)), wordsOf(String(p.title || ""))] })),
         ...(Array.isArray(shop.settings?.collections) ? shop.settings.collections : []).filter((c) => c?.name && c.hidden !== true).map((c) => ({ to: `/collections/${slugOf(c.slug || c.name)}`, name: String(c.name), words: [wordsOf(String(c.name))] })),
     ];
+}
+/** Each lost address with the page most like it, most asked for first. Two pages equally alike: the owner picks. */
+function forwards(missed, shop) {
+    const places = missedPlaces(shop);
     return missed.filter((m) => m.times >= exports.MISSED_ENOUGH).sort((a, b) => b.times - a.times).map((m) => {
         let last = m.path.split("/").filter(Boolean).pop() || "";
         try {

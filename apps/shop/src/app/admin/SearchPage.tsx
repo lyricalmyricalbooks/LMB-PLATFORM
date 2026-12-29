@@ -29,6 +29,8 @@ import "./search.css";
 type Props = {
   /** The two pages this was before everything moved onto one (control room switch `onesearch`). */
   classic?: boolean;
+  /** "Can Google find you?" (control room switch `searchfind`). */
+  find?: boolean;
   /** The shop settings the admin already holds (name, shop type, the AI tools choice). */
   settings: any;
   /** Opens a product; `at` "seo" goes straight to its search title and summary. */
@@ -72,7 +74,7 @@ const HOME_TITLE: ProblemId[] = ["startingTitle", "longTitle"];
  * with a way to fix each one, "Fill in the missing text" from the shop's own words (no AI, no cost), and the switch for
  * AI tools reading the shop. Its second view, What people searched, is SearchedWordsView.tsx. The rules are in src/shared/searchCheck.ts and src/shared/aiCrawlers.ts.
  */
-export function SearchPage({ classic, settings, onOpenBook, onOpenStudio, onOpenSettings, onConnectGoogle, onOpenServices, onOpenCollections, onOpenEvents, subTab, onSubTabChange, onSettingsChange }: Props) {
+export function SearchPage({ classic, find = true, settings, onOpenBook, onOpenStudio, onOpenSettings, onConnectGoogle, onOpenServices, onOpenCollections, onOpenEvents, subTab, onSubTabChange, onSettingsChange }: Props) {
   const [view, setView] = useSubTab<SearchView>("search-fix", subTab, onSubTabChange);
   const w = useShopWords();
   const [data, setData] = useState<{ books: any[]; pages: any[]; places: OtherPlaces } | null>(null);
@@ -103,10 +105,10 @@ export function SearchPage({ classic, settings, onOpenBook, onOpenStudio, onOpen
       setLoadError(plainError(err, "Couldn't load your pages"));
     }
   };
+  // The Helper changed what Google shows, in the panel beside this page: the home page and collections are settings.
+  const again = () => { void adminApi.getSettings().then((now: any) => { onSettingsChange({ info: now.info, design: now.design, collections: now.collections }); return load(now); }, () => load()); };
   useEffect(() => {
     void load();
-    // The Helper changed what Google shows, in the panel beside this page: the home page and collections are settings.
-    const again = () => { void adminApi.getSettings().then((now: any) => { onSettingsChange({ info: now.info, design: now.design, collections: now.collections }); return load(now); }, () => load()); };
     window.addEventListener(SEARCH_WORDS_CHANGED, again);
     return () => window.removeEventListener(SEARCH_WORDS_CHANGED, again);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -256,7 +258,8 @@ export function SearchPage({ classic, settings, onOpenBook, onOpenStudio, onOpen
           sameTitle={(page, title) => sameTitleAs(page, title, data!)} onOpen={(page) => { setWriting(null); if (page.item.kind === "product") onOpenBook(page.item.id, "seo"); else open(page.item); }} />}
         <SearchDesk check={check} data={data} settings={settings} site={site} photoOf={photoOf} writable={writable} busy={busy} notice={notice} onNotice={setNotice} aiOn={aiOn} onFigures={setFigures} justChanged={justChanged}
           onUndo={(list) => void undo(list)} onFillAll={() => void fillAll()} onHelper={() => void askHelper()} onAi={(on) => void setAi(on)} onShow={(item) => void showOnGoogle(item)}
-          onWrite={(row, rows) => { const list = among(rows, row); write(row.item, list.map((r) => r.item), list); }} onOpen={open} onOpenHome={(row) => (row.item.problems.some((p) => p.level === "fix" && !HOME_TITLE.includes(p.id)) && !row.item.problems.some((p) => HOME_TITLE.includes(p.id)) ? onOpenSettings() : openHomeTitle())} onGoogleSettings={onConnectGoogle} />
+          onWrite={(row, rows) => { const list = among(rows, row); write(row.item, list.map((r) => r.item), list); }} onOpen={open} onOpenHome={(row) => (row.item.problems.some((p) => p.level === "fix" && !HOME_TITLE.includes(p.id)) && !row.item.problems.some((p) => HOME_TITLE.includes(p.id)) ? onOpenSettings() : openHomeTitle())} onGoogleSettings={onConnectGoogle}
+          find={find} onMenus={() => onOpenStudio({ leftTab: "sections", menu: "bottom" })} onChanged={again} />
       </div>
     );
   }

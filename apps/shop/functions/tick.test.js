@@ -148,7 +148,7 @@ describe("wiring", () => {
   const jobsSrc = readFileSync(new URL("./scheduledJobs.js", import.meta.url), "utf8");
   it("registers every sweep by name and keeps only the main tick and hourly image sweep as real scheduler jobs", () => {
     const names = [...(index + jobsSrc).matchAll(/onSchedule\(\s*\{[^}]*?name: "(\w+)"/g)].map(m => m[1]);
-    expect(names.sort()).toEqual(["abandonedCartSweep", "backInStockSweep", "bankFeedSweep", "bookingSweep", "dailyOrderDigest", "fairDaySummary", "inventoryLinkSweep",
+    expect(names.sort()).toEqual(["abandonedCartSweep", "backInStockSweep", "bankFeedSweep", "bookingSweep", "dailyOrderDigest", "fairDaySummary", "googlePagesSweep", "inventoryLinkSweep",
       "moveReminder", "nightlyFirestoreBackup", "paymentPageSweep", "receiptInboxSweep", "refreshExchangeRates", "socialPostSweep", "teamExpirySweep", "unpaidPaymentSweep", "weeklySummary"]);
     expect(index.match(/onScheduleReal\(/g)).toHaveLength(2);
     expect(index).toMatch(/exports\.tick = onScheduleReal\(/);

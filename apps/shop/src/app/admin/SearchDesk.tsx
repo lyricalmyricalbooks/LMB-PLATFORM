@@ -18,6 +18,7 @@ import { ActionMenu, EmptyState, LoadingState, PageActions, SecondaryButton, Sel
 import { ClimbHigher, ConnectGoogle, FiguresOverTime, FixResults, GettingToKnow, GoogleBusy, GoogleCard, GoogleLoading, GoogleSoon, KindIcon, NextFix, WordsPeopleTyped, type FixResult } from "./SearchFigures";
 import { KIND_MANY, KIND_WORDS, problemText, type Notice } from "./SearchPage";
 import { dayWords, deskRows, fixPins, grainFor, nextFix, searchDays, waitWords, wantsWords, type DeskRow } from "./searchOrder";
+import { SearchFinding } from "./SearchFinding";
 import { climbs, movedBy, type Climb } from "./searchClimb";
 import { SEARCHED_PERIODS, searchedRange, wordsTyped, type SearchedDays } from "./searchedWords";
 import { useShopWords } from "./shopWords";
@@ -58,12 +59,13 @@ function useFigures(days: SearchedDays) {
 type Tab = "fix" | "rare" | "all";
 const FIRST = 10;
 
-export function SearchDesk({ check, data, settings, site, photoOf, writable, busy, notice, onNotice, aiOn, justChanged, onFigures, onUndo, onFillAll, onHelper, onAi, onShow, onWrite, onOpen, onOpenHome, onGoogleSettings }: {
+export function SearchDesk({ check, data, settings, site, photoOf, writable, busy, notice, onNotice, aiOn, justChanged, onFigures, onUndo, onFillAll, onHelper, onAi, onShow, onWrite, onOpen, onOpenHome, onGoogleSettings, find, onMenus, onChanged }: {
   check: SearchCheck | null; data: { books: any[]; pages: any[]; places: any } | null; settings: any; site: { name: string; host: string; products: string };
   photoOf: (p: { id: string; title: string }) => string | undefined; /** Pages the Helper can write for. */ writable: Set<string>; busy: string | null;
   notice: Notice | null; onNotice: (n: Notice | null) => void; aiOn: boolean; /** Written since the page opened. */ justChanged: SearchFix[]; onFigures: (report: SearchConsoleAnswer["report"]) => void;
   onUndo: (list: FillWrite[]) => void; onFillAll: () => void; onHelper: () => void; onAi: (on: boolean) => void; onShow: (item: CheckItem) => void;
   onWrite: (row: DeskRow, rows: DeskRow[]) => void; onOpen: (item: CheckItem) => void; /** The home page's title or description, each where it is written. */ onOpenHome: (row: DeskRow) => void; onGoogleSettings: () => void;
+  /** "Can Google find you?" (control room switch `searchfind`). */ find: boolean; onMenus: () => void; onChanged: () => void;
 }) {
   const w = useShopWords();
   const [days, setDays] = useState<SearchedDays>(readPeriod);
@@ -88,7 +90,11 @@ export function SearchDesk({ check, data, settings, site, photoOf, writable, bus
   useEffect(() => { const back = takeGoogleOutcome(); if (back) onNotice({ ...OUTCOME[back] }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const seen = !!report?.totals.current.impressions;
-  const servicesAt = useMemo(() => new Map(servicePages(data?.places?.services || [], settings?.servicePages).map((p) => [p.id, p.slug])), [data, settings]);
+  const services = useMemo(() => {
+    const list = data?.places?.services || [], names = new Map<string, string>(list.map((s: any) => [s.id, String(s.name || "")]));
+    return servicePages(list, settings?.servicePages).filter((p) => !p.off).map((p) => ({ ...p, name: names.get(p.id) || p.slug }));
+  }, [data, settings]);
+  const servicesAt = useMemo(() => new Map(services.map((p) => [p.id, p.slug])), [services]);
   const rows = useMemo(() => (check && data ? deskRows(check.every, seen ? report!.pages : null, data, servicesAt, seen ? fixes : []) : []), [check, data, report, seen, servicesAt, fixes]);
   const climb = useMemo(() => (data && seen ? climbs(report, rows, { ...data, places: data.places || {} }, settings) : []), [data, seen, report, rows, settings]);
   if (!check || !data) return <LoadingState label="Checking your pages…" />;
@@ -171,6 +177,8 @@ export function SearchDesk({ check, data, settings, site, photoOf, writable, bus
         {waiting ? <GoogleLoading small /> : next && nextDoes ? <NextFix name={next.item.title} why={why(next)} card={card(next)} action={nextDoes.label === "Write it" ? "Write better words" : nextDoes.label === "Open" ? "Open and fix" : nextDoes.label} onFix={nextDoes.does} />
           : check.checked > 0 && <BoardTile title="Ready for Google" tone="lilac" art="list" className="sf-next"><p className="rp-btile-big" data-size="words">Every page has what Google shows</p><p className="rp-btile-line">Nothing to fix today.</p></BoardTile>}
       </div>
+      {find && check.checked > 0 && <SearchFinding rows={rows} data={{ ...data, places: data.places || {} }} settings={settings} services={services} photoOf={photoOf} google={!!report || !!status?.connected} busy={busy}
+        onShow={onShow} onWrite={(row) => onWrite(row, [row])} onOpen={onOpen} onMenus={onMenus} onChanged={onChanged} onNotice={onNotice} />}
       {climb.length > 0 && <ClimbHigher list={climb} actionOf={climbAction} photoOf={(c) => photoOf({ id: c.row.item.id, title: c.row.item.title })} />}
       {seen && <div className="sf-two an-tiles"><FixResults results={results} /><WordsPeopleTyped rows={wordsTyped(report!.queries)} moved={movedBy(report!.queriesBefore)} /></div>}
 

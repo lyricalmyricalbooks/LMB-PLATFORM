@@ -94,6 +94,8 @@ export const FEATURE_SWITCHES = {
   searchcheck: { pages: ["searchCheck"] },
   // Dashboard.tsx passes `classic`: Marketing › Search goes back to its two views.
   onesearch: {},
+  // The parts of that page added on 29 December 2026: "Can Google find you?" and where an old link goes when a product is deleted.
+  searchfind: {},
   stockists: { pages: ["stockroom/consignment"] },
   invoices: { pages: ["stockroom/invoices", "stockroom/quotes", "stockroom/recurring"] },
   suppliers: { pages: ["reorder"] },

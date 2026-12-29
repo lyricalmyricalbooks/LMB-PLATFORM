@@ -40,7 +40,7 @@ export const GOOGLE_PARTS: Record<string, { label: string; about: string }> = {
   drive: { label: "Your Google Drive", about: "A copy of your shop each night in a folder you own, your stock list in a Google Sheet, and sheets you bring in by their link." },
   youtube: { label: "YouTube", about: "Pick book trailers from your channel for your book pages." },
   calendar: { label: "Google Calendar", about: "Launches and fairs from your calendar on your website's events." },
-  businessProfile: { label: "Google Business Profile", about: "Your opening hours and shop link on Google Maps." },
+  businessProfile: { label: "Google Business Profile", about: "Helps people nearby find you on Google Maps." },
   ads: { label: "Google Ads", about: "Lets you advertise your books. Nothing is spent unless you start an ad yourself." },
 };
 

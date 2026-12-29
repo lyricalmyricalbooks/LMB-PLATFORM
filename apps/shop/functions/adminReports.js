@@ -142,6 +142,11 @@ function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdm
         const fixes = searchFixes();
         return void res.status(200).json(await (req.body.op === "fixes" ? fixes.results() : fixes.note(req.body.pages)));
       }
+      // Which pages Google lists, and which addresses lead nowhere (searchFinding.js).
+      if (req.body?.op === "finding") {
+        if (!await hitLimit(db, "search-finding", req, LIMITS.ga4)) return void res.status(429).json({ error: "Too many requests. Wait a few minutes." });
+        return void res.status(200).json(await require("./searchFinding").createSearchFinding({ db, figures, site: require("./shopConfig").siteUrl }).answer());
+      }
       const { status, body } = await figures(req.body || {}, () => hitLimit(db, "search-console", req, LIMITS.ga4));
       res.status(status).json(body);
     } catch (err) {
