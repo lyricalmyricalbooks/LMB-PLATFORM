@@ -7,6 +7,8 @@ Julian: "Find more user friendly design improvements please."
   A phrase made only of small words ("how much did i make") goes in `MORE_WORDS` (`searchEverywhere.ts`).
 - **"+ New" opens the form, not the list.** Home and the search box `handOver` one of `newProduct`, `newOrder`,
   `newCollection`, `invoice`, `expense` (null = an empty form) or `calendar` with `create`; the page takes it once.
+  A job in the search goes through `goTo` or `openStockroomPage`, which ask about unsaved settings, and hands over only
+  once it went. The box blurs before it runs a pick, or the closed question would put the cursor back and reopen the panel.
 - **Orders on a phone** had no way to make an order. The form is one `makeOrder` drawn by both layouts.
 - **Menus** (`pickers/menuRoom.ts`, both looks) open upwards when there is no room below, keep clear of the top bar and
   the phone's bottom row, and scroll when long.

@@ -162,7 +162,9 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
   }, []);
 
   const input = () => boxRef.current?.querySelector<HTMLInputElement>("input[type='search']");
-  const choose = (t?: SearchTarget) => { if (!t) return; t.run(); setQ(""); setOpen(false); setPhoneOpen(false); };
+  // The box lets go of the cursor first: a question asked on the way (unsaved settings) hands it back when it closes,
+  // and back in the box the panel would open again over the page.
+  const choose = (t?: SearchTarget) => { if (!t) return; input()?.blur(); t.run(); setQ(""); setOpen(false); setPhoneOpen(false); };
   const close = () => { setOpen(false); setPhoneOpen(false); };
   const showList = open && q.trim().length > 0;
   // Phones show a search button; it opens the box across the whole top bar.
