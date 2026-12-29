@@ -61,6 +61,8 @@ describe("the website's menus", () => {
     expect(leadsTo("/collections/staff-picks", kept)).toEqual({ kind: "collection", id: "c1" });
     expect(leadsTo("/collections/mugs", kept)).toEqual({ kind: "category" });
     expect(leadsTo("/books/blue-mug", kept)).toEqual({ kind: "product", id: "b1" });
+    // A product with no address of its own, or sharing one, is found by its id.
+    expect(leadsTo("/products/AbC123", { ...kept, productId: (slug) => (slug === "AbC123" ? slug : undefined) })).toEqual({ kind: "product", id: "AbC123" });
     for (const to of ["/page/gone", "/products/gone", "https://example.com/page/about", "mailto:owner@example.com", "#"]) expect(leadsTo(to, kept)).toBeNull();
   });
 

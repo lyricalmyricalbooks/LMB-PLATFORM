@@ -14,9 +14,10 @@ type Shop = { design: any; settings?: any; pages: any[] };
 
 export const MENU_NAMES: Record<MenuAt, string> = { top: "Menu at the top", bottom: "Links at the bottom" };
 
-/** Two addresses of one page compare as one: no ending, no last slash, and a product under its older address too. */
+/** Two addresses of one page compare as one: no ending, no last slash, and a product under its older address too.
+ * Capitals stay: a product without an address of its own is found by its id, which has them. */
 export const plainAddress = (to: string): string => {
-  const path = String(to || "").trim().replace(/[?#].*$/, "").replace(/\/+$/, "").toLowerCase();
+  const path = String(to || "").trim().replace(/[?#].*$/, "").replace(/\/+$/, "");
   return path.replace(/^\/books\//, "/products/") || "/";
 };
 
