@@ -152,6 +152,16 @@ try {
     await shot(page, "blog-comments");
     await page.getByRole("button", { name: /Back to designer/ }).click({ timeout: 15000 });
     await title.waitFor({ timeout: 30000 });
+    // A new address typed and not saved: the way back is still the post as it was saved.
+    await page.locator("[data-page-row=address]").click();
+    await page.getByLabel("Web address", { exact: true }).fill("not-saved");
+    await page.locator("[data-page-topic=address]").waitFor();
+    await page.locator(".studio-page-top .studio-back-pill, .studio-page-top button").first().click();
+    await read.click();
+    await page.getByRole("button", { name: "Leave", exact: true }).click();
+    await comment.waitFor({ timeout: 30000 });
+    await page.getByRole("button", { name: /Back to designer/ }).click({ timeout: 15000 });
+    await title.waitFor({ timeout: 30000 });
     await page.getByRole("button", { name: "Exit" }).click();
     await posts.waitFor({ timeout: 15000 });
     await page.goto(`${base}/admin-fixture.html?designer=1&page=reviews`);

@@ -304,7 +304,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
       </button>
     );
     // As it was saved: Reviews lists comments once a post on the website takes them.
-    const takesComments = !isNew && original.includes('"commentsOn":true');
+    const saved: Partial<Page> = isNew || !original ? {} : JSON.parse(original);
     const live = editing.status === "published" || editing.status === "members" || editing.status === "password";
     const reads = editing.status === "members" ? "members" : editing.status === "password" ? "password" : "published";
     const placed = LINK_PLACEMENTS.find((x) => x.id === linkPlacement(editing))!;
@@ -428,7 +428,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
             <SectionFieldEditor field={{ key: "published", label: "Published", kind: "toggle" }} value={live} onChange={(v) => set({ status: v ? (reads === "published" ? "published" : reads) : "draft" })} />
             {post ? <SectionFieldEditor field={{ key: "commentsOn", label: "Let readers comment (each one waits for your yes)", kind: "toggle" }} value={!!editing.commentsOn} onChange={(v) => set({ commentsOn: v })} />
               : <SectionFieldEditor field={{ key: "listsPosts", label: "List your blog posts on this page (newest first, under the page's words)", kind: "toggle" }} value={!!editing.listsPosts} onChange={(v) => set({ listsPosts: v })} />}
-            {post && takesComments && editing.commentsOn && onComments && <button type="button" className="studio-settings-link" data-open-comments onClick={() => onComments(editing.slug!)}>Read the comments</button>}
+            {post && saved.commentsOn && saved.slug && editing.commentsOn && onComments && <button type="button" className="studio-settings-link" data-open-comments onClick={() => onComments(saved.slug!)}>Read the comments</button>}
           </div>
           <div className="studio-topics">{topics.map((t) => <section key={t.id}><TopicRow data-page-row={t.id} group={t} onClick={() => setTopic(t.id)} /></section>)}</div>
         </div>
