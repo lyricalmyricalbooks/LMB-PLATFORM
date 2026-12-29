@@ -177,7 +177,7 @@ export function cardPriceLayoutCss(d: any): string {
  *   - "rows":      one ruled line per product, its name very large, the photo breaking out of the line (rowLayout.ts).
  *   - "wall":      the page filled edge to edge in cells that share their lines, the first product large (wallLayout.ts).
  */
-export const SHOP_PAGE_LAYOUTS = ["", "list", "staggered", "ruled", "wall", "band", "rows"] as const;
+export const SHOP_PAGE_LAYOUTS = ["", "list", "staggered", "ruled", "wall", "band", "rows", "line", "halves"] as const;
 export type ShopPageLayout = (typeof SHOP_PAGE_LAYOUTS)[number];
 export const SHOP_PAGE_LAYOUT_OPTIONS: { value: ShopPageLayout; label: string }[] = [
   { value: "", label: "Grid (default)" },
@@ -187,6 +187,8 @@ export const SHOP_PAGE_LAYOUT_OPTIONS: { value: ShopPageLayout; label: string }[
   { value: "wall", label: "Wall: products fill the page in joined cells, the first one large" },
   { value: "band", label: "Colour bands: each product stands on its own colour, edge to edge" },
   { value: "rows", label: "Big list: one line per product, its name very large" },
+  { value: "line", label: "On a line: the products stand side by side on one floor" },
+  { value: "halves", label: "Two halves: a photo fills one half, a plain list of the products the other" },
 ];
 export function shopPageLayout(d: any): ShopPageLayout {
   return (SHOP_PAGE_LAYOUTS as readonly string[]).includes(d?.shopPageLayout) ? d.shopPageLayout : "";

@@ -588,7 +588,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   // "Wall" (wallLayout.ts): every cell's size, counting the page's own words and that photo when they stand among the products.
   const onWall = shopPageLayout(storefrontDesign) === "wall";
   // "Colour bands" (bandLayout.ts): edge to edge as well, every product on its colour; a category's whole page has one.
-  const onBand = shopPageLayout(storefrontDesign) === "band", onRows = shopPageLayout(storefrontDesign) === "rows", edgeToEdge = onWall || onBand || onRows;
+  const onBand = shopPageLayout(storefrontDesign) === "band", onRows = shopPageLayout(storefrontDesign) === "rows", onLine = shopPageLayout(storefrontDesign) === "line", edgeToEdge = onWall || onBand || onRows || onLine;
   const bandHere = onBand ? pageColour(activeDesign, storefrontDesign, location.pathname, []) : "";
   // Studio › Style › Shop page heading & filters › Show more button › load by themselves (off by default).
   const autoLoad = catalogAutoLoadOn(storefrontDesign);
@@ -865,7 +865,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
               key={chip.name}
               onClick={() => pickCategory(chip.value)}
               aria-pressed={isActive}
-              className={`fm-cat-chip rounded-full border px-4 py-2 ${onRows ? "" : "text-[11px] uppercase"} font-bold tracking-[0.06em] transition-colors ${
+              className={`fm-cat-chip rounded-full border px-4 py-2 ${onRows || onLine ? "" : "text-[11px] uppercase"} font-bold tracking-[0.06em] transition-colors ${
                 isActive ? "fm-active border-transparent" : "border-white/10 fm-muted hover:border-white/40"
               }`}
             >
@@ -878,7 +878,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
           <Link
             key={i.key}
             to={`/page/${i.page.slug}`}
-            className={`fm-cat-chip rounded-full border border-white/10 fm-muted hover:border-white/40 px-4 py-2 ${onRows ? "" : "text-[11px] uppercase"} font-bold tracking-[0.06em] transition-colors`}
+            className={`fm-cat-chip rounded-full border border-white/10 fm-muted hover:border-white/40 px-4 py-2 ${onRows || onLine ? "" : "text-[11px] uppercase"} font-bold tracking-[0.06em] transition-colors`}
           >
             {i.label}
           </Link>
@@ -1030,7 +1030,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                 </p>
               )}
 
-              <div data-ga-list={activeCategory && activeCategory !== "ALL" && catNameForSEO(activeCategory) ? `Shop · ${catNameForSEO(activeCategory)}` : "Shop"} data-studio-target="style:products|style:catalogLayout|copy:Catalog & empty states" data-studio-label="Product grid" data-shop-layout={shopPageLayout(storefrontDesign) || undefined} data-photos={onRows ? rowPhotos(storefrontDesign) : undefined} data-whole={onRows && storefrontImageFit === "object-contain" ? "" : undefined} className={onWall ? (shownItems.length ? "fm-shop-grid fm-wall" : "") : onRows ? "fm-shop-grid fm-rows" : `fm-shop-grid grid ${mobileColsClass} ${desktopColsClass}`} style={onWall ? { "--wall-cols": storefrontDesktopColumns } as CSSProperties : onBand ? { gap: 0, "--band-cols": storefrontDesktopColumns, "--band-cols-phone": storefrontMobileColumns } as CSSProperties : onRows ? rowVars(storefrontDesign, shownItems.map((i: any) => i.title)) : shopPageLayout(storefrontDesign) === "ruled" ? { gap: 0 } : pageGridOn(storefrontDesign) ? undefined : { gap: storefrontGridGap, rowGap: Math.min(isReferenceCatalog ? Math.max(40, storefrontGridGap * 3) : shopSectionSpacing, storefrontGridGap * 1.5) }}>
+              <div data-ga-list={activeCategory && activeCategory !== "ALL" && catNameForSEO(activeCategory) ? `Shop · ${catNameForSEO(activeCategory)}` : "Shop"} data-studio-target="style:products|style:catalogLayout|copy:Catalog & empty states" data-studio-label="Product grid" data-shop-layout={shopPageLayout(storefrontDesign) || undefined} data-photos={onRows ? rowPhotos(storefrontDesign) : undefined} data-whole={(onRows || onLine) && storefrontImageFit === "object-contain" ? "" : undefined} className={onWall ? (shownItems.length ? "fm-shop-grid fm-wall" : "") : onRows ? "fm-shop-grid fm-rows" : `fm-shop-grid grid ${mobileColsClass} ${desktopColsClass}`} style={onWall ? { "--wall-cols": storefrontDesktopColumns } as CSSProperties : onBand ? { gap: 0, "--band-cols": storefrontDesktopColumns, "--band-cols-phone": storefrontMobileColumns } as CSSProperties : onRows ? rowVars(storefrontDesign, shownItems.map((i: any) => i.title)) : shopPageLayout(storefrontDesign) === "ruled" || onLine ? { gap: 0 } : pageGridOn(storefrontDesign) ? undefined : { gap: storefrontGridGap, rowGap: Math.min(isReferenceCatalog ? Math.max(40, storefrontGridGap * 3) : shopSectionSpacing, storefrontGridGap * 1.5) }}>
                 {wallAt === 0 && wordsCell}
                 {shownItems.map((item: any, index: number) => {
                   const slug = getBookSlug(item);
@@ -1064,7 +1064,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                       // CSS transitions skip opacity/transform, which the entrance animation drives every frame.
                       className={`fm-card group relative min-w-0 transition-[translate,background-color,border-color,box-shadow] duration-500 ${storefrontDesign?.productHoverEffect === "lift" ? "hover:-translate-y-2" : ""} ${cardStyle === "card" ? "fm-surface border border-white/10 p-3" : ""}`}
                       style={onWall ? wallCellStyle(cellOf(index)) : onBand ? bandVars(productColour(activeDesign, item), storefrontDesign) : cardStyle === "card" ? { borderRadius: storefrontCardRadius } : undefined}
-                      data-out={onRows && (isOutOfStock || isComingSoon) ? "" : undefined}
+                      data-out={(onRows || onLine) && (isOutOfStock || isComingSoon) ? "" : undefined}
                       data-large={onWall && index === 0 && (cellOf(0)?.phone === 2 || (cellOf(0)?.down ?? 1) > 1) && shopWallLarge(storefrontDesign) ? "" : undefined}
                       // Sizes, colours or other choices on this product: the starter walk opens its quick view (starterScreens.ts).
                       data-choices={Array.isArray(item.options) && item.options.length > 0 ? "true" : undefined}
@@ -1105,10 +1105,10 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                               />
                             ) : null;
                           })()}
-                          {isOutOfStock && showSoldOutBadge && !onRows && <SoldOutBadge design={storefrontDesign} label={soldOutLabel} />}
+                          {isOutOfStock && showSoldOutBadge && !onRows && !onLine && <SoldOutBadge design={storefrontDesign} label={soldOutLabel} />}
                           {/* Status ribbons */}
                           <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5" style={isOutOfStock && showSoldOutBadge ? { top: soldOutCornerRoom(storefrontDesign) || undefined } : undefined}>
-                            {isComingSoon && showComingSoonBadge && (
+                            {isComingSoon && showComingSoonBadge && !onLine && (
                               <span
                                 data-studio-target="style:labels|copy:Product page"
                                 data-studio-label="Coming soon badge"
@@ -1221,7 +1221,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                             )}
                           </div>
                           <CardLines design={storefrontDesign} product={item} />
-                          {onRows && (isOutOfStock || isComingSoon) && <span className="fm-card-price-wrap fm-row-note">{isComingSoon ? getCopy(activeDesign, "comingSoonBadge") : soldOutLabel}</span>}
+                          {(onRows || onLine) && (isOutOfStock || isComingSoon) && <span className="fm-card-price-wrap fm-row-note">{isComingSoon ? getCopy(activeDesign, "comingSoonBadge") : soldOutLabel}</span>}
                           {showCardCreator && (() => {
                             const credit = cardCreator(item);
                             return credit ? (
@@ -1402,7 +1402,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
             />
           </main>
         ) : (
-        <main data-shop-wall={onWall ? "" : undefined} data-shop-look={onBand || onRows ? shopPageLayout(storefrontDesign) : undefined} data-coloured={bandHere ? "" : undefined} className="fm-shop-main mx-auto w-full flex-1 px-6 py-12 md:py-20" style={{ ...(onBand || onRows ? bandHeading(storefrontDesign, activeCategory?.name || storefrontDesign?.catalogHeading || getCopy(activeDesign, "catalogHeading")) : {}), ...(bandHere ? bandVars(bandHere, storefrontDesign) : {}), maxWidth: edgeToEdge ? "none" : isReferenceCatalog ? storefrontHeaderMaxWidth : storefrontMaxWidth }}>
+        <main data-shop-wall={onWall ? "" : undefined} data-shop-look={onBand || onRows || onLine ? shopPageLayout(storefrontDesign) : undefined} data-coloured={bandHere ? "" : undefined} className="fm-shop-main mx-auto w-full flex-1 px-6 py-12 md:py-20" style={{ ...(onBand || onRows ? bandHeading(storefrontDesign, activeCategory?.name || storefrontDesign?.catalogHeading || getCopy(activeDesign, "catalogHeading")) : {}), ...(bandHere ? bandVars(bandHere, storefrontDesign) : {}), maxWidth: edgeToEdge ? "none" : isReferenceCatalog ? storefrontHeaderMaxWidth : storefrontMaxWidth }}>
           {/* The shop page's own sections with the products among them (Studio › Shop page) */}
           <ProductPartsContext.Provider value={{ ShopMainSection: drawShopProducts() }}>
           <SectionPageContext.Provider value={categoryContext}>

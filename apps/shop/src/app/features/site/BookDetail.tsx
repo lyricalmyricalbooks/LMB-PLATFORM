@@ -129,6 +129,7 @@ import { googleFontHref } from "./fonts";
 import { trackStart } from "./headerOffset";
 import { BandWord, StandingProducts } from "./ColourBands";
 import { accentPanel, bandVars, productColour } from "./bandLayout";
+import { lineSizes, roomVars } from "./roomLayout";
 import { ProductRows } from "./ProductRows";
 import { nameFit } from "./rowLayout";
 import { productPageCss, productPageFontNames, photosOnTop, productPageLayout, panelsOn, groupedLayout, photosFromEdge, titleFitSize } from "./productPageStyle";
@@ -1903,7 +1904,7 @@ export default function BookDetail() {
           )}
 
           {/* Style › Product page › Product page design (frame designs): empty is the boxed buy card. */}
-          <div ref={pageWide ? trackStart : undefined} style={grouped === "band" ? bandVars(productColour(settings?.design, book), tokenSource, tokenSource.bandWordColor) : grouped === "counter" ? { ...accentPanel(tokenSource, tokenSource.pdpBarColor), ...nameFit(tokenSource, book?.title) } : undefined} data-pdp-layout={productPageLayout(tokenSource) || undefined} className={`fm-pdp-grid mt-8 lg:mt-10 grid grid-cols-1 ${onTop ? "" : "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"} gap-10 xl:gap-14 items-start ${
+          <div ref={pageWide ? trackStart : undefined} style={grouped === "band" ? bandVars(productColour(settings?.design, book), tokenSource, tokenSource.bandWordColor) : grouped === "counter" ? { ...accentPanel(tokenSource, tokenSource.pdpBarColor), ...nameFit(tokenSource, book?.title) } : grouped === "scene" ? roomVars(tokenSource, book, tokenSource.pdpWallColor) : undefined} data-pdp-layout={productPageLayout(tokenSource) || undefined} className={`fm-pdp-grid mt-8 lg:mt-10 grid grid-cols-1 ${onTop ? "" : "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"} gap-10 xl:gap-14 items-start ${
             productContentPosition === "left" ? "lg:[&>*:first-child]:order-2 lg:[&>*:last-child]:order-1" : ""
           }`}>
 
@@ -2257,11 +2258,11 @@ export default function BookDetail() {
               return { product: rel, href: siteHref(to), label: rel.title || "", onOpen: (e: any) => followInPage(e, () => navigate(to)) };
             })} />
           </section>
-        ) : tokenSource.relatedLook === "standing" ? (
+        ) : tokenSource.relatedLook === "standing" || tokenSource.relatedLook === "line" ? (
           // "Standing": the products stand side by side on the page, each as tall as its photo (ColourBands.tsx).
-          <section data-section="products" {...regionProps("relatedBooks")} data-ga-list="Related books" className="fm-related-standing relative z-10">
+          <section data-section="products" {...regionProps("relatedBooks")} data-ga-list="Related books" className={`${tokenSource.relatedLook === "line" ? "fm-related-line" : "fm-related-standing"} relative z-10`}>
             <h2 {...regionProps("relatedHeading")} className="fm-related-standing-head">{related.artist ? getCopy(settings?.design, "relatedArtistHeading", { artist: related.artist }) : getCopy(settings?.design, "relatedHeading")}</h2>
-            <StandingProducts attrs={regionProps("relatedGrid")} design={tokenSource} items={otherBooks.map((rel) => {
+            <StandingProducts attrs={regionProps("relatedGrid")} design={tokenSource} line={tokenSource.relatedLook === "line"} sizes={tokenSource.relatedLook === "line" ? lineSizes(otherBooks, true) : undefined} items={otherBooks.map((rel) => {
               const to = productHref((rel as any).slug || rel.id);
               return { product: rel, href: siteHref(to), label: rel.title || "", onOpen: (e: any) => followInPage(e, () => navigate(to)) };
             })} />

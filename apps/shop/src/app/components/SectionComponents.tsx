@@ -52,6 +52,7 @@ import { mediaKey, phonePhoto } from "../features/site/mediaRef";
 import { wantsLightText } from "../features/site/colorSchemes";
 import { ColourBandSection } from "../features/site/ColourBands";
 import { ProductRowsSection } from "../features/site/ProductRows";
+import { ProductLineSection, RoomScene } from "../features/site/RoomScene";
 import { ProductWallSection } from "../features/site/ProductWall";
 import { CardLines } from "../features/site/CardLines";
 import { ShopDrawing, shopDrawingUrl } from "../features/site/shopDrawing";
@@ -2649,6 +2650,12 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
   // "Big list" (29 December 2026): one ruled line per product, its name very large, the photo breaking out of the line (ProductRows.tsx).
   if (settings.gridStyle === "rows") return items.length ? (
     <ProductRowsSection settings={settings} products={found} allProducts={books} design={design} hrefOf={productCardHref} linkHref={siteHref} onOpen={openBook} follow={followInPage}
+      viewLabel={(title) => sc("sectionViewBook", { title })} headStyle={hStyle(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
+      attrsOf={(book, idx) => blockEditAttrs({ id: book.id || productSlug(book) }, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
+  ) : <EmptyProductRow settings={settings} />;
+  // "On one line" (29 December 2026): the products side by side on one floor, to one scale where they say their size (RoomScene.tsx).
+  if (settings.gridStyle === "line") return items.length ? (
+    <ProductLineSection settings={settings} products={found} design={design} hrefOf={productCardHref} linkHref={siteHref} onOpen={openBook} follow={followInPage}
       viewLabel={(title) => sc("sectionViewBook", { title })} headStyle={hStyle(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
       attrsOf={(book, idx) => blockEditAttrs({ id: book.id || productSlug(book) }, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
   ) : <EmptyProductRow settings={settings} />;
@@ -5577,6 +5584,7 @@ function ShoppableFrame({ image, alt, dots, aspect, settings, type, onProductCli
 export function ShoppablePhotoSection({ settings, books, onProductClick, enableAnimations }: any) {
   const design = useSectionDesign();
   const { formatBookPrice } = useCurrency();
+  const sc = useSectionCopy();
   const raw = settings.items || settings.blocks;
   const blocks: any[] = Array.isArray(raw) ? raw : [];
   const dots: ShopDot[] = blocks.map((b, i) => ({ book: dotBook(books || [], b?.productSlug, i), x: clampPct(b?.x, 30 + i * 20), y: clampPct(b?.y, 40 + (i % 2) * 20), place: b?.id && `${b.id}:x` }))
@@ -5596,6 +5604,12 @@ export function ShoppablePhotoSection({ settings, books, onProductClick, enableA
     </div>
   ) : null;
   const frame = <ShoppableFrame image={image} alt={settings.imageAlt || ""} dots={dots} aspect={settings.aspect} settings={settings} type="ShoppablePhotoSection" lead={lead} onProductClick={onProductClick} fieldKey={settings.imageUrl ? "imageUrl" : undefined} />;
+  // "Picture across the page" (29 December 2026): the words on the picture or under it, what it holds named beneath (RoomScene.tsx).
+  if (settings.layout === "scene") return (
+    <RoomScene settings={{ ...settings, title }} dots={dots.map((d) => ({ ...d, place: d.place || undefined }))} Title={Title} headStyle={hStyle(settings)} bodyStyle={bStyle(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
+      hrefOf={productCardHref} onOpen={(book) => onProductClick?.(book)} follow={followInPage} viewLabel={(name) => sc("sectionViewBook", { title: name })}
+      picture={settings.imageUrl ? <StyledImage src={image} alt={settings.imageAlt || ""} settings={settings} fieldKey="imageUrl" loading={lead ? "eager" : "lazy"} fetchPriority={lead ? "high" : undefined} sizes="(min-width: 768px) 100vw, 260vw" decoding="async" /> : <img src={image} alt="" className="h-full w-full object-cover" />} />
+  );
   // "Photo and its products" (24 December 2026): the photo fills one half of the screen, and everything marked on it stands
   // beside it with its own photo, name and price. CSS `.fm-shop-look*`.
   if (settings.layout === "products") {

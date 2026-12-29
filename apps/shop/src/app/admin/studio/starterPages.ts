@@ -239,6 +239,28 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     shopWords: { ...CALM_WORDS, catalogAllCategories: "Everything", footerAbout: "", navShopLabel: "The list", footerLinkShop: "The list", footerCopyright: "© {year} {name}", notFoundTitle: "Not on the list", notFoundBody: "This page has sold out, or it never existed.", notFoundShop: "See the list", cartTitle: "Your bag", cartCheckoutButton: "Check out", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", relatedHeading: "Good with it", productDescriptionLabel: "", coSummary: "Your order" },
   },
+  "starter-tableau": {
+    words: {
+      about: page(p("Ashdown started in a flat with one good chair and nowhere to put it. We drew the room on paper, moved the chair around, and found out what else it needed."), p("We still work that way. Nothing goes on sale until it has stood in a room with the other things and looked at home."), p("There are fifteen pieces now. They all know each other.")),
+      contact: page(p("Send us a photo of the room. We'll tell you what fits, even when the answer is nothing.")),
+      shipping: page(h2("Delivery"), p("Two people carry it into the room you want. You pick the day by email after you order."), h2("Cost"), p("Worked out at checkout from your address and the size of the piece."), h2("Returns"), p("Live with it for 30 days. If it isn't right we collect it and give you your money back."), h2("The packaging"), p("We take it away with us.")),
+    },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/ashdown/reading.webp", alt: "A drawing of a red wing chair, a lamp and a plant in a green room", ctaText: "", ctaUrl: "" },
+    contact: { title: "Tell us about the room", subtitle: "Send a photo if you have one. We'll tell you what fits, even when the answer is nothing.", buttonLabel: "Send message" },
+    sections: {
+      "page:about": [
+        { type: "ShoppablePhotoSection", settings: { layout: "scene", title: "One good chair", body: "", imageUrl: "/starters/ashdown/reading.webp", imageUrl__focalX: 52, imageAlt: "A drawing of a red wing chair, a lamp and a plant in a green room", items: [{ id: "a1", productSlug: "wing-chair", x: 49, y: 68 }, { id: "a2", productSlug: "floor-lamp", x: 69, y: 58 }] } },
+        { type: "PageContentSection", settings: { design: "story", wordsStart: "edge", titleOverride: "Then the rest of the room", showTitle: true, showBody: true } },
+      ],
+      "page:contact": [
+        { type: "ContactFormSection", settings: { layout: "photo", fieldLook: "boxes", title: "Tell us about the room", subtitle: "Send a photo if you have one. We'll tell you what fits, even when the answer is nothing.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "hello@ashdown.example", imageUrl: "/starters/ashdown/empty.webp", imageUrl__focalX: 60, imageUrl__focalY: 50, imageAlt: "A drawing of an empty blue room with a lamp and a rug" } },
+      ],
+      "page:shipping-returns": [
+        { type: "PageContentSection", settings: { design: "half", bodyRows: "lines", rowHeads: "plain", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: "/starters/ashdown/wing2.webp", imageAlt: "A drawing of a red wing chair, close up" } },
+      ],
+    },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "Everything", footerAbout: "", navShopLabel: "Everything", footerLinkShop: "Everything", footerCopyright: "© {year} {name}", notFoundTitle: "Nobody home", notFoundBody: "The page may have moved, or the link may be wrong.", notFoundShop: "See everything", cartTitle: "Your bag", cartCheckoutButton: "Check out", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", relatedHeading: "Next to the others", productDescriptionLabel: "", coSummary: "Your order", coSlipFooter: "", cartUpsellHeading: "Goes with it" },
+  },
   "starter-mural": {
     words: {
       about: page(p("Ordway is five people in one room, making clothes that go together. We started because our own wardrobes didn't."), p("Every new piece has to work with everything already on the rail. If it needs something new to go with it, we don't make it."), p("That's why there are fourteen things here and not four hundred.")),

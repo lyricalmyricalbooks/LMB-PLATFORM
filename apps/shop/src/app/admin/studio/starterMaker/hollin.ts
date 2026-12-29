@@ -6,7 +6,7 @@ const at = (n: string) => `/starters/hollin/${n}.webp`;
 const ORANGE = "Orange", YELLOW = "Yellow", BLUE = "Blue", PINK = "Pink";
 const p = (title: string, file: string, category: string, price: number, made: string, size: string, description: string, more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}2`)], description, material: made,
-  detailRows: [{ key: "custom:made", label: "Made of", value: made }, { key: "custom:size", label: "Size", value: size }, { key: "specMaterial", label: "", value: "", hidden: true }], ...more,
+  detailRows: [{ key: "custom:made", label: "Made of", value: made }, { key: "custom:size", label: "Size", value: size }, { key: "specEdition", hidden: true }, { key: "specMaterial", label: "", value: "", hidden: true }], ...more,
 });
 const worn = { kind: "clothing", options: [{ name: "Size", values: ["XS", "S", "M", "L", "XL"] }] };
 const band = (title: string, word: string, slugs: string) => ({ type: "ProductShowcaseGridSection", settings: { gridStyle: "band", title, bandWordAt: word, note: "", linkText: "", productSource: "manual", productSort: "picked", manualSlugs: slugs, productLimit: 3, overlayOpacity: 0 } });

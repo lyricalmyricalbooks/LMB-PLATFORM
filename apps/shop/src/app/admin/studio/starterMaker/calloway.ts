@@ -6,7 +6,7 @@ const at = (n: string) => `/starters/calloway/${n}.webp`;
 const BREAD = "Bread", BUNS = "Buns", TARTS = "Tarts", PANTRY = "Pantry";
 const p = (title: string, file: string, category: string, price: number, size: string, inside: string, keeps: string, description: string, more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}2`)], description, dimensions: size,
-  detailRows: [{ key: "custom:inside", label: "Inside", value: inside }, { key: "custom:keeps", label: "Keeps", value: keeps }, { key: "specMaterial", label: "", value: "", hidden: true }, { key: "specDimensions", label: "Size", value: size }], ...more,
+  detailRows: [{ key: "custom:inside", label: "Inside", value: inside }, { key: "custom:keeps", label: "Keeps", value: keeps }, { key: "specEdition", hidden: true }, { key: "specMaterial", label: "", value: "", hidden: true }, { key: "specDimensions", label: "Size", value: size }], ...more,
 });
 const cut = { kind: "clothing", options: [{ name: "Cut", values: ["Whole", "Sliced"] }] };
 

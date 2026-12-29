@@ -118,6 +118,7 @@ import { CheckoutTip } from "./features/site/CheckoutTip";
 import { tipsOffered, tipBaseMinor, tipFor, type TipPick } from "./features/site/tipAtCheckout";
 import { MIN_TIP_MINOR, MAX_TIP_MINOR } from "../shared/givingRules";
 import { checkoutPanel } from "./features/site/bandLayout";
+import { roomVars } from "./features/site/roomLayout";
 import { CheckoutOrderSummary } from "./features/site/CheckoutOrderSummary";
 import { practiceCheckout } from "./lib/practiceCheckout";
 import { practiceHint } from "./lib/practiceHint";
@@ -2000,7 +2001,7 @@ export function Checkout() {
     const accountEmail = successOrder?.customer?.email || customer.email;
     return (
       <div data-fm-store data-studio-target="copy:Checkout|style:checkout" data-studio-label="Checkout" data-fm-checkout data-thanks-look={checkoutLook(checkoutDesign) || undefined}
-        style={checkoutLook(checkoutDesign) ? checkoutPanel(checkoutDesign, booksMap.get(successOrder?.items?.[0]?.id) || successOrder?.items?.[0]) : undefined} className="fm-track min-h-screen fm-surface text-white relative overflow-x-hidden">
+        style={checkoutLook(checkoutDesign) === "line" ? roomVars(checkoutDesign, booksMap.get(successOrder?.items?.[0]?.id) || successOrder?.items?.[0]) : checkoutLook(checkoutDesign) ? checkoutPanel(checkoutDesign, booksMap.get(successOrder?.items?.[0]?.id) || successOrder?.items?.[0]) : undefined} className="fm-track min-h-screen fm-surface text-white relative overflow-x-hidden">
         <StorefrontThemeStyle design={checkoutDesign} />
         <style>{TRACKING_CSS}</style>
         <div aria-hidden="true" className="fm-track-strip" />

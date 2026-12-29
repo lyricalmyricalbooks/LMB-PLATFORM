@@ -470,7 +470,7 @@ export const productPageFontNames = (d: any): string[] =>
  *                  and price in the accent colour, pill quantity and choices, the delivery line on a tinted card and the
  *                  details as plain ruled rows.
  */
-export const PDP_LAYOUTS = ["", "open", "hero", "editorial", "split", "market", "quiet", "gallery", "mosaic", "stack", "panels", "band", "counter"] as const;
+export const PDP_LAYOUTS = ["", "open", "hero", "editorial", "split", "market", "quiet", "gallery", "mosaic", "stack", "panels", "band", "counter", "scene", "halves"] as const;
 export type PdpLayout = (typeof PDP_LAYOUTS)[number];
 export const PDP_LAYOUT_OPTIONS: { value: PdpLayout; label: string }[] = [
   { value: "", label: "Buy card: photo beside a boxed buy card (default)" },
@@ -484,6 +484,10 @@ export const PDP_LAYOUT_OPTIONS: { value: PdpLayout; label: string }[] = [
   { value: "mosaic", label: "Mosaic: photos two across with a wide one between, the price on the name's line (looks best with photos one below the other)" },
   { value: "stack", label: "Tall page: wide photos one under another, the details in view beside them (looks best with photos one below the other)" },
   { value: "panels", label: "Panels: the photo between the name and the price, the choices and the button in one wide row under them" },
+  { value: "band", label: "Colour band: the photo stands on the product's own colour, a very large word behind it" },
+  { value: "counter", label: "Counter: the name across the page, the photo standing on a bar with everything to buy it" },
+  { value: "scene", label: "Room: the photo across the page, or the product standing in a room of its own colour" },
+  { value: "halves", label: "Two halves: the photo fills one half of the screen, each choice is a line in the other" },
 ];
 export function productPageLayout(d: any): PdpLayout {
   return (PDP_LAYOUTS as readonly string[]).includes(d?.pdpLayout) ? d.pdpLayout : "";
@@ -573,7 +577,7 @@ function screenEdgeCss(layout: (typeof EDGE_LAYOUTS)[number], whole = false): st
 export const panelsOn = (d: any): boolean => productPageLayout(d) === "panels" && !photosOnTop(d);
 
 /** The full-width designs whose parts are drawn in named groups (BookDetail.tsx › groupedParts), their look in styles/page-looks.css. */
-const GROUPED = ["band", "counter"];
+const GROUPED = ["band", "counter", "scene", "halves"];
 export const groupedLayout = (d: any): string => (GROUPED.includes(productPageLayout(d)) && !photosOnTop(d) ? productPageLayout(d) : "");
 
 /** The lines are the gaps between the panels, the line colour showing through (as on the wall, styles/page-parts.css). */
@@ -704,6 +708,8 @@ export function productPageLayoutCss(d: any): string {
     }
     case "band":
     case "counter":
+    case "scene":
+    case "halves":
       return photosOnTop(d) ? open : "";
     case "panels":
       return photosOnTop(d) ? open : panelsCss(d);

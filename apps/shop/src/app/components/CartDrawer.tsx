@@ -23,6 +23,7 @@ import { linePreorderNote } from "../features/site/preorder";
 import { useCurrency } from "../CurrencyContext";
 import { StorefrontThemeStyle } from "../features/site/StorefrontThemeStyle";
 import { bagIsPage } from "../features/site/bagMode";
+import { roomVars } from "../features/site/roomLayout";
 import { accentPanel, bandVars, productColour } from "../features/site/bandLayout";
 import { cartDrawerCss, cartDrawerFontNames, cartDrawerWidth, relatedHeadCss } from "../features/site/cartDrawerStyle";
 import { googleFontHref } from "../features/site/fonts";
@@ -65,7 +66,7 @@ const NO_LINES: ReturnType<typeof useCart>["cart"] = [];
 
 /** `page`: the bag on its own page (/cart), for shops whose bag opens as a page (Style › Bag › Where the bag opens). */
 /** Bag designs drawn by styles/page-looks.css. */
-const BAG_LOOKS = ["band", "rows"];
+const BAG_LOOKS = ["band", "rows", "line", "halves"];
 
 export function CartDrawer({ page = false }: { page?: boolean }) {
   const shopper = useCart();
@@ -365,7 +366,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
             <div className={page ? "fm-bag-lines" : "flex-1 overflow-y-auto scrollbar-hide"}>
               {/* Line items */}
               {cart.length > 0 && (
-                <ul data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag line items" className="fm-bag-pad">
+                <ul data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag line items" className="fm-bag-pad" style={bagLook === "line" ? roomVars(design, booksMap.get(cart[0]?.id) || cart[0]) : undefined}>
                   {cart.map((item, idx) => {
                     const key = item.lineKey || `${item.id}::${item.variantId || ""}`;
                     // Lines of the same edition with different extras share its stock.
