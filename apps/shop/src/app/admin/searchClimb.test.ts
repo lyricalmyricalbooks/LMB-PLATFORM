@@ -72,6 +72,14 @@ describe("Climb higher", () => {
     const words = find(list, "napkins mara lind")!.steps;
     expect(words.filter((s) => s.done).map((s) => s.id)).toEqual(expect.arrayContaining(["words", "page"]));
   });
+  it("finds one event at its own address", () => {
+    const list = run((shop, report) => {
+      shop.events[0] = { ...shop.events[0], id: "kiln-day" };
+      report.queries.push({ key: "kiln opening", impressions: 90, clicks: 1, ctr: 1, position: 9 });
+      report.pageWords.push({ page: "https://shop.example/events?event=kiln-day", words: "kiln opening", impressions: 90, clicks: 1 });
+    });
+    expect(find(list, "kiln opening")?.row.item).toMatchObject({ kind: "event", id: "kiln-day" });
+  });
   it("never asks a page to say near me, and leaves the shop's own name alone", () => {
     const list = run((shop, report) => { shop.settings.design.copy.siteDefaultTitle = "Our pottery shop"; report.queries.push({ key: "harbour clay", impressions: 90, clicks: 1, ctr: 1, position: 7 }); report.pageWords.push({ page: "https://shop.example/", words: "harbour clay", impressions: 90, clicks: 1 }); });
     expect(undone(find(list, "pottery shop near me"))).toEqual([]);
