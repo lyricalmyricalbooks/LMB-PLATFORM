@@ -1,7 +1,7 @@
 // Marketing › Search, the top of the page (one Search page, December 2026): Google's figures over time with the days words
 // were changed marked on them, the one page worth fixing next, whether earlier fixes brought more people, and what people typed.
-import { useState, type ReactNode } from "react";
-import { CalendarClock, Check, Eye, FileText, House, LayoutGrid, Newspaper, Search, Tag, Ticket } from "lucide-react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, CalendarClock, Check, Eye, FileText, House, LayoutGrid, Newspaper, Search, Tag, Ticket } from "lucide-react";
 import type { SearchRow } from "./googleAnalytics";
 import { TrendChart, type TrendPin, type TrendPoint } from "./analytics/charts";
 import { Change, fmt } from "./analytics/parts";
@@ -12,6 +12,7 @@ import { placeText } from "./searchedWords";
 import { GOOGLE_BUTTON_WORDS, RECONNECT_WORDS } from "./googleConnect";
 import { TITLE_MAX, DESCRIPTION_MAX, type CheckKind } from "../../shared/searchCheck";
 import type { SearchDay, SearchGrain } from "./searchOrder";
+import { movedUp, type Climb } from "./searchClimb";
 import "./search.css";
 import "./searchFigures.css";
 
@@ -97,13 +98,58 @@ export function FixResults({ results }: { results: FixResult[] }) {
   );
 }
 
+/** Places climbed or lost since the days before. */
+function Moved({ by }: { by: number }) {
+  if (!by) return null;
+  const Arrow = by > 0 ? ArrowUp : ArrowDown;
+  return <span className="sf-moved" data-down={by < 0 || undefined}><Arrow size={13} strokeWidth={2.6} aria-hidden="true" /><span className="rp-sr-only">{by > 0 ? "up" : "down"} </span>{Math.abs(by)}</span>;
+}
+
+const CARDS = 3, LAST = 20;
+/** Where a search stands between the 20th place and the top, with the first page marked. */
+function Ladder({ place, was }: { place: number; was?: number }) {
+  const at = (n: number) => `${((LAST - Math.min(LAST, Math.max(1, n))) / (LAST - 1)) * 100}%`, up = movedUp(place, was) > 0;
+  return (
+    <div className="sf-ladder" aria-hidden="true" style={{ "--at": at(place), "--was": at(up ? was! : place), "--page": at(10) } as CSSProperties}>
+      <span className="sf-ladder-line"><i />{up && <i data-was="" />}<b /></span>
+      <span className="sf-ladder-ends"><span>20th</span><span>First page</span><span>1st</span></span>
+    </div>
+  );
+}
+/** The searches the shop nearly wins: its place, the page Google shows, and what still helps that page move up. */
+export function ClimbHigher({ list, photoOf, actionOf }: { list: Climb[]; photoOf: (c: Climb) => string | undefined; actionOf: (c: Climb) => { label: string; does: () => void } | null }) {
+  const [all, setAll] = useState(false);
+  const cards = (some: Climb[]) => (
+    <ul className="sf-climbs">{some.map((c) => {
+      const does = actionOf(c);
+      return (
+        <li key={c.words}>
+          <div className="sf-climb-top"><h3>{c.words}</h3><span className="sf-climb-place"><strong>{placeText(c.place)}</strong><Moved by={movedUp(c.place, c.was)} /></span></div>
+          <Ladder place={c.place} was={c.was} />
+          <p className="sf-climb-page">{c.row.item.kind === "product" ? <Photo src={photoOf(c)} name={c.row.item.title} size={36} /> : <KindIcon kind={c.row.item.kind} />}<span><b>{c.row.item.title}</b><small>Shown {fmt(c.seen)} times</small></span></p>
+          <ul className="sf-climb-steps">{c.steps.map((s) => <li key={s.id} data-done={s.done || undefined}><span aria-hidden="true">{s.done && <Check size={12} strokeWidth={3.2} />}</span><span>{s.text}<span className="rp-sr-only">{s.done ? " (done)" : " (to do)"}</span></span></li>)}</ul>
+          {does ? <SecondaryButton size="sm" onClick={() => { setAll(false); does.does(); }} aria-label={`${does.label}: ${c.row.item.title}`}>{does.label}</SecondaryButton>
+            : <p className="sf-climb-done">All done here. A link from another website helps most now.</p>}
+        </li>
+      );
+    })}</ul>
+  );
+  return (
+    <BoardTile title="Climb higher on Google" aside="Searches where you’re nearly at the top" className="sf-climb">
+      {cards(list.slice(0, CARDS))}
+      {list.length > CARDS && <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => setAll(true)}>See all {list.length}</SecondaryButton></div>}
+      {all && <Dialog open onClose={() => setAll(false)} title="Climb higher on Google" mark={null} size="lg">{cards(list)}</Dialog>}
+    </BoardTile>
+  );
+}
+
 const FIRST = 6;
-export function WordsPeopleTyped({ rows }: { rows: SearchRow[] }) {
+export function WordsPeopleTyped({ rows, moved }: { rows: SearchRow[]; /** Places each search climbed since the days before. */ moved: (row: SearchRow) => number }) {
   const [all, setAll] = useState(false);
   const table = (list: SearchRow[]) => (
     <table className="sf-words">
       <thead><tr><th scope="col">Search</th><th scope="col">Your place</th><th scope="col">Seen</th><th scope="col">Opened</th></tr></thead>
-      <tbody>{list.map((r) => <tr key={r.key}><td>{r.key}</td><td><span className="sf-place" data-top={r.position <= 5.4 || undefined}>{placeText(r.position)}</span></td><td>{fmt(r.impressions)}</td><td>{fmt(r.clicks)}</td></tr>)}</tbody>
+      <tbody>{list.map((r) => <tr key={r.key}><td>{r.key}</td><td><span className="sf-place" data-top={r.position <= 5.4 || undefined}>{placeText(r.position)}</span><span className="sf-moved-cell"><Moved by={moved(r)} /></span></td><td>{fmt(r.impressions)}</td><td>{fmt(r.clicks)}</td></tr>)}</tbody>
     </table>
   );
   return (

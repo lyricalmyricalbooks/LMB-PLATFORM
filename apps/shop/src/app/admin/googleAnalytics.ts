@@ -88,7 +88,7 @@ export interface SearchConsoleAnswer {
   connected: boolean; code?: string; error?: string; serviceAccount?: string; enableApiUrl?: string;
   sites?: Array<{ siteUrl: string; permissionLevel: string }>; site?: string;
   report?: { totals: { current: SearchTotals; previous: SearchTotals }; queries: SearchRow[]; pages: SearchRow[]; /** The same pages in the days before (missing on older servers). */ pagesBefore?: SearchRow[]; /** Shown inside Google's AI answers; null when Google has none to report. */ inAnswers?: { totals: SeenOpened; pages: ({ key: string } & SeenOpened)[] } | null;
-    /** Asked for with `detail`: each day of both periods, and which words led to which page. Missing when Google refused them. */ days?: ({ key: string } & SeenOpened)[]; pageWords?: ({ page: string; words: string } & SeenOpened)[] };
+    /** Asked for with `detail`: each day of both periods, and which words led to which page. Missing when Google refused them. */ days?: ({ key: string } & SeenOpened)[]; pageWords?: ({ page: string; words: string } & SeenOpened)[]; /** The searches of the days before, for the place each had. */ queriesBefore?: SearchRow[] };
   /** op "inspect": one answer per page asked about (Books › Google indexing). */
   results?: import("./googleIndex").Inspection[]; sitemapsUrl?: string;
 }

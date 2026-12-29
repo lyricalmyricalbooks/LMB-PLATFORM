@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { searchFigures, searchSample } from "../../adminFixture/searchSample";
+import { homeWords, searchCheck } from "../../shared/searchCheck";
+import { searchedRange } from "../../shared/searchedPages";
+import { climbs, movedUp } from "./searchClimb";
+import { deskRows } from "./searchOrder";
+
+const at = Date.parse("2026-12-29T12:00:00Z");
+function run(change: (shop: any, report: any) => void = () => {}) {
+  const shop: any = searchSample(false), report: any = searchFigures(searchedRange(28, at));
+  change(shop, report);
+  const places = { collections: shop.settings.collections, services: shop.services, events: shop.events };
+  const check = searchCheck(shop.books, shop.pages, { siteName: "Harbour Clay", home: homeWords(shop.settings), places, now: new Date(at).toISOString() });
+  return climbs(report, deskRows(check.every, report.pages, shop), { ...shop, places }, shop.settings);
+}
+const find = (list: ReturnType<typeof run>, words: string) => list.find((c) => c.words === words);
+const undone = (c: any) => c.steps.filter((s: any) => !s.done).map((s: any) => s.id);
+
+describe("Climb higher", () => {
+  it("lists searches just under the top with the page Google shows and its place before", () => {
+    const list = run(), bowls = find(list, "nesting bowls")!;
+    expect(bowls).toMatchObject({ place: 11, was: 15, row: { item: { id: "s2" } } });
+    // Already near the top, hidden from Google, or for a page nobody can name.
+    for (const words of ["pottery halifax", "beeswax pillar candle", "gift for a tea drinker"]) expect(find(list, words)).toBeUndefined();
+  });
+  it("ticks what the shop has, and names what is left", () => {
+    const list = run();
+    expect(undone(find(list, "linen napkins canada"))).toEqual(["words", "page", "link", "photo"]);
+    expect(undone(find(list, "speckled dinner plates"))).toEqual([]);
+    const said = run((shop) => { shop.books[2].metaDescription = "Linen napkins, sent across Canada."; shop.pages[0].body += '<a href="/products/linen-napkins">Napkins</a>'; });
+    expect(undone(find(said, "linen napkins canada"))).toEqual(["page", "photo"]);
+  });
+  it("does not take a longer address for a link", () => {
+    const list = run((shop) => { shop.pages[0].body += '<a href="/products/linen-napkins-large">Large</a>'; });
+    expect(undone(find(list, "linen napkins canada"))).toContain("link");
+  });
+  it("never asks a page to say near me, and leaves the shop's own name alone", () => {
+    const list = run((shop, report) => { shop.settings.design.copy.siteDefaultTitle = "Our pottery shop"; report.queries.push({ key: "harbour clay", impressions: 90, clicks: 1, ctr: 1, position: 7 }); report.pageWords.push({ page: "https://shop.example/", words: "harbour clay", impressions: 90, clicks: 1 }); });
+    expect(undone(find(list, "pottery shop near me"))).toEqual([]);
+    expect(find(list, "harbour clay")).toBeUndefined();
+  });
+  it("says nothing without Google's words for each page", () => {
+    expect(run((_, report) => { delete report.pageWords; })).toEqual([]);
+  });
+  it("counts places climbed", () => { expect([movedUp(11, 15), movedUp(7, 6), movedUp(7, undefined)]).toEqual([4, -1, 0]); });
+});
