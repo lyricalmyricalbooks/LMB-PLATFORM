@@ -5,7 +5,7 @@ import { MenuFace, MenuSheet, useNewMenus } from "../pickers/newMenus";
 import { adminApi } from "../api";
 import { getOrdersCached } from "../ordersCache";
 import { findPlaces } from "../searchEverywhere";
-import { matchCustomers, matchOrders } from "../globalSearch";
+import { matchCustomers, matchOrders, matchSite } from "../globalSearch";
 import { INVENTORY_APP_URL, inventoryBookUrl, inventorySearchUrl, matchAppBooks, openInventoryApp, type AppBookEntry } from "../appSwitch";
 import { useShopWords } from "../shopWords";
 import { IconButton, SearchField } from "./components";
@@ -27,7 +27,7 @@ const openInApp = (url: string = INVENTORY_APP_URL) => { if (!openInventoryApp(w
 /** One menu item in the "everything" panel; one with a single page is just its own name. */
 export type BrowseGroup = { id: string; label: string; icon?: ComponentType<any>; tone?: string; pages: { id: string; label: string; run: () => void }[] };
 
-export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCustomer, shortcut = true, appBooks = null, appConnected = false, request, onJob, onDesigner, waysOffered = false, browse }: {
+export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCustomer, shortcut = true, appBooks = null, appConnected = false, request, onJob, onDesigner, onOpenPage, onOpenCollection, collections, blogOff, waysOffered = false, browse }: {
   destinations: Array<{ id: string; label: string; /** Where it is ("Marketing"), shown beside it. */ where?: string; keywords?: readonly string[]; run: () => void }>;
   onOpenBook: (book: any) => void;
   onOpenOrder?: (id: string) => void;
@@ -44,6 +44,11 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
   onJob?: (job: SearchJob, order?: any) => void;
   /** Looks for the same words in the designer (its settings, words and parts of pages). */
   onDesigner?: (words: string) => void;
+  /** The website's own pages and blog posts, found by name. They are read on first focus, only when this is given. */
+  onOpenPage?: (page: any) => void;
+  onOpenCollection?: (id: string) => void;
+  collections?: any[];
+  blogOff?: boolean;
   /** Some way to sell can be switched on (Settings › Your shop shows the card): offer "turn on …". */
   waysOffered?: boolean;
   /** Everything in this shop by menu item, shown before anything is typed (`browse` in Dashboard.tsx). */
@@ -57,6 +62,7 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
   // "error" lets the next focus try the catalog read again instead of showing "No matches" forever.
   const [booksState, setBooksState] = useState<"idle" | "loading" | "error" | "ready">("idle");
   const [orders, setOrders] = useState<any[] | null>(null);
+  const [pages, setPages] = useState<any[] | null>(null);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -72,6 +78,8 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
         setBooksState("ready");
       } catch { setBooksState("error"); }
     }
+    // Read again at each visit: a page made a minute ago in the designer is found too.
+    if (onOpenPage) Promise.resolve(adminApi.getPages()).then((list) => setPages(list as any[])).catch(() => setPages((was) => was || []));
     if (onOpenOrder || onOpenCustomer) getOrdersCached().then(setOrders).catch(() => setOrders([]));
   };
 
@@ -113,6 +121,10 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
     const ord = onOpenOrder ? matchOrders(orders || [], term).map((o) => ({
       key: `order-${o.id}`, label: `${o.orderId || o.id}${o.customer?.name ? ` · ${o.customer.name}` : ""}`, kind: "Order", run: () => onOpenOrder(o.id),
     })) : [];
+    const site = matchSite(onOpenPage ? (pages || []).filter((p) => !(blogOff && p.kind === "post")) : [], onOpenCollection ? collections || [] : [], term).map((f) => ({
+      key: `${f.kind}-${f.id}`, label: f.label, kind: f.kind, where: f.hidden ? (f.kind === "Collection" ? "Hidden" : "Draft") : f.kind === "Collection" ? "Collection" : "Opens in the designer",
+      run: () => (f.kind === "Collection" ? onOpenCollection!(f.id) : onOpenPage!(f.page)),
+    }));
     const cust = onOpenCustomer ? matchCustomers(orders || [], term).map((c) => ({
       key: `customer-${c.email}`, label: c.name ? `${c.name} · ${c.email}` : c.email, kind: "Customer",
       run: () => onOpenCustomer(c.email),
@@ -133,8 +145,8 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
     // books are in, so Enter never leaves this page while they load.
     const designer = onDesigner && term.length > 1 && booksState !== "loading" && booksState !== "idle"
       ? [{ key: "designer", label: `Look for “${q.trim()}” in the designer`, kind: DESIGNER_KIND, where: "Website", run: () => onDesigner(q.trim()) }] : [];
-    return [...jobs, ...nav, ...bk, ...ord, ...cust, ...designer, ...inApp];
-  }, [q, books, booksState, orders, destinations, onOpenBook, onOpenOrder, onOpenCustomer, appBooks, appConnected, onJob, onDesigner, waysOffered, w]);
+    return [...jobs, ...nav, ...bk, ...site, ...ord, ...cust, ...designer, ...inApp];
+  }, [q, books, booksState, orders, destinations, onOpenBook, onOpenOrder, onOpenCustomer, appBooks, appConnected, onJob, onDesigner, onOpenPage, onOpenCollection, pages, collections, blogOff, waysOffered, w]);
   // What this admin found itself (the inventory app rows don't count as "something found").
   const ownCount = results.filter((r) => r.kind !== APP_KIND && r.kind !== DESIGNER_KIND).length;
 
@@ -229,7 +241,7 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
 }
 
 const APP_KIND = "Inventory app", DESIGNER_KIND = "Designer";
-const GROUP_LABEL: Record<string, string> = { "Go to": "Admin pages", Book: "Books", Order: "Orders", Customer: "Customers", Do: "Quick actions", [APP_KIND]: "In the inventory app", [DESIGNER_KIND]: "In the designer" };
+const GROUP_LABEL: Record<string, string> = { "Go to": "Admin pages", Book: "Books", Order: "Orders", Customer: "Customers", Page: "Your website’s pages", "Blog post": "Blog posts", Collection: "Collections", Do: "Quick actions", [APP_KIND]: "In the inventory app", [DESIGNER_KIND]: "In the designer" };
 
 /* ── Shop status (top bar) ───────────────────────────────────────────── */
 

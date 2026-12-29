@@ -8,7 +8,7 @@ import "../../styles/adminCompat.css";
 import { jumpWhenShown } from "./settingsLayout";
 import { NEW_DISCOUNT_KEY, type SearchJob } from "./searchActions";
 import { outsideDesigner, searchPlaces } from "./searchEverywhere";
-import { keptIn } from "./connections";
+import { keptIn, pageInDesigner } from "./connections";
 import { OnYourWebsite } from "./OnYourWebsite";
 import { buildAdminTrail } from "./adminTrail";
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
@@ -1317,9 +1317,9 @@ export function Dashboard() {
         onOpenSettings={() => { setActiveTab("settings"); setSettingsTab("general"); }}
         onSettingsChange={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "socialPosts": return <SocialPosts onOpen={(page) => goTo(page)} startWithBook={postBook} onStarted={() => setPostBook(null)} />;
-      case "design": return settings ? <DesignHome settings={settings} onViewSite={openSite}
+      case "design": return settings ? <DesignHome settings={settings} onViewSite={openSite} blogOff={features.off.includes("blog")}
         onOpenStudio={(at) => { setStudioLocation(at ? { ...at, key: Date.now() } : null); setActiveTab("settings"); setSettingsTab("designer"); }} /> : <LoadingState label="Loading…" />;
-      case "reviews": return <ReviewsModeration />;
+      case "reviews": return <ReviewsModeration onOpenPost={(p) => { void openDesignerAt(pageInDesigner(p)); }} />;
       case "collections": return <Collections onOpened={setOpenCollection}
         back={backToDesigner && fromDesigner?.collectionId ? { id: fromDesigner.collectionId, label: `Back to designer · ${fromDesigner.label}`, onClick: () => { void returnToDesigner(); } } : null} />;
       case "filters": return <Filters onOpenProducts={() => void goTo("catalog")} />;
@@ -1479,7 +1479,8 @@ export function Dashboard() {
             <GlobalSearch destinations={destinations} browse={browse} onOpenBook={handleEditBook} onJob={runSearchJob} onDesigner={(find) => { void openDesignerAt({ find }); }} waysOffered={waysOffered} shortcut={!showEditor && !(activeTab === "settings" && settingsTab === "designer")}
               appBooks={appSearch.books} appConnected={appSearch.connected} request={searchRequest}
               onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }}
-              onOpenCustomer={showCustomer} />
+              onOpenCustomer={showCustomer} collections={settings?.collections} blogOff={features.off.includes("blog")}
+              onOpenPage={(p) => { void openDesignerAt(pageInDesigner(p)); }} onOpenCollection={(id) => openFromHelper(`collections/${id}`)} />
             <div className="rp-topbar-actions">
               {/* Sidebar redesign, option B (3 Dec 2026): fair mode, What's new and Help sit here; phones reach them from More. */}
               {COMBINED && menuKind !== "services" && !tillOff && (

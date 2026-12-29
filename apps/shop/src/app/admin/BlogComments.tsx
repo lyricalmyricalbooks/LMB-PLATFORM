@@ -7,23 +7,29 @@ import { collection, deleteDoc, doc, getDocs, limit, orderBy, query, updateDoc }
 import { db } from "../../lib/firebase";
 import { adminApi } from "./api";
 import type { PostComment } from "../lib/comments";
-import { ConfirmButton, EmptyState, IconButton, SectionCard, StatusBadge, Tabs, useRisoToast } from "./riso/components";
+import { ConfirmButton, EmptyState, IconButton, SecondaryButton, SectionCard, Tabs, useRisoToast } from "./riso/components";
 import { shopMoment } from "./shopMoments";
 
 type Filter = "pending" | "approved";
 
-export function BlogComments() {
+/** Where the comments are read, so the admin's sample page can bring its own. */
+export const blogCommentsData = {
+  load: async (): Promise<PostComment[]> => (await getDocs(query(collection(db, "comments"), orderBy("createdAt", "desc"), limit(300)))).docs.map(d => ({ id: d.id, ...(d.data() as any) })),
+};
+
+/** `onOpenPost` opens the post a comment is on in the designer, on its words. */
+export function BlogComments({ onOpenPost }: { onOpenPost?: (post: { slug: string; kind: "post" }) => void }) {
   const toast = useRisoToast();
   const [comments, setComments] = useState<PostComment[] | null>(null);
   const [posts, setPosts] = useState<Record<string, { title: string; slug: string; open: boolean }>>({});
   const [filter, setFilter] = useState<Filter>("pending");
   const load = async () => {
     try {
-      const [snap, pages] = await Promise.all([
-        getDocs(query(collection(db, "comments"), orderBy("createdAt", "desc"), limit(300))),
+      const [list, pages] = await Promise.all([
+        blogCommentsData.load(),
         adminApi.getPages().catch(() => []),
       ]);
-      setComments(snap.docs.map(d => ({ id: d.id, ...(d.data() as any) })));
+      setComments(list);
       setPosts(Object.fromEntries((pages as any[]).filter(p => p.kind === "post").map(p => [p.id, { title: p.title, slug: p.slug, open: !!p.commentsOn }])));
     } catch { setComments([]); }
   };
@@ -45,7 +51,7 @@ export function BlogComments() {
   };
   return (
     <SectionCard title="Blog comments" description="Readers' comments show on the post once you approve them.">
-      <div data-blog-comments>
+      <div data-blog-comments id="blog-comments" style={{ display: "grid", gap: 20 }}>
         <Tabs<Filter> label="Comment status" value={filter} onChange={setFilter}
           tabs={[{ id: "pending", label: "Waiting", count: waiting.length }, { id: "approved", label: "Published", count: comments.length - waiting.length }]} />
         {!shown.length ? (
@@ -59,7 +65,6 @@ export function BlogComments() {
                 <li key={c.id} data-blog-comment={c.id} style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "flex-start", paddingBottom: 16, borderBottom: "1px solid var(--rp-border)" }}>
                   <div style={{ minWidth: 0, flex: "1 1 320px" }}>
                     <div className="rp-row-meta" style={{ marginBottom: 6 }}>
-                      <StatusBadge tone={c.status === "approved" ? "success" : "warning"}>{c.status === "approved" ? "Published" : "Waiting"}</StatusBadge>
                       <time dateTime={c.createdAt}>{shopMoment(c.createdAt)}</time>
                     </div>
                     <p style={{ margin: "0 0 6px", lineHeight: 1.55, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{c.body}</p>
@@ -68,6 +73,7 @@ export function BlogComments() {
                       : "a post that was deleted"}</p>
                   </div>
                   <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    {post && onOpenPost && <SecondaryButton size="sm" aria-label={`Open the post “${post.title}” in the designer`} onClick={() => onOpenPost({ slug: post.slug, kind: "post" })}>Open the post</SecondaryButton>}
                     {c.status !== "approved" && <ConfirmButton size="sm" icon={<Check size={16} aria-hidden />} aria-label={`Approve comment by ${c.authorName}`} onClick={() => approve(c)}>Approve</ConfirmButton>}
                     <IconButton label={`Delete comment by ${c.authorName}`} onClick={() => remove(c)}><Trash2 size={18} aria-hidden /></IconButton>
                   </div>

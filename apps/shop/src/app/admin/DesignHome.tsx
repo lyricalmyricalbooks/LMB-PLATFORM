@@ -5,7 +5,7 @@ import { fetchDesignerSoon } from "./studio/fetchDesigner";
 import { openWorkspace, openWorkspaceSoon, publishDesign, type Workspace } from "./themeStore";
 import { diffDesigns, type DiffItem } from "./studio/designDiff";
 import { normalizeDesign } from "./studio/studioModel";
-import { liveLookName, pageRows, publishedLine, waitingWhere, type PageRow } from "./designPageWords";
+import { liveLookName, pageRows, postRows, publishedLine, waitingWhere, type PageRow } from "./designPageWords";
 import { PageActions, PrimaryButton, SecondaryButton, StatusBadge, useConfirm, useRisoToast } from "./riso/components";
 import { NotesLine } from "./riso/calm";
 import { RedirectsCard } from "./RedirectsCard";
@@ -20,6 +20,7 @@ import { usePlatformStarters } from "./platformStarters";
 import { buildPreviewState } from "./studio/studioWorkflow";
 import { starterUpdate } from "./studio/themeSwitch";
 import { currentWebsite, sameWebsite, starterTheme, switchBackOffer, switchBackUntil, websiteTitle } from "./websiteChoice";
+import { pageInDesigner } from "./connections";
 import "./websites.css";
 import type { StudioLocation } from "../lib/studioLocation";
 
@@ -29,6 +30,8 @@ type Props = {
   /** Opens Studio, at a page when one is given. */
   onOpenStudio: (at?: StudioLocation) => void;
   onViewSite: () => void;
+  /** The platform's control room has the blog off: posts are kept, and not listed. */
+  blogOff?: boolean;
 };
 
 // Labels for the places a change can be, so the draft's line reads "Home page, footer" rather than code names.
@@ -59,7 +62,7 @@ const actions = () => import("./chooseLook");
  * from (WebsitePicker.tsx) and the shop's pages. "Open designer" sits beside the page title in every state (it used to move
  * into the draft as a small "Edit", and Julian couldn't find it, 24 December 2026). Owners read "the designer", never Studio.
  */
-export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
+export function DesignHome({ settings, onOpenStudio, onViewSite, blogOff = false }: Props) {
   const [ws, setWs] = useState<Workspace | null>(null);
   const [waiting, setWaiting] = useState<DiffItem[] | null>(null);
   const [showDiffs, setShowDiffs] = useState(false);
@@ -112,6 +115,7 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
   }, [known]);
 
   const pages = useMemo(() => pageRows(pageList || []), [pageList]);
+  const posts = useMemo(() => (blogOff ? [] : postRows(pageList || [])), [pageList, blogOff]);
   const published = publishedLine(live.at);
   // A starter is named as the picker names it; an older look keeps the name it was saved with.
   const liveSite = currentWebsite(live.design);
@@ -311,6 +315,29 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
           ))}
         </ul>
       </section>
+
+      {posts.length > 0 && (
+        <section className="rp-cardbox" aria-labelledby="design-posts" data-testid="design-posts">
+          <div className="rp-site-posts-head">
+            <h2 id="design-posts" className="rp-cardbox-title">Blog posts</h2>
+            {posts.length > 5 && <button type="button" className="rp-link" onClick={() => onOpenStudio({ leftTab: "pages" })}>All {posts.length} posts</button>}
+          </div>
+          <ul className="rp-listcard">
+            {posts.slice(0, 5).map((p) => (
+              <li key={p.id}>
+                <button type="button" className="rp-listcard-main" onClick={() => onOpenStudio(pageInDesigner({ slug: p.slug, kind: "post" }))} aria-label={`Open the post ${p.name} in the designer`}>
+                  <span className="rp-page-row">
+                    <span className="rp-page-mark" data-live={p.state === "Live" || undefined} aria-hidden="true"><Newspaper size={17} /></span>
+                    <span className="rp-listcard-name">{p.name}</span>
+                    {p.date && <span className="rp-hint">{p.date}</span>}
+                  </span>
+                </button>
+                <StatusBadge tone={p.state === "Live" ? "success" : p.state === "Draft" ? "warning" : "neutral"} glyph={false}>{p.state}</StatusBadge>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Simpler admin, change 7: old link forwarding lives with your website, not in Settings. */}
       <div id="gs-redirects"><RedirectsCard /></div>

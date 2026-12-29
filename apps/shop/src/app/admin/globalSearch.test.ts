@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchCustomers, matchOrders } from "./globalSearch";
+import { matchCustomers, matchOrders, matchSite } from "./globalSearch";
 
 const orders = [
   { id: "a1", orderId: "LM-1042", customer: { email: "Ann@x.com", name: "Ann Lee" } },
@@ -17,5 +17,17 @@ describe("global search", () => {
   it("lists each customer once", () => {
     expect(matchCustomers(orders, "lee")).toEqual([{ email: "ann@x.com", name: "Ann Lee" }]);
     expect(matchCustomers(orders, "an")).toEqual([]);
+  });
+  it("finds the website's pages, posts and collections by name, the closest kept and each kind together", () => {
+    const pages = [
+      { id: "1", title: "About", slug: "about", status: "published" },
+      { id: "2", title: "All about binding", slug: "binding", kind: "post", status: "published" },
+      { id: "3", title: "Whereabouts", slug: "where", status: "draft" },
+      { id: "4", title: "About nothing" },
+    ];
+    const found = matchSite(pages, [{ id: "c", name: "About the sea", hidden: true }], "About");
+    expect(found.map((f) => [f.kind, f.label, f.hidden])).toEqual([["Page", "About", false], ["Page", "Whereabouts", true], ["Blog post", "All about binding", false], ["Collection", "About the sea", true]]);
+    expect(matchSite(pages, [], "about", 1).map((f) => f.id)).toEqual(["1"]);
+    expect(matchSite(pages, [], "a")).toEqual([]);
   });
 });
