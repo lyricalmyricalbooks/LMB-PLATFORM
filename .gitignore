@@ -14,3 +14,4 @@ site/out/
 # US sales tax rate files: downloads and the built files (services/tax-rates/build.mjs)
 services/tax-rates/.raw/
 services/tax-rates/out/
+screens-out/
