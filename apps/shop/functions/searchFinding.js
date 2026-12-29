@@ -73,7 +73,7 @@ function createSearchFinding({ db, figures, site, fetchImpl = fetch, timeZone = 
     return next;
   }
 
-  const isOn = () => shopHas(db, "searchcheck", "onesearch", "searchfind");
+  const isOn = () => shopHas(db, "searchfind", "searchcheck", "onesearch");
 
   /** With the 15-minute round: a few pages each time through the night, then nothing until the next one. */
   async function sweep() {

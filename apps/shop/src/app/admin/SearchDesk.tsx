@@ -18,7 +18,7 @@ import { ActionMenu, EmptyState, LoadingState, PageActions, SecondaryButton, Sel
 import { ClimbHigher, ConnectGoogle, FiguresOverTime, FixResults, GettingToKnow, GoogleBusy, GoogleCard, GoogleLoading, GoogleSoon, KindIcon, NextFix, WordsPeopleTyped, type FixResult } from "./SearchFigures";
 import { KIND_MANY, KIND_WORDS, problemText, type Notice } from "./SearchPage";
 import { dayWords, deskRows, fixPins, grainFor, nextFix, searchDays, waitWords, wantsWords, type DeskRow } from "./searchOrder";
-import { SearchFinding } from "./SearchFinding";
+import { CanGoogleFind } from "./CanGoogleFind";
 import { climbs, movedBy, type Climb } from "./searchClimb";
 import { SEARCHED_PERIODS, searchedRange, wordsTyped, type SearchedDays } from "./searchedWords";
 import { useShopWords } from "./shopWords";
@@ -177,7 +177,7 @@ export function SearchDesk({ check, data, settings, site, photoOf, writable, bus
         {waiting ? <GoogleLoading small /> : next && nextDoes ? <NextFix name={next.item.title} why={why(next)} card={card(next)} action={nextDoes.label === "Write it" ? "Write better words" : nextDoes.label === "Open" ? "Open and fix" : nextDoes.label} onFix={nextDoes.does} />
           : check.checked > 0 && <BoardTile title="Ready for Google" tone="lilac" art="list" className="sf-next"><p className="rp-btile-big" data-size="words">Every page has what Google shows</p><p className="rp-btile-line">Nothing to fix today.</p></BoardTile>}
       </div>
-      {find && check.checked > 0 && <SearchFinding rows={rows} data={{ ...data, places: data.places || {} }} settings={settings} services={services} photoOf={photoOf} google={!!report || !!status?.connected} busy={busy}
+      {find && check.checked > 0 && <CanGoogleFind rows={rows} data={{ ...data, places: data.places || {} }} settings={settings} services={services} photoOf={photoOf} google={!!report || !!status?.connected} busy={busy}
         onShow={onShow} onWrite={(row) => onWrite(row, [row])} onOpen={onOpen} onMenus={onMenus} onChanged={onChanged} onNotice={onNotice} />}
       {climb.length > 0 && <ClimbHigher list={climb} actionOf={climbAction} photoOf={(c) => photoOf({ id: c.row.item.id, title: c.row.item.title })} />}
       {seen && <div className="sf-two an-tiles"><FixResults results={results} /><WordsPeopleTyped rows={wordsTyped(report!.queries)} moved={movedBy(report!.queriesBefore)} /></div>}

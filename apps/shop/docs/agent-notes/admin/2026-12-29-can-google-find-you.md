@@ -2,7 +2,7 @@
 
 Marketing › SEO, three tiles under the figures, control room switch `searchfind` (needs `onesearch`).
 
-- **Files.** `SearchFinding.tsx` draws the tiles and windows; every answer is worked out in `searchFinding.ts` (pure, tested).
+- **Files.** `CanGoogleFind.tsx` draws the tiles and windows; every answer is worked out in `searchFinding.ts` (pure, tested).
   The nightly check is server side: `docs/agent-notes/functions/2026-12-29-pages-google-lists.md`.
 - **On Google** counts a page listed at any of its addresses (`/books/` and `/products/`). A page hidden on purpose shows
   even before Google is connected. Never show Google's own state words: add new ones to `whyLeftOut`.

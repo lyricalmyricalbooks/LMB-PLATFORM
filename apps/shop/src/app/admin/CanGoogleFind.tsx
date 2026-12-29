@@ -32,7 +32,7 @@ const askedText = (l: BrokenLink) => {
   return [times, where].filter(Boolean).join(", ").replace(/^a /, "A ") + ".";
 };
 
-export function SearchFinding({ rows, data, settings, services, photoOf, google, busy, onShow, onWrite, onOpen, onMenus, onChanged, onNotice }: {
+export function CanGoogleFind({ rows, data, settings, services, photoOf, google, busy, onShow, onWrite, onOpen, onMenus, onChanged, onNotice }: {
   rows: DeskRow[]; data: Shop; settings: any; /** Each service's own page. */ services: { slug: string; name: string }[];
   photoOf: (p: { id: string; title: string }) => string | undefined; /** Google answers this shop at all. */ google: boolean; busy: string | null;
   onShow: (item: CheckItem) => void; onWrite: (row: DeskRow) => void; onOpen: (item: CheckItem) => void; onMenus: () => void;
