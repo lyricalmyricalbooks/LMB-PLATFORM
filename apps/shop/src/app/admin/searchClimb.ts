@@ -40,7 +40,7 @@ function pageWordsOf(row: DeskRow, shop: Shop, settings: any): { google: string;
 /** Another page, a collection or the shop's menus lead here. */
 function isLinked(row: DeskRow, shop: Shop, settings: any): boolean {
   const { item } = row;
-  if (item.kind === "product" && (shop.places?.collections || []).some((c: any) => insideCollection(settings)(c, shop.books.filter(live)).some((b: any) => String(b.id) === item.id))) return true;
+  if (item.kind === "product" && (shop.places?.collections || []).some((c: any) => c?.hidden !== true && insideCollection(settings)(c, shop.books.filter(live)).some((b: any) => String(b.id) === item.id))) return true;
   if (!item.slug) return false;
   const at = `/${item.slug}`, leads = (text: string) => { for (let i = text.indexOf(at); i >= 0; i = text.indexOf(at, i + 1)) if (!/[\w-]/.test(text[i + at.length] || "")) return true; return false; };
   return shop.pages.some((p) => live(p) && String(p.id) !== item.id && leads(String(p.body || "")))

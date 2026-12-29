@@ -30,6 +30,10 @@ describe("Climb higher", () => {
     const said = run((shop) => { shop.books[2].metaDescription = "Linen napkins, sent across Canada."; shop.pages[0].body += '<a href="/products/linen-napkins">Napkins</a>'; });
     expect(undone(find(said, "linen napkins canada"))).toEqual(["page", "photo"]);
   });
+  it("does not count a collection shoppers can't open", () => {
+    const list = run((shop) => { shop.settings.collections[0].hidden = true; });
+    expect(undone(find(list, "speckled dinner plates"))).toEqual(["link"]);
+  });
   it("does not take a longer address for a link", () => {
     const list = run((shop) => { shop.pages[0].body += '<a href="/products/linen-napkins-large">Large</a>'; });
     expect(undone(find(list, "linen napkins canada"))).toContain("link");

@@ -135,7 +135,7 @@ export function ClimbHigher({ list, photoOf, actionOf }: { list: Climb[]; photoO
     })}</ul>
   );
   return (
-    <BoardTile title="Climb higher on Google" aside="Searches where you’re nearly at the top" className="sf-climb">
+    <BoardTile title="Climb higher on Google" aside="Searches where you’re nearly at the top" className={list.length > CARDS ? "sf-climb sf-climb-more" : "sf-climb"}>
       {cards(list.slice(0, CARDS))}
       {list.length > CARDS && <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => setAll(true)}>See all {list.length}</SecondaryButton></div>}
       {all && <Dialog open onClose={() => setAll(false)} title="Climb higher on Google" mark={null} size="lg">{cards(list)}</Dialog>}
