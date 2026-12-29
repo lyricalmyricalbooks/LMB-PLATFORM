@@ -6,13 +6,14 @@ import type { SearchRow } from "./googleAnalytics";
 import { TrendChart, type TrendPin, type TrendPoint } from "./analytics/charts";
 import { Change, fmt } from "./analytics/parts";
 import { BoardTile, Photo } from "./riso/board";
-import { Dialog, InkButton, SecondaryButton } from "./riso/components";
+import { Dialog, InkButton, PrimaryButton, SecondaryButton } from "./riso/components";
 import { GoogleSignInButton } from "../components/brand/BrandLogo";
 import { placeText } from "./searchedWords";
 import { GOOGLE_BUTTON_WORDS, RECONNECT_WORDS } from "./googleConnect";
 import { TITLE_MAX, DESCRIPTION_MAX, type CheckKind } from "../../shared/searchCheck";
 import type { SearchDay, SearchGrain } from "./searchOrder";
 import { movedUp, type Climb } from "./searchClimb";
+import type { Rival } from "./searchSales";
 import "./search.css";
 import "./searchFigures.css";
 
@@ -144,12 +145,15 @@ export function ClimbHigher({ list, photoOf, actionOf }: { list: Climb[]; photoO
 }
 
 const FIRST = 6;
-export function WordsPeopleTyped({ rows, moved }: { rows: SearchRow[]; /** Places each search climbed since the days before. */ moved: (row: SearchRow) => number }) {
+export function WordsPeopleTyped({ rows, moved, rivals, rivalAction, photoOf }: { rows: SearchRow[]; /** Places each search climbed since the days before. */ moved: (row: SearchRow) => number;
+  /** Searches where two of the shop's pages compete. */ rivals?: Map<string, Rival[]>; rivalAction?: (row: Rival["row"]) => { label: string; does: () => void }; photoOf?: (p: { id: string; title: string }) => string | undefined }) {
   const [all, setAll] = useState(false);
+  const [clash, setClash] = useState<string | null>(null);
+  const pages = clash ? rivals?.get(clash) : undefined;
   const table = (list: SearchRow[]) => (
     <table className="sf-words">
       <thead><tr><th scope="col">Search</th><th scope="col">Your place</th><th scope="col">Seen</th><th scope="col">Opened</th></tr></thead>
-      <tbody>{list.map((r) => <tr key={r.key}><td>{r.key}</td><td><span className="sf-place" data-top={r.position <= 5.4 || undefined}>{placeText(r.position)}</span><span className="sf-moved-cell"><Moved by={moved(r)} /></span></td><td>{fmt(r.impressions)}</td><td>{fmt(r.clicks)}</td></tr>)}</tbody>
+      <tbody>{list.map((r) => <tr key={r.key}><td>{r.key}{rivals?.has(r.key) && <button type="button" className="sf-clash" onClick={() => { setAll(false); setClash(r.key); }}>{rivals.get(r.key)!.length} pages compete</button>}</td><td><span className="sf-place" data-top={r.position <= 5.4 || undefined}>{placeText(r.position)}</span><span className="sf-moved-cell"><Moved by={moved(r)} /></span></td><td>{fmt(r.impressions)}</td><td>{fmt(r.clicks)}</td></tr>)}</tbody>
     </table>
   );
   return (
@@ -157,6 +161,12 @@ export function WordsPeopleTyped({ rows, moved }: { rows: SearchRow[]; /** Place
       {rows.length ? table(rows.slice(0, FIRST)) : <p className="rp-btile-empty">Google keeps very rare searches to itself. Words show here once a few people have used them.</p>}
       {rows.length > FIRST && <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => setAll(true)}>See all {rows.length}</SecondaryButton></div>}
       {all && <Dialog open onClose={() => setAll(false)} title="What people typed" mark={null}>{table(rows)}</Dialog>}
+      {pages && <Dialog open onClose={() => setClash(null)} title={`${pages.length} pages compete`} mark={null} size="lg" description={`When people type “${clash}”, Google can’t decide which of these to show`} footerStart={<span className="sf-foot-note">Pick the page you want people to land on. Then take those words out of the others’ titles and descriptions.</span>} footer={<PrimaryButton onClick={() => setClash(null)}>Done</PrimaryButton>}>
+        <ul className="sf-lines">{pages.map(({ row, seen }) => { const does = rivalAction?.(row); return (
+          <li key={row.key}>{row.item.kind === "product" ? <Photo src={photoOf?.({ id: row.item.id, title: row.item.title })} name={row.item.title} size={44} /> : <KindIcon kind={row.item.kind} />}
+            <span><b>{row.item.title}</b><small>Shown {fmt(seen)} times for this search</small></span>
+            {does && <SecondaryButton size="sm" onClick={() => { setClash(null); does.does(); }} aria-label={`${does.label}: ${row.item.title}`}>{does.label}</SecondaryButton>}</li>); })}</ul>
+      </Dialog>}
     </BoardTile>
   );
 }

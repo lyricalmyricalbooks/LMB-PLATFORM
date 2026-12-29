@@ -66,12 +66,16 @@ export function footerTakes(slug: string, pages: any[], settings: any): boolean 
 }
 
 export type BrokenLink = { path: string; /** How often it was asked for, at least; 0 for a link found in the shop itself. */ times: number; from?: string; to?: string };
+/** The shop's own pages that no list of products or pages names (App.tsx), a file, or a page in another language. */
+const SHOPS_OWN = /^\/(?:admin|book|classes|events|journal|links|membership|rentals|sets|support)(?:\/|$)|\.[a-z0-9]{2,5}$|^\/[a-z]{2}(?:-[a-z]{2})?(?:\/|$)/;
+/** Every link to this shop in a page's text, whatever its address looks like. */
+const linksIn = (body: unknown) => { const text = String(body || ""); return [...addressesIn(text), ...[...text.matchAll(/href=["'](\/(?!\/)[^"']*)["']/gi)].map((m) => m[1].replace(/&amp;/g, "&"))]; };
 /** Addresses that lead nowhere: what people asked for, and links in the shop's own menus and pages. */
 export function brokenLinks(missed: MissedPage[], redirects: Redirect[], shop: Shop, settings: any): BrokenLink[] {
   const state = (paths: string[]) => new Map(checkOldLinks(paths, { books: shop.books, pages: shop.pages, settings, redirects }).map((l) => [l.path, l.state]));
   const live = (x: any) => (x?.status || "published") === "published";
-  const own = [...new Set([...menuLinks(shop, settings), ...shop.pages.filter(live).flatMap((p) => addressesIn(String(p.body || ""))), ...shop.books.filter(live).flatMap((b) => addressesIn(String(b.description || "")))]
-    .flatMap(addressesIn).map(normalizePath).filter(Boolean))];
+  const own = [...new Set([...menuLinks(shop, settings).filter((to) => /^\/(?!\/)/.test(to)), ...shop.pages.filter(live).flatMap((p) => linksIn(p.body)), ...shop.books.filter(live).flatMap((b) => linksIn(b.description))]
+    .map(normalizePath).filter((at) => at && !SHOPS_OWN.test(at)))];
   const states = state([...own, ...missed.map((m) => m.path)]);
   const lost = new Map(missed.filter((m) => { const s = states.get(normalizePath(m.path)); return !s || s === "missing"; }).map((m) => [normalizePath(m.path), m]));
   const found = own.filter((at) => states.get(at) === "missing");
@@ -123,12 +127,12 @@ export function placeAfter(book: any, shop: Shop, settings: any): (Place & { why
 
 /** What is wrong with an address typed by hand: "" when it leads somewhere, or to another website. */
 export function typedProblem(to: string, shop: Shop, settings: any, redirects: Redirect[] = []): string {
-  if (!to.startsWith("/")) return "";
+  if (!to.startsWith("/") || SHOPS_OWN.test(normalizePath(to))) return "";
   return checkOldLinks([to], { books: shop.books, pages: shop.pages, settings, redirects })[0]?.state === "missing" ? `There is no page at ${to}. Check the address, or pick one from the list.` : "";
 }
 
-/** The redirect list once a page is gone: its address, and every older one that led to it, go to the new place. */
-export function afterGone(list: Redirect[], from: string, to: string): { list: Redirect[]; problem: string } {
-  const gone = normalizePath(from);
-  return sendOn(list.map((r) => (normalizePath(r.to) === gone ? { ...r, to } : r)).filter((r) => normalizePath(r.to) !== normalizePath(r.from)), [{ from, to }]);
+/** The redirect list once a page is gone: every address it had, and every older one that led to it, go to the new place. */
+export function afterGone(list: Redirect[], from: string | string[], to: string): { list: Redirect[]; problem: string } {
+  const gone = [...new Set([from].flat().map(normalizePath))];
+  return sendOn(list.map((r) => (gone.includes(normalizePath(r.to)) ? { ...r, to } : r)).filter((r) => normalizePath(r.to) !== normalizePath(r.from)), gone.map((at) => ({ from: at, to })));
 }

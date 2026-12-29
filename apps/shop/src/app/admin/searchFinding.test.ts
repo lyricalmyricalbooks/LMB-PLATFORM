@@ -4,6 +4,7 @@ import { homeWords, searchCheck } from "../../shared/searchCheck";
 import { servicePages } from "../../shared/servicePages";
 import { deskRows } from "./searchOrder";
 import { afterGone, brokenLinks, footerTakes, hardToReach, onGoogle, placeAfter, placesToSend, sendOn, typedProblem, whyLeftOut } from "./searchFinding";
+import { everyAddress } from "./deleteProduct";
 
 function shopOf(change: (shop: any) => void = () => {}) {
   const shop: any = searchSample(false);
@@ -51,6 +52,16 @@ describe("Can Google find you?", () => {
   it("finds a dead link in the shop's own pages, though nobody asked for it", () => {
     const { shop } = shopOf((s) => { s.pages[0].body += '<a href="/page/gone">Our gone page</a>'; });
     expect(brokenLinks([], [], shop, shop.settings)).toEqual([expect.objectContaining({ path: "/page/gone", times: 0, from: "own" })]);
+  });
+  it("finds a dead link of any shape, and leaves the shop's own pages, files and other languages alone", () => {
+    const { shop } = shopOf((s) => { s.pages[0].body += '<a href="/old-shop/item?x=1">Old</a><a href="/events">Events</a><a href="/journal/news">News</a><a href="/fr/page/about">FR</a><a href="/files/list.pdf">List</a><a href="//other.example/x">Else</a><a href="/">Home</a>'; });
+    expect(brokenLinks([], [], shop, shop.settings).map((l) => l.path)).toEqual(["/old-shop/item"]);
+    expect(typedProblem("/events", shop, shop.settings)).toBe("");
+  });
+  it("sends every address a deleted product had to the new place", () => {
+    const from = everyAddress({ id: "B1", slug: "moss-mug" }), { list, problem } = afterGone([], from, "/collections/all");
+    expect(problem).toBe("");
+    expect(list.map((r) => r.from).sort()).toEqual(["/books/b1", "/books/moss-mug", "/products/b1", "/products/moss-mug"]);
   });
   it("sends a deleted product's address, and older ones that led to it, to its collection", () => {
     const { shop } = shopOf(), book = shop.books[0], place = placeAfter(book, shop, shop.settings)!;

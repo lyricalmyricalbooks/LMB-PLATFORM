@@ -133,7 +133,7 @@ function buildFairDayEmail(summary, { link = p => p, words = t => t } = {}) {
       <h3 style="margin:24px 0 8px;">${escapeHtml(words("By book"))}</h3>
       <table style="width:100%;border-collapse:collapse;">${titles}</table>${more}
       <p style="margin:24px 0 0;"><a href="${link("/admin#sales")}">Compare your fair days in All sales &rarr;</a></p>
-      <p style="margin:24px 0 0;color:#999;font-size:12px;">From the sales the Fair till had uploaded by this evening. A phone that was still offline adds its sales when it next connects. Turn this email off in Settings › Email sender › Shop alerts.</p>
+      <p style="margin:24px 0 0;color:#999;font-size:12px;">From the sales the Fair till had uploaded by this evening. A phone that was still offline adds its sales when it next connects. Turn this email off in Settings, Emails, To you.</p>
     </div>`;
   const subject = `[FAIR DAY] ${totalsText(summary.totals)} · ${summary.sales} ${summary.sales === 1 ? "sale" : "sales"}${summary.fairs.length ? ` at ${summary.fairs[0]}` : ""}`;
   return { subject, html };

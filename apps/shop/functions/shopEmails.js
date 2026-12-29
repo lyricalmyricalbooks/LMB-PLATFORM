@@ -15,7 +15,7 @@ function shopEmails({
   onBrowserRequest, onDocumentCreated, admin, db, mailer, applyCors, requireAdmin, ADMIN_TO,
   DEFAULT_NOTIFICATIONS, RESEND_API_KEY, claimEmailSend, cleanRecipients, compileEmailTemplate,
   loadNotificationSettings, logEmailAttempt, publicOutboxEntry, sendEmail, sendQueuedEmail,
-  sendWeeklySummary, sendFairDaySummary, siteLink, zone = shopTimeZone, now = () => Date.now(), onNewMessage = async () => {},
+  sendWeeklySummary, sendFairDaySummary, sendMonthlySearch, siteLink, zone = shopTimeZone, now = () => Date.now(), onNewMessage = async () => {},
 }) {
   // Studio › Style › Customer accounts. On unless the published design turns it off.
   async function customerAccountsEnabled() {
@@ -292,6 +292,17 @@ function shopEmails({
         } catch (err) {
           console.error("weeklySummaryNow failed:", err);
           res.status(500).json({ error: "The summary couldn't be sent just now. Check Recent deliveries below and try again in a minute." });
+        }
+        return;
+      }
+
+      // Emails › Shop alerts › Send me last month's now (what Google brought in).
+      if (body.action === "monthlySearchNow") {
+        try {
+          res.status(200).json({ ok: true, ...await sendMonthlySearch() });
+        } catch (err) {
+          console.error("monthlySearchNow failed:", err);
+          res.status(500).json({ error: "That email couldn't be sent just now. Try again in a minute." });
         }
         return;
       }

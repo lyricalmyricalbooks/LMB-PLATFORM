@@ -108,6 +108,7 @@ export function ShopSettings({
   saveSection,
   onUnderConstruction,
   onOpenOrders,
+  monthlySearch,
   onOpenExtra,
   subTab,
   onSubTabChange,
@@ -211,7 +212,7 @@ export function ShopSettings({
           {activeTab === "move" && <Suspense fallback={<LoadingState label="Opening your shop…" />}><MoveShopPage /></Suspense>}
           {activeTab === "close" && <CloseShopSettings />}
           {/* Communications was retired: its links open Notifications. */}
-          {(activeTab === "notifications" || activeTab === "communications") && <NotificationEditor focus={activeTab === "communications" ? "sender" : undefined} subTab={subTab} onSubTabChange={onSubTabChange} />}
+          {(activeTab === "notifications" || activeTab === "communications") && <NotificationEditor monthlySearch={monthlySearch} focus={activeTab === "communications" ? "sender" : undefined} subTab={subTab} onSubTabChange={onSubTabChange} />}
         </m.div>
       </AnimatePresence>
     </div>

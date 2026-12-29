@@ -165,7 +165,7 @@ async function handleSearchConsole(body, deps) {
     query(cur),
     query({ startDate: range.prevStartDate, endDate: range.prevEndDate, dataState: "all" }),
     // Google lists the most opened first, so pages that are seen but hardly opened are far down: ask for plenty.
-    query({ ...cur, dimensions: ["query"], rowLimit: 100 }),
+    query({ ...cur, dimensions: ["query"], rowLimit: deps.wide && body?.detail === true ? 500 : 100 }),
     query({ ...cur, dimensions: ["page"], rowLimit: 500 }),
     query({ startDate: range.prevStartDate, endDate: range.prevEndDate, dataState: "all", dimensions: ["page"], rowLimit: 500 }),
   ]);
