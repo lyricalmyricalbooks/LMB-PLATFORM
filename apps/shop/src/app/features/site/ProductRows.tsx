@@ -5,7 +5,6 @@ import { useCart } from "../../CartContext";
 import { useCurrency } from "../../CurrencyContext";
 import { CardLines } from "./CardLines";
 import { needsChoice, quickAddChoice } from "./buyable";
-import { placeholderImage } from "./constants";
 import { showsSale } from "./displayPrice";
 import { framingStyle } from "./photoFraming";
 import { photoSrcSet } from "./photoSources";
@@ -32,8 +31,9 @@ export function ProductRows({ items, design, showPrice = true, showAdd = true, e
           <li key={product.id || i} {...own} className="fm-card fm-row" data-out={note ? "" : undefined}>
             <a href={href} aria-label={label} onClick={onOpen} className="fm-row-link" />
             <h3 className="fm-card-title">{product.title}</h3>
-            {design?.rowPhotos !== "none" && <div className="fm-row-photo">
-              <img src={photo?.url || placeholderImage(design, product)} {...photoSrcSet(photo, "(min-width: 768px) 260px, 90px")} alt="" loading={eager && i < 4 ? "eager" : "lazy"} decoding="async" style={framingStyle(photo)} />
+            {/* A product without a photo is a line of words: an empty picture box would break the list. */}
+            {design?.rowPhotos !== "none" && photo?.url && <div className="fm-row-photo">
+              <img src={photo.url} {...photoSrcSet(photo, "(min-width: 768px) 260px, 90px")} alt="" loading={eager && i < 4 ? "eager" : "lazy"} decoding="async" style={framingStyle(photo)} />
               <PhotoToneDefs photo={photo} />
             </div>}
             <CardLines design={design} product={product} />

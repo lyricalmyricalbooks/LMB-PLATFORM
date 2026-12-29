@@ -25,6 +25,8 @@
 @media (max-width: 767px) {
   .fm-band-in[data-at^="top"] .fm-band-note { margin: auto 0 14px; }
   .fm-band[data-opening] .fm-band-word[data-at^="top"] { top: 116px; }
+  /* On a phone the products fill the foot of the band from side to side: a word down there would be behind them. */
+  .fm-band-word[data-at^="bottom"] { top: 44px; bottom: auto; }
 }
 @media (min-width: 768px) {
   .fm-band-in { min-height: clamp(620px, 100svh, 900px); padding: 104px var(--page-side, 28px) 44px; }
@@ -34,6 +36,9 @@
   .fm-band[data-opening] .fm-band-word[data-at^="top"] { top: 96px; }
   .fm-band-word[data-at^="bottom"] { bottom: 88px; }
   .fm-stand { --stand-h: clamp(360px, 62svh, 560px); --stand-gap: 32px; }
+  /* One or two products stand clear of a word at the foot of the band. */
+  .fm-band-in[data-at^="bottom"] .fm-stand:not(:has(> :nth-child(3))) { justify-content: flex-start; padding-inline: 4%; }
+  .fm-band-in[data-at="bottom-left"] .fm-stand:not(:has(> :nth-child(3))) { justify-content: flex-end; }
   .fm-stand-words { font-size: 17px; margin-top: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .fm-stand-photo img { transition: none; } .fm-stand-item:hover .fm-stand-photo img { transform: none; } }
@@ -98,7 +103,7 @@
 [data-pdp-layout="band"] .fm-gp-buy { order: 4; }
 [data-pdp-layout="band"] .fm-gp-words { order: 5; }
 [data-pdp-layout="band"] .fm-gp-facts { order: 6; }
-[data-pdp-layout="band"] :is(.fm-pdp-desc-text, .fm-pdp-meta, .fm-pdp-price, .fm-pdp-title, .fm-pdp-record, .fm-pdp-stock) { color: inherit; }
+[data-pdp-layout="band"]:not(#fm-x) :is(.fm-pdp-desc-text, .fm-pdp-meta, .fm-pdp-price, .fm-pdp-title, .fm-pdp-record, .fm-pdp-stock) { color: inherit; }
 [data-pdp-layout="band"] .fm-pdp-price.fm-pdp-price { font-family: var(--body-font); font-weight: 600; letter-spacing: 0; line-height: 1.2; }
 [data-pdp-layout="band"] .fm-pdp-desc-text.fm-pdp-desc-text { font-size: 17px; line-height: 1.45; }
 [data-pdp-layout="band"] .fm-pdp-photos.fm-pdp-photos { position: relative; z-index: 1; max-width: none; margin: 0; }
@@ -109,6 +114,7 @@
 [data-pdp-layout="band"] .fm-pdp-record.fm-pdp-record { margin: 0; font-size: 15px; line-height: 1.5; border: 0; }
 [data-pdp-layout="band"] .fm-pdp-record.fm-pdp-record :is(dt, dd) { padding-block: 9px; font-size: 15px; letter-spacing: 0; text-transform: none; color: inherit; border-color: color-mix(in srgb, currentColor 22%, transparent); }
 [data-pdp-layout="band"] .fm-gp-buy button { font-size: 17px; }
+[data-pdp-layout="band"]:not(#fm-x) .fm-gp-buy .custom-btn { letter-spacing: 0; text-transform: none; }
 [data-pdp-page="band"] > .fm-pn-below { padding: 56px var(--page-side, 28px); }
 @media (min-width: 1024px) {
   [data-pdp-layout="band"].fm-pdp-grid.fm-pdp-grid { display: grid; grid-template-columns: minmax(260px, 310px) minmax(0, 1fr) minmax(260px, 310px); align-items: end; gap: 24px; min-height: clamp(620px, calc(100svh - var(--starts-at, 80px)), 860px); padding-bottom: 44px; }
@@ -225,7 +231,7 @@
 .fm-row-add:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 .fm-rows > [data-out] .fm-card-title.fm-card-title { opacity: .72; }
 .fm-rows:not([data-photos]) > :nth-child(even) :is(.fm-row-photo, .fm-photo-frame), .fm-rows[data-photos="before"] :is(.fm-row-photo, .fm-photo-frame) { order: 0; }
-.fm-rows[data-photos="none"] .fm-photo-frame { display: none; }
+.fm-rows[data-photos="none"] .fm-photo-frame, .fm-shop-grid.fm-rows .fm-photo-frame.fm-photo-frame[data-no-photo] { display: none; }
 @media (min-width: 768px) {
   .fm-rows { --row-gap: 36px; --row-photo: 1.18; }
   .fm-rows > :is(.fm-row, .fm-card) { min-height: var(--row-h, 146px); }
@@ -280,6 +286,8 @@
 }
 
 /* A product's page as a counter: the name across the page, the photo standing on a bar of colour that holds everything to buy it. */
+/* The last thing on a page that runs to its edges: reviews end with room under them. */
+[data-fm-store]:has([data-pdp-page="counter"], [data-pdp-page="scene"], [data-pdp-page="halves"]) [data-store-region="productReviews"] { padding-bottom: 72px; }
 [data-pdp-page="counter"][data-pdp-page] { max-width: none; padding: 0; }
 [data-pdp-page="counter"] > :is(.fm-pdp-crumb, button) { margin-inline: var(--page-side, 28px); }
 [data-pdp-layout="counter"].fm-pdp-grid.fm-pdp-grid { display: flex; flex-direction: column; align-items: stretch; gap: 0; margin: 0; overflow: hidden; }

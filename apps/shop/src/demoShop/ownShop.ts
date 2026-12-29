@@ -111,7 +111,7 @@ export function ownSections(sections: Section[], look: OwnLook, books: any[], fr
         if (grids === 1 && set.gridStyle === "wall") return put({ title, note: opening.body, eyebrow: "", linkText: opening.ctaText, linkUrl: "/collections/all", productSource: "all", productCategory: "", ...(books.some((b) => money(b) > 0) ? {} : { showPrices: false }) });
         // So is a colour band (its large word is their name), a big list, and two halves; a band more for each shelf, and one more pair of halves.
         if (["band", "rows", "halves"].includes(set.gridStyle)) {
-          const band = set.gridStyle === "band", shelf = shelves[grids - 2];
+          const band = set.gridStyle === "band", shelf = shelves[band ? grids - 1 : grids - 2]; // The opening band has the first shelf's colour already.
           if (grids > 1 && (set.gridStyle === "rows" || !shelf || !withPhoto.some((b) => b.categories[0] === shelf))) return null;
           const photo = set.leadImageUrl !== undefined ? take() : null;
           return put({ title: grids > 1 ? shelf : band ? look.name : title, note: grids > 1 || band ? "" : opening.body, eyebrow: "", linkText: grids > 1 || band ? "" : opening.ctaText, linkUrl: "/collections/all", ...(set.leadImageUrl !== undefined ? { leadImageUrl: photo?.photos[0].url || "", leadImageAlt: photo?.title || "" } : {}),
@@ -122,7 +122,7 @@ export function ownSections(sections: Section[], look: OwnLook, books: any[], fr
         // Whole pictures of the shop's own, each with its one dot on the product; the starter's dots fit its own drawings only.
         if (set.layout !== "scene") return null;
         const b = take(), first = scenes++ === 0;
-        return b ? put({ title: first ? title : b.title, body: "", imageUrl: b.photos[0].url, imageUrl__focalX: 50, imageUrl__focalY: 50, imageAlt: b.title, items: [{ id: `own-${scenes}`, productSlug: b.slug, x: 50, y: 60 }] }) : null;
+        return b ? put({ title: first ? title : b.title, body: "", sceneWords: "under", imageUrl: b.photos[0].url, imageUrl__focalX: 50, imageUrl__focalY: 50, imageAlt: b.title, items: [{ id: `own-${scenes}`, productSlug: b.slug, x: 50, y: 60 }] }) : null;
       }
       case "GallerySection": {
         const items = withPhoto.slice(0, 6).map((b) => ({ imageUrl: b.photos[0].url, alt: b.title, caption: b.title, meta: "", group: b.categories[0] || "" }));

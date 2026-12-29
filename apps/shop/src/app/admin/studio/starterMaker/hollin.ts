@@ -54,7 +54,7 @@ export const HOLLIN: Recipe = {
   shelves: [ORANGE, YELLOW, BLUE, PINK],
   starterPages: ["about", "shipping", "contact"],
   menus: {
-    regions: { productReviewsVisible: false },
+    regions: { productReviewsVisible: false, searchPhotoImageFit: "contain", searchPhotoBorderWidth: 0 },
     navOneList: true, navOrder: ["shop"],
     menus: {
       header: [],

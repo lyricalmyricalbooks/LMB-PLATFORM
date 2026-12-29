@@ -108,4 +108,4 @@ export const standSizes = (count: number, mixed: boolean): number[] =>
 
 /** The shop page's title on bands: as large as the owner asks and never wider than the page, whatever the category is called. */
 export const bandHeading = (design: any, title: unknown): CSSProperties =>
-  ({ "--band-head": `${Number(design?.catalogHeadingSize) || 200}px`, "--band-head-phone": `${Number(design?.catalogHeadingSizeMobile) || 104}px`, "--band-letters": longestWord(title), "--band-letter": letterWidth(design?.headingFont) === 0.5 ? 0.42 : 0.58 } as CSSProperties);
+  ({ "--band-head": `${Number(design?.catalogHeadingSize) || 200}px`, "--band-head-phone": `${Number(design?.catalogHeadingSizeMobile) || 104}px`, "--band-letters": Math.max(6.5, longestWord(title)), "--band-letter": letterWidth(design?.headingFont) === 0.5 ? 0.42 : 0.58 } as CSSProperties);

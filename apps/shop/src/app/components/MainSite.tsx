@@ -1088,7 +1088,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                       </button>
                       )}
                       <Link to={productHref(slug)}>
-                        <div className={`relative fm-surface fm-photo-frame mb-4 overflow-hidden ${isReferenceCatalog || cardStyle === "minimal" ? "" : "border border-white/5 shadow-2xl"}`} style={edgeToEdge ? undefined : { borderRadius: storefrontCardRadius, aspectRatio: imageAspectStyle }}>
+                        <div data-no-photo={item.photos?.[0]?.url ? undefined : ""} className={`relative fm-surface fm-photo-frame mb-4 overflow-hidden ${isReferenceCatalog || cardStyle === "minimal" ? "" : "border border-white/5 shadow-2xl"}`} style={edgeToEdge ? undefined : { borderRadius: storefrontCardRadius, aspectRatio: imageAspectStyle }}>
                           <SkeletonImage
                             src={item.photos?.[0]?.url || placeholderImage(activeDesign, item)}
                             {...photoSrcSet(item.photos?.[0], gridPhotoSizes(gridSteps, { photo: item.photos?.[0], frame: imageAspect, cover: storefrontImageFit === "object-cover" }))}

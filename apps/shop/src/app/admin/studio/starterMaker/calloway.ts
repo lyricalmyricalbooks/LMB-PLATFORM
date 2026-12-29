@@ -52,7 +52,7 @@ export const CALLOWAY: Recipe = {
   shelves: [BREAD, BUNS, TARTS, PANTRY],
   starterPages: ["about", "shipping", "contact"],
   menus: {
-    regions: { productReviewsVisible: false },
+    regions: { productReviewsVisible: false, searchPhotoImageFit: "contain", searchPhotoBorderWidth: 0 },
     navOneList: true, navOrder: ["shop"],
     menus: {
       header: [],
