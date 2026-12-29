@@ -11,6 +11,9 @@ import { afterGone, placeAfter } from "./searchFinding";
 export const hadAnAddress = (book: any) => !!(book?.slug || book?.id) && isLiveBook(book);
 export const oldAddress = (book: any) => productHref(encodeURIComponent(book.slug || book.id));
 
+/** Every address that opened it: by its name or its number, under /books/ and /products/ (both open every product). */
+export const everyAddress = (book: any): string[] => [oldAddress(book), ...[book.slug, book.id].filter(Boolean).flatMap((x) => ["books", "products"].map((base) => `/${base}/${encodeURIComponent(x)}`))];
+
 /** Where its old address would go by itself, or null when the shop has nothing close (or the control room has this off). */
 export async function placeFor(book: any, books: any[]) {
   if (!hadAnAddress(book)) return null;
@@ -23,7 +26,7 @@ export async function deleteProductAndSend(book: any, to: string): Promise<strin
   await adminApi.deleteBook(book.id);
   if (!to) return "";
   try {
-    const { list, problem } = afterGone(await adminApi.getRedirects(), oldAddress(book), to);
+    const { list, problem } = afterGone(await adminApi.getRedirects(), everyAddress(book), to);
     if (problem) return problem;
     await adminApi.saveRedirects(list);
     return "";

@@ -145,7 +145,7 @@ function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdm
       // Which pages Google lists, and which addresses lead nowhere (searchFinding.js).
       if (req.body?.op === "finding") {
         if (!await hitLimit(db, "search-finding", req, LIMITS.ga4)) return void res.status(429).json({ error: "Too many requests. Wait a few minutes." });
-        return void res.status(200).json(await require("./searchFinding").createSearchFinding({ db, figures, site: require("./shopConfig").siteUrl }).answer());
+        return void res.status(200).json(await require("./searchFinding").createSearchFinding({ db, figures, site: require("./shopConfig").shopConfig.siteUrl }).answer());
       }
       // "Is it working?" sorts every search by whether it has the shop's name in it, so it asks for more of them.
       const wide = req.body?.detail === true && await require("./featureGate").shopHas(db, "searchsales");
