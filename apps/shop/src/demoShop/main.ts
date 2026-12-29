@@ -66,7 +66,7 @@ async function showShop() {
 }
 
 /**
- * The one thing on the page that isn't the shop: a small black pill saying it's a sample, with the way to start one.
+ * The one thing on the page that isn't the shop: a slim black strip saying it's a sample, with the way to start one.
  * Drawn outside the shop's own page (it isn't part of any shop), in the Colophon look.
  */
 function showSampleBar(starterName: string, picked: { starter: string; style: string; sells?: string; kind?: string; lead?: string }, french: boolean, country: string) {
@@ -74,12 +74,12 @@ function showSampleBar(starterName: string, picked: { starter: string; style: st
   bar.lang = french ? "fr-CA" : "en";
   bar.setAttribute("aria-label", french ? "Boutique fictive" : "Sample shop");
   bar.dataset.demoBar = "";
-  // In the corner, where openings leave room: centred along the bottom it covered the headline and its links.
-  bar.style.cssText = "position:fixed;right:16px;bottom:16px;width:max-content;z-index:2147483000;display:flex;align-items:center;gap:4px;"
-    + "max-width:calc(100vw - 32px);box-sizing:border-box;padding:6px 6px 6px 16px;border-radius:999px;background:#1d1b16;color:#fff;"
-    + "font:500 14px/1.3 Archivo,Inter,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.25)";
+  // Above the shop, in the page's own flow: floating over it, the bar covered openings on a phone and a product page's
+  // buttons on a computer (29 December 2026).
+  bar.style.cssText = "display:flex;align-items:center;gap:4px;box-sizing:border-box;padding:4px 8px 4px 16px;background:#1d1b16;color:#fff;"
+    + "font:500 14px/1.3 Archivo,Inter,system-ui,sans-serif";
   const words = document.createElement("span");
-  words.style.cssText = "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+  words.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
   const small = window.matchMedia("(max-width: 480px)").matches;
   words.textContent = french ? (small ? "Démo" : "Boutique fictive") : small ? "Sample" : "Sample shop";
   const start = document.createElement("a");
@@ -107,12 +107,6 @@ function showSampleBar(starterName: string, picked: { starter: string; style: st
   if (picked.lead) destination.searchParams.set("lead", picked.lead);
   other.href = destination.href;
   other.style.cssText = "display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:white;text-decoration:underline";
-  if (small) {
-    // A slim strip above the shop on a phone: floating over it, the bar covered the opening's words.
-    bar.style.cssText += "position:static;width:auto;max-width:none;padding:4px 8px 4px 16px;border-radius:0;box-shadow:none";
-    words.style.flex = "1";
-  }
   bar.append(words, other, start);
-  if (small) document.body.prepend(bar);
-  else document.body.append(bar);
+  document.body.prepend(bar);
 }
