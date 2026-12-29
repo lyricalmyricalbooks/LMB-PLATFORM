@@ -104,7 +104,7 @@ function OrderTrackingContent() {
   const [maker] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("maker") || "").trim()));
   // And a stockist's own page: ?stockist=<link> (functions/stockistPages.js).
   const [stockist] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("stockist") || "").trim()));
-  const [invoicePay] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("invoicePay") || "").trim()));
+  const [invoicePay] = useState(() => { const t = typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("invoicePay") || "").trim(); return /^[a-f0-9]{32}$/.test(t) ? t : ""; });
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const run = (action: "confirm" | "unsubscribe", set: (v: "working" | "done" | "failed") => void, welcomed?: () => void) => {
@@ -307,15 +307,15 @@ function OrderTrackingContent() {
           <Link to="/" className="fm-track-link fm-track-mono">
             <ArrowLeft size={14} aria-hidden="true" /> {getCopy(settings?.design, "trackBack")}
           </Link>
-          {!maker && !stockist && <span className="fm-track-mono">{getCopy(settings?.design, "trackEyebrow")}</span>}
+          {!maker && !stockist && !invoicePay && <span className="fm-track-mono">{getCopy(settings?.design, "trackEyebrow")}</span>}
         </div>
       </nav>
 
       {/* A photo sits beside the look-up form only: an order needs the room. */}
-      <PageBeside design={maker || stockist || order ? null : settings?.design}>
+      <PageBeside design={maker || stockist || invoicePay || order ? null : settings?.design}>
       <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-12 sm:pt-16 relative z-10">
         <AnimatePresence mode="wait">
-          {maker ? <MakerPage key="maker" token={maker} design={settings?.design} /> : stockist ? <StockistPage key="stockist" token={stockist} design={settings?.design} /> : !order ? (
+          {maker ? <MakerPage key="maker" token={maker} design={settings?.design} /> : stockist ? <StockistPage key="stockist" token={stockist} design={settings?.design} /> : invoicePay ? <InvoicePay key="invoice" token={invoicePay} design={settings?.design} /> : !order ? (
             /* Look-up form */
             <m.div {...regionProps("trackingForm")} key="search-form"
               initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
@@ -331,7 +331,6 @@ function OrderTrackingContent() {
                   <p>{getCopy(settings?.design, unsubscribe === "working" ? "trackUnsubWorking" : unsubscribe === "done" ? "trackUnsubDone" : "trackUnsubFailed")}</p>
                 </div>
               )}
-              {/^[a-f0-9]{32}$/.test(invoicePay) && <InvoicePay token={invoicePay} design={settings?.design} />}
               {newsConfirm && (
                 <div className="fm-track-notice mb-6" data-tone={newsConfirm === "failed" ? "danger" : undefined} role="status"
                   data-studio-target="copy:Order tracking" data-studio-label="Newsletter confirmation message">

@@ -12,6 +12,7 @@ exports.documentPress = documentPress;
 exports.documentDetails = documentDetails;
 exports.documentTable = documentTable;
 exports.documentTotals = documentTotals;
+exports.documentPay = documentPay;
 exports.documentFooter = documentFooter;
 exports.documentFrame = documentFrame;
 exports.documentPage = documentPage;
@@ -38,7 +39,7 @@ function documentCss() {
         ".doc-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}",
         ".doc-details>div{border:1px solid #e4e1da;border-radius:16px;padding:12px 14px;break-inside:avoid}",
         ".doc-details dt{font:11px 'DM Mono',ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em;color:#67635b;margin-bottom:4px}",
-        ".doc-details dd{margin:0;font-weight:600}",
+        ".doc-details dd{margin:0;font-weight:600;overflow-wrap:anywhere}",
         "table.doc-table{width:100%;border-collapse:separate;border-spacing:0;margin-top:8px}",
         ".doc-table th{font:11px 'DM Mono',ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em;text-align:left;color:#55524b;background:#efede8;padding:10px 10px}",
         ".doc-table th:first-child{border-radius:12px 0 0 12px}.doc-table th:last-child{border-radius:0 12px 12px 0}",
@@ -51,6 +52,11 @@ function documentCss() {
         ".doc-totals{margin:14px 0 0 auto;width:min(340px,100%);break-inside:avoid;background:#efede8;border-radius:20px;padding:10px}",
         ".doc-totals div{display:flex;justify-content:space-between;gap:16px;padding:5px 10px}",
         ".doc-totals .strong{background:#a9e8c6;border-radius:14px;font-weight:700;font-size:17px;margin-top:6px;padding:12px 12px}",
+        // The pay box: words and a button on the sky tile, the code to scan on white so any phone reads it.
+        ".doc-pay{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:14px;background:#b0dcff;border-radius:20px;padding:18px 20px;break-inside:avoid}",
+        ".doc-pay strong{display:block;font-size:18px}.doc-pay p{margin:2px 0 12px}",
+        ".doc-pay a{display:inline-block;background:#1f1e1b;color:#ffffff;text-decoration:none;font-weight:600;border-radius:999px;padding:11px 20px}",
+        ".doc-pay img{flex:none;width:112px;height:112px;background:#ffffff;border-radius:14px;padding:4px}",
         ".doc-foot{margin-top:24px;border-top:1px solid #e4e1da;padding-top:12px;font-size:12px;color:#55524b;white-space:pre-wrap}",
     ].join("");
 }
@@ -80,6 +86,10 @@ function documentTotals(totals = []) {
     if (!totals.length)
         return "";
     return `<div class="doc-totals">${totals.map(t => `<div class="${t.strong ? "strong" : ""}"><span>${escape(t.label)}</span><span>${escape(t.value)}</span></div>`).join("")}</div>`;
+}
+/** Pay by card: the button for a screen, the code (a picture address the caller made) for paper. */
+function documentPay(pay) {
+    return `<div class="doc-pay"><div><strong>${escape(pay.title)}</strong><p>${escape(pay.note)}</p><a href="${escape(pay.url)}">${escape(pay.button)}</a></div>${pay.code ? `<img src="${escape(pay.code)}" alt="Code to scan and pay">` : ""}</div>`;
 }
 /** Notes and terms at the foot. */
 function documentFooter(text = "") {

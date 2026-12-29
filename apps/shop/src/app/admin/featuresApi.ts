@@ -44,6 +44,9 @@ export const useReceiptFinder = (): boolean => useAdminFeatures().on.includes("r
 /** Whether the owner can write to people from an event, a class, a booking day, a rental or a membership. */
 export const useWriteOn = (): boolean => !useAdminFeatures().off.includes("writeall");
 
+/** Whether new invoices can carry a card pay link (stockroom/invoiceCardPay.ts). Links already sent stay. */
+export const useInvoiceLinks = (): boolean => !useAdminFeatures().off.includes("invoicelinks");
+
 export function useAdminFeatures(enabled = true, running: readonly FeatureId[] = NONE_RUNNING): AdminFeatures {
   const [platform, setPlatform] = useState<any>(null);
   useEffect(() => (enabled ? featuresData.watch(setPlatform) : undefined), [enabled]);

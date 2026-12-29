@@ -1,6 +1,6 @@
 import { describe, it, test, expect } from "vitest";
 import { createRequire } from "node:module";
-const { buildStockistReceipt, handleStockistReceipt } = createRequire(import.meta.url)("./stockistReceipt");
+const { buildStockistNote, buildStockistReceipt, handleStockistReceipt } = createRequire(import.meta.url)("./stockistReceipt");
 
 const input = { to: "shop@example.com", stockistName: "Harbour <b>", invoiceNum: "INV-7", amount: "CA$40.00", paidOn: "Nov 11, 2026" };
 
@@ -41,7 +41,6 @@ test("says so when the address is bad or the send fails, sending nothing twice",
 });
 
 describe("stockist note (invoice reminder)", () => {
-  const { buildStockistNote } = createRequire(import.meta.url)("./stockistReceipt");
   it("escapes the words and keeps paragraphs", () => {
     const e = buildStockistNote({ to: "shop@example.com", subject: "Reminder: invoice INV-1", text: "Hi <b>Ann</b>,\n\nPay here:\nhttps://x.example" });
     expect(e.to).toBe("shop@example.com");
@@ -51,5 +50,25 @@ describe("stockist note (invoice reminder)", () => {
   it("refuses two addresses or no words", () => {
     expect(() => buildStockistNote({ to: "a@example.com, b@example.com", subject: "s", text: "t" })).toThrow();
     expect(() => buildStockistNote({ to: "a@example.com", subject: "s", text: "" })).toThrow();
+  });
+});
+
+describe('an invoice email with a Pay button', () => {
+  const payBase = 'https://press.example/track?invoicePay=';
+  const note = (pay, more = {}) => buildStockistNote({ to: 'corner@example.com', subject: 'Invoice 12', text: 'Hello <b>', bill: { title: 'Invoice 12', rows: [['4 × Salt <i>', 'CA$248.00']], total: ['Total', 'CA$248.00'], pay, ...more } }, { shopName: 'Moth & Co', payBase }).html;
+  it('opens only the shop\'s own pay page', () => {
+    expect(note({ label: 'Pay CA$248.00', url: payBase + 'a'.repeat(32) })).toContain(`href="${payBase}${'a'.repeat(32)}"`);
+    for (const url of ['https://evil.example/pay', payBase + 'short', `${payBase}${'a'.repeat(32)}"onclick=`, 'javascript:alert(1)', '']) expect(note({ label: 'Pay', url })).not.toContain('<a ');
+  });
+  it('writes an older stockroom\'s link out as words', () => {
+    const html = note({ label: 'Pay CA$248.00', url: 'https://buy.stripe.example/abc' });
+    expect(html).toContain('Pay CA$248.00: https://buy.stripe.example/abc');
+    expect(html).not.toContain('<a ');
+  });
+  it('escapes every word', () => {
+    const html = note(null);
+    expect(html).toContain('Salt &lt;i&gt;');
+    expect(html).toContain('Hello &lt;b&gt;');
+    expect(html).toContain('Moth &amp; Co');
   });
 });

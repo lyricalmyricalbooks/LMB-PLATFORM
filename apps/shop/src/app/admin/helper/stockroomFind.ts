@@ -48,7 +48,11 @@ export const stateOf = (records: StockroomRecords, id: string): Rec => (records.
 function kept(result: BookSaveResult | SettingSaveResult) {
   if (result.status !== "saved" && result.status !== "unchanged") throw new Error(describeResult(result).text);
 }
-export const saveBook = async (id: string, change: (s: Rec) => Rec) => kept(await stockroomWriteApi.saveBookState(id, change as never));
+export async function saveBook(id: string, change: (s: Rec) => Rec): Promise<Rec> {
+  const result = await stockroomWriteApi.saveBookState(id, change as never);
+  kept(result);
+  return (result as { state: Rec }).state;
+}
 export async function saveSetting(key: string, change: (current: unknown) => unknown): Promise<unknown> {
   const result = await stockroomWriteApi.updateSetting(key, change);
   kept(result);

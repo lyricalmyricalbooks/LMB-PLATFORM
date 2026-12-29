@@ -1,21 +1,20 @@
 // Stockroom › Stockists › Invoices: the list of every invoice, the invoice details (name, address, terms, bank), and
 // making, editing, sending, deleting and printing an invoice. Rules and saves are in invoiceMake.ts, the printed page in
 // invoicePaper.ts. Every save goes through stockroomWrite.ts and its result is always shown (WRITING.md).
-import { invoiceTaxFor, resaleCertificate } from "./invoiceTax";
-import { usePublicSettings } from "./shopSettingsHook";
 import { US_SHOP } from "../moneySign";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
 import { MoreMenu } from "../riso/calm";
 import { BigFigure, Board, BoardTile, FilterTabs, Initials, InitialsStack, ListCard, TileList, TileRow } from "../riso/board";
-import { ActionMenu, Dialog, EmptyState, IconButton, PageActions, PageHead, PrimaryButton, SecondaryButton, StatusBadge, TextArea, TextField, useConfirm } from "../riso/components";
-import { FormMore, FormChoice, FormField, FormPage, FormReadOnly, FormRow, FormSection, FormToggle, StatusBar, SummaryRail, formStatus } from "../riso/FormKit";
+import { ActionMenu, Dialog, EmptyState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, TextArea, TextField, useConfirm } from "../riso/components";
+import { FormToggle } from "../riso/FormKit";
 import "../riso/story.css";
 import "./sales.css";
 import "../lists.css";
+import { useInvoiceLinks } from "../featuresApi";
 import { useHandOver } from "../helper/handOver";
-import { useReplaceForm, useTellUnsaved, type Unsaved } from "../helper/replaceForm";
+import { useReplaceForm } from "../helper/replaceForm";
 import { useShopWords } from "../shopWords";
 import { invoiceReminderState } from "@stockroom/payment-reminders.js";
 import { logReminder, promiseUntil, reminderMail, remindQuestion, remindRefusal } from "./invoiceRemind";
@@ -24,14 +23,16 @@ import { shopProfile } from "../../../lib/shopProfile";
 import { shopNameFromSettings } from "../../../shared/shopIdentity";
 import { adminApi } from "../api";
 import {
-  blankForm, blankLine, cleanInvoiceSettings, copyForm, invoiceEmail, deleteInvoiceChange, formBookIds, formFromInvoice, formTotals, INVOICE_SETTINGS_KEY, invoiceList,
-  invoiceProblem, invoiceSettingsChange, currencyFor, markEmailedChange, markSentChange, newInvoiceId, nextNumber, ownerChoices, pendingSaleLines, saveInvoiceChange,
-  stockistNames, stockistRecord, todayText, inFilter, invoicesSummary, type InvoiceFilter, type InvoiceForm, type InvoiceLine, type InvoiceRow, type InvoiceSettings,
+  blankForm, cleanInvoiceSettings, copyForm, invoiceEmail, formFromInvoice, INVOICE_SETTINGS_KEY, invoiceList, invoiceSettingsChange, markSentChange,
+  stockistNames, todayText, inFilter, invoicesSummary, type InvoiceFilter, type InvoiceForm, type InvoiceRow, type InvoiceSettings,
 } from "./invoiceMake";
+import { InvoiceEditor } from "./InvoiceEditor";
 import { invoicePage, printInvoice } from "./invoicePaper";
-import { deleteQuoteChange, newQuoteId, quoteProblem, saveQuoteChange } from "./quoteMake";
-import { blankSchedule, deleteRepeatChange, EVERY_CHOICES, everyWord, newRepeatId, repeatFromInvoice, saveRepeatChange, scheduleProblem, type Every, type Schedule } from "./recurringInvoices";
-import { attachCardLinkChange, cardLinkOf, cardLinkRefusal, closeStaleCardLinks, invoiceCardPayApi, recordCardPayments, strayPaymentLine } from "./invoiceCardPay";
+import { Note, saveBook, saveStep, type BookSaved, type InvoiceNotice } from "./invoiceParts";
+import { sendInvoice } from "./invoiceSend";
+import { PayLinkPanel } from "./PayLinkPanel";
+import { repeatFromInvoice, type Schedule } from "./recurringInvoices";
+import { closeStaleCardLinks, recordCardPayments, strayPaymentLine } from "./invoiceCardPay";
 import { RemindersDialog } from "./RemindersDialog";
 import { MarkPaidDialog } from "./MarkPaid";
 import { payHistory } from "./moneyStories";
@@ -41,9 +42,10 @@ import type { StockroomRecords } from "./stockroomData";
 import { describeResult, stockroomWriteApi } from "./stockroomWrite";
 import { GoToProducts } from "../GoToProducts";
 
+export { InvoiceEditor };
+export type { InvoiceNotice } from "./invoiceParts";
+
 type Rec = Record<string, any>;
-export type InvoiceNotice = { tone: "ok" | "warn" | "error"; lines: string[] };
-type BookSaved = (bookId: string, state: Rec, notice: InvoiceNotice) => void;
 
 /** The settings as the invoices use them (the shop's own name when none was saved). */
 export const invoiceSettingsOf = (records: StockroomRecords, shopName = "") => cleanInvoiceSettings(records.invoiceSettings, shopName || shopProfile.name || "");
@@ -63,27 +65,12 @@ function useShopName() {
 /** The shop's name for pages beside Invoices (Quotes, Repeating) that print with the same details. */
 export const useShopNameForInvoices = useShopName;
 
-function Note({ notice }: { notice: InvoiceNotice }) {
-  return <div className="rp-sk-notice" data-tone={notice.tone} role={notice.tone === "error" ? "alert" : "status"}>{notice.lines.map((l) => <p key={l}>{l}</p>)}</div>;
-}
-
-/** One book save: the result in plain words, or the refusal. Never throws. */
-async function saveBook(bookId: string, mutate: (s: Rec) => Rec, done: string): Promise<{ ok: true; state: Rec; notice: InvoiceNotice } | { ok: false; notice: InvoiceNotice }> {
-  try {
-    const result = await stockroomWriteApi.saveBookState(bookId, mutate);
-    const said = describeResult(result);
-    if (result.status === "refused" || result.status === "failed") return { ok: false, notice: { tone: "error", lines: [said.text, "Nothing was changed."] } };
-    return { ok: true, state: result.state as Rec, notice: { tone: said.tone, lines: said.tone === "ok" ? [done] : [done, said.text] } };
-  } catch (error) {
-    return { ok: false, notice: { tone: "error", lines: [error instanceof Error ? error.message : "That didn't save. Try again.", "Nothing was changed."] } };
-  }
-}
-
 // ── Invoice details ────────────────────────────────────────────────────────────────────────────────────────────────
 
 export function InvoiceSettingsDialog({ settings, onClose, onSaved }: { settings: InvoiceSettings; onClose: () => void; onSaved: (value: Rec, notice: InvoiceNotice) => void }) {
   const w = useShopWords();
   const [form, setForm] = useState<InvoiceSettings>(settings);
+  const linksOn = useInvoiceLinks();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<InvoiceNotice | null>(null);
   const set = (k: keyof InvoiceSettings) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -114,273 +101,19 @@ export function InvoiceSettingsDialog({ settings, onClose, onSaved }: { settings
         <TextField label="Usual terms" hint="Filled in on each new invoice." value={form.terms} onChange={set("terms")} />
         <TextArea label="Bank transfer details (optional)" rows={3} value={form.bank} onChange={set("bank")} />
         <TextField label="Thank-you line" placeholder={w("Thank you for stocking our books.")} value={form.footer} onChange={set("footer")} />
+        {linksOn && <FormToggle label="Add a card pay link to new invoices" hint="You can still switch it off on any one invoice." checked={form.cardLinks !== "off"} onChange={(on) => setForm((f) => ({ ...f, cardLinks: on ? "on" : "off" }))} />}
         {problem && <Note notice={problem} />}
       </form>
     </Dialog>
   );
 }
 
-// ── Making and editing ─────────────────────────────────────────────────────────────────────────────────────────────
-
-/**
- * One editor for the three money documents that share an invoice's shape: an invoice, a quote (quoteMake.ts: `dueDate`
- * is the valid-until day, saved into `quotes`) and a repeating invoice (recurringInvoices.ts: `date` is the next
- * invoice's day, plus the schedule; saved into `recurringInvoices`).
- */
-export type DocKind = "invoice" | "quote" | "repeat";
-const DOC_WORD: Record<DocKind, string> = { invoice: "invoice", quote: "quote", repeat: "repeating invoice" };
-const DOC_BACK: Record<DocKind, string> = { invoice: "Invoices", quote: "Quotes", repeat: "Repeating" };
-
-export function InvoiceEditor({ unsaved, records, settings, start, onClose, onSaved, onDeleted, kind = "invoice", startSchedule }: {
-  records: StockroomRecords; settings: InvoiceSettings; start: InvoiceForm; onClose: () => void; onSaved: BookSaved; onDeleted?: BookSaved;
-  kind?: DocKind; startSchedule?: Schedule; unsaved?: Unsaved;
-}) {
-  const w = useShopWords();
-  const word = DOC_WORD[kind];
-  const Word = word[0].toUpperCase() + word.slice(1);
-  const [schedule, setSchedule] = useState<Schedule>(startSchedule || blankSchedule());
-  const [form, setForm] = useState<InvoiceForm>(start);
-  const [startText, setStartText] = useState(() => JSON.stringify(start));
-  // New invoices are saved as sent unless this is turned off (then they stay a draft).
-  const [markSent, setMarkSent] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<InvoiceNotice | null>(null);
-  // The number, dates and filing wait behind one button; a problem with one of them opens it.
-  const [filingWrong, setFilingWrong] = useState(false);
-  const filingLabel = kind === "repeat" ? "Change where it is filed" : "Change the number, dates or filing";
-  const [ask, confirmNode] = useConfirm();
-  // One id per new invoice, fixed before the first try, so a retry after a failed save can't file it twice.
-  const id = useRef(kind === "quote" ? newQuoteId(Date.now()) : kind === "repeat" ? newRepeatId(Date.now()) : newInvoiceId(Date.now()));
-  const names = useMemo(() => stockistNames(records), [records]);
-  const owners = ownerChoices(records, form);
-  const totals = formTotals(form);
-  const code = form.currencyCode;
-  // Tax follows the Sales tax answers (plan step 3): the customer's place sets the rate until the owner types one.
-  const shopSettings = usePublicSettings();
-  const taxTyped = useRef(!!form.editingId || !!form.taxRate);
-  // A stockist with a good resale certificate buys without tax (Sales tax plan, choice E).
-  const cert = form.billTo === "store" ? resaleCertificate(stockistRecord(records, form.stockist), todayText()) : null;
-  const certOk = cert?.state === "valid" || cert?.state === "soon";
-  const placeTax = invoiceTaxFor(shopSettings, form.billTo === "person" ? form.person.country : "", form.billTo === "person" ? form.person.region : "");
-  const taxPlace = certOk ? { ...placeTax, rate: "" } : placeTax;
-  useEffect(() => {
-    if (!shopSettings || taxTyped.current) return;
-    if (form.taxRate === taxPlace.rate) return;
-    const next = { ...form, taxRate: taxPlace.rate };
-    // Filling the rate in by itself isn't a change the owner made: an untouched new invoice stays unchanged.
-    if (JSON.stringify(form) === startText) setStartText(JSON.stringify(next));
-    setForm(next);
-  }, [shopSettings, taxPlace.rate]);
-
-  // A number the admin put there follows the titles billed (several titles get the press's initials); a typed one stays.
-  const renumber = (f: InvoiceForm): InvoiceForm => {
-    if (kind !== "invoice" || f.editingId || !f.ownerBookId || f.num !== f.autoNum) return f;
-    const num = nextNumber(records, f.ownerBookId, formBookIds(f, records.books), settings.name, new Date().getFullYear());
-    return { ...f, num, autoNum: num };
-  };
-  const set = (patch: Partial<InvoiceForm>) => { setNote(null); setForm((f) => renumber({ ...f, ...patch })); };
-  const pickWho = (billTo: InvoiceForm["billTo"], stockist: string) => {
-    setNote(null);
-    setForm((f) => {
-      const next = { ...f, billTo, stockist };
-      const choices = ownerChoices(records, next);
-      const ownerBookId = f.editingId ? f.ownerBookId : choices.some((b) => b.id === f.ownerBookId) ? f.ownerBookId : choices[0]?.id || f.ownerBookId;
-      return renumber({ ...next, ownerBookId, currencyCode: f.editingId ? f.currencyCode : currencyFor(records, ownerBookId) });
-    });
-  };
-  const setLine = (i: number, patch: Partial<InvoiceLine>) => set({ items: form.items.map((it, j) => (j === i ? { ...it, ...patch } : it)) });
-  const bringInSales = () => {
-    const { lines, skipped } = pendingSaleLines(records, form);
-    const kept = form.items.filter((it) => it.description.trim() || it.unitPrice.trim());
-    const known = new Set(kept.map((it) => String(it.ledgerId)));
-    const fresh = lines.filter((l) => !known.has(String(l.ledgerId)));
-    if (fresh.length) set({ items: [...kept, ...fresh] });
-    setNote({ tone: fresh.length ? "ok" : "warn", lines: [
-      fresh.length ? `Added ${fresh.length} unpaid ${fresh.length === 1 ? "sale" : "sales"}.` : "No unpaid sales to add for this stockist under this title.",
-      ...(!fresh.length && ownerChoices(records, form).length > 1 ? [`Sales under another title? Pick it with “${filingLabel}”.`] : []),
-      ...(skipped ? [`${skipped} ${skipped === 1 ? "sale is" : "sales are"} already on another invoice, so left out.`] : []),
-    ] });
-  };
-
-  const save = async (status: "draft" | "sent") => {
-    if (busy) return;
-    const problem = (kind === "quote" ? quoteProblem(invoiceProblem(form, records)) : invoiceProblem(form, records))
-      || (kind === "repeat" ? scheduleProblem(form, schedule, todayText()) : null);
-    if (problem) { if (/title|date/.test(problem)) setFilingWrong(true); setNote({ tone: "error", lines: [problem] }); return; }
-    setBusy(true); setNote(null);
-    const ctx = { books: records.books, id: id.current, now: Date.now() };
-    const change = kind === "quote" ? saveQuoteChange(form, status, ctx) : kind === "repeat" ? saveRepeatChange(form, schedule, ctx) : saveInvoiceChange(form, status, ctx);
-    const done = kind === "repeat"
-      ? (form.editingId ? "Repeating invoice saved." : `Repeating invoice set up. The first one is made on ${fmtD(form.date)}.`)
-      : `${form.num || Word} ${form.editingId ? "saved" : status === "draft" ? "saved as a draft" : "saved"}.`;
-    const r = await saveBook(form.ownerBookId, change, done);
-    if (!r.ok) { setNote(r.notice); setBusy(false); return; }
-    onSaved(form.ownerBookId, r.state, r.notice);
-  };
-  const remove = async () => {
-    if (busy || !form.editingId) return;
-    const message = kind === "invoice" ? "Its sales go back to unbilled. This can't be undone." : kind === "repeat" ? "No more invoices are made from it. Invoices it already made stay." : "This can't be undone.";
-    if (!(await ask({ title: `Delete ${form.num || `this ${word}`}?`, message, confirmLabel: `Delete ${word}` }))) return;
-    setBusy(true);
-    const change = kind === "quote" ? deleteQuoteChange(form.editingId) : kind === "repeat" ? deleteRepeatChange(form.editingId) : deleteInvoiceChange(form.editingId);
-    const r = await saveBook(form.ownerBookId, change, `${form.num || Word} deleted.`);
-    if (!r.ok) { setNote(r.notice); setBusy(false); return; }
-    (onDeleted || onSaved)(form.ownerBookId, r.state, r.notice);
-  };
-
-  // v4 New invoice page (mockup 1c): Who it's for · Items · Note and sending, the total in a white rail, one status bar.
-  const editingSent = !!form.editingId && form.status !== "draft";
-  const canDelete = !!form.editingId && form.status !== "paid" && form.status !== "accepted";
-  const person = form.billTo === "person";
-  const whoMissing = person ? !form.person.name.trim() : !form.stockist;
-  const linesMissing = !form.items.some((it) => it.description.trim());
-  const missing = [whoMissing, linesMissing].filter(Boolean).length;
-  const dirty = JSON.stringify(form) !== startText;
-  useTellUnsaved(unsaved, dirty);
-  const status = formStatus({ missing, create: !form.editingId, verb: "create", dirty });
-  const lineTotal = (it: InvoiceLine) => formTotals({ ...form, items: [it], discountType: "percent", discountValue: "", taxRate: "" }).subtotal;
-  const dueIn = daysFrom(form.date, form.dueDate);
-  const railRows = [
-    ...form.items.filter((it) => it.description.trim()).map((it) => ({ label: `${it.description.trim()} × ${it.qty || 0}`, value: fmt(lineTotal(it), code) })),
-    ...(totals.discount > 0 ? [{ label: "Discount", value: `−${fmt(totals.discount, code)}` }] : []),
-    ...(totals.tax > 0 ? [{ label: "Tax", value: fmt(totals.tax, code) }] : []),
-    { label: "Total", value: fmt(totals.total, code) },
-  ];
-  const primary = form.editingId ? "Save changes" : kind === "repeat" ? "Set it up" : `Create ${word}`;
-  const send = () => void save(kind === "repeat" ? "draft" : editingSent || (!form.editingId ? markSent : form.status !== "draft") ? "sent" : "draft");
-  const dueChoices = kind === "quote" ? VALID_CHOICES : DUE_CHOICES;
-  const filedUnder = (
-    <FormField label={w("Filed under")} hint={w("The book whose records keep this invoice.")}>
-      {(a) => <select {...a} value={form.ownerBookId} disabled={!!form.editingId} onChange={(e) => set({ ownerBookId: e.target.value, currencyCode: currencyFor(records, e.target.value) })}>
-        {owners.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
-      </select>}
-    </FormField>
-  );
-  const personField = (key: keyof InvoiceForm["person"], label: string, type = "text") => (
-    <FormField label={label}>{(a) => <input {...a} type={type} value={form.person[key]} onChange={(e) => set({ person: { ...form.person, [key]: e.target.value } })} />}</FormField>
-  );
-
-  return (
-    <>
-      <PageHead title={form.editingId ? `Edit ${form.num || word}` : `New ${word}`} back={{ label: DOC_BACK[kind], onClick: onClose }}
-        description={form.status === "paid" ? "Paid. Fixing a detail keeps it paid."
-          : kind === "repeat" ? "Made and sent for you on a schedule. Each one is a normal invoice."
-            : `${form.num || Word} · for a stockist or anyone you type in`} />
-      <form onSubmit={(e) => { e.preventDefault(); if (!missing) send(); }}>
-        <FormPage rail={
-          <SummaryRail art="receipt" tone="mint" title={kind === "repeat" ? `${everyWord(schedule.every)} invoice` : `${Word} ${form.num || ""}`.trim()} value={fmt(totals.total, code)}
-            sub={kind === "repeat" ? (form.date ? `Next on ${fmtD(form.date)}` : "Pick the next day")
-              : kind === "quote" ? (form.dueDate ? `Good until ${fmtD(form.dueDate)}` : "No end date")
-                : form.dueDate ? (dueIn != null && dueIn >= 0 ? `Due in ${dueIn} ${dueIn === 1 ? "day" : "days"}` : `Due ${fmtD(form.dueDate)}`) : "No due date"}
-            rows={railRows} note="Uses your invoice details and letterhead." />
-        }>
-          <FormSection title="Who it’s for" description="Pick a stockist or type a name.">
-            {form.editingId
-              ? <FormReadOnly label="Billed to" value={person ? form.person.name || "—" : form.stockist} />
-              : <FormChoice label="Bill" value={form.billTo} onChange={(mode) => pickWho(mode, mode === "store" ? form.stockist || names[0] || "" : "")}
-                  options={[{ value: "store", label: "A stockist" }, { value: "person", label: "Someone else" }]} />}
-            {!person && !form.editingId && (
-              <FormField label="Stockist" required empty={!form.stockist}>
-                {(a) => <select {...a} value={form.stockist} onChange={(e) => pickWho("store", e.target.value)}>
-                  {!names.length && <option value="">No stockists yet</option>}
-                  {names.map((n) => <option key={n} value={n}>{n}</option>)}
-                </select>}
-              </FormField>
-            )}
-            {person && (
-              <>
-                <FormRow>
-                  <FormField label="Customer" required empty={!form.person.name.trim()}>{(a) => <input {...a} value={form.person.name} onChange={(e) => set({ person: { ...form.person, name: e.target.value } })} />}</FormField>
-                  {personField("email", "Email", "email")}
-                </FormRow>
-                {personField("address", "Address")}
-                <FormRow>{personField("city", "City")}{personField("region", "Province or region")}</FormRow>
-                <FormRow>{personField("postal", "Postal code")}{personField("country", "Country")}</FormRow>
-              </>
-            )}
-            {kind === "repeat" ? <>
-              <FormChoice label="How often" value={schedule.every} onChange={(v) => setSchedule((s) => ({ ...s, every: v as Every }))} options={EVERY_CHOICES} />
-              <FormRow>
-                <FormField label={form.editingId ? "Next invoice on" : "First invoice on"}>{(a) => <input {...a} type="date" value={form.date} onChange={(e) => set({ date: e.target.value, dueDate: plusDays(e.target.value, dueIn ?? 30) })} />}</FormField>
-                <FormField label="Last invoice on" hint="Optional. Leave blank to keep going.">{(a) => <input {...a} type="date" value={schedule.endDate} onChange={(e) => setSchedule((s) => ({ ...s, endDate: e.target.value }))} />}</FormField>
-              </FormRow>
-              <FormChoice label="Payment due" value={(DUE_CHOICES.find((n) => n === dueIn) ?? "") + ""} onChange={(v) => set({ dueDate: plusDays(form.date || todayText(), Number(v)) })}
-                options={DUE_CHOICES.map((n) => ({ value: String(n), label: `${n} days after` }))} />
-            </> : <>
-              <FormChoice label={kind === "quote" ? "Good for" : "Due in"} value={(dueChoices.find((n) => n === dueIn) ?? "") + ""} onChange={(v) => set({ dueDate: plusDays(form.date || todayText(), Number(v)) })}
-                options={dueChoices.map((n) => ({ value: String(n), label: `${n} days` }))} />
-            </>}
-            <FormMore label={filingLabel} openWhen={filingWrong}
-              now={[kind !== "repeat" && form.num, kind !== "repeat" && form.date && `dated ${fmtD(form.date)}`, kind !== "repeat" && form.dueDate && !dueChoices.some((n) => n === dueIn) && `${kind === "quote" ? "good until" : "due"} ${fmtD(form.dueDate)}`, `filed under ${owners.find((b) => b.id === form.ownerBookId)?.title || "your shop"}`].filter(Boolean).join(" · ")}>
-              {kind !== "repeat" && <FormField label={`${Word} number`}>{(a) => <input {...a} value={form.num} onChange={(e) => set({ num: e.target.value })} style={{ fontFamily: "var(--rp-font-mono)" }} />}</FormField>}
-              {kind !== "repeat" && <FormRow>
-                <FormField label={kind === "quote" ? "Date" : "Issued"}>{(a) => <input {...a} type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />}</FormField>
-                <FormField label={kind === "quote" ? "Valid until" : "Due"}>{(a) => <input {...a} type="date" value={form.dueDate} onChange={(e) => set({ dueDate: e.target.value })} />}</FormField>
-              </FormRow>}
-              {filedUnder}
-            </FormMore>
-          </FormSection>
-
-          <FormSection title="Items" description="Add what they bought. Totals update as you type.">
-            <div className="rp-fk-lines" role="group" aria-label="Lines">
-              <div className="rp-fk-lines-head" aria-hidden><span>Item</span><span>Qty</span><span>Price</span><span>Off %</span><span>Total</span><span /></div>
-              {form.items.map((it, i) => (
-                <div key={i} className="rp-fk-line" data-missing={i === 0 && linesMissing ? "" : undefined}>
-                  <input aria-label={`Line ${i + 1} item`} placeholder="Item" value={it.description} onChange={(e) => setLine(i, { description: e.target.value })} />
-                  <label className="rp-fk-num"><span aria-hidden>Qty</span><input aria-label={`Line ${i + 1} quantity`} inputMode="decimal" placeholder="0" value={it.qty} onChange={(e) => setLine(i, { qty: e.target.value })} /></label>
-                  <label className="rp-fk-num"><span aria-hidden>Price</span><input aria-label={`Line ${i + 1} price`} inputMode="decimal" placeholder="0.00" value={it.unitPrice} onChange={(e) => setLine(i, { unitPrice: e.target.value })} /></label>
-                  <label className="rp-fk-num"><span aria-hidden>Off %</span><input aria-label={`Line ${i + 1} discount percent`} inputMode="decimal" placeholder="0" value={it.discountPct} onChange={(e) => setLine(i, { discountPct: e.target.value })} /></label>
-                  <span className="rp-fk-line-total">{fmt(lineTotal(it), code)}</span>
-                  <IconButton label={`Remove line ${i + 1}`} type="button" disabled={form.items.length === 1} onClick={() => set({ items: form.items.filter((_, j) => j !== i) })}>×</IconButton>
-                </div>
-              ))}
-            </div>
-            <div className="rp-fk-row" style={{ flex: "0 0 auto" }}>
-              <button type="button" className="rp-fk-pill" style={{ flex: "0 0 auto" }} onClick={() => set({ items: [...form.items, blankLine()] })}>Add a line</button>
-              {!person && kind === "invoice" && <button type="button" className="rp-fk-pill" style={{ flex: "0 0 auto" }} onClick={bringInSales}>Add unpaid sales</button>}
-            </div>
-            <FormChoice label="Discount on the whole invoice" value={form.discountType} onChange={(v) => set({ discountType: v })} options={[{ value: "percent", label: "Percent" }, { value: "flat", label: "Amount" }]} />
-            <FormRow>
-              <FormField label="Discount" suffix={form.discountType === "percent" ? "%" : undefined} prefix={form.discountType === "flat" ? code : undefined}>{(a) => <input {...a} inputMode="decimal" placeholder="0" value={form.discountValue} onChange={(e) => set({ discountValue: e.target.value })} />}</FormField>
-              <FormField label="Tax" suffix="%" hint={!shopSettings ? undefined : !taxPlace.collecting ? "You don't collect sales tax." : certOk && !form.taxRate ? `Resale certificate ${cert!.number} on file, so no tax.` : cert?.state === "expired" ? "Their resale certificate expired, so tax applies." : taxPlace.place && form.taxRate === taxPlace.rate ? `The ${taxPlace.place} rate.` : undefined}>{(a) => <input {...a} inputMode="decimal" placeholder="0" value={form.taxRate} onChange={(e) => { taxTyped.current = true; set({ taxRate: e.target.value }); }} />}</FormField>
-            </FormRow>
-          </FormSection>
-
-          <FormSection title="Note and sending" description={`Shown at the bottom of the ${kind === "quote" ? "quote" : "invoice"}.`}>
-            <FormField label="Note">{(a) => <textarea {...a} rows={2} value={form.notes} onChange={(e) => set({ notes: e.target.value })} />}</FormField>
-            {kind !== "quote" && <FormField label={US_SHOP ? "Payment link or how to pay" : "Payment link or e-Transfer email"} hint="Optional.">{(a) => <input {...a} value={form.paymentLink} onChange={(e) => set({ paymentLink: e.target.value })} />}</FormField>}
-            <FormField label="Terms">{(a) => <input {...a} value={form.terms} onChange={(e) => set({ terms: e.target.value })} />}</FormField>
-            {kind === "repeat"
-              ? <FormToggle label="Email it for me" hint="Off: each one waits as a draft for you to send." checked={schedule.autoEmail} onChange={(on) => setSchedule((s) => ({ ...s, autoEmail: on }))} />
-              : !form.editingId && <FormToggle label="Mark it as sent" hint="Otherwise it stays as a draft." checked={markSent} onChange={setMarkSent} />}
-            {canDelete && <button type="button" className="rp-fk-pill" data-tone="danger" style={{ alignSelf: "flex-start" }} onClick={remove} disabled={busy}>Delete {word}</button>}
-          </FormSection>
-        </FormPage>
-        {note && <Note notice={note} />}
-        <StatusBar status={status} primaryLabel={primary} busy={busy} blocked={missing > 0}
-          onBlocked={() => setNote({ tone: "warn", lines: ["Fill in the highlighted fields."] })}
-          onPrimary={send} onCancel={onClose} cancelLabel={form.editingId ? "Discard" : "Cancel"} />
-      </form>
-      {confirmNode}
-    </>
-  );
-}
-
-const DUE_CHOICES = [7, 14, 30];
-const VALID_CHOICES = [14, 30, 60];
-const dayMs = 86_400_000;
-const dayNum = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d || "") ? Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) : NaN);
-/** Whole days from one shop day to another, or null. */
-const daysFrom = (from: string, to: string) => { const n = (dayNum(to) - dayNum(from)) / dayMs; return Number.isFinite(n) ? Math.round(n) : null; };
-/** The shop day `n` days after `from`. */
-const plusDays = (from: string, n: number) => new Date(dayNum(from) + n * dayMs).toISOString().slice(0, 10);
-
 /** Send one reminder and note it on the invoice, whether or not it went. Asking comes first, at the caller. */
 async function sendReminder(row: InvoiceRow, settings: InvoiceSettings): Promise<{ sent: boolean; error: string; to: string; saved: Awaited<ReturnType<typeof saveBook>> }> {
   const to = String(row.inv.storeEmail).trim();
   const m = reminderMail(row.inv, settings, row.code);
   let sent = true, error = "";
-  try { await stockistReceiptApi.sendNote({ to, subject: m.subject, text: m.text }); }
+  try { await stockistReceiptApi.sendNote({ to, ...m }); }
   catch (e) { sent = false; error = e instanceof Error ? e.message : "send failed"; }
   const saved = await saveBook(row.ownerBookId, logReminder(row.id, { at: Date.now(), to, status: sent ? "sent" : "failed", error: error.slice(0, 200) }),
     sent ? `Reminder sent to ${to}.` : `The reminder wasn't sent: ${error}`);
@@ -397,15 +130,16 @@ export function canRemindNow(rows: InvoiceRow[], today: string, now = Date.now()
 
 // ── One invoice: the printed page, with its actions ───────────────────────────────────────────────────────────────
 
-export function InvoiceView({ row, rows = [], settings, onOpenOther, onClose, onEdit, onCopy, onRepeat, onPay, onSaved }: {
-  onPay?: () => void; row: InvoiceRow; /** Every invoice, for what this customer paid before. */ rows?: InvoiceRow[]; onOpenOther?: (id: string) => void; settings: InvoiceSettings; onClose: () => void; onEdit: () => void; onCopy?: () => void; onRepeat?: () => void; onSaved: BookSaved;
+export function InvoiceView({ said, row, rows = [], settings, onOpenOther, onClose, onEdit, onCopy, onRepeat, onPay, onSaved }: {
+  /** What just happened to it, said at the top. */ said?: InvoiceNotice; onPay?: () => void; row: InvoiceRow; /** Every invoice, for what this customer paid before. */ rows?: InvoiceRow[]; onOpenOther?: (id: string) => void; settings: InvoiceSettings; onClose: () => void; onEdit: () => void; onCopy?: () => void; onRepeat?: () => void; onSaved: BookSaved;
 }) {
   const mail = invoiceEmail(row.inv, settings, row.code);
   const mailto = `mailto:${encodeURIComponent(mail.to)}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`;
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<InvoiceNotice | null>(null);
+  const [note, setNote] = useState<InvoiceNotice | null>(said || null);
   const today = todayText();
   const [ask, confirmNode] = useConfirm();
+  const [code, setCode] = useState("");
   const chase = invoiceReminderState(row.inv);
   const [promise, setPromise] = useState(String(row.inv.remindAfter || ""));
   const remind = async () => {
@@ -428,26 +162,6 @@ export function InvoiceView({ row, rows = [], settings, onOpenOther, onClose, on
     if (!r.ok) { setNote(r.notice); return; }
     onSaved(row.ownerBookId, r.state, r.notice);
   };
-  const cardLink = cardLinkOf(row.inv);
-  const makeCardLink = async () => {
-    if (busy) return;
-    const refused = cardLinkRefusal(row.inv);
-    if (refused) { setNote({ tone: "warn", lines: [refused] }); return; }
-    setBusy(true);
-    let made: { url: string; token: string };
-    try {
-      made = await invoiceCardPayApi.make({ ref: `${row.ownerBookId}:${row.id}`.slice(0, 160), kind: "invoice", label: `Invoice ${row.num || ""}`.trim(), amount: row.total, currency: row.code, email: String(row.inv.storeEmail || "") });
-    } catch (e) {
-      setBusy(false);
-      setNote({ tone: "error", lines: [e instanceof Error ? e.message : "The card link couldn't be made."] });
-      return;
-    }
-    const r = await saveBook(row.ownerBookId, attachCardLinkChange(row.id, made, Date.now()), `Card pay link ready for ${row.num || "this invoice"}. It's on the invoice, the email and the reminders.`);
-    setBusy(false);
-    if (!r.ok) { setNote(r.notice); return; }
-    navigator.clipboard?.writeText(made.url).catch(() => undefined);
-    onSaved(row.ownerBookId, r.state, r.notice);
-  };
   const past = useMemo(() => payHistory(row, rows), [row, rows]);
   // From the shop's own address; the invoice counts as sent once it has really gone.
   const emailIt = async () => {
@@ -455,21 +169,20 @@ export function InvoiceView({ row, rows = [], settings, onOpenOther, onClose, on
     const draft = row.status === "draft";
     if (!(await ask({ title: `Email ${row.num || "this invoice"}?`, message: `It goes to ${mail.to} from your shop's address, with what it is for and the total.${draft ? " It counts as owed from then." : ""}`, confirmLabel: "Send it" }))) return;
     setBusy(true); setNote(null);
-    try { await stockistReceiptApi.sendNote({ to: mail.to, subject: mail.subject, text: mail.body }); }
-    catch (e) { setBusy(false); setNote({ tone: "error", lines: [`The invoice wasn't sent: ${e instanceof Error ? e.message : "try again in a minute."}`] }); return; }
-    const r = await saveBook(row.ownerBookId, markEmailedChange(row.id, Date.now(), mail.to), `${row.num || "Invoice"} emailed to ${mail.to}.`);
+    const out = await sendInvoice(row.ownerBookId, row.inv, settings, true, { save: saveStep, send: stockistReceiptApi.sendNote });
     setBusy(false);
-    if (!r.ok) { setNote({ tone: "warn", lines: [`${row.num || "The invoice"} was emailed to ${mail.to}, but couldn't be ${draft ? "marked sent" : "noted on the invoice"}.`, ...r.notice.lines] }); return; }
-    onSaved(row.ownerBookId, r.state, r.notice);
+    // Whatever was saved on the way (its new card link, say) is shown, even when the email itself didn't go.
+    if (out.state) onSaved(row.ownerBookId, out.state, out.notice, out.ok ? undefined : row.id);
+    else setNote(out.notice);
   };
   const open = row.status === "draft" || row.status === "sent";
   const send = async () => {
     if (busy) return;
     setBusy(true);
-    const r = await saveBook(row.ownerBookId, markSentChange(row.id, Date.now()), `${row.num || "Invoice"} is marked sent. It counts as owed from now.`);
+    const out = await sendInvoice(row.ownerBookId, row.inv, settings, false, { save: saveStep, send: stockistReceiptApi.sendNote });
     setBusy(false);
-    if (!r.ok) { setNote(r.notice); return; }
-    onSaved(row.ownerBookId, r.state, r.notice);
+    if (out.state) onSaved(row.ownerBookId, out.state, out.notice, out.open ? row.id : undefined);
+    else setNote(out.notice);
   };
   return (
     <Dialog open size="lg" onClose={busy ? () => undefined : onClose} title={row.num || "Invoice"} description={`${row.billedTo} · ${fmt(row.total, row.code)}`}
@@ -481,9 +194,6 @@ export function InvoiceView({ row, rows = [], settings, onOpenOther, onClose, on
           ...(onRepeat && !row.inv.repeat ? [{ label: "Repeat it", onSelect: onRepeat }] : []),
           ...(open && mail.to ? row.status === "draft" ? [{ label: "I sent it myself", onSelect: send }] : [{ label: "Email it again", onSelect: emailIt }] : []),
           { label: "Write it in my own email", onSelect: () => { window.location.href = mailto; } },
-          ...((row.status === "sent" || row.status === "draft") ? [cardLink
-            ? { label: "Copy card link", onSelect: () => { navigator.clipboard?.writeText(cardLink.url).then(() => setNote({ tone: "ok", lines: ["Card pay link copied."] }), () => setNote({ tone: "ok", lines: [cardLink.url] })); } }
-            : { label: "Card pay link", onSelect: makeCardLink }] : []),
           ...(row.status === "sent" && row.inv.dueDate && String(row.inv.dueDate) < today ? [{ label: "Reminder PDF", onSelect: () => printInvoice(row.inv, settings, today, { reminder: true }) }] : []),
           ...(row.status === "draft" || row.status === "sent" ? [{ label: "Print or save PDF", onSelect: () => printInvoice(row.inv, settings, today) }] : []),
         ]} />
@@ -492,6 +202,7 @@ export function InvoiceView({ row, rows = [], settings, onOpenOther, onClose, on
           : <PrimaryButton onClick={() => printInvoice(row.inv, settings, today)} disabled={busy}>Print or save PDF</PrimaryButton>}
       </>}>
       {note && <Note notice={note} />}
+      {open && <PayLinkPanel row={row} busy={busy} setBusy={setBusy} onNote={setNote} onSaved={onSaved} code={setCode} />}
       {row.status === "sent" && (
         <div className="rp-inv-head">
           <p className="rp-hint">{chase.count ? `Reminded ${chase.count === 1 ? "once" : `${chase.count} times`}${chase.lastAt ? `, last ${fmtD(new Date(chase.lastAt).toLocaleDateString("en-CA"))}` : ""}.` : "Not reminded yet."}{chase.lastStatus === "failed" ? " The last reminder didn't go out." : ""}</p>
@@ -507,7 +218,7 @@ export function InvoiceView({ row, rows = [], settings, onOpenOther, onClose, on
           <ul className="rp-storylines">{past.others.slice(0, 8).map((r) => <li key={r.id}><span className="rp-storyline-main">{onOpenOther ? <button type="button" className="rp-openname" disabled={busy} onClick={() => onOpenOther(r.id)}><strong>{r.num || "Invoice"}</strong></button> : <strong>{r.num || "Invoice"}</strong>}<small>{r.date ? fmtD(r.date) : ""}</small></span>{statusBadge(r)}<b>{fmt(r.total, r.code)}</b></li>)}</ul>
         </details>
       )}
-      <iframe className="rp-inv-paper" title={`Invoice ${row.num}`} srcDoc={invoicePage(row.inv, settings, today)} />
+      <iframe className="rp-inv-paper" title={`Invoice ${row.num}`} srcDoc={invoicePage(row.inv, settings, today, { code })} />
     </Dialog>
   );
 }
@@ -527,7 +238,7 @@ function dueWords(r: InvoiceRow): string {
   return days === 0 ? "Due today" : days < 0 ? `${n} ${n === 1 ? "day" : "days"} late` : `Due in ${n} ${n === 1 ? "day" : "days"}`;
 }
 
-type Open = { kind: "settings" } | { kind: "reminders" } | { kind: "letterhead" } | { kind: "edit"; form: InvoiceForm } | { kind: "view"; id: string } | { kind: "pay"; id: string }
+type Open = { kind: "settings" } | { kind: "reminders" } | { kind: "letterhead" } | { kind: "edit"; form: InvoiceForm } | { kind: "view"; id: string; said?: InvoiceNotice } | { kind: "pay"; id: string }
   | { kind: "repeat"; form: InvoiceForm; schedule: Schedule };
 
 /** The Invoices card on Stockists: every invoice (to stockists and to people), and the ways in. */
@@ -574,7 +285,11 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
   }, [writable]);
   const current = open?.kind === "view" ? rows.find((r) => r.id === open.id) || null : null;
   const paying = open?.kind === "pay" ? rows.find((r) => r.id === open.id) || null : null;
-  const saved: BookSaved = (bookId, state, n) => { onBookSaved?.(bookId, state); setNotice(n); setOpen(null); };
+  const saved: BookSaved = (bookId, state, n, showNext) => {
+    onBookSaved?.(bookId, state);
+    setMade((x) => x + 1);
+    if (showNext) { setNotice(null); setOpen({ kind: "view", id: showNext, said: n }); } else { setNotice(n); setOpen(null); }
+  };
 
   const [filter, setFilter] = useState<InvoiceFilter>("all");
   const [acting, setActing] = useState<string | null>(null);
@@ -715,7 +430,7 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
         invoice={{ id: paying.id, bookId: paying.ownerBookId, num: paying.num, from: paying.billedTo, total: paying.total, code: paying.code, date: paying.date, dueDate: paying.dueDate, email: String(paying.inv.storeEmail || "").trim(), person: !!paying.person }}
         others={sumOf(rows.filter((r) => r.id !== paying.id && r.status === "sent" && r.billedTo === paying.billedTo))} />}
       {askNode}
-      {current && <InvoiceView key={current.id} row={current} rows={rows} onOpenOther={(id) => setOpen({ kind: "view", id })} onPay={writable ? () => setOpen({ kind: "pay", id: current.id }) : undefined} settings={settings} onClose={() => setOpen(null)} onSaved={saved}
+      {current && <InvoiceView key={`${current.id}-${made}`} said={open?.kind === "view" ? open.said : undefined} row={current} rows={rows} onOpenOther={(id) => setOpen({ kind: "view", id })} onPay={writable ? () => setOpen({ kind: "pay", id: current.id }) : undefined} settings={settings} onClose={() => setOpen(null)} onSaved={saved}
         onEdit={() => setOpen({ kind: "edit", form: formFromInvoice(records, current) })}
         onRepeat={writable ? () => { const r = repeatFromInvoice(records, current); setNotice(null); setOpen({ kind: "repeat", form: r.form, schedule: r.schedule }); } : undefined}
         onCopy={() => { const f = copyForm(records, settings, current); setNotice(f.linkedDropped ? { tone: "ok", lines: [`Copied. Its lines are no longer tied to the stockist sales on ${current.num || "the original"}.`] } : null); setOpen({ kind: "edit", form: f }); }} />}

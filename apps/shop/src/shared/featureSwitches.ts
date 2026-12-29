@@ -40,6 +40,8 @@ export const FEATURE_SWITCHES = {
   // Cards already bought are spent at checkout as always; the shop only stops selling and making new ones.
   giftcards: { pages: ["giftCards"] },
   paylinks: {},
+  // Card pay links on invoices: functions/invoicePay.js makes no new one, admin/featuresApi.ts `useInvoiceLinks` takes the choice away.
+  invoicelinks: {},
   till: { pages: ["stockroom/pos", "stockroom/qrcodes"] },
   collections: { pages: ["collections"], settings: (s) => ({ ...s, collections: [] }) },
   filters: { pages: ["filters"], look: { showCatalogControls: false }, settings: (s) => ({ ...s, shopFilters: null }) },

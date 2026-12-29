@@ -1,6 +1,7 @@
 // Stockists › Mark paid › "Email a receipt": asks the shop's server to email the stockist (functions/stockistReceipt.js,
 // the owner's sender). Only ever called from the owner's button press. The admin fixture swaps `send`.
 import { auth } from "../../../lib/firebase";
+import type { ShopMail } from "./invoiceMake";
 import { functionFetch } from "../../lib/functionsBase";
 
 export type StockistReceipt = { to: string; stockistName: string; invoiceNum: string; amount: string; paidOn: string; /** The owner's own line in it. */ note?: string };
@@ -22,6 +23,6 @@ export const stockistReceiptApi = {
   send: (receipt: StockistReceipt) => post({ action: "stockistReceipt", ...receipt }),
   /** Reorder › Order more › Email the order (functions/supplierOrder.js). */
   sendOrder: (order: { to: string; supplier: string; from: string; number: number; lines: Array<{ title: string; qty: number; amount: string }>; total: string; neededBy: string; note: string }) => post({ action: "supplierOrder", ...order }),
-  /** Invoices › Remind: words already written (invoiceRemind.ts), sent as plain text. */
-  sendNote: (note: { to: string; subject: string; text: string }) => post({ action: "stockistNote", ...note }),
+  /** Invoices › Remind: words already written (invoiceRemind.ts, invoiceMake.ts); with `bill`, laid out as the shop's bill with a Pay button. */
+  sendNote: (note: ShopMail) => post({ action: "stockistNote", ...note }),
 };

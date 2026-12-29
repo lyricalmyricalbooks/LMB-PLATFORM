@@ -4,6 +4,7 @@ import { fmt } from "@stockroom/money.js";
 import { shopProfile } from "../../../lib/shopProfile";
 import { adminApi } from "../api";
 import { attachCardLinkChange, cardLinkOf, cardLinkRefusal, invoiceCardPayApi } from "../stockroom/invoiceCardPay";
+import { createInvoice, sendInvoice, type SaveStep } from "../stockroom/invoiceSend";
 import { blankForm, blankLine, cleanInvoiceSettings, copyForm, currencyFor, deleteInvoiceChange, formBookIds, formFromInvoice, formTotals, invoiceEmail, invoiceList, invoiceProblem, markSentChange, nextNumber, ownerChoices, pendingSaleLines, saveInvoiceChange, stockistNames, stockistRecord, type InvoiceForm, type InvoiceRow, type InvoiceSettings } from "../stockroom/invoiceMake";
 import { logReminder, promiseUntil, reminderMail, remindRefusal } from "../stockroom/invoiceRemind";
 import { invoiceTaxFor, resaleCertificate } from "../stockroom/invoiceTax";
@@ -107,12 +108,14 @@ const takeAway = async (id: string) => {
   for (const r of rows) await saveBook(r.ownerBookId, deleteInvoiceChange(r.id));
   return "Taken away again.";
 };
-/** Email one that is saved, then mark it sent. */
+const step: SaveStep = async (bookId, change) => {
+  try { return { ok: true, state: await saveBook(bookId, change) }; }
+  catch (e) { return { ok: false, notice: { tone: "error", lines: [e instanceof Error ? e.message : "That didn't save."] } }; }
+};
+/** Email one that is saved (with its card pay link, made first when it wants one), then mark it sent. */
 async function mailInvoice(r: InvoiceRow, settings: InvoiceSettings) {
-  const mail = invoiceEmail(r.inv, settings, r.code);
-  await stockistReceiptApi.sendNote({ to: mail.to.trim(), subject: mail.subject, text: mail.body });
-  if (r.status !== "draft") return;
-  try { await saveBook(r.ownerBookId, markSentChange(r.id, Date.now())); } catch { throw new Error(`The email for ${r.num} went out, but it couldn't be marked sent. Mark it sent under Invoices.`); }
+  const out = await sendInvoice(r.ownerBookId, r.inv, settings, true, { save: step, send: stockistReceiptApi.sendNote });
+  if (!out.ok) throw new Error(out.notice.lines.join(" "));
 }
 const makeInvoice: Finisher = card({
   busy: "Making it…",
@@ -159,7 +162,13 @@ const changeInvoice: Finisher = card({
     return { yes: "Change it", rows: [...about(r, "Invoice"), ...(set.dueDate ? [["Due", `${dayText(was.dueDate)} → ${dayText(set.dueDate)}`] as Row] : []), ...(set.discountValue !== undefined ? [["Discount", `${set.discountValue}%`] as Row] : []), ...(set.taxRate !== undefined ? [["Tax", `${set.taxRate}%`] as Row] : []), ...(set.notes ? [["Note", set.notes] as Row] : []),
       ...extra.map((i): Row => [i.description, `${i.qty} at ${fmt(Number(i.unitPrice), code)}`]), ["Total", total(was) === total(form) ? `Stays ${total(form)}` : `${total(was)} → ${total(form)}`], ...(r.status === "sent" ? [["They have", "The old one. Send it again after this."] as Row] : [])] };
   },
-  async run(args) { const { records, r, form } = await changed(args); await saveBook(r.ownerBookId, saveInvoiceChange(form, "draft", { books: records.books, id: r.id, now: Date.now() })); return "Changed."; },
+  async run(args) { 
+    const { records, r, form } = await changed(args);
+    // A new total means a new card pay link, as on the invoice's own page.
+    const out = await createInvoice(form, { id: r.id, books: records.books, settings: settingsOf(records), as: "draft", email: false }, { save: step, send: stockistReceiptApi.sendNote });
+    if (!out.state) throw new Error(out.notice.lines.join(" "));
+    return out.notice.lines.length > 1 || out.notice.tone !== "ok" ? out.notice.lines.join(" ") : "Changed.";
+  },
 });
 
 const emailInvoice: Finisher = card({
@@ -169,7 +178,7 @@ const emailInvoice: Finisher = card({
     if (!unpaid(r)) return { stop: `${r.num} is already ${STATUS[r.status] || r.status}.` };
     const mail = invoiceEmail(r.inv, settingsOf(records), r.code);
     if (!mail.to.trim()) return { stop: `There's no email address on ${r.num}. Add one on its page first.` };
-    return { yes: r.status === "draft" ? "Send it" : "Send it again", rows: [...about(r, "Invoice"), ["To", mail.to.trim()], due(r.dueDate), ["Subject", mail.subject], ...(cardLinkOf(r.inv) || r.inv.paymentLink ? [["They can", "Pay from the email"] as Row] : []), EMAILED] };
+    return { yes: r.status === "draft" ? "Send it" : "Send it again", rows: [...about(r, "Invoice"), ["To", mail.to.trim()], due(r.dueDate), ["Subject", mail.subject], ...((r.inv.cardPay && !cardLinkRefusal(r.inv)) || cardLinkOf(r.inv) || r.inv.paymentLink ? [["They can", "Pay from the email"] as Row] : []), EMAILED] };
   },
   async run(args) { const { records, r } = await invoiceNow(args, unpaid); await mailInvoice(r, settingsOf(records)); return "Sent."; },
 });
@@ -194,7 +203,7 @@ const remindInvoice: Finisher = card({
   async run(args) {
     const { records, r } = await invoiceNow(args, owed), settings = { ...(records.invoiceSettings || {}), name: settingsOf(records).name }, mail = reminderMail(r.inv, settings, r.code), to = String(r.inv.storeEmail).trim();
     const log = (status: "sent" | "failed", error = "") => saveBook(r.ownerBookId, logReminder(r.id, { at: Date.now(), to, status, error }));
-    try { await stockistReceiptApi.sendNote({ to, subject: mail.subject, text: mail.text }); }
+    try { await stockistReceiptApi.sendNote({ to, ...mail }); }
     catch (error) { await log("failed", error instanceof Error ? error.message : "").catch(() => {}); throw error; }
     await log("sent").catch(() => {});
     return "The reminder is on its way.";
@@ -208,7 +217,7 @@ const invoiceCardLink: Finisher = card({
     return { yes: "Make the link", rows: [...about(r, "Invoice"), ["The link", "Takes exactly this amount, by card"], ["When it's paid", "The invoice is marked paid by itself"], ...(cardLinkOf(r.inv) ? [["The old link", "Stops working"] as Row] : [])] };
   },
   async run(args) {
-    const { r } = await invoiceNow(args, unpaid), link = await invoiceCardPayApi.make({ ref: `${r.ownerBookId}:${r.id}`.slice(0, 160), kind: "invoice", label: `Invoice ${r.num}`, amount: r.total, currency: r.code, email: String(r.inv.storeEmail || "").trim() });
+    const { r } = await invoiceNow(args, unpaid), link = await invoiceCardPayApi.make({ ref: `${r.ownerBookId}:${r.id}`.slice(0, 160), kind: "invoice", label: `Invoice ${r.num}`, amount: r.total, currency: r.code, email: String(r.inv.storeEmail || "").trim(), due: r.dueDate });
     await saveBook(r.ownerBookId, attachCardLinkChange(r.id, link, Date.now()));
     return `It's on the invoice, so the next email has it: ${link.url}`;
   },

@@ -3,7 +3,7 @@
 // payment account (Stripe or Square, payments.standaloneCheckout, as the fair helper's QR payments do).
 //
 //   invoicePayLinks/{token}  { ref, kind, label, amountMinor, currency, email, status: "open" | "closed", sessions: [id],
-//                              paidAt?, paidSession?, returnPath?, createdAt, createdBy }. Admin-read, Functions-write (rules).
+//                              paidAt?, paidSession?, returnPath?, due?, createdAt, createdBy }. Admin-read, Functions-write (rules).
 //
 // The link the customer gets is the shop's own page (/track?invoicePay=<token>). Its Pay now asks the server for a
 // fresh card page from the saved amount (a Stripe page lives a day at most, a pay link for weeks), so the browser never
@@ -21,6 +21,7 @@ const MIN_MINOR = 50;
 const MAX_MINOR = 10_000_000;
 const MAX_SESSIONS = 40;
 
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const text = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
 /** The cleaned link the admin asked for, or { problem } in plain words. */
@@ -36,7 +37,8 @@ function cleanPayLink(body) {
   if (!Number.isFinite(amountMinor) || amountMinor < MIN_MINOR) return { problem: "A card can't take less than 0.50." };
   if (amountMinor > MAX_MINOR) return { problem: "That amount is too large for one card payment." };
   const email = text(source.email, 320).toLowerCase();
-  return { ref, kind, label, currency, amountMinor, email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? email : "" };
+  const due = text(source.due, 10);
+  return { ref, kind, label, currency, amountMinor, ...(DAY.test(due) ? { due } : {}), email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? email : "" };
 }
 
 const PAGE_WINDOW_SECONDS = 600;
@@ -71,10 +73,10 @@ function sessionPaid(session, token, link) {
 
 /** What the customer's page may see about a link (never the ref, the email or the session ids). */
 function publicView(link) {
-  return { label: link.label, amountMinor: link.amountMinor, currency: link.currency, paid: !!link.paidAt, open: link.status === "open" };
+  return { label: link.label, amountMinor: link.amountMinor, currency: link.currency, paid: !!link.paidAt, open: link.status === "open", due: link.due || "" };
 }
 
-function invoicePayActions({ db, requireAdmin, payments, shopTestMode, hitLimit, LIMITS, siteLink, shopName = () => "", now = () => new Date(), randomToken = () => crypto.randomBytes(16).toString("hex") }) {
+function invoicePayActions({ db, requireAdmin, payments, shopTestMode, hitLimit, LIMITS, siteLink, shopName = () => "", invoiceLinksOn = async () => true, now = () => new Date(), randomToken = () => crypto.randomBytes(16).toString("hex") }) {
   const links = () => db.collection("invoicePayLinks");
 
   async function standalone() {
@@ -138,12 +140,26 @@ function invoicePayActions({ db, requireAdmin, payments, shopTestMode, hitLimit,
     if (!adminUser) return;
     const op = req.body?.op;
     try {
+      // What the invoice form asks before it offers a link: whether this shop has them, and whether its card account is connected.
+      if (op === "ready") {
+        const on = await invoiceLinksOn();
+        return res.status(200).json({ on, ready: on && !!(await standalone()).checkout });
+      }
       if (op === "make") {
+        // Links already sent can still be paid, looked up and closed while the control room has new ones off.
+        if (req.body?.link?.kind !== "settle" && !(await invoiceLinksOn())) return res.status(409).json({ error: "Card pay links on invoices are switched off for your shop.", code: "switched_off" });
         const made = await makeLink(req.body?.link, adminUser.email || "admin");
         if (made.problem) return res.status(made.code ? 409 : 400).json({ error: made.problem, ...(made.code ? { code: made.code } : {}) });
         return res.status(200).json({ token: made.token, url: siteLink(`/track?invoicePay=${made.token}`) });
       }
       const token = String(req.body?.token || "");
+      // The invoice was renumbered or given another due day while the amount stayed: the pay page says so too.
+      if (op === "update") {
+        if (!TOKEN.test(token)) return res.status(400).json({ error: "Unknown link." });
+        const ref = links().doc(token), label = text(req.body?.label, 200), due = text(req.body?.due, 10);
+        if ((await ref.get()).exists) await ref.set({ ...(label ? { label } : {}), due: DAY.test(due) ? due : "" }, { merge: true });
+        return res.status(200).json({ ok: true });
+      }
       if (op === "close") {
         if (!TOKEN.test(token)) return res.status(400).json({ error: "Unknown link." });
         const link = await closeLink(token);

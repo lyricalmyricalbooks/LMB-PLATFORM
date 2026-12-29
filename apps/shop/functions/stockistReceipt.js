@@ -34,15 +34,20 @@ function buildStockistReceipt(input, { shopName = "" } = {}) {
   return { to: to[0], subject, html };
 }
 
-/** Handle the action. deps: { db, sendEmail, secret, setupName }. Returns { status, json }. */
-async function handleStockistReceipt(reqBody, { db, sendEmail, secret, setupName = "" }) {
-  let shopName = pressName(null, setupName);
+/** The shop's name as its emails sign it. */
+async function readShopName(db, setupName) {
   try {
     const website = (await db.collection("settings").doc("website").get()).data() || {};
-    shopName = String(website.communications?.fromName || "").trim() || pressName(website, setupName);
+    return String(website.communications?.fromName || "").trim() || pressName(website, setupName);
   } catch (err) {
-    console.warn("Stockist receipt: the shop's name could not be read:", err?.message || err);
+    console.warn("Stockist email: the shop's name could not be read:", err?.message || err);
+    return pressName(null, setupName);
   }
+}
+
+/** Handle the action. deps: { db, sendEmail, secret, setupName }. Returns { status, json }. */
+async function handleStockistReceipt(reqBody, { db, sendEmail, secret, setupName = "" }) {
+  const shopName = await readShopName(db, setupName);
   let email;
   try {
     email = buildStockistReceipt(reqBody, { shopName });
@@ -61,21 +66,55 @@ async function handleStockistReceipt(reqBody, { db, sendEmail, secret, setupName
 /**
  * Pure: an owner-written note to one stockist (the invoice reminder, worded in the admin by the stockroom's own
  * buildReminderEmail). Plain text only: every paragraph is escaped, so nothing but words reaches the email.
+ *
+ * An invoice or its reminder also sends `bill` ({ title, rows: [[label, value]], total: [label, value], pay: { label, url }, more })
+ * and is laid out as the shop's bill with a real Pay button. The button only ever opens this shop's own pay page
+ * (`payBase`, invoicePay.js); any other https address is written out as words, as in a plain note.
  */
-function buildStockistNote(input) {
+const PAY_TOKEN = /^[a-f0-9]{32}$/;
+function buildStockistNote(input, { shopName = "", payBase = "" } = {}) {
   const to = cleanRecipients(String(input?.to || ""));
   if (!to || to.length !== 1) throw new ReceiptProblem(400, "That isn't a full email address. Check it and try again.");
   const subject = cleanSubject(line(input?.subject, 200));
   const text = String(input?.text ?? "").replace(/\r\n?/g, "\n").trim().slice(0, 4000);
   if (!subject || !text) throw new ReceiptProblem(400, "The email needs a subject and words.");
-  const paras = text.split(/\n{2,}/).map((p) => `<p style="white-space:pre-wrap;margin:0 0 16px;">${esc(p)}</p>`).join("");
+  const asParas = (words) => words.split(/\n{2,}/).map((p) => `<p style="white-space:pre-wrap;margin:0 0 16px;">${esc(p)}</p>`).join("");
+  const paras = asParas(text);
+  const bill = input?.bill && typeof input.bill === "object" ? input.bill : null;
+  if (bill) return { to: to[0], subject, html: billHtml(bill, { paras, asParas, shopName: String(shopName || "").trim() || pressName(null), payBase }) };
   return { to: to[0], subject, html: `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;line-height:1.55;">${paras}</div>` };
 }
 
-async function handleStockistNote(reqBody, { sendEmail, secret }) {
+/** The bill's layout: tables and inline styles, so every mail app draws it. */
+function billHtml(bill, { paras, asParas, shopName, payBase }) {
+  const font = "font-family:Archivo,'Helvetica Neue',Arial,sans-serif;color:#1f1e1b;";
+  const pair = (v) => [line(v?.[0], 300), line(v?.[1], 40)];
+  const row = ([label, value], strong) => `<tr><td style="${font}font-size:16px;line-height:1.4;padding:14px 12px 14px 0;border-top:1px solid #e4e1da;${strong ? "font-weight:700;" : ""}">${esc(label)}</td><td align="right" style="${font}font-size:16px;line-height:1.4;padding:14px 0;border-top:1px solid #e4e1da;white-space:nowrap;vertical-align:top;${strong ? "font-weight:700;" : ""}">${esc(value)}</td></tr>`;
+  const rows = (Array.isArray(bill.rows) ? bill.rows : []).slice(0, 200).map(pair).filter(([label]) => label).map((r) => row(r, false)).join("");
+  const total = Array.isArray(bill.total) ? row(pair(bill.total), true) : "";
+  const url = String(bill.pay?.url || "");
+  const mine = !!payBase && url.startsWith(payBase) && PAY_TOKEN.test(url.slice(payBase.length));
+  const button = mine ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0;"><tr><td align="center" bgcolor="#1f1e1b" style="border-radius:999px;background:#1f1e1b;"><a href="${esc(url)}" style="${font}display:block;padding:18px 24px;font-size:17px;font-weight:600;line-height:1.3;color:#ffffff;text-decoration:none;border-radius:999px;">${esc(line(bill.pay?.label, 60) || "Pay by card")}</a></td></tr></table>`
+    // A link from the older stockroom is the card company's own address: written out as words, never as a button.
+    : /^https:\/\/[^\s"'<>]{4,500}$/i.test(url) ? asParas(`${line(bill.pay?.label, 60) || "Pay by card"}: ${url}`) : "";
+  const more = String(bill.more ?? "").replace(/\r\n?/g, "\n").trim().slice(0, 4000);
+  const title = line(bill.title, 120);
+  return `<div style="background:#efede8;padding:24px 12px;"><div style="${font}max-width:560px;margin:0 auto;font-size:16px;line-height:1.55;">
+    <div style="background:#a9e8c6;border-radius:24px;padding:22px 28px;font-size:19px;font-weight:700;">${esc(shopName)}</div>
+    <div style="background:#ffffff;border-radius:24px;padding:28px;margin-top:12px;">
+      ${title ? `<h1 style="${font}font-size:28px;line-height:1.2;letter-spacing:-.02em;font-weight:700;margin:0 0 16px;">${esc(title)}</h1>` : ""}
+      ${paras}
+      ${rows || total ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0 4px;border-bottom:1px solid #e4e1da;">${rows}${total}</table>` : ""}
+      ${button}
+      ${more ? `<div style="margin-top:20px;">${asParas(more)}</div>` : ""}
+      <p style="margin:18px 0 0;font-size:14px;color:#67635b;">Questions? Reply to this email and it reaches ${esc(shopName)}.</p>
+    </div></div></div>`;
+}
+
+async function handleStockistNote(reqBody, { db, sendEmail, secret, setupName = "", siteUrl = "" }) {
   let email;
   try {
-    email = buildStockistNote(reqBody);
+    email = buildStockistNote(reqBody, reqBody?.bill ? { shopName: await readShopName(db, setupName), payBase: siteUrl ? `${siteUrl}/track?invoicePay=` : "" } : {});
   } catch (err) {
     if (err instanceof ReceiptProblem) return { status: err.status, json: { error: err.message } };
     throw err;

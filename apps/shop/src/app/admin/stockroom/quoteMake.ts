@@ -132,6 +132,7 @@ export function saveQuoteChange(form: InvoiceForm, status: "draft" | "sent", ctx
     payload.validUntil = payload.dueDate;
     delete payload.dueDate;
     delete payload.paymentLink;
+    delete payload.cardPay;
     payload.kind = "quote";
     if (form.editingId) {
       const at = quotes.findIndex((q) => q && String(q.id) === form.editingId);
@@ -204,6 +205,7 @@ export function acceptQuoteChange(records: StockroomRecords, row: Pick<QuoteRow,
   const form: InvoiceForm = {
     ...base, editingId: null, num: ctx.num, autoNum: ctx.num, date: ctx.today, dueDate: dueDateFromTerms(ctx.today, ctx.dueDays ?? 30),
     items: base.items.map((it) => ({ ...it, ledgerId: null })), status: "draft",
+    cardPay: (records.invoiceSettings as Rec | null | undefined)?.cardLinks !== "off",
   };
   return (state: Rec) => {
     const q = findQuote(state, row.id);

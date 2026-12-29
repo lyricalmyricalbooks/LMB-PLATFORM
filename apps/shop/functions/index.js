@@ -2442,6 +2442,7 @@ const { handleChangeOrder } = orderEditActions({
 // Card pay links for stockroom invoices and settle-ups (invoicePay.js): no shop order, the admin reads whether they're paid.
 const { handleInvoicePay, handleInvoicePayOpen, cardLinks } = require("./invoicePay").invoicePayActions({
   db, requireAdmin, payments, shopTestMode: () => shopTestMode(), hitLimit, LIMITS, siteLink, shopName: () => shopConfig.senderName,
+  invoiceLinksOn: () => require("./featureGate").shopHas(db, "invoicelinks"),
 });
 // A maker's private page (makerPages.js): their sales, what the shop owes them and what it paid, behind a secret link.
 const { handleMakerPages, handleMakerPageView } = require("./makerPages").makerPageActions({
