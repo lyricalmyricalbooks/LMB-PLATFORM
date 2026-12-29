@@ -319,6 +319,14 @@ export function searchLine(view) {
   return hidden ? `Google can’t show ${plural(hidden, "shop’s website", "shops’ websites")}` : "Google can find every live website";
 }
 
+/** Shops whose Search page has no figures from Google, and why: never connected, a sign-in Google ended, or no answer. */
+export function withoutGoogle(shops) {
+  const why = (sc) => (!sc?.connected ? ["none", "Never connected"] : sc.reconnect ? ["warn", "Needs connecting again", "Google ended its sign-in"] : sc.error ? ["warn", "No answer", "Google didn’t give its figures last night"] : null);
+  const rank = (state) => (state[0] === "warn" ? 0 : 1);
+  return shops.filter((s) => !s.own).flatMap((shop) => { const state = why(shop.searchConsole); return state ? [{ shop, state }] : []; })
+    .sort((a, b) => Number(a.shop.testShop === true) - Number(b.shop.testShop === true) || rank(a.state) - rank(b.state) || String(a.shop.pressName).localeCompare(String(b.shop.pressName)));
+}
+
 export function renderSearch({ el, view, when, websiteOf, onOpen }) {
   if (!view.shops.length) return [blank({ el }, { art: "finder", tint: "sky", ...(view.at ? { title: "No live websites yet", words: "A shop shows here once its website is live." } : { title: "Not checked yet", words: "Every live website is read each night before dawn." }) })];
   const rank = { error: 0, warning: 1, fine: 2 };
@@ -335,6 +343,7 @@ export function renderSearch({ el, view, when, websiteOf, onOpen }) {
   };
   const hidden = list.filter((s) => searchStateOf(s) === "error");
   const rest = list.filter((s) => searchStateOf(s) !== "error");
+  const unlinked = withoutGoogle(view.shops);
   return [
     hidden.length ? board({ el }, { title: "Hidden from Google", tint: "alert", lead: "Shoppers can’t find these shops by searching until it’s fixed." }, rows({ el }, hidden.map((s) => {
       const see = el("button", { type: "button", className: "rp-btn rp-btn-primary cr-row-btn", textContent: "See why", ariaLabel: `See why ${s.pressName} is hidden` });
@@ -343,10 +352,14 @@ export function renderSearch({ el, view, when, websiteOf, onOpen }) {
       return { shop: { name: s.pressName, website: websiteOf(s.shopId) }, title: s.pressName, sub: `${first.words}${first.since ? ` Since ${when(first.since)}.` : ""}`, action: see };
     }))) : null,
     view.totals.shops ? board({ el }, { title: "What would bring more visits" }, facts({ el }, [
-      ["Google not connected", String(view.totals.notConnected ?? 0)],
       ["Home page still on its starting words", String(view.totals.firstWords ?? 0)],
       ["Losing visits from Google", String(view.totals.losing ?? 0)],
     ])) : null,
+    unlinked.length ? board({ el }, { title: "No figures from Google", aside: plural(unlinked.length, "shop"), lead: "These shops can’t see what people search for, or which searches they could climb. Each one connects Google under Marketing, Search." },
+      rows({ el }, unlinked.map(({ shop: s, state: [level, words, why] }) => ({
+        shop: { name: s.pressName, website: websiteOf(s.shopId) }, title: s.pressName, open: () => onOpen(s),
+        sub: [s.testShop ? "Test shop" : null, why].filter(Boolean).join(", ") || null, level, words,
+      })), { shown: 5, label: "Shops with no figures from Google" })) : null,
     rest.length ? board({ el }, { title: hidden.length ? "Every other website" : "Every live website", aside: view.at ? `Checked ${when(view.at)}` : null, lead: view.totals.clicks ? `${plural(view.totals.clicks, "visit")} from Google in the last 28 days, from the ${plural(view.totals.onConsole, "shop")} that connected it.` : null }, rows({ el }, rest.map(row), { shown: 8, label: "Live websites" })) : null,
   ];
 }

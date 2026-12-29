@@ -36,7 +36,7 @@
 .shn-openrow b { display: block; }
 .shn-openrow em { flex: none; max-width: 55%; font-style: normal; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .shn-openrow > svg { flex: none; }
-.shn-openrow .rp-rowpic { background: var(--rp-surface-2); color: var(--rp-text); }
+.shn-openrow .rp-rowpic:not([data-tone]) { background: var(--rp-surface-2); color: var(--rp-text); }
 .shn-list > li + li { border-top: 1px solid var(--rp-divider); }
 
 /* Overview */
@@ -69,6 +69,17 @@
 #shn-overview:focus { outline: none; }
 .shn-who { margin-bottom: 12px; padding: 4px 14px; border-radius: var(--rp-corner-16); background: var(--rp-surface-2); }
 .shn-who .shn-pile .rp-photo { box-shadow: 0 0 0 2px var(--rp-surface-2); }
+
+/* Pickup & local delivery: the switch, the spots and areas, and the check, which sits beside the switch when there's room. */
+.shn-local { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.shn-list[data-menus] > li { display: flex; align-items: center; gap: 4px; }
+.shn-list[data-menus] > li > .rp-menu-wrap { flex: none; }
+.shn-needs { color: var(--rp-danger); }
+.shn-try { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; margin: 12px 0 8px; }
+
+.shn-offers li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; }
+.shn-offers li + li { border-top: 1px solid var(--rp-divider); }
+.shn-offers b { flex: none; font-variant-numeric: tabular-nums; }
 
 /* Profiles */
 .shn-listtop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
@@ -164,6 +175,8 @@
 /* The box wears the ring; the words inside it do not wear a second one. */
 .rp .shn-in input:focus-visible { outline: 0; box-shadow: none; }
 .shn-field small { margin-top: 4px; white-space: nowrap; }
+.shn-three .shn-field small { white-space: normal; }
+.rp:not(.studio-editor) .shn-remove { color: var(--rp-danger); }
 .shn-field small[data-bad] { white-space: normal; font-weight: 500; color: var(--rp-danger); }
 .shn-gap { display: flex; align-items: center; gap: 10px; color: var(--rp-danger); }
 .shn-gap svg { flex: none; }
@@ -230,6 +243,10 @@
   .shn-zone[data-lab] .shn-zp > .shn-openrow { margin-top: 22px; }
 }
 @container (min-width: 760px) {
+  .shn-local { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .shn-local > :first-child { grid-column: 1 / 5; }
+  .shn-local > :last-child { grid-area: 1 / 5 / 2 / 7; }
+  .shn-local > section { grid-column: span 3; }
   .shn-low { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
   .shn-reasons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .shn-open { grid-template-columns: 116px minmax(150px, 0.8fr) minmax(0, 1.6fr); }

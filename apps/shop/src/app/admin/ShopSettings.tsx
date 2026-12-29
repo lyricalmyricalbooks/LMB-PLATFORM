@@ -44,6 +44,7 @@ import { SocialAccountsFields } from "./SocialAccountsFields";
 import { ProfilesWorkspace } from "./shipping/ShippingProfilesWorkspace";
 import { countryCode } from "./shippingCountries";
 import { ShipDesk } from "./shipping/ShipDesk";
+import { LocalDesk } from "./shipping/LocalDesk";
 import { useNewShipping } from "./featuresApi";
 
 import { TeamSettings } from "./TeamSettings";
@@ -540,7 +541,7 @@ export function ShippingSettings({ settings, onAddress, profiles, profilesError 
           count: (t.id === "profiles" && !redesigned ? profileProblems.length : t.id === "carrier" ? carrierProblems.length : 0) || undefined,
         }))} />
       </div>
-      {shippingView === "local" && <LocalFulfillmentSettings draft={localFulfillmentDraft} />}
+      {shippingView === "local" && (redesigned ? <LocalDesk draft={localFulfillmentDraft} /> : <LocalFulfillmentSettings draft={localFulfillmentDraft} />)}
       {shippingView === "returns" && <ReturnSettings />}
       {(shippingView === "overview" || shippingView === "profiles") && (profilesError || booksError) && (
         <ErrorState title="Couldn't load shipping details"

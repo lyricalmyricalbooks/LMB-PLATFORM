@@ -65,11 +65,11 @@ describe("Log several at once card", () => {
     await act(async () => typeInto(container.querySelector("textarea")!, "Canva, 16.99\nno amount here\n2026-11-01, Ink, 38"));
     expect(container.textContent).toContain("No amount at the end of the line.");
     expect(container.textContent).toContain("Already logged");
-    expect(button().textContent).toBe("Log 1 expense (16.99 CAD)");
+    expect(button().textContent).toBe("Log 1 cost (16.99 CAD)");
     await act(async () => { button().click(); });
     expect(stockroomWriteApi.updateSetting).toHaveBeenCalledTimes(1);
     expect(onSaved.mock.calls[0][0].businessExpenses.map((e: { desc: string }) => e.desc)).toEqual(["Canva", "Ink"]);
-    expect(container.textContent).toContain("Logged 1 expense.");
+    expect(container.textContent).toContain("Logged 1 cost.");
     expect(container.querySelector("textarea")!.value).toBe("");
     await act(async () => root.unmount());
   });

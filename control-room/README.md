@@ -700,6 +700,7 @@ One menu group, two tabs (Starter websites and Search plan, https://claude.ai/ar
 - **Search** (`#search`, `searchWatch.js`, nightly job `search-watch`): reads what Google reads on every live shop's
   website (robots, sitemap, home head, three product pages from the sitemap) plus Colophon's own site, read only. Errors
   (Google can't see the website) come first under Needs you, put `searchHidden` on the shop's row and a line on Today.
+  Shops with no figures from Google (never connected, sign-in ended, no answer) are named in their own list.
   Clicks over 28 days come from Search Console with the shop's own Google grant, only where Connect Google set it up.
   Real-visitor speed comes from the Chrome UX Report and needs a Google key (`CRUX_API_KEY`, or `PAGESPEED_API_KEY`
   with the Chrome UX Report API switched on for it); most new shops have too few visitors for it. Ready for Google (product

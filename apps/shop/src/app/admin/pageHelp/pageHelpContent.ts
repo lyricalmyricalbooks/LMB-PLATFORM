@@ -692,7 +692,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     parts: [
       { title: "Receipts by email", text: "Forward receipts to your own address and they arrive here.", at: ["Receipts by email"] },
       { title: "Filed and missing", text: "Costs with a receipt, and the ones still missing one.", at: ["Receipts filed", "Need a receipt"] },
-      { title: "Log expense", text: "Drop a photo and we fill in what we can read.", at: ["Log a cost", "Log expense"] },
+      { title: "Log a cost", text: "Drop a photo and we fill in what we can read.", at: ["Log a cost", "Log cost"] },
     ],
   },
   "stockroom/artists": {

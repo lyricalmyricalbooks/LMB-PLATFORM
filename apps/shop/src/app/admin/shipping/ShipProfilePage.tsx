@@ -7,7 +7,7 @@ import { ActionMenu, IconButton, PageHead, PrimaryButton, SecondaryButton, Selec
 import { StatusBar } from "../riso/FormKit";
 import { Stepper } from "../riso/popup";
 import { useShopWords } from "../shopWords";
-import { Amount, GoodsPhoto, Pile, focusOn, goTo, goodsOptions } from "./shipParts";
+import { Amount, GoodsPhoto, Pile, focusOn, goTo, goodsOptions, onEnter } from "./shipParts";
 import { goesLive } from "./ShipOverview";
 import { ShipPick } from "./ShipPick";
 import { ShipPlaces } from "./ShipPlaces";
@@ -106,7 +106,7 @@ export function ShipProfilePage({ draft, profiles, goods, home, sentFrom, live, 
 
   return (
     <>
-    <div className="shn" data-page id="shn-page" tabIndex={-1} role="group" aria-label={draft.isNew ? "New profile" : nameOf(saved || p)}>
+    <div className="shn" data-page id="shn-page" onKeyDown={onEnter(() => { if (changed && !saving) (left.length ? blocked : onSave)(); })} tabIndex={-1} role="group" aria-label={draft.isNew ? "New profile" : nameOf(saved || p)}>
       <PageHead title={draft.isNew ? "New profile" : nameOf(saved || p)} back={{ label: back, onClick: onBack }} />
       {isStale(draft, saved) && <p className="shn-stale" role="status"><TriangleAlert size={18} aria-hidden /><span>This profile was changed somewhere else after you started. Saving replaces it with what you see here.</span></p>}
       <div className="shn-cols" inert={saving || undefined}>

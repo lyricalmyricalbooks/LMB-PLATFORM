@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { askBefore, askIdeas } from "./ui/askUi.js";
 import { aboutShop, sinceWords, waitedWords, waitingLine } from "./ui/inboxUi.js";
-import { appsLine, changeWords, namesLine, searchLine, starterLine, startersLine, startersToSave } from "./ui/offerUi.js";
+import { appsLine, changeWords, namesLine, searchLine, starterLine, startersLine, startersToSave, withoutGoogle } from "./ui/offerUi.js";
 import { findResults } from "./palette.js";
 import { orderNumber } from "./shopSearch.js";
 
@@ -71,6 +71,11 @@ test("the other pages' lines", () => {
   assert.equal(appsLine(1, 2), "1 app waits for your yes. 2 apps aren’t getting their alerts");
   assert.equal(appsLine(0, 0), "No app is waiting for you");
   assert.equal(changeWords({ from: "products", to: "both", website: "website followed" }), "From products to products and services, website followed");
+  const shop = (pressName, searchConsole, more = {}) => ({ pressName, searchConsole, problems: [], ...more });
+  assert.deepEqual(withoutGoogle([
+    shop("Colophon", null, { own: true }), shop("Linked", { connected: true, clicks: 0, shown: 0 }), shop("Waiting for tonight", { connected: true }),
+    shop("Test", { connected: true, reconnect: true }, { testShop: true }), shop("Never", { connected: false }), shop("Unread"), shop("Ended", { connected: true, reconnect: true }), shop("Silent", { connected: true, error: "Google answered 500" }),
+  ]).map(({ shop: s, state }) => [s.pressName, state[1]]), [["Ended", "Needs connecting again"], ["Silent", "No answer"], ["Never", "Never connected"], ["Unread", "Never connected"], ["Test", "Needs connecting again"]]);
   assert.equal(searchLine({ at: null, shops: [] }), "The first check runs tonight");
   assert.equal(searchLine({ at: "t", shops: [{ problems: [{ level: "warning" }] }] }), "Google can find every live website");
   assert.equal(searchLine({ at: "t", shops: [{ problems: [{ level: "error" }] }, { problems: [{ level: "error" }] }] }), "Google can’t show 2 shops’ websites");

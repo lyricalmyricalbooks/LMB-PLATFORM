@@ -2,9 +2,11 @@
 // lets shop owners search by what they want to do ("refund", "domain", "Stripe", "tax", "backup")
 // without guessing which Settings page holds it. Pure; no React, no side effects.
 
+import { looseFit, wordsThatMatter } from "./looseSearch";
+
 export const SETTINGS_KEYWORDS: Record<string, string[]> = {
   "settings/general": [
-    "name", "logo", "address", "location", "hours", "phone", "email", "domain", "web address",
+    "name", "logo", "address", "location", "hours", "vacation", "holiday", "phone", "email", "domain", "web address",
     "url", "pause", "open", "close", "under construction", "stock holds", "downloads", "ai", "french",
   ],
   "settings/shipping": [
@@ -66,5 +68,6 @@ export function matchesSettingsQuery(page: { id: string; label: string }, rawQue
   if (!q) return true;
   if (page.label.toLowerCase().includes(q)) return true;
   const keywords = SETTINGS_KEYWORDS[page.id] || [];
-  return keywords.some((k) => k.includes(q));
+  // "change my password": every word that matters is one of this page's own. One word on its own is matched as typed.
+  return keywords.some((k) => k.includes(q)) || (q.includes(" ") && looseFit(page.label, keywords, wordsThatMatter(q)) > 0);
 }

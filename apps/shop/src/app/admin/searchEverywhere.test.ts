@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pagesIn } from "./helper/goTo";
 import { NAV, adminMenu, menuWithout, sidebarItems, type MenuKind } from "./riso/nav";
-import { findPlaces, searchPlaces } from "./searchEverywhere";
+import { findPlaces, findPlacesLoosely, searchPlaces } from "./searchEverywhere";
 import { adminWordsFor } from "./sells";
 
 const w = adminWordsFor("general" as any);
@@ -22,6 +22,17 @@ describe("the search box finds pages by everyday words", () => {
     ["import", "settings/move"], ["delete account", "settings/close"], ["redirect", "spot/redirects"], ["seo", "searchCheck"], ["coupons", "discounts"], ["wholesale", "trade"], ["loyalty", "points"],
     ["seo title", "searchCheck"], ["meta description", "searchCheck"], ["tips", "giving"],
   ])("%s", (typed, place) => { expect(first(typed)).toBe(place); });
+
+  // What an owner types when they say what they want to do. Each found nothing before 29 December 2026.
+  it.each([
+    ["close for vacation", "spot/status"], ["add customer", "customers"], ["change my password", "settings/security"], ["change price", "catalog"], ["get paid", "settings/payments"], ["put on sale", "discounts"],
+    ["change logo", "spot/look"], ["opening hours", "settings/general"], ["cancel order", "orders"], ["how do I cancel an order?", "orders"], ["print label", "orders"], ["packing slip", "orders"], ["who owes me", "stockroom/invoices"],
+    ["how much did i make", "stockroom/books"], ["upload photos", "catalog"], ["write to customer", "customers"], ["craft fair", "stockroom/pos"], ["pay a bill", "stockroom/expenses"], ["discuont", "discounts"],
+  ])("%s", (typed, place) => { expect((findPlaces(places(), typed)[0] ?? findPlacesLoosely(places(), typed)[0])?.place).toBe(place); });
+  it("still finds nothing for words no page is about", () => {
+    expect(findPlacesLoosely(places(), "moth press")).toEqual([]);
+    expect(findPlacesLoosely(places(), "change zebra")).toEqual([]);
+  });
 
   it("puts the page's own name first, and names each page once", () => {
     expect(first("orders")).toBe("orders");

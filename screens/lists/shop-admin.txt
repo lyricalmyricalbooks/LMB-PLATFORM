@@ -101,6 +101,7 @@ ask:src/app/admin/questions/CheckoutQuestionsSettings.tsx#CheckoutQuestionsSetti
 ask:src/app/admin/questions/QuestionEditor.tsx#QuestionEditor/ask[Leave without saving?]
 ask:src/app/admin/repeats/RepeatDeliveries.tsx#RepeatDeliveries/ask[Send *'s next one now?]
 ask:src/app/admin/repeats/RepeatDeliveries.tsx#RepeatDeliveries/ask[Stop *'s deliveries?]
+ask:src/app/admin/shipping/LocalDesk.tsx#LocalDesk/ask[Remove this *?]
 ask:src/app/admin/shipping/ShippoConnectCard.tsx#ShippoConnectCard/ask[Disconnect Shippo?]
 ask:src/app/admin/stockroom/AuthorMoneyCard.tsx#AuthorMoneyCard/ask[Undo this settlement?]
 ask:src/app/admin/stockroom/BillsPage.tsx#BillPage/ask[Delete the bill from *?]
@@ -337,6 +338,8 @@ fold:src/app/admin/LinkPageEditor.tsx#LinkPageEditor/SectionCard[On your page]
 fold:src/app/admin/LinkPageEditor.tsx#LinkPageEditor/SectionCard[Top and layout]
 fold:src/app/admin/LinkedOrders.tsx#LinkedOrders/details
 fold:src/app/admin/LocalFulfillmentSettings.tsx#LocalFulfillmentSettings/SectionCard[Fix before saving]
+fold:src/app/admin/LocalFulfillmentSettings.tsx#LocalFulfillmentSettings/SectionCard[New delivery zone]
+fold:src/app/admin/LocalFulfillmentSettings.tsx#LocalFulfillmentSettings/SectionCard[New pickup location]
 fold:src/app/admin/MoveShopPage.tsx#MoveShopPage/SectionCard[Move your shop]
 fold:src/app/admin/MoveShopPage.tsx#MoveShopPage/SectionCard[One part at a time]
 fold:src/app/admin/NotificationEditor.tsx#NotificationEditor/details
@@ -499,6 +502,7 @@ menu:src/app/admin/riso/shellParts.tsx#ShopStatusMenu/div[Shop status]~2
 menu:src/app/admin/riso/shellParts.tsx#StoreSwitcher/MenuSheet
 menu:src/app/admin/riso/shellParts.tsx#StoreSwitcher/div[Your shops]
 menu:src/app/admin/riso/shellParts.tsx#StoreSwitcher/div~2
+menu:src/app/admin/shipping/LocalDesk.tsx#LocalDesk/ActionMenu[More for *]
 menu:src/app/admin/shipping/ShipProfilePage.tsx#ShipProfilePage/ActionMenu[More for *]
 menu:src/app/admin/shipping/ShipProfilePage.tsx#ShipProfilePage/ActionMenu[More for this profile]
 menu:src/app/admin/shipping/ShipProfiles.tsx#ShipProfiles/ActionMenu[More for *]
@@ -865,6 +869,7 @@ popup:src/app/admin/reports/ReportsTab.tsx#ReportsTab/ConfirmDialog[Delete this 
 popup:src/app/admin/reports/ReportsTab.tsx#ReportsTab/Dialog[Rename this report or Save this report]
 popup:src/app/admin/riso/makeWindow.tsx#StartWindow/Dialog
 popup:src/app/admin/rules/RuleWindow.tsx#RuleWindow/Dialog
+popup:src/app/admin/shipping/LocalWindow.tsx#LocalWindow/Dialog[Add a pickup spot or Add a delivery area or Pickup spot or D]
 popup:src/app/admin/shipping/RateEditor.tsx#RateEditor/Dialog[Rate · *]
 popup:src/app/admin/shipping/ShipDelete.tsx#ShipDelete/Dialog[Delete *?]
 popup:src/app/admin/shipping/ShipPick.tsx#ShipPick/Dialog
