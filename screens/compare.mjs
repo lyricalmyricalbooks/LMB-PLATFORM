@@ -17,12 +17,14 @@ export function retired(before, after) {
 
 export function judge(before, after, { scope, reviewed = {}, same, never = [] }) {
   const gone = retired(before, after), now = new Map(after.screens.map((s) => [s.key, s])), then = new Map(before.screens.map((s) => [s.key, s]));
-  const inScope = (s) => !scope || scope.some((x) => s.name === x || s.name.startsWith(`${x} `));
-  const rows = [], unchanged = [], old = [], missing = [], added = [];
+  const inScope = (s) => !scope || scope.some((x) => s.name === x || s.name.startsWith(`${x} `) || s.name.startsWith(`${x}/`));
+  const rows = [], unchanged = [], old = [], missing = [], added = [], dropped = [];
   for (const was of before.screens.filter(inScope)) {
     const is = now.get(was.key);
     if (!is) { missing.push(was.name); continue; }
     const views = Object.keys(was.views).filter((v) => is.views[v]);
+    const gonePictures = Object.keys(was.views).filter((v) => !is.views[v]);
+    if (gonePictures.length && !reviewed[was.name]) dropped.push(`${was.name}: ${gonePictures.join(", ")}`);
     const changed = views.filter((v) => !same(was.views[v].file, is.views[v].file));
     const left = new Set();
     for (const v of views) for (const [kind, list] of [["colour", is.views[v].colours], ["font", is.views[v].fonts], ["corner", is.views[v].corners]]) for (const x of list) if (gone[kind].has(x)) left.add(`${kind} ${x}`);
@@ -33,7 +35,9 @@ export function judge(before, after, { scope, reviewed = {}, same, never = [] })
   for (const is of after.screens.filter(inScope)) if (!then.has(is.key)) added.push(is.name);
   // Pop-ups, menus, folds and questions no run ever opened have no picture to compare: someone has to look at them.
   const unseen = never.filter((i) => i.kind !== "view" && !reviewed[i.id]).map((i) => i.id);
-  return { rows, unchanged, old, missing, added, gone, unseen };
+  // Found, but the picture before the redesign failed: there is nothing to compare it with.
+  dropped.push(...(before.lost || []).filter((s) => inScope(s) && !reviewed[s.name]).map((s) => `${s.name}: no picture was taken before`));
+  return { rows, unchanged, old, missing, added, gone, unseen, dropped };
 }
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -44,7 +48,7 @@ export function report(r, beforeDir, afterDir) {
   return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Before and after</title>
 <style>body{font:15px/1.5 system-ui;margin:24px;background:#f3f1ea;color:#1c1b18}figure{display:inline-block;margin:0 12px 12px 0;vertical-align:top}img{max-width:420px;max-height:420px;border:1px solid #ccc;border-radius:8px}section{background:#fff;border-radius:16px;padding:16px;margin:16px 0}</style>
 <h1>Before and after: ${r.rows.length} screens</h1>
-${list("Didn't change, with no reason given", r.unchanged)}${list("Still using something the redesign replaced", r.old)}${list("Can't be reached any more", r.missing)}${list("New screens", r.added)}${list("Never photographed: look at each by hand", r.unseen)}
+${list("Didn't change, with no reason given", r.unchanged)}${list("Still using something the redesign replaced", r.old)}${list("Can't be reached any more", r.missing)}${list("Missing a picture, before or after", r.dropped)}${list("New screens", r.added)}${list("Never photographed: look at each by hand", r.unseen)}
 ${r.rows.map((x) => `<section><h3>${esc(x.name)}</h3>${x.reason ? `<p>Kept the same: ${esc(x.reason)}</p>` : ""}${x.views.map((v) => `<figure><figcaption>${v}${x.changed.includes(v) ? "" : " (unchanged)"}</figcaption>${img(beforeDir, x.was.views[v].file)} ${img(afterDir, x.is.views[v].file)}</figure>`).join("")}</section>`).join("")}`;
 }
 
@@ -57,10 +61,10 @@ if (process.argv[1] && process.argv[1].endsWith("compare.mjs")) {
   const r = judge(read(a), read(b), { never, scope: flag("scope")?.split(","), reviewed: flag("reviewed") ? JSON.parse(fs.readFileSync(flag("reviewed"), "utf8")) : {}, same });
   fs.writeFileSync(path.join(b, "report.html"), report(r, path.resolve(a), path.resolve(b)));
   const say = (t, l) => { if (l.length) console.log(`\n${t} (${l.length}):\n${l.map((i) => `  - ${typeof i === "string" ? i : `${i.name}: ${i.left.join(", ")}`}`).join("\n")}`); };
-  say("Didn't change and have no reason", r.unchanged); say("Still using something the redesign replaced", r.old); say("Can't be reached any more", r.missing); say("New screens", r.added); say("Never photographed, look at each by hand", r.unseen);
+  say("Didn't change and have no reason", r.unchanged); say("Still using something the redesign replaced", r.old); say("Can't be reached any more", r.missing); say("Missing a picture, before or after", r.dropped); say("New screens", r.added); say("Never photographed, look at each by hand", r.unseen);
   console.log(`\n${r.rows.length} screens compared. Pictures: ${path.join(b, "report.html")}`);
   // With --scope the never-photographed list is shown but not counted: it is named by code file, not by screen.
-  const open = r.unchanged.length + r.old.length + r.missing.length + (flag("scope") ? 0 : r.unseen.length);
+  const open = r.unchanged.length + r.old.length + r.missing.length + r.dropped.length + (flag("scope") ? 0 : r.unseen.length);
   console.log(open ? `NOT FINISHED: ${open} screens to deal with.` : "Nothing left over.");
   process.exit(open ? 1 : 0);
 }

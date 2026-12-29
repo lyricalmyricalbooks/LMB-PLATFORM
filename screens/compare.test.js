@@ -27,3 +27,12 @@ test("a pop-up that was never photographed stays open until someone says why", (
   assert.deepEqual(r.unseen, ["popup:A.tsx#A/Dialog"]);
   assert.deepEqual(judge(map, map, { same: () => true, never, reviewed: { "popup:A.tsx#A/Dialog": "looked" } }).unseen, []);
 });
+
+test("a scope takes in the pages behind it, and a picture that failed or went missing stays open", () => {
+  const shot = (name, views) => ({ key: name, name, views: Object.fromEntries(views.map((v) => [v, { file: `${name}-${v}`, colours: [], fonts: [], corners: [], tokens: {} }])) });
+  const before = { screens: [shot("orders/o1 › Refund", ["day", "phone"]), shot("ordersheet", ["day"])], lost: [{ name: "orders › Help" }, { name: "reviews › Pin" }] };
+  const after = { screens: [shot("orders/o1 › Refund", ["day"])] };
+  const r = judge(before, after, { scope: ["orders"], same: () => false });
+  assert.deepEqual(r.rows.map((x) => x.name), ["orders/o1 › Refund"]);
+  assert.deepEqual(r.dropped, ["orders/o1 › Refund: phone", "orders › Help: no picture was taken before"]);
+});
