@@ -76,7 +76,7 @@
 
   /* ACCENT — the flare softened to a warm clay, used sparingly. --gold is a
      FILL (dark label on it); --gold-text is the accent as TEXT. */
-  --gold: #D97757;
+  --gold: #D97757; --on-gold: #141413;
   --gold2: #E08A6D;
   --gold3: #EBB09B;
   --gold-text: #EB9A7F;
@@ -180,7 +180,7 @@
 
     /* ACCENT — the flare softened to a warm clay, used sparingly. --gold is a
        FILL (dark label on it); --gold-text is the accent as TEXT. */
-    --gold: #D97757;
+    --gold: #D97757; --on-gold: #141413;
     --gold2: #E08A6D;
     --gold3: #EBB09B;
     --gold-text: #EB9A7F;
@@ -610,7 +610,7 @@
   box-shadow: none;
 }
 .theme-dark .btn:hover { background: var(--cream4); }
-.theme-dark .btn.gold { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.theme-dark .btn.gold { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
 .theme-dark .btn.gold:hover { background: var(--gold2); border-color: var(--gold2); }
 .theme-dark .btn.outline { background: transparent; }
 .theme-dark .btn.gold.outline { background: transparent; border-color: var(--gold-line); color: var(--gold-text); }
@@ -639,7 +639,7 @@
 /* The lead tile keeps the book's cover accent as its fill in both themes. */
 .theme-dark .kpi.is-lead { background: var(--book-accent-fill, var(--book-accent, var(--gold2))); }
 .theme-dark .kpi.is-lead .kpi-label,
-.theme-dark .kpi.is-lead .kpi-value { color: var(--book-accent-contrast, var(--ink)); }
+.theme-dark .kpi.is-lead .kpi-value { color: var(--book-accent-contrast, var(--on-gold)); }
 
 /* Website · Inventory switcher (src/styles/app-switch.css). At night the
    current half steps up to the raised warm grey instead of a bright cream

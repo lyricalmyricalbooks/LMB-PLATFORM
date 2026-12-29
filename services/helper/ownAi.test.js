@@ -174,6 +174,15 @@ test("the key stops when the owner removes it, leaves, switches the helper off, 
   assert.equal((await w.call(key, "ping")).status, 401);
 });
 
+test("ones left unused no longer count towards the ten, since the shop's list doesn't show them", async () => {
+  const w = world();
+  for (let i = 0; i < 10; i += 1) await w.key();
+  await assert.rejects(w.code(), /10 AIs connected/);
+  w.at += (UNUSED_DAYS + 1) * DAY;
+  assert.deepEqual((await w.ai.links("moth")).links, []);
+  assert.ok((await w.code()).searchParams.get("code"));
+});
+
 test("each link has its own limit a minute", async () => {
   const w = world();
   const key = await w.key();
@@ -320,6 +329,7 @@ test("the 5 new MCP tools delegate to the shop bridge with strict validation and
   assert.equal((await use("prepare_job", { title: "Empty", steps: [] })).error, true);
   assert.equal((await use("prepare_job", { title: "Too many", steps: Array.from({ length: 11 }, () => ({ action: "sale.start" })) })).error, true);
   assert.equal((await use("prepare_job", { title: "Bad date", steps: [{ on: "2026-02-30", action: "sale.start" }] })).error, true);
+  assert.match((await use("prepare_job", { title: "No such month", steps: [{ on: "2026-13-45", action: "sale.start" }] })).text, /YYYY-MM-DD/);
   assert.equal((await use("prepare_job", { title: "Bad details", steps: [{ action: "sale.start", details: [] }] })).error, true);
   assert.equal(written.length, beforeBadJob);
 

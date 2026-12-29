@@ -3,7 +3,7 @@ import { getDatabase, connectDatabaseEmulator, ref, set, onValue, get, push, rem
 import { getAuth, connectAuthEmulator, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getStorage, connectStorageEmulator, ref as sRef, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-storage.js";
 import { initializeFirestore, connectFirestoreEmulator, persistentLocalCache, persistentMultipleTabManager, doc, setDoc, getDoc, getDocs, getDocFromServer, getDocsFromServer, getDocFromCache, getDocsFromCache, collection, onSnapshot, deleteDoc, writeBatch, runTransaction, query, where, deleteField, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { ALL_PARTS, LIST_PARTS, assembleParts, emptyPart, splitState, stitchState, mergePart, mergeSettingDoc, mergeStoresOwed, partsToCompare, stableStringify, MERGED_SETTING_KEYS } from './lib/merge-state.js';
+import { ALL_PARTS, LIST_PARTS, assembleParts, emptyPart, splitState, stitchState, mergePart, mergeSettingDoc, mergeStoresOwed, partsToCompare, stableStringify, DEEP_MERGED_SETTING_KEYS, MERGED_SETTING_KEYS } from './lib/merge-state.js';
 import { readOldCopyCached, oldCopyCache } from './lib/old-copy-cache.js';
 import { planWebsitePublish } from './lib/website-link.js';
 import { adoptDecision, compareCopies, movedElsewhere } from './lib/storage-mode.js';
@@ -347,6 +347,8 @@ window._fbSignOut = () => signOut(auth);
 window._fbOnAuthStateChanged = (cb) => onAuthStateChanged(auth, cb);
 // The signed-in user's ID token, for the Apps Script webhook (see lib/gas-auth.js).
 window._fbGetIdToken = async () => (auth.currentUser ? auth.currentUser.getIdToken() : '');
+// The address the person using this device signed in with (lib/shop-contact.js: where replies go when no other is set).
+window._fbUserEmail = () => (auth.currentUser && auth.currentUser.email) || '';
 
 // ─────────────────────────────────────────────
 // PER-BOOK DATA
@@ -806,7 +808,8 @@ window._fbDeleteSubmission = async (bookId, type, subId) => {
 // Shared settings that are edited on more than one device and were written
 // back whole: merge them against the copy this device last loaded instead (see
 // mergeSettingDoc). `_settingsBase[key]` is that copy, as stored JSON.
-const MERGED_SETTINGS = MERGED_SETTING_KEYS;
+const DEEP_MERGED = DEEP_MERGED_SETTING_KEYS;
+const MERGED_SETTINGS = new Set([...MERGED_SETTING_KEYS, ...DEEP_MERGED]);
 const _settingsBase = {};
 function noteSettingsBase(key, json) {
   if (MERGED_SETTINGS.has(key) && typeof json === 'string') _settingsBase[key] = json;
@@ -821,10 +824,14 @@ async function writeMergedSetting(key, data) {
   // start-up repairs) save the Tax Centre whether or not they changed it.
   if (_settingsBase[key] === localJson) return data;
   let value = data;
-  if (Object.prototype.hasOwnProperty.call(_settingsBase, key)) {
+  const deep = DEEP_MERGED.has(key);
+  // A people list this device couldn't read at startup is added to, never written over: an unsubscribe made on
+  // another device has to survive it.
+  const base = Object.prototype.hasOwnProperty.call(_settingsBase, key) ? _settingsBase[key] : deep ? '{}' : undefined;
+  if (base !== undefined) {
     try {
       const snap = await getDocFromServer(target);
-      const res = mergeSettingDoc(_settingsBase[key], snap.exists() ? snap.data().data : null, data);
+      const res = mergeSettingDoc(base, snap.exists() ? snap.data().data : null, data, { deep });
       if (res.merged) {
         value = res.value;
         if (res.conflicts.length) console.warn(`[FB] settings/${key}: changed on two devices, this device's version kept`, res.conflicts);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONNECTIONS, keptIn, pageOfPlace, shownOnWebsite } from "./connections";
+import { CONNECTIONS, forProduct, keptIn, orderOnWebsite, pageOfPlace, productOnWebsite, shownOnWebsite } from "./connections";
 import { SPOTS } from "./helper/goTo";
 import { NAV } from "./riso/nav";
 import { keysOf } from "./studio/topicSpec";
@@ -38,5 +38,31 @@ describe("the admin and the designer, both ways", () => {
     expect(shownOnWebsite("settings/shipping").map((s) => s.at)).toContain("cartDrawer/freeShip");
     expect(shownOnWebsite("settings/general").map((s) => s.at)).toEqual(expect.arrayContaining(["footer/social", "footer/shows", "elements/soon"]));
     expect(shownOnWebsite("team")).toEqual([]);
+  });
+  it("leads one product to its own page and to what it shows there, each a setting that exists", () => {
+    const every = productOnWebsite({ slug: "tee", status: "published", variants: [{}, {}], description: "Soft", isOnSale: true, preorder: true });
+    expect(every).toHaveLength(7);
+    for (const { label, to } of every) {
+      expect(to, label).toMatchObject({ templateId: "productPage", productSlug: "tee" });
+      if (to.setting) { const [group, topic] = to.setting.split("/"); expect(STYLE_TOPICS[group]?.some((t) => t.id === topic), to.setting).toBe(true); }
+      expect(parseStudioLocation(studioHash(to)), label).toMatchObject(to);
+    }
+    expect(productOnWebsite({ slug: "tee", status: "published", variants: [{}] }).map((l) => l.label)).toEqual(["This book’s page", "How its photos show", "How its price shows"]);
+    expect(productOnWebsite({ slug: "tee", status: "draft" })).toEqual([]);
+    expect(productOnWebsite(null)).toEqual([]);
+  });
+  it("leads an order to the pages its shopper saw, and nowhere when it was never on the website", () => {
+    for (const { to, label } of orderOnWebsite({})) expect(parseStudioLocation(studioHash(to)), label).toEqual(to);
+    expect(orderOnWebsite({})).toHaveLength(2);
+    expect(orderOnWebsite({ source: "import" })).toEqual([]);
+    expect(orderOnWebsite({ elsewhere: true })).toEqual([]);
+  });
+  it("opens the product itself while its page is shown", () => {
+    const price = keptIn(["productCard/price"], () => true);
+    expect(forProduct(price, "b1")).toMatchObject({ place: "products/b1", button: "Open this book" });
+    expect(forProduct(price)).toBe(price);
+    const shipping = keptIn(["productPage/delivery"], () => true);
+    expect(forProduct(shipping, "b1")).toBe(shipping);
+    expect(forProduct(null, "b1")).toBeNull();
   });
 });

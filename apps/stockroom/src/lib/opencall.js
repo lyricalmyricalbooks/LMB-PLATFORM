@@ -235,15 +235,16 @@ export function ocPruneQueues(contributors, inbox, outbox) {
 
 // Resolve {{token}} merge fields the way every sender does — creditName falls
 // back to the contributor's name, name falls back to 'Artist'.
+// The values go in through functions: a name or title with "$&" in it is then text, not a pattern.
 export function ocMergeTemplate(str, contributor = {}, context = {}) {
   const c = contributor || {};
   const ctx = context || {};
   return String(str == null ? '' : str)
-    .replace(/\{\{name\}\}/g, c.name || 'Artist')
-    .replace(/\{\{photo\}\}/g, ocChosenPhoto(c))
-    .replace(/\{\{creditName\}\}/g, c.creditName || c.name || 'Artist')
-    .replace(/\{\{project\}\}/g, ctx.project || '')
-    .replace(/\{\{date\}\}/g, ctx.date || '');
+    .replace(/\{\{name\}\}/g, () => c.name || 'Artist')
+    .replace(/\{\{photo\}\}/g, () => ocChosenPhoto(c))
+    .replace(/\{\{creditName\}\}/g, () => c.creditName || c.name || 'Artist')
+    .replace(/\{\{project\}\}/g, () => ctx.project || '')
+    .replace(/\{\{date\}\}/g, () => ctx.date || '');
 }
 
 // Which merge fields in `template` would resolve to an empty string for this
@@ -453,4 +454,55 @@ export function ocTrimQuotedReply(text) {
     out.push(line);
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+// What the first version of the app wrote into every project: one press's name, a discount code and a link that belong
+// to nobody. A template still word for word like this was never edited, so ocFreshTemplate swaps it for today's.
+const OLD_DEFAULTS = {
+  selectionSent: () => ({
+    subject: '[Selected] Your Press Collective Open Call',
+    body: "Hi {{name}},\n\nCongratulations! Your work has been selected from our open call to be featured in our upcoming project. We're thrilled to include you!\n\nWe are now entering the layout phase and require one initial piece of info:\n1. The exact name you want to use in the credit index.\n\nPlease reply to this email to let us know.\n\nWarm regards,\nYour Press",
+  }),
+  cmykSent: (title) => ({
+    subject: `[Files Requested] Your Press Open Call - ${title}`,
+    body: 'Hi {{name}},\n\nWe are now preparing the print-ready files and require your high-resolution artwork.\n\nPlease send us your files (CMYK profile, 300 DPI, with 3mm bleed) as soon as possible.\n\nThank you again!\n\nWarm regards,\nYour Press',
+  }),
+  preorderSent: (title) => ({
+    subject: `[Pre-orders Open] Your Press Collective Project - ${title}`,
+    body: 'Hi {{name}},\n\nWe are thrilled to announce that pre-orders for the collective project are now officially open!\n\nAs selected contributor, you receive a special 50% discount on any number of copies. Use code LMBCOLLECTIVE at checkout:\nhttps://www.yourpress.example/product/collective-photobook\n\nThank you for being part of this project!\n\nWarm regards,\nYour Press',
+  }),
+  nudgeCredit: () => ({
+    subject: 'Quick reminder — your credit name for {{project}}',
+    body: "Hi {{name}},\n\nJust a gentle reminder — we still need the exact name you'd like printed in the credit index for {{project}}.\n\nCould you reply to this email with it when you have a moment?\n\nThank you!\n\nWarm regards,\nYour Press",
+  }),
+  nudgeFiles: () => ({
+    subject: 'Quick reminder — your files for {{project}}',
+    body: "Hi {{name}},\n\nA friendly reminder that we're still waiting on your high-resolution files for {{project}} (CMYK profile, 300 DPI, with 3mm bleed).\n\nIf you've already sent them, please ignore this — otherwise just reply to this email with them attached.\n\nThank you!\n\nWarm regards,\nYour Press",
+  }),
+};
+
+/** The emails a project starts with, signed with the shop's name when it has one. They promise nothing the shop hasn't. */
+export function ocDefaultTemplates(shopName = '') {
+  const signed = (text) => `${text}\n\nWarm regards${shopName ? `,\n${shopName}` : ''}`;
+  const old = (key) => {
+    const { subject, body } = OLD_DEFAULTS[key]('');
+    return { subject, body: signed(body.replace(/\n\nWarm regards,\nYour Press$/, '')) };
+  };
+  return {
+    selectionSent: { subject: '[Selected] {{project}}', body: old('selectionSent').body },
+    cmykSent: { subject: '[Files requested] {{project}}', body: old('cmykSent').body },
+    preorderSent: {
+      subject: '[Pre-orders open] {{project}}',
+      body: signed("Hi {{name}},\n\nPre-orders for {{project}} are now open!\n\nIf you'd like copies of your own, reply to this email and we'll send you the details.\n\nThank you for being part of this project!"),
+    },
+    nudgeCredit: old('nudgeCredit'),
+    nudgeFiles: old('nudgeFiles'),
+  };
+}
+
+/** The template to use for `key`: the owner's own words, or `fresh` when there are none or only the old untouched ones. */
+export function ocFreshTemplate(key, saved, title, fresh) {
+  if (!saved) return fresh;
+  const old = OLD_DEFAULTS[key]?.(title);
+  return old && saved.subject === old.subject && saved.body === old.body ? fresh : saved;
 }

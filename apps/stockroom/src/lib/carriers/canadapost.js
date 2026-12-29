@@ -39,6 +39,7 @@ import { describeShipmentRejection } from './canadapost-shipment-diagnosis.js';
 // here so label-purchase callers keep one import site.
 import { formatDeclarationId, validateDeclarationId } from '../zonos.js';
 import { escapeHtml } from '../html.js';
+import { realEmail } from '../shop-contact.js';
 import { getSavedSheetsUrl } from '../sheets-url.js';
 // Re-exported so the Tax Centre keeps importing it from here.
 export { getSavedSheetsUrl };
@@ -2759,6 +2760,11 @@ export async function refundCanadaPostShipment({
   if (!cleanId) {
     throw new Error('A Canada Post shipment ID is required to request a refund.');
   }
+  // Canada Post writes to this address about the refund, so a blank or made-up one is refused rather than filled in.
+  const contact = realEmail(email);
+  if (!contact && !isTest) {
+    throw new Error('Canada Post needs your email address to write to you about the refund.');
+  }
 
   const key = sanitizeCanadaPostCredential(apiKey || DEFAULT_CP_API_KEY).value;
   const secret = sanitizeCanadaPostCredential(apiSecret || DEFAULT_CP_API_SECRET).value;
@@ -2767,7 +2773,7 @@ export async function refundCanadaPostShipment({
 
   const refundEndpoint = `${env.baseUrl}/prod/devportal-portaildesdeveloppeurs/shipping/v1/${encodeURIComponent(custNum)}/${encodeURIComponent(custNum)}/shipments/${encodeURIComponent(cleanId)}/refund`;
   const refundPayload = JSON.stringify({
-    email: email || 'publisher@example.com'
+    email: contact
   });
 
   let refundSuccess = false;
@@ -2785,7 +2791,7 @@ export async function refundCanadaPostShipment({
           apiKey: key,
           apiSecret: secret,
           targetEndpoint: refundEndpoint,
-          email,
+          email: contact,
           isTest
         })
       });

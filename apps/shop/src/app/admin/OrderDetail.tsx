@@ -61,6 +61,9 @@ import { useShopSells, useShopWords } from "./shopWords";
 import { StockFixDrawer } from "./StockFixDrawer";
 import { sellsBooks } from "../../shared/shopSells";
 import { soldOn } from "../../shared/marketplaceSale";
+import { orderOnWebsite } from "./connections";
+import { WebsiteLinks } from "./OnYourWebsite";
+import { openInDesigner } from "./studioBridge";
 import { foreignOrder } from "./orderLanguage";
 import {
   ActionMenu,
@@ -1240,6 +1243,7 @@ export function OrderDetail({
           )}
           </div>
           <StoreCreditCard order={order} />
+          <WebsiteLinks compact name="order" says="Change what they see in the designer." links={orderOnWebsite({ source: order.source, elsewhere: !!elsewhere })} onOpen={openInDesigner} />
         </aside>
       </div>
       <OrderHistory order={order} emails={emailLog} emailsFailed={emailLogFailed} onRetryEmails={loadEmailLog}

@@ -34,6 +34,8 @@
 :root[data-admin-look="colophon"] body.rp .publisher-action-banner { margin: 12px 16px; border: 0 !important; border-radius: var(--r3); background: var(--rp-danger-tint) !important; color: var(--rp-text) !important; box-shadow: none; }
 :root[data-admin-look="colophon"] body.rp .publisher-action-banner :is(.pab-title, .pab-sub, .pab-icon) { color: var(--rp-text) !important; }
 :root[data-admin-look="colophon"] body.rp .publisher-action-banner .pab-pulse { display: none; }
+:root[data-admin-look="colophon"] body.rp .publisher-action-banner .pab-dismiss { color: var(--rp-text); }
+:root[data-admin-look="colophon"] body.rp .pub-brand > .header-mark { background: var(--rp-on-inverse); color: var(--rp-inverse); box-shadow: none; }
 :root[data-admin-look="colophon"] body.rp .publisher-action-banner .btn { background: var(--rp-primary) !important; color: var(--rp-on-primary) !important; border: 0; box-shadow: none; }
 /* The header sits on the cream page, so its quiet buttons use the page's text colour (they were drawn for a dark bar). */
 :root[data-admin-look="colophon"] body.rp :is(.profile-tab:not(.active), #role-toggle-btn) { color: var(--rp-text-muted) !important; border-color: var(--rp-border) !important; text-transform: none; letter-spacing: 0; }
@@ -125,7 +127,7 @@
 /* Sweep: the phone's More menu is a cream drawer with rounded edge. */
 @media (max-width: 768px) {
   :root[data-admin-look="colophon"] body.rp .pub-shell .more-sheet[open] { background: var(--rp-canvas); color: var(--rp-text); border-right: 0; box-shadow: 0 0 40px rgb(0 0 0 / .18); border-radius: 0 24px 24px 0; }
-  :root[data-admin-look="colophon"] body.rp .pub-shell .more-sheet[open] :is(*, *::before):not(.sync-dot):not(.book-chip-sw):not(.nav-badge):not(.mnav-dot) { color: var(--rp-text); border-color: var(--rp-divider); text-transform: none; letter-spacing: 0; }
+  :root[data-admin-look="colophon"] body.rp .pub-shell .more-sheet[open] :is(*, *::before):not(.sync-dot):not(.book-chip-sw):not(.nav-badge):not(.mnav-dot):not(.more-sheet-avatar) { color: var(--rp-text); border-color: var(--rp-divider); text-transform: none; letter-spacing: 0; }
   :root[data-admin-look="colophon"] body.rp .pub-shell .more-sheet[open] :is(.o3-grouplabel, .o3-subgrouplabel, .more-sheet-title-sub) { color: var(--rp-text-muted, var(--rp-text)); }
   :root[data-admin-look="colophon"] body.rp .pub-shell .more-sheet[open] :is(.snav, .pub-nav button, .book-chip, .app-switch-seg) { border-radius: 999px; background: transparent; box-shadow: none; }
   :root[data-admin-look="colophon"] body.rp .pub-shell .more-sheet[open] :is(.snav.active, .book-chip.is-on, .app-switch-seg.is-current) { background: var(--rp-primary); }

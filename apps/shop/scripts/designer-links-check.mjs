@@ -70,6 +70,38 @@ try {
     await page.getByRole("button", { name: "Exit" }).click();
     await backAt(page, "orders");
   });
+  await check("a product opens its price in the designer, which opens that product and is one press away again", "catalog", async (page) => {
+    await page.getByText("Night Pages").first().click({ timeout: 60000 });
+    const list = page.locator("[data-on-your-website=product]");
+    await list.waitFor({ timeout: 30000 });
+    await list.scrollIntoViewIfNeeded();
+    await shot(page, "product");
+    await list.getByRole("button", { name: "How its price shows" }).click();
+    await page.getByRole("button", { name: "Open this book" }).click({ timeout: 60000 });
+    await page.getByRole("heading", { name: "Night Pages" }).waitFor({ timeout: 15000 });
+    await page.getByRole("button", { name: /Back to designer/ }).click({ timeout: 15000 });
+    await page.locator("[data-style-topic=price]").waitFor({ timeout: 30000 });
+    await shot(page, "product-price");
+    await page.getByRole("button", { name: "Exit" }).click();
+    await list.waitFor({ timeout: 15000 });
+  });
+  await check("an order opens the thank-you and tracking pages its shopper saw, and Exit returns to that order", "orders/o1", async (page) => {
+    const list = page.locator("[data-on-your-website=order]");
+    await list.waitFor({ timeout: 60000 });
+    await list.getByRole("button", { name: "Thank-you page after paying" }).click();
+    const orders = page.getByRole("button", { name: "Open Orders" });
+    const thanks = page.getByText("A sample order", { exact: true });
+    await thanks.waitFor({ timeout: 60000 });
+    await orders.click();
+    await page.getByRole("button", { name: /Back to designer/ }).click({ timeout: 15000 });
+    await thanks.waitFor({ timeout: 30000 });
+    await shot(page, "order-thanks");
+    await page.getByRole("button", { name: "Exit" }).click();
+    await backAt(page, "orders/o1");
+    await list.getByRole("button", { name: "Order tracking page" }).click();
+    await page.getByText("Where shoppers follow an order").waitFor({ timeout: 60000 });
+    await shot(page, "order-tracking");
+  });
 } finally {
   await browser.close();
   if (!listCovers("admin", server)) failed = true;

@@ -98,7 +98,7 @@ describe('Robust Inventory Valuation Suite & CSV Export', () => {
     // column assertions below are exactly what it is responsible for getting
     // right, so stubbing it would test nothing.
     const factory = new Function(
-      'today', 'BOOK_LIST', 'states', 'defaultState', 'getBookCurrencyCode', '_fxRateCache', 'csvCell', 'downloadCsv', 'showToast', 'TAX_CENTER', 'inventoryAdjustmentCsvRows', 'printRunCounts', 'deriveStockBreakdown', 'fileStem',
+      'today', 'BOOK_LIST', 'states', 'defaultState', 'getBookCurrencyCode', '_fxRateCache', 'csvCell', 'downloadCsv', 'showToast', 'TAX_CENTER', 'inventoryAdjustmentCsvRows', 'printRunCounts', 'deriveStockBreakdown', 'fileStem', 'shopDisplayName',
       `
         const HOME_CURRENCY = 'CAD';
         function isTestBook() { return false; }
@@ -108,7 +108,7 @@ describe('Robust Inventory Valuation Suite & CSV Export', () => {
     );
 
     const exportFn = factory(
-      mockToday, mockBookList, mockStates, mockDefaultState, mockGetBookCurrencyCode, mockFxRateCache, csvCell, mockDownloadCsv, mockShowToast, { businessExpenses: [] }, inventoryAdjustmentCsvRows, printRunCounts, deriveStockBreakdown, fileStem
+      mockToday, mockBookList, mockStates, mockDefaultState, mockGetBookCurrencyCode, mockFxRateCache, csvCell, mockDownloadCsv, mockShowToast, { businessExpenses: [] }, inventoryAdjustmentCsvRows, printRunCounts, deriveStockBreakdown, fileStem, () => 'Moth, Ink & Co'
     );
 
     exportFn();
@@ -118,7 +118,7 @@ describe('Robust Inventory Valuation Suite & CSV Export', () => {
     expect(toastMessage).toContain('Comprehensive Inventory Valuation CSV exported');
 
     const lines = createdBlobContent.split('\n');
-    expect(lines[0]).toBe('Your Press Book Inventory Valuation Report');
+    expect(lines[0]).toBe('"Moth, Ink & Co Inventory Valuation Report"');
     expect(lines[1]).toBe('Generated on: 2026-07-14');
     expect(lines[2]).toContain('Active Titles: 2 | Total Unsold Units: 43 (31 Warehouse / 4 Author-held / 8 Consigned)');
     expect(lines[3]).toContain('Total Balance Sheet Inventory Asset Cost: CAD $380.00');

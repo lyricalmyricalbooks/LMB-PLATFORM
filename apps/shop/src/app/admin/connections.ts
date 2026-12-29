@@ -4,7 +4,7 @@
 //   admin → designer   a page lists where it shows on the website, each line opening that exact setting (OnYourWebsite.tsx)
 // Pure, and never imports the designer: `connections.test.ts` checks that every page and every setting in it exists.
 import { SPOTS } from "./helper/goTo";
-import type { SettingAddress } from "../lib/studioLocation";
+import type { SettingAddress, StudioLocation } from "../lib/studioLocation";
 
 /** Somewhere on the website: the designer's setting (`group/topic`, or `group/topic/key` for one exact setting). */
 type Shown = { at: SettingAddress; label: string; /** Listed in the admin only: that page of the designer is mostly about something else. */ quiet?: true };
@@ -13,16 +13,18 @@ export type Connection = {
   place: string;
   /** In the designer: what is kept there, and the button. */
   says: string; button: string;
+  /** The same while one product's own page is shown in the designer: the button opens that product. */
+  one?: { says: string; button: string };
   shown: Shown[];
   /** Its page has a website bar of its own (WebsiteVisibilityBar), so it gets no second list. */
   ownBar?: true;
 };
 
 export const CONNECTIONS: Connection[] = [
-  { place: "catalog", says: "The prices themselves are set on each book.", button: "Open Books", shown: [
+  { place: "catalog", says: "The prices themselves are set on each book.", button: "Open Books", one: { says: "The price itself is set on the book.", button: "Open this book" }, shown: [
     { at: "products/price", label: "Prices on book cards" }, { at: "productCard/price", label: "Price and stock on a book’s page" },
     { at: "products/card", label: "Book cards", quiet: true } ] },
-  { place: "catalog", says: "The words themselves are written on each book.", button: "Open Books", shown: [
+  { place: "catalog", says: "The words themselves are written on each book.", button: "Open Books", one: { says: "The words themselves are written on the book.", button: "Open this book" }, shown: [
     { at: "productCard/description", label: "Description on a book’s page" } ] },
   { place: "inventory", says: "How many you have is kept in Inventory.", button: "Open Inventory", shown: [
     { at: "products/soldOut", label: "“Sold out” on book cards" }, { at: "products/tags/lowStockCardThreshold", label: "“Only a few left” on book cards", quiet: true },
@@ -96,3 +98,36 @@ export function keptIn(topics: readonly (string | undefined)[], has: (page: stri
 /** Where an admin page shows on the website, in the order of the list. */
 export const shownOnWebsite = (page: string): { at: SettingAddress; label: string }[] =>
   CONNECTIONS.filter((c) => !c.ownBar && pageOfPlace(c.place) === page).flatMap((c) => c.shown.map(({ at, label }) => ({ at, label })));
+
+/** The same connection while one product's page is shown: it leads to that product, not to the whole list. */
+export const forProduct = (c: Connection | null, productId?: string): Connection | null =>
+  c?.one && productId ? { ...c, ...c.one, place: `products/${productId}` } : c;
+
+/** One line of "On your website": where in the designer it goes. */
+export type WebsiteLink = { label: string; to: StudioLocation };
+
+/** The parts of a product this list needs. */
+type ProductLike = { slug?: string; status?: string; variants?: unknown; description?: unknown; comingSoon?: unknown; preorder?: unknown; isOnSale?: unknown };
+
+/** One product on the website: its page, then only what this product shows there. Nothing until it is published. */
+export function productOnWebsite(p: ProductLike | null | undefined): WebsiteLink[] {
+  if (!p?.slug || p.status !== "published") return [];
+  const page: StudioLocation = { templateId: "productPage", productSlug: p.slug };
+  const at = (setting: SettingAddress, label: string): WebsiteLink => ({ label, to: { ...page, setting } });
+  return [
+    { label: "This book’s page", to: { ...page, leftTab: "sections" } },
+    at("productPage/photos", "How its photos show"),
+    at("productCard/price", "How its price shows"),
+    ...(Array.isArray(p.variants) && p.variants.length > 1 ? [at("productCard/choices", "How its choices show")] : []),
+    ...(String(p.description || "").trim() ? [at("productCard/description", "How its description shows")] : []),
+    ...(p.isOnSale ? [at("labels/sale", "“Sale” label")] : []),
+    ...(p.comingSoon || p.preorder ? [at("productPage/launches", "Countdown and waiting list")] : []),
+  ];
+}
+
+/** What the person who placed this order sees on the website. A marketplace's or an old shop's order was never on it. */
+export const orderOnWebsite = (order: { source?: unknown; elsewhere?: boolean }): WebsiteLink[] =>
+  order.elsewhere || order.source === "import" ? [] : [
+    { label: "Thank-you page after paying", to: { templateId: "cartPage", after: "paid", leftTab: "sections" } },
+    { label: "Order tracking page", to: { templateId: "trackingPage", leftTab: "sections" } },
+  ];
