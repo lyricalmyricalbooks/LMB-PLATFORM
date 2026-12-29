@@ -131,3 +131,13 @@ export const orderOnWebsite = (order: { source?: unknown; elsewhere?: boolean })
     { label: "Thank-you page after paying", to: { templateId: "cartPage", after: "paid", leftTab: "sections" } },
     { label: "Order tracking page", to: { templateId: "trackingPage", leftTab: "sections" } },
   ];
+
+/** One collection on the website: its page and its products' cards. Nothing while it is hidden. */
+export function collectionOnWebsite(c: { slug?: string; hidden?: boolean } | null | undefined): WebsiteLink[] {
+  if (!c?.slug || c.hidden) return [];
+  const page: StudioLocation = { templateId: "collectionPage", collectionSlug: c.slug };
+  return [
+    { label: "This collection’s page", to: { ...page, leftTab: "sections" } },
+    { label: "How its books show", to: { ...page, setting: "products/card" } },
+  ];
+}

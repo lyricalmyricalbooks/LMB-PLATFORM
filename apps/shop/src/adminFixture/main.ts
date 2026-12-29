@@ -5,6 +5,7 @@ import { duplicateBookData } from "../app/admin/catalogList";
 import { shopCollections } from "../app/features/site/categoryMembership.mjs";
 import { shopFilterSettings } from "../app/features/site/catalogFilters";
 import { adminApi } from "../app/admin/api";
+import { tellCollections } from "../app/admin/settingsDirty";
 import { ratesFromSetup } from "../shared/salesTaxSetup";
 import { teamApi } from "../app/admin/teamApi";
 import { rememberShopOwner } from "../app/lib/ownerDevice";
@@ -1780,7 +1781,7 @@ inventoryLinkApi.catalog = async () => ({ books: [
   // Products › Filters: saved in memory. `?filters=off`: the website has them switched off.
   (adminApi as any).saveShopFilters = async (filters: any) => shopFilterSettings(filters);
   (adminApi as any).turnOnShopFilters = async () => {};
-  (adminApi as any).changeCollections = async (change: (list: any[]) => any[]) => { cols = shopCollections(change(shopCollections(cols))); return cols; };
+  (adminApi as any).changeCollections = async (change: (list: any[]) => any[]) => { cols = shopCollections(change(shopCollections(cols))); tellCollections(cols); return cols; };
 }
 
 // Settings › Team: the fixture signs in as the owner, with three people on the Team.
@@ -3584,6 +3585,7 @@ if (new URLSearchParams(window.location.search).has("designer")) {
   const fixture = createStudioFixture();
   installFakeStudioApi(adminApi, fixture);
   localStorage.setItem((await import("../app/admin/studio/StudioTour")).TOUR_KEY, "1");
+  fixture.settings.collections = await (adminApi as any).getCollections();
   // The same products on both sides, so one can be followed from its own page to the designer and back.
   Object.assign(adminApi, { getSettings: async () => structuredClone(fixture.settings), getBooks: async () => structuredClone(fixture.books), getAllBooks: async () => structuredClone(fixture.books),
     getBook: async (id: string) => structuredClone(fixture.books.find((b: any) => b.id === id) || null) });

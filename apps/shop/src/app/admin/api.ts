@@ -1,3 +1,4 @@
+import { tellCollections } from "./settingsDirty";
 import { changedFields } from "./changedFields";
 import type { ReferralProgram } from "../../shared/referrals";
 import type { ShelfSettings } from "../features/site/merchantFeed.mjs";
@@ -1144,6 +1145,7 @@ export const adminApi = {
       saved = shopCollections(change(live));
       tx.set(docRef, { collections: saved }, { mergeFields: ["collections"] });
     });
+    tellCollections(saved);
     await adminApi.recordAuditLog("catalog", note).catch(error => console.warn("Collections saved; audit log unavailable", error));
     return saved;
   },

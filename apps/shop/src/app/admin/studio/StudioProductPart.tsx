@@ -51,6 +51,8 @@ export type PartProps = {
   onBack: () => void; backLabel: string;
   /** "Add a piece" asked for from the Add window: opens the pieces, then says it has. */
   addAsked?: boolean; onAddSeen?: () => void;
+  /** A collection's or a category's page is headed by its own name, so the shop page's title is not the one shown. */
+  named?: { says: string; button?: string; open: () => void } | null;
 };
 
 const ADDABLE: { type: CustomBlockType | "divider" | "sizeGuide" | "shipBy"; title: string; hint: string; icon: typeof Plus }[] = [

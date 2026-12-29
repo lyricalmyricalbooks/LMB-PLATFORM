@@ -6,6 +6,9 @@ import { useEffect, useRef } from "react";
 
 /** Sent on the window when a card in the Helper saved a setting, so the open pages read the settings again (Dashboard.tsx). */
 export const SETTINGS_SAVED = "shop-settings-saved";
+/** Sent as collections are saved, with the whole list: the designer lists them, and must know a new or renamed one at once. */
+export const COLLECTIONS_SAVED = "shop-collections-saved";
+export const tellCollections = (list: unknown[]) => { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(COLLECTIONS_SAVED, { detail: list })); };
 
 const checks = new Map<string, () => boolean>();
 
