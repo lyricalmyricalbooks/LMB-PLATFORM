@@ -121,8 +121,10 @@ export function sortReceipts(input: SortInput): Found[] {
     }
     if (again) return twice();
     const maybe = same.filter((l) => near(l) <= 3);
-    if (maybe.length === 1) return as("check", { title: "Maybe already in your costs", text: `“${maybe[0].desc || maybe[0].vendor}” is the same amount, ${near(maybe[0]) < 1 ? "on the same day" : "a day or so apart"}.` }, maybe[0]);
-    const why = missed || doubt(r, form, input);
+    if (maybe.length === 1) return as("check", { title: "Maybe already in your costs", text: `“${maybe[0].desc || maybe[0].vendor}” is the same amount, ${near(maybe[0]) < 1 ? "on the same day" : "a day or so apart"}.${missed ? ` ${missed.text}` : ""}` }, maybe[0]);
+    // A file that wasn't kept never hides another reason to look, nor the other way round.
+    const odd = doubt(r, form, input);
+    const why = missed && odd ? { title: missed.title, text: `${missed.text} ${odd.text}` } : missed || odd;
     return as(why ? "check" : "new", why);
   });
 }

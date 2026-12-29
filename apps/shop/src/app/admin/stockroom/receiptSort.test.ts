@@ -68,6 +68,8 @@ describe("sorting what was read", () => {
     expect(sort([mail(one)], [line({})])[0]).toMatchObject({ group: "check", line: { id: "1" } });
     expect(sort([mail(one)], [line({ receipt: "kept" })])[0]).toMatchObject({ group: "check", why: { text: expect.stringMatching(/already in your costs, so don’t add it again.*INV-2\.pdf/) } });
     expect(sort([mail({ receivedAt: "2026-12-01T00:00:00.000Z" }), mail({ ...one, id: "m2", receivedAt: "2026-11-30T00:00:00.000Z" })]).map((f) => [f.group, f.why?.text ?? ""])).toEqual([["new", ""], ["check", expect.stringContaining("already in this list")]]);
+    expect(sort([mail(one)], [line({ desc: "Card statement", vendor: "Bank", date: "2026-11-11" })])[0]).toMatchObject({ group: "check", why: { title: "Maybe already in your costs", text: expect.stringContaining("INV-2.pdf") }, line: { id: "1" } });
+    expect(sort([mail({ ...one, said: 999 })])[0].why).toMatchObject({ title: "More than one receipt", text: expect.stringMatching(/INV-2\.pdf.*The email says/) });
     expect(sort([mail({ ...one, looksLike: false, facts: {} })])[0].why?.title).toBe("Not a receipt");
   });
   it("one dated in a closed month is to be checked, never added with the rest", () => {
