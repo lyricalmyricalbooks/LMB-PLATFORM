@@ -1062,3 +1062,6 @@ a.fm-tile:focus-visible { outline: 3px solid var(--fg); outline-offset: -6px; }
   .fm-showcase-one .fm-card.fm-card .fm-card-title.fm-card-title { font-size: clamp(26px, 3vw, 42px) !important; line-height: 1.12; }
   .fm-showcase-one .fm-card.fm-card .fm-card-price-wrap { font-size: 20px !important; }
 }
+
+/* The owner's preview bars sit across the foot of the page; while the bag is open they step aside for its checkout button. */
+body:has(.fm-bag[role="dialog"]) :is([data-draft-preview-banner], [data-theme-preview-banner]) { visibility: hidden; }
