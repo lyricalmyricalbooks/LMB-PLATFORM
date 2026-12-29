@@ -146,7 +146,7 @@ Details of each feature live in [`docs/agent-notes/admin.md`](../../../docs/agen
 - Choose your website (26 November 2026, one website picker plan step 4)
 - Sizes, colours, adding products and Google (3 December 2026, plan https://claude.ai/artifact/AQxUnErQQEjgKx7nvu4Kcj): notes in [`docs/agent-notes/sizes-and-colours.md`](../../../docs/agent-notes/sizes-and-colours.md)
 - Products, round two (3 December 2026, plan https://claude.ai/artifact/RY6a8Hz6V1qy5XpqrEQU8d): notes in [`docs/agent-notes/products-round2.md`](../../../docs/agent-notes/products-round2.md)
-- Marketing › Search (3 December 2026, search helpers plan)
+- Marketing › SEO (3 December 2026, search helpers plan)
 - Admin loading screen (3 December 2026)
 - Top bar tools (3 December 2026, sidebar options artifact, Julian picked B)
 - Calmer admin (4 December 2026, plan https://claude.ai/artifact/UWAKtN7bz43zBg96qUinrk): notes in [`docs/agent-notes/calmer-admin.md`](../../../docs/agent-notes/calmer-admin.md)

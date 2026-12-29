@@ -73,8 +73,8 @@ export const FEATURE_GROUPS = Object.freeze([
     f("social", "Social posts", "Post a product now or later.", "image", "Posts waiting to go out are held."),
     f("ads", "Ads", "Advertise products on the places they connect.", "target", "Ads already running keep going until the shop ends them.", { keeps: true }),
     f("channels", "Sales channels", "Google, Instagram, eBay, Amazon and more.", "chart", "Products already listed there stay listed, and orders from there still arrive. The page to add more goes."),
-    f("searchcheck", "Search check", "What Google sees, and what is missing.", "search"),
-    f("onesearch", "Search on one page", "Google's figures and what to fix, together.", "search", "The figures keep being counted. Search goes back to its two smaller views.", { needs: "searchcheck" }),
+    f("searchcheck", "SEO page", "What Google sees, and what is missing.", "search"),
+    f("onesearch", "SEO on one page", "Google's figures and what to fix, together.", "search", "The figures keep being counted. SEO goes back to its two smaller views.", { needs: "searchcheck" }),
   ] },
   { name: "Stock and money", tint: "mint", features: [
     f("stockists", "Stockists", "Shops holding their stock, and what they owe.", "shop", "What each stockist holds and owes is kept."),
