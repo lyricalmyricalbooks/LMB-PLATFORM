@@ -297,6 +297,8 @@ function generalSettings(type: string, settings: any, place = ""): any | null {
   if (type === "ContactFormSection" && settings.visitAddress) return { ...settings, visitAddress: place };
   // A made-up address must never be where a real shop's customers write.
   if (type === "ContactFormSection" && /@[\w.-]*\.example$/.test(String(settings.note || ""))) return { ...settings, note: "" };
+  // A row for each category (a category beside the picks): it follows the real shop's own, named after them.
+  if (settings.productSource === "manual" && settings.manualSlugs && settings.productCategory) return { ...settings, productSource: "turn", productSort: "", manualSlugs: "", productCategory: "", title: "" };
   // Products picked by name are the made-up shop's: a real shop has none of them, so the row shows its own newest.
   if (settings.productSource === "manual" && settings.manualSlugs) return { ...settings, productSource: "newest", productSort: "", manualSlugs: "" };
   if (type !== "MarqueeSection" || typeof settings.text !== "string") return settings;

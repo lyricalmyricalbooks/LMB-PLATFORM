@@ -9,7 +9,7 @@ const p = (title: string, file: string, category: string, price: number, made: s
   detailRows: [{ key: "custom:made", label: "Made of", value: made }, { key: "custom:size", label: "Size", value: size }, { key: "specEdition", hidden: true }, { key: "specMaterial", label: "", value: "", hidden: true }], ...more,
 });
 const worn = { kind: "clothing", options: [{ name: "Size", values: ["XS", "S", "M", "L", "XL"] }] };
-const band = (title: string, word: string, slugs: string) => ({ type: "ProductShowcaseGridSection", settings: { gridStyle: "band", title, bandWordAt: word, note: "", linkText: "", productSource: "manual", productSort: "picked", manualSlugs: slugs, productLimit: 3, overlayOpacity: 0 } });
+const band = (title: string, word: string, slugs: string) => ({ type: "ProductShowcaseGridSection", settings: { gridStyle: "band", title, bandWordAt: word, note: "", linkText: "", productSource: "manual", productSort: "picked", manualSlugs: slugs, productCategory: title, productLimit: 3, overlayOpacity: 0 } });
 
 export const HOLLIN: Recipe = {
   id: "starter-spectrum", name: "Spectrum", brand: "Hollin",
@@ -23,8 +23,8 @@ export const HOLLIN: Recipe = {
   sizeGuide: "Measure around the widest part of your chest.\n\nXS: 84 cm\nS: 90 cm\nM: 96 cm\nL: 104 cm\nXL: 112 cm\n\nEverything is cut a little wide. Between two sizes, take the smaller one.",
   products: [
     p("Mini bag", "bag", ORANGE, 148, "Leather, brass clasp", "19 cm wide, 16 cm tall", "A stiff little top-handle bag. It holds a phone, cards and a lipstick, and that's about it.", { goesWith: ["Cropped jumper", "Throw", "Bud vase"], details: { "For": "Wear" } }),
-    p("Mug", "mug", BLUE, 34, "Stoneware", "Holds 350 ml", "Heavy at the bottom, so it stays where you put it.", { goesWith: ["Bottle vase", "Striped cushion"], details: { "For": "Home" } }),
     p("Gathered bag", "ruched", YELLOW, 165, "Nylon, cotton lining", "34 cm wide, 26 cm tall", "Gathered along the top, so it opens wide and closes small. It folds flat for a suitcase.", { goesWith: ["Butter tee", "Sun hat"], details: { "For": "Wear" } }),
+    p("Mug", "mug", BLUE, 34, "Stoneware", "Holds 350 ml", "Heavy at the bottom, so it stays where you put it.", { goesWith: ["Bottle vase", "Striped cushion"], details: { "For": "Home" } }),
     p("Pouch", "pouch", PINK, 64, "Leather", "22 cm wide, 14 cm tall", "For cables, or for lipstick. It zips all the way round, so you can see everything at once.", { goesWith: ["Pink tee", "Coral chair"], details: { "For": "Wear" } }),
     p("Cropped jumper", "jumper", ORANGE, 135, "Lambswool", "Ends at the waist", "Thick ribs and a high neck. Warm enough to skip the coat in October.", { ...worn, soldOutChoices: ["XS"], goesWith: ["Mini bag", "Throw"], details: { "For": "Wear" } }),
     p("Bottle vase", "bottle", BLUE, 58, "Glass", "31 cm tall", "Made for one tall stem, or for nothing at all.", { goesWith: ["Mug", "Padded vest"], details: { "For": "Home" } }),

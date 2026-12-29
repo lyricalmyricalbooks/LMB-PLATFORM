@@ -406,7 +406,7 @@
 .fm-scene-dot::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px rgb(255 255 255 / .42), 0 1px 5px 6px rgb(0 0 0 / .08); transition: scale .2s; }
 .fm-scene-dot:is(:hover, [aria-expanded="true"])::before { scale: 1.12; }
 .fm-scene-dot:focus-visible { outline: 3px solid var(--accent); border-radius: 50%; }
-.fm-scene-label { position: absolute; left: 22px; top: 0; translate: 0 -50%; padding: 9px 14px; border-radius: var(--btn-radius, 0); background: var(--surface-color, #fff); color: var(--text-color, #111); font-size: 14px; font-weight: 500; line-height: 1.35; white-space: nowrap; }
+.fm-scene-label { position: absolute; left: 22px; top: 0; translate: 0 -50%; padding: 9px 14px; border-radius: var(--btn-radius, 0); background: var(--surface, #fff); color: var(--text-color, #111); font-size: 14px; font-weight: 500; line-height: 1.35; white-space: nowrap; }
 @media (max-width: 767px) { .fm-scene-spot[data-phone-side] .fm-scene-label { left: auto; right: 22px; } }
 .fm-scene-label span, .fm-scene-list span { display: block; }
 .fm-scene-label:hover, .fm-scene-list a:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -463,7 +463,7 @@
   .fm-shop-grid.fm-shop-grid[data-shop-layout="line"] .fm-photo-frame { height: clamp(260px, 40svh, 360px); margin-bottom: 16px; }
 }
 .fm-shop-main[data-shop-look="line"]:not(#fm-x) .fm-cat-chips { gap: 8px; margin-bottom: 44px; }
-.fm-shop-main[data-shop-look="line"]:not(#fm-x) .fm-cat-chip { min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--btn-radius, 0); background: var(--surface-color, transparent); color: inherit; font-size: 16px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.fm-shop-main[data-shop-look="line"]:not(#fm-x) .fm-cat-chip { min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--btn-radius, 0); background: transparent; color: inherit; font-size: 16px; font-weight: 500; letter-spacing: 0; text-transform: none; }
 .fm-shop-main[data-shop-look="line"]:not(#fm-x) .fm-cat-chip[aria-pressed="true"] { background: var(--text-color, #111); color: var(--bg-color, #fff); }
 @media (max-width: 767px) { .fm-shop-main[data-shop-look="line"]:not(#fm-x) .fm-cat-chips { flex-wrap: nowrap; margin: 0 calc(-1 * var(--page-side, 20px)) 32px; padding-inline: var(--page-side, 20px); overflow-x: auto; scrollbar-width: none; } .fm-shop-main[data-shop-look="line"]:not(#fm-x) .fm-cat-chip { flex: none; } }
 
@@ -555,7 +555,7 @@
 
 /* Half and half (features/site/halfLayout.ts, 29 December 2026): a picture or a colour on one half, ruled rows on the other. */
 .fm-hv { --duo-line: 1.5px solid var(--text-color, currentColor); --duo-pad: clamp(28px, 4.4vw, 64px); display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
-.fm-hv-side { position: relative; height: 430px; overflow: hidden; background: var(--band, var(--surface-color, transparent)); transition: background-color .25s; }
+.fm-hv-side { position: relative; height: 430px; overflow: hidden; background: var(--band, transparent); transition: background-color .25s; }
 .fm-hv-side img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .fm-hv-side[data-whole] img, .fm-hv-side img.object-contain { object-fit: contain; padding: 32px 24px; }
 .fm-hv-side[data-follows] img { animation: fm-hv-in .25s ease-out; }

@@ -1089,6 +1089,34 @@
       "note": "The first version, in Red, Blue, Green and Pink."
     }
   ],
+  "starter-spectrum": [
+    {
+      "version": 1,
+      "date": "2026-12-29",
+      "note": "The first version, in Candy, Mineral, Citrus and Night."
+    }
+  ],
+  "starter-roster": [
+    {
+      "version": 1,
+      "date": "2026-12-29",
+      "note": "The first version, in Red, Blue, Green and Cream."
+    }
+  ],
+  "starter-tableau": [
+    {
+      "version": 1,
+      "date": "2026-12-29",
+      "note": "The first version, in Pastel, Clay, Mint and Evening."
+    }
+  ],
+  "starter-duo": [
+    {
+      "version": 1,
+      "date": "2026-12-29",
+      "note": "The first version, in Forest, Cobalt, Plum and Night."
+    }
+  ],
   "starter-photobooks": [
     {
       "version": 2,

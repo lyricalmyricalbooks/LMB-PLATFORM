@@ -90,7 +90,7 @@ const PART: Record<string, Record<string, When>> = {
     ...each("columnsDesktop columnsMobile", not("gridStyle", "names", "band", "rows", "line", "halves")), note: not("gridStyle", "names"),
     ...each("cardNumbers eyebrow grainOpacity imageAspectRatio overlayOpacity productLimitMobile showCategoryTag showFormatLine showSizes stagger", gridCards),
     showQuickAdd: (s, item) => s.gridStyle === "rows" || gridCards(s, item), showBar: is("gridStyle", "wall", "rows"), wordsAfter: is("gridStyle", "wall"),
-    ...each("bandHeight bandSizes", is("gridStyle", "band")), ...each("bandWordAt bandWordColor", both(is("gridStyle", "band"), has("title"))),
+    ...each("bandHeight bandSizes", is("gridStyle", "band")), ...each("bandWordAt bandWordColor", both(is("gridStyle", "band"), (s) => Boolean(s.title) || s.productSource === "turn")),
     lineScale: is("gridStyle", "line"), showLabels: is("gridStyle", "halves"),
     // Words that come first take the first place, so no product is large.
     firstLarge: both(is("gridStyle", "wall"), (s) => !(s.title || s.note) || Number(s.wordsAfter ?? 4) > 0), showPick: both(is("gridStyle", "wall"), on("showBar")), pickName: both(is("gridStyle", "wall"), on("showBar"), on("showPick")),

@@ -249,7 +249,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     contact: { title: "Tell us about the room", subtitle: "Send a photo if you have one. We'll tell you what fits, even when the answer is nothing.", buttonLabel: "Send message" },
     sections: {
       "page:about": [
-        { type: "ShoppablePhotoSection", settings: { layout: "scene", title: "One good chair", body: "", imageUrl: "/starters/ashdown/reading.webp", imageUrl__focalX: 52, imageAlt: "A drawing of a red wing chair, a lamp and a plant in a green room", items: [{ id: "a1", productSlug: "wing-chair", x: 49, y: 68 }, { id: "a2", productSlug: "floor-lamp", x: 69, y: 58 }] } },
+        { type: "ShoppablePhotoSection", settings: { layout: "scene", title: "One good chair", headingColor: "#1b2436", body: "", imageUrl: "/starters/ashdown/reading.webp", imageUrl__focalX: 52, imageAlt: "A drawing of a red wing chair, a lamp and a plant in a green room", items: [{ id: "a1", productSlug: "wing-chair", x: 49, y: 68 }, { id: "a2", productSlug: "floor-lamp", x: 69, y: 58 }] } },
         { type: "PageContentSection", settings: { design: "story", wordsStart: "edge", titleOverride: "Then the rest of the room", showTitle: true, showBody: true } },
       ],
       "page:contact": [

@@ -3974,6 +3974,42 @@ await check("The wall's settings: Find opens each one where it lives", desktop, 
   for (const [words, key] of [["Height of a cell", "wallCellHeight"], ["Colour of the thin line under the header", "headerLineColor"], ["Big name at the very bottom", "footerNameLast"], ["Related row: look", "relatedLook"], ["Wall: the first product large", "shopWallLarge"]]) await findAnywhere(page, words, key);
 }, "?starter=starter-mural&goods=starter-mural");
 
+// Four more ways to build a page (29 December 2026): colour bands, one big list, everything on one line and two halves. In each
+// starter its own products part is turned into an older design and back, and one of its own settings changes the page.
+const heightsDiffer = part => part.locator(".fm-stand-item img").evaluateAll(all => { const h = all.map(i => Math.round(i.getBoundingClientRect().height)); return Math.max(...h) - Math.min(...h) > 4; });
+for (const own of [
+  { id: "spectrum", row: "Your first category", part: ".fm-band", design: "One band of colour", change: s => s.getByLabel("Colour band: height").selectOption("short"), changed: p => p.first().getAttribute("data-tall").then(v => v === "short") },
+  { id: "roster", row: "", part: ".fm-rows", design: "One big list", change: s => s.getByRole("switch", { name: "Show prices" }).click(), changed: p => p.locator(".fm-card-price-wrap").count().then(n => n === 0) },
+  { id: "tableau", row: "Everything on one floor", part: ".fm-line", design: "All on one line", change: s => s.getByLabel("On a line: how tall the products stand").selectOption("even"), changed: p => heightsDiffer(p).then(d => !d) },
+  { id: "duo", row: "Pots to keep", part: ".fm-hv", design: "Half photo, half list", change: s => s.getByRole("button", { name: "Right", exact: true }).or(s.getByRole("radio", { name: "Right", exact: true })).first().click(), changed: p => p.first().getAttribute("data-side").then(v => v === "right") },
+]) await check(`${own.design}: a products part turns into an older design and back, and a setting of its own changes the page`, desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await showList(page);
+  await page.locator(".studio-tree-section .studio-tree-label").filter({ hasText: own.row || "Products" }).first().click();
+  const designs = page.locator("[data-studio-design-switch]"), part = page.frameLocator("iframe").first().locator(`[data-fm-section] ${own.part}`);
+  const until = async (test, what) => { for (let i = 0; i < 40; i++) { if (await test().catch(() => false)) return; await page.waitForTimeout(200); } throw new Error(what); };
+  await part.first().waitFor({ timeout: 10000 });
+  const before = await part.count();
+  await designs.getByRole("button", { name: "Edge to edge", exact: true }).click();
+  await until(async () => await part.count() === before - 1, "the older design never came");
+  const back = designs.getByRole("button", { name: own.design, exact: true });
+  if (!await back.count()) await designs.getByRole("button", { name: /^Show all/ }).click();
+  await back.click();
+  await until(async () => await part.count() === before, "the new design didn't come back");
+  const settings = page.locator(".studio-inspector").first();
+  await settings.getByRole("button", { name: "More choices", exact: true }).click();
+  await settings.getByRole("button", { name: /^How it's set out/ }).click();
+  if (await own.changed(part)) throw new Error("the page is already changed, so this proves nothing");
+  await own.change(settings);
+  await until(() => own.changed(part), "its own setting changed nothing on the page");
+  if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/own-part-${own.id}.png` });
+}, `?starter=starter-${own.id}&goods=starter-${own.id}`);
+
+await check("The four new designs' settings: Find opens each one where it lives", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  for (const [words, key] of [["Category colours: the second", "bandColor2"], ["the floor products stand on", "roomFloorColor"], ["Big list: size of the names", "rowNameSize"], ["Big list: where the photos stand", "rowPhotos"], ["A coloured dot for each category", "headerDots"], ["Checkout design", "checkoutLook"], ["Bag design", "cartDrawerDesign"], ["Price inside the Add to bag button", "pdpButtonPrice"]]) await findAnywhere(page, words, key);
+}, "?starter=starter-spectrum&goods=starter-spectrum");
+
 // ── Built-in pages: a short panel with layouts, a look and colours of their own (pagePart.ts, 24 December 2026) ──
 const openPage = async (page, id) => {
   await expectText(page, "Preview connected", 30000);

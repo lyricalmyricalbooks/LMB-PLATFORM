@@ -122,7 +122,7 @@ export function ownSections(sections: Section[], look: OwnLook, books: any[], fr
         // Whole pictures of the shop's own, each with its one dot on the product; the starter's dots fit its own drawings only.
         if (set.layout !== "scene") return null;
         const b = take(), first = scenes++ === 0;
-        return b ? put({ title: first ? title : b.title, body: "", sceneWords: "under", imageUrl: b.photos[0].url, imageUrl__focalX: 50, imageUrl__focalY: 50, imageAlt: b.title, items: [{ id: `own-${scenes}`, productSlug: b.slug, x: 50, y: 60 }] }) : null;
+        return b ? put({ title: first ? title : b.title, body: "", sceneWords: "under", headingColor: "", imageUrl: b.photos[0].url, imageUrl__focalX: 50, imageUrl__focalY: 50, imageAlt: b.title, items: [{ id: `own-${scenes}`, productSlug: b.slug, x: 50, y: 60 }] }) : null;
       }
       case "GallerySection": {
         const items = withPhoto.slice(0, 6).map((b) => ({ imageUrl: b.photos[0].url, alt: b.title, caption: b.title, meta: "", group: b.categories[0] || "" }));

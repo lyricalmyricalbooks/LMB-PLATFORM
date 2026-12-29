@@ -46,7 +46,7 @@ export const MERRIN: Recipe = {
       { type: "MulticolumnSection", settings: { cardStyle: "halves", title: "Who you'll meet", subtitle: "", imageUrl: at("teachers"), imageAlt: "A drawing of two potters in aprons, one holding a jug", items: [
         { title: "Joan", body: "Throws the big ones. Here on Tuesdays and Thursdays." }, { title: "Isla", body: "Never uses the wheel. Makes everything by hand, faster than Joan." }, { title: "Amir", body: "Mixes the glazes and looks after the kiln." },
       ] } },
-      { type: "ProductShowcaseGridSection", settings: { gridStyle: "halves", leadSide: "right", title: "Out of the kiln this month", note: "", linkText: "", productSource: "manual", productSort: "picked", manualSlugs: "picture-mug, blue-rim-jug, yellow-sun-plate, woven-pot, clay-teapot", productLimit: 5, overlayOpacity: 0 } },
+      { type: "ProductShowcaseGridSection", settings: { gridStyle: "halves", leadSide: "right", title: "Out of the kiln this month", note: "", linkText: "", productSource: "manual", productSort: "picked", manualSlugs: "picture-mug, blue-rim-jug, yellow-sun-plate, woven-pot, clay-teapot", productCategory: "Mugs", productLimit: 5, overlayOpacity: 0 } },
     ],
     productPage: [
       { type: "ProductMainSection", settings: {} },

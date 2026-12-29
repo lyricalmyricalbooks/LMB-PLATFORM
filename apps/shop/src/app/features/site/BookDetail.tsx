@@ -1777,7 +1777,7 @@ export default function BookDetail() {
       <div className="fm-gp-what">{group("name", draw((t) => t === "tag" || t === "heading"))}{group("words", <>{words}{draw((t) => !named.includes(t))}</>)}</div>
       {/* "Half and half": the facts are a second pair of halves, beside the product's second photo. */}
       {grouped === "halves" && photos[1] && !isVideoItem(photos[1]) && <div className="fm-gp-second fm-hv-side" data-studio-target="style:productCard" data-studio-label="Second photo">
-        <img src={photos[1].url} {...photoSrcSet(photos[1], "(min-width: 1024px) 50vw, 100vw")} alt="" loading="lazy" decoding="async" className={productImageFitClass} style={framingStyle(photos[1])} />
+        <img alt="" loading="lazy" decoding="async" src={photos[1].url} {...photoSrcSet(photos[1], "(min-width: 1024px) 50vw, 100vw")} className={productImageFitClass} style={framingStyle(photos[1])} />
         <PhotoToneDefs photo={photos[1]} />
       </div>}
       <div className="fm-gp-how">{group("price", draw((t) => t === "price"))}{group("facts", draw((t) => t === "details"))}{group("pick", draw((t) => t === "formats"))}{group("buy", draw((t) => buying.includes(t)))}</div>

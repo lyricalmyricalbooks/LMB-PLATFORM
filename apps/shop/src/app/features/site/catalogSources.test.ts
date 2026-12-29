@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import live from "./__fixtures__/liveDesign.json";
-import { bookDateMs, joinSlugList, parseSlugList, pickBook, sectionBookQuery, selectBooks } from "./merchandising";
+import { bookDateMs, joinSlugList, parseSlugList, pickBook, sectionBookQuery, selectBooks, withTurns } from "./merchandising";
 
 // Studio 2.3 catalog sources. The first block freezes the selection rule every catalog section used
 // before sources existed (SectionComponents `filterBooksBySource`) and proves saved designs pick the
@@ -98,5 +98,25 @@ describe("new catalog sources", () => {
     expect(joinSlugList(["a", " b ", "", "c"])).toBe("a, b, c");
     expect(parseSlugList("a, b ,,c")).toEqual(["a", "b", "c"]);
     expect(parseSlugList(undefined)).toEqual([]);
+  });
+});
+
+describe("one category each, in turn", () => {
+  const row = (extra: any = {}) => ({ type: "ProductShowcaseGridSection", settings: { gridStyle: "band", productSource: "turn", productLimit: 2, title: "", ...extra } });
+  const shop = ["Rye:Bread", "Bun:Bread", "Plum:Jam", "Fig:Jam", "Chai:Tea"].map((x, i) => { const [title, c] = x.split(":"); return { id: `p${i}`, slug: title.toLowerCase(), title, categories: [c] }; });
+  const shows = (rows: any[], books: any[], cats: any[], name = "Averill") => withTurns(rows, books, cats, name).map((s) => [s.settings.title, selectBooks(books, sectionBookQuery(s.settings, cats)).slice(0, 2).map((b: any) => b.title).join(" ")]);
+  it("each row takes the shop's next category and its name, unless the owner wrote a title", () => {
+    expect(shows([row(), row({ title: "Jars" }), row()], shop, ["Bread", "Empty", "Jam", "Tea"])).toEqual([["Bread", "Rye Bun"], ["Jars", "Plum Fig"], ["Tea", "Chai"]]);
+  });
+  it("a row more than the shop has categories is empty, so shoppers never see it", () => {
+    expect(shows([row(), row(), row(), row()], shop, ["Bread", "Jam", "Tea"])[3]).toEqual(["", ""]);
+  });
+  it("a shop without categories shares its products out, and no two rows show the same ones", () => {
+    const plain = shop.map(({ categories: _c, ...b }) => b);
+    expect(shows([row(), row(), row(), row()], plain, [])).toEqual([["Averill", "Rye Bun"], ["Plum", "Plum Fig"], ["Chai", "Chai"], ["", ""]]);
+  });
+  it("leaves every other row exactly as it was", () => {
+    const rows = [row({ productSource: "newest" }), row({ productSource: "manual", manualSlugs: "rye" })];
+    expect(withTurns(rows, shop, ["Bread", "Jam"])).toBe(rows);
   });
 });

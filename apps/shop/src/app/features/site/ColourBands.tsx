@@ -2,7 +2,7 @@
 // standing in a row at the foot of a band, and the Products part drawn as one band.
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { useCurrency } from "../../CurrencyContext";
-import { bandVars, productColour, standSizes } from "./bandLayout";
+import { bandColours, bandVars, productColour, standSizes } from "./bandLayout";
 import { quickAddChoice } from "./buyable";
 import { placeholderImage } from "./constants";
 import { showsSale } from "./displayPrice";
@@ -64,7 +64,7 @@ export function ColourBandSection({ settings, products, design, hrefOf, linkHref
   attrsOf: (product: any, index: number) => Record<string, any>; standIn?: ReactNode;
 }) {
   const shown = products.slice(0, Math.max(1, Math.min(4, settings.productLimit ?? 3)));
-  const colour = String(settings.bgColor || "").trim() || productColour(design, shown[0]);
+  const colour = String(settings.bgColor || "").trim() || (settings.__turn === undefined ? productColour(design, shown[0]) : bandColours(design)[settings.__turn % 4]);
   const at = CORNERS.includes(settings.bandWordAt) ? settings.bandWordAt : "top-left";
   // The first band with the header lying on it keeps its word clear of the logo and the menu.
   const opening = !!settings.__sectionId && openingPhoto(design)?.id === settings.__sectionId && !!headerOnPhoto(design?.storefront ?? design);

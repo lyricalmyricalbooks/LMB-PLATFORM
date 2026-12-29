@@ -1981,6 +1981,7 @@ const BOOK_SOURCE_OPTIONS = [
   { value: "newest", label: "Newest books" },
   { value: "onSale", label: "Books on sale" },
   { value: "preorder", label: "Pre-orders" },
+  { value: "turn", label: "One category each: this row takes the next one (an empty title becomes its name)" },
 ];
 /** The shared "Which books" fields of every catalog section (same keys as before, plus category and sort). */
 const bookSourceFields = (sourceLabel: string): SectionFieldSchema[] => [
