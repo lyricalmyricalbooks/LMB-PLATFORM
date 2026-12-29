@@ -4,7 +4,8 @@
 // AI, and nothing is asked twice: a step ticks itself once the shop has it. Pure.
 import { nearlyThere, searchedPlace } from "../../shared/searchedPages";
 import { homeWords } from "../../shared/searchCheck";
-import { autoSeo, bookMetadata, pageBodyText, searchText } from "../../shared/searchWords";
+import { defaultBookTitle } from "../lib/bookSeo";
+import { autoSeo, bookCreators, bookMetadata, pageBodyText, searchText } from "../../shared/searchWords";
 import { footerLinkGroups } from "../features/site/footerNavigation";
 import { headerNav } from "../features/site/navItems";
 import { resolveHref, type MenuItem } from "../features/site/storeMenu";
@@ -28,16 +29,18 @@ function pageWordsOf(row: DeskRow, shop: Shop, settings: any): { google: string;
   const { item } = row, by = (list: any[] | undefined) => (list || []).find((x) => String(x?.id) === item.id);
   if (item.kind === "home") { const home = homeWords(settings); return { google: `${home.title.replace(/\{name\}/g, home.name)} ${home.description}`, page: "", source: null }; }
   if (item.kind === "product") {
-    const book = by(shop.books) || {}, meta = bookMetadata(book);
-    return { google: `${meta.title} ${meta.description}`, page: `${book.title || ""} ${pageBodyText(String(book.description || ""))}`, source: book };
+    const book = by(shop.books) || {}, meta = bookMetadata(book), title = meta.exactTitle ? meta.title : defaultBookTitle(book, (name, maker) => `${name} ${maker}`);
+    return { google: `${title} ${meta.description}`, page: `${book.title || ""} ${bookCreators(book).join(" ")} ${pageBodyText(String(book.description || ""))}`, source: book };
   }
   if (item.kind === "page" || item.kind === "post") {
     const page = by(shop.pages) || {};
-    return { google: `${searchText(page.seoTitle) || searchText(page.title)} ${searchText(page.metaDescription) || searchText(autoSeo(page).metaDescription)}`, page: `${page.title || ""} ${pageBodyText(String(page.body || ""))}`, source: page };
+    return { google: `${searchText(page.seoTitle) || searchText(page.title)} ${searchText(page.metaDescription) || searchText(page.excerpt) || searchText(autoSeo(page).metaDescription)}`, page: `${page.title || ""} ${pageBodyText(String(page.body || ""))}`, source: page };
   }
   const x: any = by(item.kind === "collection" ? shop.places?.collections : item.kind === "service" ? shop.places?.services : shop.places?.events) || {};
   const name = String(x.name || x.title || ""), about = searchText(String(x.description || ""));
-  return { google: `${x.seoTitle || x.searchTitle || name} ${x.seoDescription || x.searchDescription || about}`, page: `${name} ${about} ${x.location || x.venue || ""}`, source: x };
+  // A service says where it happens at the end of the description it gets by itself (serviceWords.ts › serviceSearchWords).
+  const where = item.kind === "service" && !x.atClient ? ` ${x.location || ""}` : "";
+  return { google: `${x.seoTitle || x.searchTitle || name} ${x.seoDescription || x.searchDescription || about + where}`, page: `${name} ${about} ${x.location || x.venue || ""}`, source: x };
 }
 
 /** Every address the header, the phone menu and the footer really show, by the shop's own rules (hidden links left out). */
