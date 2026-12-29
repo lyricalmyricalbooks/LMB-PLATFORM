@@ -2,7 +2,7 @@
 // with options (src/shared/productOptions.ts `usesOptionPicker`). Studio › Style › Book page · buy box & details
 // › Option style: "buttons" (text buttons), "swatches" (colour options as dots: the owner's own colour or fabric photo,
 // else a colour guessed from the name; other options stay buttons) or "dropdown" (one list per option).
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { getCopy } from "./storeCopy";
 import { photoChoice, photoOption } from "../../../shared/productOptions";
 import { smallPhotoUrl } from "./photoSources";
@@ -22,7 +22,14 @@ export const choiceRow = (design: any, align: "start" | "center", words: string[
     : { className: `flex flex-wrap gap-2 ${align === "center" ? "justify-center" : "justify-start"}` };
 };
 
-export function OptionPicker({ design, product, picks, onPick, error, align, priceOf, sizeGuide }: {
+/** "Panels" page: every choice an equal cell of one wide row, sized so its longest word fits (productPageStyle.ts). */
+export const choiceCells = (words: string[]): { className: string; style: Record<string, string | number> } => {
+  const n = words.length, longest = Math.max(1, ...words.flatMap((w) => w.split(/\s+/).map((x) => Array.from(x).length)));
+  const across = (most: number) => (n <= most ? n : n <= most * 2 ? Math.ceil(n / 2) : most);
+  return { className: "fm-pn-cells", style: { "--n": across(longest > 7 ? 5 : 8), "--n-phone": across(longest > 6 ? 2 : longest > 4 ? 3 : 5), "--word": longest } };
+};
+
+export function OptionPicker({ design, product, picks, onPick, error, align, priceOf, sizeGuide, part }: {
   design: any;
   product: any;
   picks: OptionPicks;
@@ -33,6 +40,8 @@ export function OptionPicker({ design, product, picks, onPick, error, align, pri
   priceOf?: (variant: any) => string;
   /** The product's size guide, opened from a link beside its sizes (`pdpSizeLink`). */
   sizeGuide?: ReactNode;
+  /** "Panels" page: colours (and the size guide) stand beside the photo, every other choice in the wide row under it. */
+  part?: "swatches" | "cells";
 }) {
   const [guideOpen, setGuideOpen] = useState(false);
   const heads = design?.pdpChoiceHeads === true;
@@ -44,9 +53,39 @@ export function OptionPicker({ design, product, picks, onPick, error, align, pri
   const useDropdown = design?.pdpSwatchStyle === "dropdown";
   // The link sits on the option called Size, else on the first one that isn't a colour.
   const sized = design?.pdpSizeLink === true && sizeGuide ? (options.find((o) => /^(size|waist|taille|tour de taille|größe|talla)$/i.test(o.name)) || options.find((o) => !isSwatchOptionName(o.name)))?.name : "";
+  const dots = (option: { name: string; values: string[] }) => useSwatches && isSwatchOptionName(option.name) && option.values.every((v) => swatchFor(product, option.name, v) !== null);
+  const drawn = part ? options.filter((o) => dots(o) === (part === "swatches")) : options;
+  if (part === "swatches" && !drawn.length && !sized) return null;
+  if (part === "cells") return drawn.length || error ? (
+    <div className="fm-pn-options" data-rows={drawn.length > 1 ? "" : undefined} style={{ "--count": drawn[0]?.values.length || 1 } as CSSProperties}>
+      {drawn.map((option, i) => {
+        const labelId = `pdp-cells-${i}-label`, name = <span id={labelId} className={drawn.length > 1 ? "fm-pn-label" : "sr-only"}>{option.name}</span>;
+        if (useDropdown) return (
+          <div key={option.name} className="fm-pn-option">{name}
+            <select className="fm-pdp-select" aria-labelledby={labelId} value={picks[option.name] || ""} onChange={(e) => { if (e.target.value) onPick(option.name, e.target.value); }}>
+              <option value="" disabled>{getCopy(design, "pdpOptionChoose", { option: option.name })}</option>
+              {option.values.map((value) => <option key={value} value={value}>{valueAvailable(product, picks, option.name, value, variantBuyable) ? value : `${value} · ${getCopy(design, "pdpEditionSoldOut")}`}</option>)}
+            </select>
+          </div>
+        );
+        return (
+          <div key={option.name} className="fm-pn-option">{name}
+            <div role="group" aria-labelledby={labelId} {...choiceCells(option.values)}>
+              {option.values.map((value) => {
+                const open = valueAvailable(product, picks, option.name, value, variantBuyable);
+                return <button key={value} type="button" onClick={() => onPick(option.name, value)} aria-pressed={picks[option.name] === value} aria-label={open ? value : `${value} · ${getCopy(design, "pdpEditionSoldOut")}`} data-soldout={!open} className="fm-pdp-chip"><span>{value}</span></button>;
+              })}
+            </div>
+          </div>
+        );
+      })}
+      {error && <span id="pdp-edition-error" role="alert" className="fm-pn-error">{error}</span>}
+    </div>
+  ) : null;
+  const guideLink = part === "swatches" && sized && !drawn.some((o) => o.name === sized);
   return (
     <div className={`flex flex-col gap-4 w-full ${align === "center" ? "items-center" : "items-start"}`}>
-      {options.map((option, i) => {
+      {drawn.map((option, i) => {
         const labelId = `pdp-option-${i}-label`;
         const swatchColors = useSwatches && isSwatchOptionName(option.name)
           ? option.values.map((v) => ({ value: v, dot: swatchFor(product, option.name, v) }))
@@ -146,7 +185,11 @@ export function OptionPicker({ design, product, picks, onPick, error, align, pri
           </div>
         );
       })}
-      {error && <span id="pdp-edition-error" role="alert" className="fm-pdp-meta" style={{ color: "var(--danger)" }}>{error}</span>}
+      {guideLink && <>
+        <button type="button" className="fm-pdp-size-link" aria-expanded={guideOpen} aria-controls="pdp-size-guide" onClick={() => setGuideOpen((o) => !o)}>{getCopy(design, "tabSizeGuide")}</button>
+        {guideOpen && <div id="pdp-size-guide" className="fm-pdp-size-guide">{sizeGuide}</div>}
+      </>}
+      {error && !part && <span id="pdp-edition-error" role="alert" className="fm-pdp-meta" style={{ color: "var(--danger)" }}>{error}</span>}
     </div>
   );
 }

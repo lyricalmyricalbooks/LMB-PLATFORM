@@ -38,7 +38,11 @@ import { ProductPartsContext } from "../../components/productParts";
 import { useMissingRedirect } from "./useMissingRedirect";
 import { getCopy } from "./storeCopy";
 import { ShareMenu } from "./ShareMenu";
-import { OptionPicker, choiceRow, variantBuyable } from "./OptionPicker";
+import { OptionPicker, choiceCells, choiceRow, variantBuyable } from "./OptionPicker";
+import { isSwatchOptionName } from "./colorSwatches";
+import { followInPage, siteHref } from "./siteHref";
+import { letterWidth } from "./wallLayout";
+import { WallProduct, WallWords } from "./ProductWall";
 import { CardLines } from "./CardLines";
 import { findVariant, isBookKind, photosForPicks, picksPossible, productKind, productOptions, usesOptionPicker, variantPicks, type OptionPicks } from "../../../shared/productOptions";
 import { preorderActive, releaseDateOf, formatReleaseDate } from "./preorder";
@@ -122,7 +126,7 @@ import { orderTabs } from "./pdpTabOrder";
 import { DescriptionText } from "./DescriptionText";
 import DescriptionFold from "./DescriptionFold.tsx";
 import { googleFontHref } from "./fonts";
-import { productPageCss, productPageFontNames, photosOnTop, productPageLayout, photosFromEdge, titleFitSize } from "./productPageStyle";
+import { productPageCss, productPageFontNames, photosOnTop, productPageLayout, panelsOn, photosFromEdge, titleFitSize } from "./productPageStyle";
 import { roomForBar } from "./roomForBar";
 import { softSignupBoxCss } from "./softPagesStyle";
 import { contrastRatio, schemeButtonColors } from "./colorSchemes";
@@ -146,8 +150,8 @@ import { noteLook } from "../../lib/stillThinking";
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
 /** The title's inline variables: Studio's "Title size" preset and the phone cap that keeps its longest word whole. */
-function titleStyle(autoSize: string | undefined, title: unknown): React.CSSProperties | undefined {
-  const fit = titleFitSize(title);
+function titleStyle(autoSize: string | undefined, title: unknown, letter?: number): React.CSSProperties | undefined {
+  const fit = titleFitSize(title, letter);
   if (!autoSize && !fit) return undefined;
   return { ...(autoSize ? { "--pdp-title-auto": autoSize } : {}), ...(fit ? { "--pdp-title-fit": fit } : {}) } as React.CSSProperties;
 }
@@ -481,7 +485,8 @@ export default function BookDetail() {
   const related = relatedRow(book, books, { byArtist: storefrontDesign.relatedByArtist === true, collections: collectionList });
   // The related row follows the shop grid's "Add to bag" switch (Style › Book cards in the shop grid): one tap adds.
   const relatedQuickAdd = storefrontDesign.showQuickAdd === true;
-  const otherBooks = related.books;
+  // Style › Product page › You may also like › How many (`relatedLimit`): four unless fewer are chosen.
+  const otherBooks = related.books.slice(0, Math.max(1, Math.min(4, Number(tokenSource.relatedLimit) || 4)));
 
   const { has: isWished, toggle: toggleWish } = useWishlist();
   const wished = book ? isWished(book.id) : false;
@@ -1209,6 +1214,8 @@ export default function BookDetail() {
   // Product page › Description above the choices (`pdpDescriptionFirst`, the Sections layout): the words come right after
   // the price and the details keep only the facts.
   const descriptionFirst = productDetailsLayout === "sections" && tokenSource.pdpDescriptionFirst === true;
+  // "Panels" (productPageStyle.ts): the words always stand beside the photo, whichever way the details are drawn.
+  const panels = panelsOn(tokenSource);
   const descriptionPart = () => bk.description && regionVisible(regionDesign, "productDescription") && (
                       productDescriptionStyle === "designed" ? (
                         <div {...regionProps("productDescription")} className="w-full">
@@ -1273,7 +1280,7 @@ export default function BookDetail() {
     "--btn-text": buttonStyle === "solid" ? buyButton.text : buyButton.bg,
     "--btn-border": buttonStyle !== "solid" ? openEdge(tokenSource, buyButton.bg) : "none",
     "--btn-shadow": buttonStyle === "solid" && buttonShadow ? `0 20px 60px ${buyButton.bg}50` : "none",
-    borderRadius: buttonRadius,
+    borderRadius: panels ? 0 : buttonRadius,
   } as React.CSSProperties;
   // Not on sale yet: the date, the time left and an email box take the button's place (extras/pdp-launch-list).
   const launchList = isComingSoon && showComingSoonSignup && !!book && storefrontDesign.showPdpLaunchList !== false && regionVisible(regionDesign, "productLaunchList");
@@ -1291,6 +1298,8 @@ export default function BookDetail() {
   const buyBlocks = productBlocks(tokenSource);
   const stockInTagRow = pdpRuledRows && pdpShowTag && buyBlocks.some(b => b.type === "tag" && !b.hidden);
   // ── Buy card blocks (Studio 2.9) ── each built-in returns exactly the JSX the card had before it became a list.
+  /** How many choices share the wide row with the button ("Panels"): colours stand beside the photo instead. */
+  const choiceCount = !panels || !book ? 1 : usesOptionPicker(book) ? productOptions(book).find((o) => !(tokenSource.pdpSwatchStyle === "swatches" && isSwatchOptionName(o.name)))?.values.length || 0 : editionDropdown ? 2 : book.variants?.length || 1;
   const renderBlock = (block: ProductBlock): React.ReactNode => {
     switch (block.type) {
       case "tag": {
@@ -1318,7 +1327,7 @@ export default function BookDetail() {
                     <h1
                       className="fm-pdp-title"
                       data-studio-target="style:productCard" data-studio-label="Product title & price"
-                      style={titleStyle(titleAutoSize, book.title)}
+                      style={titleStyle(titleAutoSize, book.title, panels ? letterWidth(headingFontName) : undefined)}
                     >
                       {book.title}
                     </h1>
@@ -1336,7 +1345,7 @@ export default function BookDetail() {
       }
       case "price": {
         // Every choice shows its own price on a line of its own, so the one above them can go (`pdpPriceOnChoices`).
-        if (tokenSource.pdpPriceOnChoices === true && tokenSource.pdpChipRows === true && editionShowPrice && !isOnSale && (usesOptionPicker(book) ? productOptions(book).length === 1 : (book.variants?.length || 0) > 1)) return descriptionFirst ? <Fragment key={block.id}>{descriptionPart()}</Fragment> : null;
+        if (tokenSource.pdpPriceOnChoices === true && tokenSource.pdpChipRows === true && editionShowPrice && !isOnSale && (usesOptionPicker(book) ? productOptions(book).length === 1 : (book.variants?.length || 0) > 1)) return descriptionFirst && !panels ? <Fragment key={block.id}>{descriptionPart()}</Fragment> : null;
         return <Fragment key={block.id}>
                   <div data-section="colors" className={`flex flex-wrap items-end gap-x-5 gap-y-3 w-full ${productAlignment === "center" ? "justify-center" : "justify-between"}`}>
                     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
@@ -1381,25 +1390,25 @@ export default function BookDetail() {
                         price={selectedVariant ? convertPrice(variantSalePrice(book, selectedVariant) ?? selectedVariant.price) : getBookPrice(book)} />
                     )}
                   </div>
-                  {descriptionFirst && descriptionPart()}
+                  {descriptionFirst && !panels && descriptionPart()}
         </Fragment>;
       }
       case "formats": {
         if (!(book.variants && book.variants.length > 0)) return null;
         if (usesOptionPicker(book)) {
           return <Fragment key={block.id}>
-                  <div className="w-full" data-studio-target="style:productCard|copy:Product page" data-studio-label="Option choices">
-                    <OptionPicker design={settings?.design} product={book} picks={optionPicks} onPick={pickOption} error={editionError} align={productAlignment === "center" ? "center" : "start"}
+                  <div className={panels ? "fm-pn-choose" : "w-full"} style={panels ? { "--count": choiceCount } as React.CSSProperties : undefined} data-studio-target="style:productCard|copy:Product page" data-studio-label="Option choices">
+                    <OptionPicker part={panels ? "cells" : undefined} design={settings?.design} product={book} picks={optionPicks} onPick={pickOption} error={editionError} align={productAlignment === "center" ? "center" : "start"}
                       priceOf={(v) => (Number(v?.price) > 0 ? formatPrice(Number(v.price)) : "")} sizeGuide={sizeGuide || sizeGuidePhoto ? detailContent("size") : undefined} />
                   </div>
           </Fragment>;
         }
         return <Fragment key={block.id}>
                   {book.variants && book.variants.length > 0 && (
-                    <div className={`flex flex-col gap-2.5 w-full ${productAlignment === "center" ? "items-center" : "items-start"}`} data-studio-target="style:productCard|copy:Product page" data-studio-label="Edition choices">
-                      <span id="pdp-format-label" className="fm-pdp-meta">{getCopy(settings?.design, isGiftCard ? "pdpGiftAmountLabel" : "bookFormatLabel")}</span>
+                    <div className={panels ? "fm-pn-choose" : `flex flex-col gap-2.5 w-full ${productAlignment === "center" ? "items-center" : "items-start"}`} style={panels ? { "--count": choiceCount } as React.CSSProperties : undefined} data-studio-target="style:productCard|copy:Product page" data-studio-label="Edition choices">
+                      <span id="pdp-format-label" className={panels ? "sr-only" : "fm-pdp-meta"}>{getCopy(settings?.design, isGiftCard ? "pdpGiftAmountLabel" : "bookFormatLabel")}</span>
                       {editionDropdown ? (
-                        <div className="flex flex-col gap-1.5 w-full max-w-[420px]">
+                        <div className={panels ? "fm-pn-options" : "flex flex-col gap-1.5 w-full max-w-[420px]"}>
                           <select
                             id="pdp-edition-select"
                             aria-labelledby="pdp-format-label"
@@ -1419,7 +1428,7 @@ export default function BookDetail() {
                           {editionError && <span id="pdp-edition-error" role="alert" className="fm-pdp-meta" style={{ color: "var(--danger)" }}>{editionError}</span>}
                         </div>
                       ) : (
-                      <div role="group" aria-labelledby="pdp-format-label" {...choiceRow(tokenSource, productAlignment === "center" ? "center" : "start", (book.variants || []).map((v: any) => `${v.name || ""}${editionShowPrice ? " · CA$00" : ""}`))}>
+                      <div role="group" aria-labelledby="pdp-format-label" {...(panels ? choiceCells((book.variants || []).map((v: any) => String(v.name || ""))) : choiceRow(tokenSource, productAlignment === "center" ? "center" : "start", (book.variants || []).map((v: any) => `${v.name || ""}${editionShowPrice ? " · CA$00" : ""}`)))}>
                         {book.variants.map((v: any) => {
                           const vStock = v.stockLevel ?? v.stock ?? 0;
                           return (
@@ -1431,7 +1440,7 @@ export default function BookDetail() {
                               data-soldout={Number(vStock) <= 0}
                               className="fm-pdp-chip"
                             >
-                              {tokenSource.pdpChipRows === true
+                              {panels ? <span>{v.name}</span> : tokenSource.pdpChipRows === true
                                 ? <><span>{v.name}</span>{editionShowPrice && Number(v.price) > 0 && <span translate="no">{formatPrice(Number(v.price))}</span>}</>
                                 : <>{v.name}{editionShowPrice && Number.isFinite(Number(v.price)) && v.price !== null && v.price !== "" ? ` · ${formatPrice(Number(v.price))}` : ""}</>}
                             </button>
@@ -1509,7 +1518,7 @@ export default function BookDetail() {
                   )}
                   {/* CTA */}
                   <div
-                    className={`flex flex-wrap gap-2.5 w-full ${
+                    className={panels ? "fm-pn-buy" : `flex flex-wrap gap-2.5 w-full ${
                       productCtaWidth === "auto" && productAlignment === "center" ? "justify-center" : "justify-start"
                     }${productCtaWidth === "full" ? " fm-pdp-cta" : ""}`}
                     data-icons={productCtaWidth === "full" ? (showPdpWishlist ? 1 : 0) + (showSocialShare ? 1 : 0) : undefined}
@@ -1546,7 +1555,7 @@ export default function BookDetail() {
                         productCtaSize === "medium" ? "min-h-[44px]" : "min-h-[52px]"
                       } flex items-center justify-center gap-3 ${
                         productCtaSize === "medium" ? "py-3" : "py-4"
-                      } ${galleryLayout ? "" : "text-[10px]"} font-black tracking-[0.3em] transition-colors duration-300 ${
+                      } ${galleryLayout || panels ? "" : "text-[10px]"} font-black tracking-[0.3em] transition-colors duration-300 ${
                         isOutOfStock
                           ? "bg-white/[0.06] text-white/25 cursor-not-allowed border border-white/[0.06]"
                           : added
@@ -1556,7 +1565,7 @@ export default function BookDetail() {
                       style={
                         !isOutOfStock && !added
                           ? buyLook
-                          : { borderRadius: buttonRadius }
+                          : { borderRadius: panels ? 0 : buttonRadius }
                       }
                     >
                       {isOutOfStock ? (
@@ -1712,12 +1721,30 @@ export default function BookDetail() {
       case "details": {
         if (!(productDetailsLayout === "sections" && ((bk.description && regionVisible(regionDesign, "productDescription")) || hasSpecs))) return null;
         return <Fragment key={block.id}>
-                    {!descriptionFirst && descriptionPart()}
+                    {!descriptionFirst && !panels && descriptionPart()}
                     {hasSpecs && <div {...regionProps("productSpecs")}>{renderSpecs()}</div>}
         </Fragment>;
       }
       default: return renderCustomBlock(block);
     }
+  };
+
+  // "Panels": the owner's parts in three groups, each in the owner's order. The name with the facts under it, the price with
+  // the colours and words under it, and everything a shopper chooses or presses in the wide row below.
+  const panelParts = () => {
+    const shown = buyBlocks.filter((b) => !b.hidden && b.type !== "divider");
+    const draw = (types: (b: ProductBlock) => boolean) => shown.filter(types).map((b) => piece(b.id, renderBlock(b))).filter(Boolean);
+    const inBar = ["formats", "buy", "addOns", "giftCard", "backInStock"], top = ["tag", "heading"];
+    const colours = usesOptionPicker(book) && shown.some((b) => b.type === "formats") && (
+      <OptionPicker part="swatches" design={settings?.design} product={book} picks={optionPicks} onPick={pickOption} align="start" sizeGuide={sizeGuide || sizeGuidePhoto ? detailContent("size") : undefined} />
+    );
+    const words = productDetailsLayout === "sections" && shown.some((b) => b.type === "details") && descriptionPart();
+    const side = (name: string, first: React.ReactNode, last: React.ReactNode) => <div className={`fm-pn-side ${name}`}><div><div className="fm-pn-top">{first}</div><div className="fm-pn-foot">{last}</div></div></div>;
+    return <>
+      {side("fm-pn-name", draw((b) => top.includes(b.type)), draw((b) => b.type === "details"))}
+      {side("fm-pn-words", draw((b) => b.type === "price"), <>{colours && <div data-studio-target="style:productCard|copy:Product page" data-studio-label="Colour choices">{colours}</div>}{words}{draw((b) => ![...top, ...inBar, "price", "details"].includes(b.type))}</>)}
+      <div className="fm-pn-bar">{draw((b) => inBar.includes(b.type))}</div>
+    </>;
   };
 
   // The "gallery" design: a big photo with two under it beside the words; with five or more photos the rest go under both
@@ -1726,7 +1753,7 @@ export default function BookDetail() {
   const galleryUnder = productPageLayout(tokenSource) === "gallery" && !onTop && productImageLayout === "grid" && photos.length >= 5 && tokenSource.pdpGalleryWide !== false ? 3 : photos.length;
   /** One photo when they are all laid out (one below the other, or in a grid). */
   const laidOutPhoto = (photo: any, i: number) => (
-                    <div key={i} data-photo-at={i} className={`${productImageLayout !== "grid" ? `shrink-0 snap-start lg:w-full ${photos.length > 1 ? "w-[88%]" : "w-full"}` : i === 0 || (i === photos.length - 1 && photos.length % 2 === 0) ? "col-span-2" : ""} relative fm-surface fm-pdp-frame fm-photo-frame-pdp overflow-hidden`} style={{ aspectRatio: galleryLayout ? undefined : frameFor(photo.url), borderRadius: `${productBorderRadius}px` }}>
+                    <div key={i} data-photo-at={i} className={`${productImageLayout !== "grid" ? `shrink-0 snap-start lg:w-full ${photos.length > 1 ? "w-[88%]" : "w-full"}` : i === 0 || (i === photos.length - 1 && photos.length % 2 === 0) ? "col-span-2" : ""} relative fm-surface fm-pdp-frame fm-photo-frame-pdp overflow-hidden`} style={{ aspectRatio: galleryLayout || panels ? undefined : frameFor(photo.url), borderRadius: `${productBorderRadius}px` }}>
                       {isVideoItem(photo)
                         ? <video src={photo.videoUrl} poster={photo.url} controls muted ref={muteVideo} playsInline preload="none" aria-label={mediaName(photo, i)} data-fm-video className={`w-full h-full bg-black ${productImageFitClass}`} />
                         : <PhotoMagnifier on={pdpMagnifier} level={pdpMagnifierLevel}><img loading={i === 0 ? "eager" : "lazy"} {...(i === 0 ? { fetchpriority: "high" } : {})} onLoad={(e) => notePhotoSize(photo.url, e.currentTarget)} src={photo.url} {...photoSrcSet(photo, photoSizes(photo))} alt={mediaName(photo, i)} decoding="async" className={`w-full h-full ${productImageFitClass}`} style={framingStyle(photo)} /></PhotoMagnifier>}
@@ -1814,7 +1841,7 @@ export default function BookDetail() {
       <main className="relative z-10">
         <SectionPageContext.Provider value={sectionPage}>
         <ProductPartsContext.Provider value={{ ProductMainSection: (
-        <div className="mx-auto px-6 pt-2 pb-12 lg:pb-20" data-pdp-page={productPageLayout(tokenSource) || undefined} style={{ maxWidth: galleryLayout ? undefined : pageMaxWidth }}>
+        <div className="mx-auto px-6 pt-2 pb-12 lg:pb-20" data-pdp-page={productPageLayout(tokenSource) || undefined} style={{ maxWidth: galleryLayout || panels ? undefined : pageMaxWidth }}>
           {/* ── back link (Studio › Style › Product page · "Show Back link") ── */}
           {pdpShowBackLink && (
             <button
@@ -1863,7 +1890,7 @@ export default function BookDetail() {
               className={`fm-pdp-photos w-full min-w-0 mx-auto${onTop ? "" : " lg:mx-0 lg:justify-self-end"}${stickyPhotos && !onTop ? " lg:sticky lg:top-[calc(var(--fm-header-offset,0px)+1.5rem)]" : ""}`}
               style={{
                 // The gallery fills its column unless the owner sets a size (its own rule reads --pdp-photo-max).
-                maxWidth: galleryLayout ? undefined : (onTop ? Math.max(productImageMaxWidth, 760) : productImageMaxWidth) + (showThumbRail && pdpThumbPosition === "side" ? thumbRailWidth : 0),
+                maxWidth: galleryLayout || panels ? undefined : (onTop ? Math.max(productImageMaxWidth, 760) : productImageMaxWidth) + (showThumbRail && pdpThumbPosition === "side" ? thumbRailWidth : 0),
                 // A layout that lets the photos fill their column still takes the owner's own Photo size (max width).
                 ...(storefrontDesign.productImageMaxWidth != null && storefrontDesign.productImageMaxWidth !== ""
                   ? { "--pdp-photo-max": `${productImageMaxWidth + (showThumbRail && pdpThumbPosition === "side" ? thumbRailWidth : 0)}px` } : {}),
@@ -1912,7 +1939,7 @@ export default function BookDetail() {
                         productImageShadow === "md" ? "shadow-md" :
                         productImageShadow === "xl" ? "shadow-[0_50px_150px_rgba(0,0,0,0.85)]" : "shadow-[0_40px_120px_rgba(0,0,0,0.7)]"
                       }`}
-                      style={{ borderRadius: `${productBorderRadius}px`, aspectRatio: frameFor(activeUrl) }}
+                      style={{ borderRadius: `${productBorderRadius}px`, aspectRatio: panels ? undefined : frameFor(activeUrl) }}
                     >
                       {/* Still placeholder while the first photo loads (no pulsing: it flashed over the photo). */}
                       {!imageLoaded && (
@@ -2111,14 +2138,14 @@ export default function BookDetail() {
             <div ref={infoColumnRef} data-section="products" className={`fm-pdp-info flex flex-col gap-8 w-full min-w-0 ${onTop ? "mx-auto max-w-[760px]" : "lg:sticky lg:top-[calc(var(--fm-header-offset,0px)+1.5rem)]"}`}>
               <div className="fm-pdp-card" data-studio-target="style:productCard|copy:Product page" data-studio-label="Buy card">
 
-                {(pdpRuledRows ? ruledSections(cardSections(buyBlocks)) : cardSections(buyBlocks)).map((section, index) => {
+                {panels ? panelParts() : (pdpRuledRows ? ruledSections(cardSections(buyBlocks)) : cardSections(buyBlocks)).map((section, index) => {
                   // A section shows only when something in it does (the description section used to be conditional).
                   const parts = section.map(b => piece(b.id, renderBlock(b))).filter(part => part !== null && part !== false && part !== undefined);
                   return parts.length ? <div key={index} className={`fm-pdp-card-section ${alignCls}`}>{parts}</div> : null;
                 })}
               </div>
 
-              {!pdpDetailsBelow && piece("details", detailsBlock)}
+              {!pdpDetailsBelow && !panels && piece("details", detailsBlock)}
 
               {/* Frequently Bought Together Widget */}
               {showBundleWidget !== false && bundleBook && (
@@ -2177,12 +2204,25 @@ export default function BookDetail() {
               {photos.slice(galleryUnder).map((photo: any, i: number) => laidOutPhoto(photo, galleryUnder + i))}
             </div>
           )}
-          {pdpDetailsBelow && detailsBlock && <div className="mt-12 lg:mt-16">{piece("details", detailsBlock)}</div>}
+          {(pdpDetailsBelow || panels) && detailsBlock && <div className={panels ? "fm-pn-below" : "mt-12 lg:mt-16"}>{piece("details", detailsBlock)}</div>}
         </div>
         ),
 
         /* ── Related books ── */
-        ProductRelatedSection: otherBooks.length > 0 && (
+        ProductRelatedSection: otherBooks.length > 0 && (tokenSource.relatedLook === "wall" ? (
+          // "Wall": the heading in a cell of words, the products beside it, all sharing their lines (ProductWall.tsx).
+          <section data-section="products" {...regionProps("relatedBooks")} data-ga-list="Related books" className="fm-related-wall relative z-10">
+            <div {...regionProps("relatedGrid")} className="fm-wall">
+              <WallWords attrs={regionProps("relatedHeading")} cell={{ across: Math.max(1, otherBooks.length === 4 ? 4 : 4 - otherBooks.length), down: 1, phone: 2 }} short={otherBooks.length === 4}
+                title={related.artist ? getCopy(settings?.design, "relatedArtistHeading", { artist: related.artist }) : getCopy(settings?.design, "relatedHeading")}
+                linkText={crumb?.name} linkHref={crumb ? siteHref(`/collections/${crumb.slug}`) : undefined} />
+              {otherBooks.map((rel, i) => {
+                const to = productHref((rel as any).slug || rel.id);
+                return <WallProduct key={rel.id} product={rel} design={tokenSource} href={siteHref(to)} cell={{ across: 1, down: 1, phone: otherBooks.length % 2 && i === otherBooks.length - 1 ? 2 : 1 }} label={rel.title || ""} onOpen={(e) => followInPage(e, () => navigate(to))} />;
+              })}
+            </div>
+          </section>
+        ) : (
           <section data-section="products" {...regionProps("relatedBooks")} data-ga-list="Related books" className="fm-related relative z-10 mt-16 border-t border-white/[0.06]">
             <div className="fm-related-in mx-auto px-6 py-20" style={{ maxWidth: pageGridOn(tokenSource) ? undefined : pageMaxWidth }}>
               <div {...regionProps("relatedHeading")} className="flex items-center gap-6 mb-12">
@@ -2266,7 +2306,7 @@ export default function BookDetail() {
               </div>
             </div>
           </section>
-        ),
+        )),
 
         /* ── Reviews ── */
         ProductReviewsSection: productDetailsLayout === "sections" && book && regionVisible(tokenSource, "productReviews") && (

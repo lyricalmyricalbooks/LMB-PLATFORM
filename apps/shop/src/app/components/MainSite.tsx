@@ -38,7 +38,9 @@ import { openEdge, openFace } from "../features/site/buttonStyleEverywhere";
 import { SHOP_PHOTO_AFTER, ShopGridPhoto, shopGridPhotoOn } from "../features/site/ShopGridPhoto";
 import { catalogHeaderMaxWidth, contentMaxWidth } from "../features/site/headerNav";
 import { shopPageLayout } from "../features/site/cardTypography";
-import { shopFilterBarCategories, shopFilterBarCounts, shopFilterBarInStock, shopFilterBarWords, showShopFilterBar } from "../features/site/shopFilterBar";
+import { WallBar, WallWords, wallPick, type WallBarItem } from "../features/site/ProductWall";
+import { shopWallLarge, shopWallWords, wallCells, wallCellStyle, wallWordsAt } from "../features/site/wallLayout";
+import { shopFilterBarCategories, shopFilterBarCounts, shopFilterBarInStock, shopFilterBarJoined, shopFilterBarWords, showShopFilterBar } from "../features/site/shopFilterBar";
 import { StorefrontThemeStyle } from "../features/site/StorefrontThemeStyle";
 import { StorefrontOverrides } from "../features/site/StorefrontOverrides";
 import { contrastRatio, schemeButtonColors } from "../features/site/colorSchemes";
@@ -579,8 +581,10 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   // While "Sold out" or the sale tags are being styled in the designer, the first cards show what they look like.
   const shownItems = useSampleCards(pageItems);
   // Studio › Shop page › A photo among the products: only while the whole range shows, so a filter or search is just its results.
-  const gridPhoto = shopGridPhotoOn(storefrontDesign, shownItems.length) && filteredItems.length === baseFilteredItems.length && !searchQuery
-    ? <ShopGridPhoto design={storefrontDesign} /> : null;
+  const gridPhotoFrom = shopGridPhotoOn(storefrontDesign, shownItems.length) && filteredItems.length === baseFilteredItems.length && !searchQuery
+    ? storefrontDesign : null;
+  // "Wall" (wallLayout.ts): every cell's size, counting the page's own words and that photo when they stand among the products.
+  const onWall = shopPageLayout(storefrontDesign) === "wall";
   // Studio › Style › Shop page heading & filters › Show more button › load by themselves (off by default).
   const autoLoad = catalogAutoLoadOn(storefrontDesign);
   const showMoreRef = useRef<HTMLDivElement>(null);
@@ -807,7 +811,22 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
       const categoryName = namedCategory ? catNameForSEO(activeCategory) : "";
 
       // The shop filter bar (Style › Shop page heading & filters): All · categories · In stock.
-      const filterBar = filterBarOn ? (
+      // "Joined" (24 December's words bar has its own rule): one ruled row across the page, with a choice to pick on its right.
+      const joined = shopFilterBarJoined(storefrontDesign);
+      const barPick = joined && storefrontDesign?.shopFilterBarPick !== false ? wallPick(baseFilteredItems, storefrontDesign?.shopFilterBarPickName) : null;
+      const barItems: WallBarItem[] = !joined ? [] : [
+        ...(filterBarCategories.length ? [{ name: "ALL", value: "ALL" as any }, ...filterBarCategories.map((c: any) => ({ name: typeof c === "string" ? c : c.name, value: c }))] : []).map((chip: any) => {
+          const current = chip.value === "ALL" ? activeCategory === "ALL" : (typeof activeCategory === "string" ? activeCategory : activeCategory?.name) === chip.name;
+          return { key: chip.name, label: chip.value === "ALL" ? getCopy(activeDesign, "catalogAllCategories") : chip.name, count: filterBarCounts ? categoryChipCounts[chip.name] ?? 0 : undefined, current,
+            onClick: () => { if (!current) ga4FilterUse("category", chip.value === "ALL" ? "all" : chip.name); pickCategory(chip.value); } };
+        }),
+        ...(filterBarInStock ? [{ key: "in-stock", label: getCopy(activeDesign, "filterInStock"), current: inStockOnly, onClick: () => { ga4FilterUse("in_stock", inStockOnly ? "off" : "on"); setInStockOnly(!inStockOnly); } }] : []),
+      ];
+      const pickedNow = barPick ? catalogFilters.options?.[barPick.key] ?? [] : [];
+      const filterBar = joined ? (barItems.length || barPick) && (
+        <WallBar label={getCopy(activeDesign, "filterBarAria")} items={barItems} pick={barPick} picked={pickedNow} target="style:catalog|menus:categories|copy:Search & filters" studioLabel="Shop filter bar"
+          onPick={(key) => { ga4FilterUse("option", key); setCatalogFilters((f) => ({ ...f, options: { ...f.options, [barPick!.key]: pickedNow.includes(key) ? [] : [key] } })); }} />
+      ) : filterBarOn ? (
       <div role="group" aria-label={getCopy(activeDesign, "filterBarAria")} data-studio-target="style:catalog|menus:categories|copy:Search & filters" data-studio-label="Shop filter bar" className="fm-filter-bar">
         {(filterBarCategories.length ? [{ name: "ALL", value: "ALL" as any }, ...filterBarCategories.map((c: any) => ({ name: typeof c === "string" ? c : c.name, value: c }))] : []).map((chip: any) => {
           const isActive = chip.value === "ALL"
@@ -863,7 +882,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
       ) : null;
 
       // Heading + count, with the filter bar beside them when the buttons follow the title.
-      const headingBar = buttonsWithTitle ? filterBar : null;
+      const headingBar = buttonsWithTitle && !joined ? filterBar : null;
       const heading = (catalogTitle || storefrontDesign?.showCatalogCount || headingBar || catalogIntro) ? (
       <div data-studio-target="style:catalog" data-studio-label="Catalog heading" data-collection-page={categoryOnLine && activeCategory.collection?.id || undefined} className={`fm-catalog-top flex justify-between flex-wrap gap-4 mb-8 ${headingBar ? "items-end" : "items-baseline"}`}>
         {(catalogTitle || storefrontDesign?.showCatalogCount) && (
@@ -954,21 +973,37 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
       const signUpBelow = !storefrontDesign?.hideNewsletter && (footerSignup(storefrontDesign) || (!onHome && regionVisible(storefrontDesign, "newsletterPanel")));
       const clearFilters = () => { setSearchQuery(""); setInStockOnly(false); setCatalogFilters(EMPTY_FILTERS); };
 
+      // The wall: its cells in order. The page's words count as one while there are products to stand among.
+      const wallName = categoryName || catalogTitle || getCopy(activeDesign, "navShopLabel");
+      const wallNote = namedCategory ? String((onCollectionRoute ? collectionIntro(activeDesign, collectionSlug, activeCategory) : (activeCategory as any)?.description) || "").trim() : catalogIntro;
+      const wallWords = onWall && shopWallWords(storefrontDesign) && !titlePiece.hidden && shownItems.length > 0 && !(namedCategory && (activeCategory as any)?.imageUrl);
+      const wallAt = wallWordsAt(shownItems.length, storefrontDesign?.shopWallWordsAfter);
+      const photoAt = gridPhotoFrom ? SHOP_PHOTO_AFTER : -1;
+      const wall = onWall ? wallCells(shownItems.length + (wallWords ? 1 : 0) + (gridPhotoFrom ? 1 : 0), shopWallLarge(storefrontDesign) && !(wallWords && wallAt === 0), storefrontDesktopColumns, storefrontMobileColumns) : null;
+      const cellOf = (index: number) => wall?.[index + (wallWords && index >= wallAt ? 1 : 0) + (photoAt >= 0 && index >= photoAt ? 1 : 0)];
+      const wordsCell = wallWords ? (
+        <WallWords as="h1" title={wallName} note={wallNote} cell={wall![wallAt + (photoAt >= 0 && wallAt > photoAt ? 1 : 0)]}
+          attrs={{ "data-studio-target": namedCategory ? `style:catalog${nameKeptIn}` : "style:catalog", "data-studio-label": "Name of the page", "data-collection-page": activeCategory?.collection?.id || undefined }} />
+      ) : null;
+      const gridPhoto = gridPhotoFrom ? <ShopGridPhoto design={gridPhotoFrom} cell={wall ? wallCellStyle(wall[photoAt + (wallWords && wallAt <= photoAt ? 1 : 0)]) : undefined} /> : null;
+
       const draw = (p: ShopPiece): ReactNode => {
         switch (p.type) {
           case "title":
             // Hidden or left empty, the page still has a main heading for screen readers and search.
             if (p.hidden) return <h1 key={p.id} className="sr-only">{categoryName || catalogTitle || getCopy(activeDesign, "navShopLabel")}</h1>;
+            // On the wall the page's name can stand in a cell of its own, among the products.
+            if (wallWords) return buttonsWithTitle ? <Fragment key={p.id}>{piece("categories", <>{joined && filterBar}{chips}</>, "chips")}</Fragment> : null;
             return (
               <Fragment key={p.id}>
                 {collectionSlug === "all" && !catalogTitle && !namedCategory && <h1 className="sr-only">{getCopy(activeDesign, "navShopLabel")}</h1>}
                 {piece(p.id, heading, "heading")}
-                {buttonsWithTitle && piece("categories", chips, "chips")}
+                {buttonsWithTitle && piece("categories", joined ? <>{filterBar}{chips}</> : chips, "chips")}
                 {!categoryOnLine && piece(p.id, categoryHeader, "category")}
               </Fragment>
             );
           case "categories":
-            return buttonsWithTitle ? null : piece(p.id, (filterBar || chips) && <>{filterBar && <div className="mb-8">{filterBar}</div>}{chips}</>);
+            return buttonsWithTitle ? null : piece(p.id, (filterBar || chips) && <>{filterBar && <div className={joined ? undefined : "mb-8"}>{filterBar}</div>}{chips}</>);
           case "filter":
             return piece(p.id, showCatalogControls && <CatalogControls {...controls} />);
           case "cards": {
@@ -990,7 +1025,8 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                 </p>
               )}
 
-              <div data-ga-list={activeCategory && activeCategory !== "ALL" && catNameForSEO(activeCategory) ? `Shop · ${catNameForSEO(activeCategory)}` : "Shop"} data-studio-target="style:products|style:catalogLayout|copy:Catalog & empty states" data-studio-label="Product grid" data-shop-layout={shopPageLayout(storefrontDesign) || undefined} className={`fm-shop-grid grid ${mobileColsClass} ${desktopColsClass}`} style={shopPageLayout(storefrontDesign) === "ruled" ? { gap: 0 } : pageGridOn(storefrontDesign) ? undefined : { gap: storefrontGridGap, rowGap: Math.min(isReferenceCatalog ? Math.max(40, storefrontGridGap * 3) : shopSectionSpacing, storefrontGridGap * 1.5) }}>
+              <div data-ga-list={activeCategory && activeCategory !== "ALL" && catNameForSEO(activeCategory) ? `Shop · ${catNameForSEO(activeCategory)}` : "Shop"} data-studio-target="style:products|style:catalogLayout|copy:Catalog & empty states" data-studio-label="Product grid" data-shop-layout={shopPageLayout(storefrontDesign) || undefined} className={onWall ? (shownItems.length ? "fm-shop-grid fm-wall" : "") : `fm-shop-grid grid ${mobileColsClass} ${desktopColsClass}`} style={onWall ? { "--wall-cols": storefrontDesktopColumns } as CSSProperties : shopPageLayout(storefrontDesign) === "ruled" ? { gap: 0 } : pageGridOn(storefrontDesign) ? undefined : { gap: storefrontGridGap, rowGap: Math.min(isReferenceCatalog ? Math.max(40, storefrontGridGap * 3) : shopSectionSpacing, storefrontGridGap * 1.5) }}>
+                {wallAt === 0 && wordsCell}
                 {shownItems.map((item: any, index: number) => {
                   const slug = getBookSlug(item);
                   const stock = item.stockLevel ?? 999;
@@ -1010,9 +1046,10 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                   const wished = isWished(item.id);
                   return (
                     <Fragment key={item.id || index}>
+                    {index === wallAt && index > 0 && wordsCell}
                     {gridPhoto && index === SHOP_PHOTO_AFTER && gridPhoto}
                     <m.article
-                      initial={skipEntrance ? false : (storefrontDesign?.enableAnimations ?? true) ? { opacity: 0, y: 30 } : { opacity: 1, y: 0 }}
+                      initial={skipEntrance || onWall ? false : (storefrontDesign?.enableAnimations ?? true) ? { opacity: 0, y: 30 } : { opacity: 1, y: 0 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={(storefrontDesign?.enableAnimations ?? true)
                         // Stagger only the first rows: deep in a big catalog, cards must not sit invisible for seconds.
@@ -1021,7 +1058,8 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                       }
                       // CSS transitions skip opacity/transform, which the entrance animation drives every frame.
                       className={`fm-card group relative min-w-0 transition-[translate,background-color,border-color,box-shadow] duration-500 ${storefrontDesign?.productHoverEffect === "lift" ? "hover:-translate-y-2" : ""} ${cardStyle === "card" ? "fm-surface border border-white/10 p-3" : ""}`}
-                      style={cardStyle === "card" ? { borderRadius: storefrontCardRadius } : undefined}
+                      style={onWall ? wallCellStyle(cellOf(index)) : cardStyle === "card" ? { borderRadius: storefrontCardRadius } : undefined}
+                      data-large={onWall && index === 0 && (cellOf(0)?.phone === 2 || (cellOf(0)?.down ?? 1) > 1) && shopWallLarge(storefrontDesign) ? "" : undefined}
                       // Sizes, colours or other choices on this product: the starter walk opens its quick view (starterScreens.ts).
                       data-choices={Array.isArray(item.options) && item.options.length > 0 ? "true" : undefined}
                     >
@@ -1039,7 +1077,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                       </button>
                       )}
                       <Link to={productHref(slug)}>
-                        <div className={`relative fm-surface fm-photo-frame mb-4 overflow-hidden ${isReferenceCatalog || cardStyle === "minimal" ? "" : "border border-white/5 shadow-2xl"}`} style={{ borderRadius: storefrontCardRadius, aspectRatio: imageAspectStyle }}>
+                        <div className={`relative fm-surface fm-photo-frame mb-4 overflow-hidden ${isReferenceCatalog || cardStyle === "minimal" ? "" : "border border-white/5 shadow-2xl"}`} style={onWall ? undefined : { borderRadius: storefrontCardRadius, aspectRatio: imageAspectStyle }}>
                           <SkeletonImage
                             src={item.photos?.[0]?.url || placeholderImage(activeDesign, item)}
                             {...photoSrcSet(item.photos?.[0], gridPhotoSizes(gridSteps, { photo: item.photos?.[0], frame: imageAspect, cover: storefrontImageFit === "object-cover" }))}
@@ -1268,6 +1306,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                     </Fragment>
                   );
                 })}
+                {wallAt > 0 && wallAt === shownItems.length && wordsCell}
               </div>
             </>);
             // Always the same wrapper, so opening and closing the filters never draws the products again.
@@ -1356,7 +1395,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
             />
           </main>
         ) : (
-        <main className="fm-shop-main mx-auto w-full flex-1 px-6 py-12 md:py-20" style={{ maxWidth: isReferenceCatalog ? storefrontHeaderMaxWidth : storefrontMaxWidth }}>
+        <main data-shop-wall={onWall ? "" : undefined} className="fm-shop-main mx-auto w-full flex-1 px-6 py-12 md:py-20" style={{ maxWidth: onWall ? "none" : isReferenceCatalog ? storefrontHeaderMaxWidth : storefrontMaxWidth }}>
           {/* The shop page's own sections with the products among them (Studio › Shop page) */}
           <ProductPartsContext.Provider value={{ ShopMainSection: drawShopProducts() }}>
           <SectionPageContext.Provider value={categoryContext}>

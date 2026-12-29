@@ -73,6 +73,7 @@ const EXTRA: Extra[] = [
   { type: "ProductShowcaseGridSection", key: "two", label: "Two large", description: "Big photos, two at a time.", settings: { columnsDesktop: 2, columnsMobile: 1, imageAspectRatio: "4:5", productLimit: 4 } },
   { type: "ProductShowcaseGridSection", key: "plain", label: "Edge to edge", description: "Photos close together across the whole screen, small plain names under them.", settings: { gridStyle: "plain", columnsDesktop: 4, columnsMobile: 2, productLimit: 8 } },
   { type: "ProductShowcaseGridSection", key: "ruled", label: "Thin lines", description: "Products in a table of thin lines.", settings: { gridStyle: "ruled", columnsDesktop: 4, columnsMobile: 2, productLimit: 8 } },
+  { type: "ProductShowcaseGridSection", key: "wall", label: "One big wall", description: "Photos from edge to edge in joined cells, the first one large, your words among them.", settings: { gridStyle: "wall", columnsDesktop: 4, columnsMobile: 2, productLimit: 12, wordsAfter: 4 } },
   { type: "ProductShowcaseGridSection", key: "names", label: "Names beside a photo", description: "A list of large product names and prices, with one tall photo.", settings: { gridStyle: "names" } },
   { type: "ProductShowcaseGridSection", key: "newest", label: "New arrivals", description: "Your newest products, eight of them.", settings: { productSource: "newest", productLimit: 8 } },
   { type: "ProductShowcaseGridSection", key: "sale", label: "On sale", description: "Only products with a sale price.", settings: { productSource: "onSale" } },
@@ -246,7 +247,7 @@ const filled = (v: unknown) => v !== undefined && v !== null && !(typeof v === "
 const LAYOUTS: string[][] = [
   ["PhotoOpeningSection~bottom", "SplitOpeningSection~right", "SplitOpeningSection~top", "PhotoOpeningSection~card", "PhotoOpeningSection~clear", "PhotoOpeningSection~pair", "PhotoOpeningSection~words", "PhotoOpeningSection~drawing",
     "SplitOpeningSection~left", "SlideshowSection~photo", "VideoHeroSection~photo"],
-  ["ProductShowcaseGridSection", "ProductShowcaseGridSection~plain", "ProductShowcaseGridSection~ruled", "ProductShowcaseGridSection~names"],
+  ["ProductShowcaseGridSection", "ProductShowcaseGridSection~plain", "ProductShowcaseGridSection~ruled", "ProductShowcaseGridSection~wall", "ProductShowcaseGridSection~names"],
   ["FeaturedProductSection", "BookSpotlightSection", "BookSpotlightSection~right"],
   ["ImageWithTextSection~left", "ImageWithTextSection~right", "ImageWithTextSection~over", "TextContentSection", "TextContentSection~narrow", "BigIntroSection"],
   ["MulticolumnSection", "MulticolumnSection~two", "MulticolumnSection~four", "MulticolumnSection~notes", "FeatureGridSection"],

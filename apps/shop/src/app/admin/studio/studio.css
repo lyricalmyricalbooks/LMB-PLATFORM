@@ -1926,6 +1926,9 @@ select.studio-field-input { appearance: none; padding-right: 28px; background-im
   .studio-shop-art[data-art=ruled] { gap: 0; border: 2px solid var(--rp-text-subtle); border-radius: 5px; }
   .studio-shop-art[data-art=ruled] > i { border-radius: 0; background: none !important; }
   .studio-shop-art[data-art=ruled] > i + i { border-left: 2px solid var(--rp-text-subtle); }
+  .studio-shop-art[data-art=wall] { grid-template: 1fr 1fr / 1.6fr 1fr; gap: 2px; }
+  .studio-shop-art[data-art=wall] > i { border-radius: 0; }
+  .studio-shop-art[data-art=wall] > i:nth-child(1) { grid-row: span 2; }
   .studio-layout-tile[aria-pressed=true] .studio-shop-art[data-art=ruled], .studio-layout-tile[aria-pressed=true] .studio-shop-art[data-art=ruled] > i { border-color: var(--rp-primary); }
   .studio-pill-field { display: grid; gap: 8px; margin: 16px 0; font-size: 13px; font-weight: 700; color: var(--rp-text); }
   /* A built-in page's layouts (StudioPagePart.tsx). b = words, i = the photo; the bag: b = the page, i = the bag. */

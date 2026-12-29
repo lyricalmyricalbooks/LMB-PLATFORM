@@ -10,6 +10,7 @@ import { TILBROOK_FRENCH } from "./french/tilbrook";
 import { GARRICK_FRENCH } from "./french/garrick";
 import { HALFPENNY_FRENCH } from "./french/halfpenny";
 import { SECOND_DRUM_FRENCH } from "./french/secondDrum";
+import { ORDWAY_FRENCH } from "./french/ordway";
 import { BRUNTON_FRENCH } from "./french/brunton";
 import { CARLAW_FRENCH } from "./french/carlaw";
 import { NORTHLINE_FRENCH } from "./french/northline";
@@ -385,7 +386,7 @@ const words: Record<string, string> = {
   "Shop now": "Voir la boutique",
   "Add to bag": "Ajouter au panier",
   ...SECOND_DRUM_FRENCH, ...HADDON_FRENCH, ...PELLERIN_FRENCH, ...OSLER_FRENCH, ...LIFTED_FRENCH, ...CARLAW_FRENCH, ...TOBIN_FRENCH, ...NORTHLINE_FRENCH, ...LISGAR_FRENCH, ...MARCHMOUNT_FRENCH, ...TARLOW_FRENCH, ...TILBROOK_FRENCH, ...BRUNTON_FRENCH, ...WARDROBE_FRENCH,
-  ...GARRICK_FRENCH, ...HALFPENNY_FRENCH, ...PALMERSTON_FRENCH, ...WABASH_FRENCH, ...RUSHTON_FRENCH,
+  ...ORDWAY_FRENCH, ...GARRICK_FRENCH, ...HALFPENNY_FRENCH, ...PALMERSTON_FRENCH, ...WABASH_FRENCH, ...RUSHTON_FRENCH,
 };
 
 const known = (value: string) => Object.prototype.hasOwnProperty.call(words, value);

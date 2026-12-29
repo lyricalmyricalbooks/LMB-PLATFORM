@@ -677,7 +677,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   // On the opening photo the links take the header's words colour, not their own, or a dark menu would vanish on a dark photo.
   const linkDesign = photoInk && isHeaderTransparent ? { ...sf, navLinkColor: undefined, navLinkActiveColor: undefined } : sf;
   const headerBgColor = isHeaderTransparent ? "transparent" : headerScheme ? "var(--bg-color)" : (sf?.headerBg || see(storefrontBg, (sf?.headerStyle || "minimal") === "full" ? "f5" : "b3"));
-  const headerBorderColor = isHeaderTransparent ? "transparent" : headerScheme ? "var(--border-color)" : see(sf?.headerColor || storefrontText, "1a");
+  const headerBorderColor = isHeaderTransparent ? "transparent" : sf?.headerLineColor ? String(sf.headerLineColor) : headerScheme ? "var(--border-color)" : see(sf?.headerColor || storefrontText, "1a");
   // A category is current when it is picked in place, or when its page is on screen.
   const activeName = typeof activeCategory === "string" ? activeCategory : activeCategory?.name;
   const isHere = (name: string) => (pick ? activeName === name : location.pathname.endsWith(collectionPath(name)));
@@ -843,7 +843,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
               )}
               {classicPhoneMenu && <PhoneHeaderMenu design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} />}
             </div>
-            <div className="mt-6" style={{ borderTop: `${headerRuleWidth}px solid ${(!headerScheme && sf?.borderColor) || headerBorderColor || "#B1B1AA"}` }} />
+            <div className="mt-6" style={{ borderTop: `${headerRuleWidth}px solid ${sf?.headerLineColor || (!headerScheme && sf?.borderColor) || headerBorderColor || "#B1B1AA"}` }} />
             <div data-studio-target="menus:header-order|menus:categories|style:navlinks" data-studio-label="Category bar" data-ga-menu="categories" className={`fm-ref-catbar py-5 flex-wrap items-center text-base font-black ${classicPhoneMenu ? "hidden md:flex" : "flex"}`} style={{ rowGap: 12 }}>
               {oneList && barOf(primaryNav, navRef, true)}
               {!oneList && !linksHidden && referenceNavCategories(categories, sf).map((cat: any, index: number) => {
@@ -893,7 +893,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
                   wishlistCount={wishlistCount} showAdmin={false} cartButton={null} bookButton={bookButton} />
               </div>}
             </div>
-            <div className={classicPhoneMenu ? "hidden md:block" : undefined} style={{ borderTop: `${headerRuleWidth}px solid ${(!headerScheme && sf?.borderColor) || headerBorderColor || "#B1B1AA"}` }} />
+            <div className={classicPhoneMenu ? "hidden md:block" : undefined} style={{ borderTop: `${headerRuleWidth}px solid ${sf?.headerLineColor || (!headerScheme && sf?.borderColor) || headerBorderColor || "#B1B1AA"}` }} />
           </div>
         ) : placed ? (
           <div key="own" ref={headerRowRef} data-hdr-own="" className={`fm-hdr-row mx-auto items-center gap-8 px-6 py-4 ${placed.middle.length ? "grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)]" : "flex justify-between"}`}

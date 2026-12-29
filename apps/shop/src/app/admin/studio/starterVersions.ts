@@ -294,6 +294,10 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
     ],
     looks: { black: "3n0eam", blue: "2yla3d", cream: "iahlsz", pink: "1awt1sd" },
   },
+  "starter-mural": {
+    releases: [{ version: 1, date: "2026-12-29", note: "The first version, in Red, Blue, Green and Pink." }],
+    looks: { red: "h4nlo7", blue: "a1slsm", green: "10bhcc8", pink: "1ye730x" },
+  },
   "starter-photobooks": {
     releases: [
       { version: 1, date: "2026-12-25", note: "The first version, in Orange, Blue, Pink and Black." },

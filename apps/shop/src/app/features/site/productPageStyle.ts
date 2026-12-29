@@ -64,10 +64,10 @@ const WIDE_LETTER_EM = 0.72;
  * below). Empty for a short title (nothing to cap). Long words otherwise break mid-word
  * ("COLLECTION / S") because the title allows breaking anywhere rather than overflowing.
  */
-export function titleFitSize(title: unknown): string {
+export function titleFitSize(title: unknown, letter = WIDE_LETTER_EM): string {
   const longest = String(title ?? "").split(/\s+/).reduce((n, w) => Math.max(n, Array.from(w).length), 0);
   if (longest < 6) return "";
-  const em = Math.round(longest * WIDE_LETTER_EM * 100) / 100;
+  const em = Math.round(longest * letter * 100) / 100;
   return `calc(100cqi / ${em})`;
 }
 
@@ -470,7 +470,7 @@ export const productPageFontNames = (d: any): string[] =>
  *                  and price in the accent colour, pill quantity and choices, the delivery line on a tinted card and the
  *                  details as plain ruled rows.
  */
-export const PDP_LAYOUTS = ["", "open", "hero", "editorial", "split", "market", "quiet", "gallery", "mosaic", "stack"] as const;
+export const PDP_LAYOUTS = ["", "open", "hero", "editorial", "split", "market", "quiet", "gallery", "mosaic", "stack", "panels"] as const;
 export type PdpLayout = (typeof PDP_LAYOUTS)[number];
 export const PDP_LAYOUT_OPTIONS: { value: PdpLayout; label: string }[] = [
   { value: "", label: "Buy card: photo beside a boxed buy card (default)" },
@@ -483,6 +483,7 @@ export const PDP_LAYOUT_OPTIONS: { value: PdpLayout; label: string }[] = [
   { value: "gallery", label: "Gallery: photos from the edge of the screen, a slim column beside them (looks best with Photo grid)" },
   { value: "mosaic", label: "Mosaic: photos two across with a wide one between, the price on the name's line (looks best with photos one below the other)" },
   { value: "stack", label: "Tall page: wide photos one under another, the details in view beside them (looks best with photos one below the other)" },
+  { value: "panels", label: "Panels: the photo between the name and the price, the choices and the button in one wide row under them" },
 ];
 export function productPageLayout(d: any): PdpLayout {
   return (PDP_LAYOUTS as readonly string[]).includes(d?.pdpLayout) ? d.pdpLayout : "";
@@ -568,6 +569,54 @@ function screenEdgeCss(layout: (typeof EDGE_LAYOUTS)[number], whole = false): st
     + `${W} [data-photos="stack"]{gap:6px;}${Q} [data-photos="stack"] > .fm-pdp-frame{width:min(${mosaic ? 87 : 94}vw, 520px);aspect-ratio:${mosaic ? "3/4" : "4/5"};}${mosaic ? "" : `${Q} [data-photos="stack"] > .fm-pdp-frame + .fm-pdp-frame{width:min(123vw, 720px);}`}}`;
 }
 
+/** "Panels" (29 December 2026): the whole page is ruled panels. Not while the photos are chosen to sit across the top. */
+export const panelsOn = (d: any): boolean => productPageLayout(d) === "panels" && !photosOnTop(d);
+
+/** The lines are the gaps between the panels, the line colour showing through (as on the wall, styles/page-parts.css). */
+function panelsCss(d: any): string {
+  const Q = `${S} [data-pdp-layout="panels"][data-pdp-layout]`, W = `${S} [data-pdp-page="panels"][data-pdp-page][data-pdp-page]`;
+  const line = "var(--wall-line, 1.5px)", ink = "rgb(var(--fg-rgb))", paper = "var(--bg-color)";
+  const wide = `@media ${PDP_WIDE}`, narrow = "@media (max-width:1023px)";
+  // Each block sits in a wrapper that takes no space (the page's own blocks can be moved in the designer).
+  const row = `:is(.fm-pn-bar,.fm-pn-bar > [data-fm-block])`;
+  const big = "font-family:var(--heading-font);font-weight:var(--rp-heading-weight, 700);letter-spacing:0;text-transform:none;line-height:1;";
+  const tall = "clamp(520px, calc(100svh - var(--fm-header-offset, 64px) - 104px), 820px)";
+  return `${W}{max-width:none;padding:0;}${W} > :is(.fm-pdp-crumb,button){margin-inline:24px;}`
+    + `${Q}.fm-pdp-grid{--pn-h:${tall};margin:0;gap:0;align-items:stretch;border-bottom:${line} solid ${ink};}`
+    + `${Q} .fm-pdp-info,${Q} .fm-pdp-card{display:contents;}`
+    + `${Q} .fm-pdp-photos{max-width:none;margin:0;justify-self:stretch;}${Q} .fm-pdp-frame{border:0;border-radius:0;box-shadow:none;background:transparent;}`
+    + `${Q} .fm-pn-side{container-type:inline-size;background:${paper};}${Q} .fm-pn-side > div{display:flex;flex-direction:column;justify-content:space-between;gap:24px;padding:24px;}`
+    + `${Q} .fm-pn-top,${Q} .fm-pn-foot{display:flex;flex-direction:column;align-items:stretch;gap:20px;min-width:0;}`
+    + `${Q} .fm-pdp-title{line-height:.88;letter-spacing:0;text-wrap:wrap;}${Q} .fm-pdp-price{${big}}`
+    + `${Q} .fm-pdp-record{margin:0;display:grid;grid-template-columns:minmax(64px, 84px) minmax(0,1fr);gap:10px 12px;font-size:15px;line-height:1.4;}${Q} .fm-pdp-record > :is(dt,dd){margin:0;padding:0;border:0;font-family:inherit;font-size:inherit;font-weight:400;letter-spacing:0;text-transform:none;text-align:start;overflow-wrap:anywhere;}${Q} .fm-pdp-record > dt{color:var(--text-muted, inherit);}`
+    + `${Q} .fm-pdp-desc-text{color:var(--text-muted, inherit);line-height:1.5;}`
+    // The row under the photo: the choices share it with the button, each cell as wide as the next.
+    + `${Q} .fm-pn-bar{display:flex;flex-wrap:wrap;gap:${line};border-top:${line} solid ${ink};background:${ink};}`
+    + `${Q} ${row} > :not([data-fm-block]){flex:1 0 100%;min-width:0;padding:20px 24px;background:${paper};}${Q} .fm-pn-bar :is(.fm-pn-choose,.fm-pn-buy):not([data-fm-block]){padding:0;background:none;}${Q} .fm-pn-choose{display:flex;}${Q} .fm-pn-choose > *{flex:1;min-width:0;}${Q} .fm-pn-choose:empty{display:none;}`
+    + `${Q} .fm-pn-options{display:flex;flex-direction:column;gap:${line};height:100%;}${Q} .fm-pn-option{flex:1;display:flex;align-items:stretch;gap:${line};}`
+    + `${Q} .fm-pn-label{flex:none;display:flex;align-items:center;width:120px;padding:0 24px;background:${paper};font-size:15px;}${Q} .fm-pn-error{padding:12px 24px;background:${paper};color:var(--danger);font-size:15px;font-weight:600;}`
+    + `${Q} .fm-pn-cells{flex:1;min-width:0;container-type:inline-size;display:grid;grid-template-columns:repeat(var(--n), minmax(0,1fr));gap:${line};}`
+    + `${Q} .fm-pn-cells > .fm-pdp-chip{${big}min-width:0;min-height:104px;padding:4px;border:0;border-radius:0;box-shadow:none;background:${paper};color:${ink};font-size:max(16px, min(44px, calc(100cqi / var(--n) / (var(--word) * var(--wall-letter, .72) + .6))));}`
+    + `${Q} .fm-pn-cells > .fm-pdp-chip:last-child:nth-child(odd):not(:nth-child(-n + 8)){grid-column-end:-1;}`
+    + `${Q} .fm-pn-cells > .fm-pdp-chip[aria-pressed="true"]{background:${color(d, "pdpChipActiveBg", ink)};color:${color(d, "pdpChipActiveText", paper)};}`
+    + `${Q} .fm-pn-cells > .fm-pdp-chip[data-soldout="true"] > span{opacity:.55;}${Q} .fm-pn-cells > .fm-pdp-chip:focus-visible{outline:3px solid var(--accent);outline-offset:-6px;}`
+    + `${Q} .fm-pdp-select{min-height:104px;height:100%;border:0;padding:0 24px;background:${paper};font-size:17px;font-weight:600;letter-spacing:0;text-transform:none;}`
+    + `${Q} .fm-pn-buy{display:flex;flex-wrap:nowrap;gap:${line};}${Q} .fm-pn-buy:empty{display:none;}`
+    + `${Q} .fm-pn-buy > :is(.custom-btn,[data-section="buttons"]){${big}flex:1;min-width:0;min-height:104px;padding:8px 16px;font-size:min(44px, 8vw);}${Q} .fm-pn-buy > [data-section="buttons"]:not(.custom-btn){background:${paper};color:${ink};opacity:1;}${Q} .fm-pn-buy > .custom-btn.custom-btn *{font:inherit;letter-spacing:0;text-transform:none;}`
+    + `${Q} .fm-pn-buy > :is(.fm-pdp-qty,.fm-pdp-sq){height:auto;border:0;background:${paper};}${Q} .fm-pn-buy > .fm-pdp-sq{width:72px;}${Q} .fm-pdp-qty output{border:0;}`
+    + `${W} > .fm-pn-below{margin:0;padding:48px 24px 64px;}`
+    + `${wide}{${Q}.fm-pdp-grid{grid-template:"name photo words" auto "bar bar bar" auto / clamp(240px, 21vw, 300px) minmax(0,1fr) clamp(240px, 21vw, 300px);column-gap:${line};background:${ink};}`
+    + `${Q} .fm-pdp-photos{grid-area:photo;background:${paper};}${Q} .fm-pn-name{grid-area:name;}${Q} .fm-pn-words{grid-area:words;}${Q} .fm-pn-bar{grid-area:bar;}${Q} .fm-pdp-info > :not(.fm-pdp-card){grid-column:1/-1;margin:0;padding:24px;background:${paper};}`
+    + `${Q} .fm-pn-side > div{position:sticky;top:var(--fm-header-offset, 0px);min-height:var(--pn-h);}`
+    + `${Q} .fm-pdp-media{position:relative;display:flex;flex-direction:column;align-items:stretch;height:100%;min-height:var(--pn-h);}${Q} .fm-pdp-media > figure{flex:1;display:flex;flex-direction:column;}${Q} .fm-pdp-media > figure > .fm-pdp-frame{flex:1;}${Q} .fm-pdp-media[data-thumbs] > .fm-pdp-rail{position:absolute;z-index:5;left:16px;bottom:16px;display:flex;flex-direction:row;max-width:calc(100% - 32px);max-height:none;}${Q} .fm-pdp-media[data-thumbs] > .fm-pdp-rail > .fm-pdp-thumb{width:52px;background:${paper};opacity:1;}`
+    + `${Q} [data-photos="stack"] > .fm-pdp-frame{height:var(--pn-h);margin:0;}${Q} [data-photos="stack"] > .fm-pdp-frame + .fm-pdp-frame{border-top:${line} solid ${ink};}${Q} [data-photos="grid"]{gap:${line};background:${ink};}${Q} [data-photos="grid"] > .fm-pdp-frame{aspect-ratio:4/5;background:${paper};}`
+    + `${Q} .fm-pn-bar .fm-pn-choose.fm-pn-choose{flex:var(--count, 1) 0 0;min-width:min(50%, calc(var(--count, 1) * 72px));}${Q} .fm-pn-bar .fm-pn-choose.fm-pn-choose:has([data-rows],.fm-pdp-chip:nth-child(9)){flex-basis:100%;}${Q} .fm-pn-bar .fm-pn-buy.fm-pn-buy{flex:2.6 0 320px;}}`
+    + `${narrow}{${Q} .fm-pdp-photos{border-bottom:${line} solid ${ink};}${Q} .fm-pdp-frame{aspect-ratio:5/6;}${Q} [data-photos="stack"]{gap:0;}`
+    + `${Q} .fm-pn-side > div{gap:20px;padding:16px;}${Q} .fm-pn-words > div{padding-bottom:24px;}${Q} .fm-pn-cells{grid-template-columns:repeat(var(--n-phone), minmax(0,1fr));}`
+    + `${Q} .fm-pn-cells > .fm-pdp-chip{min-height:60px;font-size:max(15px, min(28px, calc(100cqi / var(--n-phone) / (var(--word) * var(--wall-letter, .72) + .6))));}${Q} .fm-pn-label{width:84px;padding:0 16px;}${Q} .fm-pdp-select{min-height:60px;padding:0 16px;}`
+    + `${Q} .fm-pn-buy > :is(.custom-btn,[data-section="buttons"]){min-height:64px;font-size:28px;}${Q} ${row} > :not([data-fm-block],.fm-pn-choose,.fm-pn-buy){padding:16px;}}`;
+}
+
 export function productPageLayoutCss(d: any): string {
   const layout = productPageLayout(d);
   if (!layout) return "";
@@ -649,6 +698,8 @@ export function productPageLayoutCss(d: any): string {
         + `${Q} .fm-pdp-tab{text-transform:none;letter-spacing:0;}`
         + beside(`@media ${PDP_WIDE}{${S} .fm-pdp-grid[data-pdp-layout="quiet"][data-pdp-layout]{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:80px;}${Q} .fm-pdp-info{max-width:440px;}}`);
     }
+    case "panels":
+      return photosOnTop(d) ? open : panelsCss(d);
     case "gallery":
       return open + screenEdgeCss("gallery");
     case "mosaic":

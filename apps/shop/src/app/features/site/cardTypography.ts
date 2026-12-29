@@ -170,14 +170,16 @@ export function cardPriceLayoutCss(d: any): string {
  *   - "list":      an index: one product per row, a small photo beside the name and price, rows ruled like a catalogue.
  *   - "staggered": the grid with every other column set lower, like a magazine spread (computers only).
  *   - "ruled":     the grid with no gaps, each product in a cell between thin lines, its name under a rule (Warehouse).
+ *   - "wall":      the page filled edge to edge in cells that share their lines, the first product large (wallLayout.ts).
  */
-export const SHOP_PAGE_LAYOUTS = ["", "list", "staggered", "ruled"] as const;
+export const SHOP_PAGE_LAYOUTS = ["", "list", "staggered", "ruled", "wall"] as const;
 export type ShopPageLayout = (typeof SHOP_PAGE_LAYOUTS)[number];
 export const SHOP_PAGE_LAYOUT_OPTIONS: { value: ShopPageLayout; label: string }[] = [
   { value: "", label: "Grid (default)" },
   { value: "list", label: "Index list: one product per row with a small photo" },
   { value: "staggered", label: "Staggered grid: every other column set lower" },
   { value: "ruled", label: "Ruled grid: each product in a cell between thin lines" },
+  { value: "wall", label: "Wall: products fill the page in joined cells, the first one large" },
 ];
 export function shopPageLayout(d: any): ShopPageLayout {
   return (SHOP_PAGE_LAYOUTS as readonly string[]).includes(d?.shopPageLayout) ? d.shopPageLayout : "";
@@ -205,6 +207,22 @@ export function shopPageLayoutCss(d: any): string {
       + `${G}>.fm-card>:not(a,:first-child),${G}>.fm-card .fm-photo-frame~*{padding-inline:14px;}`
       + `${G}>.fm-card [data-studio-label="Card title & price"]{border-top:${line};padding-top:12px;}`
       + `@media (max-width:767px){${G}>.fm-card>:not(a,:first-child),${G}>.fm-card .fm-photo-frame~*{padding-inline:10px;}}`;
+  }
+  if (layout === "wall") {
+    // The cells and their lines are `.fm-wall*` (styles/page-parts.css); this fits the shop's own card into one.
+    const W = `${G}.fm-wall>.fm-card`, line = "var(--wall-line, 1.5px) solid rgb(var(--fg-rgb))";
+    // The wall and its bar run to the screen's edges; the page's other parts keep the page's sides.
+    const M = `[data-fm-store] .fm-shop-main[data-shop-wall][data-shop-wall]`, side = "var(--page-side, var(--wall-side))";
+    return `${M}{--wall-side:16px;padding:0;}@media (min-width:768px){${M}{--wall-side:24px;}}${M} [data-page-part][data-page-part]{padding:0 ${side};}`
+      + `${M} [data-page-part] :is(.fm-wall,.fm-wall-bar){margin-inline:calc(-1 * ${side});}${M} .fm-shop-grid.fm-wall.fm-wall{gap:var(--wall-line, 1.5px);}${M} .fm-catalog-top{margin:0;padding-block:32px 24px;}`
+      + `${W}{display:flex;flex-direction:column;padding:0;border:0;border-radius:0;box-shadow:none;translate:none;background:var(--bg-color);}`
+      + `${W}[data-large]{min-height:calc(var(--wall-h-phone, 270px) * 1.6);}${W}[data-large],${W}[data-large] .fm-photo-frame{background:var(--wall-large, var(--accent));}`
+      + `${W}>a:not([data-studio-target]){flex:1;display:flex;flex-direction:column;}`
+      + `${W} .fm-photo-frame{flex:1;min-height:180px;margin:0;border:0;border-radius:0;box-shadow:none;background:transparent;}${W} .fm-photo-frame>div:first-child{position:absolute;inset:0;}`
+      + `${W} [data-studio-label="Card title & price"]{border-top:${line};background:var(--bg-color);padding:8px 10px;font-size:13px;line-height:1.35;}`
+      + `${W} .fm-card-title,${W} .fm-card-price-wrap{font-family:var(--body-font);font-size:inherit;font-weight:600;line-height:inherit;letter-spacing:0;}${W} .fm-card-title{text-transform:none;}${W} .fm-card-meta{flex-flow:row nowrap;justify-content:space-between;gap:8px;}`
+      + `${W}>:not(a:first-of-type,button.absolute){padding-inline:10px;}`
+      + `@media (min-width:768px){${W} [data-studio-label="Card title & price"]{padding:12px 16px;font-size:15px;}${W}>:not(a:first-of-type,button.absolute){padding-inline:16px;}}`;
   }
   return "";
 }

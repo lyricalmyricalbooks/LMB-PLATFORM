@@ -107,6 +107,8 @@ export function ownSections(sections: Section[], look: OwnLook, books: any[], fr
       }
       case "ProductShowcaseGridSection":
         grids += 1;
+        // A wall of products is the whole opening: its big words are the shop's own line, as in any other opening.
+        if (grids === 1 && set.gridStyle === "wall") return put({ title, note: opening.body, eyebrow: "", linkText: opening.ctaText, linkUrl: "/collections/all", productSource: "all", productCategory: "", ...(books.some((b) => money(b) > 0) ? {} : { showPrices: false }) });
         return grids > 1 ? null : put({ title: t("In the shop", "À la boutique"), eyebrow: "", note: "", productSource: "all", productCategory: "", ...(books.some((b) => money(b) > 0) ? {} : { showPrices: false }), linkText: set.linkText ? t("Shop all →", "Tout voir →") : "", linkUrl: "/collections/all" });
       case "GallerySection": {
         const items = withPhoto.slice(0, 6).map((b) => ({ imageUrl: b.photos[0].url, alt: b.title, caption: b.title, meta: "", group: b.categories[0] || "" }));

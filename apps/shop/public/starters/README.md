@@ -80,6 +80,8 @@ the Pexels License (free for commercial use, no credit needed). They are cropped
   books, people and workshop on colour tiles, in code, with no photographs. The part around each tile is see-through
   (WebP), so the page colour shows in every colour of the website (`photosNoBackdrop`). A few full pictures are JPEG.
 
+- `ordway/` (Mural, 29 December 2026): our own flat drawings of people and clothes, in code, with no photographs.
+
 - `second-drum/` (added 25 December 2026): every print, poster, zine and card is our own artwork, a photograph split into two or three inks and
   printed as dots by a script, then set on a coloured sheet. Photographs used: snapper 31024081; cactus 17879990; heron 20211797; orange 7214589;
   berry 10150447; dog and opening 30881136; mother 29240776; loose 9017575; ways and crossing 5641953; lemon 8647195, 34105481, 12515931; birds

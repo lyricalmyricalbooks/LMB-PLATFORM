@@ -2,6 +2,8 @@
 // In stock, drawn beside the catalog heading) and the catalog heading's own look. Everything here is
 // off until the owner turns it on, so the shop is unchanged by default.
 
+import { readableOn } from "./colorSchemes";
+
 const S = "[data-fm-store]";
 const clean = (v: any) => String(v).replace(/[;{}<>]/g, "");
 const font = (name: any) => `'${String(name).replace(/['"\\;{}<>]/g, "")}', sans-serif`;
@@ -19,6 +21,9 @@ export const shopFilterBarInStock = (d: any): boolean => d?.shopFilterBarInStock
 
 /** …› Buttons: plain words on the heading's own line, also beside a category's name (24 December 2026). */
 export const shopFilterBarWords = (d: any): boolean => showShopFilterBar(d) && d?.shopFilterBarLook === "words";
+
+/** …› Buttons: one ruled row across the page, its cells joined, with a choice to pick on the right (29 December 2026; ProductWall.tsx). */
+export const shopFilterBarJoined = (d: any): boolean => showShopFilterBar(d) && d?.shopFilterBarLook === "joined";
 
 /**
  * The categories the bar offers: every visible shop category that has no visible sub-categories.
@@ -54,6 +59,9 @@ export function shopFilterBarCss(design: any): string {
   // …› Category chips, Filter, sort and count words: "plain" sets them as quiet sentence-case words (Gallery, 2 December 2026).
   if (d.shopControlsStyle === "plain") css += shopControlsPlainCss;
   if (!showShopFilterBar(d)) return css;
+  if (shopFilterBarJoined(d)) return css
+    + (d.shopFilterBarFont ? `${S} .fm-wall-bar{font-family:${font(d.shopFilterBarFont)};}` : "")
+    + (d.shopFilterBarActiveColor ? `${S} .fm-wall-bar .fm-wall-bar-cell:is([aria-current="page"],[aria-pressed="true"]){background:${clean(d.shopFilterBarActiveColor)};color:${readableOn(clean(d.shopFilterBarActiveColor))};}` : "");
   if (shopFilterBarWords(d)) return css
     + `${S} .fm-catalog-top{align-items:flex-end;gap:20px 40px;margin:0;padding:64px 0 72px;}${S} .fm-catalog-top .fm-catalog-heading{letter-spacing:-.035em;text-wrap:balance;}`
     + `${S} .fm-filter-bar{display:flex;flex-wrap:wrap;gap:0 28px;}`
@@ -73,4 +81,4 @@ export function shopFilterBarCss(design: any): string {
 
 /** Google Fonts the heading / bar controls may ask for. */
 export const shopFilterBarFontNames = (d: any): string[] =>
-  [d?.catalogHeadingFont, showShopFilterBar(d) ? (d?.shopFilterBarFont || (shopFilterBarWords(d) ? "" : "DM Mono")) : ""].filter(Boolean).map(String);
+  [d?.catalogHeadingFont, showShopFilterBar(d) ? (d?.shopFilterBarFont || (shopFilterBarWords(d) || shopFilterBarJoined(d) ? "" : "DM Mono")) : ""].filter(Boolean).map(String);

@@ -47,7 +47,7 @@ export const TOPICS: Record<string, TopicSpec[]> = {
   ],
   shopCategories: [
     topic("beside", "Buttons beside the title", "button",
-      set("", "shopFilterBarLook=Style", "shopFilterBarFont=Font", "shopFilterBarBorderColor=Outline colour", "shopFilterBarActiveColor=Picked button colour"),
+      set("", "shopFilterBarLook=Style", "shopFilterBarPick=A choice at the end", "shopFilterBarPickName=Which choice", "shopFilterBarFont=Font", "shopFilterBarBorderColor=Outline colour", "shopFilterBarActiveColor=Picked button colour"),
       set("", "shopFilterBarCounts=Say how many", "shopFilterBarInStock=“In stock” button")),
     topic("row", "Row of buttons", "list", set("", "categoryChipShowCounts=Say how many", "categoryChipsShowPages=Your menu pages too")),
   ],
@@ -175,7 +175,7 @@ export const TOPICS: Record<string, TopicSpec[]> = {
     topic("columns", "Columns", "layout", set("", "footerColumns=Several columns", "footerLayout=How many")),
     topic("lines", "Lines", "lines", sw("showFooterDividers=Between the rows", "footerDividerColor=Colour"), sw("showFooterAccentLine=Along the top", "footerAccentLineWidth=Thickness")),
     topic("size", "Size and space", "space", set("", "footerTextSize=Size of the words", "footerPaddingY=Room above and below", "footerPaddingYMobile=The same on phones")),
-    topic("name", "Big name", "logo", set("", "footerGiantSize=Size", "footerNameFit=From edge to edge")),
+    topic("name", "Big name", "logo", set("", "footerGiantSize=Size", "footerNameFit=From edge to edge", "footerNameLast=At the very bottom")),
   ],
   ftrBrand: [topic("logo", "Logo", "logo", set("", "footerLogoUrl=Picture", "footerLogoWidth=Width"), set("Place", "footerBrandAlign=Where it sits", "footerBrandVAlign=Lines up with", "footerBrandCenterMobile=In the middle on phones", "showFooterBrandDivider=Line beside it"))],
   // A part added to the page (sectionStyleSchema.ts). Its words, layout and phone settings have topics of their own (StudioInspector.tsx).
@@ -197,7 +197,8 @@ export const TOPICS: Record<string, TopicSpec[]> = {
       set("When pointed at", "hoverEffect=The whole part", "blockHover=Things in it"), sw("sticky=Stays in sight while scrolling", "stickyTop=Distance from the top"), set("", "motionOffOnPhones=No movement on phones")),
   ],
   tag: [topic("own", "Your own labels", "tag", set("", "showDetailBadges=Badges from your product details"))],
-  shopMain: [topic("grid", "Rows of products", "space", set("", "productColumnsMobile=Columns on phones", "catalogGridGap=Space between products"))],
+  shopMain: [topic("grid", "Rows of products", "space", set("", "productColumnsMobile=Columns on phones", "catalogGridGap=Space between products")),
+    topic("wall", "The wall", "layout", set("", "shopWallLarge=First product large", "wallCellHeight=Height of a cell", "wallLineWidth=Thickness of the lines", "wallLargeColor=Behind the large product", "wallWordsColor=Cell of words"), sw("shopWallWords=The title among the products", "shopWallWordsAfter=After how many"))],
   shopFilter: [topic("bar", "Filter bar", "list", set("", "shopControlsStyle=Letters", "catalogStateInUrl=Keep the shopper's place when they come back"))],
   hdrBag: [topic("bag", "Bag button", "button", set("", "catalogCartPlacement=Where it sits", "catalogCartTotalPlaceholder=Words when it is empty"))],
   ftrSmall: [topic("shows", "What it shows", "eye", set("", "showFooterAdminLink=“Admin” link", "showPoweredBy=“Powered by” line", "footerBarPaddingY=Room above and below"))],
