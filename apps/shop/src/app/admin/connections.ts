@@ -47,7 +47,7 @@ export const CONNECTIONS: Connection[] = [
     { at: "footer/signup", label: "Sign-up box in the footer" } ] },
   { place: "spot/welcome-offer", says: "What people get for signing up is set in the welcome offer.", button: "Open the welcome offer", shown: [
     { at: "popup/when", label: "Pop-up window" } ] },
-  { place: "searchCheck", says: "What Google shows for your shop is in Search.", button: "Open Search", shown: [
+  { place: "searchCheck", says: "What Google shows for your shop is in SEO.", button: "Open SEO", shown: [
     { at: "logo/elsewhere", label: "Browser tab icon and shared picture" } ] },
   { place: "bookings", ownBar: true, says: "Your services and times are in Bookings.", button: "Open Bookings", shown: [ { at: "bookingsPage/list", label: "Service list" } ] },
   { place: "languages", says: "Languages are switched on in Languages.", button: "Open Languages", shown: [
