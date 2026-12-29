@@ -144,7 +144,7 @@ export function arrangedFooter(design: any, settings: any, pages: any[]): any {
   const stored: MenuItem[] = design?.menus?.footer || [], auto = automaticFooterItems(shop, pages);
   const single = look.footerNavigationLayout === "columns";
   // The single column named every account; the groups only Instagram.
-  const extra = single && !stored.length ? shopSocialLinks(settings).filter(l => l.key !== "instagram").map(l => newMenuItem({ label: l.name, type: "url", value: l.url })) : [];
+  const extra = single && !stored.length ? shopSocialLinks(settings).filter(l => l.key !== "instagram").map(l => newMenuItem({ id: `own-social-${l.key}`, label: l.name, type: "url", value: l.url })) : [];
   const base = stored.length ? stored : [...auto.filter(i => i.id !== "footer-contact"), ...extra, ...auto.filter(i => i.id === "footer-contact")];
   const groups: FooterLinkGroup[] = single ? [{ id: "nav" }]
     : (["explore", "connect"] as const).filter(id => (id === "explore" ? look.showFooterExplore : look.showFooterConnect) !== false).map(id => ({ id }));
@@ -152,9 +152,10 @@ export function arrangedFooter(design: any, settings: any, pages: any[]): any {
   const items = base.map((item): MenuItem => {
     const now = auto.find(a => a.id === item.id);
     const group = single ? "nav" : footerGroup(item), shown = groups.some(g => g.id === group);
-    // An automatic link the owner had reworded or pointed elsewhere becomes their own.
+    // An automatic link the owner had reworded or pointed elsewhere becomes their own. Its id is the same on every read, so the
+    // link picked from the list is the one that opens and changes.
     const own = isAutomatic(item) && (!now || (stored.length > 0 && (now.label !== item.label || resolveHref(now) !== resolveHref(item))));
-    return { ...item, ...(own ? { id: newMenuItem().id } : isAutomatic(item) ? { label: "" } : {}), footerGroup: shown ? group : groups[0].id, ...(item.hidden || !shown ? { hidden: true } : {}) };
+    return { ...item, ...(own ? { id: `own-${item.id}` } : isAutomatic(item) ? { label: "" } : {}), footerGroup: shown ? group : groups[0].id, ...(item.hidden || !shown ? { hidden: true } : {}) };
   });
   const rest = auto.filter(a => !items.some(i => i.id === a.id)).map((a): MenuItem => ({ ...a, label: "", footerGroup: single ? "nav" : footerGroup(a), hidden: true }));
   return { ...design, footerGroups: groups, menus: { ...(design?.menus || {}), footer: [...items, ...rest] } };

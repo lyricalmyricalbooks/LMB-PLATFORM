@@ -1,7 +1,7 @@
 // Which menu links lead to a page, collection or product, as the page editor and the admin's cards read them.
 import { describe, expect, it } from "vitest";
 import { parseStudioLocation, studioHash } from "../../lib/studioLocation";
-import { addableFooterLinks } from "./footerPanel";
+import { addableFooterLinks, editFooterLink, findFooterLink, footerGroupRows } from "./footerPanel";
 import { addableLinks, menuRows } from "./headerPanel";
 import { leadsTo, linksTo, menuLines, menuPlaces, menuRowsFor, menuWords, namedKind } from "./menuPlaces";
 
@@ -38,6 +38,14 @@ describe("the website's menus", () => {
     expect(menuLines(places, "/collections/staff-picks", { offer: true })).toEqual([{ label: "Menu at the top, as “Our picks”", to: { leftTab: "sections", menu: "top:/collections/staff-picks" } }]);
     expect(menuLines(places, "/collections/other", { offer: true })[0].label).toBe("Put it in the menu at the top");
     expect(menuLines(places, "/products/other")).toEqual([]);
+  });
+
+  it("gives an older footer's links the same key every time, so a link found here opens and changes in its panel", () => {
+    const older = { ...design, menus: { footer: [{ id: "footer-page-p1", label: "Our story", type: "page", value: "about" }] } } as any;
+    const old = { design: older, settings: {}, pages }, link = linksTo(menuPlaces(old), "/page/about").find((l) => l.at === "bottom" && l.label === "Our story")!;
+    expect(findFooterLink(footerGroupRows(older, {}, pages), link.key)?.row.label).toBe("Our story");
+    const changed = editFooterLink(older, { settings: {}, pages }, link.key, { label: "About the press" });
+    expect(findFooterLink(footerGroupRows(changed, {}, pages), link.key)?.row.label).toBe("About the press");
   });
 
   it("names each menu's links for Online store, without pages still being written", () => {
