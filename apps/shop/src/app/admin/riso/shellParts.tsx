@@ -164,7 +164,7 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
   const input = () => boxRef.current?.querySelector<HTMLInputElement>("input[type='search']");
   // The box lets go of the cursor first: a question asked on the way (unsaved settings) hands it back when it closes,
   // and back in the box the panel would open again over the page.
-  const choose = (t?: SearchTarget) => { if (!t) return; input()?.blur(); t.run(); setQ(""); setOpen(false); setPhoneOpen(false); };
+  const choose = (t?: { run: () => void }) => { if (!t) return; input()?.blur(); t.run(); setQ(""); setOpen(false); setPhoneOpen(false); };
   const close = () => { setOpen(false); setPhoneOpen(false); };
   const showList = open && q.trim().length > 0;
   // Phones show a search button; it opens the box across the whole top bar.
@@ -203,8 +203,8 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
             return (
               <section key={g.id} className="rp-browse-group" data-tone={g.tone}>
                 <h3>{g.icon && <span className="rp-browse-icon" aria-hidden="true"><g.icon size={15} strokeWidth={1.75} /></span>}
-                  {own ? <button type="button" onClick={() => { own.run(); close(); }}>{g.label}</button> : g.label}</h3>
-                {rest.length > 0 && <ul>{rest.map((p) => <li key={p.id}><button type="button" onClick={() => { p.run(); close(); }}>{p.label}</button></li>)}</ul>}
+                  {own ? <button type="button" onClick={() => choose(own)}>{g.label}</button> : g.label}</h3>
+                {rest.length > 0 && <ul>{rest.map((p) => <li key={p.id}><button type="button" onClick={() => choose(p)}>{p.label}</button></li>)}</ul>}
               </section>
             );
           })}</div>
