@@ -1,8 +1,6 @@
 ask:accounts/app.js#file/ask[Which email address did you use?]
 ask:accounts/app.js#memberRow/ask[Take * off the team?]
 ask:accounts/chitchats.js#file/ask[Disconnect Chit Chats?]
-ask:see-your-shop/app.js#read/ask[name]
-ask:see-your-shop/app.js#read/ask[products]
 ask:signup/app.js#file/ask[Which email address did you use?]
 email:services/accounting/accounting.js[QuickBooks stopped taking your sales]
 email:services/accounting/accounting.js[Your QuickBooks connection ends soon]

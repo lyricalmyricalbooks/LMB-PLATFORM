@@ -5,7 +5,9 @@
   const made = (window.__made ||= new WeakMap());
   const siteOf = (fiber) => { const s = fiber.memoizedProps && typeof fiber.memoizedProps === "object" && made.get(fiber.memoizedProps); return s || ""; };
   const fiberOf = (el) => { for (const k in el) if (k.startsWith("__reactFiber$")) return el[k]; return null; };
-  const seen = (el) => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && (el.checkVisibility?.({ visibilityProperty: true }) ?? true); };
+  // What sits inside a closed fold or drop-down still measures as if it were there.
+  const shut = (el) => { const d = el.closest("details:not([open])"); return !!d && d !== el && !el.closest("summary"); };
+  const seen = (el) => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && !shut(el) && (el.checkVisibility?.({ visibilityProperty: true }) ?? true); };
   const text = (el, n = 60) => (el?.innerText || el?.textContent || "").trim().replace(/\s+/g, " ").slice(0, n);
   const plain = (s) => s.replace(/[\d.,:$€£%]+/g, "#");
   // The layers on top of the page, lowest first. A menu inside a pop-up is above it.
@@ -34,7 +36,7 @@
       return [...out];
     },
     /** The layers open now, each with the code it came from and its title. */
-    layers: () => layers().map((el) => ({ menu: /menu|listbox/.test(el.getAttribute("role") || ""), title: text(el.querySelector("h1,h2,h3")) || el.getAttribute("aria-label") || text(el), chain: chain(el) })),
+    layers: () => layers().map((el) => ({ menu: /menu|listbox/.test(el.getAttribute("role") || ""), title: text(el.querySelector("h1,h2,h3")) || el.getAttribute("aria-label") || text(el), said: text(el, 400), chain: chain(el) })),
     /** Leaves only the top layer on screen, over flat grey, so a picture of a pop-up can't change just because the page
      *  behind it did. Says whether there was one; bare() puts the page back. */
     alone() {
@@ -48,13 +50,13 @@
       return true;
     },
     bare() { document.getElementById("scr-alone")?.remove(); document.querySelectorAll("[data-scr-layer]").forEach((e) => e.removeAttribute("data-scr-layer")); },
-    folds() { let n = 0; for (let i = 0; i < 4; i++) for (const d of document.querySelectorAll("details:not([open])")) { d.open = true; n++; } return n; },
+    folds() { let n = 0; for (let i = 0; i < 4; i++) for (const d of document.querySelectorAll("details:not([open])")) { if (d.matches("[class*=menu]") || d.querySelector(":scope > [role=menu]")) continue; d.open = true; n++; } return n; },
     /** What the screen is, apart from the records on it: used to tell whether a press changed anything. */
     state() {
       const tabs = [...document.querySelectorAll('[aria-selected=true],[aria-current],[aria-pressed=true],[aria-checked=true],[aria-expanded=true]')].filter(seen).map((e) => plain(text(e, 30))).join("|");
-      return [location.pathname + location.hash, layers().map((l) => plain(text(l.querySelector("h1,h2,h3")) || l.getAttribute("aria-label") || "")).join("|"), tabs, document.querySelectorAll("main *").length].join("¦");
+      return [location.pathname + location.hash, layers().length, layers().map((l) => plain(text(l.querySelector("h1,h2,h3")) || l.getAttribute("aria-label") || "")).join("|"), tabs, document.querySelectorAll("main *").length].join("¦");
     },
-    busy: () => document.querySelectorAll('[aria-busy=true],[class*=skeleton]').length + "|" + document.querySelectorAll("*").length + "|" + document.body.innerText.length + "|" + [...document.images].filter((i) => !i.complete && i.loading !== "lazy" && seen(i)).length,
+    busy: () => [...document.querySelectorAll('[aria-busy=true],[class*=skeleton]')].filter(seen).length + "|" + document.querySelectorAll("*").length + "|" + document.body.innerText.length + "|" + [...document.images].filter((i) => !i.complete && i.loading !== "lazy" && seen(i)).length,
     /** Everything that can be pressed in the top layer. Rows of a list share one place in the code, so few are pressed. */
     controls(kit, skip) {
       document.querySelectorAll("[data-scr]").forEach((e) => e.removeAttribute("data-scr"));

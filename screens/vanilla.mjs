@@ -49,7 +49,8 @@ function read(ts, file, text) {
       }
       if (ASKS.test(name) && first) {
         const title = said(propOf(first, "title")) || said(first);
-        if (title) out.push({ at: node.getStart(sf), tag: "ask", comp, kind: "ask", title });
+        // ask("test") and the like are program words, not a question somebody reads.
+        if (/\S \S/.test(title)) out.push({ at: node.getStart(sf), tag: "ask", comp, kind: "ask", title });
       }
     }
     // box.className = "something-overlay": a pop-up put together in code.

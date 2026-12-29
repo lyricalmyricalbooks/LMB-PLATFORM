@@ -99,15 +99,19 @@ export async function look(page, list, before) {
   for (const l of layers) {
     for (const s of l.chain) { const it = kinds.get(list.sites[s]?.[0]); if (it && (it.kind === "popup" || it.kind === "menu")) { ids.add(it.id); if (it.kind === (l.menu ? "menu" : "popup")) break; } }
     // A plain page's question box can't say which function asked, so its title alone settles it.
-    if (!l.menu) for (const a of list.asks) if (a.match.test(l.title) && (a.loose || ids.has(`${a.file}#${a.in}`))) ids.add(a.id);
+    if (!l.menu) for (const a of list.asks) if (a.loose ? a.match.test(l.said) : a.match.test(l.title) && ids.has(`${a.file}#${a.in}`)) ids.add(a.id);
   }
   return { ids: [...ids].filter((i) => kinds.has(i)), layers, state };
 }
 
+// The question's fixed words, found in order. (A pattern with many gaps over a whole box can take minutes.)
+const inOrder = (titles) => ({ test: (said) => titles.some((t) => { let at = 0; return t.toLowerCase().split("*").every((part) => { const i = said.toLowerCase().indexOf(part, at); at = i + part.length; return i >= 0; }); }) });
+
 export function indexList(raw) {
   const byId = new Map(raw.items.map((i) => [i.id, i]));
   const re = (t) => t.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".+");
-  return { ...raw, byId, asks: raw.items.filter((i) => i.kind === "ask").map((a) => ({ ...a, match: new RegExp(`^(${a.titles.map(re).join("|")})$`, "i") })) };
+  return { ...raw, byId, // A plain page's question is looked for anywhere in the box, so it needs enough fixed words to be itself.
+  asks: raw.items.filter((i) => i.kind === "ask" && !(i.loose && i.titles.join("").replace(/\*/g, "").length < 8)).map((a) => ({ ...a, match: a.loose ? inOrder(a.titles) : new RegExp(`^(${a.titles.map(re).join("|")})$`, "i") })) };
 }
 
 /** Explores every start. Calls found(screen) for each new one: { start, path, ids, title, kind }. */

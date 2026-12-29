@@ -9,6 +9,7 @@ export default {
   name: "control-room", title: "Colophon control room", ...LOOK,
   papers: { mail: ["control-room"] },
   dirs: ["control-room"],
+  skipFiles: ["control-room/letterWorldFakes.js"],
   look: { kit: [] },
   pages,
   ready: "#room h1:visible, #room h2:visible",
