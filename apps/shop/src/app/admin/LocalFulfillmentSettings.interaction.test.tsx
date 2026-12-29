@@ -113,7 +113,7 @@ it('asks a shop with no address yet where its pickup is, and saves nothing until
   expect(container.textContent).toContain('Add the city and province of your pickup spot below');
   expect(container.textContent).not.toMatch(/toronto/i);
   await type(field('City'), 'Halifax');
-  await type(field('Province'), 'NS');
+  await type(field('Province'), 'Nova Scotia');
   expect(container.textContent).not.toContain('Fix before saving');
   await act(async () => root.unmount());
 });

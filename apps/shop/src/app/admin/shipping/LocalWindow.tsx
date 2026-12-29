@@ -2,11 +2,11 @@
 // after the first try to save, or straight away for one that is already saved broken.
 import { useState } from "react";
 import type { DeliveryZone, PickupLocation } from "../../../shared/localFulfillment";
-import { DestructiveButton, Dialog, PrimaryButton, SecondaryButton } from "../riso/components";
+import { Dialog, GhostButton, PrimaryButton, SecondaryButton } from "../riso/components";
 import { PickupFields, WORDS, ZoneFields, type AreaMode } from "../localFields";
 import { boxId, localProblems } from "../localProblems";
 import type { ShopHome } from "../pickupHome";
-import { goTo } from "./shipParts";
+import { goTo, onEnter } from "./shipParts";
 
 export type LocalKind = "pickupLocations" | "deliveryZones";
 
@@ -19,15 +19,16 @@ export function LocalWindow({ kind, record, isNew, broken, home, onSave, onRemov
   const wrong = localProblems({ enabled: true, pickupLocations: [], deliveryZones: [], [kind]: [r] }, { region: L.region, code: L.code }, () => mode === "custom" && !r.postalPrefixes.length);
   const says = (field: string) => (tried ? wrong.find((p) => p.field === field)?.text : undefined), change = (part: any) => { setFailed(""); setR((x: any) => ({ ...x, ...part })); };
   const save = async () => {
+    if (busy) return;
     if (wrong.length) { setTried(true); return goTo(boxId(r.id, wrong[0].field)); }
     setBusy(true); const why = await onSave({ ...r, name: r.name.trim() }); setBusy(false); setFailed(why);
   };
   const said = failed || (tried ? wrong.find((p) => p.field === "page")?.line : "");
   return (
     <Dialog open onClose={onClose} title={isNew ? (pickup ? "Add a pickup spot" : "Add a delivery area") : record.name || (pickup ? "Pickup spot" : "Delivery area")} unsaved={JSON.stringify(r) !== JSON.stringify(record)}
-      footerStart={isNew ? undefined : <DestructiveButton disabled={busy} onClick={onRemove}>Remove</DestructiveButton>}
+      footerStart={isNew ? undefined : <GhostButton className="shn-remove" disabled={busy} onClick={onRemove}>Remove</GhostButton>}
       footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save"}</PrimaryButton></>}>
-      <div className="rp-stack">
+      <div className="rp-stack" onKeyDown={onEnter(() => void save())}>
         {pickup ? <PickupFields record={r} home={home} says={says} mode={mode} onMode={setMode} onChange={change} /> : <ZoneFields record={r} home={home} says={says} onChange={change} />}
         {said && <p className="shn-bad" role="alert">{said}</p>}
       </div>

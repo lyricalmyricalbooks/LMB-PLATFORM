@@ -20,7 +20,7 @@ const show = async (localFulfillment: any, location: any = HOME) => { // null = 
 const button = (text: string | RegExp) => [...document.querySelectorAll("button")].find((b) => (typeof text === "string" ? b.textContent === text : text.test(b.textContent || "")))!;
 const press = (text: string | RegExp) => act(async () => { button(text).click(); });
 const field = (label: string) => { const l = [...document.querySelectorAll("label")].find((x) => x.textContent === label)!; return document.getElementById(l.htmlFor) as HTMLInputElement; };
-const type = (label: string, v: string) => act(async () => { const el = field(label); Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value")!.set!.call(el, v); el.dispatchEvent(new Event("input", { bubbles: true })); });
+const type = (label: string, v: string) => act(async () => { const el = field(label); Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value")!.set!.call(el, v); el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true })); });
 const master = () => act(async () => { (box.querySelector('.rp-btile [role="switch"], .rp-btile input[type="checkbox"]') as HTMLElement).click(); });
 const saved = () => api.updateLocalFulfillment.mock.calls.at(-1)![0];
 
@@ -64,8 +64,8 @@ it("turns pickup on with one press from the shop's address, and asks for the pro
   await act(async () => root.unmount()); api.updateLocalFulfillment.mockClear();
   await show(undefined, null); await master();
   expect(api.updateLocalFulfillment).not.toHaveBeenCalled();
-  await type("Province", "NS"); await press("Save");
-  expect(saved()).toMatchObject({ enabled: true, pickupLocations: [{ enabled: true, address: { state: "NS" } }] });
+  await type("Province", "Nova Scotia"); await press("Save");
+  expect(saved()).toMatchObject({ enabled: true, pickupLocations: [{ enabled: true, address: { state: "Nova Scotia" } }] });
 });
 
 it("pauses everything with one switch, and an edit does not end the pause", async () => {
@@ -84,4 +84,11 @@ it("saves nothing until every broken spot is fixed, and says what is left", asyn
   expect(box.textContent).toContain("Spot y: add a fee");
   await press(/Spot y/); await type("Pickup fee (CA$)", "0"); await press("Save");
   expect(saved().pickupLocations.map((r: any) => r.name)).toEqual(["One", "Spot y"]);
+});
+
+it("fills in the area around the shop with one press, and Enter saves", async () => {
+  await show({ enabled: true, pickupLocations: [spot("a")], deliveryZones: [] });
+  await press("Add an area"); await type("Name shoppers see", "Nearby"); await press("Add B0J, around your shop");
+  await act(async () => { field("Name shoppers see").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); });
+  expect(saved().deliveryZones[0]).toMatchObject({ name: "Nearby", postalPrefixes: ["B0J"] });
 });

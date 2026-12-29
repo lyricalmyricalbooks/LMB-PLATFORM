@@ -36,7 +36,7 @@
 .shn-openrow b { display: block; }
 .shn-openrow em { flex: none; max-width: 55%; font-style: normal; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .shn-openrow > svg { flex: none; }
-.shn-openrow .rp-rowpic { background: var(--rp-surface-2); color: var(--rp-text); }
+.shn-openrow .rp-rowpic:not([data-tone]) { background: var(--rp-surface-2); color: var(--rp-text); }
 .shn-list > li + li { border-top: 1px solid var(--rp-divider); }
 
 /* Overview */
@@ -175,6 +175,8 @@
 /* The box wears the ring; the words inside it do not wear a second one. */
 .rp .shn-in input:focus-visible { outline: 0; box-shadow: none; }
 .shn-field small { margin-top: 4px; white-space: nowrap; }
+.shn-three .shn-field small { white-space: normal; }
+.rp:not(.studio-editor) .shn-remove { color: var(--rp-danger); }
 .shn-field small[data-bad] { white-space: normal; font-weight: 500; color: var(--rp-danger); }
 .shn-gap { display: flex; align-items: center; gap: 10px; color: var(--rp-danger); }
 .shn-gap svg { flex: none; }
