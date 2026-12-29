@@ -30,7 +30,7 @@
 
 /* The year, a button for each month */
 .rp-ov-year { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
-.rp-ov-year button { display: grid; justify-items: center; gap: 8px; min-width: 0; padding: 12px 4px 11px; border: 0; border-radius: var(--rp-corner-14); background: var(--rp-surface-2); color: var(--rp-text); font: inherit; cursor: pointer; transition: background-color 0.15s ease; }
+.rp-ov-year button { display: grid; justify-items: center; gap: 8px; min-width: 0; padding: 12px 4px 11px; border: 0; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); color: var(--rp-text); font: inherit; cursor: pointer; transition: background-color 0.15s ease; }
 .rp-ov-year button:hover:not(:disabled, [aria-pressed="true"]) { background: var(--rp-surface-inset); }
 .rp-ov-year button[aria-pressed="true"] { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
 .rp-ov-year button:disabled { cursor: default; color: var(--rp-text-muted); }

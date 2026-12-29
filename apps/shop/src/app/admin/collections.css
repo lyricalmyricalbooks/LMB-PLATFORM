@@ -9,7 +9,7 @@
 .col-label { display: block; font-weight: 600; font-size: var(--rp-text-sm); color: var(--rp-text); margin-bottom: 6px; }
 .col-photo { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .col-photo-now { display: flex; align-items: center; gap: 14px; }
-.col-photo-now img { width: 160px; height: 100px; object-fit: cover; border-radius: var(--rp-radius, var(--rp-corner-10)); border: var(--rp-hair) solid var(--rp-divider); }
+.col-photo-now img { width: 160px; height: 100px; object-fit: cover; border-radius: var(--rp-radius, var(--rp-corner-s)); border: var(--rp-hair) solid var(--rp-divider); }
 .col-toggle-hint { margin: 6px 0 0; }
 
 .col-items { list-style: none; margin: 0; padding: 0 0 8px; }
@@ -29,7 +29,7 @@
 .col-icon:disabled { opacity: 0.35; cursor: default; }
 .col-icon:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 
-.col-snippet { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: var(--rp-radius, var(--rp-corner-10)); background: var(--rp-surface-sunken); }
+.col-snippet { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: var(--rp-radius, var(--rp-corner-s)); background: var(--rp-surface-sunken); }
 .col-snippet-url { font-size: var(--rp-text-xs); color: var(--rp-text-muted); overflow-wrap: anywhere; }
 .col-snippet-title { font-size: var(--rp-text-md, 17px); color: var(--rp-primary); font-weight: 500; overflow-wrap: anywhere; }
 .col-snippet-text { font-size: var(--rp-text-sm); color: var(--rp-text-muted); line-height: 1.45; }
@@ -57,7 +57,7 @@
 
 /* Self-filling collections (step 10): the way products get in, the rules and the live list of matches. */
 .cr-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.cr-mode-opt { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: var(--rp-hair) solid var(--rp-border); border-radius: var(--rp-radius, var(--rp-corner-10)); cursor: pointer; background: var(--rp-surface); }
+.cr-mode-opt { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: var(--rp-hair) solid var(--rp-border); border-radius: var(--rp-radius, var(--rp-corner-s)); cursor: pointer; background: var(--rp-surface); }
 .cr-mode-opt[data-on] { border-color: var(--rp-border-strong); background: var(--rp-surface-2); }
 .cr-mode-opt input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--rp-primary); flex-shrink: 0; }
 .cr-mode-opt > span { display: flex; flex-direction: column; gap: 3px; }
@@ -69,7 +69,7 @@
 .cr-remove { margin-bottom: 4px; }
 .cr-add { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 8px; }
 .cr-add .rp-hint { margin: 0; }
-.cr-preview { margin-top: 16px; padding: 14px 16px; border-radius: var(--rp-radius, var(--rp-corner-10)); background: var(--rp-surface-sunken); display: flex; flex-direction: column; gap: 10px; color: var(--rp-text); }
+.cr-preview { margin-top: 16px; padding: 14px 16px; border-radius: var(--rp-radius, var(--rp-corner-s)); background: var(--rp-surface-sunken); display: flex; flex-direction: column; gap: 10px; color: var(--rp-text); }
 .cr-preview-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; }
 .cr-preview-list li { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .cr-preview-list .col-item-photo { width: 28px; height: 36px; }
@@ -81,16 +81,16 @@
   .cr-remove { width: 44px; height: 44px; }
 }
 /* New collection: its page, drawn at the side as it is filled in. */
-.nc-page { display: grid; gap: 4px; padding: 16px; border-radius: var(--rp-corner-18); background: var(--rp-surface); }
+.nc-page { display: grid; gap: 4px; padding: 16px; border-radius: var(--rp-corner-m); background: var(--rp-surface); }
 .nc-page strong { font: 600 20px/1.2 var(--rp-font-body); overflow-wrap: anywhere; }
 .nc-page strong[data-blank] { color: var(--rp-text-muted); }
 .nc-page > span { font-size: 13px; color: var(--rp-text-muted); }
 .nc-shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-.nc-shelf .rp-photo, .nc-shelf i { width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--rp-corner-12); background-color: var(--rp-surface-2); }
+.nc-shelf .rp-photo, .nc-shelf i { width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--rp-corner-s); background-color: var(--rp-surface-2); }
 
 /* Where one product goes (CollectionsPage.tsx, PlaceProduct). */
 .col-place { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.col-place button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 56px; padding: 10px 14px 10px 18px; border: 0; border-radius: var(--rp-corner-18); background: var(--rp-surface-2); color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); text-align: left; cursor: pointer; }
+.col-place button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 56px; padding: 10px 14px 10px 18px; border: 0; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); text-align: left; cursor: pointer; }
 .col-place button[aria-pressed="true"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .col-place button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 .col-place button > span { min-width: 0; }

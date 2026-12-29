@@ -1,5 +1,5 @@
 # Corner sizes are in one place
 
-Admin, control room, sign-up and join styles read `--rp-corner-8` to `--rp-corner-22` from
-`shared/admin-look/adminThemes.css`; `corners.test.js` there fails on a typed one. Nothing looks different: each holds the
-size that was typed before. The near-twins are kept apart until Julian decides.
+Admin, control room, sign-up and join styles read `--rp-corner-s` (12px: chips, fields), `--rp-corner-m` (16px: boxes)
+and `--rp-corner-l` (22px: tiles, sheets) from `shared/admin-look/adminThemes.css`; `corners.test.js` there fails on a
+typed one. Evened out from eleven near-twin sizes on 29 December 2026. Controls that were fully round stay `999px`.

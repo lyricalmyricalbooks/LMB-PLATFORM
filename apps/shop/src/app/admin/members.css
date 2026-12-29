@@ -48,7 +48,7 @@
   .rp .mbr-side { justify-items: start; text-align: left; }
   .rp .mbr-actions { justify-content: flex-start; }
 }
-.rp .mbr-box { display: grid; gap: 16px; margin: 0; padding: 16px; border: 1px solid var(--rp-border); border-radius: var(--rp-radius-lg, var(--rp-corner-16)); min-width: 0; }
+.rp .mbr-box { display: grid; gap: 16px; margin: 0; padding: 16px; border: 1px solid var(--rp-border); border-radius: var(--rp-radius-lg, var(--rp-corner-m)); min-width: 0; }
 .rp .mbr-box .mbr-hint { margin: 0; }
 .rp .mbr-ship { display: flex; align-items: flex-start; gap: 6px; }
 .rp .mbr-ship svg { flex: none; margin-top: 2px; }
@@ -56,7 +56,7 @@
 /* Posts for members (MemberPosts.tsx, M5b). */
 .rp .mbr-posts { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .rp .mbr-post { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: start; gap: 12px 22px; }
-.rp .mbr-day { display: grid; place-content: center; justify-items: center; gap: 3px; height: 76px; border-radius: var(--rp-corner-18); background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
+.rp .mbr-day { display: grid; place-content: center; justify-items: center; gap: 3px; height: 76px; border-radius: var(--rp-corner-m); background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
 .rp .mbr-post:nth-child(3n + 2) .mbr-day { background: var(--rp-tile-sky); }
 .rp .mbr-post:nth-child(3n) .mbr-day { background: var(--rp-tile-mint); }
 .rp .mbr-day small { font: 500 13px/1 var(--rp-font-body); }

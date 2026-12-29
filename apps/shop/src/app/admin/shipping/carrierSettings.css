@@ -1,6 +1,6 @@
 /* Settings › Shipping › Carrier & labels (handoff frame 1e). Admin tokens only. */
 .car-live { display: grid; gap: 14px; }
-.car-panel { display: grid; gap: 12px; padding: 16px 18px; border-radius: var(--rp-corner-16); background: var(--rp-canvas); }
+.car-panel { display: grid; gap: 12px; padding: 16px 18px; border-radius: var(--rp-corner-m); background: var(--rp-canvas); }
 .car-panel b, .car-extra b { font-size: 15px; font-weight: 600; }
 .car-panel p, .car-extra p { margin: 2px 0 0; font-size: 13px; color: var(--rp-text-muted); }
 .car-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -13,7 +13,7 @@
 .car-extra { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--rp-divider); }
 .car-extra-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .car-extra-row .rp-toggle-track { flex: none; }
-.car-note { margin: 0 0 14px; padding: 12px 14px; border-radius: var(--rp-corner-14); background: var(--rp-canvas); font-size: 14px; }
+.car-note { margin: 0 0 14px; padding: 12px 14px; border-radius: var(--rp-corner-m); background: var(--rp-canvas); font-size: 14px; }
 .car-note.warn { background: var(--rp-tile-apricot); color: var(--rp-on-tile, var(--rp-text)); }
 @media (pointer: coarse) { .car-chip, .car-search { min-height: 44px; } }
 .car-foot { padding-top: 14px; border-top: 1px solid var(--rp-divider); }

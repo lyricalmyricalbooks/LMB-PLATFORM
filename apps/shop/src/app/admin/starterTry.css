@@ -46,7 +46,7 @@
 .rp-try-foot li { position: relative; padding-left: 18px; }
 .rp-try-foot li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 7px; height: 7px; border-radius: 50%; background: var(--rp-show-muted); }
 
-.rp-try-note { position: absolute; right: 16px; bottom: 16px; left: 16px; display: grid; gap: 3px; justify-items: start; max-width: 380px; margin: 0 auto; padding: 16px 20px; border-radius: var(--rp-corner-16); background: var(--rp-show); color: var(--rp-show-text); font-size: 15px; pointer-events: auto; }
+.rp-try-note { position: absolute; right: 16px; bottom: 16px; left: 16px; display: grid; gap: 3px; justify-items: start; max-width: 380px; margin: 0 auto; padding: 16px 20px; border-radius: var(--rp-corner-m); background: var(--rp-show); color: var(--rp-show-text); font-size: 15px; pointer-events: auto; }
 .rp-try-note strong { font-size: 17px; }
 .rp-try-note span { color: var(--rp-show-muted); }
 .rp-try-note .rp-try-btn { margin-top: 10px; }

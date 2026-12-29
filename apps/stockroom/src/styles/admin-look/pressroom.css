@@ -278,7 +278,7 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
 .rp-label { font-size: var(--rp-text-sm); font-weight: 600; color: var(--rp-text); }
 .rp-hint { font-size: var(--rp-text-xs); color: var(--rp-text-muted); }
 /* A form message's answers in Messages (Studio forms, 2 December 2026): question above, answer below. */
-.rp-form-answers { display: grid; gap: 10px; margin: 4px 0 10px; padding: 12px 14px; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-12); }
+.rp-form-answers { display: grid; gap: 10px; margin: 4px 0 10px; padding: 12px 14px; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-s); }
 .rp-form-answers dt { font-size: var(--rp-text-xs); color: var(--rp-text-muted); }
 .rp-form-answers dd { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* A table row's name: the one underlined link that opens the row. Same size on every list (Inventory, Books, Customers…). */
@@ -820,7 +820,7 @@ div.rp-listcard-main { cursor: default; }
 .book-editor-riso .be-field-upload { display: grid; gap: 8px; justify-items: start; }
 .book-editor-riso .be-field-upload-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .book-editor-riso .be-field-upload label.rp-btn { cursor: pointer; }
-.book-editor-riso .be-field-photo { max-width: 160px; max-height: 160px; object-fit: contain; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-8); background: var(--rp-surface); }
+.book-editor-riso .be-field-photo { max-width: 160px; max-height: 160px; object-fit: contain; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-s); background: var(--rp-surface); }
 @media (max-width: 640px) { .book-editor-riso .be-field-def, .book-editor-riso .be-field-add { grid-template-columns: 1fr; } }
 .book-editor-riso .be-stock-status { align-self: end; padding-bottom: 10px; }
 .book-editor-riso .be-drop { border: 2px dashed transparent; padding: 4px; transition: border-color .15s; }
@@ -1970,7 +1970,7 @@ div.rp-listcard-main { cursor: default; }
 /* Shop admin redesign (11 November 2026): the rail runs edge to edge; the open page is a soft light band in bold. */
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-nav-item[aria-current="page"] { background: var(--rp-rail-line); color: var(--rp-on-inverse); font-weight: 600; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-nav-item[aria-current="page"] svg { color: var(--rp-on-inverse); }
-:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-nav-item { border-radius: var(--rp-corner-12); font-weight: 500; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-nav-item { border-radius: var(--rp-corner-s); font-weight: 500; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-card { border: 0; border-radius: var(--rp-radius-lg); box-shadow: none; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-card .rp-card { border-radius: var(--rp-radius); background: var(--rp-surface-2); }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-btn { border-width: 0; }
@@ -2003,12 +2003,12 @@ div.rp-listcard-main { cursor: default; }
 
 /* Store switcher in the rail brand (platform shops): name + chevron, a mono "Free trial" tag, a white menu. */
 .rp-store-switcher { position: relative; flex: 1; width: 100%; min-width: 0; }
-.rp-store-switch { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; margin: 0; border: 0; border-radius: var(--rp-corner-14); background: transparent; color: var(--rp-rail-text, var(--rp-text)); text-align: left; cursor: pointer; font: inherit; }
+.rp-store-switch { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; margin: 0; border: 0; border-radius: var(--rp-corner-m); background: transparent; color: var(--rp-rail-text, var(--rp-text)); text-align: left; cursor: pointer; font: inherit; }
 .rp-store-switch:hover, .rp-store-switch[aria-expanded="true"] { background: var(--rp-rail-hover, var(--rp-surface-2)); }
 .rp-store-switch .rp-brand-text { flex: 1; min-width: 0; }
 .rp-store-switch .rp-wordmark { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.1rem; color: inherit; }
 .rp-store-tag { display: block; margin-top: 2px; font-family: var(--rp-font-mono, monospace); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rp-rail-text-faint, var(--rp-text-muted)); }
-.rp-store-menu { left: 0; right: 0; min-width: 0; width: auto; border-radius: var(--rp-corner-18); }
+.rp-store-menu { left: 0; right: 0; min-width: 0; width: auto; border-radius: var(--rp-corner-m); }
 .rp-store-menu a.rp-menu-item { text-decoration: none; }
 
 /* Top bar "Open to shoppers · N steps" while the shop is private: "Open shop" where the bar is tight, and as tall as the
@@ -2023,13 +2023,13 @@ div.rp-listcard-main { cursor: default; }
 
 /* Launch checklist (design handoff): three stage tiles, then the required steps. */
 .rp-launch-stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 16px; padding: 0; list-style: none; }
-.rp-launch-stages li { display: grid; gap: 2px; padding: 14px; border-radius: var(--rp-corner-18); border: var(--rp-stroke) solid var(--rp-border); background: var(--rp-surface); }
+.rp-launch-stages li { display: grid; gap: 2px; padding: 14px; border-radius: var(--rp-corner-m); border: var(--rp-stroke) solid var(--rp-border); background: var(--rp-surface); }
 .rp-launch-stages li span { font-size: 0.85rem; color: var(--rp-text-muted); }
 .rp-launch-stages [data-stage="done"] { background: var(--rp-success-soft, var(--rp-surface-2)); }
 .rp-launch-stages [data-stage="here"] { border-color: var(--rp-text); box-shadow: inset 0 0 0 1px var(--rp-text); }
 .rp-launch-stages [data-stage="next"] { opacity: 0.55; }
 .rp-launch-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.rp-launch-list li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--rp-corner-14); border: var(--rp-stroke) solid var(--rp-border); }
+.rp-launch-list li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--rp-corner-m); border: var(--rp-stroke) solid var(--rp-border); }
 .rp-launch-list li > div { flex: 1; min-width: 0; }
 .rp-launch-list p { margin: 2px 0 0; font-size: 0.85rem; color: var(--rp-text-muted); }
 .rp-launch-left { margin-right: auto; font-size: 0.9rem; color: var(--rp-text-muted); }
@@ -2043,7 +2043,7 @@ div.rp-listcard-main { cursor: default; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-kpi-grid { gap: 12px; border: 0; overflow: visible; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-kpi-grid > .rp-metric,
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-kpi-grid > .rp-metric:first-child,
-:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-kpi-grid > .rp-metric:nth-child(odd) { padding: 20px 22px; border-radius: var(--rp-corner-22); background: var(--rp-surface); box-shadow: none; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-kpi-grid > .rp-metric:nth-child(odd) { padding: 20px 22px; border-radius: var(--rp-corner-l); background: var(--rp-surface); box-shadow: none; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-kpi-grid .rp-metric-value { font: 600 36px/1 var(--rp-font-body); letter-spacing: -0.03em; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs { gap: 8px; border: 0; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--rp-surface); }
@@ -2068,7 +2068,7 @@ div.rp-listcard-main { cursor: default; }
 
 /* The account sits at the foot of the rail on a computer too, as in the mockup; the top bar loses its avatar (10 November 2026). */
 @media (min-width: 1024px) {
-  :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-drawer-account { position: relative; display: flex; align-items: center; gap: 12px; margin: 12px 0 0; padding: 12px; border-radius: var(--rp-corner-16); background: var(--rp-rail-line); }
+  :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-drawer-account { position: relative; display: flex; align-items: center; gap: 12px; margin: 12px 0 0; padding: 12px; border-radius: var(--rp-corner-m); background: var(--rp-rail-line); }
   :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-drawer-account .rp-avatar { flex: none; width: 32px; height: 32px; background: var(--rp-on-inverse); color: var(--rp-text); font-size: 14px; font-weight: 700; }
   :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-drawer-account-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 12px var(--rp-font-mono); color: var(--rp-on-inverse); }
   :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-drawer-account-site { min-height: 32px; padding: 0 4px; border: 0; background: none; color: var(--rp-on-inverse); font: 400 13px var(--rp-font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -2078,7 +2078,7 @@ div.rp-listcard-main { cursor: default; }
 }
 
 /* Colophon empty state: a dashed box, plain bold title, no icon (mockup "Empty state"). */
-:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-state:not([data-inline]) { border: 1.5px dashed var(--rp-border-strong); border-radius: var(--rp-corner-22); padding: 56px 24px; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-state:not([data-inline]) { border: 1.5px dashed var(--rp-border-strong); border-radius: var(--rp-corner-l); padding: 56px 24px; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-state:not([data-inline]) .rp-state-icon { display: none; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-state:not([data-inline]) .rp-state-title { font-family: var(--rp-font-body); font-style: normal; font-weight: 700; font-size: var(--rp-text-lg); }
 
@@ -2088,9 +2088,9 @@ div.rp-listcard-main { cursor: default; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-wb-seg button:is([aria-pressed="true"], [aria-checked="true"]) { background: var(--rp-text); color: var(--rp-surface); }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-wb-select { border-radius: 999px; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-ov-figures { gap: 12px; border: 0; background: transparent; box-shadow: none; }
-:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-ov-figure { padding: 20px 22px; border: 0; border-radius: var(--rp-corner-22); background: var(--rp-surface); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-ov-figure { padding: 20px 22px; border: 0; border-radius: var(--rp-corner-l); background: var(--rp-surface); }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-ov-figure-value { font: 600 36px/1 var(--rp-font-body); letter-spacing: -0.03em; }
-:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-wb-widget { border: 0; border-radius: var(--rp-corner-22); box-shadow: none; overflow: hidden; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-wb-widget { border: 0; border-radius: var(--rp-corner-l); box-shadow: none; overflow: hidden; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-wb[data-editing] .rp-wb-widget { border: 1.5px dashed var(--rp-border-strong); }
 @media (min-width: 1100px) { :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-ov-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
@@ -2368,7 +2368,7 @@ div.rp-listcard-main { cursor: default; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-page-main .admin-light { background-color: transparent !important; }
 
 /* Fair mode (v3 mockups): a mint card in place of the side switch; the Start/End button is in the top bar (option B, 3 Dec 2026). */
-.rp .rp-fair-card { margin-bottom: 10px; display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: var(--rp-corner-16); background: var(--rp-tile-mint); color: var(--rp-on-tile); font-size: 12px; }
+.rp .rp-fair-card { margin-bottom: 10px; display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: var(--rp-corner-m); background: var(--rp-tile-mint); color: var(--rp-on-tile); font-size: 12px; }
 .rp .rp-fair-card-kicker { font: 600 12.5px/1.35 var(--rp-font-body); }
 .rp .rp-fair-card strong { font-size: 14px; font-weight: 600; }
 
@@ -2383,7 +2383,7 @@ div.rp-listcard-main { cursor: default; }
   .rp .rp-more-page { display: block; position: fixed; inset: 0 0 calc(61px + env(safe-area-inset-bottom)) 0; z-index: 39; overflow-y: auto; padding: 20px 16px; background: var(--rp-canvas); }
   .rp .rp-more-title { margin: 0 0 14px; font-size: 24px; font-weight: 600; }
   .rp .rp-more-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-  .rp .rp-more-card { width: 100%; min-height: 44px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 16px 18px; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-18); background: var(--rp-surface); color: var(--rp-text); text-align: left; cursor: pointer; }
+  .rp .rp-more-card { width: 100%; min-height: 44px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 16px 18px; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-m); background: var(--rp-surface); color: var(--rp-text); text-align: left; cursor: pointer; }
   .rp .rp-more-card[aria-current="page"] { border-color: var(--rp-text); }
   .rp .rp-more-label { font-size: 15px; font-weight: 600; }
   .rp .rp-more-sub { font-size: 13px; color: var(--rp-text-muted); }
@@ -2404,7 +2404,7 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-fk-section-head { flex: 0 0 200px; }
 .rp .rp-fk-section-title { margin: 0; font: 600 16px/1.3 var(--rp-font-body); color: var(--rp-text); }
 .rp .rp-fk-section-desc { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--rp-text-subtle); }
-.rp .rp-fk-card { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 18px; padding: 22px; border-radius: var(--rp-corner-22); background: var(--rp-surface); }
+.rp .rp-fk-card { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 18px; padding: 22px; border-radius: var(--rp-corner-l); background: var(--rp-surface); }
 .rp .rp-fk-row { display: flex; flex-wrap: wrap; gap: 14px; }
 .rp .rp-fk-row > * { flex: 1 1 150px; min-width: 0; }
 .rp .rp-fk-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -2412,8 +2412,8 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-fk-label { font: 600 13px/1.3 var(--rp-font-body); color: var(--rp-text); }
 .rp .rp-fk-required { font: 400 12px/1.2 var(--rp-font-body); color: var(--rp-text-subtle); }
 .rp .rp-fk-field[data-missing][data-touched] .rp-fk-required, .rp.rp-fk-attempted .rp-fk-field[data-missing] .rp-fk-required, .rp-fk-attempted .rp-fk-field[data-missing] .rp-fk-required { color: var(--rp-warning); }
-.rp .rp-fk-control { display: flex; align-items: center; border-radius: var(--rp-corner-12); background: var(--rp-input-bg); }
-.rp .rp-fk-control > :is(input, select, textarea) { flex: 1 1 auto; min-width: 0; width: 100%; min-height: 44px; padding: 11px 14px; border: 0; border-radius: var(--rp-corner-12); background: transparent; color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); }
+.rp .rp-fk-control { display: flex; align-items: center; border-radius: var(--rp-corner-s); background: var(--rp-input-bg); }
+.rp .rp-fk-control > :is(input, select, textarea) { flex: 1 1 auto; min-width: 0; width: 100%; min-height: 44px; padding: 11px 14px; border: 0; border-radius: var(--rp-corner-s); background: transparent; color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); }
 .rp .rp-fk-control > textarea { min-height: 88px; resize: vertical; }
 .rp .rp-fk-control:focus-within { box-shadow: 0 0 0 2px var(--rp-info); }
 .rp .rp-fk-control > :is(input, select, textarea):focus { outline: none; }
@@ -2425,8 +2425,8 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-fk-choice { display: flex; flex-wrap: wrap; gap: 8px; }
 .rp .rp-fk-choice > button { min-height: 40px; padding: 10px 18px; border: 0; border-radius: 999px; background: var(--rp-input-bg); color: var(--rp-text); font: 600 13px/1 var(--rp-font-body); cursor: pointer; }
 .rp .rp-fk-choice > button[aria-checked="true"] { background: var(--rp-primary); color: var(--rp-on-primary); }
-.rp .rp-fk-readonly { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 11px 14px; border-radius: var(--rp-corner-12); background: var(--rp-surface-2); font-size: 14px; }
-.rp .rp-fk-toggle { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border-radius: var(--rp-corner-14); background: var(--rp-surface-2); }
+.rp .rp-fk-readonly { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 11px 14px; border-radius: var(--rp-corner-s); background: var(--rp-surface-2); font-size: 14px; }
+.rp .rp-fk-toggle { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
 .rp .rp-fk-toggle-text { display: flex; flex-direction: column; gap: 2px; }
 .rp .rp-fk-toggle-label { font-weight: 600; font-size: 14px; }
 .rp .rp-fk-switch { flex: 0 0 auto; position: relative; width: 42px; height: 24px; border: 0; border-radius: 999px; background: var(--rp-border-strong); cursor: pointer; transition: background-color .15s; }
@@ -2434,7 +2434,7 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-fk-switch[aria-checked="true"] { background: var(--rp-primary); }
 .rp .rp-fk-switch[aria-checked="true"]::after { transform: translateX(18px); }
 .rp .rp-fk-choice > button:focus-visible, .rp .rp-fk-switch:focus-visible, .rp .rp-fk-status button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
-.rp .rp-fk-summary { display: flex; flex-direction: column; gap: 6px; padding: 22px; border-radius: var(--rp-corner-22); background: var(--rp-surface); color: var(--rp-text); }
+.rp .rp-fk-summary { display: flex; flex-direction: column; gap: 6px; padding: 22px; border-radius: var(--rp-corner-l); background: var(--rp-surface); color: var(--rp-text); }
 .rp .rp-fk-summary[data-tone="mint"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .rp .rp-fk-summary[data-tone="sky"] { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
 .rp .rp-fk-summary[data-tone="apricot"] { background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
@@ -2462,7 +2462,7 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-fk-secondary[aria-disabled="true"] { opacity: .45; }
 @media (min-width: 768px) { .rp .rp-fk-status .rp-fk-short { display: none; } }
 /* With three buttons the words may take two lines; the buttons stay on the right instead of dropping below. */
-.rp .rp-fk-status:has(.rp-fk-secondary) { flex-wrap: nowrap; border-radius: 28px; }
+.rp .rp-fk-status:has(.rp-fk-secondary) { flex-wrap: nowrap; border-radius: var(--rp-corner-l); }
 .rp .rp-fk-status:has(.rp-fk-secondary) .rp-fk-status-text { min-width: 0; line-height: 1.35; }
 .rp .rp-fk-status:has(.rp-fk-secondary) .rp-fk-status-actions { flex-shrink: 0; }
 @media (max-width: 767px) {
@@ -2476,7 +2476,7 @@ div.rp-listcard-main { cursor: default; }
   .rp .rp-fk-status .rp-fk-cancel-extra { display: none; }
   .rp .rp-fk-status .rp-fk-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-.rp .rp-fk-drop { min-height: 88px; padding: 26px; border: 1.5px dashed var(--rp-border-strong); border-radius: var(--rp-corner-16); background: transparent; color: var(--rp-text); font: 600 14px/1.3 var(--rp-font-body); cursor: pointer; }
+.rp .rp-fk-drop { min-height: 88px; padding: 26px; border: 1.5px dashed var(--rp-border-strong); border-radius: var(--rp-corner-m); background: transparent; color: var(--rp-text); font: 600 14px/1.3 var(--rp-font-body); cursor: pointer; }
 .rp .rp-fk-drop:hover { background: var(--rp-surface-2); }
 .rp .rp-fk-drop:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 /* A Back link above a sub-page's content (v4: New invoice, New expense, New discount). */
@@ -2491,13 +2491,13 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-fk-pill:hover { background: var(--rp-surface-inset); }
 .rp .rp-fk-pill:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 .rp .rp-fk-hint[data-error] { margin: 0; color: var(--rp-danger); font-weight: 600; }
-.rp .rp-fk-picklist { max-height: 240px; overflow-y: auto; padding: 4px 14px; border-radius: var(--rp-corner-12); background: var(--rp-input-bg); }
+.rp .rp-fk-picklist { max-height: 240px; overflow-y: auto; padding: 4px 14px; border-radius: var(--rp-corner-s); background: var(--rp-input-bg); }
 /* v4 line grid (New invoice items): Item · Qty · Price · Off % · Total · remove; stacks to two rows on a phone. */
 .rp .rp-fk-lines { display: flex; flex-direction: column; gap: 8px; }
 .rp .rp-fk-lines-head, .rp .rp-fk-line { display: grid; grid-template-columns: minmax(0, 1fr) 52px 84px 52px 84px 44px; gap: 8px; align-items: center; }
 .rp .rp-fk-lines-head { font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-subtle); }
 .rp .rp-fk-lines-head > span:nth-child(n+2):nth-child(-n+5) { text-align: right; }
-.rp .rp-fk-line > input { min-width: 0; min-height: 44px; padding: 11px 12px; border: 0; border-radius: var(--rp-corner-12); background: var(--rp-input-bg); color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); }
+.rp .rp-fk-line > input { min-width: 0; min-height: 44px; padding: 11px 12px; border: 0; border-radius: var(--rp-corner-s); background: var(--rp-input-bg); color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); }
 .rp .rp-fk-line > input:nth-child(n+2) { text-align: right; }
 .rp .rp-fk-line > input:focus { outline: none; box-shadow: 0 0 0 2px var(--rp-info); }
 .rp .rp-fk-line[data-missing] > input:first-child { box-shadow: inset 0 0 0 1.5px var(--rp-warning); }
@@ -2511,7 +2511,7 @@ div.rp-listcard-main { cursor: default; }
 }
 /* v4 facts row (Count stock): small white tiles, mono label, 20px value. */
 .rp .rp-fk-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
-.rp .rp-fk-facts > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: var(--rp-corner-16); background: var(--rp-surface); }
+.rp .rp-fk-facts > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: var(--rp-corner-m); background: var(--rp-surface); }
 .rp .rp-fk-facts span { font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-subtle); }
 .rp .rp-fk-facts b { font: 600 20px/1.2 var(--rp-font-body); letter-spacing: -0.02em; }
 /* v4 Count stock rows: Item · Expected · Counted (− count +, 44px buttons) · Difference chip. */
@@ -2519,7 +2519,7 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-count-tools { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .rp .rp-count-tools .rp-btn { flex: 0 0 auto; min-height: 44px; }
 .rp .rp-count-search { flex: 1 1 auto; min-width: 0; }
-.rp .rp-count-search input { width: 100%; min-height: 44px; padding: 11px 14px; border: 0; border-radius: var(--rp-corner-12); background: var(--rp-input-bg); color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); }
+.rp .rp-count-search input { width: 100%; min-height: 44px; padding: 11px 14px; border: 0; border-radius: var(--rp-corner-s); background: var(--rp-input-bg); color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); }
 .rp .rp-count-search input:focus { outline: none; box-shadow: 0 0 0 2px var(--rp-info); }
 .rp .rp-count-head, .rp .rp-count-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px 190px 120px; gap: 12px; align-items: center; }
 .rp .rp-count-head { padding: 12px 0; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-subtle); }
@@ -2530,14 +2530,14 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-count-item { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .rp .rp-count-item b { display: block; overflow-wrap: anywhere; }
 .rp .rp-count-sub { display: block; font-size: 12px; color: var(--rp-text-subtle); }
-.rp .rp-count-cover { flex: 0 0 auto; display: grid; place-items: center; width: 48px; height: 48px; overflow: hidden; border-radius: var(--rp-corner-12); background: var(--rp-tile-sky); color: var(--rp-on-tile); font-weight: 700; font-size: 12px; }
+.rp .rp-count-cover { flex: 0 0 auto; display: grid; place-items: center; width: 48px; height: 48px; overflow: hidden; border-radius: var(--rp-corner-s); background: var(--rp-tile-sky); color: var(--rp-on-tile); font-weight: 700; font-size: 12px; }
 .rp .rp-count-cover img { width: 100%; height: 100%; object-fit: cover; }
 .rp .rp-count-expected { text-align: right; font-family: var(--rp-font-mono); color: var(--rp-text-subtle); }
 .rp .rp-count-label { display: none; }
 .rp .rp-count-step { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .rp .rp-count-btn { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--rp-canvas); color: var(--rp-text); cursor: pointer; }
 .rp .rp-count-btn:disabled { opacity: .4; cursor: default; }
-.rp .rp-count-step input { width: 52px; min-height: 44px; border: 0; border-radius: var(--rp-corner-10); background: transparent; color: var(--rp-text); text-align: center; font: 600 20px/1 var(--rp-font-body); }
+.rp .rp-count-step input { width: 52px; min-height: 44px; border: 0; border-radius: var(--rp-corner-s); background: transparent; color: var(--rp-text); text-align: center; font: 600 20px/1 var(--rp-font-body); }
 .rp .rp-count-step input:focus { outline: none; box-shadow: 0 0 0 2px var(--rp-info); }
 .rp .rp-count-start { min-height: 44px; padding: 10px 22px; border: 0; border-radius: 999px; background: var(--rp-surface-inset); color: var(--rp-text); font: 600 13px/1 var(--rp-font-body); cursor: pointer; white-space: nowrap; }
 .rp .rp-count-start:hover { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
@@ -2560,7 +2560,7 @@ div.rp-listcard-main { cursor: default; }
 @media (max-width: 640px) {
   /* A long status ("3 items not counted yet") takes its own line above the buttons instead of squeezing to four lines. */
   /* One slim row on phones (18 November 2026): a long status gets two short lines beside the buttons, so the bar stays low. */
-  .rp .rp-fk-status { flex-wrap: nowrap; border-radius: 24px; }
+  .rp .rp-fk-status { flex-wrap: nowrap; border-radius: var(--rp-corner-l); }
   .rp .rp-fk-status-text { flex: 1 1 auto; min-width: 0; padding: 4px 0; font-size: 12.5px; line-height: 1.25; }
   .rp .rp-fk-status-actions { margin-left: auto; flex: none; }
   .rp .rp-fk-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -2569,7 +2569,7 @@ div.rp-listcard-main { cursor: default; }
 /* v4 Shipping (mockup 1f): zones as rows in the kit card, each with its rates; edits open the zone and rate windows. */
 .rp .rp-fk-zones, .rp .rp-fk-rates { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .rp .rp-fk-zones { gap: 12px; }
-.rp .rp-fk-zone { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 16px; border-radius: var(--rp-corner-16); background: var(--rp-surface-2); }
+.rp .rp-fk-zone { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 16px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
 .rp .rp-fk-zone > * { align-self: stretch; }
 .rp .rp-fk-zone > .rp-fk-pill { align-self: flex-start; min-height: 36px; padding: 8px 14px; }
 .rp .rp-fk-zone-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -2593,7 +2593,7 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-fk-section-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .rp .rp-fk-section-head > .brand-logo, .rp .rp-fk-section-head > [data-brand] { margin-bottom: 8px; }
 :root[data-admin-look] .rp .rp-fk-card .rp-label { font: 600 13px/1.3 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: var(--rp-text); }
-:root[data-admin-look] .rp .rp-fk-card :is(.rp-input, .rp-textarea, .rp-select) { min-height: 44px; padding: 11px 14px; border: 0; border-radius: var(--rp-corner-12); background: var(--rp-input-bg); box-shadow: none; color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); }
+:root[data-admin-look] .rp .rp-fk-card :is(.rp-input, .rp-textarea, .rp-select) { min-height: 44px; padding: 11px 14px; border: 0; border-radius: var(--rp-corner-s); background: var(--rp-input-bg); box-shadow: none; color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); }
 /* A search box inside a form card (the product type and kind pickers open from one) keeps room for its magnifier. */
 :root[data-admin-look] .rp .rp-fk-card .rp-search .rp-input { padding-left: 40px; }
 :root[data-admin-look] .rp .rp-fk-card .rp-tp-search .rp-input { padding-left: 44px; min-height: 52px; font-size: var(--rp-text-lg, 18px); }
@@ -2615,23 +2615,23 @@ div.rp-listcard-main { cursor: default; }
 /* Panels and pop-ups in the bento look (13 November 2026, Julian: "redesign all the panels"). Every Dialog and Drawer:
    22px corners, a clean head with a bold title, pill buttons (secondary outlined, quiet ones as soft pills), a white
    footer, details lists and tables as soft rounded cards. Tokens only. */
-:root[data-admin-look="colophon"] .rp-dialog { border: 0; border-radius: var(--rp-corner-22); box-shadow: var(--rp-shadow-float, var(--rp-shadow-lg)); }
-:root[data-admin-look="colophon"] .rp-dialog-root[data-variant="drawer"] > .rp-dialog { border-radius: var(--rp-corner-22) 0 0 var(--rp-corner-22); border: 0; }
+:root[data-admin-look="colophon"] .rp-dialog { border: 0; border-radius: var(--rp-corner-l); box-shadow: var(--rp-shadow-float, var(--rp-shadow-lg)); }
+:root[data-admin-look="colophon"] .rp-dialog-root[data-variant="drawer"] > .rp-dialog { border-radius: var(--rp-corner-l) 0 0 var(--rp-corner-l); border: 0; }
 :root[data-admin-look="colophon"] .rp-dialog-head { border-bottom: 0; padding: 22px 24px 6px; }
 :root[data-admin-look="colophon"] .rp-dialog .rp-dialog-title { font: 700 22px/1.15 var(--rp-font-body); font-style: normal; letter-spacing: -0.01em; }
 :root[data-admin-look="colophon"] .rp-dialog-body { padding: 14px 24px 22px; }
-:root[data-admin-look="colophon"] .rp-dialog-foot { border-top: 1px solid var(--rp-divider); background: var(--rp-surface); padding: 14px 24px; border-radius: 0 0 var(--rp-corner-22) var(--rp-corner-22); }
+:root[data-admin-look="colophon"] .rp-dialog-foot { border-top: 1px solid var(--rp-divider); background: var(--rp-surface); padding: 14px 24px; border-radius: 0 0 var(--rp-corner-l) var(--rp-corner-l); }
 :root[data-admin-look="colophon"] .rp-dialog-root .rp-dialog .rp-btn.rp-btn { border-radius: 999px; padding-inline: 16px; }
 :root[data-admin-look="colophon"] .rp-dialog-root .rp-dialog .rp-btn.rp-btn-secondary { border: 1px solid var(--rp-border-strong); background: var(--rp-surface); color: var(--rp-text); }
 :root[data-admin-look="colophon"] .rp-dialog-root .rp-dialog .rp-btn.rp-btn-secondary:hover:not(:disabled) { background: var(--rp-surface-2); color: var(--rp-text); }
 :root[data-admin-look="colophon"] .rp-dialog-root .rp-dialog .rp-btn.rp-btn-ghost { background: var(--rp-surface-2); color: var(--rp-text); }
 :root[data-admin-look="colophon"] .rp-dialog-root .rp-dialog .rp-btn.rp-btn-ghost:hover:not(:disabled) { background: var(--rp-surface-inset, var(--rp-surface-2)); }
-:root[data-admin-look="colophon"] .rp-dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) { border-radius: var(--rp-corner-12); }
-:root[data-admin-look="colophon"] .rp-dialog-body dl:not([class*="rp-skd"]) { margin: 0; padding: 4px 16px; border-radius: var(--rp-corner-16); background: var(--rp-surface-2); }
+:root[data-admin-look="colophon"] .rp-dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) { border-radius: var(--rp-corner-s); }
+:root[data-admin-look="colophon"] .rp-dialog-body dl:not([class*="rp-skd"]) { margin: 0; padding: 4px 16px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
 :root[data-admin-look="colophon"] .rp-dialog-body dl:not([class*="rp-skd"]) > div { padding-block: 10px; }
 :root[data-admin-look="colophon"] .rp-dialog-body dl:not([class*="rp-skd"]) > div + div { border-top: 1px solid var(--rp-divider); }
-:root[data-admin-look="colophon"] .rp-dialog-body table { border-collapse: separate; border-spacing: 0; background: var(--rp-surface-2); border-radius: var(--rp-corner-16); overflow: hidden; }
-:root[data-admin-look="colophon"] .rp-dialog-body :is(fieldset, .rp-section) { border: 0; border-radius: var(--rp-corner-16); background: var(--rp-surface-2); padding: 14px 16px; }
+:root[data-admin-look="colophon"] .rp-dialog-body table { border-collapse: separate; border-spacing: 0; background: var(--rp-surface-2); border-radius: var(--rp-corner-m); overflow: hidden; }
+:root[data-admin-look="colophon"] .rp-dialog-body :is(fieldset, .rp-section) { border: 0; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); padding: 14px 16px; }
 :root[data-admin-look="colophon"] .rp-dialog-body fieldset :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { background: var(--rp-surface); }
 :root[data-admin-look="colophon"] .rp-dialog-root .rp-dialog .rp-btn.rp-btn-danger { border: 1px solid var(--rp-danger); background: var(--rp-surface); color: var(--rp-danger); }
 :root[data-admin-look="colophon"] .rp-dialog-root .rp-dialog .rp-btn.rp-btn-danger:hover:not(:disabled) { background: var(--rp-danger-tint); }
@@ -2640,7 +2640,7 @@ div.rp-listcard-main { cursor: default; }
    every Settings card (the form kit's soft filled fields, not the older outlined boxes), round switches like the rest
    of the bento look, tighter cards on phones with the fold arrow kept beside the title, and two-up fields stacked on
    phones. Scoped to `.rp-settings` minus Shipping (redesigned on its own, PR 844), so other pages keep their look. */
-:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) .rp-card :is(.rp-input, .rp-textarea, .rp-select) { min-height: 44px; padding: 11px 14px; border: 0; border-radius: var(--rp-corner-12) !important; background-color: var(--rp-input-bg) !important; box-shadow: none; color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) .rp-card :is(.rp-input, .rp-textarea, .rp-select) { min-height: 44px; padding: 11px 14px; border: 0; border-radius: var(--rp-corner-s) !important; background-color: var(--rp-input-bg) !important; box-shadow: none; color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) .rp-card .rp-select { padding-right: 36px; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) .rp-card .rp-textarea { min-height: 112px; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) .rp-card :is(.rp-input, .rp-textarea, .rp-select):focus { outline: none; box-shadow: 0 0 0 2px var(--rp-info); }
@@ -2651,10 +2651,10 @@ div.rp-listcard-main { cursor: default; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) .rp-card-title { font-weight: 600; letter-spacing: -0.01em; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) .rp-toggle-track { border-radius: 999px; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) .rp-toggle-track::after { border-radius: 50%; }
-:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) .rp-callout-list { margin: 16px 0 0; border-radius: var(--rp-corner-14); background: var(--rp-surface-2); overflow: hidden; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) .rp-callout-list { margin: 16px 0 0; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); overflow: hidden; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) .rp-callout-list > li { padding: 12px 14px; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) .rp-callout-list > li + li { border-top: 1px solid var(--rp-divider); }
-:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) .rp-callout-ok { margin: 16px 0 0; padding: 12px 14px; border-radius: var(--rp-corner-14); background: var(--rp-success-tint); color: var(--rp-success); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) .rp-callout-ok { margin: 16px 0 0; padding: 12px 14px; border-radius: var(--rp-corner-m); background: var(--rp-success-tint); color: var(--rp-success); }
 @media (max-width: 767px) {
   :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) .rp-card:is(:has(> .rp-card-head), :has(> .rp-card-body)) { padding: 0; }
   :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) .rp-card > .rp-card-head { padding: 18px 18px 8px; }
@@ -2740,7 +2740,7 @@ div.rp-listcard-main { cursor: default; }
 .rp-tp-back { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; padding: 0 10px 0 6px; border: 1px solid var(--rp-border); border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font: 600 var(--rp-text-sm) var(--rp-font-body); cursor: pointer; }
 .rp-tp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .rp-tp-list[data-grid] { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
-.rp-tp-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 14px; border-radius: var(--rp-corner-14); border: 1px solid transparent; cursor: pointer; }
+.rp-tp-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 14px; border-radius: var(--rp-corner-m); border: 1px solid transparent; cursor: pointer; }
 .rp-tp-list:not([data-grid]) .rp-tp-option[data-active] { background: var(--rp-surface-2); border-color: var(--rp-border); }
 .rp-tp-list[data-grid] .rp-tp-option { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; border-color: var(--rp-border); background: var(--rp-surface); min-height: 64px; }
 .rp-tp-list[data-grid] .rp-tp-option[data-active], .rp-tp-list[data-grid] .rp-tp-option:hover { border-color: var(--rp-border-strong); background: var(--rp-surface-2); }
@@ -2748,14 +2748,14 @@ div.rp-listcard-main { cursor: default; }
 .rp-tp-now { font-weight: 500; color: var(--rp-text-subtle); }
 .rp-tp-group { font-size: var(--rp-text-sm); color: var(--rp-text-subtle); }
 .rp-tp-list[data-grid] .rp-tp-group { font-size: var(--rp-text-xs); }
-.rp-tp-empty { padding: 14px 16px; border-radius: var(--rp-corner-14); background: var(--rp-surface-2); }
+.rp-tp-empty { padding: 14px 16px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
 .rp-tp-empty p { margin: 0; color: var(--rp-text-muted); font-size: var(--rp-text-sm); }
 .rp-tp-empty p + p { margin-top: 4px; }
 .rp-tp-empty strong { color: var(--rp-text); }
 .rp-tp-groups { border-top: 1px solid var(--rp-divider); padding-top: 10px; }
 .rp-tp-groups > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font: 600 var(--rp-text-sm) var(--rp-font-body); color: var(--rp-text); text-decoration: underline; text-underline-offset: 3px; }
 .rp-tp-group-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 12px; }
-.rp-tp-group-list button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 6px 10px; border: 0; border-radius: var(--rp-corner-12); background: transparent; text-align: left; cursor: pointer; color: var(--rp-text-subtle); }
+.rp-tp-group-list button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 6px 10px; border: 0; border-radius: var(--rp-corner-s); background: transparent; text-align: left; cursor: pointer; color: var(--rp-text-subtle); }
 .rp-tp-group-list button:hover { background: var(--rp-surface-2); }
 .rp-tp-group-list button > span { display: grid; gap: 1px; }
 @media (max-width: 640px) {
@@ -2767,7 +2767,7 @@ div.rp-listcard-main { cursor: default; }
 .rp-tp-current > span { display: grid; gap: 2px; }
 /* Ready-made sizes and choices from the product's type (product types plan, change 6). */
 .book-editor-riso .be-span-4 { grid-column: 1 / -1; }
-.book-editor-riso .be-quick { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--rp-corner-14); background: var(--rp-surface-2); }
+.book-editor-riso .be-quick { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
 .book-editor-riso .be-quick-label { font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-subtle); }
 .book-editor-riso .be-quick .be-chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; color: var(--rp-text); }
 .book-editor-riso .be-sizes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -2px; }
@@ -2777,16 +2777,16 @@ div.rp-listcard-main { cursor: default; }
 .book-editor-riso .be-rail-sub { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--rp-divider); font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-subtle); }
 
 /* "What is it?" › the shop's own types (product types plan, change 4). */
-.rp-tp-add { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; border: 1px dashed var(--rp-border-strong); border-radius: var(--rp-corner-14); background: transparent; color: var(--rp-text); text-align: left; cursor: pointer; }
+.rp-tp-add { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; border: 1px dashed var(--rp-border-strong); border-radius: var(--rp-corner-m); background: transparent; color: var(--rp-text); text-align: left; cursor: pointer; }
 .rp-tp-add:hover, .rp-tp-add:focus-visible { background: var(--rp-surface-2); border-style: solid; }
 .rp-tp-add > span { display: grid; gap: 2px; }
 /* "Continue where you left off" (adding products round 3, change 8): the draft that saved itself, first in the window. */
-.rp-tp-resume { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin-bottom: 18px; padding: 12px 16px; border: 0; border-radius: var(--rp-corner-14); background: var(--rp-tile-mint, var(--rp-primary-tint)); color: var(--rp-text); text-align: left; cursor: pointer; }
+.rp-tp-resume { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin-bottom: 18px; padding: 12px 16px; border: 0; border-radius: var(--rp-corner-m); background: var(--rp-tile-mint, var(--rp-primary-tint)); color: var(--rp-text); text-align: left; cursor: pointer; }
 .rp-tp-resume:hover { box-shadow: inset 0 0 0 1.5px var(--rp-text); }
 .rp-tp-resume:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 .rp-tp-resume > span { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .rp-tp-resume .rp-tp-group { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rp-tp-naming { display: grid; gap: 6px; justify-items: start; padding: 14px 16px; border-radius: var(--rp-corner-14); background: var(--rp-surface-2); }
+.rp-tp-naming { display: grid; gap: 6px; justify-items: start; padding: 14px 16px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
 .rp-tp-naming p { margin: 0; color: var(--rp-text-muted); font-size: var(--rp-text-sm); }
 .rp-tp-naming strong { color: var(--rp-text); font-size: var(--rp-text-base); }
 .rp-tp-naming .rp-tp-back { margin-top: 4px; }
@@ -2806,7 +2806,7 @@ div.rp-listcard-main { cursor: default; }
    starters as cards with real screenshots, and the full-screen preview. Tokens only. */
 /* Your website's pages: an icon before each name, sky once the page is live. */
 .rp-page-row { display: flex; align-items: center; gap: 12px; }
-.rp-page-mark { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: var(--rp-corner-12); background: var(--rp-surface-inset); color: var(--rp-text); }
+.rp-page-mark { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: var(--rp-corner-s); background: var(--rp-surface-inset); color: var(--rp-text); }
 .rp-page-mark[data-live] { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
 .rp-website-back { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 14px 12px 16px; border-radius: var(--rp-radius); background: var(--rp-tile-apricot); color: var(--rp-on-tile); font-size: var(--rp-text-sm); }
 .rp-website-section { display: grid; gap: 12px; }
@@ -2856,7 +2856,7 @@ div.rp-listcard-main { cursor: default; }
 :root[data-admin-look="colophon"] .rp-dialog-root .rp-dialog .rp-dialog-foot .rp-btn.rp-btn-danger:hover:not(:disabled) { background: var(--rp-danger-hover); }
 :root[data-admin-look="colophon"] .rp-dialog[data-size="sm"] .rp-dialog-body { padding-top: 4px; }
 :root[data-admin-look="colophon"] .rp .rp-choices { gap: 8px; border: 0; background: transparent; }
-:root[data-admin-look="colophon"] .rp .rp-choice { align-items: center; padding: 14px 16px; border: 0; border-radius: var(--rp-corner-16); background: var(--rp-surface-2); box-shadow: none; }
+:root[data-admin-look="colophon"] .rp .rp-choice { align-items: center; padding: 14px 16px; border: 0; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); box-shadow: none; }
 :root[data-admin-look="colophon"] .rp .rp-choice:hover { background: var(--rp-surface-inset, var(--rp-border)); }
 :root[data-admin-look="colophon"] .rp .rp-choice:has(input:checked) { background: var(--rp-surface); box-shadow: inset 0 0 0 2px var(--rp-text); }
 :root[data-admin-look="colophon"] .rp .rp-choice input { width: 20px; height: 20px; margin: 0; border: 2px solid var(--rp-text-muted); background: var(--rp-surface); }

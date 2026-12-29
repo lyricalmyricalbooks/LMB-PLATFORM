@@ -21,8 +21,8 @@
 .sh-list strong { display: block; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 .sh-list div > span { display: block; margin-top: 1px; font-size: 13px; line-height: 1.4; color: var(--rp-text-muted); overflow-wrap: anywhere; }
 .rp .sh-list button { min-height: 36px; padding: 0 2px; border: 0; background: none; color: var(--rp-text); font: 600 13px var(--rp-font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.rp .sh-list button:focus-visible { outline: none; border-radius: var(--rp-corner-8); box-shadow: var(--rp-focus-ring); }
-.sh-pic { display: grid; grid-template-columns: 1fr 1fr; width: 44px; height: 44px; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-12); overflow: hidden; }
+.rp .sh-list button:focus-visible { outline: none; border-radius: var(--rp-corner-s); box-shadow: var(--rp-focus-ring); }
+.sh-pic { display: grid; grid-template-columns: 1fr 1fr; width: 44px; height: 44px; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-s); overflow: hidden; }
 .sh-pic img { grid-column: 1 / -1; width: 100%; height: 100%; object-fit: cover; }
 .rp .hp-card > .sh-same { margin-top: 4px; font-size: 13px; line-height: 1.45; color: var(--rp-text-muted); }
 .sh-facts { display: grid; gap: 12px; margin: 0; }
@@ -41,7 +41,7 @@
 @media (max-width: 767px) {
   .studio-editor[data-helper] { --sh-sheet: 54dvh; }
   .studio-editor[data-helper] .studio-workspace { margin-bottom: calc(var(--sh-sheet) - 20px); }
-  .sh-panel { position: fixed; inset: auto 0 0; z-index: 330; height: var(--sh-sheet); border-left: 0; border-radius: 26px 26px 0 0; box-shadow: var(--rp-shadow-float); overflow: hidden; padding-bottom: env(safe-area-inset-bottom); }
+  .sh-panel { position: fixed; inset: auto 0 0; z-index: 330; height: var(--sh-sheet); border-left: 0; border-radius: var(--rp-corner-l) var(--rp-corner-l) 0 0; box-shadow: var(--rp-shadow-float); overflow: hidden; padding-bottom: env(safe-area-inset-bottom); }
   .sh-panel > header { padding: 12px 8px 8px 14px; }
   .sh-panel .hp-scroll { padding: 12px 14px 6px; }
   .sh-panel .hp-foot { padding: 6px 12px 8px; }

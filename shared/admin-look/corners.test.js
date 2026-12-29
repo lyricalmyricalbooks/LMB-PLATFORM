@@ -12,7 +12,13 @@ test("admin style sheets read corner sizes from the shared scale", () => {
   const typed = sheets.flatMap((sheet) => {
     const css = readFileSync(root + sheet, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/calc\([^;}]*/g, ""); // a calc offset is not a size
     return [...css.matchAll(/border(?:-[a-z]+){0,2}-radius\s*:\s*([^;}]+)/g)]
-      .filter(([, value]) => /(?<![\w.-])(8|10|12|14|16|18|20|22)px/.test(value)).map(([rule]) => `${sheet}: ${rule.trim()}`);
+      .filter(([, value]) => /(?<![\w.-])(8|10|12|14|16|18|20|22|24|26|28)px/.test(value)).map(([rule]) => `${sheet}: ${rule.trim()}`);
   });
-  assert.deepEqual(typed, [], "use var(--rp-corner-N) from adminThemes.css");
+  assert.deepEqual(typed, [], "use var(--rp-corner-s, -m or -l) from adminThemes.css");
+});
+
+test("every corner name a style sheet reads is one that exists", () => {
+  const known = [...readFileSync(root + "shared/admin-look/adminThemes.css", "utf8").matchAll(/(--rp-corner-[a-z0-9]+)\s*:/g)].map((m) => m[1]);
+  const unknown = sheets.flatMap((sheet) => [...readFileSync(root + sheet, "utf8").matchAll(/var\((--rp-corner-[a-z0-9]+)/g)].filter((m) => !known.includes(m[1])).map((m) => `${sheet}: ${m[1]}`));
+  assert.deepEqual(unknown, []);
 });
