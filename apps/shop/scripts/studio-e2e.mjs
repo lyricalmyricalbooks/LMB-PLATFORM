@@ -5077,7 +5077,7 @@ await check("the thank-you page shows in the designer: by its own switch, by Fin
   await find("thank-you page");
   await frame.getByRole("link", { name: "Track your order" }).waitFor({ timeout: 15000 });
   await page.getByRole("button", { name: "After paying", pressed: true }).waitFor({ timeout: 5000 });
-  await frame.getByText(/ORDER #[A-Z0-9]{4}-\d{6}-/).waitFor({ timeout: 5000 });
+  await frame.getByText(/Order #[A-Z0-9]{4}-\d{6}-/).waitFor({ timeout: 5000 });
   await page.getByRole("button", { name: "Before paying" }).click();
   await form.waitFor({ timeout: 15000 });
   await find("one more thing");
@@ -5138,7 +5138,7 @@ await check("every page after paying shows in the designer, and a word only one 
   }
   if (!await frame.locator("body").evaluate(() => window.__sameShop)) throw new Error("Turning from one page after paying to another loaded the shop again");
   await find("Manual payment heading");
-  await shows("Payment Instructions");
+  await shows("Payment instructions");
   const word = page.locator('[data-copy-key="coPaymentInstructions"]').getByRole("textbox").first();
   await word.fill("How to pay us");
   await shows("How to pay us");

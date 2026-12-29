@@ -20,11 +20,14 @@ export function starterShelves(books: any[], order: string[] = []): any[] {
 /**
  * The sample shipping rule a sample shop's bag reads (plan "Starters on par", step 5): free shipping over about twice a
  * typical sample product, rounded, so one item shows how far away free shipping is and two usually reach it. A shop with
- * nothing to ship has no rule, so its bag shows no bar.
+ * nothing to ship has no rule, so its bag shows no bar. `words` is the shop's own writing (design and pages): when it says
+ * "Free delivery over $80", the bag counts to 80 too.
  */
-export function sampleShipping(books: any[]): any[] {
+export function sampleShipping(books: any[], words?: unknown): any[] {
   const prices = books.map((b: any) => Number(b.retailPrice ?? b.price) || 0).filter((p) => p > 0).sort((a, b) => a - b);
   if (!prices.length) return [];
+  const said = words ? /\bfree (?:delivery |shipping )?over \$(\d+)|\b(?:gratuite?|offerte) dès (\d+)/i.exec(JSON.stringify(words)) : null;
+  if (said) return [{ id: "demo-shipping", name: "Standard shipping", freeShippingOver: Number(said[1] ?? said[2]) }];
   const typical = prices[Math.floor(prices.length / 2)];
   const step = typical >= 100 ? 100 : typical >= 25 ? 25 : 5;
   return [{ id: "demo-shipping", name: "Standard shipping", freeShippingOver: Math.ceil((typical * 2) / step) * step }];

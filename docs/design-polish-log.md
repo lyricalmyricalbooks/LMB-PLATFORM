@@ -691,3 +691,24 @@ All sales, Messages, Your shop, Apps and the six Tax & Bookkeeping tabs.
 - Menus near the bottom of the window ran off it. Customer filters were one long flat list.
 - "Log a cost", "Log an expense" and "Add expense" were the same job.
 - On a laptop, the box for an item's name on a new invoice was a sliver. The name has its own line now, with quantity, price and discount named under it.
+
+## 29 December 2026, daily pass: the pages shoppers see (1440, checked at 1280)
+
+**Screens reviewed** (sample shops of Slow Season, Catalogue, Aurel, Larder, Warehouse, Workshop and Ritual): product page and sold out,
+bag, checkout, thank-you, order tracking, sign-in, saved list, search, filters, pop-up, cookies, page not found.
+
+**Fixed**
+- Shops with round buttons had square, widely spaced ones in search, the saved list, sign-in, checkout, thank-you, tracking,
+  filters, the pop-up and cookies. The "quiet" page style now takes the shop's own button corners, and its fields match.
+- Headings on those pages were always thin; they use the shop's own heading weight.
+- Sample shops said "Free delivery over $80" at the top while the bag counted to $40. The bag counts to the amount the shop's words give.
+- Capitals in the middle of a sentence or the whole way through: NOTIFY ME, ORDER #, Thank You, Order Confirmed, Continue
+  Exploring, Track Order, Back to Store (English, French, German, Spanish).
+- A sold-out button was almost invisible; it has an edge and readable words.
+- Tracking said "Your order" twice. The empty saved list lines up with its title. Dashes left the cookie choices and the contact error.
+
+**Noticed, left for later**
+- Thank-you: the order number stands twice, in the green tag and under the heading (both are the owner's to edit).
+- "Complete your collection" in the bag reads oddly for bread or clothes.
+- Sign-in: a bare line with no "or" between the two ways in. Catalogue's quantity stepper is round while the rest is square.
+- The "Notify me" box is narrower than its column in Catalogue and Warehouse.
