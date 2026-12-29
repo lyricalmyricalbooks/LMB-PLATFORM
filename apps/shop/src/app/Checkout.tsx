@@ -2009,7 +2009,7 @@ export function Checkout() {
           <header {...regionProps("checkoutSuccessHeader")} className="fm-track-card p-6 sm:p-10">
             {/* On a phone the order number wraps under the status, right above the big heading: keep its tilted box off it. */}
             <div className="flex flex-wrap items-start justify-between gap-4 max-sm:pb-3">
-              <p className="fm-track-mono" style={{ color: "var(--accent)" }}>
+              <p className="fm-track-mono" style={{ color: checkoutLook(checkoutDesign) ? "inherit" : "var(--accent)" }}>
                 {c(view.headline)}
               </p>
               <span className="fm-track-stamp" data-state={stampState}>

@@ -51,6 +51,7 @@ import { ResponsiveImage } from "./ResponsiveImage";
 import { mediaKey, phonePhoto } from "../features/site/mediaRef";
 import { wantsLightText } from "../features/site/colorSchemes";
 import { ColourBandSection } from "../features/site/ColourBands";
+import { ProductRowsSection } from "../features/site/ProductRows";
 import { ProductWallSection } from "../features/site/ProductWall";
 import { CardLines } from "../features/site/CardLines";
 import { ShopDrawing, shopDrawingUrl } from "../features/site/shopDrawing";
@@ -1686,12 +1687,13 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
   if (settings.cardStyle === "notes") {
     return (
       <section style={bgStyle(settings)}>
-        <div className={`fm-notes${MW_MAP[settings.containerWidth] ? ` mx-auto ${MW_MAP[settings.containerWidth]}` : ""}`} data-studio-spacing="" style={spacingStyle(settings)}>
+        <div data-photo={settings.imageUrl ? "" : undefined} className={`fm-notes${MW_MAP[settings.containerWidth] ? ` mx-auto ${MW_MAP[settings.containerWidth]}` : ""}`} data-studio-spacing="" style={spacingStyle(settings)}>
+          {settings.imageUrl && <div className="fm-notes-photo"><StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="lazy" decoding="async" sizes="(min-width: 768px) 22vw, 40vw" alt={settings.imageAlt || ""} /></div>}
           {settings.title && <h2 className={`fm-notes-head ${textAlign}`} style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
           <ul className="fm-notes-list" style={{ "--fm-mc-cols": cols } as any}>
             {items.map((item: any, idx: number) => (
               <li key={idx} {...blockEditAttrs(item, idx)}>
-                <h3 className="fm-notes-title">{item.title || fb("MulticolumnSection.item.title")}</h3>
+                <h3 className="fm-notes-title" style={settings.imageUrl && settings.headingColor ? { color: settings.headingColor } : undefined}>{item.title || fb("MulticolumnSection.item.title")}</h3>
                 {item.body && <p className="fm-notes-body" style={bStyle(settings)}>{item.body}</p>}
                 {item.linkText && <a href={siteHref(item.linkUrl)} className="fm-names-more">{item.linkText}</a>}
               </li>
@@ -2642,6 +2644,12 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
   if (settings.gridStyle === "band") return items.length ? (
     <ColourBandSection settings={settings} products={found} design={design} hrefOf={productCardHref} linkHref={siteHref} onOpen={openBook} follow={followInPage}
       viewLabel={(title) => sc("sectionViewBook", { title })} headStyle={hStyle(settings)} spacing={spacingStyle(settings)}
+      attrsOf={(book, idx) => blockEditAttrs({ id: book.id || productSlug(book) }, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
+  ) : <EmptyProductRow settings={settings} />;
+  // "Big list" (29 December 2026): one ruled line per product, its name very large, the photo breaking out of the line (ProductRows.tsx).
+  if (settings.gridStyle === "rows") return items.length ? (
+    <ProductRowsSection settings={settings} products={found} allProducts={books} design={design} hrefOf={productCardHref} linkHref={siteHref} onOpen={openBook} follow={followInPage}
+      viewLabel={(title) => sc("sectionViewBook", { title })} headStyle={hStyle(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
       attrsOf={(book, idx) => blockEditAttrs({ id: book.id || productSlug(book) }, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
   ) : <EmptyProductRow settings={settings} />;
   // "Names" (24 December 2026): the products as a list of large names and prices, beside one photo. CSS `.fm-names*`.

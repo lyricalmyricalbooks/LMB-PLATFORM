@@ -70,8 +70,15 @@ export function productBand(design: any, product: any): number {
 }
 export const productColour = (design: any, product: any): string => bandColours(design)[productBand(design, product)];
 
-/** The checkout's own panel of colour (Checkout design): the owner's, else the colour of the first product in the bag. */
-export const checkoutPanel = (design: any, first: any): CSSProperties => bandVars(clean(design?.checkoutSlipBg) || productColour(design, first), design);
+/** A part in the shop's own accent colour, with the words picked for it. */
+export function accentPanel(design: any, own?: unknown): CSSProperties {
+  const accent = clean(design?.primaryColor) || "#1a1a1a", colour = clean(own) || accent, on = clean(design?.buttonTextColor);
+  return { ...bandVars(colour, design), ...(colour === accent && on ? { "--band-ink": on } : {}) } as CSSProperties;
+}
+
+/** The checkout's own panel of colour (Checkout design): the owner's, else the colour of the first product in the bag, else the accent. */
+export const checkoutPanel = (design: any, first: any): CSSProperties =>
+  design?.checkoutLook === "band" ? bandVars(clean(design?.checkoutSlipBg) || productColour(design, first), design) : accentPanel(design, design?.checkoutSlipBg);
 
 /** The colour a whole page has (its header too): a product's page in the Colour bands design, a category's on the Colour bands shop page. */
 export function pageColour(design: any, look: any, path: string, books: any[]): string {

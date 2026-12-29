@@ -40,6 +40,7 @@ export const FONT_CHOICES: FontChoice[] = [
   { name: "Marcellus", weights: [400], note: "Calm serif display (Salon)" },
   { name: "Outfit", weights: [400, 500, 600, 700] },
   { name: "EB Garamond", weights: [400, 500, 600], italic: true, note: "Book serif with real italics (Commission)" },
+  { name: "Young Serif", weights: [400] },
   { name: "Schibsted Grotesk", weights: [400, 500, 600, 700] },
   { name: "Hedvig Letters Serif", weights: [400], note: "Soft serif display (Ritual)" },
   { name: "Gantari", weights: [400, 500, 600, 700], note: "Rounded sans (Residence)" },

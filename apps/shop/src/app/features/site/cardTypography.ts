@@ -30,6 +30,9 @@ function sizeRules(selector: string, desktop: number, mobile: number, floor = 0)
   return css;
 }
 
+/** The big list sets its own sizes for names and prices (rowLayout.ts), so the card sizes leave it alone. */
+const NOT_ROWS = ":not(.fm-rows *)";
+
 export function cardTypographyCss(design: any): string {
   const d = design || {};
   const S = "[data-fm-store]";
@@ -49,14 +52,14 @@ export function cardTypographyCss(design: any): string {
     title.push(`letter-spacing:${Number(d.cardTitleTracking)}em !important;`);
   }
   if (title.length) css += `${S} .fm-card-title{${title.join("")}}`;
-  css += sizeRules(`${S} .fm-card-title`, num(d.cardTitleSize), d.cardTitleSizeMobile === undefined ? 16 : num(d.cardTitleSizeMobile), floor);
+  css += sizeRules(`${S} .fm-card-title${NOT_ROWS}`, num(d.cardTitleSize), d.cardTitleSizeMobile === undefined ? 16 : num(d.cardTitleSizeMobile), floor);
 
   const wrap: string[] = [];
   if (d.productPriceColor) wrap.push(`color:${clean(d.productPriceColor)} !important;`);
   if (d.cardPriceFont) wrap.push(`font-family:${font(d.cardPriceFont)} !important;`);
   if (wrap.length) css += `${S} .fm-card-price-wrap{${wrap.join("")}}`;
   if (d.cardPriceWeight) css += `${S} .fm-card-price{font-weight:${num(d.cardPriceWeight) || 700} !important;}`;
-  css += sizeRules(`${S} .fm-card-price`, num(d.cardPriceSize), d.cardPriceSizeMobile === undefined ? 16 : num(d.cardPriceSizeMobile), floor);
+  css += sizeRules(`${S} .fm-card-price${NOT_ROWS}`, num(d.cardPriceSize), d.cardPriceSizeMobile === undefined ? 16 : num(d.cardPriceSizeMobile), floor);
   // Style › Product cards & grid › "Price under the title on phones" (default on): long titles get the full card width.
   if (d.cardPriceStackPhone !== false) {
     css += `@media (max-width:${DESKTOP_MIN - 1}px){${S} .fm-card-meta{flex-direction:column;gap:6px;}${S} .fm-card-meta .fm-card-price-wrap{align-items:flex-start;}${S} .fm-card-meta .fm-card-title{overflow-wrap:anywhere;}}`;
@@ -171,9 +174,10 @@ export function cardPriceLayoutCss(d: any): string {
  *   - "staggered": the grid with every other column set lower, like a magazine spread (computers only).
  *   - "ruled":     the grid with no gaps, each product in a cell between thin lines, its name under a rule (Warehouse).
  *   - "band":      each product in a cell of its category's colour, edge to edge; a category's page is all one colour (bandLayout.ts).
+ *   - "rows":      one ruled line per product, its name very large, the photo breaking out of the line (rowLayout.ts).
  *   - "wall":      the page filled edge to edge in cells that share their lines, the first product large (wallLayout.ts).
  */
-export const SHOP_PAGE_LAYOUTS = ["", "list", "staggered", "ruled", "wall", "band"] as const;
+export const SHOP_PAGE_LAYOUTS = ["", "list", "staggered", "ruled", "wall", "band", "rows"] as const;
 export type ShopPageLayout = (typeof SHOP_PAGE_LAYOUTS)[number];
 export const SHOP_PAGE_LAYOUT_OPTIONS: { value: ShopPageLayout; label: string }[] = [
   { value: "", label: "Grid (default)" },
@@ -182,6 +186,7 @@ export const SHOP_PAGE_LAYOUT_OPTIONS: { value: ShopPageLayout; label: string }[
   { value: "ruled", label: "Ruled grid: each product in a cell between thin lines" },
   { value: "wall", label: "Wall: products fill the page in joined cells, the first one large" },
   { value: "band", label: "Colour bands: each product stands on its own colour, edge to edge" },
+  { value: "rows", label: "Big list: one line per product, its name very large" },
 ];
 export function shopPageLayout(d: any): ShopPageLayout {
   return (SHOP_PAGE_LAYOUTS as readonly string[]).includes(d?.shopPageLayout) ? d.shopPageLayout : "";

@@ -128,7 +128,9 @@ import DescriptionFold from "./DescriptionFold.tsx";
 import { googleFontHref } from "./fonts";
 import { trackStart } from "./headerOffset";
 import { BandWord, StandingProducts } from "./ColourBands";
-import { bandVars, productColour } from "./bandLayout";
+import { accentPanel, bandVars, productColour } from "./bandLayout";
+import { ProductRows } from "./ProductRows";
+import { nameFit } from "./rowLayout";
 import { productPageCss, productPageFontNames, photosOnTop, productPageLayout, panelsOn, groupedLayout, photosFromEdge, titleFitSize } from "./productPageStyle";
 import { roomForBar } from "./roomForBar";
 import { softSignupBoxCss } from "./softPagesStyle";
@@ -1281,8 +1283,10 @@ export default function BookDetail() {
   const earlyBoxOn = storefrontDesign.showPdpEarlyAccess !== false && regionVisible(regionDesign, "productEarlyAccess");
   // The buy button's own look, also worn by Join the list.
   const buyLook = {
-    "--btn-bg": buttonStyle === "solid" ? buyButton.bg : openFace(tokenSource),
-    "--btn-text": buttonStyle === "solid" ? buyButton.text : buyButton.bg,
+    // On the bar of colour the button takes the bar's words colour, so it reads on whichever colour the owner picks.
+    ...(groupedLayout(tokenSource) === "counter" ? { "--btn-bg": "var(--band-ink)", "--btn-text": "var(--band)", "--btn-hover-bg": "var(--band-ink)", "--btn-hover-text": "var(--band)" } as Record<string, string> : {
+      "--btn-bg": buttonStyle === "solid" ? buyButton.bg : openFace(tokenSource),
+      "--btn-text": buttonStyle === "solid" ? buyButton.text : buyButton.bg } as Record<string, string>),
     "--btn-border": buttonStyle !== "solid" ? openEdge(tokenSource, buyButton.bg) : "none",
     "--btn-shadow": buttonStyle === "solid" && buttonShadow ? `0 20px 60px ${buyButton.bg}50` : "none",
     borderRadius: panels ? 0 : buttonRadius,
@@ -1560,7 +1564,7 @@ export default function BookDetail() {
                         productCtaSize === "medium" ? "min-h-[44px]" : "min-h-[52px]"
                       } flex items-center justify-center gap-3 ${
                         productCtaSize === "medium" ? "py-3" : "py-4"
-                      } ${galleryLayout || panels ? "" : "text-[10px]"} font-black tracking-[0.3em] transition-colors duration-300 ${
+                      } ${galleryLayout || panels || grouped ? "" : "text-[10px]"} font-black tracking-[0.3em] transition-colors duration-300 ${
                         isOutOfStock
                           ? "bg-white/[0.06] text-white/60 cursor-not-allowed border border-current/30"
                           : added
@@ -1899,7 +1903,7 @@ export default function BookDetail() {
           )}
 
           {/* Style › Product page › Product page design (frame designs): empty is the boxed buy card. */}
-          <div ref={pageWide ? trackStart : undefined} style={grouped === "band" ? bandVars(productColour(settings?.design, book), tokenSource, tokenSource.bandWordColor) : undefined} data-pdp-layout={productPageLayout(tokenSource) || undefined} className={`fm-pdp-grid mt-8 lg:mt-10 grid grid-cols-1 ${onTop ? "" : "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"} gap-10 xl:gap-14 items-start ${
+          <div ref={pageWide ? trackStart : undefined} style={grouped === "band" ? bandVars(productColour(settings?.design, book), tokenSource, tokenSource.bandWordColor) : grouped === "counter" ? { ...accentPanel(tokenSource, tokenSource.pdpBarColor), ...nameFit(tokenSource, book?.title) } : undefined} data-pdp-layout={productPageLayout(tokenSource) || undefined} className={`fm-pdp-grid mt-8 lg:mt-10 grid grid-cols-1 ${onTop ? "" : "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"} gap-10 xl:gap-14 items-start ${
             productContentPosition === "left" ? "lg:[&>*:first-child]:order-2 lg:[&>*:last-child]:order-1" : ""
           }`}>
 
@@ -2244,6 +2248,14 @@ export default function BookDetail() {
                 return <WallProduct key={rel.id} product={rel} design={tokenSource} href={siteHref(to)} cell={{ across: 1, down: 1, phone: otherBooks.length % 2 && i === otherBooks.length - 1 ? 2 : 1 }} label={rel.title || ""} onOpen={(e) => followInPage(e, () => navigate(to))} />;
               })}
             </div>
+          </section>
+        ) : tokenSource.relatedLook === "rows" ? (
+          <section data-section="products" {...regionProps("relatedBooks")} data-ga-list="Related books" className="fm-related-rows relative z-10">
+            <h2 {...regionProps("relatedHeading")} className="fm-related-standing-head">{related.artist ? getCopy(settings?.design, "relatedArtistHeading", { artist: related.artist }) : getCopy(settings?.design, "relatedHeading")}</h2>
+            <ProductRows attrs={regionProps("relatedGrid")} design={tokenSource} items={otherBooks.map((rel) => {
+              const to = productHref((rel as any).slug || rel.id);
+              return { product: rel, href: siteHref(to), label: rel.title || "", onOpen: (e: any) => followInPage(e, () => navigate(to)) };
+            })} />
           </section>
         ) : tokenSource.relatedLook === "standing" ? (
           // "Standing": the products stand side by side on the page, each as tall as its photo (ColourBands.tsx).

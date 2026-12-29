@@ -23,7 +23,7 @@ import { linePreorderNote } from "../features/site/preorder";
 import { useCurrency } from "../CurrencyContext";
 import { StorefrontThemeStyle } from "../features/site/StorefrontThemeStyle";
 import { bagIsPage } from "../features/site/bagMode";
-import { bandVars, productColour } from "../features/site/bandLayout";
+import { accentPanel, bandVars, productColour } from "../features/site/bandLayout";
 import { cartDrawerCss, cartDrawerFontNames, cartDrawerWidth, relatedHeadCss } from "../features/site/cartDrawerStyle";
 import { googleFontHref } from "../features/site/fonts";
 import { useFocusTrap } from "../lib/useFocusTrap";
@@ -64,6 +64,9 @@ function breakableTitle(title: unknown) {
 const NO_LINES: ReturnType<typeof useCart>["cart"] = [];
 
 /** `page`: the bag on its own page (/cart), for shops whose bag opens as a page (Style › Bag › Where the bag opens). */
+/** Bag designs drawn by styles/page-looks.css. */
+const BAG_LOOKS = ["band", "rows"];
+
 export function CartDrawer({ page = false }: { page?: boolean }) {
   const shopper = useCart();
   const { setIsCartOpen } = shopper;
@@ -324,7 +327,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
     .filter((b, i, all) => b && all.findIndex((x) => x?.id === b.id) === i).slice(0, 4) : [];
 
   /** Style › Bag › Bag design, for the designs whose look is in styles/page-looks.css. */
-  const bagLook = design?.cartDrawerDesign === "band" ? "band" : "";
+  const bagLook = BAG_LOOKS.includes(design?.cartDrawerDesign) ? design.cartDrawerDesign : "";
   const inside = (
           <>
             <StorefrontThemeStyle design={design} />
@@ -501,7 +504,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
 
             {/* Summary ledger + checkout */}
             {cart.length > 0 && (
-              <div data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag total & checkout" className="fm-bag-pad fm-bag-summary pt-5 pb-6 space-y-4">
+              <div data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag total & checkout" className="fm-bag-pad fm-bag-summary pt-5 pb-6 space-y-4" style={bagLook === "rows" ? accentPanel(design, design?.bagSummaryColor) : undefined}>
                 {review ? <>
                   <div role="status" className="space-y-2">
                     <strong>{getCopy(design, "cartReviewTitle")}</strong>

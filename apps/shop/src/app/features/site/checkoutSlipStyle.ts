@@ -52,7 +52,7 @@ function num(d: any, key: string, fallback: number, min: number, max: number): n
 const color = (d: any, key: string, fallback: string) => (has(d[key]) ? clean(d[key]) : fallback);
 
 /** Style › Checkout page › Checkout design: "" the order slip beside the form; the others are in styles/page-looks.css. */
-export const CHECKOUT_LOOKS = ["", "band"] as const;
+export const CHECKOUT_LOOKS = ["", "band", "rows"] as const;
 export const checkoutLook = (design: any): string => ((CHECKOUT_LOOKS as readonly string[]).includes(design?.checkoutLook) ? design.checkoutLook : "");
 
 /** Labels above the boxes (order slip, the default) or inside them (the earlier floating labels). */

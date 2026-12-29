@@ -217,6 +217,28 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "", navShopLabel: "Shop all", footerLinkShop: "Shop all", footerCopyright: "© {year} {name}", newsletterHeading: "One email a month", newsletterText: "", newsletterButton: "Sign up", newsletterPlaceholder: "Your email", notFoundTitle: "Lost", notFoundBody: "The page may have moved, or the link may be wrong.", notFoundShop: "Go to the shop", cartTitle: "Bag", cartCheckoutButton: "Check out", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", relatedHeading: "Looks good with", productDescriptionLabel: "", tabSizeGuide: "Size help", coSummary: "Your order" },
   },
+  "starter-roster": {
+    words: {
+      about: page(p("Calloway is two ovens, four people and a list on the wall. The list came first. We wrote down what we'd like to eat, then worked out how to make it."), p("Most things have stayed on it since. When something new goes up, we all have to want it twice in one week."), p("We start at two in the morning. By the time you read this, the first loaves are out.")),
+      contact: page(p("Big orders, allergies, a cake for Saturday: write to us, and tell us which day you need it.")),
+      shipping: page(h2("Delivery"), p("Bread leaves the morning it's baked. Order before noon and it goes the next day."), h2("Cost"), p("Worked out at checkout from your address and the weight of the parcel."), h2("Pick-up"), p("Choose pick-up at checkout and it's bagged with your name on it from nine."), h2("Something wrong"), p("Send a photo the same day. We bake it again or give you your money back, whichever you like.")),
+    },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/calloway/baker.webp", alt: "A baker carrying three loaves on a board", ctaText: "", ctaUrl: "" },
+    contact: { title: "Say hello", subtitle: "Big orders, allergies, a cake for Saturday: tell us which day you need it.", buttonLabel: "Send message" },
+    sections: {
+      "page:about": [
+        { type: "PageContentSection", settings: { design: "half", titleOverride: "Two ovens and a list", showTitle: true, showBody: true, imageUrl: "/starters/calloway/oat2.webp", imageAlt: "An oat loaf, close up" } },
+        { type: "ProductShowcaseGridSection", settings: { gridStyle: "rows", title: "Start here", note: "", showBar: false, linkText: "The whole list", linkUrl: "/collections/all", productSource: "manual", productSort: "picked", manualSlugs: "country-sourdough, croissants, burnt-cheesecake", productLimit: 3 } },
+      ],
+      "page:contact": [
+        { type: "ContactFormSection", settings: { layout: "photo", fieldLook: "boxes", title: "Say hello", subtitle: "Big orders, allergies, a cake for Saturday: tell us which day you need it.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "hello@calloway.example", imageUrl: "/starters/calloway/knots2.webp", imageAlt: "A cinnamon knot, close up" } },
+      ],
+      "page:shipping-returns": [
+        { type: "PageContentSection", settings: { design: "half", bodyRows: "lines", rowHeads: "plain", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: "/starters/calloway/flour2.webp", imageAlt: "A bag of flour and a scoop" } },
+      ],
+    },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "Everything", footerAbout: "", navShopLabel: "The list", footerLinkShop: "The list", footerCopyright: "© {year} {name}", notFoundTitle: "Not on the list", notFoundBody: "This page has sold out, or it never existed.", notFoundShop: "See the list", cartTitle: "Your bag", cartCheckoutButton: "Check out", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", relatedHeading: "Good with it", productDescriptionLabel: "", coSummary: "Your order" },
+  },
   "starter-mural": {
     words: {
       about: page(p("Ordway is five people in one room, making clothes that go together. We started because our own wardrobes didn't."), p("Every new piece has to work with everything already on the rail. If it needs something new to go with it, we don't make it."), p("That's why there are fourteen things here and not four hundred.")),

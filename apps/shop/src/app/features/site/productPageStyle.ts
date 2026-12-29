@@ -470,7 +470,7 @@ export const productPageFontNames = (d: any): string[] =>
  *                  and price in the accent colour, pill quantity and choices, the delivery line on a tinted card and the
  *                  details as plain ruled rows.
  */
-export const PDP_LAYOUTS = ["", "open", "hero", "editorial", "split", "market", "quiet", "gallery", "mosaic", "stack", "panels", "band"] as const;
+export const PDP_LAYOUTS = ["", "open", "hero", "editorial", "split", "market", "quiet", "gallery", "mosaic", "stack", "panels", "band", "counter"] as const;
 export type PdpLayout = (typeof PDP_LAYOUTS)[number];
 export const PDP_LAYOUT_OPTIONS: { value: PdpLayout; label: string }[] = [
   { value: "", label: "Buy card: photo beside a boxed buy card (default)" },
@@ -573,7 +573,7 @@ function screenEdgeCss(layout: (typeof EDGE_LAYOUTS)[number], whole = false): st
 export const panelsOn = (d: any): boolean => productPageLayout(d) === "panels" && !photosOnTop(d);
 
 /** The full-width designs whose parts are drawn in named groups (BookDetail.tsx › groupedParts), their look in styles/page-looks.css. */
-const GROUPED = ["band"];
+const GROUPED = ["band", "counter"];
 export const groupedLayout = (d: any): string => (GROUPED.includes(productPageLayout(d)) && !photosOnTop(d) ? productPageLayout(d) : "");
 
 /** The lines are the gaps between the panels, the line colour showing through (as on the wall, styles/page-parts.css). */
@@ -703,6 +703,7 @@ export function productPageLayoutCss(d: any): string {
         + beside(`@media ${PDP_WIDE}{${S} .fm-pdp-grid[data-pdp-layout="quiet"][data-pdp-layout]{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:80px;}${Q} .fm-pdp-info{max-width:440px;}}`);
     }
     case "band":
+    case "counter":
       return photosOnTop(d) ? open : "";
     case "panels":
       return photosOnTop(d) ? open : panelsCss(d);
