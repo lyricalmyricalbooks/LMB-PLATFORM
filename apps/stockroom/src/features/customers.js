@@ -1136,12 +1136,16 @@ async function _recordCampaign() {
   await _persistCampaigns();
 }
 
-/** Nothing went out: the words stay as a draft, a new one when they were never saved. */
+/** Nothing went out: the words, as they were when Send was pressed, stay as a draft (the saved one, or a new one). */
 async function _keepCampaignDraft() {
   const run = _campaignRun;
-  if (CAMPAIGNS.some(c => c.id === run.draftId)) return;
-  run.draftId = 'c-' + Date.now();
-  CAMPAIGNS.unshift({ id: run.draftId, subject: run.subject, body: run.body, segment: run.segment, replyTo: run.replyTo, status: 'draft', createdAt: today(), stats: null });
+  const words = { subject: run.subject, body: run.body, segment: run.segment, replyTo: run.replyTo };
+  const saved = CAMPAIGNS.find(c => c.id === run.draftId);
+  if (saved) Object.assign(saved, words);
+  else {
+    run.draftId = 'c-' + Date.now();
+    CAMPAIGNS.unshift({ id: run.draftId, ...words, status: 'draft', createdAt: today(), stats: null });
+  }
   await _persistCampaigns();
 }
 

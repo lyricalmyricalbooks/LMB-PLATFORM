@@ -31,8 +31,9 @@ beforeEach(async () => {
 afterEach(() => { if ($('c-force-mock')) $('c-force-mock').checked = false; });
 
 const yes = async () => { await app.settle(); app.answerConfirm(true); };
-async function sendDraft() {
+async function sendDraft(change = () => {}) {
   await window.editCampaignDraft('d1');
+  change();
   const going = window.sendCampaignLaunch();
   await yes();
   await going;
@@ -62,6 +63,13 @@ describe('a campaign', () => {
     expect(campaigns()[0]).toMatchObject({ status: 'sent', stats: { success: 1, failed: 1 } });
     await window.retryCampaignEmail(1);
     expect(campaigns()[0].stats).toMatchObject({ success: 2, failed: 0 });
+  });
+
+  it('keeps what was changed in the draft just before a send that failed', async () => {
+    refuse = new Set(['ana@readers.test', 'bo@readers.test']);
+    await sendDraft(() => { $('c-subject').value = 'Newer news'; });
+    expect(campaigns()).toHaveLength(1);
+    expect(campaigns()[0]).toMatchObject({ id: 'd1', status: 'draft', subject: 'Newer news', replyTo: 'hello@mothpress.test' });
   });
 
   it('a practice run sends nothing and leaves the draft', async () => {
