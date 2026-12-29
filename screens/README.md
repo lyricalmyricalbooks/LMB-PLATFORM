@@ -20,6 +20,9 @@ node screens/run.mjs shop-admin find  --out /tmp/before     # opens everything; 
 node screens/run.mjs shop-admin shoot --out /tmp/before     # day, night and phone pictures of every screen
 ```
 
+A pop-up or menu is photographed by itself, so a new look on the page behind it can't hide that the pop-up was skipped.
+Tried on 28 December 2026: page headings were changed and the pop-ups left alone; the compare named the four pop-ups.
+
 `missed.json` names what could not be opened. Each entry needs a recipe in `recipes/<app>.mjs` (written steps to
 reach it) or a reason in that file's `CANT_OPEN`.
 

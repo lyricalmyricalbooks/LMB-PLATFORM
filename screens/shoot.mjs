@@ -57,25 +57,37 @@ export async function shoot({ app, browser, map, out, workers, near }) {
         const name = nameOf(screen), id = short(keyOf(screen));
         try {
           await tab.page.setViewportSize({ width: 1440, height: 900 });
-          if (!(loaded && app.leave && !screen.start.query && !screen.start.do && await app.leave(tab.page, screen.start))) await goto(tab.page, app, screen.start);
+          const soft = loaded && app.leave && !screen.start.query && !screen.start.do && await app.leave(tab.page, screen.start);
+          if (!soft) await goto(tab.page, app, screen.start);
           loaded = true;
-          let reached = true;
-          for (const s of screen.path) if (!(await step(tab.page, app, s, near))) { reached = false; break; }
+          const walk = async (loose) => { for (const s of screen.path) if (!(await step(tab.page, app, s, loose))) return false; return true; };
+          let reached = await walk(near);
+          // Leaving and coming back keeps what earlier presses changed: start the app afresh before giving up, and go by
+          // the button's words when the code has moved since it was found.
+          if (!reached) { await goto(tab.page, app, screen.start); reached = await walk(true); }
           if (!reached) { lost.push({ name, why: "a button on the way isn't there any more" }); continue; }
           const views = {};
           for (const [view, v] of Object.entries(VIEWS)) {
             if (v.mainOnly && screen.path.length) continue;
-            // A menu is placed where its button was when it opened, so shrinking the window afterwards draws it off screen.
-            if (view === "phone" && screen.kind === "menu") continue;
             await tab.page.setViewportSize({ width: v.width || 1440, height: v.height || 900 });
             if (v.night) await tab.page.evaluate(app.night);
             await settle(tab.page, 1500);
+            // A menu is placed where its button was when it opened, and a pop-up may close as the window shrinks: go to
+            // it again at this size. A screen with no phone version gets no phone picture.
+            const layered = screen.kind === "popup" || screen.kind === "menu";
+            if (view === "phone" && (screen.kind === "menu" || (layered && !(await tab.page.evaluate(() => window.__probe.layers().length))))) {
+              await goto(tab.page, app, screen.start);
+              if (!(await walk(true)) || !(await tab.page.evaluate(() => window.__probe.layers().length))) continue;
+            }
             const file = `${id}-${view}.png`;
             // A page scrolls inside its own frame, so the window grows to hold it all.
             const tall = await tab.page.evaluate(() => Math.max(0, ...[document.scrollingElement, ...document.querySelectorAll("main, main *, [role=dialog] *")].filter((e) => e && /auto|scroll/.test(getComputedStyle(e).overflowY) || e === document.scrollingElement).map((e) => e.scrollHeight - e.clientHeight)));
             if (tall > 4) await tab.page.setViewportSize({ width: v.width || 1440, height: Math.min((v.height || 900) + tall, 6000) });
+            const alone = await tab.page.evaluate(() => window.__probe.alone());
             const seen = await tab.page.evaluate(facts, app.tokens);
-            await tab.page.screenshot({ path: path.join(dir, file), animations: "disabled", caret: "hide" });
+            if (alone) await tab.page.locator("[data-scr-layer]").screenshot({ path: path.join(dir, file), animations: "disabled", caret: "hide" });
+            else await tab.page.screenshot({ path: path.join(dir, file), animations: "disabled", caret: "hide" });
+            if (alone) await tab.page.evaluate(() => window.__probe.bare());
             views[view] = { file, ...seen };
             if (v.night) await tab.page.evaluate(() => { for (const e of document.querySelectorAll("[data-rp-appearance=dark]")) e.setAttribute("data-rp-appearance", "light"); for (const e of document.querySelectorAll("[data-admin-theme=dark]")) e.setAttribute("data-admin-theme", "reso"); });
           }

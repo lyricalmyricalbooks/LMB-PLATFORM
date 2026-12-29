@@ -27,6 +27,19 @@
     },
     /** The layers open now, each with the code it came from and its title. */
     layers: () => layers().map((el) => ({ menu: /menu|listbox/.test(el.getAttribute("role") || ""), title: text(el.querySelector("h1,h2,h3")) || el.getAttribute("aria-label") || text(el), chain: chain(el) })),
+    /** Leaves only the top layer on screen, over flat grey, so a picture of a pop-up can't change just because the page
+     *  behind it did. Says whether there was one; bare() puts the page back. */
+    alone() {
+      const top = layers().at(-1);
+      if (!top) return false;
+      top.setAttribute("data-scr-layer", "");
+      const css = document.createElement("style");
+      css.id = "scr-alone";
+      css.textContent = "html,body{background:#808080!important}body *{visibility:hidden!important}[data-scr-layer],[data-scr-layer] *{visibility:visible!important}";
+      document.head.append(css);
+      return true;
+    },
+    bare() { document.getElementById("scr-alone")?.remove(); document.querySelectorAll("[data-scr-layer]").forEach((e) => e.removeAttribute("data-scr-layer")); },
     folds() { let n = 0; for (let i = 0; i < 4; i++) for (const d of document.querySelectorAll("details:not([open])")) { d.open = true; n++; } return n; },
     /** What the screen is, apart from the records on it: used to tell whether a press changed anything. */
     state() {
