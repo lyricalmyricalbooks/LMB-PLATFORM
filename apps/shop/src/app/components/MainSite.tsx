@@ -813,7 +813,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
       // The shop filter bar (Style › Shop page heading & filters): All · categories · In stock.
       // "Joined" (24 December's words bar has its own rule): one ruled row across the page, with a choice to pick on its right.
       const joined = shopFilterBarJoined(storefrontDesign);
-      const barPick = joined && storefrontDesign?.shopFilterBarPick !== false ? wallPick(baseFilteredItems, storefrontDesign?.shopFilterBarPickName) : null;
+      const barPick = joined && storefrontDesign?.shopFilterBarPick !== false ? wallPick(baseFilteredItems, storefrontDesign?.shopFilterBarPickName, filterSettings) : null;
       const barItems: WallBarItem[] = !joined ? [] : [
         ...(filterBarCategories.length ? [{ name: "ALL", value: "ALL" as any }, ...filterBarCategories.map((c: any) => ({ name: typeof c === "string" ? c : c.name, value: c }))] : []).map((chip: any) => {
           const current = chip.value === "ALL" ? activeCategory === "ALL" : (typeof activeCategory === "string" ? activeCategory : activeCategory?.name) === chip.name;

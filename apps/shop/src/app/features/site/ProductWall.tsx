@@ -11,7 +11,7 @@ import { gridPhotoSizes, photoSrcSet } from "./photoSources";
 import { PhotoToneDefs } from "./PhotoToneDefs";
 import CardHoverPhoto from "./CardHoverPhoto.tsx";
 import { cardHoverPhoto } from "./cardHoverPhoto";
-import { choiceFilterKey, filterRowsIn, matchesOptions, type FilterGroup } from "./catalogFilters";
+import { choiceFilterKey, filterRowsIn, matchesOptions, type FilterGroup, type ShopFilterSettings } from "./catalogFilters";
 import { shopFilterBarCategories } from "./shopFilterBar";
 import { getFilteredItems, getPublishedBooks } from "./selectors";
 import { slugify } from "./storeMenu";
@@ -20,12 +20,13 @@ import { longestWord, wallCells, wallCellStyle, wallWordsAt, type WallCell } fro
 /**
  * The one choice the bar offers beside the categories: the named one ("Size", "Finish", whatever the shop's products
  * have), else the choice most of these products come in. Nothing when they have no choices, so the bar never shows an
- * empty place.
+ * empty place. The shop page passes the owner's Products › Filters settings, so the bar offers what the list can filter by:
+ * a filter switched off stays off, and the owner's names and colour groups are used.
  */
-export function wallPick(products: any[], name?: unknown): FilterGroup | null {
-  const groups = filterRowsIn(products).flatMap((r) => (r.group ? [r.group] : []));
+export function wallPick(products: any[], name?: unknown, filters?: ShopFilterSettings): FilterGroup | null {
+  const groups = filterRowsIn(products, filters).flatMap((r) => (r.group && r.shown ? [{ ...r.group, name: r.name }] : []));
   const wanted = choiceFilterKey(name);
-  if (wanted) return groups.find((g) => g.key === wanted) ?? null;
+  if (wanted) return groups.find((g) => g.key === wanted || choiceFilterKey(g.name) === wanted) ?? null;
   return groups.filter((g) => g.fromChoices).sort((a, b) => b.products - a.products)[0] ?? null;
 }
 
