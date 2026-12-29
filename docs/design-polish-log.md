@@ -718,3 +718,8 @@ bag, checkout, thank-you, order tracking, sign-in, saved list, search, filters, 
 - Log a cost: the receipt and the amount come first; who was paid, trip, reference and currency are one press away.
 - New discount: what shoppers get comes before the code; several codes and the note are one press away.
 - New invoice, quote and repeating invoice: who and when it is due; the number, dates and filing are one press away, with what they hold written beside the button.
+
+## 29 December 2026, Messages like email (Julian's pick)
+
+- The list and the open message stand side by side; a phone shows one or the other. It opens on whoever has waited longest.
+- After an answer, "Next" goes to the next person who has had none. The week chart and the answered ring moved under the mailbox.
