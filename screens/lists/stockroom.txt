@@ -2,7 +2,7 @@ ask:src/features/bigcartel.js#dismissAllBigCartelGaps/ask[Set all * order* aside
 ask:src/features/bigcartel.js#renumberPlaceholderOrder/ask[Rename * to *? This is the same sale. Using the real order n]
 ask:src/features/bigcartel.js#voidPlaceholderDuplicate/ask[Void *? This sale is recorded twice, so * cop* taken off you]
 ask:src/features/customers.js#deleteCampaign/ask[Are you sure you want to delete this campaign?]
-ask:src/features/customers.js#sendCampaignLaunch/ask[Are you sure you want to send this campaign to * recipient(s]
+ask:src/features/customers.js#sendCampaignLaunch/ask[This practises sending “*” to *. No email leaves the app.]
 ask:src/features/customers.js#sendCampaignLaunch/ask[Warning: * recipient(s) have invalid email addresses and wil]
 ask:src/features/dashboard.js#deleteArtistPayout/ask[Delete this payout record?]
 ask:src/features/dashboard.js#recordArtistSettlement/ask[* This clears the held sales and both outstanding balances i]
