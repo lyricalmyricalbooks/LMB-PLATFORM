@@ -53,6 +53,11 @@ export function searchJobs(text: string, productWords: readonly string[] = ["pro
   return jobs;
 }
 
+const STOCKROOM_JOBS: SearchJob["kind"][] = ["newInvoice", "fairMode", "recordSale", "logExpense"];
+/** Whether this shop has what a job opens, so the search never offers one that does nothing. */
+export const jobFits = (job: SearchJob, has: { stockroom: boolean; orderForm: boolean }): boolean =>
+  STOCKROOM_JOBS.includes(job.kind) ? has.stockroom : job.kind === "newOrder" ? has.orderForm : true;
+
 /** The words on a job's row. */
 export function jobLabel(job: SearchJob, productWord = "product"): string {
   switch (job.kind) {

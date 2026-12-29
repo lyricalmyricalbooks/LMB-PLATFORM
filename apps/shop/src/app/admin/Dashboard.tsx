@@ -1479,7 +1479,7 @@ export function Dashboard() {
             {/* Phones: the wordmark sits in the top bar (the rail is a drawer there). */}
             {COMBINED && fairMode && <span className="rp-fair-pill">Fair mode · offline-ready</span>}
             <a className="rp-topbar-wordmark" href="#overview" onClick={(e) => { e.preventDefault(); void goTo("overview"); }}>{shopNameFromSettings(settings)}</a>
-            <GlobalSearch destinations={destinations} browse={browse} onOpenBook={handleEditBook} onJob={runSearchJob} onDesigner={(find) => { void openDesignerAt({ find }); }} waysOffered={waysOffered} shortcut={!showEditor && !(activeTab === "settings" && settingsTab === "designer")}
+            <GlobalSearch destinations={destinations} browse={browse} onOpenBook={handleEditBook} onJob={runSearchJob} jobsNeed={{ stockroom: COMBINED, orderForm: !features.off.includes("paylinks") }} onDesigner={(find) => { void openDesignerAt({ find }); }} waysOffered={waysOffered} shortcut={!showEditor && !(activeTab === "settings" && settingsTab === "designer")}
               appBooks={appSearch.books} appConnected={appSearch.connected} request={searchRequest}
               onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }}
               onOpenCustomer={showCustomer} collections={settings?.collections} blogOff={features.off.includes("blog")}

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { jobLabel, orderByNumber, searchJobs, type SearchJob } from "../searchActions";
+import { jobFits, jobLabel, orderByNumber, searchJobs, type SearchJob } from "../searchActions";
 import { ArrowRight, ChevronDown, Construction, Copy, DoorClosed, DoorOpen, LayoutDashboard, MoreHorizontal, Plus, Search, SlidersHorizontal, Store, X } from "lucide-react";
 import { MenuFace, MenuSheet, useNewMenus } from "../pickers/newMenus";
 import { adminApi } from "../api";
@@ -27,7 +27,8 @@ const openInApp = (url: string = INVENTORY_APP_URL) => { if (!openInventoryApp(w
 /** One menu item in the "everything" panel; one with a single page is just its own name. */
 export type BrowseGroup = { id: string; label: string; icon?: ComponentType<any>; tone?: string; pages: { id: string; label: string; run: () => void }[] };
 
-export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCustomer, shortcut = true, appBooks = null, appConnected = false, request, onJob, onDesigner, onOpenPage, onOpenCollection, collections, blogOff, waysOffered = false, browse }: {
+const EVERYTHING = { stockroom: true, orderForm: true };
+export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCustomer, shortcut = true, appBooks = null, appConnected = false, request, onJob, jobsNeed = EVERYTHING, onDesigner, onOpenPage, onOpenCollection, collections, blogOff, waysOffered = false, browse }: {
   destinations: Array<{ id: string; label: string; /** Where it is ("Marketing"), shown beside it. */ where?: string; keywords?: readonly string[]; run: () => void }>;
   onOpenBook: (book: any) => void;
   onOpenOrder?: (id: string) => void;
@@ -42,6 +43,7 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
   request?: { q: string; n: number } | null;
   /** Search that does things (simpler admin, change 10): runs a job typed in the box ("add product", "refund 1042"). */
   onJob?: (job: SearchJob, order?: any) => void;
+  /** Left out: a shop with everything. */ jobsNeed?: { stockroom: boolean; orderForm: boolean };
   /** Looks for the same words in the designer (its settings, words and parts of pages). */
   onDesigner?: (words: string) => void;
   /** The website's own pages and blog posts, found by name. They are read on first focus, only when this is given. */
@@ -138,7 +140,7 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
     ] : [];
     const jobs = onJob ? searchJobs(q, [w("product"), "product", "book", "item"]).flatMap((job) => {
       const order = job.kind === "order" ? orderByNumber(orders || [], job.number) : undefined;
-      if ((job.kind === "order" && !order) || (job.kind === "waysToSell" && !waysOffered)) return [];
+      if (!jobFits(job, jobsNeed) || (job.kind === "order" && !order) || (job.kind === "waysToSell" && !waysOffered)) return [];
       return [{ key: `do-${job.kind}-${job.kind === "order" ? job.number : ""}`, label: jobLabel(job.kind === "order" && order ? { ...job, number: String(order.orderId || order.id).replace(/^#/, "") } : job, w("product")), kind: "Do", run: () => onJob(job, order) }];
     }) : [];
     // The website's own settings are too many to list here: hand the words to the designer's Find. Last, and only once the
@@ -150,7 +152,7 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
     const loose = found || booksState === "loading" || booksState === "idle" ? [] : findPlacesLoosely(destinations, term)
       .map((d) => ({ key: `nav-${d.id}`, label: d.label, kind: "Go to", where: d.where, run: d.run }));
     return [...jobs, ...nav, ...loose, ...bk, ...site, ...ord, ...cust, ...designer, ...inApp];
-  }, [q, books, booksState, orders, destinations, onOpenBook, onOpenOrder, onOpenCustomer, appBooks, appConnected, onJob, onDesigner, onOpenPage, onOpenCollection, pages, collections, blogOff, waysOffered, w]);
+  }, [q, books, booksState, orders, destinations, onOpenBook, onOpenOrder, onOpenCustomer, appBooks, appConnected, onJob, jobsNeed.stockroom, jobsNeed.orderForm, onDesigner, onOpenPage, onOpenCollection, pages, collections, blogOff, waysOffered, w]);
   // What this admin found itself (the inventory app rows don't count as "something found").
   const ownCount = results.filter((r) => r.kind !== APP_KIND && r.kind !== DESIGNER_KIND).length;
 
