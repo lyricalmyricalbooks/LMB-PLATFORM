@@ -27,11 +27,14 @@ export function nearArea(code: string, country: 'CA' | 'US'): string {
   return /^[ABCEGHJ-NPRSTVXY]\d/.test(clean) ? clean.slice(0, 2) : '';
 }
 
+/** What a pickup spot made for the owner says until they write their own. */
+export const PICKUP_WORDS = 'Free pickup. We’ll email you the pickup details.';
+
 /** A first pickup: free, off, open to everyone, in the shop's own city. The street stays out until the owner adds it. */
 export const newPickup = (home: ShopHome, withStreet = false): PickupLocation => ({
   id: crypto.randomUUID(), enabled: false, name: 'Local pickup', price: 0, postalPrefixes: [],
   address: { street: withStreet ? home.street : '', city: home.city, state: home.state, zip: withStreet ? home.zip : '', country: home.country === 'US' ? 'United States' : 'Canada' },
-  instructions: 'Free pickup. We’ll email you the pickup details.', hours: '', estimate: '',
+  instructions: PICKUP_WORDS, hours: '', estimate: '',
 });
 
 /** The areas or codes typed in a box, separated by commas or new lines. */

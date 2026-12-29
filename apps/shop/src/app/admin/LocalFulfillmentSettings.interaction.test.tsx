@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { beforeEach, expect, it, vi } from 'vitest';
 const { getSettings, updateLocalFulfillment } = vi.hoisted(() => ({ getSettings: vi.fn(), updateLocalFulfillment: vi.fn() }));
 vi.mock('./api', () => ({ adminApi: { getSettings, updateLocalFulfillment } }));
+import { PICKUP_WORDS } from './pickupHome';
 import { LocalFulfillmentSettings, useLocalFulfillmentDraft } from './LocalFulfillmentSettings';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const VANCOUVER = { street: '1 Example Lane', city: 'Vancouver', state: 'BC', zip: 'V6B 1A1', country: 'Canada' };
@@ -146,5 +147,17 @@ it('reads a saved Toronto pickup as it was, and an American shop in ZIP codes', 
   await act(async () => root.unmount());
   root = await show({ location: { city: 'Portland', state: 'OR', zip: '97205', country: 'United States' }, localFulfillment: { enabled: true, pickupLocations: [pickup()], deliveryZones: [] } });
   expect(field<HTMLSelectElement>('Who can choose pickup').textContent).toContain('972 ZIP codes');
+  await act(async () => root.unmount());
+});
+
+it('folds away what is optional until a pickup spot has some of it', async () => {
+  const fold = () => container.querySelector('.rp-fold')!;
+  let root = await show({ location: VANCOUVER, localFulfillment: { enabled: true, pickupLocations: [pickup({ hours: '', estimate: '', instructions: PICKUP_WORDS })], deliveryZones: [] } });
+  expect(fold().getAttribute('data-open')).toBe('false');
+  expect(fold().contains(field('Opening hours'))).toBe(true);
+  expect(fold().contains(field('Name shoppers see'))).toBe(false);
+  await act(async () => root.unmount());
+  root = await show({ location: VANCOUVER, localFulfillment: { enabled: true, pickupLocations: [pickup({ hours: 'Monday to Friday, 9 to 5' })], deliveryZones: [] } });
+  expect(fold().getAttribute('data-open')).toBe('true');
   await act(async () => root.unmount());
 });

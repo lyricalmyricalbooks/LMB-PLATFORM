@@ -261,3 +261,9 @@ it("leaves the owner where they went while a save was on its way", async () => {
   await act(async () => { find("Save")!.click(); find("Profiles tab")!.click(); });
   expect(words(document.querySelector("output"))).toBe("profiles"); expect(w.profiles[0].zones[0].rates[0].base).toBe(10);
 });
+it("leads with the prices on a profile you have, and with the name on a new one", async () => {
+  w.profiles.push(heavy()); w.books[2].shippingProfileId = "h"; await open();
+  const names = () => [...document.querySelectorAll(".shn-main > section")].map((x) => x.getAttribute("aria-label") || x.getAttribute("aria-labelledby"));
+  await press("Change this price"); await soon(); expect(names()).toEqual(["shn-where", "Name", "shn-goods", "shn-order"]);
+  await press("Profiles tab"); await press("New profile"); await press("Something elseStart from your usual prices."); expect(names()).toEqual(["Name", "shn-goods", "shn-where", "shn-order"]);
+});

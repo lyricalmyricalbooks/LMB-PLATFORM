@@ -8,6 +8,7 @@ import { validateLocalFulfillment, type LocalFulfillmentConfig } from "../../../
 import { adminApi } from "../api";
 import { readLocalFulfillment } from "../localFulfillmentDraft";
 import { HOME_SIGN, SHOP_COUNTRY } from "../moneySign";
+import { PICKUP_WORDS } from "../pickupHome";
 import { copyZones } from "../shippingProfileStarters";
 import { isEmpty, picksOf, suggestName, zoneFromPicks, zoneSummary, countriesOf, type Picks } from "../shipping/zonePlaces";
 import { cleanProfile, GENERAL, nameProblem, normalizeRate } from "../shipping/profilesWorkspace";
@@ -249,7 +250,7 @@ const setPickup = local("Saving…", ({ spot, add, set, address }, now, home) =>
   const spots = now.pickupLocations, was = add || !spots.length ? null : spot ? one(spots, spot, (x) => x.name, `You have no pick-up spot called ${spot}.`) : spots.length === 1 ? spots[0] : stop(`Which one do you mean: ${spots.map((x) => x.name).join(", ")}?`);
   if (add && matches(spots, set.name, (x) => x.name).length) stop(`You have ${set.name} already. Ask me to change it instead.`);
   if (!was && !add && set.enabled === false) stop("Pick-up is off already.");
-  const start = was || { id: newId(), enabled: true, name: "Local pickup", price: 0, postalPrefixes: [], address: { street: "", city: home.city || "", state: home.state || "", zip: "", country: SHOP_COUNTRY === "US" ? "United States" : "Canada" }, hours: "", estimate: "", instructions: "Free pickup. We’ll email you the pickup details." };
+  const start = was || { id: newId(), enabled: true, name: "Local pickup", price: 0, postalPrefixes: [], address: { street: "", city: home.city || "", state: home.state || "", zip: "", country: SHOP_COUNTRY === "US" ? "United States" : "Canada" }, hours: "", estimate: "", instructions: PICKUP_WORDS };
   if ((address.street || start.address.street) && !(address.city || start.address.city) || !(address.state || start.address.state)) stop(`Say which city and ${SHOP_COUNTRY === "US" ? "state" : "province"} it's in too.`);
   const spotNow: Rec = { ...start, ...set, address: { ...start.address, ...address } }, next = was ? spots.map((x) => (x.id === was.id ? spotNow : x)) : [...spots, spotNow];
   return { yes: set.enabled === false ? "Turn it off" : was ? "Save it" : "Add it", next: { ...now, enabled: spotNow.enabled ? true : now.enabled, pickupLocations: next as never }, said: spotNow.enabled ? "Saved. Shoppers can choose it at the checkout." : "Saved. Shoppers can't choose it now.", rows: [...(was && spots.length > 1 ? [["Spot", was.name] as Row] : []), ...differs(was, spotNow), ...(!was && !inShort({ ...spotNow.address, city: "", state: "" }) ? [["Careful", "There's no street yet. Tell shoppers where to come, or add it"] as Row] : [])] };
