@@ -5,14 +5,23 @@
   const made = (window.__made ||= new WeakMap());
   const siteOf = (fiber) => { const s = fiber.memoizedProps && typeof fiber.memoizedProps === "object" && made.get(fiber.memoizedProps); return s || ""; };
   const fiberOf = (el) => { for (const k in el) if (k.startsWith("__reactFiber$")) return el[k]; return null; };
-  const seen = (el) => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && (el.checkVisibility?.({ visibilityProperty: true }) ?? true); };
+  // What sits inside a closed fold or drop-down still measures as if it were there.
+  const shut = (el) => { const d = el.closest("details:not([open])"); return !!d && d !== el && !el.closest("summary"); };
+  const seen = (el) => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && !shut(el) && (el.checkVisibility?.({ visibilityProperty: true }) ?? true); };
   const text = (el, n = 60) => (el?.innerText || el?.textContent || "").trim().replace(/\s+/g, " ").slice(0, n);
   const plain = (s) => s.replace(/[\d.,:$€£%]+/g, "#");
   // The layers on top of the page, lowest first. A menu inside a pop-up is above it.
   const LAYERS = '[role=dialog],[role=alertdialog],dialog[open],[role=menu],[role=listbox]:not(select)';
-  const layers = () => [...document.querySelectorAll(LAYERS)].filter(seen);
-  const chain = (el) => { const out = []; for (let f = fiberOf(el); f; f = f.return) { const s = siteOf(f); if (s) out.push(s); } return out; };
-  const press = 'button,a[href],summary,[role=button],[role=tab],[role^=menuitem],[role=option],[role=switch],input[type=checkbox],input[type=radio],select,tr,li,article,[tabindex="0"]';
+  // An app may draw pop-ups as plain boxes (window.__layers says which).
+  const layers = () => [...document.querySelectorAll(window.__layers ? `${LAYERS},${window.__layers}` : LAYERS)].filter((el) => seen(el) && (el.checkVisibility?.({ opacityProperty: true }) ?? true));
+  // Plain pages carry their marks on the element itself (vanilla.mjs); React keeps them beside its own records.
+  const chain = (el) => {
+    const out = [];
+    for (let f = fiberOf(el); f; f = f.return) { const s = siteOf(f); if (s) out.push(s); }
+    if (!fiberOf(el)) for (let e = el; e; e = e.parentElement) { const s = e.getAttribute("data-scr-at"); if (s) out.push(s); }
+    return out;
+  };
+  const press = 'button,a[href],summary,[role=button],[role=tab],[role^=menuitem],[role=option],[role=switch],input[type=checkbox],input[type=radio],select,tr,li,article,[tabindex="0"],[data-scr-click]';
 
   window.__probe = {
     /** Every place in the code that has something on screen right now. */
@@ -23,10 +32,11 @@
         if (!f0 || !seen(el)) continue;
         for (let f = f0; f && !done.has(f); f = f.return) { done.add(f); const s = siteOf(f); if (s) out.add(s); }
       }
+      for (const el of document.querySelectorAll("[data-scr-at]")) if (seen(el)) out.add(el.getAttribute("data-scr-at"));
       return [...out];
     },
     /** The layers open now, each with the code it came from and its title. */
-    layers: () => layers().map((el) => ({ menu: /menu|listbox/.test(el.getAttribute("role") || ""), title: text(el.querySelector("h1,h2,h3")) || el.getAttribute("aria-label") || text(el), chain: chain(el) })),
+    layers: () => layers().map((el) => ({ menu: /menu|listbox/.test(el.getAttribute("role") || ""), title: text(el.querySelector("h1,h2,h3")) || el.getAttribute("aria-label") || text(el), said: text(el, 400), chain: chain(el) })),
     /** Leaves only the top layer on screen, over flat grey, so a picture of a pop-up can't change just because the page
      *  behind it did. Says whether there was one; bare() puts the page back. */
     alone() {
@@ -40,13 +50,13 @@
       return true;
     },
     bare() { document.getElementById("scr-alone")?.remove(); document.querySelectorAll("[data-scr-layer]").forEach((e) => e.removeAttribute("data-scr-layer")); },
-    folds() { let n = 0; for (let i = 0; i < 4; i++) for (const d of document.querySelectorAll("details:not([open])")) { d.open = true; n++; } return n; },
+    folds() { let n = 0; for (let i = 0; i < 4; i++) for (const d of document.querySelectorAll("details:not([open])")) { if (d.matches("[class*=menu]") || d.querySelector(":scope > [role=menu]")) continue; d.open = true; n++; } return n; },
     /** What the screen is, apart from the records on it: used to tell whether a press changed anything. */
     state() {
       const tabs = [...document.querySelectorAll('[aria-selected=true],[aria-current],[aria-pressed=true],[aria-checked=true],[aria-expanded=true]')].filter(seen).map((e) => plain(text(e, 30))).join("|");
-      return [location.pathname + location.hash, layers().map((l) => plain(text(l.querySelector("h1,h2,h3")) || l.getAttribute("aria-label") || "")).join("|"), tabs, document.querySelectorAll("main *").length].join("¦");
+      return [location.pathname + location.hash, layers().length, layers().map((l) => plain(text(l.querySelector("h1,h2,h3")) || l.getAttribute("aria-label") || "")).join("|"), tabs, document.querySelectorAll("main *").length].join("¦");
     },
-    busy: () => document.querySelectorAll('[aria-busy=true],[class*=skeleton]').length + "|" + document.querySelectorAll("*").length + "|" + document.body.innerText.length + "|" + [...document.images].filter((i) => !i.complete && i.loading !== "lazy" && seen(i)).length,
+    busy: () => [...document.querySelectorAll('[aria-busy=true],[class*=skeleton]')].filter(seen).length + "|" + document.querySelectorAll("*").length + "|" + document.body.innerText.length + "|" + [...document.images].filter((i) => !i.complete && i.loading !== "lazy" && seen(i)).length,
     /** Everything that can be pressed in the top layer. Rows of a list share one place in the code, so few are pressed. */
     controls(kit, skip) {
       document.querySelectorAll("[data-scr]").forEach((e) => e.removeAttribute("data-scr"));
@@ -57,11 +67,12 @@
         if (!seen(el) || el.disabled || el.getAttribute("aria-disabled") === "true" || el.closest("[inert]")) continue;
         const f = fiberOf(el), props = f?.memoizedProps || {};
         const native = /^(BUTTON|A|SUMMARY|INPUT|SELECT)$/.test(el.tagName);
-        if (!native && !props.onClick) continue;
+        if (!native && !props.onClick && !el.hasAttribute("data-scr-click")) continue;
         if (el.tagName === "A" && (el.target === "_blank" || /^(mailto|tel):/.test(el.getAttribute("href") || "") || (/^https?:/.test(el.href) && new URL(el.href).origin !== location.origin))) continue;
         const from = chain(el);
         if (from.some((s) => skip.some((k) => s.startsWith(k)))) continue;
-        const site = from.find((s) => !isKit(s)) || from[0] || "";
+        // On a plain page most buttons sit under no mark: the nearest named box stands in.
+        const site = from.find((s) => !isKit(s)) || from[0] || (f ? "" : `#${el.closest("[id]")?.id || el.className || el.tagName}`);
         const role = el.getAttribute("role") || "";
         const words = plain(el.getAttribute("aria-label") || text(el, 40) || el.getAttribute("title") || el.name || "");
         const key = `${site}|${words}`;

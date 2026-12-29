@@ -43,14 +43,19 @@ export async function openTab(browser, app, view) {
   page.on("popup", (p) => p.close().catch(() => {}));
   page.crashes = [];
   page.on("pageerror", (e) => page.crashes.push(e.message));
-  await page.clock.setFixedTime(NOW);
+  // Pages whose server keeps real time (the walkthrough) would see a sign-in from another day.
+  if (app.clock !== "real") await page.clock.setFixedTime(NOW);
   await page.addInitScript(() => { window.print = () => {}; let n = 7; Math.random = () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646; });
+  if (app.init) await page.addInitScript(app.init);
   await page.addInitScript(PROBE);
   await page.route((u) => /^https?:$/.test(u.protocol) && !app.allow(u), (r) => r.abort());
+  if (app.serveThrough) await page.route((u) => app.allow(u), (r) => app.serveThrough(r).catch(() => {}));
   return { context, page };
 }
 
 export async function goto(page, app, start) {
+  // An address that differs only after "#" doesn't load anything: leave first, so the app starts fresh.
+  if (app.url(start).includes("#") && app.url(start).split("#")[0] === page.url().split("#")[0]) await page.goto("about:blank");
   // A navigation still under way when the next one starts is cut off ("ERR_ABORTED"): ask once more.
   await page.goto(app.url(start), { waitUntil: "commit", timeout: 60000 }).catch(async (e) => { if (!/ERR_ABORTED/.test(e.message)) throw e; await page.waitForTimeout(500); await page.goto(app.url(start), { waitUntil: "commit", timeout: 60000 }); });
   await page.waitForSelector(app.ready, { timeout: 60000 });
@@ -93,15 +98,20 @@ export async function look(page, list, before) {
   }
   for (const l of layers) {
     for (const s of l.chain) { const it = kinds.get(list.sites[s]?.[0]); if (it && (it.kind === "popup" || it.kind === "menu")) { ids.add(it.id); if (it.kind === (l.menu ? "menu" : "popup")) break; } }
-    if (!l.menu) for (const a of list.asks) if (a.match.test(l.title) && ids.has(`${a.file}#${a.in}`)) ids.add(a.id);
+    // A plain page's question box can't say which function asked, so its title alone settles it.
+    if (!l.menu) for (const a of list.asks) if (a.loose ? a.match.test(l.said) : a.match.test(l.title) && ids.has(`${a.file}#${a.in}`)) ids.add(a.id);
   }
   return { ids: [...ids].filter((i) => kinds.has(i)), layers, state };
 }
 
+// The question's fixed words, found in order. (A pattern with many gaps over a whole box can take minutes.)
+const inOrder = (titles) => ({ test: (said) => titles.some((t) => { let at = 0; return t.toLowerCase().split("*").every((part) => { const i = said.toLowerCase().indexOf(part, at); at = i + part.length; return i >= 0; }); }) });
+
 export function indexList(raw) {
   const byId = new Map(raw.items.map((i) => [i.id, i]));
   const re = (t) => t.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".+");
-  return { ...raw, byId, asks: raw.items.filter((i) => i.kind === "ask").map((a) => ({ ...a, match: new RegExp(`^(${a.titles.map(re).join("|")})$`, "i") })) };
+  return { ...raw, byId, // A plain page's question is looked for anywhere in the box, so it needs enough fixed words to be itself.
+  asks: raw.items.filter((i) => i.kind === "ask" && !(i.loose && i.titles.join("").replace(/\*/g, "").length < 8)).map((a) => ({ ...a, match: a.loose ? inOrder(a.titles) : new RegExp(`^(${a.titles.map(re).join("|")})$`, "i") })) };
 }
 
 /** Explores every start. Calls found(screen) for each new one: { start, path, ids, title, kind }. */

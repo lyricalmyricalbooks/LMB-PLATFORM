@@ -68,7 +68,7 @@ export async function shoot({ app, browser, map, out, workers, near }) {
           if (!reached) { lost.push({ name, why: "a button on the way isn't there any more" }); continue; }
           const views = {};
           for (const [view, v] of Object.entries(VIEWS)) {
-            if (v.mainOnly && screen.path.length) continue;
+            if ((v.mainOnly && screen.path.length) || (v.night && !app.night)) continue;
             await tab.page.setViewportSize({ width: v.width || 1440, height: v.height || 900 });
             if (v.night) await tab.page.evaluate(app.night);
             await settle(tab.page, 1500);
@@ -89,7 +89,7 @@ export async function shoot({ app, browser, map, out, workers, near }) {
             else await tab.page.screenshot({ path: path.join(dir, file), animations: "disabled", caret: "hide" });
             if (alone) await tab.page.evaluate(() => window.__probe.bare());
             views[view] = { file, ...seen };
-            if (v.night) await tab.page.evaluate(() => { for (const e of document.querySelectorAll("[data-rp-appearance=dark]")) e.setAttribute("data-rp-appearance", "light"); for (const e of document.querySelectorAll("[data-admin-theme=dark]")) e.setAttribute("data-admin-theme", "reso"); });
+            if (v.night) await tab.page.evaluate(app.day || (() => { for (const e of document.querySelectorAll("[data-rp-appearance=dark]")) e.setAttribute("data-rp-appearance", "light"); for (const e of document.querySelectorAll("[data-admin-theme=dark]")) e.setAttribute("data-admin-theme", "reso"); }));
           }
           done.push({ id, key: keyOf(screen), name, kind: screen.kind, ids: screen.ids, views });
           if (done.length % 25 === 0) console.log(`  ${done.length} screens photographed, ${groups.length} pages left`);
