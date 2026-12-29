@@ -15,6 +15,7 @@ describe("card pay links on invoices", () => {
     expect(cardLinkRefusal({ status: "paid", total: 10 })).toMatch(/paid/);
     expect(cardLinkRefusal({ status: "sent", total: 0.2 })).toMatch(/0.50/);
     expect(cardLinkRefusal({ status: "sent", total: 10 })).toBeNull();
+    expect(cardLinkRefusal({ status: "sent", total: 10, currencyCode: "JPY" })).toMatch(/JPY/);
   });
   test("attaching saves the link as the payment link", () => {
     const state = { invoices: [{ id: "i1", status: "sent", total: 12, currencyCode: "CAD" }] };

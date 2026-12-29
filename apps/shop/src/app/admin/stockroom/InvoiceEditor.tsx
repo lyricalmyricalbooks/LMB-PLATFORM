@@ -16,7 +16,7 @@ import { Dialog, IconButton, PageHead, useConfirm } from "../riso/components";
 import { FormChoice, FormField, FormMore, FormReadOnly, FormRow, StatusBar } from "../riso/FormKit";
 import { useShopWords } from "../shopWords";
 import { cardUrlOf } from "./cardLinkQueue";
-import { invoiceCardPayApi } from "./invoiceCardPay";
+import { CARD_CURRENCIES, invoiceCardPayApi } from "./invoiceCardPay";
 import {
   blankLine, currencyFor, deleteInvoiceChange, formBookIds, formPayload, formTotals, invoiceProblem, newInvoiceId, nextNumber, ownerChoices, pendingSaleLines,
   stockistNames, stockistRecord, storeIn, todayText, type InvoiceForm, type InvoiceLine, type InvoiceSettings,
@@ -45,7 +45,6 @@ const DOC_BACK: Record<DocKind, string> = { invoice: "Invoices", quote: "Quotes"
 
 const DUE_CHOICES = [7, 14, 30];
 const VALID_CHOICES = [14, 30, 60];
-const CARD_CURRENCIES = ["CAD", "USD", "EUR", "GBP", "AUD"];
 const TONES = ["sky", "mint", "apricot", "lilac"];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const dayMs = 86_400_000;

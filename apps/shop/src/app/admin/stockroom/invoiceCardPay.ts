@@ -4,6 +4,9 @@
 // Nothing marks the invoice paid on the server: Invoices asks which links are paid when it opens and records them here,
 // through the stockroom's own "mark paid" rule (invoice-settle.js), the way the fair till records a QR sale.
 import { settleInvoicePaid } from "@stockroom/invoice-settle.js";
+import { normalizeCurrencyCode } from "@stockroom/money.js";
+
+import { SHOP_CURRENCY } from "../moneySign";
 import { auth } from "../../../lib/firebase";
 import { functionFetch } from "../../lib/functionsBase";
 import type { StockroomRecords } from "./stockroomData";
@@ -100,12 +103,16 @@ export function strayPaymentLine(p: StrayCardPayment): string {
   return `${amount} was paid by card on invoice ${p.num || "(no number)"} ${why}. Check it and refund what isn't owed.`;
 }
 
+/** What the server can make a card link in (`CURRENCIES` in functions/invoicePay.js). */
+export const CARD_CURRENCIES = ["CAD", "USD", "EUR", "GBP", "AUD"];
+
 /** Why a card link can't be made for this invoice, or null. */
 export function cardLinkRefusal(inv: Rec): string | null {
   if (inv.status === "paid") return "This invoice is already paid.";
   if (inv.status === "cancelled") return "This invoice was cancelled.";
   if (!(Number(inv.total) >= 0.5)) return "A card can't take less than 0.50.";
-  return null;
+  const code = normalizeCurrencyCode(inv.currencyCode || inv.currency, SHOP_CURRENCY);
+  return CARD_CURRENCIES.includes(code) ? null : `Cards can't be charged in ${code}.`;
 }
 
 /** The change that keeps a new card link on the invoice (and makes it the invoice's payment link). */

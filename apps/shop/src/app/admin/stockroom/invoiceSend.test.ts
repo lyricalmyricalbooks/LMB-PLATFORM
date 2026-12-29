@@ -72,6 +72,12 @@ describe("a new invoice", () => {
     await createInvoice(form({ cardPay: false }), ctx, deps);
     expect([made.length, sent.length, invoice().status]).toEqual([0, 1, "sent"]);
   });
+  it("goes out as usual, with no link, in a currency cards can't be charged in", async () => {
+    const out = await createInvoice(form({ currencyCode: "JPY" }), ctx, deps);
+    expect(out).toMatchObject({ ok: true, notice: { tone: "ok" } });
+    expect([made.length, sent.length, invoice().status, invoice().currencyCode]).toEqual([0, 1, "sent", "JPY"]);
+    expect(sent[0].bill.pay).toBeUndefined();
+  });
   it("closes a link that couldn't be kept on the invoice, so it takes no money", async () => {
     let saves = 0;
     const save = deps.save;

@@ -178,7 +178,7 @@ const emailInvoice: Finisher = card({
     if (!unpaid(r)) return { stop: `${r.num} is already ${STATUS[r.status] || r.status}.` };
     const mail = invoiceEmail(r.inv, settingsOf(records), r.code);
     if (!mail.to.trim()) return { stop: `There's no email address on ${r.num}. Add one on its page first.` };
-    return { yes: r.status === "draft" ? "Send it" : "Send it again", rows: [...about(r, "Invoice"), ["To", mail.to.trim()], due(r.dueDate), ["Subject", mail.subject], ...(r.inv.cardPay || cardLinkOf(r.inv) || r.inv.paymentLink ? [["They can", "Pay from the email"] as Row] : []), EMAILED] };
+    return { yes: r.status === "draft" ? "Send it" : "Send it again", rows: [...about(r, "Invoice"), ["To", mail.to.trim()], due(r.dueDate), ["Subject", mail.subject], ...((r.inv.cardPay && !cardLinkRefusal(r.inv)) || cardLinkOf(r.inv) || r.inv.paymentLink ? [["They can", "Pay from the email"] as Row] : []), EMAILED] };
   },
   async run(args) { const { records, r } = await invoiceNow(args, unpaid); await mailInvoice(r, settingsOf(records)); return "Sent."; },
 });
