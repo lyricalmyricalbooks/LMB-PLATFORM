@@ -1207,7 +1207,7 @@ export function Dashboard() {
   const runSearchJob = (job: SearchJob, order?: any) => {
     if (job.kind === "newProduct") handleAddBook();
     else if (job.kind === "newDiscount") { try { sessionStorage.setItem(NEW_DISCOUNT_KEY, "1"); } catch { /* opens the list instead */ } void goTo("discounts"); }
-    else if (job.kind === "newCollection") { handOver("newCollection", true); void goTo("collections"); }
+    else if (job.kind === "newCollection") { void goTo("collections").then((went) => { if (went) handOver("newCollection", true); }); }
     else if (job.kind === "newOrder") { handOver("newOrder", true); setActiveTab("orders"); setShowEditor(false); setSelectedOrder(null); }
     else if (job.kind === "newInvoice" && COMBINED) { handOver("invoice", true); void openStockroomPage("invoices"); }
     else if (job.kind === "fairMode" && COMBINED) { setFairMode(true); rememberFair(true); void openStockroomPage("pos"); }

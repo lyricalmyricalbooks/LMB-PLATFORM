@@ -88,7 +88,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
   const [makingLink, setMakingLink] = useState(false);
   const linksOff = useAdminFeatures().off.includes("paylinks");
   // "Create order" on Home or in the search box opens the form, not only this list.
-  useHandOver("newOrder", () => { if (!linksOff) setMakingLink(true); });
+  useHandOver("newOrder", () => { if (linksOff) return; setLayout("grid"); setMakingLink(true); });
   // Bring past orders over (plan 23.7), on the page a press lands on, not only in the Table layout (plan 23.22).
   const [bringingPast, setBringingPast] = useState(false);
   const [shown, setShown] = useState(PAGE);
