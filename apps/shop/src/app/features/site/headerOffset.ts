@@ -70,3 +70,16 @@ export function useHeight(ref: RefObject<HTMLElement | null>, shown: boolean): n
   }, [ref, shown]);
   return height;
 }
+
+/**
+ * A ref for a part that fills the rest of the screen: keeps how far down the page it starts in `--starts-at`, whatever
+ * stands above it (an announcement bar, a header that scrolls away, the sample shop's strip).
+ */
+export function trackStart(el: HTMLElement | null) {
+  if (!el) return;
+  const measure = () => el.style.setProperty("--starts-at", `${Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY))}px`);
+  measure();
+  const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+  observer?.observe(document.body);
+  return () => observer?.disconnect();
+}

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { stuckHeaderBottom } from "./headerOffset";
+import { describe, expect, it, vi } from "vitest";
+import { stuckHeaderBottom, trackStart } from "./headerOffset";
 
 describe("stuckHeaderBottom", () => {
   it("is the header's height when it sticks to the top", () => {
@@ -14,5 +14,17 @@ describe("stuckHeaderBottom", () => {
   });
   it("treats an auto top as 0", () => {
     expect(stuckHeaderBottom("sticky", "auto", 90)).toBe(90);
+  });
+});
+
+describe("trackStart", () => {
+  it("says how far down the page a part starts, also once the page is scrolled", () => {
+    const set: Record<string, string> = {};
+    const el = { style: { setProperty: (k: string, v: string) => { set[k] = v; } }, getBoundingClientRect: () => ({ top: 16.4 }) } as any;
+    vi.stubGlobal("window", { scrollY: 100 });
+    trackStart(el);
+    vi.unstubAllGlobals();
+    expect(set["--starts-at"]).toBe("116px");
+    expect(trackStart(null)).toBeUndefined();
   });
 });

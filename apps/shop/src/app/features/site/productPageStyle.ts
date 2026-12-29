@@ -580,7 +580,7 @@ function panelsCss(d: any): string {
   // Each block sits in a wrapper that takes no space (the page's own blocks can be moved in the designer).
   const row = `:is(.fm-pn-bar,.fm-pn-bar > [data-fm-block])`;
   const big = "font-family:var(--heading-font);font-weight:var(--rp-heading-weight, 700);letter-spacing:0;text-transform:none;line-height:1;";
-  const tall = "clamp(520px, calc(100svh - var(--fm-header-offset, 64px) - 104px), 820px)";
+  const tall = "clamp(520px, calc(100svh - var(--starts-at, var(--fm-header-offset, 64px)) - 104px), 820px)";
   return `${W}{max-width:none;padding:0;}${W} > :is(.fm-pdp-crumb,button){margin-inline:24px;}`
     + `${Q}.fm-pdp-grid{--pn-h:${tall};margin:0;gap:0;align-items:stretch;border-bottom:${line} solid ${ink};}`
     + `${Q} .fm-pdp-info,${Q} .fm-pdp-card{display:contents;}`
