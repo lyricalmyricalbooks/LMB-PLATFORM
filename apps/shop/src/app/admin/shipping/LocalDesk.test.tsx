@@ -102,3 +102,14 @@ it("keeps a pause when the only spot is edited, and ends it when the only spot i
   await press(/Spot a/); await act(async () => { (document.querySelector('[role="dialog"] [role="switch"]') as HTMLElement).click(); }); await press("Save");
   expect(saved()).toMatchObject({ enabled: true, pickupLocations: [{ enabled: true }] });
 });
+
+it("keeps a pause that is still saving when a spot is edited meanwhile", async () => {
+  await show({ enabled: true, pickupLocations: [spot("a")], deliveryZones: [zone("b")] });
+  let done = () => {}; api.updateLocalFulfillment.mockReturnValueOnce(new Promise<void>((ok) => { done = ok; }));
+  await master();
+  await press(/Spot a/); await type("Name shoppers see", "The studio"); await press("Save");
+  expect(api.updateLocalFulfillment).toHaveBeenCalledTimes(1);
+  await act(async () => done());
+  expect(saved()).toMatchObject({ enabled: false, pickupLocations: [{ name: "The studio" }] });
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+});

@@ -36,9 +36,10 @@ export function PriceChecker({ onClose, liveRates, start }: { onClose: () => voi
       liveRates === undefined ? Promise.resolve(adminApi.getShippoConfig()).catch(() => null) : null,
     ]).then(([books, profiles, settings, carrier]: any[]) => {
       setPlace((p) => (p.region || p.country !== home ? p : { ...p, region: settings?.location?.state || regionsFor(home)?.[0]?.[1] || "" }));
+      // What was being tried stays priced here even while it is a draft.
       const sold = start && books.find((b: any) => b.id === start.id);
       if (sold) setLines((all) => (all.length ? all : [{ id: sold.id, variantId: sold.variants?.[0]?.id, quantity: start.quantity }]));
-      setData({ books: books.filter((b: any) => b.status !== "draft" && b.status !== "archived"), profiles, settings, live: liveRates ?? !!(carrier?.configured && carrier?.dynamicRatesEnabled) });
+      setData({ books: books.filter((b: any) => b === sold || (b.status !== "draft" && b.status !== "archived")), profiles, settings, live: liveRates ?? !!(carrier?.configured && carrier?.dynamicRatesEnabled) });
     }, () => setFailed(true));
   };
   useEffect(load, []);

@@ -1,6 +1,6 @@
 // Pickup & local delivery on the redesigned Shipping pages (control room switch `newshipping`): one switch, a check of what a
 // postal code gets, and every spot and area as a short row that opens in a window. Nothing waits for a Save button.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Bike, Store, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { quoteLocalFulfillment, type DeliveryZone, type LocalFulfillmentConfig, type PickupLocation } from "../../../shared/localFulfillment";
@@ -19,6 +19,7 @@ import { Amount, OpenRow } from "./shipParts";
 import { listed, many, price } from "./shipWork";
 
 type Entry = PickupLocation | DeliveryZone;
+type Change = (c: LocalFulfillmentConfig) => LocalFulfillmentConfig;
 const where = (r: PickupLocation) => [r.address.street, r.address.city].map((x) => x.trim()).filter(Boolean).join(", ") || "No address yet";
 const areas = (r: DeliveryZone) => { const all = [...r.postalPrefixes, ...r.postalCodes]; return `${all.slice(0, 3).join(", ")}${all.length > 3 ? ` and ${all.length - 3} more` : ""}${r.minimumSubtotal > 0 ? `, orders from ${price(r.minimumSubtotal)}` : ""}`; };
 
@@ -27,6 +28,9 @@ export function LocalDesk({ draft }: { draft: ReturnType<typeof useLocalFulfillm
   const [open, setOpen] = useState<{ kind: LocalKind; record: Entry; isNew: boolean; broken: boolean } | null>(null);
   const [code, setCode] = useState<string | null>(null), [total, setTotal] = useState("50");
   const [ask, confirmNode] = useConfirm();
+  // Every save writes the whole page, so changes wait their turn and each starts from what the one before it left.
+  const latest = useRef(config), line = useRef<Promise<unknown>>(Promise.resolve());
+  if (!busy) latest.current = config;
   // Something is held here, not saved: only when another spot or area still needs fixing first.
   useSettingsDirty("local-fulfillment", loaded && !!saved && JSON.stringify(saved) !== JSON.stringify(config));
   if (!loaded) return notice ? <ErrorState title="Couldn't load pickup and delivery" description="Check your connection and try again." onRetry={reload} /> : <LoadingState label="Reading your pickup and delivery…" />;
@@ -36,37 +40,46 @@ export function LocalDesk({ draft }: { draft: ReturnType<typeof useLocalFulfillm
   const some = spots.length + zones.length > 0, on = config.enabled && some, live = on && !wrong.length;
 
   /** Saves, or keeps it here while something else on the page can't be saved yet. Gives back why it failed. */
-  const keep = async (next: LocalFulfillmentConfig, said: string): Promise<string> => {
-    const left = check(next);
-    if (left.length) { setConfig(next); return ""; }
+  const keep = (change: Change, said: string): Promise<string> => {
     setBusy(true);
-    try { await adminApi.updateLocalFulfillment(next); setSaved(next); setConfig(next); toast.success(said); return ""; }
-    catch (error) { return friendlyError(error, "save pickup & local delivery"); }
-    finally { setBusy(false); }
+    const turn = line.current.then(async () => {
+      const next = change(latest.current);
+      try {
+        if (!check(next).length) { await adminApi.updateLocalFulfillment(next); setSaved(next); toast.success(said); }
+        latest.current = next; setConfig(next); return "";
+      } catch (error) { return friendlyError(error, "save pickup & local delivery"); }
+      finally { if (line.current === turn) setBusy(false); }
+    });
+    line.current = turn;
+    return turn;
   };
-  const now = async (next: LocalFulfillmentConfig, said: string) => { const why = await keep(next, said); if (why) toast.error(why); };
+  const now = async (change: Change, said: string) => { const why = await keep(change, said); if (why) toast.error(why); };
   const offer = (yes: boolean) => {
-    if (!yes) return void now({ ...config, enabled: false }, "Pickup and delivery are off");
-    if (some) return void now({ ...config, enabled: true }, "Pickup and delivery are on");
+    if (!yes) return void now((c) => ({ ...c, enabled: false }), "Pickup and delivery are off");
+    if (some) return void now((c) => ({ ...c, enabled: true }), "Pickup and delivery are on");
     // Nothing to offer yet: the first one is switched on, or a free pickup is made from the shop's own address.
-    if (!config.pickupLocations.length && config.deliveryZones.length) return void now({ ...config, enabled: true, deliveryZones: config.deliveryZones.map((z, i) => (i ? z : { ...z, enabled: true })) }, "Local delivery is on");
+    if (!config.pickupLocations.length && config.deliveryZones.length) return void now((c) => ({ ...c, enabled: true, deliveryZones: c.deliveryZones.map((z, i) => (i ? z : { ...z, enabled: true })) }), "Local delivery is on");
     const next = pickupOnHere(config, home), first = next.pickupLocations[0];
     // The province or state sets the tax on a pickup order, so a shop that hasn't said where it is says so first.
     if (check({ ...next, pickupLocations: [first], deliveryZones: [] }).length) return setOpen({ kind: "pickupLocations", record: first, isNew: !config.pickupLocations.length, broken: true });
-    void now(next, "Pickup is on");
+    void now((c) => pickupOnHere(c, home), "Pickup is on");
   };
-  const put = (kind: LocalKind, record: Entry) => {
-    const list: Entry[] = config[kind], had = list.find((r) => r.id === record.id);
+  const put = (kind: LocalKind, record: Entry): Change => (c) => {
+    const list: Entry[] = c[kind], had = list.find((r) => r.id === record.id);
     // Switching on the only one there is means offering it. One that was on already may be paused on purpose, so it stays so.
-    const first = record.enabled && !had?.enabled && !some;
-    return { ...config, enabled: config.enabled || first, [kind]: had ? list.map((r) => (r.id === record.id ? record : r)) : [...list, record] };
+    const first = record.enabled && !had?.enabled && ![...c.pickupLocations, ...c.deliveryZones].some((r) => r.enabled);
+    return { ...c, enabled: c.enabled || first, [kind]: had ? list.map((r) => (r.id === record.id ? record : r)) : [...list, record] };
   };
-  const move = (kind: LocalKind, from: number, by: number) => { const list: Entry[] = [...config[kind]]; [list[from], list[from + by]] = [list[from + by], list[from]]; void now({ ...config, [kind]: list }, "Order saved"); };
+  const move = (kind: LocalKind, id: string, by: number) => void now((c) => {
+    const list: Entry[] = [...c[kind]], from = list.findIndex((r) => r.id === id);
+    if (list[from] && list[from + by]) [list[from], list[from + by]] = [list[from + by], list[from]];
+    return { ...c, [kind]: list };
+  }, "Order saved");
   const remove = async (kind: LocalKind, record: Entry) => {
     const what = kind === "pickupLocations" ? "pickup spot" : "delivery area";
     if (!(await ask({ title: `Remove this ${what}?`, message: `${record.name ? `“${record.name}”` : `This ${what}`} goes from checkout straight away. To hide it for a while, switch it off instead.`, confirmLabel: "Remove" }))) return;
     setOpen(null);
-    void now({ ...config, [kind]: (config[kind] as Entry[]).filter((r) => r.id !== record.id) }, "Removed");
+    void now((c) => ({ ...c, [kind]: (c[kind] as Entry[]).filter((r) => r.id !== record.id) }), "Removed");
   };
 
   const rows = (kind: LocalKind) => (config[kind] as Entry[]).map((r, i, all) => {
@@ -76,8 +89,8 @@ export function LocalDesk({ draft }: { draft: ReturnType<typeof useLocalFulfillm
         note={bad ? <span className="shn-needs">{bad.text}</span> : kind === "pickupLocations" ? where(r as PickupLocation) : areas(r as DeliveryZone)}
         value={bad ? "Fix" : r.enabled ? price(r.price) : "Off"} onOpen={() => setOpen({ kind, record: r, isNew: false, broken: !!bad })} />
       {all.length > 1 && <ActionMenu label={`More for ${name}`} actions={[
-        ...(i ? [{ label: "Move up", icon: <ArrowUp size={16} aria-hidden />, onSelect: () => move(kind, i, -1) }] : []),
-        ...(i < all.length - 1 ? [{ label: "Move down", icon: <ArrowDown size={16} aria-hidden />, onSelect: () => move(kind, i, 1) }] : []),
+        ...(i ? [{ label: "Move up", icon: <ArrowUp size={16} aria-hidden />, onSelect: () => move(kind, r.id, -1) }] : []),
+        ...(i < all.length - 1 ? [{ label: "Move down", icon: <ArrowDown size={16} aria-hidden />, onSelect: () => move(kind, r.id, 1) }] : []),
         { label: "Remove", icon: <Trash2 size={16} aria-hidden />, tone: "danger" as const, onSelect: () => void remove(kind, r) },
       ]} />}
     </li>;
