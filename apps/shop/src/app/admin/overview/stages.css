@@ -87,7 +87,7 @@
 
 .rp:not(.studio-editor) .rp-stage-page :is(.rp-input, .rp-select, .rp-textarea) {
   padding-inline: 16px;
-  border-radius: 14px;
+  border-radius: var(--rp-corner-14);
   background-color: var(--rp-surface);
   font-size: 17px;
 }
@@ -154,7 +154,7 @@
   align-items: center;
   padding: 7px 7px 11px;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--rp-corner-16);
   background: var(--rp-surface);
   color: var(--rp-text);
   font: inherit;
@@ -291,7 +291,7 @@
   min-width: 0;
   padding: 6px 22px;
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--rp-corner-20);
   background: var(--rp-surface);
 }
 
@@ -385,7 +385,7 @@ label.rp-stage-row {
   gap: 20px;
   min-height: 116px;
   padding: 12px;
-  border-radius: 18px;
+  border-radius: var(--rp-corner-18);
   background: var(--rp-surface);
   cursor: pointer;
 }
@@ -405,7 +405,7 @@ label.rp-stage-row {
   place-items: center;
   width: 92px;
   height: 92px;
-  border-radius: 10px;
+  border-radius: var(--rp-corner-10);
   background: var(--rp-surface-inset);
   color: var(--rp-text);
   object-fit: cover;
@@ -466,7 +466,7 @@ label.rp-stage-row {
   width: min(100%, 430px);
   max-height: 100%;
   padding: 30px 34px;
-  border-radius: 18px;
+  border-radius: var(--rp-corner-18);
   background: var(--rp-surface);
   color: var(--rp-text);
   box-shadow: 0 24px 60px color-mix(in srgb, var(--rp-inverse) 18%, transparent);
@@ -490,7 +490,7 @@ label.rp-stage-row {
 .rp-stage-paper p[data-mark] {
   margin-top: 14px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--rp-corner-10);
   background: var(--rp-tile-apricot);
   color: var(--rp-on-tile);
 }
@@ -530,7 +530,7 @@ label.rp-stage-row {
   justify-content: space-between;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: var(--rp-corner-12);
   box-shadow: 0 0 0 2px var(--rp-text);
 }
 
@@ -578,7 +578,7 @@ label.rp-stage-row {
   width: 100%;
   aspect-ratio: 0.72;
   padding: 10px;
-  border-radius: 12px;
+  border-radius: var(--rp-corner-12);
   background: color-mix(in srgb, var(--rp-surface) 55%, transparent);
   color: inherit;
   font-size: 14px;
@@ -731,7 +731,7 @@ label.rp-stage-row {
 .rp-stage-notice {
   margin: 0;
   padding: 14px 18px;
-  border-radius: 16px;
+  border-radius: var(--rp-corner-16);
   background: var(--rp-warning-tint);
 }
 
@@ -785,7 +785,7 @@ button.rp-stage-card:hover { box-shadow: 0 0 0 1.5px var(--rp-border-strong); }
     min-height: 64px;
     margin-bottom: 18px;
     padding: 10px;
-    border-radius: 18px;
+    border-radius: var(--rp-corner-18);
     color: var(--rp-text);
     font-size: 15px;
     font-weight: 600;

@@ -36,7 +36,7 @@
 .ap-hero-pitch { margin-top: auto !important; max-width: 11em; font-size: clamp(24px, 2.3vw, 31px); font-weight: 600; line-height: 1.12; letter-spacing: -.03em; text-wrap: balance; }
 .ap-hero-more { margin: 0 0 6px !important; max-width: 30em; font-size: 14.5px; line-height: 1.45; }
 .ap-hero-art { flex: none; display: flex; align-items: center; gap: 14px; }
-.ap-hero-art img, .ap-hero-blank { width: 124px; height: 152px; border-radius: 18px; object-fit: cover; background: var(--rp-surface); }
+.ap-hero-art img, .ap-hero-blank { width: 124px; height: 152px; border-radius: var(--rp-corner-18); object-fit: cover; background: var(--rp-surface); }
 .ap-hero-blank { display: grid; place-items: center; color: var(--rp-text); }
 .ap-side { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .ap-side[data-tone="fix"] { background: var(--rp-tile-apricot); }
@@ -90,7 +90,7 @@
 .ap-page-lead { margin: 22px 0 0 !important; max-width: 27em; font-size: 17px; line-height: 1.45; text-wrap: pretty; }
 .ap-page-lead + .rp-badge { margin-top: 18px; }
 .ap-page-hero .rp-beta-tag { background: var(--rp-surface); color: var(--rp-text); letter-spacing: 0; }
-.ap-flow { margin: 0; padding: 6px 18px; border-radius: 18px; background: var(--rp-surface); color: var(--rp-text); list-style: none; }
+.ap-flow { margin: 0; padding: 6px 18px; border-radius: var(--rp-corner-18); background: var(--rp-surface); color: var(--rp-text); list-style: none; }
 .ap-flow li { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
 .ap-flow li + li { border-top: 1px solid var(--rp-divider); }
 

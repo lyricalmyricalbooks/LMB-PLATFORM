@@ -11,7 +11,7 @@
 .rp :is(.so-ideas, .so-places) small { color: var(--rp-text-muted); }
 .rp .so-ideas .rp-btn { background: var(--rp-surface-2); }
 .rp .so-story { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
-.rp .so-post { margin: 0; overflow: hidden; border-radius: 18px; background: var(--rp-surface-2); }
+.rp .so-post { margin: 0; overflow: hidden; border-radius: var(--rp-corner-18); background: var(--rp-surface-2); }
 .rp .so-post img { display: block; width: 100%; max-height: 340px; object-fit: cover; }
 .rp .so-post p { margin: 0; padding: 18px 20px 20px; font-size: 15px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .rp .so-places { margin: 0; padding: 0; list-style: none; }

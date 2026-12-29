@@ -1,7 +1,7 @@
 /* A guide on screen (GuideRunner.tsx). Tokens only. The page underneath stays usable. */
 .rp.gd-root { position: fixed; inset: 0; z-index: 450; min-height: 0; background: transparent; pointer-events: none; }
-.gd-ring { position: fixed; border-radius: 18px; box-shadow: 0 0 0 3px var(--rp-primary), 0 0 0 9px color-mix(in srgb, var(--rp-primary) 16%, transparent), 0 0 0 9999px color-mix(in srgb, var(--rp-overlay) 45%, transparent); transition: left .2s ease, top .2s ease, width .2s ease, height .2s ease; }
-.gd-card { position: fixed; pointer-events: auto; display: grid; gap: 14px; width: min(320px, calc(100vw - 24px)); padding: 16px 18px 18px; box-sizing: border-box; border-radius: 22px; background: var(--gd-tone); color: var(--rp-on-tile); box-shadow: var(--rp-shadow-float); transition: left .2s ease, top .2s ease; --gd-tone: var(--rp-tile-mint); }
+.gd-ring { position: fixed; border-radius: var(--rp-corner-18); box-shadow: 0 0 0 3px var(--rp-primary), 0 0 0 9px color-mix(in srgb, var(--rp-primary) 16%, transparent), 0 0 0 9999px color-mix(in srgb, var(--rp-overlay) 45%, transparent); transition: left .2s ease, top .2s ease, width .2s ease, height .2s ease; }
+.gd-card { position: fixed; pointer-events: auto; display: grid; gap: 14px; width: min(320px, calc(100vw - 24px)); padding: 16px 18px 18px; box-sizing: border-box; border-radius: var(--rp-corner-22); background: var(--gd-tone); color: var(--rp-on-tile); box-shadow: var(--rp-shadow-float); transition: left .2s ease, top .2s ease; --gd-tone: var(--rp-tile-mint); }
 .gd-card[data-tone="sky"] { --gd-tone: var(--rp-tile-sky); }
 .gd-card[data-tone="lilac"] { --gd-tone: var(--rp-tile-lilac); }
 .gd-card[data-tone="apricot"] { --gd-tone: var(--rp-tile-apricot); }
@@ -42,7 +42,7 @@
 .gd-welcome .gd-tour .rp-tileart { align-self: center; width: 184px; height: 132px; }
 .gd-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--rp-text-muted); font-size: 14px; }
 .gd-welcome li { display: grid; }
-.gd-welcome li button { display: grid; grid-template-rows: 1fr auto auto; justify-items: start; gap: 4px; min-height: 172px; padding: 18px 20px; border: 0; border-radius: 22px; background: var(--rp-tile-mint); color: var(--rp-on-tile); font: inherit; text-align: left; cursor: pointer; }
+.gd-welcome li button { display: grid; grid-template-rows: 1fr auto auto; justify-items: start; gap: 4px; min-height: 172px; padding: 18px 20px; border: 0; border-radius: var(--rp-corner-22); background: var(--rp-tile-mint); color: var(--rp-on-tile); font: inherit; text-align: left; cursor: pointer; }
 .gd-welcome [data-tone="sky"] { background: var(--rp-tile-sky); }
 .gd-welcome [data-tone="lilac"] { background: var(--rp-tile-lilac); }
 .gd-welcome [data-tone="apricot"] { background: var(--rp-tile-apricot); }
@@ -58,7 +58,7 @@
   .gd-welcome .rp-tileart { grid-area: 1 / 2 / 3 / 3; align-self: center; width: 92px; height: 66px; }
   .gd-welcome li b { align-self: end; }
   .gd-bottom { flex-direction: column-reverse; gap: 0; }
-  .gd-tour { padding: 18px; border-radius: 22px; gap: 8px; }
+  .gd-tour { padding: 18px; border-radius: var(--rp-corner-22); gap: 8px; }
   .gd-welcome .gd-tour b { font-size: 22px; }
   .gd-welcome .gd-tour .rp-tileart { grid-area: auto; width: 98px; height: 70px; }
 }

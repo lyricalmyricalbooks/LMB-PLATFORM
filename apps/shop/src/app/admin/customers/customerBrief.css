@@ -9,9 +9,9 @@
 .cb-last strong { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .cb-last span span { color: var(--rp-text-muted); }
 .cb-last:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-.cb-note { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--rp-tile-lilac); color: var(--rp-on-tile); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.cb-note { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--rp-corner-14); background: var(--rp-tile-lilac); color: var(--rp-on-tile); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
 .rp .cb-note > p:not(.cb-tags) { white-space: pre-wrap; color: inherit; }
 .rp .cb-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .cb-tags span { padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, currentColor 12%, transparent); font-size: 13px; font-weight: 500; }
 .cb-page { display: inline-flex; align-items: center; justify-self: start; gap: 6px; min-height: 24px; color: var(--rp-text); font-size: 14px; font-weight: 600; text-underline-offset: 3px; }
-.cb :is(.cb-last, .cb-page):focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 3px; border-radius: 8px; }
+.cb :is(.cb-last, .cb-page):focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 3px; border-radius: var(--rp-corner-8); }

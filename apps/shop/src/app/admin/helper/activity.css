@@ -4,7 +4,7 @@
 .ha-list > li:first-child { border-top: 0; }
 .ha-list > li > .rp-btn { flex: none; margin-top: 10px; }
 .ha-list details { flex: 1; min-width: 0; }
-.ha-list summary { display: flex; align-items: flex-start; gap: 16px; padding: 10px 0; border-radius: 10px; cursor: pointer; list-style: none; }
+.ha-list summary { display: flex; align-items: flex-start; gap: 16px; padding: 10px 0; border-radius: var(--rp-corner-10); cursor: pointer; list-style: none; }
 .ha-list summary::-webkit-details-marker { display: none; }
 .ha-list summary::before { content: ""; flex: none; width: 7px; height: 7px; margin: 6px 2px 0; border-right: 1.5px solid var(--rp-text-muted); border-bottom: 1.5px solid var(--rp-text-muted); transform: rotate(-45deg); transition: transform .15s; }
 .ha-list details[open] > summary::before { transform: rotate(45deg); }
@@ -30,7 +30,7 @@
 .ha-own-list li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid var(--rp-border); font-size: var(--rp-text-sm); }
 .ha-own-list li > span { display: grid; gap: 2px; min-width: 0; }
 .ha-own-list small { font-size: 12px; color: var(--rp-text-muted); overflow-wrap: anywhere; }
-.ha-more { display: grid; gap: 16px; margin: 2px 0 14px 27px; padding: 16px 18px; border-radius: 16px; background: var(--rp-surface-2); }
+.ha-more { display: grid; gap: 16px; margin: 2px 0 14px 27px; padding: 16px 18px; border-radius: var(--rp-corner-16); background: var(--rp-surface-2); }
 .ha-story { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .ha-story li { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px; }
 .ha-story li > :first-child { color: var(--rp-text-muted); }
@@ -85,7 +85,7 @@
 .ha-limit-actions { display: flex; align-items: center; gap: 10px; }
 .ha-pause { display: grid; gap: 8px; margin: 12px 0; padding-top: 12px; border-top: 1px solid var(--rp-border); font-size: var(--rp-text-sm); }
 .ha-pause-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ha-preview { display: grid; gap: 8px; margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--rp-surface-2); font-size: var(--rp-text-sm); }
+.ha-preview { display: grid; gap: 8px; margin-top: 12px; padding: 12px 14px; border-radius: var(--rp-corner-12); background: var(--rp-surface-2); font-size: var(--rp-text-sm); }
 .ha-preview h4 { margin: 0; font: 600 13px/1.3 var(--rp-font-body); }
 .ha-preview ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .ha-rule-add { display: grid; gap: 8px; margin-top: 12px; }

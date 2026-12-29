@@ -12,10 +12,10 @@
 .rp:not(.studio-editor) .al-card[data-lead] h2 { max-width: 24ch; font-size: clamp(26px, 2.6vw, 36px); line-height: 1.08; letter-spacing: -0.04em; }
 .al-top { position: relative; display: flex; align-items: flex-start; gap: 16px; padding-right: 36px; }
 .al-top > .rp-todo-more { position: absolute; top: -6px; right: -8px; }
-.al-pic { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--rp-tile-apricot, var(--rp-warning-tint)); color: var(--rp-on-tile, var(--rp-text)); }
+.al-pic { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: var(--rp-corner-14); background: var(--rp-tile-apricot, var(--rp-warning-tint)); color: var(--rp-on-tile, var(--rp-text)); }
 .al-card[data-tone="danger"] .al-pic { background: var(--rp-tile-alert, var(--rp-danger-tint)); }
 .al-card[data-tone="info"] .al-pic { background: var(--rp-tile-sky); }
-.al-card[data-lead] .al-pic { width: 56px; height: 56px; border-radius: 18px; background: var(--rp-surface); color: var(--rp-text); }
+.al-card[data-lead] .al-pic { width: 56px; height: 56px; border-radius: var(--rp-corner-18); background: var(--rp-surface); color: var(--rp-text); }
 .al-words { flex: 1; min-width: 0; }
 .al-card:not([data-lead]) .al-words { align-self: center; }
 .rp .al-words p { max-width: 62ch; margin: 6px 0 0; font-size: 15px; line-height: 1.5; color: var(--rp-text-muted); overflow-wrap: anywhere; }
@@ -26,7 +26,7 @@
 
 /* What an alert is about: on white in the coloured card, on the page colour in a white one. */
 .al-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 18px !important; }
-.al-row { display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: 100%; min-height: 64px; padding: 10px 14px 10px 10px; border: 0; border-radius: 18px; background: var(--rp-surface-2); color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); text-align: left; }
+.al-row { display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: 100%; min-height: 64px; padding: 10px 14px 10px 10px; border: 0; border-radius: var(--rp-corner-18); background: var(--rp-surface-2); color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); text-align: left; }
 .al-card[data-lead] .al-row { background: var(--rp-surface); }
 button.al-row { cursor: pointer; }
 button.al-row:hover strong { text-decoration: underline; text-underline-offset: 3px; }

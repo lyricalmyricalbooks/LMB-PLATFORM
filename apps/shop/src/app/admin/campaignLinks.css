@@ -4,7 +4,7 @@
 .rp .cl-page .rp-btile { grid-column: auto; }
 .rp .cl-best .rp-btile-media { display: grid; flex: 0 0 200px; place-items: center; }
 /* A code has to stay black on white to scan, in night mode too: the picture carries its own white edge. */
-.rp .cl-qr { display: block; width: 100%; max-width: 176px; aspect-ratio: 1; overflow: hidden; border-radius: 16px; background: var(--rp-surface); }
+.rp .cl-qr { display: block; width: 100%; max-width: 176px; aspect-ratio: 1; overflow: hidden; border-radius: var(--rp-corner-16); background: var(--rp-surface); }
 .rp .cl-qr img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .rp .cl-qr[data-faint] img { opacity: .28; }
 
@@ -24,7 +24,7 @@
 
 .rp .cl-stage { align-content: center; gap: 24px; background: var(--rp-tile-mint); }
 .rp .cl-stage figure { display: grid; justify-items: center; gap: 16px; width: 100%; margin: 0; }
-.rp .cl-stage .cl-qr { max-width: 232px; border-radius: 22px; }
+.rp .cl-stage .cl-qr { max-width: 232px; border-radius: var(--rp-corner-22); }
 .rp .cl-stage figcaption { max-width: 100%; text-align: center; overflow-wrap: anywhere; font: 600 15px/1.4 var(--rp-font-body); }
 .rp .cl-stage p { margin: 0; font: 400 14px/1.5 var(--rp-font-body); }
 .rp .cl-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
@@ -44,7 +44,7 @@
 }
 /* One link opened (LinkStory.tsx). */
 .rp .cl-story { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
-.rp .cl-story-bars { padding: 18px 18px 14px; border-radius: 18px; background: var(--rp-surface-2); }
+.rp .cl-story-bars { padding: 18px 18px 14px; border-radius: var(--rp-corner-18); background: var(--rp-surface-2); }
 .rp .cl-story-code { display: flex; align-items: center; gap: 18px; }
 .rp .cl-story-code .cl-qr { flex: none; width: 124px; }
 .rp .cl-story-code strong { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }

@@ -2,7 +2,7 @@
 .fl-page { display: flex; flex-direction: column; gap: 20px; }
 .fl-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr); gap: 20px; align-items: start; }
 .fl-grid[data-one] { grid-template-columns: minmax(0, 1fr); }
-.fl-off { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 24px; border-radius: var(--rp-radius-lg, 20px); background: var(--rp-tile-apricot, var(--rp-surface-2)); color: var(--rp-text); }
+.fl-off { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 24px; border-radius: var(--rp-radius-lg, var(--rp-corner-20)); background: var(--rp-tile-apricot, var(--rp-surface-2)); color: var(--rp-text); }
 .fl-off p { margin: 4px 0 0; font-size: var(--rp-text-sm); }
 .fl-rows, .fl-shades { list-style: none; margin: 0; padding: 0 0 8px; }
 .fl-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 14px 20px; }

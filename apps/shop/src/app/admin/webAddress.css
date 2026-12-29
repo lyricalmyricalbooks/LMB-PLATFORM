@@ -43,7 +43,7 @@
 .rp-wa-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font-weight: 500; text-align: left; text-decoration: underline; text-underline-offset: 4px; }
 .rp-wa .rp-wa-input {
   display: block; width: 100%; min-height: 72px; padding: 0 24px;
-  border: 1px solid var(--rp-border-strong); border-radius: 18px;
+  border: 1px solid var(--rp-border-strong); border-radius: var(--rp-corner-18);
   background: var(--rp-surface); color: var(--rp-text); font: inherit; font-size: 25px; font-weight: 500; letter-spacing: -0.02em;
 }
 /* Focused only so it is read out; nothing to press. */
@@ -51,7 +51,7 @@
 .rp-wa .rp-wa-input:focus { outline: 0; border-color: var(--rp-text); box-shadow: inset 0 0 0 1px var(--rp-text); }
 
 /* ── rows on a white card, in the flow and in Settings ── */
-.rp-wa-card { padding: 2px 24px; border-radius: 22px; background: var(--rp-surface); }
+.rp-wa-card { padding: 2px 24px; border-radius: var(--rp-corner-22); background: var(--rp-surface); }
 .rp-wa-found { margin-top: 18px; transition: opacity 0.15s; }
 .rp-wa-found[data-looking] { opacity: 0.6; }
 .rp-wa-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 76px; padding: 14px 0; border: 0; background: none; text-align: left; }
@@ -75,7 +75,7 @@
 .rp-wa-cells > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: start; gap: 4px 10px; }
 .rp-wa-cells > div[data-box="wide"] { grid-column: 1 / -1; }
 .rp-wa-cells dt { grid-column: 1 / -1; color: var(--rp-text-muted); font-size: 14px; font-weight: 500; line-height: 1.3; }
-.rp-wa-cells dd { grid-area: 2 / 1 / 3 / 3; display: flex; align-items: center; min-height: 48px; padding: 8px 14px; border: 1px solid var(--rp-border-strong); border-radius: 12px; font-family: var(--rp-font-mono); font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; user-select: all; }
+.rp-wa-cells dd { grid-area: 2 / 1 / 3 / 3; display: flex; align-items: center; min-height: 48px; padding: 8px 14px; border: 1px solid var(--rp-border-strong); border-radius: var(--rp-corner-12); font-family: var(--rp-font-mono); font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; user-select: all; }
 .rp-wa-cells dd:has(+ button) { padding-right: 68px; }
 .rp-wa-cells dd[data-empty] { border-style: dashed; color: var(--rp-text-muted); font-family: inherit; user-select: none; }
 .rp-wa-cells button { grid-area: 2 / 2; margin-right: 14px; font-size: 15px; }
@@ -97,9 +97,9 @@
 .rp-wa-track b { display: block; font-size: 18px; font-weight: 600; line-height: 1.3; }
 .rp-wa-track small { color: var(--rp-text-muted); font-size: 16px; }
 
-.rp-wa-share { display: flex; align-items: center; gap: 24px; padding: 20px 24px; border-radius: 22px; background: var(--rp-surface); }
+.rp-wa-share { display: flex; align-items: center; gap: 24px; padding: 20px 24px; border-radius: var(--rp-corner-22); background: var(--rp-surface); }
 /* A code is read by a phone's camera: always dark on white. */
-.rp-wa-share img, .rp-wa-share-blank { flex: none; width: 112px; height: 112px; border-radius: 10px; image-rendering: pixelated; }
+.rp-wa-share img, .rp-wa-share-blank { flex: none; width: 112px; height: 112px; border-radius: var(--rp-corner-10); image-rendering: pixelated; }
 .rp-wa-share-blank { background: var(--rp-surface-2); }
 .rp-wa-share b { font-size: 19px; font-weight: 600; }
 .rp-wa-share p { color: var(--rp-text-muted); }
@@ -117,7 +117,7 @@
 .rp-wa-blank { display: grid; place-items: center; width: 100%; height: 100%; padding: 24px; font-size: 30px; font-weight: 600; letter-spacing: -0.03em; text-align: center; color: var(--rp-text); }
 .rp-wa-old { position: absolute; inset: 0; z-index: 1; padding: 60px 34px; background: color-mix(in srgb, var(--rp-text) 16%, var(--rp-surface)); clip-path: polygon(0 0, 56% 0, 40% 100%, 0 100%); font-size: 24px; font-weight: 600; pointer-events: none; }
 .rp-wa-old small { display: block; font-size: 16px; font-weight: 500; }
-.rp-wa .rp-wa-notes { display: grid; gap: 10px; padding: 20px 24px; border-radius: 22px; background: var(--rp-surface); color: var(--rp-text); list-style: none; }
+.rp-wa .rp-wa-notes { display: grid; gap: 10px; padding: 20px 24px; border-radius: var(--rp-corner-22); background: var(--rp-surface); color: var(--rp-text); list-style: none; }
 .rp-wa-notes li { position: relative; padding-left: 22px; }
 .rp-wa-notes li::before { content: ""; position: absolute; left: 0; top: 9px; width: 8px; height: 8px; border-radius: 9px; background: currentColor; }
 
@@ -160,7 +160,7 @@
   .rp-wa-share img, .rp-wa-share-blank { width: 88px; height: 88px; }
   .rp-wa-tile { padding: 20px; border-radius: 24px; }
   .rp-wa-two { gap: 10px; }
-  .rp-wa-two > * { padding: 16px; border-radius: 22px; }
+  .rp-wa-two > * { padding: 16px; border-radius: var(--rp-corner-22); }
   .rp-wa-two b { font-size: 18px; }
   .rp-wa-two small { font-size: 14px; }
 }

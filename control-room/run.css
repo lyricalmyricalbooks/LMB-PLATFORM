@@ -11,15 +11,15 @@
 .rp.cl :is(.cr-ahead-days, .cr-ahead-day > ul) { margin: 0; padding: 0; list-style: none; }
 .rp.cl .cr-ahead-day { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 18px; padding: 10px 0; border-top: 1px solid var(--rp-divider); }
 .rp.cl .cr-ahead-day:first-child { border-top: 0; }
-.rp.cl .cr-ahead-day > time { display: grid; align-content: center; justify-items: center; align-self: start; width: 54px; height: 60px; margin-top: 4px; border-radius: 14px; background: var(--rp-canvas); font-family: var(--rp-font-body); }
+.rp.cl .cr-ahead-day > time { display: grid; align-content: center; justify-items: center; align-self: start; width: 54px; height: 60px; margin-top: 4px; border-radius: var(--rp-corner-14); background: var(--rp-canvas); font-family: var(--rp-font-body); }
 .rp.cl .cr-ahead-day > time span { font-size: 13px; color: var(--rp-text-muted); }
 .rp.cl .cr-ahead-day > time b { font: 600 21px/1.1 var(--rp-font-body); letter-spacing: -0.03em; }
 .rp.cl .cr-ahead-day[data-today] > time { background: var(--cl-dark-tile); color: var(--cl-on-dark-tile); }
 .rp.cl .cr-ahead-day[data-today] > time span { color: inherit; }
 .rp.cl .cr-ahead-line { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 6px 0; }
 .rp.cl .cr-ahead-line > :is(.cr-shot, .cr-mark) { flex: none; width: 60px; }
-.rp.cl .cr-ahead-line > .cr-shot { border-radius: 8px; }
-.rp.cl .cr-ahead-line > .cr-mark { height: 40px; border-radius: 10px; }
+.rp.cl .cr-ahead-line > .cr-shot { border-radius: var(--rp-corner-8); }
+.rp.cl .cr-ahead-line > .cr-mark { height: 40px; border-radius: var(--rp-corner-10); }
 .rp.cl .cr-ahead-line > .cr-mark[data-tint="ink"] { background: var(--cl-dark-tile); color: var(--cl-on-dark-tile); }
 .rp.cl .cr-ahead-line > .cr-mark[data-tint="lilac"] { background: var(--cl-lilac); }
 .rp.cl .cr-ahead-line > .cr-mark[data-tint="apricot"] { background: var(--cl-apricot); }
@@ -39,7 +39,7 @@
 .rp.cl .cr-cal-move[data-move="1"] svg { transform: rotate(180deg); }
 .rp.cl :is(.cr-cal-week, .cr-cal-grid) { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .rp.cl .cr-cal-week { margin: 10px 0 4px; font-size: 13px; text-align: center; color: var(--rp-text-muted); }
-.rp.cl .cr-cal-day { display: grid; justify-items: center; align-content: center; gap: 4px; min-width: 0; height: 48px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--rp-text); font: 500 15px/1 var(--rp-font-body); cursor: pointer; }
+.rp.cl .cr-cal-day { display: grid; justify-items: center; align-content: center; gap: 4px; min-width: 0; height: 48px; padding: 0; border: 0; border-radius: var(--rp-corner-12); background: transparent; color: var(--rp-text); font: 500 15px/1 var(--rp-font-body); cursor: pointer; }
 .rp.cl .cr-cal-day b { font-weight: 500; }
 .rp.cl .cr-cal-day:hover:not(:disabled) { background: var(--rp-canvas); }
 .rp.cl .cr-cal-day:disabled { color: var(--rp-text-muted); opacity: .55; cursor: default; }
@@ -76,7 +76,7 @@
 .rp.cl .cr-toolbar .rp-field.cr-over, .rp.cl .cr-toolbar.cr-short > .rp-field.cr-over { display: grid; grid-template: "label" "control" / minmax(0, 1fr); gap: 6px; }
 
 /* Inbox › Reports: what somebody said, in the side panel */
-.rp.cl .cr-report-words { margin: 0 0 18px; padding: 18px 20px; border-radius: 16px; background: var(--rp-canvas); font-size: 16px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rp.cl .cr-report-words { margin: 0 0 18px; padding: 18px 20px; border-radius: var(--rp-corner-16); background: var(--rp-canvas); font-size: 16px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rp.cl .cr-report-shop { margin: 4px 0 18px; }
 .rp.cl .cr-drawer .cr-row-facts, .rp.cl .cr-fix .cr-row-facts { margin-bottom: 18px; }
 /* A page of tiles under each other, with three figures on top */
@@ -169,7 +169,7 @@
 @media (max-width: 1180px) { .rp.cl .cr-run-board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767px) {
   .rp.cl .cr-run-board { gap: 10px; }
-  .rp.cl .cr-run-board > li { min-height: 132px; padding: 16px; border-radius: 20px; }
+  .rp.cl .cr-run-board > li { min-height: 132px; padding: 16px; border-radius: var(--rp-corner-20); }
   .rp.cl .cr-run-days { display: none; }
   .rp.cl .cr-run-top { margin-bottom: 26px; }
   .rp.cl .cr-run-board h2 { font-size: 16.5px; }

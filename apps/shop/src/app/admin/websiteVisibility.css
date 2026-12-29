@@ -6,7 +6,7 @@
   gap: 14px 20px;
   margin-top: 28px;
   padding: 16px 20px;
-  border-radius: 20px;
+  border-radius: var(--rp-corner-20);
   border: 1px solid var(--rp-border);
   background: var(--rp-surface);
   color: var(--rp-text);
