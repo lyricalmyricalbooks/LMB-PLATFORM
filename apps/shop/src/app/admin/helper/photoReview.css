@@ -1,6 +1,6 @@
 /* The note on a product page that the helper filled in from photos. Tokens only. */
 .rp-tp-photos:focus-visible, .ps-drop:focus-visible, .ps-more:focus-visible, .ps-review button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
-.ps-review { margin: 0 0 18px; padding: 20px 22px; border-radius: var(--rp-corner-22); background: var(--rp-tile-mint, var(--rp-success-tint)); color: var(--rp-text); }
+.ps-review { margin: 0 0 18px; padding: 20px 22px; border-radius: var(--rp-corner-l); background: var(--rp-tile-mint, var(--rp-success-tint)); color: var(--rp-text); }
 .ps-review .ps-review-head button.rp-btn { flex: none; background: var(--rp-surface); }
 .ps-review-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .ps-review h2 { margin: 0; font-size: 18px; line-height: 1.3; }

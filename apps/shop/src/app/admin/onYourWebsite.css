@@ -1,20 +1,20 @@
 /* "On your website" at the foot of an admin page. Tokens only (adminThemes.css). */
-.oyw { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr); gap: 16px 32px; margin-top: 28px; padding: 20px 24px; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-20); background: var(--rp-surface); color: var(--rp-text); scroll-margin-bottom: 88px; }
+.oyw { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr); gap: 16px 32px; margin-top: 28px; padding: 20px 24px; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-m); background: var(--rp-surface); color: var(--rp-text); scroll-margin-bottom: 88px; }
 /* A settings page keeps room under itself for its Save bar; this list sits in that room instead of below it. */
 .rp .rp-settings:has(+ .oyw) { padding-bottom: 0; }
 .oyw-head { display: flex; align-items: flex-start; gap: 12px; }
-.oyw-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--rp-corner-12); background: var(--rp-success-tint); color: var(--rp-text); }
+.oyw-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--rp-corner-s); background: var(--rp-success-tint); color: var(--rp-text); }
 .oyw h2 { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.35; }
 .oyw p { margin: 2px 0 0; font-size: 14px; line-height: 1.45; color: var(--rp-text-muted); }
 .oyw ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; margin: 0; padding: 0; list-style: none; }
-.oyw li button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--rp-corner-12); background: none; color: var(--rp-text); font: inherit; font-size: 14px; font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer; }
+.oyw li button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--rp-corner-s); background: none; color: var(--rp-text); font: inherit; font-size: 14px; font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer; }
 .oyw li svg { flex: none; color: var(--rp-text-subtle); }
 .oyw li button:hover { background: var(--rp-surface-sunken); }
 .oyw li button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 @media (max-width: 900px) { .oyw { grid-template-columns: minmax(0, 1fr); gap: 12px; } .oyw ul { margin: 0 -12px; } }
 @media (max-width: 640px) { .oyw { margin-bottom: 32px; padding: 16px 20px; } .oyw ul { grid-template-columns: minmax(0, 1fr); } }
 /* Beside a product or an order: one narrow column, its lines under each other. */
-.oyw[data-compact] { grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 18px 20px; border: 0; border-radius: var(--rp-corner-22); }
+.oyw[data-compact] { grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 18px 20px; border: 0; border-radius: var(--rp-corner-l); }
 .oyw[data-compact] ul { grid-template-columns: minmax(0, 1fr); margin: 0 -12px; }
 /* Inside a card that is already called "On your website": only the line and its links, under what the card had. */
 .oyw[data-inside] { grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--rp-border); border-radius: 0; background: none; }

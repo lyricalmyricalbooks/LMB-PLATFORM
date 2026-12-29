@@ -13,7 +13,7 @@
 .rp-ex-total b { margin-right: 6px; font-size: clamp(28px, 2.6vw, 34px); font-weight: 600; letter-spacing: -0.045em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .rp-ex-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 4px 28px; margin: 14px -8px 0; padding: 0; list-style: none; }
 .rp-ex-bars > li { min-width: 0; }
-.rp-ex-bars > li > * { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: baseline; width: 100%; padding: 6px 8px 8px; border: 0; border-radius: var(--rp-corner-10); background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.3; text-align: left; }
+.rp-ex-bars > li > * { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: baseline; width: 100%; padding: 6px 8px 8px; border: 0; border-radius: var(--rp-corner-s); background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.3; text-align: left; }
 .rp-ex-bars button { cursor: pointer; }
 .rp-ex-bars button:hover, .rp-ex-bars button[aria-pressed="true"] { background: var(--rp-surface-2); }
 .rp-ex-bars b { font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -26,8 +26,8 @@
 
 /* Drop a receipt */
 .rp-ex-drop { display: grid; align-content: center; justify-items: center; gap: 6px; padding: 26px 24px; text-align: center; }
-.rp-ex-dropbtn { display: grid; justify-items: center; gap: 12px; padding: 4px 12px; border: 0; border-radius: var(--rp-corner-14); background: none; color: inherit; font: inherit; cursor: pointer; }
-.rp-ex-dropbtn > span { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--rp-corner-16); background: var(--rp-surface); color: var(--rp-text); }
+.rp-ex-dropbtn { display: grid; justify-items: center; gap: 12px; padding: 4px 12px; border: 0; border-radius: var(--rp-corner-m); background: none; color: inherit; font: inherit; cursor: pointer; }
+.rp-ex-dropbtn > span { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--rp-corner-m); background: var(--rp-surface); color: var(--rp-text); }
 .rp-ex-dropbtn b { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; }
 .rp-ex-dropbtn:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .rp-ex-drop p { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
@@ -80,8 +80,8 @@
 .rp-ex-sliplink:hover .rp-ex-slip { border-color: var(--rp-text); }
 
 /* Logged twice? */
-.rp-ex-twice { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px 14px; align-items: center; margin: 14px 16px 4px; padding: 12px 14px; border-radius: var(--rp-corner-16); background: color-mix(in srgb, var(--rp-tile-apricot) 34%, var(--rp-surface)); color: var(--rp-text); }
-.rp-ex-twicepic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--rp-corner-12); background: var(--rp-surface); }
+.rp-ex-twice { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px 14px; align-items: center; margin: 14px 16px 4px; padding: 12px 14px; border-radius: var(--rp-corner-m); background: color-mix(in srgb, var(--rp-tile-apricot) 34%, var(--rp-surface)); color: var(--rp-text); }
+.rp-ex-twicepic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--rp-corner-s); background: var(--rp-surface); }
 .rp-ex-twice .rp-ex-what small { color: var(--rp-text); }
 .rp-ex-twiceacts { display: flex; flex-wrap: wrap; gap: 8px; }
 .rp:not(.studio-editor) .rp-ex-twice .rp-btn-secondary { border-color: transparent; background: var(--rp-surface); }
@@ -106,7 +106,7 @@
 .rp-ex-godone { margin: 26px 0; font-size: 15px; }
 .rp:not(.studio-editor) .rp-ex-sub { margin: 8px 0 0; font: 600 15px/1.3 var(--rp-font-body); letter-spacing: -0.01em; text-transform: none; }
 .rp-ex-pairs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: start; }
-.rp-ex-answer { margin: 0; padding: 14px 16px; border-radius: var(--rp-corner-14); background: var(--rp-tile-mint); color: var(--rp-on-tile); font-size: 14px; line-height: 1.45; }
+.rp-ex-answer { margin: 0; padding: 14px 16px; border-radius: var(--rp-corner-m); background: var(--rp-tile-mint); color: var(--rp-on-tile); font-size: 14px; line-height: 1.45; }
 .rp-ex-answer b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .rp-ex-years { width: 100%; border-collapse: collapse; font-size: 14px; }
 .rp-ex-years caption { padding-bottom: 6px; font-size: 13px; text-align: left; color: var(--rp-text-muted); }
@@ -116,7 +116,7 @@
 .rp-ex-years tbody tr { border-top: 1px solid var(--rp-divider); }
 .rp-ex-years .rp-input { width: 130px; text-align: right; }
 .rp-ex-own { margin: 0; }
-.rp-lx-kept { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 8px 8px 14px; border-radius: var(--rp-corner-12); background: var(--rp-surface-2); font-size: 14px; }
+.rp-lx-kept { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 8px 8px 14px; border-radius: var(--rp-corner-s); background: var(--rp-surface-2); font-size: 14px; }
 .rp-lx-kept span { min-width: 0; overflow-wrap: anywhere; }
 :is(.rp-ex-bars button, .rp-ex-dropbtn, .rp-ex-pile, .rp-ex-only button, .rp-ex-sliplink):focus-visible { outline: 2px solid var(--rp-focus, var(--rp-primary)); outline-offset: 2px; }
 

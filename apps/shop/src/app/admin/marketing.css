@@ -9,8 +9,8 @@
 .dt[data-tone="apricot"] { background: var(--rp-tile-apricot); }
 /* The tear line and its two notches, cut in the page's own colour. */
 .dt::before, .dt::after { content: ""; position: absolute; right: 155px; width: 26px; height: 13px; background: var(--rp-canvas); }
-.dt::before { top: -0.5px; border-radius: 0 0 26px 26px; }
-.dt::after { bottom: -0.5px; border-radius: 26px 26px 0 0; }
+.dt::before { top: -0.5px; border-radius: 0 0 var(--rp-corner-l) var(--rp-corner-l); }
+.dt::after { bottom: -0.5px; border-radius: var(--rp-corner-l) var(--rp-corner-l) 0 0; }
 .dt-main, .dt-stub { display: flex; flex-direction: column; min-width: 0; padding: 22px 24px; }
 .dt-stub { margin: 13px 0; padding: 9px 20px 9px 22px; border-left: 2px dashed color-mix(in srgb, currentColor 32%, transparent); }
 .rp:not(.studio-editor) .dt-offer { margin: 0; font: 600 clamp(28px, 2.7vw, 38px)/1.05 var(--rp-font-body); letter-spacing: -0.04em; text-wrap: balance; }
@@ -130,18 +130,18 @@
 
 /* Sales channels: each place shows one of the shop's own products the way it looks there. */
 .sc { display: grid; grid-template: auto 1fr / minmax(0, 1fr) 188px; column-gap: 24px; min-height: 216px; padding: 22px 22px 22px 24px; }
-.sc-place { grid-area: 1 / 2 / 3; position: relative; display: grid; place-items: center; overflow: hidden; margin: -10px -10px -10px 0; border-radius: var(--rp-corner-16); background: var(--rp-surface-2); }
+.sc-place { grid-area: 1 / 2 / 3; position: relative; display: grid; place-items: center; overflow: hidden; margin: -10px -10px -10px 0; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
 .sc-place[data-tone="sky"] { background: var(--rp-tile-sky); }
 .sc-place[data-tone="apricot"] { background: var(--rp-tile-apricot); }
 .sc-place[data-tone="lilac"] { background: var(--rp-tile-lilac); }
 .sc-place[data-tone="mint"] { background: var(--rp-tile-mint); }
-.sc-post { display: grid; gap: 9px; width: 116px; padding: 8px 8px 11px; border-radius: var(--rp-corner-12); background: var(--rp-surface); color: var(--rp-text); box-shadow: 0 10px 26px color-mix(in srgb, var(--rp-on-tile) 16%, transparent); transform: rotate(-4deg); transition: transform .25s ease; }
+.sc-post { display: grid; gap: 9px; width: 116px; padding: 8px 8px 11px; border-radius: var(--rp-corner-s); background: var(--rp-surface); color: var(--rp-text); box-shadow: 0 10px 26px color-mix(in srgb, var(--rp-on-tile) 16%, transparent); transform: rotate(-4deg); transition: transform .25s ease; }
 .sc:hover .sc-post { transform: rotate(0); }
 .sc-post img, .sc-post-blank { display: block; width: 100%; aspect-ratio: 1; border-radius: 7px; object-fit: cover; background: var(--rp-surface-2); }
 .sc-post-blank { display: grid; place-items: center; }
 .sc-place[data-of="pinterest"] :is(img, .sc-post-blank) { aspect-ratio: 4 / 5; }
-.sc-place[data-of="tiktok"] .sc-post { width: 104px; padding: 5px; border-radius: var(--rp-corner-14); }
-.sc-place[data-of="tiktok"] :is(img, .sc-post-blank) { aspect-ratio: 9 / 14; border-radius: var(--rp-corner-10); }
+.sc-place[data-of="tiktok"] .sc-post { width: 104px; padding: 5px; border-radius: var(--rp-corner-m); }
+.sc-place[data-of="tiktok"] :is(img, .sc-post-blank) { aspect-ratio: 9 / 14; border-radius: var(--rp-corner-s); }
 .sc-place[data-of="tiktok"] .sc-post-lines { position: absolute; left: 14px; bottom: 16px; width: 56%; }
 .sc-place[data-of="tiktok"] .sc-post-lines i { background: var(--rp-surface); }
 .sc-post-lines { display: grid; gap: 5px; }
@@ -167,7 +167,7 @@
 
 
 /* A gift card as the person gets it: Issue a gift card draws it while it is filled in. */
-.gc-face { display: grid; grid-template-rows: auto 1fr auto auto; gap: 10px; min-height: 230px; padding: 22px; border-radius: 26px; background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
+.gc-face { display: grid; grid-template-rows: auto 1fr auto auto; gap: 10px; min-height: 230px; padding: 22px; border-radius: var(--rp-corner-l); background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
 .gc-face-top, .gc-face-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 600; }
 .gc-face-foot { flex-wrap: wrap; font-weight: 500; overflow-wrap: anywhere; }
 .gc-face > strong { align-self: end; font: 600 52px/1 var(--rp-font-body); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -175,7 +175,7 @@
 
 /* A gift card opened: what is left on it, large, then its facts. */
 :root[data-admin-look="colophon"] .rp-dialog-body dl.gc-facts:not([class*="rp-skd"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; background: none; }
-:root[data-admin-look="colophon"] .rp-dialog-body dl.gc-facts:not([class*="rp-skd"]) > div { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 14px 16px; border: 0; border-radius: var(--rp-corner-18); background: var(--rp-surface-2); }
+:root[data-admin-look="colophon"] .rp-dialog-body dl.gc-facts:not([class*="rp-skd"]) > div { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 14px 16px; border: 0; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
 .gc-facts dt { font-size: 13px; color: var(--rp-text-muted); }
 .gc-facts dd { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 :root[data-admin-look="colophon"] .rp-dialog-body dl.gc-facts:not([class*="rp-skd"]) > div[data-lead] { grid-column: 1 / -1; padding: 20px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
@@ -192,7 +192,7 @@
 .ds-keep :is(strong, span) { display: block; }
 .ds-keep strong { font-size: 16px; font-weight: 600; }
 :root[data-admin-look="colophon"] .rp-dialog-body dl.ds-facts:not([class*="rp-skd"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; background: none; }
-:root[data-admin-look="colophon"] .rp-dialog-body dl.ds-facts:not([class*="rp-skd"]) > div { display: block; margin: 0; padding: 16px 18px; border: 0; border-radius: var(--rp-corner-18); background: var(--rp-surface-2); }
+:root[data-admin-look="colophon"] .rp-dialog-body dl.ds-facts:not([class*="rp-skd"]) > div { display: block; margin: 0; padding: 16px 18px; border: 0; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
 :root[data-admin-look="colophon"] .rp-dialog-body dl.ds-facts:not([class*="rp-skd"]) > [data-lead] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .ds-facts dt { font-size: 14px; line-height: 1.35; }
 .ds-facts dd { margin: 6px 0 0; font: 600 26px/1.1 var(--rp-font-body); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
@@ -202,7 +202,7 @@
 .ds-orders li + li { border-top: 1px solid var(--rp-divider); }
 .ds-orders a { display: flex; align-items: center; gap: 14px; min-height: 66px; padding: 8px 0; color: var(--rp-text); font-size: 14px; line-height: 1.4; text-decoration: none; }
 .ds-orders a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-.ds-orders a:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: var(--rp-corner-10); }
+.ds-orders a:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: var(--rp-corner-s); }
 .ds-orders a > .rp-photostack { min-width: 68px; }
 .ds-orders a > span:not(.rp-photostack) { flex: 1; min-width: 0; }
 .ds-orders a > span:not(.rp-photostack) > * { display: block; overflow-wrap: anywhere; }

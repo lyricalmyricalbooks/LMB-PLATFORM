@@ -19,12 +19,11 @@
  */
 
 /* The page behind the admin (html/body sit outside every .rp root). */
-/* Corner sizes, in one place. Every admin, control room, sign-up and join style reads these, so a redesign changes
-   them here. Each holds the size in use when they were gathered (29 December 2026); the near-twins (10 and 12,
-   14 and 16, 18 and 20) are kept apart until Julian says to even them out. corners.test.js fails on a typed one. */
+/* Corner sizes, in one place: small (chips and fields), medium (boxes) and large (tiles and sheets). Every admin,
+   control room, sign-up and join style reads these, so a redesign changes them here. corners.test.js fails on a
+   typed one. */
 :root {
-  --rp-corner-8: 8px; --rp-corner-10: 10px; --rp-corner-12: 12px; --rp-corner-14: 14px;
-  --rp-corner-16: 16px; --rp-corner-18: 18px; --rp-corner-20: 20px; --rp-corner-22: 22px;
+  --rp-corner-s: 12px; --rp-corner-m: 16px; --rp-corner-l: 22px;
 }
 :root {
   --rp-page-light: #faf6ec;
@@ -278,9 +277,9 @@
   --rp-shadow-float: 0 12px 30px rgba(0, 0, 0, 0.2);
   --rp-tab-hover: rgba(31, 30, 27, 0.06);
   --rp-tab-active-text: #1f1e1b;
-  --rp-radius-sm: 12px;
-  --rp-radius: 14px;
-  --rp-radius-lg: 22px;
+  --rp-radius-sm: var(--rp-corner-s);
+  --rp-radius: var(--rp-corner-m);
+  --rp-radius-lg: var(--rp-corner-l);
   --rp-stroke: 0px;
   --rp-tab-hover: rgba(31, 30, 27, 0.06);
   --rp-tab-active-text: #1f1e1b;
@@ -290,9 +289,9 @@
   --rp-tile-c: #b0dcff;
   --rp-tile-d: #f0c7f9;
   --rp-tile-ink: #1f1e1b;
-  --rp-radius-sm: 12px;
-  --rp-radius: 14px;
-  --rp-radius-lg: 22px;
+  --rp-radius-sm: var(--rp-corner-s);
+  --rp-radius: var(--rp-corner-m);
+  --rp-radius-lg: var(--rp-corner-l);
 }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor):not([data-rp-appearance="dark"]) {
   --rp-rail: #1f1e1b;
@@ -360,9 +359,9 @@
   --rp-tile-c: #233a51;
   --rp-tile-d: #432f48;
   --rp-tile-ink: #efede8;
-  --rp-radius-sm: 12px;
-  --rp-radius: 14px;
-  --rp-radius-lg: 22px;
+  --rp-radius-sm: var(--rp-corner-s);
+  --rp-radius: var(--rp-corner-m);
+  --rp-radius-lg: var(--rp-corner-l);
 }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor)[data-rp-appearance="dark"] {
   --rp-rule: #2c2b27;

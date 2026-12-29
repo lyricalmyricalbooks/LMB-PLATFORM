@@ -10,13 +10,13 @@
 
 .st-shop { display: flex; align-items: center; gap: 18px; margin-top: 18px; }
 .st-shop > div { min-width: 0; }
-.st-shop-mark { flex: none; display: grid; place-items: center; width: 76px; height: 76px; border-radius: var(--rp-corner-22); background: var(--rp-surface); color: var(--rp-text); font: 600 34px/1 var(--rp-font-body); letter-spacing: -0.03em; }
+.st-shop-mark { flex: none; display: grid; place-items: center; width: 76px; height: 76px; border-radius: var(--rp-corner-l); background: var(--rp-surface); color: var(--rp-text); font: 600 34px/1 var(--rp-font-body); letter-spacing: -0.03em; }
 .rp:not(.studio-editor) .st-shop .rp-btile-big { margin: 0; }
 .st-shop .rp-btile-line { margin-top: 4px !important; overflow-wrap: anywhere; }
 .st-shop-about { margin-top: auto !important; padding-top: 18px; max-width: 56ch; font-size: 15px; line-height: 1.5; }
 
 .st-notes { display: grid; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
-.st-notes li { display: grid; gap: 1px; padding: 10px 14px; border-radius: var(--rp-corner-14); background: color-mix(in srgb, var(--rp-surface) 60%, transparent); font-size: 14px; line-height: 1.4; }
+.st-notes li { display: grid; gap: 1px; padding: 10px 14px; border-radius: var(--rp-corner-m); background: color-mix(in srgb, var(--rp-surface) 60%, transparent); font-size: 14px; line-height: 1.4; }
 .st-notes span { font-size: var(--rp-text-sm); opacity: 0.85; }
 .st-logos { display: inline-flex; align-items: center; gap: 6px; margin-right: 6px; }
 .st-more { font-size: 15px; font-weight: 600; }
@@ -32,7 +32,7 @@
 
 /* A few short facts side by side. */
 .st-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; margin: 0; }
-.st-facts > div { display: grid; align-content: start; gap: 3px; min-width: 0; padding: 14px 16px; border-radius: var(--rp-corner-16); background: var(--rp-surface-2); }
+.st-facts > div { display: grid; align-content: start; gap: 3px; min-width: 0; padding: 14px 16px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
 .st-facts dt { font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
 .st-facts dd { margin: 0; font-size: 14.5px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
 .st-facts dd small { display: block; font-size: var(--rp-text-sm); font-weight: 400; color: var(--rp-text-muted); }
@@ -51,9 +51,9 @@
 .st-bill > div[data-long] dd { white-space: normal; text-align: right; }
 
 /* A saved card, drawn small. */
-.st-card { display: grid; align-content: space-between; width: 58px; height: 38px; flex: none; padding: 6px 7px; border-radius: var(--rp-corner-8); background: var(--rp-inverse); color: var(--rp-on-inverse); font: 600 9px/1 var(--rp-font-mono, ui-monospace, monospace); }
+.st-card { display: grid; align-content: space-between; width: 58px; height: 38px; flex: none; padding: 6px 7px; border-radius: var(--rp-corner-s); background: var(--rp-inverse); color: var(--rp-on-inverse); font: 600 9px/1 var(--rp-font-mono, ui-monospace, monospace); }
 .st-card::before { content: ""; width: 11px; height: 8px; border-radius: 2px; background: var(--rp-tile-apricot); }
-.st-card[data-big] { width: 100%; max-width: 232px; height: auto; aspect-ratio: 1.62; margin-top: 14px; padding: 16px; border-radius: var(--rp-corner-16); font-size: 15px; line-height: 1.5; letter-spacing: 0.04em; }
+.st-card[data-big] { width: 100%; max-width: 232px; height: auto; aspect-ratio: 1.62; margin-top: 14px; padding: 16px; border-radius: var(--rp-corner-m); font-size: 15px; line-height: 1.5; letter-spacing: 0.04em; }
 .st-card[data-big]::before { width: 30px; height: 22px; border-radius: 5px; }
 .st-card small { display: block; font: 400 12px/1.3 var(--rp-font-body); letter-spacing: 0; opacity: 0.8; }
 
@@ -69,7 +69,7 @@
 .rp:not(.studio-editor) .rp-btile[data-tone] .st-ask :is(.rp-input, input) { background: var(--rp-surface); color: var(--rp-text); }
 .rp-btile[data-tone] .st-ask .rp-label { color: inherit; }
 .st-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 18px; }
-.st-figures > div { padding: 14px 16px; border-radius: var(--rp-corner-16); background: color-mix(in srgb, var(--rp-surface) 60%, transparent); font-size: var(--rp-text-sm); line-height: 1.4; }
+.st-figures > div { padding: 14px 16px; border-radius: var(--rp-corner-m); background: color-mix(in srgb, var(--rp-surface) 60%, transparent); font-size: var(--rp-text-sm); line-height: 1.4; }
 .st-figures strong { display: block; font: 600 30px/1.1 var(--rp-font-body); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 
 /* Two fields side by side in a card; on a phone one above the other. */
@@ -77,8 +77,8 @@
 
 /* Security: a phone with its code, the app that is set up, and the codes still unused. */
 .rp-btile-media:has(> .st-phone) { flex: none; }
-.st-phone { display: grid; align-content: center; justify-items: center; gap: 14px; width: 112px; min-height: 176px; margin: auto 0 auto auto; border: 5px solid var(--rp-inverse); border-radius: 24px; background: var(--rp-surface); color: var(--rp-text); }
-.st-phone b { padding: 6px 12px; border-radius: var(--rp-corner-10); background: var(--rp-surface-2); font-size: 15px; line-height: 1.3; }
+.st-phone { display: grid; align-content: center; justify-items: center; gap: 14px; width: 112px; min-height: 176px; margin: auto 0 auto auto; border: 5px solid var(--rp-inverse); border-radius: var(--rp-corner-l); background: var(--rp-surface); color: var(--rp-text); }
+.st-phone b { padding: 6px 12px; border-radius: var(--rp-corner-s); background: var(--rp-surface-2); font-size: 15px; line-height: 1.3; }
 .st-app { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 14px; line-height: 1.4; }
 .st-dots { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
 .st-dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--rp-surface-inset, var(--rp-surface-2)); }
@@ -89,7 +89,7 @@
 @media (max-width: 767px) {
   .st-phone { width: 84px; min-height: 132px; }
   .st-shop { gap: 14px; margin-top: 14px; }
-  .st-shop-mark { width: 58px; height: 58px; border-radius: var(--rp-corner-18); font-size: 26px; }
+  .st-shop-mark { width: 58px; height: 58px; border-radius: var(--rp-corner-m); font-size: 26px; }
   /* One button stays beside the words; two or more go under them. */
   .st-row:has(> .st-row-side > :nth-child(2)) { grid-template-columns: auto minmax(0, 1fr); }
   .st-row-side:has(> :nth-child(2)) { grid-column: 2; justify-content: flex-start; margin-top: 4px; }
@@ -98,17 +98,17 @@
 }
 
 /* The web address as people see it: a browser's bar on sky. */
-.st-address { display: grid; gap: 4px; padding: 20px 24px 24px; border-radius: var(--rp-corner-22); background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+.st-address { display: grid; gap: 4px; padding: 20px 24px 24px; border-radius: var(--rp-corner-l); background: var(--rp-tile-sky); color: var(--rp-on-tile); }
 .st-address-dots { display: flex; gap: 6px; margin-bottom: 16px; }
 .st-address-dots i { width: 10px; height: 10px; border-radius: 50%; background: color-mix(in srgb, var(--rp-on-tile) 28%, transparent); }
 .st-address p { margin: 0 0 6px; font-size: 14px; }
-.st-address strong { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 20px; border-radius: var(--rp-corner-20); background: var(--rp-surface); color: var(--rp-text); font-size: clamp(18px, 2.4vw, 28px); font-weight: 600; line-height: 1.2; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.st-address strong { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 20px; border-radius: var(--rp-corner-m); background: var(--rp-surface); color: var(--rp-text); font-size: clamp(18px, 2.4vw, 28px); font-weight: 600; line-height: 1.2; letter-spacing: -0.03em; overflow-wrap: anywhere; }
 .st-address strong svg { flex: none; }
 .st-address .rp-card-actions { margin-top: 10px; }
 
 /* What you sell: every kind has its picture. */
 .rp .rp-group-chips[data-kinds] { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 178px), 1fr)); gap: 10px; }
-.rp .rp-group-chips[data-kinds] .rp-group-chip { justify-content: flex-start; gap: 12px; min-height: 60px; padding: 8px 14px 8px 10px; border: 0; border-radius: var(--rp-corner-18); background: var(--rp-surface-2); color: var(--rp-text); font-weight: 600; text-align: left; white-space: normal; line-height: 1.25; }
+.rp .rp-group-chips[data-kinds] .rp-group-chip { justify-content: flex-start; gap: 12px; min-height: 60px; padding: 8px 14px 8px 10px; border: 0; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); color: var(--rp-text); font-weight: 600; text-align: left; white-space: normal; line-height: 1.25; }
 .rp .rp-group-chips[data-kinds] .rp-group-chip:hover { background: var(--rp-surface-inset, var(--rp-border)); }
 .rp .rp-group-chips[data-kinds] .rp-group-chip[aria-pressed="true"] { background: var(--rp-primary); color: var(--rp-on-primary); }
 .rp-group-pic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; color: var(--rp-on-tile); }
@@ -118,14 +118,14 @@
 .rp-group-pic[data-tone="lilac"] { background: var(--rp-tile-lilac); }
 
 /* Policies: how many shoppers can read, then a card each that opens to write in. */
-.st-policy-tile { display: grid; gap: 18px; padding: 22px 24px; border-radius: var(--rp-corner-22); background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
+.st-policy-tile { display: grid; gap: 18px; padding: 22px 24px; border-radius: var(--rp-corner-l); background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
 .st-policy-tile > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 15px; }
 .st-policy-tile strong { font-size: 38px; font-weight: 600; line-height: 1; letter-spacing: -0.045em; }
 .st-policies { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .st-policy:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.st-policy { min-width: 0; border-radius: var(--rp-corner-20); background: var(--rp-surface-2); }
+.st-policy { min-width: 0; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
 .st-policy[data-open] { grid-column: 1 / -1; }
-.st-policy-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 8px 14px; width: 100%; padding: 18px; border: 0; border-radius: var(--rp-corner-20); background: none; color: var(--rp-text); font: inherit; text-align: left; cursor: pointer; }
+.st-policy-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 8px 14px; width: 100%; padding: 18px; border: 0; border-radius: var(--rp-corner-m); background: none; color: var(--rp-text); font: inherit; text-align: left; cursor: pointer; }
 .st-policy:not([data-open]) .st-policy-head { min-height: 132px; }
 .st-policy-words { display: grid; gap: 4px; min-width: 0; align-self: center; }
 .st-policy-words strong { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
@@ -140,7 +140,7 @@
 
 /* Open, paused or behind the wall: the shop as a visitor finds it. */
 .st-doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.st-door { position: relative; display: grid; grid-template-rows: auto 1fr; gap: 14px; padding: 12px 12px 18px; border-radius: var(--rp-corner-22); background: var(--rp-surface-2); cursor: pointer; }
+.st-door { position: relative; display: grid; grid-template-rows: auto 1fr; gap: 14px; padding: 12px 12px 18px; border-radius: var(--rp-corner-l); background: var(--rp-surface-2); cursor: pointer; }
 .st-door:hover { background: var(--rp-surface-inset, var(--rp-border)); }
 .st-door:has(input:checked) { color: var(--rp-on-tile); }
 .st-door[data-door="open"]:has(input:checked) { background: var(--rp-tile-mint); }
@@ -163,12 +163,12 @@
 .st-window-buy { justify-self: start; padding: 5px 12px; border-radius: 999px; background: var(--rp-inverse); color: var(--rp-on-inverse); font-size: 12px; font-weight: 600; }
 .st-window[data-state="maintenance"] .st-window-goods { opacity: .45; }
 .st-window[data-state="maintenance"] .st-window-buy { background: var(--rp-surface-2); color: var(--rp-text); }
-.st-window-wall { display: grid; place-items: center; height: 96px; border-radius: var(--rp-corner-10); background: repeating-linear-gradient(135deg, var(--rp-tile-apricot) 0 14px, var(--rp-surface-2) 14px 28px); }
+.st-window-wall { display: grid; place-items: center; height: 96px; border-radius: var(--rp-corner-s); background: repeating-linear-gradient(135deg, var(--rp-tile-apricot) 0 14px, var(--rp-surface-2) 14px 28px); }
 .st-window-wall em { padding: 6px 14px; border-radius: 999px; background: var(--rp-surface); font-size: 12px; font-style: normal; font-weight: 600; }
 
-.st-kept { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--rp-corner-16); background: var(--rp-surface-2); font-size: 14px; line-height: 1.45; }
+.st-kept { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); font-size: 14px; line-height: 1.45; }
 .st-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; }
-.rp .st-badges .rp-check { min-height: 56px; padding: 8px 16px; border-radius: var(--rp-corner-16); background: var(--rp-surface-2); font-weight: 600; }
+.rp .st-badges .rp-check { min-height: 56px; padding: 8px 16px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); font-weight: 600; }
 .rp .st-badges .rp-check:has(input:checked) { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 @media (max-width: 860px) { .st-policies { grid-template-columns: minmax(0, 1fr); } .st-policy:not([data-open]) .st-policy-head { min-height: 0; } }
 @media (max-width: 760px) {
@@ -190,4 +190,4 @@
 /* Pickup and local delivery: what is left before it can be saved. Each line goes to its box. */
 .lf-fix { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 15px; color: var(--rp-danger); }
 .lf-fix button { display: block; width: 100%; min-height: 44px; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.lf-fix button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: var(--rp-corner-8); }
+.lf-fix button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: var(--rp-corner-s); }

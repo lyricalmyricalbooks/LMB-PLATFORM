@@ -3,7 +3,7 @@
 .rp .rd-label { margin: 0 0 10px; color: var(--rp-text-muted); font-size: 14px; }
 .rp .rd-soft { flex-basis: 100%; margin: 0; color: var(--rp-text-muted); font-size: 14px; }
 .rp .rd-kinds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.rp .rd-kind { display: grid; gap: 12px; align-content: space-between; min-height: 104px; padding: 12px; border: 0; border-radius: var(--rp-corner-18); background: var(--rp-surface-2); color: var(--rp-text); font: 600 14px/1.25 var(--rp-font-body); text-align: left; cursor: pointer; }
+.rp .rd-kind { display: grid; gap: 12px; align-content: space-between; min-height: 104px; padding: 12px; border: 0; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); color: var(--rp-text); font: 600 14px/1.25 var(--rp-font-body); text-align: left; cursor: pointer; }
 .rp .rd-kind:disabled { cursor: default; }
 .rp .rd-kind:hover:not(:disabled) { background: color-mix(in srgb, var(--rp-text) 9%, var(--rp-surface-2)); }
 .rp .rd-kind[aria-pressed="true"], .rp .rd-kind[aria-pressed="true"]:hover { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
@@ -14,13 +14,13 @@
 .rp .rd-own { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font: 500 15px/1.4 var(--rp-font-body); }
 .rp .rd-own input { width: 72px; }
 .rp .rd-own select { width: 116px; }
-.rp .rd-save { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: var(--rp-corner-18); background: var(--rp-surface-2); font: 500 15px/1.4 var(--rp-font-body); }
+.rp .rd-save { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); font: 500 15px/1.4 var(--rp-font-body); }
 .rp .rd-step { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 99px; background: var(--rp-surface); }
 .rp .rd-step button { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--rp-surface-2); color: inherit; font: 500 19px/1 var(--rp-font-body); cursor: pointer; }
 .rp .rd-step button:disabled { color: var(--rp-text-muted); cursor: default; }
 .rp .rd-step b { min-width: 52px; font: 600 18px/1 var(--rp-font-body); text-align: center; }
 .rp .rd-each { margin-left: auto; color: var(--rp-text-muted); font-size: 14px; text-align: right; }
-.rp .rd-see { display: grid; grid-template-columns: .8fr 1.2fr; overflow: hidden; border-radius: var(--rp-corner-20); background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+.rp .rd-see { display: grid; grid-template-columns: .8fr 1.2fr; overflow: hidden; border-radius: var(--rp-corner-m); background: var(--rp-tile-sky); color: var(--rp-on-tile); }
 .rp .rd-see[data-bare] { grid-template-columns: minmax(0, 1fr); }
 .rp .rd-see img { display: block; width: 100%; height: 100%; min-height: 220px; max-height: 280px; object-fit: cover; }
 .rp .rd-see > div { display: grid; align-content: center; gap: 10px; padding: 20px; }

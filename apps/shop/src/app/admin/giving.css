@@ -12,14 +12,14 @@
 .rp .gvg-who strong { font: 600 18px/1.3 var(--rp-font-body); letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .rp .gvg-meta { margin: 0; font-size: 13px; color: var(--rp-text-muted); overflow-wrap: anywhere; }
 .rp .gvg-honour { margin: 0; font: 500 14px/1.4 var(--rp-font-body); }
-.rp .gvg-note { margin: 4px 0 0; padding: 10px 14px; border-left: 3px solid var(--rp-tile-mint); border-radius: 0 var(--rp-corner-12) var(--rp-corner-12) 0; background: var(--rp-surface-2); font-size: 15px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.rp .gvg-note { margin: 4px 0 0; padding: 10px 14px; border-left: 3px solid var(--rp-tile-mint); border-radius: 0 var(--rp-corner-s) var(--rp-corner-s) 0; background: var(--rp-surface-2); font-size: 15px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 .rp .gvg-side { display: grid; gap: 8px; justify-items: end; text-align: right; }
 .rp .gvg-amount { margin: 0; font: 600 24px/1.1 var(--rp-font-body); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .rp .gvg-amount small { display: block; margin-top: 4px; font: 400 12px/1.3 var(--rp-font-body); letter-spacing: 0; color: var(--rp-text-muted); }
 .rp .gvg-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 
 .rp .gvg-form { display: grid; gap: 20px; }
-.rp .gvg-amounts { display: grid; gap: 12px; margin: 0; padding: 16px; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-16); min-width: 0; }
+.rp .gvg-amounts { display: grid; gap: 12px; margin: 0; padding: 16px; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-m); min-width: 0; }
 .rp .gvg-amounts legend { padding: 0 6px; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .gvg-hint { margin: 0; font-size: 13px; color: var(--rp-text-muted); }
 .rp .gvg-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -49,11 +49,11 @@
 .rp .gvg-rewards-head { display: grid; gap: 4px; }
 .rp .gvg-rewards-head .gvg-section-title { margin: 0; font-size: 17px; }
 .rp .gvg-section-title small { margin-left: 6px; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
-.rp .gvg-reward { display: grid; gap: 12px; margin: 0; padding: 16px; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-16); min-width: 0; background: var(--rp-surface); }
+.rp .gvg-reward { display: grid; gap: 12px; margin: 0; padding: 16px; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-m); min-width: 0; background: var(--rp-surface); }
 .rp .gvg-reward[data-problem] { border-color: var(--rp-danger, var(--rp-text)); }
 .rp .gvg-reward-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 .rp .gvg-rewards > .rp-btn { justify-self: start; }
-.rp .gvg-gift-reward { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; margin-top: 4px; padding: 10px 12px; border-radius: var(--rp-corner-12); background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.rp .gvg-gift-reward { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; margin-top: 4px; padding: 10px 12px; border-radius: var(--rp-corner-s); background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .rp .gvg-gift-reward[data-sent] { background: var(--rp-surface-2); color: var(--rp-text); }
 .rp .gvg-gift-reward p { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
 .rp .gvg-gift-reward .gvg-meta { color: inherit; opacity: 0.78; }
@@ -82,7 +82,7 @@
 .rp .gvg-updates .gvg-problem { margin: 0; }
 
 /* Tax receipts (G3): the receipt line on a gift, the settings part and the correction form. */
-.rp .gvg-receipt { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: var(--rp-corner-12); background: var(--rp-surface-2); }
+.rp .gvg-receipt { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: var(--rp-corner-s); background: var(--rp-surface-2); }
 .rp .gvg-receipt > svg { flex: none; margin-top: 2px; color: var(--rp-text-muted); }
 .rp .gvg-receipt > div { flex: 1; min-width: 0; }
 .rp .gvg-receipt p { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
@@ -99,7 +99,7 @@
 .rp .gvg-fund { gap: 18px; padding: 24px; }
 .rp .gvg-fund-top strong { font: 600 22px/1.25 var(--rp-font-body); letter-spacing: -0.025em; }
 .rp .gvg-fund-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 16px; }
-.rp .gvg-fund-goal { display: flex; flex-direction: column; min-height: 230px; padding: 24px 26px; border-radius: var(--rp-corner-18); background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.rp .gvg-fund-goal { display: flex; flex-direction: column; min-height: 230px; padding: 24px 26px; border-radius: var(--rp-corner-m); background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .rp .gvg-fund-raised { margin: 0; font-size: 15px; }
 .rp .gvg-fund-raised span { display: block; margin: 0 0 6px; font: 600 clamp(38px, 4.2vw, 58px)/1 var(--rp-font-body); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
 .rp .gvg-fund-goal .gvg-bar { height: 22px; margin-top: auto; background: color-mix(in srgb, var(--rp-chart) 22%, transparent); }
@@ -112,7 +112,7 @@
 .rp .gvg-fund-rewards li + li { border-top: 1px solid var(--rp-divider); }
 .rp .gvg-fund-rewards strong { align-self: end; font: 600 15px/1.35 var(--rp-font-body); overflow-wrap: anywhere; }
 .rp .gvg-fund-rewards li > span:not(.gvg-reward-pic) { grid-column: 2; color: var(--rp-text-muted); }
-.rp .gvg-reward-pic { grid-row: 1 / span 2; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--rp-corner-14); background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
+.rp .gvg-reward-pic { grid-row: 1 / span 2; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--rp-corner-m); background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
 .rp .gvg-fund-rewards li:nth-child(3n + 2) .gvg-reward-pic { background: var(--rp-tile-sky); }
 .rp .gvg-fund-rewards li:nth-child(3n) .gvg-reward-pic { background: var(--rp-tile-apricot); }
 .rp .gvg-reward-pic svg { width: 20px; height: 20px; }

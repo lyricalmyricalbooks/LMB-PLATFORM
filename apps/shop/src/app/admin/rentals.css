@@ -16,7 +16,7 @@
 .rp .rnt-timeline { display: grid; gap: 4px; margin-top: 4px; }
 .rp .rnt-tl-row { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 8px; }
 .rp .rnt-tl-unit { font: 500 12px/1.2 var(--rp-font-body); color: var(--rp-text-muted); }
-.rp .rnt-tl-track { position: relative; height: 30px; border-radius: var(--rp-corner-8); background: var(--rp-surface-2); overflow: hidden; }
+.rp .rnt-tl-track { position: relative; height: 30px; border-radius: var(--rp-corner-s); background: var(--rp-surface-2); overflow: hidden; }
 .rp .rnt-tl-scale { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: auto; background: transparent; }
 .rp .rnt-tl-scale span { font-size: 12px; color: var(--rp-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rp .rnt-tl-row[data-repair] .rnt-tl-track { background: repeating-linear-gradient(135deg, var(--rp-surface-2) 0 8px, transparent 8px 16px); }
@@ -53,21 +53,21 @@
 }
 .rp .rnt-money { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: 13px; color: var(--rp-text-muted); }
 .rp .rnt-money li { overflow-wrap: anywhere; }
-.rp .rnt-late { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--rp-danger); border-radius: 0 var(--rp-corner-12) var(--rp-corner-12) 0; background: var(--rp-danger-tint); font-size: 13px; line-height: 1.45; }
+.rp .rnt-late { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--rp-danger); border-radius: 0 var(--rp-corner-s) var(--rp-corner-s) 0; background: var(--rp-danger-tint); font-size: 13px; line-height: 1.45; }
 
 /* R3: units out for repair, written off or sold. */
 .rp .rnt-units { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.rp .rnt-unit { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-14); background: var(--rp-surface); }
+.rp .rnt-unit { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-m); background: var(--rp-surface); }
 .rp .rnt-unit[data-state="repair"] { background: var(--rp-surface-2); }
 .rp .rnt-unit[data-state="writtenOff"], .rp .rnt-unit[data-state="sold"] { color: var(--rp-text-muted); }
 .rp .rnt-unit .rp-field { margin: 0; min-width: 12rem; }
-.rp .rnt-stuck { padding: 14px; border-radius: var(--rp-corner-14); background: var(--rp-danger-tint); display: grid; gap: 8px; }
+.rp .rnt-stuck { padding: 14px; border-radius: var(--rp-corner-m); background: var(--rp-danger-tint); display: grid; gap: 8px; }
 .rp .rnt-stuck ul { margin: 0; padding-left: 18px; }
 
 /* An item as a picture, its price and its week (admin redesign, 23 December 2026). */
 .rp .rnt-items { gap: 16px; }
 .rp .rnt-item { grid-template-columns: 220px minmax(0, 1fr); gap: 4px 26px; align-content: start; padding: 10px 24px 22px 10px; }
-.rp .rnt-item-pic { grid-row: 1 / span 4; display: grid; place-items: center; min-height: 210px; overflow: hidden; border-radius: var(--rp-corner-16); background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
+.rp .rnt-item-pic { grid-row: 1 / span 4; display: grid; place-items: center; min-height: 210px; overflow: hidden; border-radius: var(--rp-corner-m); background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
 .rp .rnt-item-pic[data-tone="sky"] { background: var(--rp-tile-sky); }
 .rp .rnt-item-pic[data-tone="lilac"] { background: var(--rp-tile-lilac); }
 .rp .rnt-item-pic .rp-tileart { align-self: center; width: 74%; height: auto; margin: 0; }
@@ -80,7 +80,7 @@
 .rp .rnt-tl-track { height: 38px; border-radius: 11px; }
 .rp .rnt-tl-track:not(.rnt-tl-scale) { background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 7 - 1px), var(--rp-divider) calc(100% / 7 - 1px) calc(100% / 7)), var(--rp-surface-2); }
 .rp .rnt-tl-scale { height: auto; border-radius: 0; }
-.rp .rnt-tl-bar { top: 4px; bottom: 4px; min-width: 10px; border-radius: var(--rp-corner-8); font-weight: 600; }
+.rp .rnt-tl-bar { top: 4px; bottom: 4px; min-width: 10px; border-radius: var(--rp-corner-s); font-weight: 600; }
 @media (max-width: 767px) {
   .rp .rnt-item { grid-template-columns: 84px minmax(0, 1fr); gap: 4px 16px; padding: 14px; }
   .rp .rnt-item-pic { grid-row: 1; min-height: 84px; }
