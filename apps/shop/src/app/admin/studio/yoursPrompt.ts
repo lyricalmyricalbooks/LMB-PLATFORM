@@ -52,11 +52,13 @@ export function yoursItems({ design, live, words = t => t, lookSeen, product, se
   }];
   if (product !== undefined) items.push({ id: "product", what: service ? "your first service" : "your first product", done: product });
   // An opening of tiles has no heading of its own: its headline is the first tile with words and no photo.
-  const words0 = specs[0]?.settings?.title, tiles = own(words0) ? null : wordsTile(specs[0]?.settings), tile = tiles && wordsTile(opening?.settings, tiles.key);
-  const title = tiles ? tiles.card.title : words0, now = tiles ? tile?.card.title : opening?.settings?.title;
-  const liveNow = tiles ? wordsTile(liveOpening?.settings, tiles.key)?.card.title : liveOpening?.settings?.title;
+  // A big list may open with its line of words alone.
+  const field = !own(specs[0]?.settings?.title) && specs[0]?.settings?.gridStyle === "rows" ? "note" : "title";
+  const words0 = specs[0]?.settings?.[field], tiles = own(words0) ? null : wordsTile(specs[0]?.settings), tile = tiles && wordsTile(opening?.settings, tiles.key);
+  const title = tiles ? tiles.card.title : words0, now = tiles ? tile?.card.title : opening?.settings?.[field];
+  const liveNow = tiles ? wordsTile(liveOpening?.settings, tiles.key)?.card.title : liveOpening?.settings?.[field];
   if (opening && own(title) && (!tiles || tile)) items.push({
-    id: "headline", what: "your headline", spot: { kind: "words", sectionId: opening.id, field: "title", blockId: tile?.card.id },
+    id: "headline", what: "your headline", spot: { kind: "words", sectionId: opening.id, field, blockId: tile?.card.id },
     done: kept || !(same(now, title) || same(now, words(String(title)))) || (!!liveOpening && same(liveNow, now)),
   });
   const photo = firstPhoto(opening);

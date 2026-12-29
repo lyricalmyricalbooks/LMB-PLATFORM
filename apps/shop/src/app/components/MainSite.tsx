@@ -1413,7 +1413,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
             />
           </main>
         ) : (
-        <main data-shop-wall={onWall ? "" : undefined} data-shop-look={onBand || plainCards ? shopPageLayout(storefrontDesign) : undefined} data-coloured={bandHere ? "" : undefined} className="fm-shop-main mx-auto w-full flex-1 px-6 py-12 md:py-20" style={{ ...(onBand || onRows ? bandHeading(storefrontDesign, activeCategory?.name || storefrontDesign?.catalogHeading || getCopy(activeDesign, "catalogHeading")) : {}), ...(bandHere ? bandVars(bandHere, storefrontDesign) : {}), maxWidth: edgeToEdge ? "none" : isReferenceCatalog ? storefrontHeaderMaxWidth : storefrontMaxWidth }}>
+        <main data-shop-wall={onWall ? "" : undefined} data-shop-look={onBand || plainCards ? shopPageLayout(storefrontDesign) : undefined} data-coloured={bandHere ? "" : undefined} className="fm-shop-main mx-auto w-full flex-1 px-6 py-12 md:py-20" style={{ ...(onBand || onRows ? bandHeading(storefrontDesign, activeCategory?.name || catalogTitle) : {}), ...(bandHere ? bandVars(bandHere, storefrontDesign) : {}), maxWidth: edgeToEdge ? "none" : isReferenceCatalog ? storefrontHeaderMaxWidth : storefrontMaxWidth }}>
           {/* The shop page's own sections with the products among them (Studio › Shop page) */}
           <ProductPartsContext.Provider value={{ ShopMainSection: drawShopProducts() }}>
           <SectionPageContext.Provider value={categoryContext}>

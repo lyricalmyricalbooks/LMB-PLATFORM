@@ -19,7 +19,8 @@ const each = (keys: string, when: When): Record<string, When> => Object.fromEntr
 /** A setting that is on unless it was switched off. */
 const on = (key: string): When => (s) => s?.[key] !== false;
 const showsPosts: When = (s) => s.source === "posts" || (s.source !== "cards" && !(s.items || s.blocks || []).length);
-const roomForLead: When = (s) => s.gridStyle === "names" || s.gridStyle !== "wall" && Number(s.columnsDesktop ?? 3) >= 3;
+const OWN_ROOM = ["wall", "band", "rows", "line"], gridCards = not("gridStyle", "names", "halves", ...OWN_ROOM);
+const roomForLead: When = (s) => ["names", "halves"].includes(s.gridStyle) || !OWN_ROOM.includes(s.gridStyle) && Number(s.columnsDesktop ?? 3) >= 3;
 const noPhoto: When = (_s, item) => !item.imageUrl;
 const plainPage = is("design", ""), pageWithPhoto = not("design", ""), ownPage = both(plainPage, has("ownStyle"));
 const pairOrUnder = not("layout", "pair", "drawing", "under");
@@ -61,8 +62,10 @@ const PART: Record<string, Record<string, When>> = {
   SplitOpeningSection: { plusLabel: has("plusUrl"), photo2Alt: has("photo2Url"), photo3Alt: has("photo3Url"), photo4Alt: has("photo4Url") },
   MulticolumnSection: {
     // Past the first two looks it places only the words above the cards.
-    align: (s) => ["", "cards"].includes(s.cardStyle || "") || Boolean(s.title || (s.cardStyle === "lead" && s.subtitle)),
-    subtitle: is("cardStyle", "", "cards", "lead"), numbered: is("cardStyle", "cards", "ruled"),
+    align: (s) => ["", "cards"].includes(s.cardStyle || "") || s.cardStyle !== "halves" && Boolean(s.title || (s.cardStyle === "lead" && s.subtitle)),
+    subtitle: is("cardStyle", "", "cards", "lead", "halves"), columns: not("cardStyle", "halves"),
+    imageUrl: is("cardStyle", "notes", "halves"), imageAlt: both(is("cardStyle", "notes", "halves"), has("imageUrl")), leadSide: is("cardStyle", "halves"),
+    numbered: is("cardStyle", "cards", "ruled"),
     ...each("photoShape quietBody phoneSwipe phoneColumns", is("cardStyle", "plain")),
   },
   FAQSection: { ...each("searchPlaceholder noMatchText", has("showSearch")), imageAlt: has("imageUrl") },
@@ -84,16 +87,22 @@ const PART: Record<string, Record<string, When>> = {
   MapSection: { buttonText: is("design", "card") },
   GallerySection: { align: is("design", ""), ...each("showFilters allLabel", is("design", "portfolio")) },
   ProductShowcaseGridSection: {
-    ...each("columnsDesktop columnsMobile note", not("gridStyle", "names")),
-    ...each("cardNumbers eyebrow grainOpacity imageAspectRatio overlayOpacity productLimitMobile showCategoryTag showFormatLine showQuickAdd showSizes stagger", not("gridStyle", "names", "wall")),
-    ...each("wordsAfter showBar", is("gridStyle", "wall")),
+    ...each("columnsDesktop columnsMobile", not("gridStyle", "names", "band", "rows", "line", "halves")), note: not("gridStyle", "names"),
+    ...each("cardNumbers eyebrow grainOpacity imageAspectRatio overlayOpacity productLimitMobile showCategoryTag showFormatLine showSizes stagger", gridCards),
+    showQuickAdd: (s, item) => s.gridStyle === "rows" || gridCards(s, item), showBar: is("gridStyle", "wall", "rows"), wordsAfter: is("gridStyle", "wall"),
+    ...each("bandHeight bandSizes", is("gridStyle", "band")), ...each("bandWordAt bandWordColor", both(is("gridStyle", "band"), has("title"))),
+    lineScale: is("gridStyle", "line"), showLabels: is("gridStyle", "halves"),
     // Words that come first take the first place, so no product is large.
     firstLarge: both(is("gridStyle", "wall"), (s) => !(s.title || s.note) || Number(s.wordsAfter ?? 4) > 0), showPick: both(is("gridStyle", "wall"), on("showBar")), pickName: both(is("gridStyle", "wall"), on("showBar"), on("showPick")),
     // The big photo needs room for four cards; one that waits keeps its settings.
-    leadImageUrl: roomForLead, ...each("leadImageAlt leadLinkUrl leadSide", both(roomForLead, has("leadImageUrl"))),
-    ...each("overlayColor overlayBlend", both(not("gridStyle", "names", "wall"), (s) => s.overlayOpacity === undefined || Number(s.overlayOpacity) > 0)),
-    ...each("tagBg tagText", both(not("gridStyle", "names", "wall"), on("showCategoryTag"))),
+    leadImageUrl: roomForLead, leadImageAlt: both(roomForLead, has("leadImageUrl")), leadLinkUrl: both(roomForLead, has("leadImageUrl"), not("gridStyle", "halves")),
+    // Two halves always has a picture: without one of the owner's it is the product under the pointer.
+    leadSide: (s, item) => s.gridStyle === "halves" || (roomForLead(s, item) && Boolean(s.leadImageUrl)),
+    ...each("overlayColor overlayBlend", both(gridCards, (s) => s.overlayOpacity === undefined || Number(s.overlayOpacity) > 0)),
+    ...each("tagBg tagText", both(gridCards, on("showCategoryTag"))),
   },
+  // Across the whole page the dots open a name and a price, and the products under it are links.
+  ShoppablePhotoSection: { ...each("sceneWords sceneLabel", is("layout", "scene")), ...each("aspect addText addedText soldOutText viewText closeText", not("layout", "scene")) },
   LookbookSection: { columns: not("layout", "slider") },
   PraiseQuotesSection: { ...each("eyebrow align accentColor quoteSize", not("layout", "beside")), ...each("linkText linkUrl note", is("layout", "beside")) },
   MarqueeSection: { speed: (s) => !s.still, headingLetters: (s) => !s.still },
@@ -125,7 +134,7 @@ const PART: Record<string, Record<string, When>> = {
 /** The same for one card, photo or row inside the part. */
 const BLOCK: Record<string, Record<string, When>> = {
   MulticolumnSection: {
-    eyebrow: is("cardStyle", "split"), imageUrl: not("cardStyle", "ruled", "lead", "notes"), imageAlt: is("cardStyle", "plain", "cards", "split"),
+    eyebrow: is("cardStyle", "split"), imageUrl: not("cardStyle", "ruled", "lead", "notes", "halves"), imageAlt: is("cardStyle", "plain", "cards", "split"),
   },
   SlideshowSection: { accentColor: not("wordsLook", "photo") },
   GallerySection: each("caption group meta", is("design", "portfolio")),

@@ -10,6 +10,10 @@ import { TILBROOK_FRENCH } from "./french/tilbrook";
 import { GARRICK_FRENCH } from "./french/garrick";
 import { HALFPENNY_FRENCH } from "./french/halfpenny";
 import { SECOND_DRUM_FRENCH } from "./french/secondDrum";
+import { ASHDOWN_FRENCH } from "./french/ashdown";
+import { CALLOWAY_FRENCH } from "./french/calloway";
+import { HOLLIN_FRENCH } from "./french/hollin";
+import { MERRIN_FRENCH } from "./french/merrin";
 import { ORDWAY_FRENCH } from "./french/ordway";
 import { BRUNTON_FRENCH } from "./french/brunton";
 import { CARLAW_FRENCH } from "./french/carlaw";
@@ -385,6 +389,8 @@ const words: Record<string, string> = {
   "Buy now": "Acheter",
   "Shop now": "Voir la boutique",
   "Add to bag": "Ajouter au panier",
+  // The newest first: where two starters say the same English word, the older one keeps its French.
+  ...HOLLIN_FRENCH, ...CALLOWAY_FRENCH, ...ASHDOWN_FRENCH, ...MERRIN_FRENCH,
   ...SECOND_DRUM_FRENCH, ...HADDON_FRENCH, ...PELLERIN_FRENCH, ...OSLER_FRENCH, ...LIFTED_FRENCH, ...CARLAW_FRENCH, ...TOBIN_FRENCH, ...NORTHLINE_FRENCH, ...LISGAR_FRENCH, ...MARCHMOUNT_FRENCH, ...TARLOW_FRENCH, ...TILBROOK_FRENCH, ...BRUNTON_FRENCH, ...WARDROBE_FRENCH,
   ...ORDWAY_FRENCH, ...GARRICK_FRENCH, ...HALFPENNY_FRENCH, ...PALMERSTON_FRENCH, ...WABASH_FRENCH, ...RUSHTON_FRENCH,
 };

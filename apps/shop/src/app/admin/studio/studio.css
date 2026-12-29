@@ -1929,6 +1929,10 @@ select.studio-field-input { appearance: none; padding-right: 28px; background-im
   .studio-shop-art[data-art=wall] { grid-template: 1fr 1fr / 1.6fr 1fr; gap: 2px; }
   .studio-shop-art[data-art=wall] > i { border-radius: 0; }
   .studio-shop-art[data-art=wall] > i:nth-child(1) { grid-row: span 2; }
+  .studio-shop-art[data-art=band] { gap: 0; } .studio-shop-art[data-art=band] > i { border-radius: 0; } .studio-shop-art[data-art=band] > i:nth-child(2) { opacity: .45; } .studio-shop-art[data-art=band] > i:nth-child(3) { opacity: .7; }
+  .studio-shop-art[data-art=rows] { grid-template-columns: 1fr; align-items: center; } .studio-shop-art[data-art=rows] > i { height: 9px; border-radius: 2px; } .studio-shop-art[data-art=rows] > i:nth-child(2) { width: 68%; } .studio-shop-art[data-art=rows] > i:nth-child(3) { width: 84%; }
+  .studio-shop-art[data-art=line] { align-items: end; border-bottom: 2px solid var(--rp-text-subtle); } .studio-shop-art[data-art=line] > i { height: 60%; border-radius: 3px 3px 0 0; } .studio-shop-art[data-art=line] > i:nth-child(2) { height: 90%; } .studio-shop-art[data-art=line] > i:nth-child(3) { height: 42%; }
+  .studio-shop-art[data-art=halves] { grid-template: 1fr 1fr / 1fr 1fr; gap: 8px; } .studio-shop-art[data-art=halves] > i:nth-child(1) { grid-row: span 2; border-radius: 0; } .studio-shop-art[data-art=halves] > i + i { height: 5px; align-self: center; border-radius: 2px; }
   .studio-layout-tile[aria-pressed=true] .studio-shop-art[data-art=ruled], .studio-layout-tile[aria-pressed=true] .studio-shop-art[data-art=ruled] > i { border-color: var(--rp-primary); }
   .studio-pill-field { display: grid; gap: 8px; margin: 16px 0; font-size: 13px; font-weight: 700; color: var(--rp-text); }
   /* A built-in page's layouts (StudioPagePart.tsx). b = words, i = the photo; the bag: b = the page, i = the bag. */

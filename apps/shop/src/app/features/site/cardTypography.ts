@@ -30,8 +30,8 @@ function sizeRules(selector: string, desktop: number, mobile: number, floor = 0)
   return css;
 }
 
-/** The big list sets its own sizes for names and prices (rowLayout.ts), so the card sizes leave it alone. */
-const NOT_ROWS = ":not(.fm-rows *)";
+/** The big list sets its own sizes for names and prices (rowLayout.ts), so the card sizes leave it alone. `:where` keeps the rule exactly as strong as it was. */
+const NOT_ROWS = ":where(:not(.fm-rows *))";
 
 export function cardTypographyCss(design: any): string {
   const d = design || {};

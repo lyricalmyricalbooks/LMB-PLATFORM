@@ -39,6 +39,8 @@ const books = starterSampleBooks(theme).map((b: any, i: number) => ({ ...b, form
 books.splice(1, 0, { id: "sale", slug: "sale", title: "On sale", status: "published", retailPrice: 40, isOnSale: true, salePrice: 20, categories: books[0].categories, photos: books[0].photos } as any);
 const categories = [...new Set(books.flatMap((b: any) => b.categories || []))] as string[];
 const post = { title: "Our story", body: "<p>One.</p><h2>Two</h2><p>Three.</p>", postDate: "2026-11-02", postAuthor: "Mara", postTags: ["News"], postCover: "/cover.jpg" };
+const named = (list: any[]) => [...new Set(list.flatMap((b: any) => b.categories || []))].map((name) => ({ name }));
+design.categories = named(books);
 site.data = { books, settings: { design }, pages: [1, 2, 3, 4].map((n) => ({ id: `p${n}`, slug: `p${n}`, published: true, status: "published", kind: "post", ...post, tags: [n % 2 ? "News" : "Notes"], title: `Post ${n}`, excerpt: `About ${n}` })) };
 
 shareSitePages(site.data.pages);
@@ -103,7 +105,7 @@ const SHOWS_LATER: Record<string, [when: string, keys: string]> = {
   BlogPostsSection: ["the shop has no posts", "emptyText"],
   BuildBoxSection: ["something is put in the box", "soFarText addText removeText inBoxText soldOutText failedText showFreeDelivery freeAwayText freeDoneText"],
   StickyAddToBagSection: ["the page is scrolled", "ctaText optionsText soldOutText addedText showPrice showOnPhonesOnly"],
-  ProductShowcaseGridSection: ["it is the name of a choice the products have", "pickName"],
+  ProductShowcaseGridSection: ["it is the name of a choice the products have, or every product says how tall it is", "pickName lineScale"],
   PricingTableSection: ["it is the name of one of the plans", "highlightPlan"],
 };
 /** Settings that wait because nothing would look different, although the page's code notes them. */
@@ -168,6 +170,7 @@ describe("every starter website, part by part", () => {
       const look: any = starterForShop(libraryLook(id) as any, kind);
       const d: any = normalizeDesign(applyStarter({}, look, X.getSectionMeta as any, undefined, undefined, { sample: true }), defaultSettings().design);
       shop = { design: d, books: starterSampleBooks(look) as any };
+      d.categories = named(shop.books);
       site.data = { ...site.data, books: shop.books, settings: { design: d } };
       for (const [page, holder] of Object.entries(d)) for (const section of Array.isArray((holder as any)?.sections) ? (holder as any).sections : []) {
         if (isPagePart(section.type)) continue;

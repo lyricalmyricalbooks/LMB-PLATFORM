@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FOOTER_DESIGN_OPTIONS, FOOTER_DESIGNS, footerDesign, footerDesignCss, giantNameSize } from "./footerStyle";
 import { HEADER_LAYOUT_OPTIONS, HEADER_LAYOUTS, headerLayout, MARKET_HEADER_CSS, RAIL_HEADER_CSS } from "./headerLayout";
@@ -61,8 +62,11 @@ describe("frame designs: product page, cards, shop page and bag", () => {
       [CARD_DESIGNS, v => cardDesignCss({ cardDesign: v })],
       [SHOP_PAGE_LAYOUTS, v => shopPageLayoutCss({ shopPageLayout: v })],
     ];
+    // The four of 29 December 2026 are written out in page-looks.css, in the shop page's own words and the product page's.
+    const sheet = readFileSync("src/styles/page-looks.css", "utf8");
+    const inSheet = (v: string) => (sheet.match(new RegExp(`[^}]*data-(?:pdp-layout|shop-look)="${v}"[^{]*\\{[^}]*\\}`, "g")) || []).join("");
     for (const [values, css] of sets) {
-      const out = values.filter(Boolean).map(css);
+      const out = values.filter(Boolean).map(v => css(v) || inSheet(v));
       out.forEach(c => expect(c.length).toBeGreaterThan(40));
       expect(new Set(out).size).toBe(out.length);
     }

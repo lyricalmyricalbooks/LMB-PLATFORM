@@ -121,7 +121,9 @@ export function applyShopPieceAction(design: any, id: string, action: string): a
 export const SHOP_LAYOUTS: { id: ShopPageLayout; art: string; label: string }[] = [
   { id: "", art: "grid", label: "Grid" }, { id: "list", art: "list", label: "List" },
   { id: "staggered", art: "staggered", label: "Staggered" }, { id: "ruled", art: "ruled", label: "Lined" },
-  { id: "wall", art: "wall", label: "Wall" },
+  { id: "wall", art: "wall", label: "Wall" }, { id: "band", art: "band", label: "Colour bands" },
+  { id: "rows", art: "rows", label: "Big list" }, { id: "line", art: "line", label: "On a line" },
+  { id: "halves", art: "halves", label: "Two halves" },
 ];
 export const shopLayout = shopPageLayout;
 export const productsInRow = (look: any): number => Math.max(2, Math.min(6, Number(look?.productColumnsDesktop ?? (look?.catalogLayoutStyle !== "modern" ? 3 : 4)) || 3));

@@ -303,6 +303,22 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
     releases: [{ version: 1, date: "2026-12-29", note: "The first version, in Red, Blue, Green and Pink." }],
     looks: { red: "1n6cl98", blue: "1g3hldn", green: "7c29y5", pink: "1d60k6u" },
   },
+  "starter-spectrum": {
+    releases: [{ version: 1, date: "2026-12-29", note: "The first version, in Candy, Mineral, Citrus and Night." }],
+    looks: {},
+  },
+  "starter-roster": {
+    releases: [{ version: 1, date: "2026-12-29", note: "The first version, in Red, Blue, Green and Cream." }],
+    looks: {},
+  },
+  "starter-tableau": {
+    releases: [{ version: 1, date: "2026-12-29", note: "The first version, in Pastel, Clay, Mint and Evening." }],
+    looks: {},
+  },
+  "starter-duo": {
+    releases: [{ version: 1, date: "2026-12-29", note: "The first version, in Forest, Cobalt, Plum and Night." }],
+    looks: {},
+  },
   "starter-photobooks": {
     releases: [
       { version: 1, date: "2026-12-25", note: "The first version, in Orange, Blue, Pink and Black." },

@@ -206,7 +206,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     sections: {
       "page:about": [
         { type: "PageContentSection", settings: { design: "half", titleOverride: "Four colours, sixteen things", showTitle: true, showBody: true, imageUrl: "/starters/hollin/lost.webp", imageUrl__focalX: 50, imageUrl__focalY: 0, imageAlt: "Someone in an orange dress, waving" } },
-        { type: "ProductShowcaseGridSection", settings: { gridStyle: "band", title: "Hello", bandWordAt: "top-left", note: "", linkText: "See everything", linkUrl: "/collections/all", productSource: "manual", productSort: "picked", manualSlugs: "mug, bottle-vase, striped-cushion", productLimit: 3 } },
+        { type: "ProductShowcaseGridSection", settings: { gridStyle: "band", title: "Hello", bandWordAt: "top-left", note: "", linkText: "See everything", linkUrl: "/collections/all", productSource: "manual", productSort: "picked", manualSlugs: "mug, bottle-vase, striped-cushion", productLimit: 3, overlayOpacity: 0 } },
       ],
       "page:contact": [
         { type: "ContactFormSection", settings: { layout: "photo", fieldLook: "boxes", title: "Contact", subtitle: "Ask about a size, an order or a colour. We answer within one working day.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "hello@hollin.example", imageUrl: "/starters/hollin/romper2.webp", imageAlt: "Someone laughing in a pink romper" } },
@@ -228,7 +228,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     sections: {
       "page:about": [
         { type: "PageContentSection", settings: { design: "half", titleOverride: "Two ovens and a list", showTitle: true, showBody: true, imageUrl: "/starters/calloway/oat2.webp", imageAlt: "An oat loaf, close up" } },
-        { type: "ProductShowcaseGridSection", settings: { gridStyle: "rows", title: "Start here", note: "", showBar: false, linkText: "The whole list", linkUrl: "/collections/all", productSource: "manual", productSort: "picked", manualSlugs: "country-sourdough, croissants, burnt-cheesecake", productLimit: 3 } },
+        { type: "ProductShowcaseGridSection", settings: { gridStyle: "rows", title: "Start here", note: "", showBar: false, linkText: "The whole list", linkUrl: "/collections/all", productSource: "manual", productSort: "picked", manualSlugs: "country-sourdough, croissants, burnt-cheesecake", productLimit: 3, overlayOpacity: 0 } },
       ],
       "page:contact": [
         { type: "ContactFormSection", settings: { layout: "photo", fieldLook: "boxes", title: "Say hello", subtitle: "Big orders, allergies, a cake for Saturday: tell us which day you need it.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "hello@calloway.example", imageUrl: "/starters/calloway/knots2.webp", imageAlt: "A cinnamon knot, close up" } },

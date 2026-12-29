@@ -168,6 +168,7 @@ a.fm-joined-photo:focus-visible { outline: 3px solid currentColor; outline-offse
 .fm-beside-words { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
 .fm-beside-photo { height: 300px; background: var(--surface); }
 .fm-beside-photo img, .fm-page-top img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 899px) { .fm-track .fm-beside-words { padding-bottom: 36px; } }
 /* The strip that closes a page's plain top has nothing to do under a photo. */
 .fm-page-top ~ * [data-store-region$="Glow"] { display: none; }
 .fm-page-top { width: 100%; height: clamp(220px, 34vw, 480px); background: var(--surface); }

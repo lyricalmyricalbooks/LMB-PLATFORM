@@ -5,15 +5,15 @@ import { smallPrintCss } from "./smallPrint";
 describe("cardTypographyCss", () => {
   it("uses readable phone defaults without adding desktop overrides", () => {
     const css = cardTypographyCss({});
-    expect(css).toContain(".fm-card-title{font-size:16px");
-    expect(css).toContain(".fm-card-price{font-size:16px");
+    expect(css).toContain(".fm-card-title:where(:not(.fm-rows *)){font-size:16px");
+    expect(css).toContain(".fm-card-price:where(:not(.fm-rows *)){font-size:16px");
     expect(css).not.toContain("min-width");
   });
 
   it("uses readable phone defaults when no custom card type is set", () => {
     const css = cardTypographyCss({});
-    expect(css).toContain("(max-width:767px){[data-fm-store] .fm-card-title{font-size:16px");
-    expect(css).toContain("(max-width:767px){[data-fm-store] .fm-card-price{font-size:16px");
+    expect(css).toContain("(max-width:767px){[data-fm-store] .fm-card-title:where(:not(.fm-rows *)){font-size:16px");
+    expect(css).toContain("(max-width:767px){[data-fm-store] .fm-card-price:where(:not(.fm-rows *)){font-size:16px");
   });
 
   it("styles the title and the price amount separately", () => {
@@ -25,11 +25,11 @@ describe("cardTypographyCss", () => {
 
   it("uses one size everywhere unless a phone size is set", () => {
     const one = cardTypographyCss({ cardTitleSize: 24 });
-    expect(one).toContain("(max-width:767px){[data-fm-store] .fm-card-title{font-size:16px");
-    expect(one).toContain("(min-width:768px){[data-fm-store] .fm-card-title{font-size:24px");
+    expect(one).toContain("(max-width:767px){[data-fm-store] .fm-card-title:where(:not(.fm-rows *)){font-size:16px");
+    expect(one).toContain("(min-width:768px){[data-fm-store] .fm-card-title:where(:not(.fm-rows *)){font-size:24px");
     const split = cardTypographyCss({ cardTitleSize: 24, cardTitleSizeMobile: 16 });
-    expect(split).toContain("(max-width:767px){[data-fm-store] .fm-card-title{font-size:16px");
-    expect(split).toContain("(min-width:768px){[data-fm-store] .fm-card-title{font-size:24px");
+    expect(split).toContain("(max-width:767px){[data-fm-store] .fm-card-title:where(:not(.fm-rows *)){font-size:16px");
+    expect(split).toContain("(min-width:768px){[data-fm-store] .fm-card-title:where(:not(.fm-rows *)){font-size:24px");
   });
 
   it("leaves desktop automatic when only the phone size is set", () => {
@@ -80,10 +80,10 @@ describe("smallPrintCss", () => {
 
   it("raises phone card title and price below the floor", () => {
     const css = cardTypographyCss({ cardTitleSizeMobile: 2, cardPriceSizeMobile: 9 });
-    expect(css).toContain(".fm-card-title{font-size:14px");
-    expect(css).toContain(".fm-card-price{font-size:14px");
-    expect(cardTypographyCss({ cardTitleSizeMobile: 2, cardTitlePhoneMin: 0 })).toContain(".fm-card-title{font-size:12px");
-    expect(cardTypographyCss({ cardTitleSizeMobile: 2, cardTitlePhoneMin: 0, phoneMinTextSize: 0 })).toContain(".fm-card-title{font-size:2px");
+    expect(css).toContain(".fm-card-title:where(:not(.fm-rows *)){font-size:14px");
+    expect(css).toContain(".fm-card-price:where(:not(.fm-rows *)){font-size:14px");
+    expect(cardTypographyCss({ cardTitleSizeMobile: 2, cardTitlePhoneMin: 0 })).toContain(".fm-card-title:where(:not(.fm-rows *)){font-size:12px");
+    expect(cardTypographyCss({ cardTitleSizeMobile: 2, cardTitlePhoneMin: 0, phoneMinTextSize: 0 })).toContain(".fm-card-title:where(:not(.fm-rows *)){font-size:2px");
   });
 
   it("only raises sizes below the minimum", () => {

@@ -27,6 +27,10 @@ export const STARTER_BLURB: Record<string, string> = {
   "starter-toolroom": "A coloured card on a wide photo and a workbench you can shop from. Made for garden and hardware shops.",
   "starter-riso": "A black page, one hot red and heavy capitals, with boxed products. Made for prints and posters.",
   "starter-mural": "Your products from edge to edge, in one wall of joined photos, with big narrow letters.",
+  "starter-spectrum": "One colour at a time, from edge to edge, with a huge word behind a few products.",
+  "starter-roster": "Your whole shop as one big list, each name in very large letters across the page.",
+  "starter-tableau": "One wide picture at a time that people can shop from, and products standing on one floor.",
+  "starter-duo": "Every page in two halves: a photo on one side, a plain list on the other.",
   "starter-photobooks": "A quiet white page with every book at its true size, and a bright footer. Made for books, zines and prints.",
   "starter-denim": "One wide photo, clothes worn four across and your own cloth behind the footer. Made for jeans and workwear.",
   "starter-homeware": "One large photo with your headline beside it, four products across and lots of white. Made for homeware.",
@@ -49,9 +53,9 @@ export function startersForKind(kind: StarterKind, choice?: StarterChoice): stri
 
 /** What an owner can narrow the websites by (Online store › Made for), and which websites were made with it in mind. */
 export const MADE_WITH_IN_MIND: { id: string; name: string; starters: string[] }[] = [
-  { id: "clothing", name: "Clothing and bags", starters: ["aurel-editorial", "starter-warehouse", "starter-wardrobe", "starter-denim", "starter-mural"] },
-  { id: "food", name: "Food and drink", starters: ["starter-larder"] },
-  { id: "home", name: "Home and garden", starters: ["starter-residence", "starter-homeware", "starter-toolroom", "aurel-editorial"] },
+  { id: "clothing", name: "Clothing and bags", starters: ["aurel-editorial", "starter-warehouse", "starter-wardrobe", "starter-denim", "starter-mural", "starter-spectrum"] },
+  { id: "food", name: "Food and drink", starters: ["starter-larder", "starter-roster"] },
+  { id: "home", name: "Home and garden", starters: ["starter-residence", "starter-homeware", "starter-toolroom", "aurel-editorial", "starter-tableau", "starter-duo", "starter-spectrum"] },
   { id: "art", name: "Art, books and prints", starters: ["starter-gallery", "starter-photobooks", "starter-riso", "juniper-catalogue"] },
   { id: "beauty", name: "Beauty and care", starters: ["starter-ritual", "starter-salon"] },
   { id: "time", name: "Appointments and classes", starters: ["starter-salon", "starter-workshop"] },

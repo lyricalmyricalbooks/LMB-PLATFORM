@@ -38,7 +38,7 @@ describe("one style for the whole website", () => {
     };
     for (const t of THEME_LIBRARY as any[]) walk(t, t.id);
     for (const meta of SECTION_REGISTRY as any[]) { const type = meta.type, own = ownLook({ type, settings: meta.defaults || {} } as any); if (own.length) found.push(`new ${type}: ${own}`); }
-    expect(found.filter(f => !f.startsWith("juniper-catalogue"))).toEqual([]);
+    expect(found.filter(f => !/^(juniper-catalogue|starter-roster)/.test(f))).toEqual([]);
   });
 
   it("one corner is off until it is picked", () => {

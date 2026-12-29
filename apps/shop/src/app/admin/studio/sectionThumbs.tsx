@@ -22,6 +22,7 @@ const KIND: Record<string, string> = {
 export const thumbKind = (type: string) => KIND[type] || "text";
 
 /** The shop's own look for the pictures: page colours, accent, heading font and sample photos (starters and Studio rethink, step 6). */
+import type { ReactNode } from "react";
 import { OWN_SCHEME_ID, ownScheme } from "../../features/site/colorSchemes";
 
 export type ThumbLook = { bg?: string; fg?: string; accent?: string; font?: string; photos?: string[] };
@@ -112,6 +113,13 @@ function opening(o: Draw) {
   return [full(tall), o.lit ? shade(tall) : null, ...mark, words(o, [9, 8, 102, tall - 18], { size: 12, at: o.type === "VideoHeroSection" ? "bottom" : "center", align: d.align, ink, more: o.type !== "VideoHeroSection" }), ...(tall < 72 ? below(tall) : [])];
 }
 
+/** Two halves: the photo, and the lines beside it. */
+function halves(o: Draw, b: (x: number, y: number, w: number, h: number, fill?: boolean, key?: string) => ReactNode) {
+  const right = o.s.leadSide === "right", x = right ? 6 : 66;
+  return [b(right ? 60 : 0, 0, 60, 72, true, "photo"), words(o, [x, 8, 48, 14], { size: 10, lines: 1, at: "top", more: false }),
+    ...[0, 1, 2, 3].flatMap(i => [<rect key={`r${i}`} x={x} y={28 + i * 10} width="48" height="0.8" fill="currentColor" />, line(x, 32 + i * 10, 10, true, `l${i}`), line(x + 15, 32 + i * 10, [22, 18, 24, 20][i], false, `n${i}`)])];
+}
+
 function shapes(kind: string, o: Draw) {
   const { d } = o;
   const b = (x: number, y: number, w: number, h: number, fill = false, key?: string) => box(x, y, w, h, fill, key, o);
@@ -120,6 +128,7 @@ function shapes(kind: string, o: Draw) {
       if (o.type === "ShoppablePhotoSection") {
         const dots = (x: number, y: number, w: number, h: number) => [[0.42, 0.4], [0.6, 0.68]].map(([dx, dy], i) => <circle key={`dot${i}`} cx={x + w * dx} cy={y + h * dy} r="3" fill={o.accent} stroke="#fff" strokeWidth="1.4" />);
         const beside = (x: number, at: string) => words(o, [x, 8, 40, 56], { size: 9, lines: 3, at, more: false });
+        if (o.s.layout === "scene") return [b(0, 0, 120, 58, true, "photo"), ...dots(0, 0, 120, 58), <circle key="dot2" cx="92" cy="22" r="3" fill={o.accent} stroke="#fff" strokeWidth="1.4" />, ...[0, 1, 2].map(i => line(4 + i * 40, 64, 26, true, `n${i}`))];
         if (o.s.layout === "products") return [b(0, 0, 60, 72, true, "photo"), ...dots(0, 0, 60, 72), words(o, [66, 6, 50, 14], { size: 9, lines: 1, at: "top", more: false }), ...[0, 1].flatMap(i => [b(66 + i * 26, 26, 23, 30, true, `i${i}`), line(66 + i * 26, 60, 16, false, `n${i}`)])];
         if (o.s.layout === "words-left") return [beside(6, "center"), b(50, 6, 64, 60, true, "photo"), ...dots(50, 6, 64, 60)];
         if (o.s.layout === "words-right") return [beside(76, "center"), b(6, 6, 64, 60, true, "photo"), ...dots(6, 6, 64, 60)];
@@ -148,6 +157,13 @@ function shapes(kind: string, o: Draw) {
         const n = d.across, g = o.s.tileGap === "none" ? 0 : 2, w = (120 - g * (n - 1)) / n;
         return Array.from({ length: n }, (_, i) => i).flatMap(i => [b(i * (w + g), 8, w, 64, true, `b${i}`), <rect key={`sc${i}`} x={i * (w + g)} y="54" width={w} height="18" fill="#000" fillOpacity="0.32" />, <rect key={`t${i}`} x={i * (w + g) + 4} y="62" width={w * 0.6} height="4" fill="#fff" />]);
       }
+      if (o.s.gridStyle === "band") return [<rect key="band" x="0" y="0" width="120" height="72" fill={o.accent} fillOpacity="0.35" />, words(o, [5, 3, 110, 30], { size: 26, lines: 1, at: "top", more: false }),
+        b(14, 32, 24, 34, true, "a"), b(44, 14, 32, 52, true, "b"), b(82, 26, 26, 40, true, "c"), line(14, 68, 14, true, "n0"), line(44, 68, 18, true, "n1"), line(82, 68, 14, true, "n2")];
+      if (o.s.gridStyle === "rows") return [0, 1, 2, 3].flatMap(i => [<rect key={`r${i}`} x="4" y={1 + i * 18} width="112" height="0.8" fill="currentColor" />, <rect key={`n${i}`} x="4" y={6 + i * 18} width={[58, 44, 66, 50][i]} height="8" fill="currentColor" />,
+        b([70, 54, 80, 62][i], 2.6 + i * 18, 15, 15, true, `p${i}`), <circle key={`c${i}`} cx="111" cy={10 + i * 18} r="4" fill={o.accent} />]);
+      if (o.s.gridStyle === "line") return [line(6, 5, 40, true), ...[[6, 20, 30], [32, 24, 40], [62, 16, 24], [84, 30, 36]].map(([x, w, h], i) => b(x, 56 - h, w, h, true, `b${i}`)), <rect key="floor" x="0" y="56" width="120" height="1.2" fill="currentColor" />,
+        ...[6, 32, 62, 84].map((x, i) => line(x, 62, 14, false, `n${i}`))];
+      if (o.s.gridStyle === "halves") return halves(o, b);
       if (o.s.gridStyle === "wall") {
         const n = Math.max(3, d.across), w = 120 / n, cells = Array.from({ length: n - 2 }, (_, i) => i);
         return [b(0, 9, w * 2 - 0.8, 63, true, "large"), <rect key="bar" x="0" y="2" width="120" height="0.8" fill="currentColor" />, line(3, 4.5, 14, true, "b1"), line(24, 4.5, 14, false, "b2"), line(45, 4.5, 14, false, "b3"),
@@ -182,6 +198,7 @@ function shapes(kind: string, o: Draw) {
       ...[37, 43, 49].map((y, i) => line(d.photoRight ? 7 : 67, y, [44, 40, 28][i])), button(d.photoRight ? 7 : 67, 57, 22, o)];
     case "intro": return [words(o, [7, 8, 62, 56], { size: 17, lines: 3, at: "center", more: false }), ...[40, 46, 52, 58].map((y, i) => line(78, y, [34, 32, 34, 20][i]))];
     case "columns": {
+      if (o.s.cardStyle === "halves") return halves(o, b);
       if (o.s.cardStyle === "notes") return [0, 1, 2].flatMap(i => [line(8 + i * 37, 24, 22, true, `n${i}`), ...[33, 39, 45].map((y, r) => line(8 + i * 37, y, [30, 28, 18][r], false, `n${i}${r}`))]);
       const n = d.across, gap = 6, w = (104 - gap * (n - 1)) / n, h = n === 2 ? 36 : n === 3 ? 26 : 20, top = n === 2 ? 14 : 18;
       // Highlights are words with a small sign; columns carry a photo.

@@ -26,16 +26,16 @@ describe("shared storefront override layer", () => {
       cardPriceSize: 24, smallPrintMinSize: 14, smallPrintCase: "uppercase",
     });
     expect(css).toContain(".fm-card-title{color:#ffffff !important;font-weight:900 !important;font-family:'Anton', sans-serif !important;letter-spacing:0.1em !important;}");
-    expect(css).toContain(".fm-card-title{font-size:32px !important;}");
-    expect(css).toContain(".fm-card-price{font-size:24px !important;}");
+    expect(css).toContain(".fm-card-title:where(:not(.fm-rows *)){font-size:32px !important;}");
+    expect(css).toContain(".fm-card-price:where(:not(.fm-rows *)){font-size:24px !important;}");
     expect(css).toContain('[class~="text-[11px]"]{font-size:14px !important;}');
     expect(css).toContain("text-transform:var(--own-case, uppercase) !important;");
   });
 
   it("emits readable phone defaults without loading fonts", () => {
     const css = storefrontOverridesCss({});
-    expect(css).toContain(".fm-card-title{font-size:16px !important;}");
-    expect(css).toContain(".fm-card-price{font-size:16px !important;}");
+    expect(css).toContain(".fm-card-title:where(:not(.fm-rows *)){font-size:16px !important;}");
+    expect(css).toContain(".fm-card-price:where(:not(.fm-rows *)){font-size:16px !important;}");
     expect(storefrontOverridesFontNames({})).toEqual([]);
   });
 

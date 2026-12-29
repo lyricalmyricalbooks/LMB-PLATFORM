@@ -51,12 +51,16 @@ export const STARTERS = Object.freeze([
   { id: "starter-photobooks", name: "Photo books", version: 2, styles: [{ id: "orange", name: "Orange" }, { id: "blue", name: "Blue" }, { id: "pink", name: "Pink" }, { id: "black", name: "Black" }] },
   { id: "starter-riso", name: "Riso Press", version: 2, styles: [{ id: "black", name: "Black" }, { id: "cream", name: "Cream" }, { id: "blue", name: "Blue" }, { id: "pink", name: "Pink" }] },
   { id: "starter-mural", name: "Mural", version: 1, styles: [{ id: "red", name: "Red" }, { id: "blue", name: "Blue" }, { id: "green", name: "Green" }, { id: "pink", name: "Pink" }] },
+  { id: "starter-spectrum", name: "Spectrum", version: 1, styles: [{ id: "candy", name: "Candy" }, { id: "mineral", name: "Mineral" }, { id: "citrus", name: "Citrus" }, { id: "night", name: "Night" }] },
+  { id: "starter-roster", name: "Roster", version: 1, styles: [{ id: "red", name: "Red" }, { id: "blue", name: "Blue" }, { id: "green", name: "Green" }, { id: "cream", name: "Cream" }] },
+  { id: "starter-tableau", name: "Tableau", version: 1, styles: [{ id: "pastel", name: "Pastel" }, { id: "clay", name: "Clay" }, { id: "mint", name: "Mint" }, { id: "evening", name: "Evening" }] },
+  { id: "starter-duo", name: "Duo", version: 1, styles: [{ id: "forest", name: "Forest" }, { id: "cobalt", name: "Cobalt" }, { id: "plum", name: "Plum" }, { id: "night", name: "Night" }] },
 ]);
 /**
  * New starters wait for the owner's yes: with no saved record they show as
  * "waiting" here and shops don't offer them (the shop's lookGallery.ts AWAITING_YES mirrors this list).
  */
-export const AWAITING_YES = Object.freeze(["starter-expedition", "starter-ritual", "starter-residence", "starter-wardrobe", "starter-toolroom", "starter-homeware", "starter-denim", "starter-photobooks", "starter-riso", "starter-mural"]);
+export const AWAITING_YES = Object.freeze(["starter-expedition", "starter-ritual", "starter-residence", "starter-wardrobe", "starter-toolroom", "starter-homeware", "starter-denim", "starter-photobooks", "starter-riso", "starter-mural", "starter-spectrum", "starter-roster", "starter-tableau", "starter-duo"]);
 /** Every style that can be hidden (all but each starter's own), as `starter/style`. */
 const HIDEABLE_STYLES = STARTERS.flatMap((s) => s.styles.slice(1).map((x) => `${s.id}/${x.id}`));
 const styleList = (value) => [...new Set((Array.isArray(value) ? value : []).filter((id) => HIDEABLE_STYLES.includes(id)))];

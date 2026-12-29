@@ -27,7 +27,7 @@ function fromHsl([h, s, l]: RGB): RGB {
 /** The four colours the bands take in turn. Without the owner's own they are soft ones a quarter turn apart, from the shop's accent. */
 export function bandColours(design: any): string[] {
   const d = design || {}, accent = parseColor(d.primaryColor), hue = accent ? toHsl(accent)[0] : 24;
-  return [1, 2, 3, 4].map((n) => clean(d[`bandColor${n}`]) || hex(fromHsl([hue + (n - 1) * 90, 0.72, 0.8])));
+  return [d.bandColor1, d.bandColor2, d.bandColor3, d.bandColor4].map((own, i) => clean(own) || hex(fromHsl([hue + i * 90, 0.72, 0.8])));
 }
 
 /** The large word: the band's own colour, a step deeper (a step lighter on a dark band), so it stands back behind the products. */
