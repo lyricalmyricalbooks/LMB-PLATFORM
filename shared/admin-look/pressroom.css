@@ -2504,7 +2504,8 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-fk-status[data-lead] { padding-left: 26px; border-radius: 999px; }
 .rp .rp-fk-status[data-lead] .rp-fk-secondary { background: var(--rp-canvas); box-shadow: none; }
 @media (max-width: 767px) {
-  .rp .rp-fk-status[data-lead] { flex-wrap: wrap; gap: 10px; padding: 12px; border-radius: var(--rp-corner-l); }
+  /* The room it floats above the bottom menu is kept under it too, so scrolled to the end it covers nothing. */
+  .rp .rp-fk-status[data-lead] { flex-wrap: wrap; gap: 10px; margin-bottom: calc(60px + env(safe-area-inset-bottom)); padding: 12px; border-radius: var(--rp-corner-l); }
   .rp .rp-fk-status[data-lead] .rp-fk-status-actions { display: contents; }
   .rp .rp-fk-status[data-lead] .rp-fk-lead { flex: 1 1 auto; padding-left: 4px; }
   .rp .rp-fk-status[data-lead] .rp-fk-primary { flex: 1 1 100%; }
