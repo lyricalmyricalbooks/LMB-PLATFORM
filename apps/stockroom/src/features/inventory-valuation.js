@@ -29,6 +29,7 @@ import { renderTaxCenter } from './taxcentre.js';
 import { makeEventId, syncToSheets } from './sheets-bridge.js';
 import { closeM, openM } from '../lib/modal.js';
 import { escapeHtml } from '../lib/html.js';
+import { shopDisplayName } from '../lib/shop-contact.js';
 import { csvCell } from '../lib/csv.js';
 import { downloadCsv } from '../lib/download.js';
 import { getBookCurrencyCode, getSym, roundCents } from '../lib/money.js';
@@ -353,7 +354,7 @@ function downloadInventoryValuationCSV() {
   if (items.some(i => !i.fxRate && i.totalUnsold > 0)) return showToast("Refresh missing exchange rates before exporting stock value.", "warn");
   const esc = csvCell;
 
-  let csv = 'Your Press Book Inventory Valuation Report\n';
+  let csv = `${csvCell(shopDisplayName('Shop') + ' Inventory Valuation Report')}\n`;
   csv += 'Generated on: ' + today() + '\n';
   csv += `Active Titles: ${totals.totalTitles} | Total Unsold Units: ${totals.totalUnsoldUnits} (${totals.totalPublisherHeld} Warehouse / ${totals.totalAuthorHeld} Author-held / ${totals.totalStockConsigned} Consigned)\n`;
   csv += `Total Balance Sheet Inventory Asset Cost: ${HOME_CURRENCY} $${totals.totalAssetValueCostCAD.toFixed(2)} | Total Retail Value: ${HOME_CURRENCY} $${totals.totalAssetValueRetailCAD.toFixed(2)}\n\n`;
@@ -492,7 +493,7 @@ function printInventoryValuationReport() {
     <!DOCTYPE html>
     <html>
     <head>
-      <title>Your Press - Inventory Valuation Report</title>
+      <title>${escapeHtml(shopDisplayName('Shop'))} - Inventory Valuation Report</title>
       <style>
         body { font-family: system-ui, -apple-system, sans-serif; padding: 24px; color: #111; line-height: 1.5; }
         h1 { margin: 0 0 4px 0; font-size: 24px; }
@@ -509,7 +510,7 @@ function printInventoryValuationReport() {
       </style>
     </head>
     <body>
-      <h1>Your Press — Inventory Valuation Report</h1>
+      <h1>${escapeHtml(shopDisplayName('Shop'))} — Inventory Valuation Report</h1>
       <div class="meta">Generated: ${today()} | Publisher Balance Sheet & Stock Audit</div>
       <div class="summary">
         <div class="card"><div class="card-label">Asset Cost Basis (${HOME_CURRENCY})</div><div class="card-val">$${totals.totalAssetValueCostCAD.toFixed(2)}</div></div>

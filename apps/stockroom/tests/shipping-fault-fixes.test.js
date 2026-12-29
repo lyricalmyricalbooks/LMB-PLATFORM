@@ -72,7 +72,14 @@ describe('a lost Canada Post purchase response', () => {
 
 describe('Canada Post refund failure', () => {
   afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); vi.clearAllMocks(); });
-  const args = { shipmentId: '123', trackingPin: '1028972533688273', apiKey: 'k', apiSecret: 's', customerNumber: '0001298882' };
+  const args = { shipmentId: '123', trackingPin: '1028972533688273', apiKey: 'k', apiSecret: 's', customerNumber: '0001298882', email: 'hello@mothpress.test' };
+
+  it.each(['', 'publisher@example.com', 'not an address'])('never asks with %j as the address Canada Post writes to', async email => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(refundCanadaPostShipment({ ...args, email, isTest: false })).rejects.toThrow(/needs your email address/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
   it('keeps the cached label when the refund request fails', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));

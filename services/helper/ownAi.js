@@ -573,7 +573,10 @@ export function createOwnAi({
       if (!Array.isArray(args.steps)) throw new SignupError(400, "Give a list of steps.");
       if (args.steps.length > 10) throw new SignupError(400, "A plan can have at most 10 steps.");
       if (args.steps.length === 0 && !args.goal) throw new SignupError(400, "Add at least one step or a goal.");
-      const validIsoDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+      const validIsoDay = (value) => {
+        const day = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00Z`) : null;
+        return Boolean(day) && !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value;
+      };
       const cleanSteps = args.steps.map((step) => {
         if (!step || typeof step !== "object" || Array.isArray(step)) throw new SignupError(400, "Each step must be an object.");
         const action = text(step.action, 80);
@@ -824,7 +827,8 @@ export function createOwnAi({
       const person = await ownerOf(claims, args.shopId);
       const problem = await closed(args.shopId);
       if (problem) throw new SignupError(409, problem);
-      if ((await store.byShop(args.shopId)).length >= MAX_LINKS) throw new SignupError(409, "This shop has 10 AIs connected already. Remove one in the shop's Helper settings first.");
+      // An unused one the shop's list no longer shows (it can't be removed there) doesn't take a place.
+      if ((await store.byShop(args.shopId)).filter((link) => !stale(link)).length >= MAX_LINKS) throw new SignupError(409, "This shop has 10 AIs connected already. Remove one in the shop's Helper settings first.");
       const code = newId(32);
       await store.putCode(hashOf(code), {
         linkId: `ai-${newId(12)}`, shopId: args.shopId, app: app.id, name: app.name, by: person.email, challenge: args.challenge, returnAddress: args.returnAddress,

@@ -27,8 +27,17 @@ describe('campaign footer', () => {
     expect(campaignFooterHtml('a"><script>@x.com')).not.toContain('<script>');
   });
 
-  it('every campaign send path (live, retry, test) goes through it', () => {
-    expect(customers.match(/withCampaignFooter\(personalizedBody/g).length).toBe(3);
+  it('names the shop, and never a made-up press', () => {
+    expect(campaignFooterHtml('')).toContain('because you are one of our customers.');
+    localStorage.setItem('lm-invoice-settings', JSON.stringify({ name: 'Moth & Ink' }));
+    expect(campaignFooterHtml('')).toContain('because you are a customer of Moth &amp; Ink.');
+    expect(withCampaignFooter('Hi', '', t => t).body).toContain('a customer of Moth & Ink.');
+    localStorage.clear();
+  });
+
+  it('every campaign send path (live and retry share one, and the test) goes through it', () => {
+    expect(customers.match(/withCampaignFooter\(personalizedBody/g).length).toBe(2);
+    expect(customers.match(/await deliverCampaignEmail\(rec\)/g).length).toBe(2);
     expect(customers).toMatch(/\$\{campaignFooterHtml\(/); // preview shows the same footer
   });
 });
@@ -57,7 +66,7 @@ describe('open call stage emails', () => {
     const end = fn.indexOf('openOcEmailPreviewModal(cId, stageKey, subject, body, c);');
     const block = fn.slice(0, end);
     expect(block).toMatch(/ocMergeTemplate\(ocTemplateBodyHtml_\(tmpl\.body\)/);
-    expect((block.match(/body = ocTemplateBodyHtml_\(`/g) || []).length).toBe(4);
+    expect((block.match(/body = ocTemplateBodyHtml_\(`/g) || []).length).toBe(1);
   });
 });
 

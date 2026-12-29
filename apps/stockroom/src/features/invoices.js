@@ -39,12 +39,14 @@ import { BOOKS, BOOK_LIST, states, activeBook, getState, getBook } from '../core
 import { localDayPlus } from '../lib/calendar-day.js';
 import { currentAnswer, sellsBooks, words } from '../lib/shop-words.js';
 
-/** The name on an invoice before the owner types theirs: "Your Press", or "Your Shop" for a shop that sells no books. */
-const defaultSenderName = () => (sellsBooks(currentAnswer()) ? 'Your Press' : 'Your Shop');
+/** The name on an invoice before the owner types theirs: the shop's, or "Your Press", or "Your Shop" for a shop that sells no books. */
+const defaultSenderName = () => shopDisplayName(sellsBooks(currentAnswer()) ? 'Your Press' : 'Your Shop');
 import { consignmentSyncPayload, stampLedgerInvoiceLink } from '../lib/consignment.js';
 import { downloadText } from '../lib/download.js';
 import { loadExternalScript } from '../lib/external-scripts.js';
 import { escapeHtml } from '../lib/html.js';
+import { shopDisplayName } from '../lib/shop-contact.js';
+import { paintShopName } from '../lib/shell-name.js';
 import { isZeroDecimalCurrency } from '../lib/invoice-payments.js';
 import {
   BILL_TO_PERSON,
@@ -98,7 +100,7 @@ function getInvoiceSettings() {
   try { return JSON.parse(localStorage.getItem(INVOICE_SETTINGS_KEY) || '{}'); }
   catch (e) { return {}; }
 }
-function saveInvoiceSettingsObj(o) { localStorage.setItem(INVOICE_SETTINGS_KEY, JSON.stringify(o || {})); }
+function saveInvoiceSettingsObj(o) { localStorage.setItem(INVOICE_SETTINGS_KEY, JSON.stringify(o || {})); paintShopName(); }
 
 function openInvoiceTemplateSettings() {
   const s = getInvoiceSettings();

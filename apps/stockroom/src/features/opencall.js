@@ -46,8 +46,9 @@ import {
   ocOutboxKey, ocOutboxAdditions, ocPruneQueues, ocMergeTemplate, ocWaitingDays,
   ocCurrentStage, ocNudgeDue, ocNudgeTemplateKey, ocProblems, ocMatchesFilter, ocFilterCounts,
   ocMatchesSearch, ocSortContributors, OC_NUDGE_AFTER_DAYS, ocStageStates,
-  ocNextEmailKey, ocFieldWords, ocTrimQuotedReply,
+  ocNextEmailKey, ocFieldWords, ocTrimQuotedReply, ocDefaultTemplates, ocFreshTemplate,
 } from '../lib/opencall.js';
+import { shopContactEmail, shopDisplayName } from '../lib/shop-contact.js';
 
 let ocImportOpen = false;
 let ocSortBy = 'dateDesc';
@@ -154,6 +155,9 @@ function ocUpdateTmplPreview() {
   }
 }
 
+/** Whose details the previews and test emails show. */
+const OC_SAMPLE_PERSON = { name: 'Alex Mercer', photo: 'alex_artwork.jpg', photos: ['alex_artwork.jpg'], creditName: 'Alex Mercer' };
+
 let _ocBulkSendingActive = false;
 let _ocBulkFailedIds = []; // ids of contributors that failed in the last send
 // When the bulk sender is opened from ticked rows: only those start checked.
@@ -169,7 +173,8 @@ function ocThreadForStage(c, stageKey) {
 
 // Contributors who can get a stage's email (or, in re-send mode, already have).
 function ocBulkEligible_(proj, stage, resendMode) {
-  const cs = proj.contributors.filter(c => c.email);
+  // Someone who unsubscribed, or whose address bounced, is left out here as in the outbox.
+  const cs = proj.contributors.filter(c => c.email && !c.undeliverable && !_isCustomerSuppressed(c.email));
   if (stage === 'selectionSent') return cs.filter(c => resendMode ? c.selectionSent : !c.selectionSent);
   if (stage === 'cmykSent') return cs.filter(c => resendMode ? c.cmykSent : (c.creditReceived && !c.cmykSent));
   if (stage === 'preorderSent') return cs.filter(c => resendMode ? c.preorderSent : (c.cmykSent && c.filesReceived && !c.preorderSent));
@@ -206,10 +211,8 @@ function openOcBulkModal(preselectIds) {
       .map(st => ({ st, n: ocBulkEligible_(proj, st, false).filter(c => _ocBulkPreselect.has(c.id)).length }))
       .sort((a, b) => b.n - a.n)[0];
     if (best && best.n) stageEl.value = best.st;
-    const resendEl = $('oc-bulk-resend-toggle');
-    if (resendEl) resendEl.checked = false;
   }
-  renderOcBulkModalContent();
+  renderOcBulkModalContent({ fresh: true });
 }
 
 function ocBulkModalEscHandler(e) {
@@ -227,7 +230,8 @@ function closeOcBulkModal() {
   document.removeEventListener('keydown', ocBulkModalEscHandler);
 }
 
-function renderOcBulkModalContent(retryMode = false) {
+/** `fresh`: just opened, so nothing typed or ticked last time carries over. Every other redraw keeps what is on screen. */
+function renderOcBulkModalContent({ fresh = false } = {}) {
   const modal = $('oc-bulk-modal');
   if (!modal) return;
 
@@ -235,21 +239,19 @@ function renderOcBulkModalContent(retryMode = false) {
   if (!proj) return;
 
   const stage = $('oc-bulk-stage')?.value || 'selectionSent';
-  const resendMode = $('oc-bulk-resend-toggle')?.checked || false;
+  const was = (id) => (fresh ? null : $(id));
+  const resendMode = !!was('oc-bulk-resend-toggle')?.checked;
+  const simulateOn = !!was('oc-bulk-simulate-toggle')?.checked;
+  const replyToWas = was('oc-bulk-replyto')?.value ?? (localStorage.getItem('lm-oc-replyto') || '');
+  const delayWas = was('oc-bulk-delay')?.value || '1000';
+  const testEmailWas = was('oc-bulk-test-email')?.value || '';
 
-  // Get eligible contributors — resend mode shows already-sent ones too
-  let eligible = [];
-  if (retryMode && _ocBulkFailedIds.length > 0) {
-    // ⚡ Bolt Optimization: Replace O(N) Array.includes with O(1) Set.has inside filter loop
-    const failedSet = new Set(_ocBulkFailedIds);
-    eligible = proj.contributors.filter(c => c.email && failedSet.has(c.id));
-  } else {
-    eligible = ocBulkEligible_(proj, stage, resendMode);
-  }
-  const isChecked = (c) => retryMode || !_ocBulkPreselect || _ocBulkPreselect.has(c.id);
+  // Who can get this email — re-send mode shows the already-sent ones instead.
+  const eligible = ocBulkEligible_(proj, stage, resendMode);
+  const isChecked = (c) => !_ocBulkPreselect || _ocBulkPreselect.has(c.id);
   // ⚡ Bolt Optimization: Replace chained .filter().some().length passes with O(1) Set lookups and a single imperative loop
   let notReady = 0;
-  if (_ocBulkPreselect && !retryMode) {
+  if (_ocBulkPreselect) {
     const eligibleIds = new Set(eligible.map(c => c.id));
     for (const id of _ocBulkPreselect) {
       if (!eligibleIds.has(id)) {
@@ -273,29 +275,20 @@ function renderOcBulkModalContent(retryMode = false) {
     : '<div style="font-size:var(--text-sm);color:var(--text3);font-style:italic;padding:10px 0;">No eligible contributors found for this stage.</div>';
 
   const tmpl = proj.templates ? proj.templates[stage] : null;
-  const dl = localStorage.getItem('lm-oc-last-deadline') || 'July 15th';
-  const previewSub = tmpl ? tmpl.subject
-    .replace(/\{\{name\}\}/g, 'Alex Mercer')
-    .replace(/\{\{photo\}\}/g, 'alex_artwork.jpg')
-    .replace(/\{\{creditName\}\}/g, 'Alex Mercer')
-    .replace(/\{\{project\}\}/g, proj.title)
-    .replace(/\{\{date\}\}/g, dl) : '(no template saved)';
-  const previewBody = tmpl ? tmpl.body
-    .replace(/\{\{name\}\}/g, 'Alex Mercer')
-    .replace(/\{\{photo\}\}/g, 'alex_artwork.jpg')
-    .replace(/\{\{creditName\}\}/g, 'Alex Mercer')
-    .replace(/\{\{project\}\}/g, proj.title)
-    .replace(/\{\{date\}\}/g, dl) : '';
+  const dl = localStorage.getItem('lm-oc-last-deadline') || '';
+  const sample = { project: proj.title, date: dl };
+  const previewSub = tmpl ? ocMergeTemplate(tmpl.subject, OC_SAMPLE_PERSON, sample) : '(no template saved)';
+  const previewBody = tmpl ? ocMergeTemplate(tmpl.body, OC_SAMPLE_PERSON, sample) : '';
 
   modal.innerHTML = `
     <div class="card" style="width:94%;max-width:660px;max-height:90vh;overflow-y:auto;background:var(--card-bg, #fff);border:var(--stroke-hair) solid var(--border);border-radius:var(--r3);padding:24px;box-shadow:var(--elev-4);position:relative;" onclick="event.stopPropagation()">
       <button type="button" class="modal-close-btn" onclick="closeOcBulkModal()" style="position:absolute;top:15px;right:15px;" aria-label="Close dialog" title="Close (Esc)">✕</button>
       
-      <div style="font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--gold-text);margin-bottom:4px;">✉ Send Bulk Pipeline Emails</div>
-      <div style="font-size:var(--text-sm);color:var(--text3);margin-bottom:18px;">Personalize and send stage emails to selected contributors.</div>
+      <div style="font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--gold-text);margin-bottom:4px;padding-right:48px;">Send bulk emails</div>
+      <div style="font-size:var(--text-sm);color:var(--text3);margin-bottom:18px;">Pick the step, check who gets it, then send. Each person’s name and photo are filled in for you.</div>
 
       <!-- Stage + Re-send Row -->
-      <div style="display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:end;margin-bottom:14px;">
+      <div class="oc-bulk-row oc-bulk-stage-row">
         <div>
           <label style="font-size:var(--text-xs);color:var(--text3);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.04em;">Pipeline Stage</label>
           <select id="oc-bulk-stage" onchange="onOcBulkStageChange(this.value)" style="width:100%;padding:8px 12px;font-size:var(--text-base);background:var(--input-bg);color:var(--text);border:var(--stroke-hair) solid var(--border);border-radius:var(--r);">
@@ -305,41 +298,39 @@ function renderOcBulkModalContent(retryMode = false) {
           </select>
         </div>
         <label style="display:flex;align-items:center;gap:6px;font-size:var(--text-sm);color:var(--text2);cursor:pointer;white-space:nowrap;padding-bottom:4px;" title="Also show contributors who already received this stage email">
-          <input type="checkbox" id="oc-bulk-resend-toggle" onchange="renderOcBulkModalContent()" style="cursor:pointer;">
-          Re-send mode
+          <input type="checkbox" id="oc-bulk-resend-toggle" ${resendMode ? 'checked' : ''} onchange="renderOcBulkModalContent()" style="cursor:pointer;">
+          Send again
         </label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:var(--text-sm);color:var(--text2);cursor:pointer;white-space:nowrap;padding-bottom:4px;" title="Simulate sending without actually delivering any emails">
-          <input type="checkbox" id="oc-bulk-simulate-toggle" style="cursor:pointer;">
-          Simulate (Dry Run)
+        <label style="display:flex;align-items:center;gap:6px;font-size:var(--text-sm);color:var(--text2);cursor:pointer;white-space:nowrap;padding-bottom:4px;" title="Practise sending without actually delivering any emails">
+          <input type="checkbox" id="oc-bulk-simulate-toggle" ${simulateOn ? 'checked' : ''} style="cursor:pointer;">
+          Practice run
         </label>
       </div>
 
       <!-- Recipients -->
       <div style="margin-bottom:14px;">
         <div style="font-size:var(--text-xs);color:var(--text3);font-weight:600;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.04em;">Recipients</div>
-        ${notReady ? `<div style="font-size:var(--text-xs);color:var(--text3);margin-bottom:6px;">${notReady} of your ticked contributor${notReady === 1 ? ' isn’t' : 's aren’t'} at this stage, so ${notReady === 1 ? 'it’s' : 'they’re'} not listed.</div>` : ''}
+        ${notReady ? `<div style="font-size:var(--text-xs);color:var(--text3);margin-bottom:6px;">${notReady} of your ticked contributor${notReady === 1 ? ' can’t' : 's can’t'} get this email now (another stage, unsubscribed, or the last email bounced), so ${notReady === 1 ? 'it isn’t' : 'they aren’t'} listed.</div>` : ''}
         <div id="oc-bulk-recipients" style="max-height:170px;overflow-y:auto;border:var(--stroke-hair) solid var(--border);border-radius:var(--r);padding:10px;background:var(--input-bg);display:flex;flex-direction:column;gap:2px;">
           ${listHtml}
         </div>
       </div>
 
       <!-- Reply-To, Delay & Deadline Row -->
-      <div style="display:grid;grid-template-columns:1fr 120px 140px;gap:12px;align-items:end;margin-bottom:14px;">
+      <div class="oc-bulk-row oc-bulk-options-row">
         <div>
           <label style="font-size:var(--text-xs);color:var(--text3);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.04em;">Reply-To (optional)</label>
-          <input id="oc-bulk-replyto" type="email" placeholder="e.g. hello@example.com" style="width:100%;padding:8px 12px;font-size:var(--text-sm);background:var(--input-bg);color:var(--text);border:var(--stroke-hair) solid var(--border);border-radius:var(--r);box-sizing:border-box;">
+          <input id="oc-bulk-replyto" type="email" value="${escapeHtml(replyToWas)}" placeholder="e.g. hello@example.com" style="width:100%;padding:8px 12px;font-size:var(--text-sm);background:var(--input-bg);color:var(--text);border:var(--stroke-hair) solid var(--border);border-radius:var(--r);box-sizing:border-box;">
         </div>
         <div>
-          <label style="font-size:var(--text-xs);color:var(--text3);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.04em;">Deadline ({{date}})</label>
+          <label style="font-size:var(--text-xs);color:var(--text3);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.04em;">Deadline</label>
           <input id="oc-bulk-deadline" type="text" placeholder="e.g. July 15th" value="${escapeHtml(dl)}" oninput="localStorage.setItem('lm-oc-last-deadline', this.value); ocUpdateBulkPreview();" style="width:100%;padding:8px 12px;font-size:var(--text-sm);background:var(--input-bg);color:var(--text);border:var(--stroke-hair) solid var(--border);border-radius:var(--r);box-sizing:border-box;">
         </div>
         <div>
           <label style="font-size:var(--text-xs);color:var(--text3);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.04em;">Delay</label>
           <select id="oc-bulk-delay" style="width:100%;padding:8px 10px;font-size:var(--text-sm);background:var(--input-bg);color:var(--text);border:var(--stroke-hair) solid var(--border);border-radius:var(--r);">
-            <option value="0">No delay</option>
-            <option value="1000" selected>1s between sends</option>
-            <option value="2000">2s between sends</option>
-            <option value="5000">5s between sends</option>
+            ${[['0', 'No delay'], ['1000', '1s between sends'], ['2000', '2s between sends'], ['5000', '5s between sends']]
+    .map(([v, label]) => `<option value="${v}" ${v === delayWas ? 'selected' : ''}>${label}</option>`).join('')}
           </select>
         </div>
       </div>
@@ -349,7 +340,7 @@ function renderOcBulkModalContent(retryMode = false) {
         <div style="font-size:var(--text-2xs);text-transform:uppercase;letter-spacing:0.06em;font-weight:700;color:var(--text3);padding:8px 12px;background:rgba(255,255,255,0.03);border-bottom:var(--stroke-hair) solid var(--border);">Template Preview (sample data)</div>
         <div style="padding:12px;max-height:120px;overflow-y:auto;">
           <div id="oc-bulk-preview-sub-container" style="font-size:var(--text-sm);font-weight:700;color:var(--text);margin-bottom:6px;">Subject: ${escapeHtml(previewSub)}</div>
-          <div id="oc-bulk-preview-body-container" style="font-size:var(--text-xs);color:var(--text2);line-height:1.6;white-space:pre-wrap;">${previewBody}</div>
+          <div id="oc-bulk-preview-body-container" style="font-size:var(--text-xs);color:var(--text2);line-height:1.6;white-space:pre-wrap;">${escapeHtml(previewBody)}</div>
         </div>
         <div style="padding:8px 12px;border-top:var(--stroke-hair) solid var(--border);background:rgba(255,255,255,0.02);">
           <span style="font-size:var(--text-2xs);color:var(--text3);">Tokens: <code style="background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:var(--r);font-size:var(--text-2xs);">{{name}}</code> <code style="background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:var(--r);font-size:var(--text-2xs);">{{photo}}</code> <code style="background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:var(--r);font-size:var(--text-2xs);">{{creditName}}</code> <code style="background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:var(--r);font-size:var(--text-2xs);">{{project}}</code> <code style="background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:var(--r);font-size:var(--text-2xs);">{{date}}</code> — replace with per-contributor data</span>
@@ -359,7 +350,7 @@ function renderOcBulkModalContent(retryMode = false) {
       <!-- Test Email -->
       <div style="margin-bottom:16px;padding:10px 12px;background:rgba(255,255,255,0.02);border:var(--stroke-hair) dashed var(--border);border-radius:var(--r);display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <span style="font-size:var(--text-xs);color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.04em;">Test Send</span>
-        <input id="oc-bulk-test-email" type="email" placeholder="your@email.com" style="flex:1;min-width:140px;padding:6px 10px;font-size:var(--text-sm);background:var(--input-bg);color:var(--text);border:var(--stroke-hair) solid var(--border);border-radius:var(--r);">
+        <input id="oc-bulk-test-email" type="email" value="${escapeHtml(testEmailWas)}" placeholder="your@email.com" style="flex:1;min-width:140px;padding:6px 10px;font-size:var(--text-sm);background:var(--input-bg);color:var(--text);border:var(--stroke-hair) solid var(--border);border-radius:var(--r);">
         <button class="btn sm" onclick="sendOcBulkTestEmail()" ${tmpl ? '' : 'disabled'} title="Send the template to yourself using sample data">📨 Send Test</button>
       </div>
 
@@ -413,18 +404,9 @@ async function sendOcBulkTestEmail() {
   }
   const replyTo = $('oc-bulk-replyto')?.value?.trim() || '';
   const dl = $('oc-bulk-deadline')?.value || '';
-  const subject = '[TEST] ' + tmpl.subject
-    .replace(/\{\{name\}\}/g, 'Alex Mercer')
-    .replace(/\{\{photo\}\}/g, 'alex_artwork.jpg')
-    .replace(/\{\{creditName\}\}/g, 'Alex Mercer')
-    .replace(/\{\{project\}\}/g, proj.title)
-    .replace(/\{\{date\}\}/g, dl);
-  const body = tmpl.body
-    .replace(/\{\{name\}\}/g, 'Alex Mercer')
-    .replace(/\{\{photo\}\}/g, 'alex_artwork.jpg')
-    .replace(/\{\{creditName\}\}/g, 'Alex Mercer')
-    .replace(/\{\{project\}\}/g, proj.title)
-    .replace(/\{\{date\}\}/g, dl);
+  const sample = { project: proj.title, date: dl };
+  const subject = '[TEST] ' + ocMergeTemplate(tmpl.subject, OC_SAMPLE_PERSON, sample);
+  const body = ocMergeTemplate(tmpl.body, OC_SAMPLE_PERSON, sample);
   try {
     showToast('Sending test email...');
     await sendSingleEmailViaBackend(testEmail, subject, body, replyTo);
@@ -438,7 +420,7 @@ function onOcBulkStageChange(_val) {
   renderOcBulkModalContent();
 }
 
-async function sendOcBulkEmails(_retryFailedOnly = false) {
+async function sendOcBulkEmails(retryFailedOnly = false) {
   const proj = OPENCALL_DATA.projects[OPENCALL_DATA.activeProjectId];
   if (!proj) return;
 
@@ -453,9 +435,11 @@ async function sendOcBulkEmails(_retryFailedOnly = false) {
   const delayMs = parseInt($('oc-bulk-delay')?.value || '1000', 10);
   const simulate = $('oc-bulk-simulate-toggle')?.checked || false;
 
-  // Get checked recipients
-  const checks = document.querySelectorAll('.oc-bulk-recipient-check:checked');
-  const selectedIds = Array.from(checks).map(cb => cb.value);
+  // The ticked people, or on a retry only the ones whose email failed: the boxes are still ticked for everyone who
+  // already got theirs.
+  const selectedIds = retryFailedOnly === true
+    ? [..._ocBulkFailedIds]
+    : Array.from(document.querySelectorAll('.oc-bulk-recipient-check:checked')).map(cb => cb.value);
 
   if (selectedIds.length === 0) {
     showToast('No recipients selected', 'warn');
@@ -482,7 +466,7 @@ async function sendOcBulkEmails(_retryFailedOnly = false) {
 
     const stageLabel = $('oc-bulk-stage')?.selectedOptions?.[0]?.text || stage;
     const n = selectedRecs.length;
-    let msg = `Send ${n} real email${n === 1 ? '' : 's'} now for “${stageLabel}”?\n\nThey go to real inboxes and can't be unsent. Turn on “Simulate (Dry Run)” first if you only want to preview.`;
+    let msg = `Send ${n} real email${n === 1 ? '' : 's'} now for “${stageLabel}”?\n\nThey go to real inboxes and can't be unsent. Turn on “Practice run” first if you only want to preview.`;
     if (issues.length) {
       const lines = issues.slice(0, 10).map(x => `• ${x.who} — ${x.missing.join(', ')}`).join('\n');
       const more = issues.length > 10 ? `\n…and ${issues.length - 10} more` : '';
@@ -559,6 +543,8 @@ async function sendOcBulkEmails(_retryFailedOnly = false) {
         const usedThreadId = (resp && resp.threadId) ? resp.threadId : threadId;
         if (usedThreadId) c.gmailThreadId = usedThreadId;
         successCount++;
+        // Saved one by one: closing the app halfway must not forget who was already emailed.
+        await _persistOpenCalls();
         consoleEl.innerHTML += `<div style="color:#a9ffaf;">✓ [${i + 1}/${selectedRecs.length}] ${escapeHtml(c.email)} (${escapeHtml(c.name || 'Artist')})</div>`;
       }
     } catch (err) {
@@ -795,38 +781,13 @@ const OC_TMPL_TABS = [
   { key: 'nudgeFiles', label: 'Reminder · files' },
 ];
 
-function ocDefaultTemplates_(title) {
-  return {
-    selectionSent: {
-      subject: `[Selected] Your Press Collective Open Call`,
-      body: `Hi {{name}},\n\nCongratulations! Your work has been selected from our open call to be featured in our upcoming project. We're thrilled to include you!\n\nWe are now entering the layout phase and require one initial piece of info:\n1. The exact name you want to use in the credit index.\n\nPlease reply to this email to let us know.\n\nWarm regards,\nYour Press`
-    },
-    cmykSent: {
-      subject: `[Files Requested] Your Press Open Call - ${title}`,
-      body: `Hi {{name}},\n\nWe are now preparing the print-ready files and require your high-resolution artwork.\n\nPlease send us your files (CMYK profile, 300 DPI, with 3mm bleed) as soon as possible.\n\nThank you again!\n\nWarm regards,\nYour Press`
-    },
-    preorderSent: {
-      subject: `[Pre-orders Open] Your Press Collective Project - ${title}`,
-      body: `Hi {{name}},\n\nWe are thrilled to announce that pre-orders for the collective project are now officially open!\n\nAs selected contributor, you receive a special 50% discount on any number of copies. Use code LMBCOLLECTIVE at checkout:\nhttps://www.yourpress.example/product/collective-photobook\n\nThank you for being part of this project!\n\nWarm regards,\nYour Press`
-    },
-    nudgeCredit: {
-      subject: `Quick reminder — your credit name for {{project}}`,
-      body: `Hi {{name}},\n\nJust a gentle reminder — we still need the exact name you'd like printed in the credit index for {{project}}.\n\nCould you reply to this email with it when you have a moment?\n\nThank you!\n\nWarm regards,\nYour Press`
-    },
-    nudgeFiles: {
-      subject: `Quick reminder — your files for {{project}}`,
-      body: `Hi {{name}},\n\nA friendly reminder that we're still waiting on your high-resolution files for {{project}} (CMYK profile, 300 DPI, with 3mm bleed).\n\nIf you've already sent them, please ignore this — otherwise just reply to this email with them attached.\n\nThank you!\n\nWarm regards,\nYour Press`
-    },
-  };
-}
-
 // Fill in any template a project doesn't have yet (older projects predate the
 // reminder templates) without touching the ones the owner already edited.
 function ocEnsureTemplates_(proj) {
   if (!proj) return;
   if (!proj.templates || typeof proj.templates !== 'object') proj.templates = {};
-  const defaults = ocDefaultTemplates_(proj.title);
-  Object.keys(defaults).forEach(k => { if (!proj.templates[k]) proj.templates[k] = defaults[k]; });
+  const defaults = ocDefaultTemplates(shopDisplayName());
+  Object.keys(defaults).forEach(k => { proj.templates[k] = ocFreshTemplate(k, proj.templates[k], proj.title, defaults[k]); });
 }
 
 // Template bodies are saved as HTML by the designer, but the built-in defaults
@@ -2530,6 +2491,7 @@ async function ocOutboxSendAll() {
         if (usedThreadId) c.gmailThreadId = usedThreadId;
         proj.outbox = proj.outbox.filter(x => x.id !== e.id);
         sent++;
+        await _persistOpenCalls(); // one by one, so closing the app halfway never emails someone twice
       } catch (err) {
         console.error('Outbox send failed:', err);
         failed++; // entry stays queued for retry
@@ -2607,7 +2569,8 @@ let ocFilterStage = '';
 async function loadOpenCalls() {
   let data = null;
   data = await window._fbLoadSettings('openCalls');
-  if (!data) { try { data = JSON.parse(localStorage.getItem(OPENCALL_KEY)); } catch (_) { } }
+  if (data) { try { localStorage.setItem(OPENCALL_KEY, JSON.stringify(data)); } catch (_) { } }
+  else { try { data = JSON.parse(localStorage.getItem(OPENCALL_KEY)); } catch (_) { } }
   if (data && typeof data === 'object' && data.projects) {
     OPENCALL_DATA = data;
     Object.values(OPENCALL_DATA.projects).forEach(proj => {
@@ -2952,31 +2915,22 @@ async function ocComposeStageEmail(cId, stageKey) {
   let subject = '';
   let body = '';
 
+  ocEnsureTemplates_(proj);
   const tmpl = (proj.templates && proj.templates[stageKey]) || null;
   if (tmpl) {
     let dl = '';
     if (tmpl.subject.includes('{{date}}') || tmpl.body.includes('{{date}}')) {
-      dl = await promptDialog('The date this email asks them to answer by.', localStorage.getItem('lm-oc-last-deadline') || 'July 15th', { title: 'Answer by', okLabel: 'Write the email' });
+      dl = await promptDialog('The date this email asks them to answer by.', localStorage.getItem('lm-oc-last-deadline') || '', { title: 'Answer by', okLabel: 'Write the email' });
       if (dl === null) return; // Cancelled
-      if (dl) localStorage.setItem('lm-oc-last-deadline', dl);
+      if (!dl.trim()) { showToast('This email needs a date to answer by', 'warn'); return; }
+      localStorage.setItem('lm-oc-last-deadline', dl);
     }
 
-    subject = ocMergeTemplate(tmpl.subject, c, { project: proj.title, date: dl || 'July 15th' });
-    body = ocMergeTemplate(ocTemplateBodyHtml_(tmpl.body), c, { project: proj.title, date: dl || 'July 15th' });
+    subject = ocMergeTemplate(tmpl.subject, c, { project: proj.title, date: dl });
+    body = ocMergeTemplate(ocTemplateBodyHtml_(tmpl.body), c, { project: proj.title, date: dl });
   } else {
-    if (stageKey === 'selectionSent') {
-      subject = `[Selected] Your Press Collective Open Call`;
-      body = ocTemplateBodyHtml_(`Hi ${c.name || 'Artist'},\n\nCongratulations! Your work has been selected from our open call to be featured in our upcoming project. We're thrilled to include you!\n\nWe are now entering the layout phase and require one initial piece of info:\n1. The exact name you want to use in the credit index.\n\nPlease reply to this email to let us know.\n\nWarm regards,\nYour Press`);
-    } else if (stageKey === 'cmykSent') {
-      subject = `[Files Requested] Your Press Open Call - ${proj.title}`;
-      body = ocTemplateBodyHtml_(`Hi ${c.name || 'Artist'},\n\nWe are now preparing the print-ready files and require your high-resolution artwork.\n\nPlease send us your files (CMYK profile, 300 DPI, with 3mm bleed) as soon as possible.\n\nThank you again!\n\nWarm regards,\nYour Press`);
-    } else if (stageKey === 'preorderSent') {
-      subject = `[Pre-orders Open] Your Press Collective Project - ${proj.title}`;
-      body = ocTemplateBodyHtml_(`Hi ${c.name || 'Artist'},\n\nWe are thrilled to announce that pre-orders for the collective project are now officially open!\n\nAs selected contributor, you receive a special 50% discount on any number of copies. Use code LMBCOLLECTIVE at checkout:\nhttps://www.yourpress.example/product/collective-photobook\n\nThank you for being part of this project!\n\nWarm regards,\nYour Press`);
-    } else {
-      subject = `Regarding Open Call - ${proj.title}`;
-      body = ocTemplateBodyHtml_(`Hi ${c.name || 'Artist'},\n\n...`);
-    }
+    subject = `Regarding Open Call - ${proj.title}`;
+    body = ocTemplateBodyHtml_(`Hi ${c.name || 'Artist'},\n\n...`);
   }
 
   openOcEmailPreviewModal(cId, stageKey, subject, body, c);
@@ -3501,8 +3455,10 @@ async function ocToggleInlineThread(cId, threadId, title) {
       return;
     }
 
+    const mine = [localStorage.getItem('lm-oc-fromalias'), shopContactEmail(), window._fbUserEmail?.()].filter(Boolean).map(e => e.toLowerCase());
     const msgsHtml = data.messages.map((msg, idx) => {
-      const isMe = msg.from.toLowerCase().includes('yourpress') || msg.from.toLowerCase().includes('me');
+      const from = String(msg.from || '').toLowerCase();
+      const isMe = from.trim() === 'me' || mine.some(email => from.includes(email));
       const dateStr = formatDateTime(msg.date);
       return `
         <div style="margin-bottom:12px;border-bottom:var(--stroke-hair) solid rgba(255,255,255,0.05);padding-bottom:8px;${idx === data.messages.length - 1 ? 'border-bottom:none;margin-bottom:0;padding-bottom:0;' : ''}">
@@ -3642,6 +3598,8 @@ async function saveOcContributor(cId) {
   const gmailThreadId = ($('oc-edit-threadid')?.value || '').trim();
   const photosStr = ($('oc-edit-photos')?.value || '').trim();
 
+  // A new address hasn't bounced: without this the fixed person stays held back from every send.
+  if (email.toLowerCase() !== String(c.email || '').trim().toLowerCase()) { c.undeliverable = false; delete c.bounceThreadId; }
   c.name = name;
   c.email = email;
   c.creditName = creditName;
@@ -3709,18 +3667,9 @@ function ocUpdateBulkPreview() {
   if (!tmpl) return;
 
   const dl = $('oc-bulk-deadline')?.value || '';
-  const sub = tmpl.subject
-    .replace(/\{\{name\}\}/g, 'Alex Mercer')
-    .replace(/\{\{photo\}\}/g, 'alex_artwork.jpg')
-    .replace(/\{\{creditName\}\}/g, 'Alex Mercer')
-    .replace(/\{\{project\}\}/g, proj.title)
-    .replace(/\{\{date\}\}/g, dl);
-  const body = tmpl.body
-    .replace(/\{\{name\}\}/g, 'Alex Mercer')
-    .replace(/\{\{photo\}\}/g, 'alex_artwork.jpg')
-    .replace(/\{\{creditName\}\}/g, 'Alex Mercer')
-    .replace(/\{\{project\}\}/g, proj.title)
-    .replace(/\{\{date\}\}/g, dl);
+  const sample = { project: proj.title, date: dl };
+  const sub = ocMergeTemplate(tmpl.subject, OC_SAMPLE_PERSON, sample);
+  const body = ocMergeTemplate(tmpl.body, OC_SAMPLE_PERSON, sample);
 
   const subEl = $('oc-bulk-preview-sub-container');
   const bodyEl = $('oc-bulk-preview-body-container');

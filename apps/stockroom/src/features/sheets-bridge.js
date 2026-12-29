@@ -35,6 +35,7 @@ import { shippingPurchaseRowPayload } from './shipping.js';
 import { simulatePostToSheets } from './sheets-simulator.js';
 import { confirmDialog } from '../lib/modal.js';
 import { escapeHtml } from '../lib/html.js';
+import { shopDisplayName } from '../lib/shop-contact.js';
 import { cadEquivalentForSale, getBookCurrencyCode, normalizeCurrencyCode } from '../lib/money.js';
 import { sheetLogLabel, sheetLogSummary, sortSheetPayloads } from '../lib/sheet-sync.js';
 import { consignmentSyncPayload } from '../lib/consignment.js';
@@ -320,11 +321,11 @@ async function sendTestNotification() {
       }
     }, url);
     if (res && res.ok && res.notified) {
-      showToast('✓ Test email sent to owner@example.com');
+      showToast('✓ Test email sent. Look for it in your inbox.');
     } else {
       // no-cors fallback (res === 'unknown') can't read the response — the POST
       // went out but we can't confirm the send. Tell the user to check.
-      showToast('Sent — check owner@example.com to confirm', 'warn', 4500);
+      showToast('Sent. Check your inbox to confirm it arrived.', 'warn', 4500);
     }
   } catch (e) {
     showToast('⚠ Test failed: ' + (e.message || 'could not reach the notifier'), 'err', 5000);
@@ -359,7 +360,7 @@ async function emailArtistForPayment() {
     'When you have a moment, please log in to the inventory app and submit or forward any payments due so the ledger stays up to date.',
     '',
     'Thank you,',
-    'Your Press'
+    shopDisplayName()
   ].join('\n');
   const btn = $('d-email-artist-btn');
   const prev = btn ? btn.textContent : '';

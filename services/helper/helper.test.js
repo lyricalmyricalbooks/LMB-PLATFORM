@@ -248,6 +248,25 @@ test("a PDF goes straight to the backup, which can read it", async () => {
   assert.deepEqual(asked.map((c) => c.model), ["gemini-3.1-flash-lite"]);
 });
 
+test("a model asked alone has the whole wait, and two share it", async () => {
+  const waits = [];
+  const made = setup({ ask: async (model, _body, { timeoutMs }) => { waits.push(timeoutMs); if (model.startsWith("deepseek")) throw new Error("down"); return reply(); } });
+  await made.call("helper.set", { on: true });
+  await made.call("helper.ask", { request });
+  assert.deepEqual(waits, [17_000, 10_000]);
+  await made.call("helper.ask", { request: { contents: [{ parts: [{ inlineData: { mimeType: "application/pdf", data: "AAAA" } }] }] } });
+  assert.equal(waits[2], 27_000);
+});
+
+test("an empty answer from the backup never replaces the cut-off one the first model gave", async () => {
+  const cut = { candidates: [{ content: { parts: [{ text: "Most of it" }] }, finishReason: "MAX_TOKENS" }], usageMetadata: {} };
+  const made = setup({ ask: async (model) => (model.startsWith("deepseek") ? cut : { candidates: [], usageMetadata: {} }) });
+  await made.call("helper.set", { on: true });
+  const got = await made.call("helper.ask", { request });
+  assert.equal(got.data.candidates[0].content.parts[0].text, "Most of it");
+  assert.match(got.model, /^deepseek/);
+});
+
 test("a request and its answer are turned into the open model's shape and back", () => {
   const body = {
     systemInstruction: { parts: [{ text: "Be brief." }] },

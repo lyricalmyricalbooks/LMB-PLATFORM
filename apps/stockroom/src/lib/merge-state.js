@@ -567,13 +567,69 @@ export function mergePart(part, base, remote, local, opts = {}) {
 // write layer both read this one list.
 export const MERGED_SETTING_KEYS = new Set(['catalog', 'taxCenter', 'supplierOrders']);
 
+// The people a shop writes to: who unsubscribed, the mailing list, its campaigns and its open calls. Two devices
+// overwriting each other here loses an unsubscribe or forgets who was already emailed, so these merge all the way down
+// (mergeDeep). Only this app writes them, one change at a time; a restore from the shop admin still replaces them whole.
+export const DEEP_MERGED_SETTING_KEYS = new Set(['customerSuppress', 'mailingList', 'campaigns', 'openCalls']);
+
+const plainObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const idOf = row => (plainObject(row) && row.id != null ? String(row.id) : null);
+
+/**
+ * A three-way merge that keeps what each side added, removed or changed at any depth: objects by key, lists of rows
+ * by their `id`, lists of plain words or numbers as sets. The same value changed on both sides keeps this device's.
+ * `base` may be anything ({} when this device never read the document: then nothing counts as removed).
+ */
+export function mergeDeep(base, remote, local, part = '') {
+  if (same(remote, local) || same(base, remote)) return { value: local, conflicts: [] };
+  if (same(base, local)) return { value: remote, conflicts: [] };
+  const conflicts = [];
+  if (plainObject(remote) && plainObject(local)) {
+    const b = plainObject(base) ? base : {};
+    const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+    const out = {};
+    for (const key of new Set([...Object.keys(local), ...Object.keys(remote)])) {
+      if (key === '__proto__') continue;
+      if (!has(remote, key)) { if (!has(b, key)) out[key] = local[key]; continue; }
+      if (!has(local, key)) { if (!has(b, key)) out[key] = remote[key]; continue; }
+      const m = mergeDeep(b[key], remote[key], local[key], part ? `${part}.${key}` : key);
+      out[key] = m.value;
+      conflicts.push(...m.conflicts);
+    }
+    return { value: out, conflicts };
+  }
+  if (Array.isArray(remote) && Array.isArray(local)) {
+    const b = Array.isArray(base) ? base : [];
+    const all = [...remote, ...local];
+    const rows = all.every(row => idOf(row) !== null);
+    if (rows || all.every(v => v === null || typeof v !== 'object')) {
+      const keyOf = rows ? idOf : v => `${typeof v}:${v}`;
+      const inBase = new Map(b.map(v => [keyOf(v), v]));
+      const theirs = new Map(remote.map(v => [keyOf(v), v]));
+      const mine = new Set(local.map(keyOf));
+      const out = [];
+      for (const v of local) {
+        const key = keyOf(v);
+        if (!theirs.has(key)) { if (!inBase.has(key)) out.push(v); continue; }
+        if (!rows) { out.push(v); continue; }
+        const m = mergeDeep(inBase.get(key), theirs.get(key), v, `${part}[${key}]`);
+        out.push(m.value);
+        conflicts.push(...m.conflicts);
+      }
+      for (const v of remote) if (!mine.has(keyOf(v)) && !inBase.has(keyOf(v))) out.push(v);
+      return { value: out, conflicts };
+    }
+  }
+  return { value: local, conflicts: [{ part, local, remote }] };
+}
+
 // baseJson   the document as this device last loaded or wrote it (null if it
 //            never read one — then nothing is merged and local is written)
 // remoteJson the document as the server holds it now (null if none)
 // local      the value this device wants to write
 // Returns { value, merged, conflicts }; merged is false when the server still
 // matches the base, and value is then local unchanged.
-export function mergeSettingDoc(baseJson, remoteJson, local) {
+export function mergeSettingDoc(baseJson, remoteJson, local, { deep = false } = {}) {
   if (baseJson == null || remoteJson == null || remoteJson === baseJson) {
     return { value: local, merged: false, conflicts: [] };
   }
@@ -585,6 +641,7 @@ export function mergeSettingDoc(baseJson, remoteJson, local) {
   } catch (_) {
     return { value: local, merged: false, conflicts: [] };
   }
+  if (deep) return { ...mergeDeep(base, remote, local), merged: true };
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
   if (!isObj(base) || !isObj(remote) || !isObj(local)) return { value: local, merged: false, conflicts: [] };
   const { value, conflicts } = mergeMetadata(base, remote, local);

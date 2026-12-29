@@ -52,6 +52,8 @@ export const CEILING_RECORD = "helperSettings";
 /** A shop's server waits 30 seconds, so the two models share a little less than that. */
 const FIRST_TIMEOUT_MS = 17_000;
 const BACKUP_TIMEOUT_MS = 10_000;
+/** A model asked alone (a PDF, a second opinion, the first one resting) has the whole wait to itself. */
+const ONLY_TIMEOUT_MS = FIRST_TIMEOUT_MS + BACKUP_TIMEOUT_MS;
 /** A hold older than this belongs to a call that ended without being settled, so it no longer counts. */
 const HOLD_MS = 5 * 60_000;
 const SETTLE_TRIES = 3;
@@ -213,7 +215,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     for (const [i, name] of models.entries()) {
       const started = now().getTime();
       try {
-        const got = await model(name, clean.body, { timeoutMs: i < models.length - 1 ? FIRST_TIMEOUT_MS : BACKUP_TIMEOUT_MS });
+        const got = await model(name, clean.body, { timeoutMs: models.length === 1 ? ONLY_TIMEOUT_MS : i < models.length - 1 ? FIRST_TIMEOUT_MS : BACKUP_TIMEOUT_MS });
         const elapsedMs = Math.max(0, now().getTime() - started);
         const used = got?.usageMetadata ?? {};
         const inTokens = Number(used.promptTokenCount) || 0;
@@ -224,12 +226,13 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
         spent += callCost;
         saved += callSaved;
         addModel(name, { calls: 1, failed: 0, micros: callCost, savedMicros: callSaved, totalMs: elapsedMs });
-        data = got;
-        answered = name;
+        const first = got?.candidates?.[0];
+        const wrote = Boolean(first?.content?.parts?.some((part) => part.text));
+        // An empty answer never replaces the cut-off one the model before it gave.
+        if (wrote || !data) { data = got; answered = name; }
         if (name === config.model) firstModelDid(true);
         // An empty or cut-off answer is no use to a shop: the next model gets a try.
-        const first = got?.candidates?.[0];
-        if (first?.content?.parts?.some((part) => part.text) && first.finishReason !== "MAX_TOKENS") break;
+        if (wrote && first.finishReason !== "MAX_TOKENS") break;
       } catch (error) {
         failure = error;
         addModel(name, { calls: 0, failed: 1, micros: 0, savedMicros: 0, totalMs: 0 });

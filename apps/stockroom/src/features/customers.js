@@ -40,8 +40,9 @@ import { toCsv } from '../lib/csv.js';
 import { downloadCsv } from '../lib/download.js';
 import { fmtD } from '../lib/money.js';
 import { describeCustomerFilters, joinFilterLabels } from '../lib/customer-segment.js';
-import { fileStem } from '../lib/shop-profile.js';
-import { buildCustomerList as buildCustomerListFrom, applyCustomerFilter, custEmailKey } from '../lib/customer-list.js';
+import { fileStem, HOME_CURRENCY } from '../lib/shop-profile.js';
+import { firstRealEmail, realEmail, shopContactEmail } from '../lib/shop-contact.js';
+import { buildCustomerList as buildCustomerListFrom, applyCustomerFilter, custEmailKey, customerSpendRough } from '../lib/customer-list.js';
 
 // ── CUSTOMERS / MAILING LIST ────────────────────────────────────────────────
 // Aggregates every buyer we can identify into one de-duplicated contact list
@@ -65,10 +66,16 @@ let _customerStripeMaybeMore = false;
 function refreshOpenCall() { openCallScreen.module()?.renderOpenCall(); }
 
 function _isCustomerSuppressed(email) { return _customerSuppress.has(_custEmailKey(email)); }
+function _keepLocalCopy(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) { } }
 async function loadCustomerSuppression() {
   try {
     const stored = await window._fbLoadSettings('customerSuppress');
-    if (stored && Array.isArray(stored.emails)) { _customerSuppress = new Set(stored.emails.map(_custEmailKey)); return; }
+    if (stored && Array.isArray(stored.emails)) {
+      _customerSuppress = new Set(stored.emails.map(_custEmailKey));
+      // Kept on this device too, so a day the cloud can't be read never starts with nobody unsubscribed.
+      _keepLocalCopy(CUSTOMER_SUPPRESS_KEY, stored.emails);
+      return;
+    }
   } catch (_) { }
   try {
     const local = JSON.parse(localStorage.getItem(CUSTOMER_SUPPRESS_KEY) || '[]');
@@ -110,7 +117,8 @@ function mailingListHas(email) { return !!MAILING_LIST.subs[_custEmailKey(email)
 async function loadMailingList() {
   let data = null;
   data = await window._fbLoadSettings('mailingList');
-  if (!data) { try { data = JSON.parse(localStorage.getItem(MAILING_LIST_KEY) || 'null'); } catch (_) { } }
+  if (data) _keepLocalCopy(MAILING_LIST_KEY, data);
+  else { try { data = JSON.parse(localStorage.getItem(MAILING_LIST_KEY) || 'null'); } catch (_) { } }
   if (data && typeof data === 'object') {
     MAILING_LIST = { subs: (data.subs && typeof data.subs === 'object') ? data.subs : {}, autoAdd: !!data.autoAdd, removed: (data.removed && typeof data.removed === 'object') ? data.removed : {} };
   }
@@ -187,22 +195,8 @@ async function addAllBuyersToMailingList() {
   showToast(added ? `✓ Added ${added} buyer${added === 1 ? '' : 's'} to your mailing list` : 'All buyers are already on your list');
 }
 
-function exportMailingListCsv() {
-  const subscribers = (MAILING_LIST && MAILING_LIST.subscribers) || [];
-  if (!subscribers.length) {
-    showToast('Mailing list is empty', 'warn');
-    return;
-  }
-  const rows = subscribers.map(sub => [
-    sub.name || '',
-    sub.email || '',
-    sub.source || 'Manual',
-    sub.addedAt || ''
-  ]);
-  const csv = toCsv([['Name', 'Email', 'Source', 'Added'], ...rows], { eol: '\r\n' });
-  downloadCsv(csv, `mailing-list-${new Date().toISOString().slice(0, 10)}.csv`);
-  showToast(`✓ Exported ${subscribers.length} subscribers to CSV`);
-}
+/** The second Export button on this tab: the same file as the first, without anyone who unsubscribed. */
+function exportMailingListCsv() { exportMailingListCSV(); }
 
 async function toggleMailingAutoAdd(cb) {
   MAILING_LIST.autoAdd = !!(cb && cb.checked);
@@ -367,7 +361,7 @@ function _custSpendStr(spend) {
 function _custApplyFilter(list) {
   return applyCustomerFilter(list, {
     bookId: _customerBookFilter, channel: _customerChannelFilter, spend: _customerSpendFilter,
-    orders: _customerOrdersFilter, search: _customerFilter,
+    orders: _customerOrdersFilter, search: _customerFilter, home: HOME_CURRENCY,
   });
 }
 
@@ -550,7 +544,8 @@ let activeCustomersSubTab = 'audience';
 async function loadCampaigns() {
   let data = null;
   data = await window._fbLoadSettings('campaigns');
-  if (!data) { try { data = JSON.parse(localStorage.getItem(CAMPAIGNS_KEY) || '[]'); } catch (_) { } }
+  if (data) _keepLocalCopy(CAMPAIGNS_KEY, data);
+  else { try { data = JSON.parse(localStorage.getItem(CAMPAIGNS_KEY) || '[]'); } catch (_) { } }
   if (Array.isArray(data)) {
     CAMPAIGNS = data;
   } else {
@@ -696,42 +691,30 @@ function _custEmptyHtml(total, activeFilters) {
   </div>`;
 }
 
-function openCampaignWizard(presets = null) {
-  if (presets) {
-    $('c-draft-id').value = presets.draftId || '';
-    $('c-subject').value = presets.subject || '';
-    if (presets.email) {
-      const segmentSel = $('c-segment');
-      if (segmentSel) {
-        const prevTemp = segmentSel.querySelector('option[data-temp="true"]');
-        if (prevTemp) prevTemp.remove();
+/** Where replies go: what was typed, unless it is blank or a made-up address, then the shop's own. */
+function _campaignReplyTo(typed) { return firstRealEmail(typed, shopContactEmail()); }
 
-        const tempOpt = document.createElement('option');
-        tempOpt.value = 'single-target:' + presets.email;
-        tempOpt.textContent = `Single Recipient (${presets.email})`;
-        tempOpt.setAttribute('data-temp', 'true');
-        segmentSel.appendChild(tempOpt);
-        segmentSel.value = tempOpt.value;
-      }
+function openCampaignWizard(presets = null) {
+  const p = presets || {};
+  $('c-draft-id').value = p.draftId || '';
+  $('c-subject').value = p.subject || '';
+  const segmentSel = $('c-segment');
+  if (segmentSel) {
+    segmentSel.querySelector('option[data-temp="true"]')?.remove();
+    if (p.email) {
+      const tempOpt = document.createElement('option');
+      tempOpt.value = 'single-target:' + p.email;
+      tempOpt.textContent = `Single Recipient (${p.email})`;
+      tempOpt.setAttribute('data-temp', 'true');
+      segmentSel.appendChild(tempOpt);
+      segmentSel.value = tempOpt.value;
     } else {
-      $('c-segment').value = presets.segment || 'all-curated';
+      segmentSel.value = p.segment || 'all-curated';
     }
-    $('c-replyto').value = presets.replyTo || 'owner@example.com';
-    $('c-body').value = presets.body || '';
-    $('campaign-wizard-title').textContent = presets.title || 'Create New Email Campaign';
-  } else {
-    $('c-draft-id').value = '';
-    $('c-subject').value = '';
-    const segmentSel = $('c-segment');
-    if (segmentSel) {
-      const prevTemp = segmentSel.querySelector('option[data-temp="true"]');
-      if (prevTemp) prevTemp.remove();
-      segmentSel.value = 'all-curated';
-    }
-    $('c-replyto').value = 'owner@example.com';
-    $('c-body').value = '';
-    $('campaign-wizard-title').textContent = 'Create New Email Campaign';
   }
+  $('c-replyto').value = _campaignReplyTo(p.replyTo);
+  $('c-body').value = p.body || '';
+  $('campaign-wizard-title').textContent = p.title || 'Create New Email Campaign';
   $('campaign-wizard-card').style.display = 'block';
   updateCampaignPreview();
   updateCampaignModeStatus();
@@ -844,7 +827,7 @@ function getSegmentRecipients(segmentName) {
   if (segmentName.startsWith('single-target:')) {
     const email = segmentName.split(':')[1];
     if (_isCustomerSuppressed(email)) { showToast(`${email} has unsubscribed — not sending`, 'warn'); return []; }
-    const existing = curated.find(s => s.email === email) || allDiscovered.find(c => c.email === email);
+    const existing = [...curated, ...allDiscovered].find(r => _custEmailKey(r.email) === _custEmailKey(email));
     return [{ name: existing?.name || '', email: email }];
   }
 
@@ -855,17 +838,7 @@ function getSegmentRecipients(segmentName) {
     return allDiscovered.filter(r => r.orders >= 2 && !_isCustomerSuppressed(r.email));
   }
   if (segmentName === 'high-spend') {
-    return allDiscovered.filter(r => {
-      let sum = 0;
-      Object.keys(r.spend || {}).forEach(c => {
-        const amt = r.spend[c] || 0;
-        if (c === 'USD') sum += amt * 1.35;
-        else if (c === 'EUR') sum += amt * 1.48;
-        else if (c === 'GBP') sum += amt * 1.75;
-        else sum += amt;
-      });
-      return sum >= 50 && !_isCustomerSuppressed(r.email);
-    });
+    return allDiscovered.filter(r => customerSpendRough(r.spend, HOME_CURRENCY) >= 50 && !_isCustomerSuppressed(r.email));
   }
   if (segmentName === 'all-discovered') {
     return allDiscovered.filter(r => !_isCustomerSuppressed(r.email));
@@ -910,16 +883,12 @@ async function editCampaignDraft(id) {
   const camp = CAMPAIGNS.find(c => c.id === id);
   if (!camp) return;
 
-  $('c-draft-id').value = camp.id;
-  $('c-subject').value = camp.subject;
-  $('c-segment').value = camp.segment;
-  $('c-replyto').value = camp.replyTo || 'owner@example.com';
-  $('c-body').value = camp.body;
-
-  $('campaign-wizard-title').textContent = 'Edit Campaign Draft';
-  $('campaign-wizard-card').style.display = 'block';
-  updateCampaignPreview();
-  window.scrollTo({ top: $('campaign-wizard-card').offsetTop - 20, behavior: 'smooth' });
+  const segment = String(camp.segment || '');
+  const single = segment.startsWith('single-target:') ? segment.slice('single-target:'.length) : '';
+  openCampaignWizard({
+    draftId: camp.id, subject: camp.subject, body: camp.body, replyTo: camp.replyTo,
+    segment: single ? '' : segment, email: single, title: 'Edit Campaign Draft',
+  });
 }
 
 async function deleteCampaign(id) {
@@ -994,8 +963,7 @@ async function sendSingleEmailViaBackend(to, subject, body, replyTo, htmlBody = 
     return await res.json();
   }
 
-  const forceMock = $('c-force-mock')?.checked;
-  if (forceMock || (canUseLocalBackend && !sheetsUrl)) {
+  if (canUseLocalBackend && !sheetsUrl) {
     const res = await fetch(baseUrl + '/api/campaign/send', {
       method: 'POST',
       headers: {
@@ -1032,22 +1000,38 @@ async function sendSingleEmailViaBackend(to, subject, body, replyTo, htmlBody = 
   }
 }
 
+/** "Simulate send" is ticked. It belongs to campaigns alone: invoices and open calls use the same sender. */
+function _campaignSimulated() { return !!$('c-force-mock')?.checked; }
+
+/** The body for one person. Values go in through functions, so a name with "$&" in it stays a name. */
+function _campaignBodyFor(body, name, email) {
+  return body.replace(/\{\{name\}\}/g, () => name).replace(/\{\{email\}\}/g, () => email);
+}
+
+/** What is missing before anything may be sent, or "". A reply address that reaches nobody would lose unsubscribes. */
+function _campaignMissing(subject, body, replyTo) {
+  if (!subject) return 'Subject line is required';
+  if (!body) return 'Write the message first';
+  if (!realEmail(replyTo)) return 'Add the email address replies should go to';
+  return '';
+}
+
 async function sendTestEmailCampaign() {
   const subject = $('c-subject').value.trim();
   const body = $('c-body').value.trim();
   const replyTo = $('c-replyto').value.trim();
   const testEmail = $('c-test-email').value.trim();
 
-  if (!subject) { showToast('Subject line is required', 'warn'); return; }
+  const missing = _campaignMissing(subject, body, replyTo);
+  if (missing) { showToast(missing, 'warn'); return; }
   if (!testEmail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(testEmail)) { showToast('Enter a valid test email address', 'warn'); return; }
 
   showToast('Sending test email...');
   try {
-    const personalizedBody = body
-      .replace(/\{\{name\}\}/g, 'Test Recipient')
-      .replace(/\{\{email\}\}/g, testEmail);
+    const personalizedBody = _campaignBodyFor(body, 'Test Recipient', testEmail);
 
     const out = withCampaignFooter(personalizedBody, replyTo, parseMarkdownToHtml);
+    if (_campaignSimulated()) { showToast('Simulated: nothing was sent. Untick “Simulate send” to send the test.', 'warn', 5000); return; }
     await sendSingleEmailViaBackend(testEmail, '[TEST] ' + subject, out.body, replyTo, out.htmlBody);
     showToast('✓ Test email sent successfully!');
   } catch (e) {
@@ -1060,6 +1044,8 @@ let _campaignSendingIndex = 0;
 let _campaignSendingRecipients = [];
 let _campaignSuccessCount = 0;
 let _campaignFailCount = 0;
+/** The campaign being sent, as it was when Send was pressed: the form can be reopened and changed meanwhile. */
+let _campaignRun = null;
 
 function cancelCampaignSending() {
   _campaignSendingActive = false;
@@ -1074,8 +1060,10 @@ async function sendCampaignLaunch() {
   const replyTo = $('c-replyto').value.trim();
   const draftId = $('c-draft-id').value;
 
-  if (!subject) { showToast('Subject line is required', 'warn'); return; }
+  const missing = _campaignMissing(subject, body, replyTo);
+  if (missing) { showToast(missing, 'warn'); return; }
 
+  const simulate = _campaignSimulated();
   const recs = getSegmentRecipients(segment);
   if (!recs.length) { showToast('Selected segment has no recipients', 'warn'); return; }
 
@@ -1091,7 +1079,11 @@ async function sendCampaignLaunch() {
     if (!proceed) return;
   }
 
-  const ok = await confirmDialog(`Are you sure you want to send this campaign to ${recs.length} recipient(s)?`);
+  const people = `${recs.length} ${recs.length === 1 ? 'person' : 'people'}`;
+  const ok = await confirmDialog(simulate
+    ? `This practises sending “${subject}” to ${people}. No email leaves the app.`
+    : `“${subject}” goes to ${people} now. Their replies come to ${replyTo}. Sent emails can't be taken back.`,
+  { title: simulate ? 'Practise this campaign?' : `Send to ${people}?`, okLabel: simulate ? 'Practise' : 'Send now' });
   if (!ok) return;
 
   $('c-send-overlay').classList.add('active');
@@ -1105,20 +1097,62 @@ async function sendCampaignLaunch() {
   _campaignSendingRecipients = recs;
   _campaignSuccessCount = 0;
   _campaignFailCount = 0;
+  _campaignRun = { subject, body, segment, replyTo, draftId, simulate, sentId: '' };
 
   closeCampaignWizard();
 
-  setTimeout(() => sendNextCampaignEmail(subject, body, replyTo, draftId), 100);
+  setTimeout(() => sendNextCampaignEmail(), 100);
 }
 
-async function sendNextCampaignEmail(subject, body, replyTo, draftId) {
+/** One email of the running campaign. Throws when it didn't go. */
+async function deliverCampaignEmail(rec) {
+  const { subject, body, replyTo, simulate } = _campaignRun;
+  const to = rec.email;
+  if (!to || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to.trim())) throw new Error('Invalid email address format');
+  if (simulate) return;
+  const personalizedBody = _campaignBodyFor(body, rec.name || 'Customer', to);
+  const out = withCampaignFooter(personalizedBody, replyTo, parseMarkdownToHtml);
+  await sendSingleEmailViaBackend(to, subject, out.body, replyTo, out.htmlBody);
+}
+
+/**
+ * Files the running campaign under Sent (its draft goes) with its counts so far, once an email really went out.
+ * Called at the first one and every ten after, so closing the app halfway never leaves a draft that looks unsent.
+ */
+async function _recordCampaign() {
+  const run = _campaignRun;
+  if (!run || run.simulate || !_campaignSuccessCount) return;
+  const stats = { total: _campaignSendingRecipients.length, success: _campaignSuccessCount, failed: _campaignFailCount };
+  const filed = run.sentId ? CAMPAIGNS.find(c => c.id === run.sentId) : null;
+  if (filed) filed.stats = stats;
+  else if (!run.sentId) {
+    run.sentId = 'c-sent-' + Date.now();
+    CAMPAIGNS = CAMPAIGNS.filter(c => c.id !== run.draftId);
+    CAMPAIGNS.unshift({
+      id: run.sentId, subject: run.subject, body: run.body, segment: run.segment, replyTo: run.replyTo, status: 'sent',
+      createdAt: today(), sentAt: today() + ' ' + new Date().toTimeString().slice(0, 5), stats,
+    });
+  } else return; // deleted from the history since
+  await _persistCampaigns();
+}
+
+/** Nothing went out: the words stay as a draft, a new one when they were never saved. */
+async function _keepCampaignDraft() {
+  const run = _campaignRun;
+  if (CAMPAIGNS.some(c => c.id === run.draftId)) return;
+  run.draftId = 'c-' + Date.now();
+  CAMPAIGNS.unshift({ id: run.draftId, subject: run.subject, body: run.body, segment: run.segment, replyTo: run.replyTo, status: 'draft', createdAt: today(), stats: null });
+  await _persistCampaigns();
+}
+
+async function sendNextCampaignEmail() {
   if (!_campaignSendingActive) {
-    finishCampaignSend(subject, body, replyTo, draftId, true);
+    finishCampaignSend(true);
     return;
   }
 
   if (_campaignSendingIndex >= _campaignSendingRecipients.length) {
-    finishCampaignSend(subject, body, replyTo, draftId, false);
+    finishCampaignSend(false);
     return;
   }
 
@@ -1131,18 +1165,10 @@ async function sendNextCampaignEmail(subject, body, replyTo, draftId) {
   $('c-send-progress-fill').style.width = pct + '%';
 
   try {
-    const emailRegex = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-    if (!to || !emailRegex.test(to.trim())) {
-      throw new Error('Invalid email address format');
-    }
-    const personalizedBody = body
-      .replace(/\{\{name\}\}/g, name)
-      .replace(/\{\{email\}\}/g, to);
-
-    const out = withCampaignFooter(personalizedBody, replyTo, parseMarkdownToHtml);
-    await sendSingleEmailViaBackend(to, subject, out.body, replyTo, out.htmlBody);
+    await deliverCampaignEmail(rec);
     _campaignSuccessCount++;
-    $('c-send-log-console').innerHTML += `<div style="color:#a9ffaf;">✓ Sent to ${escapeHtml(to)} (${escapeHtml(name)})</div>`;
+    $('c-send-log-console').innerHTML += `<div style="color:#a9ffaf;">✓ ${_campaignRun.simulate ? 'Would go to' : 'Sent to'} ${escapeHtml(to)} (${escapeHtml(name)})</div>`;
+    if (_campaignSuccessCount === 1 || _campaignSuccessCount % 10 === 0) await _recordCampaign();
   } catch (e) {
     _campaignFailCount++;
     $('c-send-log-console').innerHTML += `<div style="color:#f87171;" class="campaign-log-fail" data-index="${_campaignSendingIndex}">✕ Failed for ${escapeHtml(to)}: ${escapeHtml(e.message)} <button class="btn sm" onclick="retryCampaignEmail(${_campaignSendingIndex})" style="padding:2px 6px;font-size:10px;margin-left:8px;line-height:1.2;height:auto;width:auto;display:inline-block;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);color:white;cursor:pointer;">Retry</button></div>`;
@@ -1152,13 +1178,25 @@ async function sendNextCampaignEmail(subject, body, replyTo, draftId) {
   if (consoleEl) consoleEl.scrollTop = consoleEl.scrollHeight;
 
   _campaignSendingIndex++;
-  setTimeout(() => sendNextCampaignEmail(subject, body, replyTo, draftId), 150);
+  setTimeout(() => sendNextCampaignEmail(), 150);
 }
 
-async function finishCampaignSend(subject, body, replyTo, draftId, wasAborted) {
+/** What happened, in one line, for the window's title and the message after it. */
+function _campaignOutcome(wasAborted) {
+  const total = _campaignSendingRecipients.length;
+  const sent = _campaignSuccessCount;
+  if (_campaignRun.simulate) return { text: `Practice run finished: nothing was sent (${sent} of ${total} would go)`, tone: 'ok' };
+  if (!sent) return { text: wasAborted ? 'Stopped before anything was sent. Your draft is kept.' : 'No emails went out. Your draft is kept.', tone: wasAborted ? 'warn' : 'err' };
+  if (wasAborted) return { text: `Stopped after ${sent} of ${total} emails`, tone: 'warn' };
+  if (_campaignFailCount) return { text: `Sent to ${sent} of ${total}. ${_campaignFailCount} didn’t go: use Retry beside each one.`, tone: 'warn' };
+  return { text: `✓ Campaign sent to ${sent} ${sent === 1 ? 'person' : 'people'}`, tone: 'ok' };
+}
+
+async function finishCampaignSend(wasAborted) {
   _campaignSendingActive = false;
   $('c-send-progress-fill').style.width = '100%';
-  $('c-send-progress-text').textContent = wasAborted ? 'Sending Aborted' : 'Campaign Completed!';
+  const outcome = _campaignOutcome(wasAborted);
+  $('c-send-progress-text').textContent = outcome.text;
 
   $('c-send-log-console').innerHTML += `
     <div style="font-weight:bold;margin-top:8px;" id="c-send-finished-summary">[FINISHED] Success: ${_campaignSuccessCount} · Failed: ${_campaignFailCount}</div>
@@ -1173,39 +1211,20 @@ async function finishCampaignSend(subject, body, replyTo, draftId, wasAborted) {
     btn.textContent = '✕ Abort Send';
   };
 
-  CAMPAIGNS = CAMPAIGNS.filter(c => c.id !== draftId);
-
-  const sentCampaign = {
-    id: 'c-sent-' + Date.now(),
-    subject,
-    body,
-    segment: $('c-segment').value,
-    replyTo,
-    status: 'sent',
-    createdAt: today(),
-    sentAt: today() + ' ' + new Date().toTimeString().slice(0, 5),
-    stats: {
-      total: _campaignSendingRecipients.length,
-      success: _campaignSuccessCount,
-      failed: _campaignFailCount
-    }
-  };
-
-  CAMPAIGNS.unshift(sentCampaign);
-  await _persistCampaigns();
+  if (!_campaignRun.simulate) {
+    if (_campaignSuccessCount) await _recordCampaign();
+    else await _keepCampaignDraft();
+  }
   renderCampaigns();
-  showToast(wasAborted ? 'Campaign send aborted' : '✓ Campaign sent successfully!');
+  showToast(outcome.text, outcome.tone, 6000);
 }
 
 async function retryCampaignEmail(idx) {
   const rec = _campaignSendingRecipients[idx];
-  if (!rec) return;
+  if (!rec || !_campaignRun) return;
 
   const to = rec.email;
   const name = rec.name || 'Customer';
-  const subject = $('c-subject').value.trim();
-  const body = $('c-body').value.trim();
-  const replyTo = $('c-replyto').value.trim();
 
   const consoleEl = $('c-send-log-console');
   if (!consoleEl) return;
@@ -1224,16 +1243,7 @@ async function retryCampaignEmail(idx) {
   }
 
   try {
-    const emailRegex = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-    if (!to || !emailRegex.test(to.trim())) {
-      throw new Error('Invalid email address format');
-    }
-    const personalizedBody = body
-      .replace(/\{\{name\}\}/g, name)
-      .replace(/\{\{email\}\}/g, to);
-
-    const out = withCampaignFooter(personalizedBody, replyTo, parseMarkdownToHtml);
-    await sendSingleEmailViaBackend(to, subject, out.body, replyTo, out.htmlBody);
+    await deliverCampaignEmail(rec);
 
     _campaignSuccessCount++;
     _campaignFailCount--;
@@ -1245,6 +1255,8 @@ async function retryCampaignEmail(idx) {
     }
 
     updateCampaignSendFinishedSummary();
+    // While the run is still going its end files the counts; after it, the saved campaign has to catch up here.
+    if (!_campaignSendingActive) { await _recordCampaign(); renderCampaigns(); }
   } catch (e) {
     if (targetLine) {
       targetLine.style.color = '#f87171';
