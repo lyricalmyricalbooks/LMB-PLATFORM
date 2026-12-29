@@ -60,6 +60,11 @@ describe('an invoice email with a Pay button', () => {
     expect(note({ label: 'Pay CA$248.00', url: payBase + 'a'.repeat(32) })).toContain(`href="${payBase}${'a'.repeat(32)}"`);
     for (const url of ['https://evil.example/pay', payBase + 'short', `${payBase}${'a'.repeat(32)}"onclick=`, 'javascript:alert(1)', '']) expect(note({ label: 'Pay', url })).not.toContain('<a ');
   });
+  it('writes an older stockroom\'s link out as words', () => {
+    const html = note({ label: 'Pay CA$248.00', url: 'https://buy.stripe.example/abc' });
+    expect(html).toContain('Pay CA$248.00: https://buy.stripe.example/abc');
+    expect(html).not.toContain('<a ');
+  });
   it('escapes every word', () => {
     const html = note(null);
     expect(html).toContain('Salt &lt;i&gt;');

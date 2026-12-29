@@ -46,10 +46,10 @@ export function PayLinkPanel({ row, busy, setBusy, onNote, onSaved, code }: {
     else onNote({ tone: "error", lines: [made.status === "failed" ? `The card pay link couldn't be made. ${made.message}` : made.status === "unconnected" ? "Connect Stripe under Settings › Payments first." : "This invoice can't take a card pay link."] });
   };
   const turnOff = async () => {
-    if (busy || !(await ask({ title: "Turn off the card pay link?", message: "Anyone who already has it can't pay with it any more.", confirmLabel: "Turn off" }))) return;
+    if (busy || !token || !(await ask({ title: "Turn off the card pay link?", message: "Anyone who already has it can't pay with it any more.", confirmLabel: "Turn off" }))) return;
     setBusy(true); onNote(null);
     let paidAt: string | null | undefined;
-    try { if (token) { const r = await invoiceCardPayApi.close(token); if (r.paid) paidAt = r.paidAt; } }
+    try { const r = await invoiceCardPayApi.close(token); if (r.paid) paidAt = r.paidAt; }
     catch { setBusy(false); onNote({ tone: "error", lines: ["The link couldn't be turned off. Try again in a minute."] }); return; }
     const paid = paidAt !== undefined;
     const r = await saveBook(row.ownerBookId, paid ? cardPaidChange(row.id, Date.parse(String(paidAt)) || Date.now()) : turnOffCardLinkChange(row.id, Date.now()),
@@ -64,10 +64,11 @@ export function PayLinkPanel({ row, busy, setBusy, onNote, onSaved, code }: {
       {qr && <img src={qr} alt="Scan code for the card pay link" />}
       <div>
         <strong>Card pay link is ready</strong>
-        <p>Takes exactly {fmt(row.total, row.code)}. When it’s paid, this invoice marks itself paid.</p>
+        {/* A link the older stockroom made lives at Stripe alone: this page can't close it or see it paid, so it doesn't say so. */}
+        <p>{token ? `Takes exactly ${fmt(row.total, row.code)}. When it’s paid, this invoice marks itself paid.` : "Made before the move to this stockroom. Mark the invoice paid yourself, and turn the link off in Stripe."}</p>
         <div className="rp-iv-link-acts">
           <PrimaryButton size="sm" onClick={copy}>{copied ? "Copied" : "Copy link"}</PrimaryButton>
-          <SecondaryButton size="sm" onClick={turnOff} disabled={busy}>Turn off</SecondaryButton>
+          {token && <SecondaryButton size="sm" onClick={turnOff} disabled={busy}>Turn off</SecondaryButton>}
         </div>
       </div>
       {confirmNode}

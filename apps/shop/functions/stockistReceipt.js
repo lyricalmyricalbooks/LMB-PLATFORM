@@ -69,7 +69,7 @@ async function handleStockistReceipt(reqBody, { db, sendEmail, secret, setupName
  *
  * An invoice or its reminder also sends `bill` ({ title, rows: [[label, value]], total: [label, value], pay: { label, url }, more })
  * and is laid out as the shop's bill with a real Pay button. The button only ever opens this shop's own pay page
- * (`payBase`, invoicePay.js); any other address in it is left out.
+ * (`payBase`, invoicePay.js); any other https address is written out as words, as in a plain note.
  */
 const PAY_TOKEN = /^[a-f0-9]{32}$/;
 function buildStockistNote(input, { shopName = "", payBase = "" } = {}) {
@@ -94,7 +94,9 @@ function billHtml(bill, { paras, asParas, shopName, payBase }) {
   const total = Array.isArray(bill.total) ? row(pair(bill.total), true) : "";
   const url = String(bill.pay?.url || "");
   const mine = !!payBase && url.startsWith(payBase) && PAY_TOKEN.test(url.slice(payBase.length));
-  const button = mine ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0;"><tr><td align="center" bgcolor="#1f1e1b" style="border-radius:999px;background:#1f1e1b;"><a href="${esc(url)}" style="${font}display:block;padding:18px 24px;font-size:17px;font-weight:600;line-height:1.3;color:#ffffff;text-decoration:none;border-radius:999px;">${esc(line(bill.pay?.label, 60) || "Pay by card")}</a></td></tr></table>` : "";
+  const button = mine ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0;"><tr><td align="center" bgcolor="#1f1e1b" style="border-radius:999px;background:#1f1e1b;"><a href="${esc(url)}" style="${font}display:block;padding:18px 24px;font-size:17px;font-weight:600;line-height:1.3;color:#ffffff;text-decoration:none;border-radius:999px;">${esc(line(bill.pay?.label, 60) || "Pay by card")}</a></td></tr></table>`
+    // A link from the older stockroom is the card company's own address: written out as words, never as a button.
+    : /^https:\/\/[^\s"'<>]{4,500}$/i.test(url) ? asParas(`${line(bill.pay?.label, 60) || "Pay by card"}: ${url}`) : "";
   const more = String(bill.more ?? "").replace(/\r\n?/g, "\n").trim().slice(0, 4000);
   const title = line(bill.title, 120);
   return `<div style="background:#efede8;padding:24px 12px;"><div style="${font}max-width:560px;margin:0 auto;font-size:16px;line-height:1.55;">
