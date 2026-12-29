@@ -3,8 +3,9 @@ import { adminApi } from './api';
 import type { LocalFulfillmentConfig } from '../features/site/types';
 import { normalizePostalCode, quoteLocalFulfillment, validateLocalFulfillment } from '../features/site/localFulfillment';
 import { readLocalFulfillment } from './localFulfillmentDraft';
-import { codeList, nearArea, newPickup, shopHome, type ShopHome } from './pickupHome';
+import { codeList, nearArea, newPickup, PICKUP_WORDS, shopHome, type ShopHome } from './pickupHome';
 import { SecondaryButton, DestructiveButton, SectionCard, TextField, TextArea, Toggle, SelectField, SaveBar, useConfirm } from './riso/components';
+import { FoldSection } from './riso/FormKit';
 import { LocalBoard } from './shippingBoards';
 import { useSettingsDirty } from './settingsDirty';
 import { friendlyError } from './settingsLayout';
@@ -169,18 +170,23 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
         <div className="rp-stack">
           <Toggle label="Show this pickup at checkout" checked={record.enabled} onChange={enabled => patch('pickupLocations', record.id, { enabled })} />
           <TextField label="Name shoppers see" value={record.name} onChange={e => patch('pickupLocations', record.id, { name: e.target.value })} />
-          <SelectField label="Who can choose pickup" hint={L.areaHint} value={area} onChange={e => choose(e.target.value as AreaMode)}>
-            <option value="everyone">Everyone, anywhere</option>
-            {near && <option value="near">{L.near(near)}</option>}
-            <option value="custom">{L.custom}</option>
-          </SelectField>
-          {area === 'custom' && <CodesField label={L.areas} rows={2} hint={L.areasHint(near || nearArea(L.sample, home.country), exampleArea(record.address.zip || home.zip, L.sample))} error={emptyList(record.id, areas) ? 'List at least one area, or choose Everyone.' : undefined} value={areas} onCodes={codes => { setAreaModes(current => ({ ...current, [record.id]: 'custom' })); patch('pickupLocations', record.id, { postalPrefixes: codes }); }} />}
           <TextField label={`Pickup fee (${MONEY_SIGN})`} hint="Use 0 for free pickup." type="number" min={0} step="0.01" value={Number.isFinite(record.price) ? record.price : ''} onChange={e => patch('pickupLocations', record.id, { price: e.target.value === '' ? NaN : Number(e.target.value) })} />
           <div className="rp-sect" style={{ margin: '8px 0 0' }}>Where shoppers collect it</div>
           <div style={{ ...GRID, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))' }}>{(['street', 'city', 'state', 'zip', 'country'] as const).map(field => <TextField key={field} label={{ street: 'Street address (optional)', city: 'City', state: L.state, zip: L.zip, country: 'Country' }[field]} error={field === 'state' && record.enabled && !record.address.state.trim() ? `Add the ${L.region}. It sets the tax.` : undefined} value={record.address[field]} onChange={e => editAddress(field, e.target.value)} />)}</div>
-          <TextArea label="Opening hours" rows={2} value={record.hours ?? ''} onChange={e => patch('pickupLocations', record.id, { hours: e.target.value })} />
-          <TextArea label="Pickup instructions" rows={2} hint="E.g. ring the bell, bring your order number." value={record.instructions ?? ''} onChange={e => patch('pickupLocations', record.id, { instructions: e.target.value })} />
-          <TextField label="When it's ready" hint="E.g. Ready in 1–2 business days." value={record.estimate ?? ''} onChange={e => patch('pickupLocations', record.id, { estimate: e.target.value })} />
+          <FoldSection title="Hours, instructions and who can use it" defaultOpen={!!(record.hours || (record.instructions && record.instructions !== PICKUP_WORDS) || record.estimate || areas.length)}
+            summary={emptyList(record.id, areas) ? 'List at least one area, or choose Everyone.' : area === 'everyone' ? 'Optional. Open to everyone unless you change it.' : 'Only for some areas.'}>
+            <div className="rp-stack">
+              <TextArea label="Opening hours" rows={2} value={record.hours ?? ''} onChange={e => patch('pickupLocations', record.id, { hours: e.target.value })} />
+              <TextArea label="Pickup instructions" rows={2} hint="E.g. ring the bell, bring your order number." value={record.instructions ?? ''} onChange={e => patch('pickupLocations', record.id, { instructions: e.target.value })} />
+              <TextField label="When it's ready" hint="E.g. Ready in 1–2 business days." value={record.estimate ?? ''} onChange={e => patch('pickupLocations', record.id, { estimate: e.target.value })} />
+              <SelectField label="Who can choose pickup" hint={L.areaHint} value={area} onChange={e => choose(e.target.value as AreaMode)}>
+                <option value="everyone">Everyone, anywhere</option>
+                {near && <option value="near">{L.near(near)}</option>}
+                <option value="custom">{L.custom}</option>
+              </SelectField>
+              {area === 'custom' && <CodesField label={L.areas} rows={2} hint={L.areasHint(near || nearArea(L.sample, home.country), exampleArea(record.address.zip || home.zip, L.sample))} error={emptyList(record.id, areas) ? 'List at least one area, or choose Everyone.' : undefined} value={areas} onCodes={codes => { setAreaModes(current => ({ ...current, [record.id]: 'custom' })); patch('pickupLocations', record.id, { postalPrefixes: codes }); }} />}
+            </div>
+          </FoldSection>
           <div style={ROW}><SecondaryButton size="sm" disabled={index === 0} onClick={() => move('pickupLocations', index, -1)}>Move up</SecondaryButton><SecondaryButton size="sm" disabled={index === config.pickupLocations.length - 1} onClick={() => move('pickupLocations', index, 1)}>Move down</SecondaryButton><span style={{ flex: 1 }} /><DestructiveButton size="sm" onClick={() => void remove('pickupLocations', record.id, record.name)}>Remove</DestructiveButton></div>
         </div>
       </SectionCard>;

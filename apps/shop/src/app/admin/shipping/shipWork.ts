@@ -394,6 +394,12 @@ export const asIf = (profiles: any[], d: Draft) => { const p = pricedProfile(d.p
 export const isPlain = (r: any) => !!r && (r.type || "flat") === "flat" && r.enabled !== false;
 /** Where a place's price is changed: its own box, or its row when the first way is priced in a window. */
 export const priceBox = (z: any) => `shn-${z.id}-${!z.rates?.[0] || isPlain(z.rates[0]) ? "base" : "row"}`;
+/** The box that holds what `p` charges at an address; where to send there too when it isn't sent there. A place with a few
+    ways to deliver gives its row: checkout's answer can be any of them, so none is picked out ready to type over. */
+export function boxFor(p: any, dest: string): string {
+  const a = addressOf(dest), z = dest && matchShippingZone(a.country, p?.zones || [], a.state);
+  return z ? (offeredIn(z).length > 1 ? `shn-${z.id}-row` : priceBox(z)) : p?.zones?.length ? "shn-rest" : "shn-addplace";
+}
 export type Wrong = { text: string; at: string };
 /** What stops Save, in the page's order; `at` is the box to go to. */
 export function wrongWith(d: Draft, profiles: any[]): Wrong[] {
