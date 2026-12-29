@@ -87,6 +87,8 @@ exports.FEATURE_SWITCHES = {
     onesearch: {},
     // The parts of that page added on 29 December 2026: "Can Google find you?" and where an old link goes when a product is deleted.
     searchfind: {},
+    // "Is it working?" on the same page: what Google sold, new people, and pages that compete.
+    searchsales: {},
     stockists: { pages: ["stockroom/consignment"] },
     invoices: { pages: ["stockroom/invoices", "stockroom/quotes", "stockroom/recurring"] },
     suppliers: { pages: ["reorder"] },

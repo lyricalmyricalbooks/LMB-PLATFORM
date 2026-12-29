@@ -2455,6 +2455,9 @@ if (new URLSearchParams(location.search).get("page") === "search-check") {
     : google === "new" || google === "quiet" ? { connected: true, report: { totals: { current: none, previous: google === "quiet" ? { ...none, impressions: 80 } : none }, queries: [], pages: [] } }
     : { connected: true, report: searchFigures(range) };
   googleAnalyticsApi.searchFixes = async () => ({ pages: q.get("fixes") === "none" ? [] : searchFixesSample() });
+  // "Is it working?": `&sales=none` before the first sale from Google, `loading`, `busy` when orders can't be read.
+  const { searchSalesSample } = await import("./searchSample");
+  api.getOrders = async () => q.get("sales") === "loading" ? new Promise<never>(() => {}) : q.get("sales") === "busy" ? Promise.reject(new Error("busy")) : q.get("sales") === "none" ? [] : searchSalesSample();
   // "Can Google find you?": `&find=clean` has nothing to fix, `loading`, `busy` when it can't be read.
   const { findingSample } = await import("./searchSample");
   if (q.get("find") === "clean") { (shop.settings.collections as any[])[0].productIds = books.map((b) => b.id); for (const p of pages) p.showInFooter = true; }

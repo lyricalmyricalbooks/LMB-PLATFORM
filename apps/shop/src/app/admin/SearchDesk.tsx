@@ -19,6 +19,8 @@ import { ClimbHigher, ConnectGoogle, FiguresOverTime, FixResults, GettingToKnow,
 import { KIND_MANY, KIND_WORDS, problemText, type Notice } from "./SearchPage";
 import { dayWords, deskRows, fixPins, grainFor, nextFix, searchDays, waitWords, wantsWords, type DeskRow } from "./searchOrder";
 import { CanGoogleFind } from "./CanGoogleFind";
+import { NewPeopleTile, SalesFromGoogle, useGoogleSales } from "./SalesFromGoogle";
+import { competing, newPeople } from "./searchSales";
 import { climbs, movedBy, type Climb } from "./searchClimb";
 import { SEARCHED_PERIODS, searchedRange, wordsTyped, type SearchedDays } from "./searchedWords";
 import { useShopWords } from "./shopWords";
@@ -59,13 +61,13 @@ function useFigures(days: SearchedDays) {
 type Tab = "fix" | "rare" | "all";
 const FIRST = 10;
 
-export function SearchDesk({ check, data, settings, site, photoOf, writable, busy, notice, onNotice, aiOn, justChanged, onFigures, onUndo, onFillAll, onHelper, onAi, onShow, onWrite, onOpen, onOpenHome, onGoogleSettings, find, onMenus, onChanged }: {
+export function SearchDesk({ check, data, settings, site, photoOf, writable, busy, notice, onNotice, aiOn, justChanged, onFigures, onUndo, onFillAll, onHelper, onAi, onShow, onWrite, onOpen, onOpenHome, onGoogleSettings, find, sales, onMenus, onChanged }: {
   check: SearchCheck | null; data: { books: any[]; pages: any[]; places: any } | null; settings: any; site: { name: string; host: string; products: string };
   photoOf: (p: { id: string; title: string }) => string | undefined; /** Pages the Helper can write for. */ writable: Set<string>; busy: string | null;
   notice: Notice | null; onNotice: (n: Notice | null) => void; aiOn: boolean; /** Written since the page opened. */ justChanged: SearchFix[]; onFigures: (report: SearchConsoleAnswer["report"]) => void;
   onUndo: (list: FillWrite[]) => void; onFillAll: () => void; onHelper: () => void; onAi: (on: boolean) => void; onShow: (item: CheckItem) => void;
   onWrite: (row: DeskRow, rows: DeskRow[]) => void; onOpen: (item: CheckItem) => void; /** The home page's title or description, each where it is written. */ onOpenHome: (row: DeskRow) => void; onGoogleSettings: () => void;
-  /** "Can Google find you?" (control room switch `searchfind`). */ find: boolean; onMenus: () => void; onChanged: () => void;
+  /** "Can Google find you?" (control room switch `searchfind`). */ find: boolean; /** "Is it working?" (`searchsales`). */ sales: boolean; onMenus: () => void; onChanged: () => void;
 }) {
   const w = useShopWords();
   const [days, setDays] = useState<SearchedDays>(readPeriod);
@@ -97,6 +99,9 @@ export function SearchDesk({ check, data, settings, site, photoOf, writable, bus
   const servicesAt = useMemo(() => new Map(services.map((p) => [p.id, p.slug])), [services]);
   const rows = useMemo(() => (check && data ? deskRows(check.every, seen ? report!.pages : null, data, servicesAt, seen ? fixes : []) : []), [check, data, report, seen, servicesAt, fixes]);
   const climb = useMemo(() => (data && seen ? climbs(report, rows, { ...data, places: data.places || {} }, settings) : []), [data, seen, report, rows, settings]);
+  const sold = useGoogleSales(sales, days, rows, data);
+  const people = useMemo(() => (sales && seen ? newPeople(report!, site.name) : null), [sales, seen, report, site.name]);
+  const rivals = useMemo(() => (sales && seen && data ? competing(report, rows, data, site.name) : undefined), [sales, seen, report, rows, data, site.name]);
   if (!check || !data) return <LoadingState label="Checking your pages…" />;
 
   const period = SEARCHED_PERIODS.find((p) => p.days === figures.days)!;
@@ -180,7 +185,12 @@ export function SearchDesk({ check, data, settings, site, photoOf, writable, bus
       {find && check.checked > 0 && <CanGoogleFind rows={rows} data={{ ...data, places: data.places || {} }} settings={settings} services={services} photoOf={photoOf} google={!!report || !!status?.connected} busy={busy}
         onShow={onShow} onWrite={(row) => onWrite(row, [row])} onOpen={onOpen} onMenus={onMenus} onChanged={onChanged} onNotice={onNotice} />}
       {climb.length > 0 && <ClimbHigher list={climb} actionOf={climbAction} photoOf={(c) => photoOf({ id: c.row.item.id, title: c.row.item.title })} />}
-      {seen && <div className="sf-two an-tiles"><FixResults results={results} /><WordsPeopleTyped rows={wordsTyped(report!.queries)} moved={movedBy(report!.queriesBefore)} /></div>}
+      {sales && (seen || !!(sold && sold !== "failed" && sold.orders)) && <section className="sf-part sf-works an-tiles" aria-labelledby="sf-works">
+        <div className="sf-part-head"><h2 id="sf-works">Is it working?</h2><span>{SEARCHED_PERIODS.find((p) => p.days === days)!.label}</span></div>
+        <SalesFromGoogle sales={sold} rows={rows} photoOf={photoOf} />
+        {seen && <NewPeopleTile people={people} before={period.before} />}
+      </section>}
+      {seen && <div className="sf-two an-tiles"><FixResults results={results} /><WordsPeopleTyped rows={wordsTyped(report!.queries).slice(0, 100)} moved={movedBy(report!.queriesBefore)} rivals={rivals} rivalAction={(row) => { const does = action(row); return writes(row.item) ? { label: "Edit words", does: () => onWrite(row, [row]) } : does; }} photoOf={photoOf} /></div>}
 
       <ListCard label="Your pages">
         <div className="sp-head sf-head"><h2>Your pages</h2>

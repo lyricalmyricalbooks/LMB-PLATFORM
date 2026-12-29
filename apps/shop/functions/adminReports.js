@@ -27,10 +27,10 @@ const projectOf = (admin) => process.env.GCLOUD_PROJECT || admin.app().options.p
 
 /** Google's own search figures, for the admin's pages and the Helper's weekly look: `(body, allow) → { status, body }`. */
 function searchFigures({ admin, readAdminSecret }) {
-  return async (body, allow = async () => true) => {
+  return async (body, allow = async () => true, wide = false) => {
     const saved = await googleSettingsFrom(readAdminSecret)("searchConsoleSite");
     if (!saved) return { status: 200, body: USE_CONNECT_GOOGLE };
-    return handleSearchConsole(body, { readSettings: async () => saved, allow, credentials: () => metadataCredentials(fetch, SEARCH_CONSOLE_SCOPE), fetchImpl: fetch, projectId: projectOf(admin) });
+    return handleSearchConsole(body, { readSettings: async () => saved, allow, credentials: () => metadataCredentials(fetch, SEARCH_CONSOLE_SCOPE), fetchImpl: fetch, wide, projectId: projectOf(admin) });
   };
 }
 
@@ -147,7 +147,9 @@ function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdm
         if (!await hitLimit(db, "search-finding", req, LIMITS.ga4)) return void res.status(429).json({ error: "Too many requests. Wait a few minutes." });
         return void res.status(200).json(await require("./searchFinding").createSearchFinding({ db, figures, site: require("./shopConfig").siteUrl }).answer());
       }
-      const { status, body } = await figures(req.body || {}, () => hitLimit(db, "search-console", req, LIMITS.ga4));
+      // "Is it working?" sorts every search by whether it has the shop's name in it, so it asks for more of them.
+      const wide = req.body?.detail === true && await require("./featureGate").shopHas(db, "searchsales");
+      const { status, body } = await figures(req.body || {}, () => hitLimit(db, "search-console", req, LIMITS.ga4), wide);
       res.status(status).json(body);
     } catch (err) {
       console.error("searchConsole failed:", err?.message || err);
