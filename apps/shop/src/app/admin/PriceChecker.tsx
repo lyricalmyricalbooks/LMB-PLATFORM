@@ -20,13 +20,13 @@ const money = (n: number) => `${MONEY_SIGN}${n.toFixed(2)}`;
 const SORTED = [...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name));
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-export function PriceChecker({ onClose, liveRates }: { onClose: () => void; /** Carrier prices shown at checkout: said, not worked out. */ liveRates?: boolean }) {
+export function PriceChecker({ onClose, liveRates, start }: { onClose: () => void; /** What was being tried before this opened: a product, how many, and where to ("CA" or "CA-NT"). */ start?: { id: string; quantity: number; dest: string }; /** Carrier prices shown at checkout: said, not worked out. */ liveRates?: boolean }) {
   const w = useShopWords();
   const [data, setData] = useState<{ books: any[]; profiles: any[]; settings: any; live: boolean } | null>(null);
   const [failed, setFailed] = useState(false);
   const [lines, setLines] = useState<CheckLine[]>([]);
   const home = homeCountryName();
-  const [place, setPlace] = useState({ country: home, region: "", postal: "" });
+  const [place, setPlace] = useState(() => { const [cc, region = ""] = (start?.dest || "").split("-"); const country = COUNTRIES.find((c) => c.code === cc)?.name || home; return { country, region: region || (country !== home && regionsFor(country)?.[0]?.[1]) || "", postal: "" }; });
   const [picked, setPicked] = useState("");
 
   const load = () => {
@@ -36,7 +36,10 @@ export function PriceChecker({ onClose, liveRates }: { onClose: () => void; /** 
       liveRates === undefined ? Promise.resolve(adminApi.getShippoConfig()).catch(() => null) : null,
     ]).then(([books, profiles, settings, carrier]: any[]) => {
       setPlace((p) => (p.region || p.country !== home ? p : { ...p, region: settings?.location?.state || regionsFor(home)?.[0]?.[1] || "" }));
-      setData({ books: books.filter((b: any) => b.status !== "draft" && b.status !== "archived"), profiles, settings, live: liveRates ?? !!(carrier?.configured && carrier?.dynamicRatesEnabled) });
+      // What was being tried stays priced here even while it is a draft.
+      const sold = start && books.find((b: any) => b.id === start.id);
+      if (sold) setLines((all) => (all.length ? all : [{ id: sold.id, variantId: sold.variants?.[0]?.id, quantity: start.quantity }]));
+      setData({ books: books.filter((b: any) => b === sold || (b.status !== "draft" && b.status !== "archived")), profiles, settings, live: liveRates ?? !!(carrier?.configured && carrier?.dynamicRatesEnabled) });
     }, () => setFailed(true));
   };
   useEffect(load, []);

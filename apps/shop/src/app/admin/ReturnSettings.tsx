@@ -53,8 +53,8 @@ export function ReturnSettings() {
               error={problem || undefined} />
             <SelectField label="Who pays to send it back" value={postage} disabled={!saved || busy}
               onChange={event => setPostage(event.target.value as ReturnPostage)}
-              hint="Google shows your return days, and this, beside your products.">
-              <option value="">It depends (Google isn't told)</option>
+              hint="Google shows this beside your products, except when it depends.">
+              <option value="">It depends on the return</option>
               <option value="shopper">The shopper pays</option>
               <option value="shop">You pay, returns are free</option>
             </SelectField>

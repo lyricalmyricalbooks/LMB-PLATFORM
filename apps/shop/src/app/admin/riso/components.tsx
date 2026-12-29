@@ -15,6 +15,7 @@ import "./riso.css";
 import "./calm.css";
 import "./popup.css";
 import { NewMenu } from "../pickers/MenuRows";
+import { useMenuRoom } from "../pickers/menuRoom";
 import { useNewMenus } from "../pickers/newMenus";
 import { useFocusTrap } from "../../lib/useFocusTrap";
 import { useTypedGuard } from "../../lib/typedGuard";
@@ -478,7 +479,7 @@ const describe = (id: string, hint?: string, error?: string) =>
 export function TextField({ label, hint, error, hideLabel, className, asTyped, rate, ...rest }: FieldWrap & InputHTMLAttributes<HTMLInputElement> & {
   /** Hands over exactly what was typed, for a refund that must ask what "1,234" means. */ asTyped?: boolean;
   /** An exchange rate, where a comma is always the decimal one. */ rate?: boolean }) {
-  const id = useId();
+  const own = useId(), id = rest.id ?? own; // the label follows a caller's own id
   const decimals = !asTyped && (rest.inputMode === "decimal" || (rest.type === "number" && rest.step !== undefined && !Number.isInteger(Number(rest.step))));
   const box = { id, className: cx("rp-input", className), "aria-invalid": !!error || undefined, "aria-describedby": describe(id, hint, error), ...rest };
   return (
@@ -489,7 +490,7 @@ export function TextField({ label, hint, error, hideLabel, className, asTyped, r
 }
 
 export function TextArea({ label, hint, error, hideLabel, className, ...rest }: FieldWrap & TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  const id = useId();
+  const own = useId(), id = rest.id ?? own; // the label follows a caller's own id
   return (
     <Field id={id} label={label} hint={hint} error={error} hideLabel={hideLabel}>
       <textarea id={id} className={cx("rp-textarea", className)} aria-invalid={!!error || undefined}
@@ -499,7 +500,7 @@ export function TextArea({ label, hint, error, hideLabel, className, ...rest }: 
 }
 
 export function SelectField({ label, hint, error, hideLabel, className, children, ...rest }: FieldWrap & SelectHTMLAttributes<HTMLSelectElement>) {
-  const id = useId();
+  const own = useId(), id = rest.id ?? own; // the label follows a caller's own id
   return (
     <Field id={id} label={label} hint={hint} error={error} hideLabel={hideLabel}>
       <select id={id} className={cx("rp-select", className)} aria-invalid={!!error || undefined}
@@ -1032,6 +1033,8 @@ export function ActionMenu({ label, actions, text, pressed, size, primary }: {
   const [alignStart, setAlignStart] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useMenuRoom(list, open && !fresh);
   useEffect(() => {
     if (!open) return;
     const box = wrap.current?.getBoundingClientRect();
@@ -1067,8 +1070,8 @@ export function ActionMenu({ label, actions, text, pressed, size, primary }: {
       {open && fresh && <NewMenu label={label} actions={actions} named={!!text} align={alignStart ? "start" : undefined} onClose={() => setOpen(false)}
         onPick={(a) => { setOpen(false); btn.current?.focus(); a.onSelect(); }} />}
       {open && !fresh && (
-        <div className="rp-menu" role="menu" aria-label={label} data-align={alignStart ? "start" : undefined}>
-          {actions.map((a, i) => (<Fragment key={a.label}>
+        <div ref={list} className="rp-menu rp-menu-fit" role="menu" aria-label={label} data-align={alignStart ? "start" : undefined}>
+          {actions.map((a, i) => (<Fragment key={`${a.group || ""}|${a.label}`}>
             {a.group && a.group !== actions[i - 1]?.group && <div className="rp-menu-group" role="presentation">{a.group}</div>}
             <button type="button" role={a.checked === undefined ? "menuitem" : "menuitemradio"} aria-checked={a.checked}
               className="rp-menu-item" data-tone={a.tone} onClick={() => { setOpen(false); btn.current?.focus(); a.onSelect(); }}>

@@ -47,7 +47,7 @@ export function TripsCard({ trips, taxCenter, money, baseCurrency, onSaved, look
     const moved = name && name !== form.name.trim() ? tripExpenseCount(taxCenter, name) : 0;
     const id = Date.now();
     void run((tc) => saveTrip(tc, name, form, todayText(), id).taxCenter,
-      name ? `Trip updated${moved ? `, ${moved} ${moved === 1 ? "expense" : "expenses"} moved` : ""}.` : `Trip "${form.name.trim()}" created. Pick it when you log an expense.`);
+      name ? `Trip updated${moved ? `, ${moved} ${moved === 1 ? "cost" : "costs"} moved` : ""}.` : `Trip "${form.name.trim()}" created. Pick it when you log a cost.`);
   }
   const setForm = (patch: Partial<TripForm>) => setEditing((e) => (e ? { ...e, form: { ...e.form, ...patch } } : e));
   const rec = shown ? findTrip(taxCenter, shown.name) : null;
@@ -93,7 +93,7 @@ export function TripsCard({ trips, taxCenter, money, baseCurrency, onSaved, look
           <DataTable stackOnPhone caption="Spent by category" rowKey={(c) => c[0]} rows={Object.entries(shown.categories || {})}
             columns={[{ key: "c", header: "Category", lead: true, render: (c) => c[0] }, { key: "a", header: "Spent", numeric: true, render: (c) => money(c[1]) }]} />
           <DataTable stackOnPhone caption="Expenses" rowKey={(e) => String(e.id)} rows={[...(shown.items || [])].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")))}
-            empty={<EmptyState inline title="No expenses on this trip yet" description="Pick this trip when you log an expense." />}
+            empty={<EmptyState inline title="No costs on this trip yet" description="Pick this trip when you log a cost." />}
             columns={[
               { key: "d", header: "Date", render: (e) => fmtD(e.date) },
               { key: "w", header: "What", lead: true, render: (e) => e.desc },

@@ -11,6 +11,12 @@ describe("settingsSearch", () => {
     expect(matchesSettingsQuery({ id: "settings/taxes", label: "Taxes" }, "stripe")).toBe(false);
   });
 
+  it("finds the page for a whole phrase", () => {
+    expect(matchesSettingsQuery({ id: "settings/security", label: "Security" }, "change my password")).toBe(true);
+    expect(matchesSettingsQuery({ id: "settings/general", label: "Your shop" }, "close for vacation")).toBe(true);
+    expect(matchesSettingsQuery({ id: "settings/taxes", label: "Taxes" }, "change my password")).toBe(false);
+  });
+
   it("matches everything when query is empty or whitespace", () => {
     expect(matchesSettingsQuery({ id: "settings/general", label: "Your shop" }, "   ")).toBe(true);
   });
