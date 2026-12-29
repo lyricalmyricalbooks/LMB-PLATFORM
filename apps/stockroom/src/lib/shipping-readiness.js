@@ -143,6 +143,7 @@ const CHECK_WARN = 'warn';
  * @param {object}  input.accountAudit  Result of validateCanadaPostAccount — passed in, not computed, to keep this a leaf.
  * @param {object}  input.sender        Sender fields as the form has them.
  * @param {object}  input.destination   Destination fields, including countryCode.
+ * @param {object}  input.customs       What the form declares: description and hsCode.
  * @param {object}  input.dutyRoute     Result of resolveDutyPrepaymentRoute for this destination.
  * @returns {{mode: string, ready: boolean, blockers: string[], warnings: string[], checks: object[]}}
  */
@@ -152,6 +153,7 @@ export function assessLiveShippingReadiness({
   accountAudit = null,
   sender = {},
   destination = {},
+  customs = null,
   dutyRoute = null,
 } = {}) {
   const isTest = !!settings.cpTestMode;
@@ -253,6 +255,17 @@ export function assessLiveShippingReadiness({
         'Ask the customer for a phone number and put it in the Recipient panel.');
     } else {
       add('recipient-phone', 'Recipient phone number', CHECK_OK, 'Customs has a contact number for this parcel.');
+    }
+    if (customs) {
+      const words = String(customs.description ?? '').trim(), code = String(customs.hsCode ?? '').trim();
+      if (!words || !code) {
+        const lacks = words ? 'the tariff code for what is in the parcel' : code ? 'what is in the parcel' : 'what is in the parcel and its tariff code';
+        add('customs', 'Customs details', senderSeverity,
+          `Add ${lacks}. Customs uses this to charge the right duty.`,
+          'Fill in the customs boxes in the Parcel panel. A code saved with the product is filled in next time.');
+      } else {
+        add('customs', 'Customs details', CHECK_OK, `Declared as \u201c${words}\u201d.`);
+      }
     }
   }
 

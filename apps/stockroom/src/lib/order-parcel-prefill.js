@@ -20,6 +20,7 @@
 // good enough to pre-fill a form a publisher is looking at and NOT good enough
 // to deduct stock without being asked. Only 'exact' lines clear that bar.
 
+import { productCustoms } from './customs-defaults.js';
 import { getBookCurrencyCode } from './money.js';
 
 const clean = (value) => String(value ?? '').trim();
@@ -205,8 +206,7 @@ export function orderParcelPlan(rawLines = [], rawBooks = {}) {
     distinctBooks,
     unmatchedTitles,
     ...customsUnitValue(primary, book),
-    customsDescription: clean(book.shipCustomsDesc)
-      || `${clean(book.title) || 'Printed books'} - printed books`.slice(0, 80),
+    customsDescription: productCustoms(book).description,
     confidence,
     autoSafe: confidence === 'exact',
     lines,

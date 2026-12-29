@@ -4089,7 +4089,7 @@
             <input type="text" id="sp-customs-description" value="Printed books" placeholder="Printed books">
           </div>
           <div class="form-group">
-            <label>Customs value per copy (CAD)</label>
+            <label>Customs value each (CAD)</label>
             <input type="number" inputmode="decimal" id="sp-customs-value" value="25" step="0.01" min="0.01" oninput="updateShippoCustomsTotalHint()">
           </div>
           <div class="form-group">
@@ -4109,7 +4109,7 @@
         <div id="sp-customs-total" style="font-size:var(--text-xs);color:var(--text2);font-weight:600;line-height:1.55;margin:-4px 0 6px;"></div>
         <div id="sp-incoterm-hint" style="font-size:var(--text-xs);color:var(--text3);line-height:1.55;margin:0 0 12px;"></div>
         <div style="font-size:var(--text-xs);color:var(--text3);line-height:1.55;margin:-4px 0 12px;">
-          International Shippo rates include this customs declaration automatically. The declared value is <strong>per copy</strong> and is multiplied by the quantity above. If Canada Post still does not appear, connect or enable your Canada Post carrier account in Shippo.
+          International Shippo rates include this customs declaration automatically. The declared value is for <strong>one item</strong> and is multiplied by the quantity above. If Canada Post still does not appear, connect or enable your Canada Post carrier account in Shippo.
         </div>
 
         <!-- 🇺🇸 US Duty Prepayment (Zonos & Canada Post Mandate) -->
@@ -4131,7 +4131,7 @@
             <div class="us-zonos-info-lead">
               Canada Post will not sell you a U.S. label without a <strong>13-character Declaration ID</strong> proving the duty is prepaid.
             </div>
-            <div class="us-zonos-info-sub">
+            <div class="us-zonos-info-sub" data-books-duty data-keep-words>
               Printed books (<span class="tnum">HS 4901</span>) carry no duty, so the amount is usually zero — the declaration is still required.
             </div>
           </div>

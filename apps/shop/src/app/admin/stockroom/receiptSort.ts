@@ -72,7 +72,10 @@ const OUT: Record<string, { title: string; text: string }> = {
 function missedFile(r: WaitingReceipt): Found["why"] {
   const file = r.missed?.[0];
   if (!file) return null;
-  const name = `“${file.name}”`, also = r.missed!.length > 1 ? ` The same goes for ${r.missed!.length - 1} more.` : "";
+  const name = `“${file.name}”`, same = r.missed!.filter((f) => f.why === file.why).length - 1, also = same ? ` The same goes for ${same} more.` : "";
+  if (file.why === "more") return same
+    ? { title: "More than one receipt", text: `${name} and ${same} more came in the same email and weren’t kept. If they are other costs, send each on its own or add them in Expenses.` }
+    : { title: "More than one receipt", text: `${name} came in the same email and wasn’t kept. If it is another cost, send it on its own or add it in Expenses.` };
   return file.why === "big"
     ? { title: "The file is too big", text: `${name} is over 5 MB, so we couldn’t keep it.${also} Send a smaller copy, or add the cost here and put the file on it in Expenses.` }
     : { title: "A file we can’t open", text: `We can’t open ${name}.${also} Send it again as a PDF or a JPG photo.` };
@@ -90,7 +93,7 @@ export function sortReceipts(input: SortInput): Found[] {
     const total = Number(r.facts?.total) || 0;
     if (r.drive && !total) return as("check", { title: "Too much in one email", text: "It was too big to open here. Send them again, fewer at a time." });
     const missed = r.skip === "sender" ? null : missedFile(r);
-    if (missed && (r.skip || !r.facts || !total)) return as("check", missed);
+    if (missed && r.missed![0].why !== "more" && (r.skip || !r.facts || !total)) return as("check", missed);
     if (r.skip === "no-amount" && r.link) return as("check", { title: "Behind a link", text: "The email only links to its receipt. Open it to see the amount." });
     if (r.skip) return as("out", OUT[r.skip] || OUT["no-amount"]);
     if (!r.looksLike) return as("out", { title: "Not a receipt", text: "It reads like something else." });
@@ -102,7 +105,9 @@ export function sortReceipts(input: SortInput): Found[] {
     // The currency on the receipt, not the form's: one the books don't keep has no cost to compare with, and goes to be checked.
     const paidIn = String(r.facts.currency || form.currency).toUpperCase();
     const number = refOf(form.ref), twin = `${normalizeRuleText(name)}|${paidIn}${cents(total)}|${number || form.date}`, again = seen.has(twin);
-    const twice = () => as("out", { title: "The same receipt twice", text: "Another copy of it is in this list." });
+    // Its own cost is counted, but another receipt that came with it isn't: the owner still has to hear about that one.
+    const besides = (where: string) => (missed && r.missed![0].why === "more" ? as("check", { title: missed.title, text: `The one shown is already ${where}, so don’t add it again. ${missed.text}` }) : null);
+    const twice = () => besides("in this list") || as("out", { title: "The same receipt twice", text: "Another copy of it is in this list." });
     if (again && number) return twice();
     seen.add(twin);
     const same = (byAmount.get(`${paidIn}:${cents(total)}`) || []).filter((l) => !used.has(l.key));
@@ -112,12 +117,14 @@ export function sortReceipts(input: SortInput): Found[] {
     if (line) {
       used.add(line.key);
       const bare = line.receipt === "missing" && line.scope === "business";
-      return bare ? as(missed ? "check" : "match", missed, line) : as("out", { title: "Already in your costs", text: line.itemTitle ? `It is kept with ${line.itemTitle}.` : "The same shop, amount and day." }, line);
+      return bare ? as(missed ? "check" : "match", missed, line) : besides("in your costs") || as("out", { title: "Already in your costs", text: line.itemTitle ? `It is kept with ${line.itemTitle}.` : "The same shop, amount and day." }, line);
     }
     if (again) return twice();
     const maybe = same.filter((l) => near(l) <= 3);
-    if (maybe.length === 1) return as("check", { title: "Maybe already in your costs", text: `“${maybe[0].desc || maybe[0].vendor}” is the same amount, ${near(maybe[0]) < 1 ? "on the same day" : "a day or so apart"}.` }, maybe[0]);
-    const why = missed || doubt(r, form, input);
+    if (maybe.length === 1) return as("check", { title: "Maybe already in your costs", text: `“${maybe[0].desc || maybe[0].vendor}” is the same amount, ${near(maybe[0]) < 1 ? "on the same day" : "a day or so apart"}.${missed ? ` ${missed.text}` : ""}` }, maybe[0]);
+    // A file that wasn't kept never hides another reason to look, nor the other way round.
+    const odd = doubt(r, form, input);
+    const why = missed && odd ? { title: missed.title, text: `${missed.text} ${odd.text}` } : missed || odd;
     return as(why ? "check" : "new", why);
   });
 }

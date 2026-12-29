@@ -2442,6 +2442,10 @@ export async function buyCanadaPostLabel({
     if (String(destination.countryCode || 'CA').toUpperCase() !== 'CA' && !String(destination.phone ?? '').trim()) {
       throw new Error('The customer\u2019s phone number is missing. Customs needs one on a parcel leaving Canada. No label was bought.');
     }
+    // An empty box would go out as books, with the duty of books.
+    if (customs && [customs.description, customs.hsCode].some(v => v !== undefined && !String(v ?? '').trim())) {
+      throw new Error('Add what is in the parcel and its tariff code first. No label was bought.');
+    }
   }
 
   const customerId = audit.customerNumber || normalizeCustomerNumber(DEFAULT_CP_CUSTOMER_NUMBER);
