@@ -106,9 +106,8 @@ export function CanGoogleFind({ rows, data, settings, services, photoOf, google,
   const wrong = problem && <p className="rp-hint" role="alert">{problem}</p>;
 
   return (
-    <section className="sf-part" aria-labelledby="sf-find">
+    <section className="sf-part an-tiles" aria-labelledby="sf-find">
       <div className="sf-part-head"><h2 id="sf-find">Can Google find you?</h2>{asked && answer?.checkedAt && <span>Checked {dayWords(answer.checkedAt.slice(0, 10))}</span>}</div>
-      <div className="sf-three an-tiles">
         <BoardTile title="On Google" chart="mint">
           {waiting ? <p className="rp-btile-line" role="status">Asking Google about your pages…</p>
           : !asked ? <><p className="rp-btile-big" data-size="words">{failed ? "Couldn’t be read" : google ? "Google hasn’t said yet" : "Waits for Google"}</p><p className="rp-btile-line">{failed ? "Come back in a minute and it should be here." : google ? "Your pages are checked each night. A new shop can take a few days." : "Connect Google above to see which of your pages it lists."}</p></>
@@ -136,7 +135,6 @@ export function CanGoogleFind({ rows, data, settings, services, photoOf, google,
             <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => setOpen("hard")}>{hard.length === 1 ? "Add a link" : "Add links"}</SecondaryButton></div>
           </> : <><p className="rp-btile-big" data-size="words">Every page has a link</p><p className="rp-btile-line">People and Google can get to all of them from your shop.</p></>}
         </BoardTile>
-      </div>
 
       {open === "out" && <Dialog open onClose={close} title="Pages Google left out" mark={null} size="lg" description={asked ? `${listed.out.length} of your ${all} pages` : "Pages you hid"} footerStart={<span className="sf-foot-note">Google decides what it lists, and can take a week or two after a change.</span>} footer={<PrimaryButton onClick={close}>Done</PrimaryButton>}>
         <ul className="sf-lines">{listed.out.map((o) => line(o.row, o.why, fix(o)))}</ul>{wrong}
