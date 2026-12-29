@@ -150,3 +150,4 @@ button.rp-site-pic:focus-visible { outline: 3px solid var(--rp-focus); outline-o
 
 /* Online store: the newest blog posts, each opening on its words in the designer. */
 .rp-site-posts-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.rp-menu-words { display: grid; gap: 2px; min-width: 0; }

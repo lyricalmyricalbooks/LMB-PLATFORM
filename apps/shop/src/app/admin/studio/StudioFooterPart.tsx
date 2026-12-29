@@ -6,6 +6,8 @@ import {
   ArrowUp, ArrowUpToLine, CalendarDays, ChevronRight, CircleDollarSign, CreditCard, Eye, EyeOff, FileText, GripVertical, Languages, Link2, Mail, Plus, ScrollText,
   Share2, Store, Tag, X, type LucideIcon,
 } from "lucide-react";
+import { shopCollections } from "../../features/site/categoryMembership.mjs";
+import { namedKind, wantedFirst } from "./menuPlaces";
 import { useShopWords } from "../shopWords";
 import { SortableList, SortableRow } from "../dndSortable";
 import { IconButton } from "../riso/components";
@@ -37,6 +39,10 @@ import { footerPieceState, type StudioFeatureKey, type StudioFeatures } from "./
 
 type Change = (fn: (d: any) => any, meta?: { label?: string; coalesce?: string }) => void;
 export type FooterPartProps = {
+  /** The address someone came here to add: it is offered first. */
+  wanted?: string;
+  /** What a link leads to, and the button that opens it. */
+  leads?: (to: string) => { label: string; open: () => void } | null;
   view: FooterView; onView: (view: FooterView) => void;
   design: any; settings?: any; pages: any[];
   features?: StudioFeatures;
@@ -74,7 +80,7 @@ const INTRO: Partial<Record<FooterPieceId, string>> = {
   currency: "Visitors pick the currency they see prices in. You are still paid in your own.", language: "Visitors switch your website between English and French.",
   top: "A small button that takes visitors back to the top of the page. It shows once they have scrolled down.",
 };
-const LINK_ICONS: [RegExp, LucideIcon][] = [[/^(Shop|Home)/, Store], [/^Category/, Tag], [/./, FileText]];
+const LINK_ICONS: [RegExp, LucideIcon][] = [[/^(Shop|Home)/, Store], [/^(Category|Collection)/, Tag], [/./, FileText]];
 
 const copyField = (key: string, label?: string) => {
   const field = COPY_SCHEMA.flatMap(g => g.fields).find(f => f.key === key)!;
@@ -86,6 +92,7 @@ export function StudioFooterPart(p: FooterPartProps) {
   const look = footerLook(p.design), tile = footerTile(p.design);
   const ctx = useMemo(() => ({ settings: p.settings, pages: p.pages }), [p.settings, p.pages]);
   const groups = useMemo(() => footerGroupRows(p.design, p.settings, p.pages), [p.design, p.settings, p.pages]);
+  const collections = useMemo(() => shopCollections(p.settings?.collections), [p.settings?.collections]);
   const linkId = p.view.startsWith("link:") ? p.view.slice(5) : "";
   const link = linkId ? findFooterLink(groups, linkId) : undefined;
   // A link that is gone (undone, or removed somewhere else) leaves its list on screen, never an empty panel.
@@ -157,7 +164,7 @@ export function StudioFooterPart(p: FooterPartProps) {
     return chooser("Add a link", "Links", () => p.onView("links"), lastGroup?.heading ? `It goes at the end of “${lastGroup.heading}”. Drag it where you want it.` : "It goes at the end. Drag it where you want it.",
       <div className="studio-piece-choices">
         {choice("own", Link2, "Your own link", "Any page, product or web address", () => add(newMenuItem({ label: "New link", type: "url", value: "" }), "Add a footer link"))}
-        {addableFooterLinks(p.design, p.settings, p.pages).map(o => choice(o.key, LINK_ICONS.find(([re]) => re.test(o.kind))![1], w(o.label), w(o.kind), () => add(o.item, `Add “${o.label}” to the footer`)))}
+        {wantedFirst(addableFooterLinks(p.design, p.settings, p.pages), o => resolveHref(o.item), p.wanted).map(o => choice(o.key, LINK_ICONS.find(([re]) => re.test(o.kind))![1], w(o.label), w(o.kind), () => add(o.item, `Add “${o.label}” to the footer`)))}
       </div>);
   }
 
@@ -192,7 +199,7 @@ export function StudioFooterPart(p: FooterPartProps) {
     {({ handleProps }) => <>
       <div className="studio-tree-row" data-footer-link={r.id} data-depth={depth}>
         <button {...handleProps} type="button" className="studio-grip" aria-label={`Move ${r.label}`} title="Drag to move this link"><GripVertical size={15} /></button>
-        <button type="button" className="studio-tree-label" onClick={() => p.onView(`link:${r.id}`)}><strong>{r.label || "No words yet"}</strong><small>{w(r.kind)}</small></button>
+        <button type="button" className="studio-tree-label" onClick={() => p.onView(`link:${r.id}`)}><strong>{r.label || "No words yet"}</strong><small>{w(namedKind(r, collections))}</small></button>
         <ChevronRight className="studio-row-go" size={16} aria-hidden="true" />
       </div>
     </>}
@@ -228,7 +235,7 @@ export function StudioFooterPart(p: FooterPartProps) {
   const linkPanel = ({ row, group, parent }: NonNullable<typeof link>) => {
     const stored = findStored(p.design?.menus?.footer, row.id), automatic = isAutomatic({ id: row.id } as MenuItem);
     const edit = (patch: Partial<MenuItem>, label: string, coalesce?: string) => p.change(d => editFooterLink(d, ctx, row.id, patch), { label, coalesce });
-    const copyKey = LINK_COPY[row.id];
+    const copyKey = LINK_COPY[row.id], lead = p.leads?.(row.to);
     const own = automatic ? undefined : stored;
     const problem = own && (!own.label.trim() ? "Give this link some words, or remove it." : row.kind === "Nowhere yet" ? "Pick where this link goes." : "");
     return <>
@@ -254,6 +261,7 @@ export function StudioFooterPart(p: FooterPartProps) {
         p.change(d => addFooterLink(d, ctx, group.id, item, row.id), { label: "Add a link under another" });
         p.onView(`link:${item.id}`);
       }}><Plus size={16} aria-hidden="true" /> Add a link under it</button>}
+      {lead && <button type="button" className="studio-piece-link" data-link-leads onClick={lead.open}><span>{lead.label}</span><ChevronRight size={16} aria-hidden="true" /></button>}
       <button type="button" className="studio-text-button studio-link-remove" onClick={() => {
         p.change(d => removeFooterLink(d, ctx, row.id), { label: `Remove footer link “${row.label}”` });
         p.onNotice(`“${row.label}” is out of the footer.${automatic ? " You can put it back with Add a link." : ""}`, true);

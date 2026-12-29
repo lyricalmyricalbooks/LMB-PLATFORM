@@ -1204,17 +1204,20 @@ export function Dashboard() {
   const userName = user.displayName || user.email;
 
   // Search that does things (simpler admin, change 10).
+  // Each job goes through goTo or openStockroomPage, which ask about unsaved settings, and hands over only once it went.
   const runSearchJob = (job: SearchJob, order?: any) => {
     if (job.kind === "newProduct") handleAddBook();
     else if (job.kind === "newDiscount") { try { sessionStorage.setItem(NEW_DISCOUNT_KEY, "1"); } catch { /* opens the list instead */ } void goTo("discounts"); }
-    else if (job.kind === "newCollection") { void goTo("collections"); }
+    else if (job.kind === "newCollection") { void goTo("collections").then((went) => { if (went) handOver("newCollection", true); }); }
+    else if (job.kind === "newOrder") { void goTo("orders").then((went) => { if (went) handOver("newOrder", true); }); }
+    else if (job.kind === "newInvoice" && COMBINED) { void openStockroomPage("invoices").then((went) => { if (went) handOver("invoice", true); }); }
     else if (job.kind === "fairMode" && COMBINED) { setFairMode(true); rememberFair(true); void openStockroomPage("pos"); }
     else if (job.kind === "recordSale" && COMBINED) { void openStockroomPage("manual"); }
-    else if (job.kind === "logExpense" && COMBINED) { void openStockroomPage("expenses"); }
+    else if (job.kind === "logExpense" && COMBINED) { void openStockroomPage("expenses").then((went) => { if (went) handOver("expense", null); }); }
     else if (job.kind === "countStock") { void goTo("inventory"); }
     else if (job.kind === "openHelp") { void goTo("help"); }
-    else if (job.kind === "order" && order) { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id: order.id }); }
-    else if (job.kind === "waysToSell") { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-ways"); }
+    else if (job.kind === "order" && order) { void goTo("orders").then((went) => { if (went) setSelectedOrder({ id: order.id }); }); }
+    else if (job.kind === "waysToSell") { void goTo("settings").then((went) => { if (went) jumpWhenShown("gs-ways"); }); }
   };
 
   const accountHref = storesPage(platformPlan);
@@ -1476,7 +1479,7 @@ export function Dashboard() {
             {/* Phones: the wordmark sits in the top bar (the rail is a drawer there). */}
             {COMBINED && fairMode && <span className="rp-fair-pill">Fair mode · offline-ready</span>}
             <a className="rp-topbar-wordmark" href="#overview" onClick={(e) => { e.preventDefault(); void goTo("overview"); }}>{shopNameFromSettings(settings)}</a>
-            <GlobalSearch destinations={destinations} browse={browse} onOpenBook={handleEditBook} onJob={runSearchJob} onDesigner={(find) => { void openDesignerAt({ find }); }} waysOffered={waysOffered} shortcut={!showEditor && !(activeTab === "settings" && settingsTab === "designer")}
+            <GlobalSearch destinations={destinations} browse={browse} onOpenBook={handleEditBook} onJob={runSearchJob} jobsNeed={{ stockroom: COMBINED, orderForm: !features.off.includes("paylinks") }} onDesigner={(find) => { void openDesignerAt({ find }); }} waysOffered={waysOffered} shortcut={!showEditor && !(activeTab === "settings" && settingsTab === "designer")}
               appBooks={appSearch.books} appConnected={appSearch.connected} request={searchRequest}
               onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }}
               onOpenCustomer={showCustomer} collections={settings?.collections} blogOff={features.off.includes("blog")}

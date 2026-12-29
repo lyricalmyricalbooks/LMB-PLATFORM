@@ -35,7 +35,7 @@ export function SortingRulesCard({ taxCenter, onSaved }: { taxCenter: Row | null
   }
 
   return (
-    <SectionCard title="Sorting rules" description="Say where a shop's expenses go, once. New expenses that mention it start in that category. You can always pick another, and expenses already logged stay as they are.">
+    <SectionCard title="Sorting rules" description="Say where a shop's costs go, once. New costs that mention it start in that category. You can always pick another, and expenses already logged stay as they are.">
       <form className="rp-money-form" onSubmit={(e) => { e.preventDefault(); void add(); }}>
         <div className="rp-money-form-row">
           <TextField label="When it mentions" placeholder="e.g. Canva" value={match} error={error || undefined} onChange={(e) => { setMatch(e.target.value); setError(null); }} />

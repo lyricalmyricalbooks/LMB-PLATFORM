@@ -81,6 +81,7 @@ import { PhotoCropDialog } from "./PhotoCropDialog";
 import { ScanBarcodeButton } from "./ScanBarcodeButton";
 import { productOnWebsite } from "./connections";
 import { WebsiteLinks } from "./OnYourWebsite";
+import { menuLines, menuPlaces } from "./studio/menuPlaces";
 import { openInDesigner } from "./studioBridge";
 
 import { BookSeoPane } from "./BookSeoPane";
@@ -355,6 +356,12 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
   // Books › edit › Images › Crop & edit (PhotoCropDialog); the design gives the shop's frame shapes.
   const [cropId, setCropId] = useState<string | null>(null);
   const [liveDesign, setLiveDesign] = useState<any>(null);
+  /** The website's menus, when one links straight to this product: by its address, or by its id when it has none or shares it. */
+  const menuLinks = useMemo(() => {
+    if (!liveDesign || !book?.id || book.status !== "published") return [];
+    const menus = menuPlaces({ design: liveDesign, pages: [] });
+    return [book.id, book.slug].filter(Boolean).map((at) => menuLines(menus, `/products/${at}`)).find((lines) => lines.length) || [];
+  }, [liveDesign, book?.id, book?.slug, book?.status]);
   // Inventory's low-stock line (Inventory › Low-stock at or below), the same line Overview and the 8am email use.
   const [lowLine, setLowLine] = useState(LOW_STOCK);
   // A product sold in options edits its combinations in the Every combination grid; the full card per combination
@@ -2496,7 +2503,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
               </SectionCard>
             </div>
           )}
-          <WebsiteLinks compact name="product" says="Change how this book looks in the designer." links={productOnWebsite(book)} onOpen={(to) => {
+          <WebsiteLinks compact name="product" says="Change how this book looks in the designer." links={[...productOnWebsite(book), ...menuLinks]} onOpen={(to) => {
             if (isDirty) { toast.error(w("Save the book first, so the designer shows what you changed.")); return; }
             openInDesigner(to);
           }} />

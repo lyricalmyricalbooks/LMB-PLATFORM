@@ -73,6 +73,9 @@
 /* A long menu in parts: a quiet heading, and room above it. */
 .rp-menu-group { padding: 12px 10px 4px; font-size: var(--rp-text-xs); font-weight: 600; color: var(--rp-text-subtle); }
 .rp-menu-group:first-child { padding-top: 6px; }
+/* A menu low on the page opens upwards, and a long one scrolls inside itself (pickers/menuRoom.ts). */
+.rp-menu-fit { max-height: min(560px, var(--rp-menu-room, 70vh)); overflow-y: auto; overscroll-behavior: contain; }
+.rp-menu-fit[data-up] { top: auto; bottom: calc(100% + 8px); }
 .rp-menu-hint { font: 400 var(--rp-text-xs)/1 var(--rp-font-mono, monospace); color: var(--rp-text-subtle); font-variant-numeric: tabular-nums; }
 .rp-menu-item[aria-checked="true"] { font-weight: 700; }
 .rp-menu-item[aria-checked="true"]::after { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }

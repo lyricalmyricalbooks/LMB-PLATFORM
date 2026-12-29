@@ -28,7 +28,7 @@ describe("HomeQuickActions", () => {
     document.body.append(host);
     root = createRoot(host);
     const onOpen = vi.fn();
-    const onOpenSale = vi.fn();
+    const onOpenStockroom = vi.fn();
 
     act(() => {
       root!.render(
@@ -39,7 +39,7 @@ describe("HomeQuickActions", () => {
             services: false,
             combined: true,
             onOpen,
-            onOpenSale,
+            onOpenStockroom,
           }),
         ),
       );
@@ -62,7 +62,12 @@ describe("HomeQuickActions", () => {
     openMenu();
     const saleBtn = [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Record a sale"))!;
     act(() => saleBtn.click());
-    expect(onOpenSale).toHaveBeenCalledTimes(1);
+    expect(onOpenStockroom).toHaveBeenCalledWith("manual");
+
+    openMenu();
+    const costBtn = [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Log a cost"))!;
+    act(() => costBtn.click());
+    expect(onOpenStockroom).toHaveBeenLastCalledWith("expenses");
   });
 
   it("holds a services shop's jobs instead", () => {

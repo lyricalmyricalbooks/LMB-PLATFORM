@@ -128,7 +128,7 @@ describe("receipts by email: adding the checked receipt", () => {
     const { container } = await mount(<LogExpenseCard page taxCenter={{ settings: { baseCurrency: "CAD" } }} onSaved={onSaved} emailReceipt={receipt} inbox={inbox} upload={upload} />);
     expect((container.querySelector('input[inputmode="decimal"]') as HTMLInputElement).value).toBe("412.50");
     expect(container.textContent).toContain("invoice-2291.pdf is kept as the receipt");
-    await click(button(container, "Add expense"));
+    await click(button(container, "Log cost"));
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
     expect(order).toEqual(["file:msg-123456", "upload", "save", "done:msg-123456"]);
     expect(saved.businessExpenses[0]).toMatchObject({ desc: "Example Print Co.: Print run", amount: 412.5, date: "2026-11-10", ref: "2291", receipt: "https://files.example/receipts/invoice.pdf" });
@@ -139,7 +139,7 @@ describe("receipts by email: adding the checked receipt", () => {
     const done = vi.fn();
     const inbox = { file: async () => { throw new Error("boom"); }, done };
     const { container } = await mount(<LogExpenseCard page taxCenter={{ settings: { baseCurrency: "CAD" } }} onSaved={vi.fn()} emailReceipt={receipt} inbox={inbox} upload={async () => "x"} />);
-    await click(button(container, "Add expense"));
+    await click(button(container, "Log cost"));
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
     expect(stockroomWriteApi.updateSetting).not.toHaveBeenCalled();
     expect(done).not.toHaveBeenCalled();

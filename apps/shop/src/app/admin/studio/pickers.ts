@@ -82,11 +82,12 @@ export function pageOptions(pages: any[]): PickOption[] {
 }
 
 /** Every place a link field can point inside the shop, as the hrefs the storefront already reads. */
-export function linkOptions(data: { books?: any[]; pages?: any[]; categories?: any[] }, now?: string): PickOption[] {
+export function linkOptions(data: { books?: any[]; pages?: any[]; categories?: any[]; collections?: any[] }, now?: string): PickOption[] {
   return [
     ...FIXED_LINKS.map((f) => ({ id: `fixed:${f.value}`, value: f.value, label: f.label, group: "Store pages", hint: f.hint })),
     ...pageOptions(data.pages || []).map((o) => ({ ...o, value: `/page/${o.value}` })),
     ...categoryOptions(data.categories || []).map((o) => ({ ...o, value: `/collections/${slugify(o.value)}` })),
+    ...(data.collections || []).filter((c) => c?.slug && !c.hidden).map((c) => ({ id: `collection:${c.id}`, value: `/collections/${c.slug}`, label: c.name || c.slug, group: "Collections" })),
     ...bookOptions(data.books || [], now).map((o) => ({ ...o, value: productHref(o.value) })),
   ];
 }

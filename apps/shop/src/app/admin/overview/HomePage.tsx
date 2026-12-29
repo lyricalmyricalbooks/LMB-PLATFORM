@@ -383,7 +383,7 @@ export function HomePage({ setActiveTab, onSetWall, ownerName = "", services = f
 
   return (
     <div className="rp-home">
-      {!settingUp && <HomeHead ownerName={ownerName} actions={deciding ? null : <HomeQuickActions services={services} combined={COMBINED} onOpen={go} onOpenSale={() => openPage("manual")} />} />}
+      {!settingUp && <HomeHead ownerName={ownerName} actions={deciding ? null : <HomeQuickActions services={services} combined={COMBINED} onOpen={go} onOpenStockroom={openPage} />} />}
       {/* A cancelled plan: the day the shop closes, with the download and Keep my plan (ClosingTile.tsx). */}
       {setupView !== "page" && <ClosingTile />}
       {/* News from Colophon, or its congratulations: one at a time, until closed. Not on a support visit. */}

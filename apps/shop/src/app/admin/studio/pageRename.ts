@@ -1,16 +1,20 @@
 // When a custom page's address changes (Studio › Pages › URL slug), links to the old address would quietly break:
-// menu links of type "page" store the slug, and shoppers' bookmarks / search results use /page/<old>.
+// menu links of type "page" store the slug, the owner's own links hold the address (/page/<slug>), and shoppers' bookmarks / search results use /page/<old>.
 // Pure helpers: Studio rewrites the draft's menus and adds a URL redirect from the old address.
 import { normalizePath, redirectProblem, type Redirect } from "../../features/site/redirects";
 
 type MenuItem = { type?: string; value?: string; children?: MenuItem[]; [k: string]: any };
+
+/** The page an address leads to (/page/<slug>, with or without a spot on it), else "". */
+export const pageLinkTo = (to: unknown): string => String(to ?? "").trim().match(/^\/page\/([^/?#]+)\/?(?:[?#].*)?$/)?.[1] || "";
+const leadsTo = (item: MenuItem, slug: string) => (item?.type === "page" ? item.value === slug : item?.type === "url" && pageLinkTo(item.value) === slug);
 
 function renameItems(items: MenuItem[] | undefined, from: string, to: string): MenuItem[] | undefined {
   if (!Array.isArray(items)) return items;
   let changed = false;
   const next = items.map(item => {
     let out = item;
-    if (item?.type === "page" && item.value === from) out = { ...out, value: to };
+    if (leadsTo(item, from)) out = { ...out, value: item.type === "page" ? to : item.value!.trim().replace(`/page/${from}`, `/page/${to}`) };
     const kids = renameItems(item?.children, from, to);
     if (kids !== item?.children) out = { ...out, children: kids };
     if (out !== item) changed = true;
@@ -35,7 +39,7 @@ export function renamePageInMenus<T extends Record<string, any> | undefined>(men
 /** How many menu links point at a page slug (for the confirmation message). */
 export function menuLinksTo(menus: Record<string, any> | undefined, slug: string): number {
   const count = (items: MenuItem[] | undefined): number => (Array.isArray(items) ? items : [])
-    .reduce((n, item) => n + (item?.type === "page" && item.value === slug ? 1 : 0) + count(item?.children), 0);
+    .reduce((n, item) => n + (leadsTo(item, slug) ? 1 : 0) + count(item?.children), 0);
   return Object.values(menus || {}).reduce((n: number, items) => n + count(items as MenuItem[]), 0);
 }
 

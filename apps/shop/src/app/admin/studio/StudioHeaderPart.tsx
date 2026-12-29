@@ -12,6 +12,8 @@ import { SortableList, SortableRow } from "../dndSortable";
 import { IconButton } from "../riso/components";
 import { getCopy, COPY_SCHEMA } from "../../features/site/storeCopy";
 import { writeDesignValue } from "../../features/site/designModel";
+import { shopCollections } from "../../features/site/categoryMembership.mjs";
+import { namedKind, wantedFirst } from "./menuPlaces";
 import { headerSearchLook, type HeaderSearchLook } from "../../features/site/headerPieces";
 import { headerLayout } from "../../features/site/headerLayout";
 import { headerOnPhoto, openingPhoto } from "../../features/site/headerOnPhoto";
@@ -43,6 +45,10 @@ import { headerPieceState, type StudioFeatureKey, type StudioFeatures } from "./
 
 type Change = (fn: (d: any) => any, meta?: { label?: string; coalesce?: string }) => void;
 export type HeaderPartProps = {
+  /** The address someone came here to add: it is offered first. */
+  wanted?: string;
+  /** What a link leads to, and the button that opens it. */
+  leads?: (to: string) => { label: string; open: () => void } | null;
   view: HeaderView; onView: (view: HeaderView) => void;
   design: any; settings?: any; pages: any[];
   features?: StudioFeatures;
@@ -80,7 +86,7 @@ const INTRO: Partial<Record<HeaderPieceId, string>> = {
   currency: "Visitors pick the currency they see prices in. You are still paid in your own.", theme: "Visitors switch your website between light and dark.",
 };
 const WORDS: Partial<Record<HeaderPieceId, string>> = { button: "headerButtonLabel", bookings: "bookTimeNavLink", events: "eventsNavLink", classes: "classesNavLink", support: "supportNavLink" };
-const LINK_ICONS: [RegExp, LucideIcon][] = [[/^Shop/, Store], [/^Category/, Tag], [/./, FileText]];
+const LINK_ICONS: [RegExp, LucideIcon][] = [[/^Shop/, Store], [/^(Category|Collection)/, Tag], [/./, FileText]];
 
 const copyField = (key: string, label?: string) => {
   const field = COPY_SCHEMA.flatMap(g => g.fields).find(f => f.key === key)!;
@@ -90,7 +96,7 @@ const copyField = (key: string, label?: string) => {
 export function StudioHeaderPart(p: HeaderPartProps) {
   const w = useShopWords();
   const look = headerLook(p.design);
-  const shopLabel = getCopy(p.design, "navShopLabel");
+  const shopLabel = getCopy(p.design, "navShopLabel"), collections = useMemo(() => shopCollections(p.settings?.collections), [p.settings?.collections]);
   const rows = useMemo(() => menuRows(p.design, p.pages, shopLabel), [p.design, p.pages, shopLabel]);
   const linkKey = p.view.startsWith("link:") ? p.view.slice(5) : "";
   const row = linkKey ? findRow(rows, linkKey) : undefined;
@@ -174,7 +180,7 @@ export function StudioHeaderPart(p: HeaderPartProps) {
   }
 
   if (view === "addLink") {
-    const options = addableLinks(p.design, p.pages, shopLabel);
+    const options = wantedFirst(addableLinks(p.design, p.pages, shopLabel, collections), o => o.to, p.wanted);
     return chooser("Add a link", "Menu links", () => p.onView("links"), "It goes at the end of the menu. Drag it where you want it.",
       <div className="studio-piece-choices">
         {choice("own", Link2, "Your own link", "Any page, product or web address", () => {
@@ -236,7 +242,7 @@ export function StudioHeaderPart(p: HeaderPartProps) {
       {({ handleProps }) => <>
         <div className="studio-tree-row" data-menu-link={r.key} data-depth={depth} style={depth ? { paddingLeft: depth * 24 } : undefined}>
           <button {...handleProps} type="button" className="studio-grip" aria-label={`Move ${r.label}`} title="Drag to move this link"><GripVertical size={15} /></button>
-          <button type="button" className="studio-tree-label" onClick={() => p.onView(`link:${r.key}`)}><strong>{r.label || "No words yet"}</strong><small>{r.small ? `${r.kind}, small row` : w(r.kind)}</small></button>
+          <button type="button" className="studio-tree-label" onClick={() => p.onView(`link:${r.key}`)}><strong>{r.label || "No words yet"}</strong><small>{r.small ? `${r.kind}, small row` : w(namedKind(r, collections))}</small></button>
           <ChevronRight className="studio-row-go" size={16} aria-hidden="true" />
         </div>
         {r.children.length > 0 && linkList(r.children, r.key, depth + 1)}
@@ -270,7 +276,7 @@ export function StudioHeaderPart(p: HeaderPartProps) {
     const own = link.key.startsWith("menu:") ? findOwn(p.design?.menus?.header, link.key) : undefined;
     const edit = (patch: Partial<MenuItem>, label: string, coalesce?: string) => p.change(d => editOwnLink(d, p.pages, link.key, patch), { label, coalesce });
     const external = /^(https?:|mailto:|tel:)/i.test(own ? resolveHref(own) : "");
-    const topPage = link.key.startsWith("page:");
+    const topPage = link.key.startsWith("page:"), lead = link.key.startsWith("cat:") ? null : p.leads?.(link.to);
     const custom = p.design?.navLinkOverrides?.[link.key]?.label as string | undefined;
     const problem = own && (!own.label.trim() ? "Give this link some words, or remove it." : link.kind === "Nowhere yet" ? "Pick where this link goes." : "");
     return <>
@@ -306,6 +312,7 @@ export function StudioHeaderPart(p: HeaderPartProps) {
       {photoParent(p.design, rows, link.key) && <div data-studio-link-picture><SectionFieldEditor field={{ key: "image", label: "Its picture in the menu", kind: "image" } as any} value={linkPicture(p.design, link.key)} settings={{}}
         onChange={value => p.change(d => setLinkPicture(d, p.pages, link.key, String(value || "")), { label: "Change a menu picture", coalesce: `menu-picture-${link.key}` })} uploadFile={uploadStudioImage} />
         <p className="studio-hint">Leave it empty to use the photo of what it leads to.</p></div>}
+      {lead && <button type="button" className="studio-piece-link" data-link-leads onClick={lead.open}><span>{lead.label}</span><ChevronRight size={16} aria-hidden="true" /></button>}
       {link.key.startsWith("cat:") && <button type="button" className="studio-piece-link" onClick={p.onOpenCategories}><span>Change your categories</span><ChevronRight size={16} aria-hidden="true" /></button>}
       <button type="button" className="studio-text-button studio-link-remove" onClick={() => remove(link)}>Take it out of the menu</button>
     </>;

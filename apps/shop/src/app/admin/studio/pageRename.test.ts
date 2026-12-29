@@ -12,9 +12,12 @@ describe("renaming a page's address", () => {
     const next = renamePageInMenus(menus, "about", "our-story")!;
     expect(next.header[0].value).toBe("our-story");
     expect(next.header[2].children[0].value).toBe("our-story");
-    expect(next.header[1]).toBe(menus.header[1]);
+    // The owner's own link to the page holds its address: it follows too, and keeps the spot it goes to.
+    expect(next.header[1].value).toBe("/page/our-story");
+    expect(renamePageInMenus({ header: [{ type: "url", value: "/page/about#team" }, { type: "url", value: "/page/about-us" }] }, "about", "our-story")!.header.map((l) => l.value))
+      .toEqual(["/page/our-story#team", "/page/about-us"]);
     expect(next.footer).toBe(menus.footer);
-    expect(menuLinksTo(menus, "about")).toBe(2);
+    expect(menuLinksTo(menus, "about")).toBe(3);
   });
 
   it("returns the same menus when no link uses the page", () => {

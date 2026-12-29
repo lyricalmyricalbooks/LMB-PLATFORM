@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 // The Orders page's own jobs: deleting test orders asks first on a phone too, and Export CSV counts what is in the file.
+import { handOver } from "./helper/handOver";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const m = vi.hoisted(() => ({ orders: [] as any[], phone: false, clear: vi.fn(async () => ({ deleted: 1, restocked: 0 })), said: vi.fn(), failed: vi.fn(), file: vi.fn(), detail: null as any }));
@@ -20,8 +21,11 @@ beforeEach(() => {
   (window as any).matchMedia = (q: string) => ({ matches: m.phone && /max-width/.test(q), addEventListener() {}, removeEventListener() {} });
   vi.spyOn(orderApi, "downloadCsv").mockImplementation(m.file);
 });
+afterEach(() => close());
 const order = (id: string, more: any = {}) => ({ id, orderId: id, paymentStatus: "paid", status: "processing", total: 10, createdAt: "2026-12-20T12:00:00Z", customer: { name: "Ada", email: "ada@example.com" }, items: [{ id: "b", title: "Zine", price: 10, quantity: 1 }], ...more });
-const open = () => act(async () => { createRoot(root).render(<OrdersDesk selectedId={null} onSelect={() => {}} />); });
+let shown: ReturnType<typeof createRoot> | undefined;
+const close = () => act(async () => { shown?.unmount(); shown = undefined; });
+const open = () => act(async () => { shown = createRoot(root); shown.render(<OrdersDesk selectedId={null} onSelect={() => {}} />); });
 const press = (words: string) => act(async () => { [...document.querySelectorAll<HTMLElement>("button, [role=menuitem]")].filter((b) => b.textContent?.trim() === words).at(-1)!.click(); });
 
 it("deletes test orders from a phone, after asking", async () => {
@@ -33,6 +37,19 @@ it("deletes test orders from a phone, after asking", async () => {
   expect(document.body.textContent).toContain("Delete every test order?");
   await act(async () => { [...document.querySelectorAll<HTMLElement>("[role=dialog] button, [role=alertdialog] button")].find((b) => b.textContent === "Delete test orders")!.click(); });
   expect(m.clear).toHaveBeenCalledOnce();
+});
+
+it("makes an order from a phone, and opens the form when Home or the search box asks for it", async () => {
+  m.phone = true; m.orders = [order("A")];
+  await open();
+  expect(document.querySelector("[role=dialog]")).toBeNull();
+  await press("Create order");
+  expect(document.querySelector("[role=dialog]")!.textContent).toContain("New order to pay");
+  await close();
+  root = document.createElement("div"); document.body.replaceChildren(root);
+  handOver("newOrder", true);
+  await open();
+  expect(document.querySelector("[role=dialog]")!.textContent).toContain("New order to pay");
 });
 
 it("counts only the orders the file holds, and says when there are none", async () => {
