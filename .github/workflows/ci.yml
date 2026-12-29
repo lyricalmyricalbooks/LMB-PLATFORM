@@ -134,6 +134,8 @@ jobs:
           retention-days: 5
       # Plan 13.12: the same pages at 390px as a touch screen: no sideways scroll, nothing you press under 44px tall.
       - run: node walkthrough/phone-check.js
+      # A new pop-up, fold or question on a platform page has to be on the screen lists (screens/README.md).
+      - run: node screens/check.mjs control-room platform
 
   # The platform's copy of the shop (apps/shop), with the same checks its original repo runs before merging.
   shop:
@@ -597,6 +599,8 @@ jobs:
       - run: npm run build
       # The Hosting settings (its own site inside each shop's project, plan 1.20) against what the build wrote.
       - run: npm run check:hosting
+      # A new pop-up, fold or question has to be on the screen list (screens/README.md).
+      - run: npm install --no-save --no-audit --no-fund @typescript/typescript6@6.0.2 && node ../../screens/check.mjs stockroom
 
   # Plan 5.0d: the same unit tests on Windows (root, the shop copy and its server code, the stockroom copy), so a
   # `/`-only path, a POSIX-only command or a case-only file name clash fails before merge. Line endings stay as committed

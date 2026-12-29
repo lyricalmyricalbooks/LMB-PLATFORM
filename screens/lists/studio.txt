@@ -1,0 +1,94 @@
+ask:src/app/admin/studio/StudioCategories.tsx#StudioCategories/ask[*]
+ask:src/app/admin/studio/StudioCategories.tsx#StudioCategories/ask[*]~2
+ask:src/app/admin/studio/StudioColorSchemes.tsx#StudioColorSchemes/ask[Delete colour scheme?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Delete * sections?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Delete this template?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Describe this photo]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Discard local edits?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Leave without saving this page?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[New * template]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Put “*” online?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Rename saved section]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Rename section]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Rename shared block]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Rename template]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Save section for reuse]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Save these colours]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Use their version?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Your last changes aren't saved]
+ask:src/app/admin/studio/StudioInspector.tsx#StudioInspector/ask[Save as reusable block]
+ask:src/app/admin/studio/StudioJournal.tsx#StudioJournal/ask[Abandonner les modifications? or Discard unsaved changes?]
+ask:src/app/admin/studio/StudioJournal.tsx#StudioJournal/ask[Delete "*"?]
+ask:src/app/admin/studio/StudioListCard.tsx#StudioListCard/ask[Rename list]
+ask:src/app/admin/studio/StudioListCard.tsx#StudioListCard/ask[Save these * as a list]
+ask:src/app/admin/studio/StudioMedia.tsx#MediaDetails/ask[Delete this image?]
+ask:src/app/admin/studio/StudioPages.tsx#StudioPages/ask[Delete page?]
+ask:src/app/admin/studio/StudioPages.tsx#StudioPages/ask[Discard page changes?]
+ask:src/app/admin/studio/StudioPages.tsx#StudioPages/ask[Discard page changes?]~2
+ask:src/app/admin/studio/StudioPages.tsx#StudioPages/ask[Fill in missing search listings?]
+ask:src/app/admin/studio/StudioPages.tsx#StudioPages/ask[Replace your Google listing?]
+ask:src/app/admin/studio/StudioPages.tsx#StudioPages/ask[Rewrite your Google listing with AI?]
+fold:src/app/admin/studio/StarterChanges.tsx#OwnEditsPanel/details
+fold:src/app/admin/studio/StudioEditor.tsx#StudioEditor/details
+fold:src/app/admin/studio/StudioHealth.tsx#HealthFindings/details
+fold:src/app/admin/studio/StudioOutline.tsx#StudioOutline/details
+fold:src/app/admin/studio/StudioOutline.tsx#StudioOutline/details~2
+fold:src/app/admin/studio/StudioPageOverrides.tsx#StudioPageOverrides/details
+fold:src/app/admin/studio/StudioPlan.tsx#Calendar/details
+fold:src/app/admin/studio/StudioProductPart.tsx#MainLead/details
+fold:src/app/admin/studio/StudioSettingsHome.tsx#ShopMap/details
+fold:src/app/admin/studio/StudioSiteHealth.tsx#SiteHealthPanel/details
+fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details
+fold:src/app/admin/studio/StudioTemplateCard.tsx#StudioTemplateCard/details
+fold:src/app/admin/studio/StudioTryout.tsx#StudioTryout/details
+menu:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ActionMenu[Section tools]
+menu:src/app/admin/studio/StudioHistory.tsx#StudioHistory/ActionMenu[More actions for *]
+menu:src/app/admin/studio/StudioInspector.tsx#StudioInspector/ActionMenu[Sample words: keep them, start blank or remove]
+menu:src/app/admin/studio/StudioOutline.tsx#NestedBlocks/ActionMenu[Actions for *]
+menu:src/app/admin/studio/StudioOutline.tsx#StudioOutline/div[Actions for *]
+menu:src/app/admin/studio/StudioPageMenu.tsx#MenuList/div
+menu:src/app/admin/studio/StudioTopBar.tsx#StudioTopBar/ActionMenu[Designer menu]
+page:design/accountPage
+page:design/bookingsPage
+page:design/cartPage
+page:design/classesPage
+page:design/collectionPage
+page:design/eventsPage
+page:design/heroPage
+page:design/journalPage
+page:design/membershipPage
+page:design/page
+page:design/page404
+page:design/productPage
+page:design/rentalsPage
+page:design/setsPage
+page:design/storefront
+page:design/supportPage
+page:design/tab/essentials
+page:design/tab/media
+page:design/tab/menus
+page:design/tab/pages
+page:design/tab/sections
+page:design/tab/style
+page:design/tab/text
+page:design/trackingPage
+page:design/wishlistPage
+popup:src/app/admin/studio/StudioAddHere.tsx#AddHereWindow/div~2
+popup:src/app/admin/studio/StudioAllPages.tsx#StudioAllPages/section[All pages]
+popup:src/app/admin/studio/StudioBlockPicker.tsx#StudioBlockPicker/div[Add block]
+popup:src/app/admin/studio/StudioBrandKit.tsx#StudioBrandKit/div[Brand kit]
+popup:src/app/admin/studio/StudioCategories.tsx#StudioCategories/Dialog[Delete *?]
+popup:src/app/admin/studio/StudioCategories.tsx#StudioCategories/Dialog[Edit * or Add category]
+popup:src/app/admin/studio/StudioEditor.tsx#StudioEditor/Dialog[Discard this draft?]
+popup:src/app/admin/studio/StudioEditor.tsx#StudioEditor/Dialog[Keyboard shortcuts]
+popup:src/app/admin/studio/StudioEditor.tsx#StudioEditor/Dialog[Move block to another section or Move * to another page]
+popup:src/app/admin/studio/StudioEditor.tsx#StudioEditor/Dialog[Saved in another tab or device]
+popup:src/app/admin/studio/StudioHealth.tsx#StudioHealth/Dialog[Website check]
+popup:src/app/admin/studio/StudioHistory.tsx#StudioHistory/Dialog[Compare with the starter or Compare “*” or Version history]
+popup:src/app/admin/studio/StudioMedia.tsx#MediaPickerDialog/Dialog
+popup:src/app/admin/studio/StudioPlan.tsx#StudioPlan/section[Plan changes]
+popup:src/app/admin/studio/StudioPublish.tsx#StudioPublish/Dialog[Nothing to publish yet or Ready to show this to shoppers?]
+popup:src/app/admin/studio/StudioSearch.tsx#StudioSearch/Dialog[Find]
+popup:src/app/admin/studio/StudioSectionLibrary.tsx#StudioSectionLibrary/div~3
+popup:src/app/admin/studio/StudioShareLink.tsx#StudioShareLink/Dialog[Share a preview of “*”]
+popup:src/app/admin/studio/StudioTour.tsx#StudioTour/div[Designer tour, step * of *]

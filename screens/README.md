@@ -5,10 +5,21 @@ A redesign is not finished until every screen has been looked at. These tools fi
 ## The list
 
 `lists/<app>.txt` holds every page, pop-up, menu, fold, question, email and printed page the code can produce.
-A shop test fails when the code gains one that isn't on it.
+A check fails when the code gains one that isn't on it.
+
+| App | What it is | Checked by |
+| --- | --- | --- |
+| `shop-admin` | the shop admin, stockroom pages included | the shop tests |
+| `studio` | the website designer | the shop tests |
+| `control-room` | the control room | the walkthrough job |
+| `platform` | sign-up, accounts, billing, help, status, emails, the public website | the walkthrough job |
+| `stockroom` | the separate stockroom app | the stockroom job |
+
+The plain-JavaScript apps (the last three) are marked as their files are served (`vanilla.mjs`), so their list has pop-ups,
+folds, menus and questions but no "views".
 
 ```bash
-node screens/run.mjs shop-admin list --write
+node screens/check.mjs shop-admin --write   # or any app above
 ```
 
 ## Before a redesign
