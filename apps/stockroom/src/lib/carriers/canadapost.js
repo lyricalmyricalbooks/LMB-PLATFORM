@@ -2438,6 +2438,10 @@ export async function buyCanadaPostLabel({
         'on every shipment. No label was bought.'
       );
     }
+    // Customs calls this number when a parcel is held, so a made-up one is worse than none.
+    if (String(destination.countryCode || 'CA').toUpperCase() !== 'CA' && !String(destination.phone ?? '').trim()) {
+      throw new Error('The customer\u2019s phone number is missing. Customs needs one on a parcel leaving Canada. No label was bought.');
+    }
   }
 
   const customerId = audit.customerNumber || normalizeCustomerNumber(DEFAULT_CP_CUSTOMER_NUMBER);

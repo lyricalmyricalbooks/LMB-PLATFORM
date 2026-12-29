@@ -321,6 +321,19 @@ describe("the receipt finder: one email that brought many", () => {
     expect([kept.size, w.door.state.binned]).toEqual([2, []]);
   });
 
+  test("one whose file couldn't be kept says which and why, costs nothing to read, and waits for the owner", async () => {
+    const missed = [{ name: "IMG_2041.HEIC", why: "type" }];
+    const w = build({ door: fakeDoor({ emails: [email(1, { skip: "no-amount", missed }), email(2, { missed: [{ name: "x".repeat(300), why: "big" }] })] }) });
+    await w.ask("start");
+    const { body } = await w.ask("check");
+    expect(w.read).toHaveLength(1);
+    expect(body.waiting.map((r) => [r.id, r.missed[0].name.length, r.missed[0].why])).toEqual([["msg-000002", 120, "big"], ["msg-000001", 13, "type"]]);
+    const kept = w.db.col("receiptInbox").get("msg-000001");
+    w.db.col("receiptInbox").set("msg-000001", { ...kept, createdAt: "2026-09-01T00:00:00.000Z" });
+    await w.actions.collect();
+    expect(w.db.col("receiptInbox").get("msg-000001").state).toBe("waiting");
+  });
+
   test("the day's limit is told, and a bad list of ids is refused", async () => {
     const door = fakeDoor();
     const w = build({ door: { state: door.state, fetch: async (url, init) => (JSON.parse(init.body).op === "receipts.pull" ? { ok: true, status: 200, json: async () => ({ emails: [], more: false, limited: true }) } : door.fetch(url, init)) } });

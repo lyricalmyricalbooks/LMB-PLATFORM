@@ -53,6 +53,14 @@ describe("sorting what was read", () => {
     ["Behind a link", { skip: "no-amount", link: "https://pay.example/1", facts: null }], ["Too much in one email", { drive: true, skip: "no-amount", facts: null }],
     ["Paid in JPY", { facts: { currency: "JPY" } }], ["Odd date", { facts: { date: "2027-11-11" } }], ["No tax number", { facts: { total: "120.00", taxNumber: "" } }], ["The tax doesn’t add up", { facts: { tax: "95.00" } }],
   ])("%s is to be checked", (title, over) => { expect(sort([mail(over as any)])[0]).toMatchObject({ group: "check", why: { title } }); });
+  it("a file we couldn't keep is always said, whatever else was found, unless the cost already has its receipt", () => {
+    const big = { missed: [{ name: "scan.pdf", why: "big" as const }] }, heic = { missed: [{ name: "IMG_1.HEIC", why: "type" as const }, { name: "IMG_2.HEIC", why: "type" as const }] };
+    expect(sort([mail({ ...big, hasFile: false })])[0]).toMatchObject({ group: "check", why: { title: "The file is too big", text: "“scan.pdf” is over 5 MB, so we couldn’t keep it. Send a smaller copy, or add the cost here and put the file on it in Expenses." } });
+    expect(sort([mail({ ...heic, skip: "no-amount", facts: null, hasFile: false })])[0]).toMatchObject({ group: "check", why: { title: "A file we can’t open", text: "We can’t open “IMG_1.HEIC”. The same goes for 1 more. Send it again as a PDF or a JPG photo." } });
+    expect(sort([mail(big)], [line({})])[0]).toMatchObject({ group: "check", line: { id: "1" }, why: { title: "The file is too big" } });
+    expect(sort([mail(big)], [line({ receipt: "kept" })])[0].group).toBe("out");
+    expect(sort([mail({ ...big, skip: "sender", facts: null })])[0].group).toBe("out");
+  });
   it("one dated in a closed month is to be checked, never added with the rest", () => {
     const [found] = sort([mail()], [], { taxCenter: { closedMonths: [{ id: "2026-11" }] } });
     expect(found).toMatchObject({ group: "check", why: { title: "A closed month", text: "November 2026 is closed. Open it again on Overview, or give this another date." } });

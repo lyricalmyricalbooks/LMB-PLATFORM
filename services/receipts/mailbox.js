@@ -28,6 +28,9 @@ export const FILE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "ima
 const PLAIN_DOWNLOAD = new Set(["", "application/octet-stream", "binary/octet-stream", "application/x-pdf", "image/jpg", "image/pjpeg"]);
 const TYPE_BY_ENDING = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" };
 const fileType = (type, name) => (PLAIN_DOWNLOAD.has(type) ? TYPE_BY_ENDING[/\.([a-z]+)$/i.exec(name.trim())?.[1]?.toLowerCase()] ?? type : type);
+/** What a receipt can come as that no shop can open: an iPhone's own photo format, a scan, a Word page. Anything else (an invite, a signature) is nothing to tell the owner about. */
+const UNREADABLE_ENDING = /\.(?:heic|heif|tiff?|docx?)$/i;
+const UNREADABLE_TYPE = /^(?:image\/(?:hei[cf](?:-sequence)?|tiff)|application\/(?:msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document))$/;
 export const FILE_MAX_BYTES = 5 * 1024 * 1024;
 export const TEXT_MAX = 12_000;
 /** Emails taken from inside one, and the largest whole email opened (Gmail sends 25 MB at most; more goes to Drive). */
@@ -87,7 +90,7 @@ export function parseMessage(message, { skipNested = false } = {}) {
     for (const found of String(h.value ?? "").match(ADDRESS) ?? []) addressedTo.add(found.toLowerCase());
   }
   let plain = "", html = "";
-  const files = [];
+  const files = [], unreadable = [];
   const walk = (part, top) => {
     if (!part || (skipNested && !top && isEmailFile(part))) return;
     const type = String(part.mimeType ?? "").toLowerCase();
@@ -95,6 +98,7 @@ export function parseMessage(message, { skipNested = false } = {}) {
     if (name || part.body?.attachmentId) {
       const kind = fileType(type, name);
       if (FILE_TYPES.has(kind)) files.push({ attachmentId: part.body?.attachmentId ?? "", data: part.body?.data ?? "", name: name || "receipt", type: kind, size: Number(part.body?.size) || 0 });
+      else if (UNREADABLE_TYPE.test(type) || UNREADABLE_ENDING.test(name.trim())) unreadable.push({ name: name || "attachment" });
     } else if (type === "text/plain" && part.body?.data) plain += `${fromB64url(part.body.data).toString("utf8")}\n`;
     else if (type === "text/html" && part.body?.data) html += fromB64url(part.body.data).toString("utf8");
     for (const child of part.parts ?? []) walk(child, false);
@@ -104,7 +108,7 @@ export function parseMessage(message, { skipNested = false } = {}) {
   const at = Number(message?.internalDate);
   return {
     id: String(message?.id ?? ""), from: first("from").slice(0, 200), subject: first("subject").slice(0, 200),
-    receivedAt: Number.isFinite(at) && at > 0 ? new Date(at).toISOString() : "", text, files, addressedTo: [...addressedTo],
+    receivedAt: Number.isFinite(at) && at > 0 ? new Date(at).toISOString() : "", text, files, unreadable, addressedTo: [...addressedTo],
     order: orderFacts(html), link: receiptLink(html), drive: sentThroughDrive({ html, text }),
   };
 }
@@ -163,7 +167,7 @@ export function receiptMailbox({ fetch, token, account, mailbox, now = () => Dat
       if (!attached.length) return { message, emails: [message] };
       const own = parseMessage(full, { skipNested: true });
       // Too much to take apart: one entry that asks the owner to send fewer at a time, never the first few as if they were all.
-      const tooMuch = { message, emails: [{ ...own, files: [], drive: true }] };
+      const tooMuch = { message, emails: [{ ...own, files: [], unreadable: [], drive: true }] };
       if (attached.some((part) => !opened(part))) {
         if (Number(full.sizeEstimate) > RAW_MAX_BYTES) return tooMuch;
         attached = attachedEmails(await wholeEmail(id));
@@ -175,7 +179,7 @@ export function receiptMailbox({ fetch, token, account, mailbox, now = () => Dat
         const sent = Date.parse(payload.headers.find((h) => /^date$/i.test(h.name))?.value ?? "");
         return [{ ...parseMessage({ id: `${id}_${i + 1}`, payload, internalDate: Number.isFinite(sent) ? sent : full.internalDate }), addressedTo: [] }];
       });
-      if (own.files.some((f) => f.type === "application/pdf" || f.size >= 20_000)) emails.unshift({ ...own, id: `${id}_0`, addressedTo: [] });
+      if (own.unreadable.length || own.files.some((f) => f.type === "application/pdf" || f.size >= 20_000)) emails.unshift({ ...own, id: `${id}_0`, addressedTo: [] });
       return { message, emails: emails.length ? emails : [message] };
     },
     /** A file of a parsed message as base64 (not base64url), or null when it is over the size a shop keeps. */

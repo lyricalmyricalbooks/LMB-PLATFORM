@@ -68,6 +68,16 @@ const OUT: Record<string, { title: string; text: string }> = {
   "no-amount": { title: "No amount in it", text: "Nothing in the email says what was paid." },
 };
 
+/** A file that came with the email and couldn't be kept, or null. */
+function missedFile(r: WaitingReceipt): Found["why"] {
+  const file = r.missed?.[0];
+  if (!file) return null;
+  const name = `“${file.name}”`, also = r.missed!.length > 1 ? ` The same goes for ${r.missed!.length - 1} more.` : "";
+  return file.why === "big"
+    ? { title: "The file is too big", text: `${name} is over 5 MB, so we couldn’t keep it.${also} Send a smaller copy, or add the cost here and put the file on it in Expenses.` }
+    : { title: "A file we can’t open", text: `We can’t open ${name}.${also} Send it again as a PDF or a JPG photo.` };
+}
+
 /** Every waiting email in its group, newest first. */
 export function sortReceipts(input: SortInput): Found[] {
   const costs = input.lines.filter((l) => l.scope !== "auto" && l.amount > 0 && isDay(l.date));
@@ -79,6 +89,8 @@ export function sortReceipts(input: SortInput): Found[] {
     const as = (group: FoundGroup, why: Found["why"] = null, line?: CostLine): Found => ({ r, group, form, name, why, ...(line ? { line } : {}) });
     const total = Number(r.facts?.total) || 0;
     if (r.drive && !total) return as("check", { title: "Too much in one email", text: "It was too big to open here. Send them again, fewer at a time." });
+    const missed = r.skip === "sender" ? null : missedFile(r);
+    if (missed && (r.skip || !r.facts || !total)) return as("check", missed);
     if (r.skip === "no-amount" && r.link) return as("check", { title: "Behind a link", text: "The email only links to its receipt. Open it to see the amount." });
     if (r.skip) return as("out", OUT[r.skip] || OUT["no-amount"]);
     if (!r.looksLike) return as("out", { title: "Not a receipt", text: "It reads like something else." });
@@ -99,12 +111,13 @@ export function sortReceipts(input: SortInput): Found[] {
     const line = same.filter(fits).sort((a, b) => Number(b.receipt === "missing") - Number(a.receipt === "missing") || near(a) - near(b))[0];
     if (line) {
       used.add(line.key);
-      return line.receipt === "missing" && line.scope === "business" ? as("match", null, line) : as("out", { title: "Already in your costs", text: line.itemTitle ? `It is kept with ${line.itemTitle}.` : "The same shop, amount and day." }, line);
+      const bare = line.receipt === "missing" && line.scope === "business";
+      return bare ? as(missed ? "check" : "match", missed, line) : as("out", { title: "Already in your costs", text: line.itemTitle ? `It is kept with ${line.itemTitle}.` : "The same shop, amount and day." }, line);
     }
     if (again) return twice();
     const maybe = same.filter((l) => near(l) <= 3);
     if (maybe.length === 1) return as("check", { title: "Maybe already in your costs", text: `“${maybe[0].desc || maybe[0].vendor}” is the same amount, ${near(maybe[0]) < 1 ? "on the same day" : "a day or so apart"}.` }, maybe[0]);
-    const why = doubt(r, form, input);
+    const why = missed || doubt(r, form, input);
     return as(why ? "check" : "new", why);
   });
 }

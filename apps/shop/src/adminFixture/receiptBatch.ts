@@ -29,6 +29,7 @@ export function showReceiptBatch(api: ReceiptInboxApi, address: string, slowly: 
       ...costs.map((e) => mail(e.vendor, e.desc, 1, Number(e.amount).toFixed(2), "", { receivedAt: `${e.date}T10:00:00.000Z`, facts: { date: e.date, currency: e.currency || "CAD" } })),
       mail("Harbour Glaze Supply", "Glaze, 2 colours", 75, "155.94", "17.94", { said: "138.00" }), mail("Brush House", "Brushes, 12", 80, "118.65", "13.65", { facts: { taxNumber: "" } }),
       mail("Studio Heat", "", 84, "", "", { facts: null, skip: "no-amount", link: "https://pay.example/r/7718", hasFile: false, subject: "View your receipt" }),
+      mail("Framing Studio", "", 87, "", "", { facts: null, skip: "no-amount", hasFile: false, subject: "Fwd: receipt photo", missed: [{ name: "IMG_2041.HEIC", why: "type" }] }), mail("Print House", "Catalogue, 200 copies", 90, "412.45", "47.45", { hasFile: false, missed: [{ name: "invoice-scan.pdf", why: "big" }] }),
       mail("Example Post", "", 20, "", "", { facts: null, skip: "notice", hasFile: false, subject: "Your parcel is on its way" }), mail("Example Bank", "", 25, "", "", { facts: null, skip: "notice", hasFile: false, subject: "New sign-in to your account" }),
       mail("Paper Fair News", "", 33, "", "", { looksLike: false, facts: {}, hasFile: false, subject: "Table bookings open next week" }), mail("Northside Clay", "Stoneware clay, 6 boxes", 30, "279.60", "32.17", { facts: { number: "4401" } }),
     ];
