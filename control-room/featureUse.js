@@ -19,7 +19,7 @@ const MAX_COUNTED = 500;
 const MAX_PRODUCTS_READ = 40;
 const FAIR_CHANNEL = "Book Fair";
 /** Features no record says anyone uses: the page asks before turning one off everywhere, without naming shops. */
-export const UNSEEN = Object.freeze(["wishlist", "searchcheck", "onesearch", "sheet", "writeall", "insights", "starterproducts", "trywebsites", "newmenus", "newstart", "startsite", "drawings", "firstweek", "cardsmail", "newshipping", "receiptfinder", "invoicelinks"]);
+export const UNSEEN = Object.freeze(["wishlist", "searchcheck", "onesearch", "searchfind", "sheet", "writeall", "insights", "starterproducts", "trywebsites", "newmenus", "newstart", "startsite", "drawings", "firstweek", "cardsmail", "newshipping", "receiptfinder", "invoicelinks"]);
 
 const some = (list) => Array.isArray(list) && list.length > 0;
 const parse = (doc) => { try { return JSON.parse(doc?.data ?? "null"); } catch { return null; } };

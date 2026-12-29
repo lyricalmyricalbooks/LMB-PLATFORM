@@ -18,5 +18,5 @@ export function newsPicture(asked) {
 /** Pages of a shop's admin a button can open: `id` is the admin's own name for the page (its Dashboard.tsx). */
 export const SHOP_PLACES = Object.freeze([
   ["catalog", "Products"], ["orders", "Orders"], ["design", "Online store"], ["customers", "Customers"], ["bookings", "Bookings"], ["giftCards", "Gift cards"], ["discounts", "Discounts"],
-  ["newsletter", "Newsletter"], ["searchCheck", "Search"], ["collections", "Collections"], ["reviews", "Reviews"], ["analytics", "Analytics"], ["helper", "Helper"], ["help", "Help"],
+  ["newsletter", "Newsletter"], ["searchCheck", "SEO"], ["collections", "Collections"], ["reviews", "Reviews"], ["analytics", "Analytics"], ["helper", "Helper"], ["help", "Help"],
 ].map(([id, words]) => Object.freeze({ id, words })));

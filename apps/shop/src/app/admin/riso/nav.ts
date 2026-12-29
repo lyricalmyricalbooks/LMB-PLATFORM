@@ -65,9 +65,9 @@ export const NAV: NavEntry[] = [
   { id: "channels", label: "Channels", icon: Share2 },
   // Posting a product to the connected accounts, now or later (plan 27.6), next to Discounts like Shopify's Marketing.
   { id: "socialPosts", label: "Social posts", icon: Send },
-  // Search (search helpers plan, 3 December 2026; SearchPage.tsx): how ready the pages are for Google, filling in the
+  // SEO (called Search until 29 December 2026; SearchPage.tsx): how ready the pages are for Google, filling in the
   // missing text, and whether AI tools may read the shop.
-  { id: "searchCheck", label: "Search", icon: SearchCheck },
+  { id: "searchCheck", label: "SEO", icon: SearchCheck },
   // Design (redesign, 11 November 2026): where the look stands and the pages, with Open Studio (DesignHome.tsx).
   { id: "design", label: "Design", icon: Palette },
   // The website in other languages (languages/LanguagesPage.tsx).
@@ -455,7 +455,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   channels: { title: "Channels", description: "Every place your products can sell, in one list." },
   design: { title: "Online store", description: "How your website looks, and its pages." },
   socialPosts: { title: "Social posts", description: "Post your products to your connected accounts, now or at a time you pick." },
-  searchCheck: { title: "Search", description: "How people find you on Google, and what to fix next." },
+  searchCheck: { title: "SEO", description: "How people find you on Google, and what helps you rank higher." },
   messages: { title: "Messages", description: "Messages people send you from the contact form on your website." },
   settings: { title: "Settings", description: "Your shop's details, shipping, payments and emails." },
   shipping: { title: "Shipping", description: "Where you ship to and what it costs." },

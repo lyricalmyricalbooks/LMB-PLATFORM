@@ -1,7 +1,10 @@
-# One Search page (29 December 2026)
+# One Search page, called SEO (29 December 2026)
+
+The page is called **SEO** in the menu since the evening of 29 December 2026 (Julian: "rename it to SEO"); the code still says
+search. "search" still finds it at the top of the admin and in the Helper.
 
 Marketing › Search was two views (What to fix, What people searched). It is one page now (Julian, 29 December 2026:
-"do what you recommend … ensure it is user friendly", "Just build it please"). The control room's **Search on one page**
+"do what you recommend … ensure it is user friendly", "Just build it please"). The control room's **SEO on one page**
 switch (`onesearch`, on for everyone) brings the two views back; `Dashboard.tsx` passes `classic`.
 
 - `SearchPage.tsx` holds the work (load, fill in, undo, save words, AI tools) for both looks. `SearchDesk.tsx` draws the

@@ -49,6 +49,9 @@ import { inventoryLinkApi } from "./inventoryLinkApi";
 import type { InventoryLinks } from "./inventoryLink";
 import { productHref } from "../lib/productHref";
 import { isLiveBook } from "../features/site/liveBook";
+import { useAdminFeatures } from "./featuresApi";
+import { DeleteProductDialog } from "./DeleteProductDialog";
+import { deleteProductAndSend, hadAnAddress } from "./deleteProduct";
 import { putOnLinkPage, useLinkPageOn } from "./putOnLinkPage";
 import { stockText } from "../../shared/soldByAmount";
 
@@ -191,10 +194,11 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
     ? `${w(" Still used by other books: ")}${references.map(r => `“${r.title}” (in ${r.usedBy.join(", ")})`).join("; ")}. Those box sets / recommendations will lose it.`
     : "";
 
-  const deleteOne = async (book: any) => {
+  const askWhere = !useAdminFeatures().off.includes("searchfind") && !!deleting && hadAnAddress(deleting);
+  const deleteOne = async (book: any, to = "") => {
     try {
-      await adminApi.deleteBook(book.id);
-      toast.success("Title deleted");
+      const problem = await deleteProductAndSend(book, to);
+      if (problem) toast.error(problem); else toast.success(to ? "Deleted. Its old link leads to the new page." : "Title deleted");
       loadBooks();
     } catch { toast.error("Failed to delete"); }
   };
@@ -497,7 +501,9 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
       <ConfirmDialog open={leaving} title="Leave without saving?" confirmLabel="Leave without saving"
         message="Your changes in the table aren't saved yet. They'll be lost." tone="danger"
         onConfirm={() => { setLeaving(false); setTableDirty(false); setView(leavingTo); }} onCancel={() => setLeaving(false)} />
-      <ConfirmDialog open={!!deleting} title={w("book") === "book" ? "Delete this title?" : "Delete this product?"} confirmLabel={w("book") === "book" ? "Delete title" : "Delete product"}
+      {askWhere && <DeleteProductDialog book={deleting} books={books} title={`Delete ${deleting.title || "this product"}?`} note={referenceText.trim() || undefined}
+        onDelete={(to) => { const b = deleting; setDeleting(null); void deleteOne(b, to); }} onClose={() => setDeleting(null)} />}
+      <ConfirmDialog open={!!deleting && !askWhere} title={w("book") === "book" ? "Delete this title?" : "Delete this product?"} confirmLabel={w("book") === "book" ? "Delete title" : "Delete product"}
         message={deleting ? `Are you sure you want to delete “${deleting.title}”? This cannot be undone.${referenceText}` : ""}
         onConfirm={() => { const b = deleting; setDeleting(null); deleteOne(b); }} onCancel={() => setDeleting(null)} />
     </div>

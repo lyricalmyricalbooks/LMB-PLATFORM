@@ -22,14 +22,19 @@ function alike(a: Set<string>, b: Set<string>): number {
   return a.size + b.size ? (2 * both) / (a.size + b.size) : 0;
 }
 
-/** Each lost address with the page most like it, most asked for first. Two pages equally alike: the owner picks. */
-export function forwards(missed: readonly MissedPage[], shop: { books: any[]; pages: any[]; settings?: any }): Forward[] {
+/** Every page of the shop an old address can lead to, with the words it is known by. */
+export function missedPlaces(shop: { books: any[]; pages: any[]; settings?: any }): { to: string; name: string; words: Set<string>[] }[] {
   const base = productBase(shop.settings?.sells);
-  const places = [
+  return [
     ...(shop.settings?.shopKind === "services" ? [] : shop.books.filter((b) => b?.status === "published" && (b.slug || b.id)).map((b) => ({ to: `/${base}/${encodeURIComponent(b.slug || b.id)}`, name: String(b.title || "Untitled"), words: [wordsOf(String(b.slug || "")), wordsOf(String(b.title || ""))] }))),
     ...shop.pages.filter((p) => p?.status === "published" && p.slug).map((p) => ({ to: `/page/${encodeURIComponent(p.slug)}`, name: String(p.title || "Untitled"), words: [wordsOf(String(p.slug)), wordsOf(String(p.title || ""))] })),
     ...(Array.isArray(shop.settings?.collections) ? shop.settings.collections : []).filter((c: any) => c?.name && c.hidden !== true).map((c: any) => ({ to: `/collections/${slugOf(c.slug || c.name)}`, name: String(c.name), words: [wordsOf(String(c.name))] })),
   ];
+}
+
+/** Each lost address with the page most like it, most asked for first. Two pages equally alike: the owner picks. */
+export function forwards(missed: readonly MissedPage[], shop: { books: any[]; pages: any[]; settings?: any }): Forward[] {
+  const places = missedPlaces(shop);
   return missed.filter((m) => m.times >= MISSED_ENOUGH).sort((a, b) => b.times - a.times).map((m) => {
     let last = m.path.split("/").filter(Boolean).pop() || "";
     try { last = decodeURIComponent(last); } catch { /* as it came */ }

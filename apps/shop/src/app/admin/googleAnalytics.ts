@@ -1,3 +1,4 @@
+import type { MissedPage } from "../../shared/missedPages";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { auth, db } from "../../lib/firebase";
 import { functionFetch } from "../lib/functionsBase";
@@ -84,6 +85,9 @@ export interface SearchTotals { clicks: number; impressions: number; ctr: number
 export type SeenOpened = { clicks: number; impressions: number };
 /** A page whose Google words changed on `day`; from `ready` on there are four weeks each side to compare. */
 export type SearchFix = { key: string; name: string; day: string; ready: string; before: number | null; after: number | null };
+/** What Google said about each page the last time it was asked, and the addresses people asked for that lead nowhere. */
+export type FoundPage = { url: string; verdict: string; /** Google's own reason. */ state: string; /** The address Google lists instead. */ as: string };
+export type FindingAnswer = { /** Switched off in the control room. */ off?: true; checkedAt?: string; pages?: FoundPage[]; missed?: MissedPage[] };
 export interface SearchConsoleAnswer {
   connected: boolean; code?: string; error?: string; serviceAccount?: string; enableApiUrl?: string;
   sites?: Array<{ siteUrl: string; permissionLevel: string }>; site?: string;
@@ -154,6 +158,8 @@ export const googleAnalyticsApi = {
   /** Marketing › Search, "Did your fixes help?" (functions/searchFixes.js): notes pages whose Google words changed, and reads what each change brought. */
   noteFixes: (pages: { key: string; name: string }[]): Promise<{ noted: number }> => call({ action: "searchConsole", op: "noteFixes", pages }),
   searchFixes: (): Promise<{ pages: SearchFix[] }> => call({ action: "searchConsole", op: "fixes" }),
+  /** Marketing › SEO, "Can Google find you?" (functions/searchFinding.js): which pages Google lists, and addresses that lead nowhere. */
+  searchFinding: (): Promise<FindingAnswer> => call({ action: "searchConsole", op: "finding" }),
   /** Books › Google indexing: is each page in Google's index? (up to 30 addresses on the shop's own domain) */
   searchConsoleInspect: (urls: string[]): Promise<SearchConsoleAnswer> => call({ action: "searchConsole", op: "inspect", urls }),
   /** The Search Console property to read ("sc-domain:…" or "https://…/"), in admin-only adminSecrets/googleAnalytics. */

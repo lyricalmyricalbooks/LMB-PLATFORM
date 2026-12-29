@@ -11,6 +11,7 @@ import { bookReferences } from "../catalogList";
 import { catalogPublishIssues } from "../catalogPublishReview";
 import { addressKey, dispatchProblem, packingKey } from "../fulfillment";
 import { invalidateOrders } from "../ordersCache";
+import { deleteProductAndSend, placeFor } from "../deleteProduct";
 import { chargedOf, formatMinor, parseMoneyToMinor, refundableMinor } from "../orderLines";
 import { providerName } from "../providerWords";
 import { missingLawFacts } from "../typeFacts";
@@ -150,10 +151,13 @@ const deleteProduct: Finisher = {
   busy: "Deleting…",
   async check({ id }) {
     const book = await productNow(id), all: any[] = await adminApi.getAllBooks({ includePrivate: false });
-    const [used] = bookReferences([id], all);
-    return { yes: `Delete ${book.title}`, rows: [["Its photos", "Are deleted with it"], ["Past orders", "Keep its name and price"], ...(used ? [["Still used by", used.usedBy.join(", ")] as [string, string]] : []), GONE] };
+    const [used] = bookReferences([id], all), place = await placeFor(book, all);
+    return { yes: `Delete ${book.title}`, rows: [["Its photos", "Are deleted with it"], ["Past orders", "Keep its name and price"], ...(place ? [["Its old link", `Leads to ${place.name}`] as [string, string]] : []), ...(used ? [["Still used by", used.usedBy.join(", ")] as [string, string]] : []), GONE] };
   },
-  async run({ id }) { await adminApi.deleteBook(id); return "Deleted."; },
+  async run({ id }) {
+    const book = await productNow(id), place = await placeFor(book, await adminApi.getAllBooks({ includePrivate: false }));
+    return (await deleteProductAndSend(book, place?.to || "")) || (place ? `Deleted. Its old link leads to ${place.name}.` : "Deleted.");
+  },
 };
 
 const deleteCollection: Finisher = {

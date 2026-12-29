@@ -319,7 +319,7 @@ export function searchLine(view) {
   return hidden ? `Google can’t show ${plural(hidden, "shop’s website", "shops’ websites")}` : "Google can find every live website";
 }
 
-/** Shops whose Search page has no figures from Google, and why: never connected, a sign-in Google ended, or no answer. */
+/** Shops whose SEO page has no figures from Google, and why: never connected, a sign-in Google ended, or no answer. */
 export function withoutGoogle(shops) {
   const why = (sc) => (!sc?.connected ? ["none", "Never connected"] : sc.reconnect ? ["warn", "Needs connecting again", "Google ended its sign-in"] : sc.error ? ["warn", "No answer", "Google didn’t give its figures last night"] : null);
   const rank = (state) => (state[0] === "warn" ? 0 : 1);
@@ -376,5 +376,5 @@ export function renderReadyForGoogle({ el, totals: t, unread }) {
       t.keptOff ? ["Kept off Google by the shop", String(t.keptOff)] : null,
       t.aiAway ? ["Shops that ask AI tools to stay away", String(t.aiAway)] : null,
     ]),
-    el("p", { className: "cr-board-lead", textContent: `Each shop fixes its own under Marketing, Search.${unread.length ? ` ${namesLine(unread.map((u) => u.pressName))} couldn’t be read.` : ""}` }));
+    el("p", { className: "cr-board-lead", textContent: `Each shop fixes its own under Marketing, SEO.${unread.length ? ` ${namesLine(unread.map((u) => u.pressName))} couldn’t be read.` : ""}` }));
 }

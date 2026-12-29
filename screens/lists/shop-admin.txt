@@ -672,6 +672,9 @@ popup:src/app/admin/Bookings.tsx#WaitingDialog/Dialog[Liste d’attente · or Wa
 popup:src/app/admin/Bookings.tsx#WaitlistDrawer/Drawer
 popup:src/app/admin/BulkChangeDialog.tsx#BulkChangeDialog/Dialog
 popup:src/app/admin/BulkSaleDialog.tsx#BulkSaleDialog/Dialog[Put on sale]
+popup:src/app/admin/CanGoogleFind.tsx#CanGoogleFind/Dialog[Broken links]
+popup:src/app/admin/CanGoogleFind.tsx#CanGoogleFind/Dialog[Hard to reach]
+popup:src/app/admin/CanGoogleFind.tsx#CanGoogleFind/Dialog[Pages Google left out]
 popup:src/app/admin/CartsWaiting.tsx#CartsWaiting/Drawer[Left in carts this week]
 popup:src/app/admin/CatalogReviewDialog.tsx#CatalogReviewDialog/Dialog[Review before publishing or Review before moving to draft]
 popup:src/app/admin/ChangeShopTypeDialog.tsx#ChangeShopTypeDialog/Dialog
@@ -688,6 +691,7 @@ popup:src/app/admin/CollectionsPage.tsx#PlaceProduct/Dialog[Where does it go?]
 popup:src/app/admin/Customers.tsx#Customers/Dialog[Export customers]
 popup:src/app/admin/Customers.tsx#Customers/Dialog[Save as group]
 popup:src/app/admin/Dashboard.tsx#Dashboard/Dialog
+popup:src/app/admin/DeleteProductDialog.tsx#DeleteProductDialog/Dialog
 popup:src/app/admin/DeskPlans.tsx#TimeOffDialog/Dialog[Ask for time off]
 popup:src/app/admin/DigitalUpdateCard.tsx#DigitalUpdateCard/Dialog[Tell * *?]
 popup:src/app/admin/DiscountMoveDialog.tsx#DiscountMoveDialog/Dialog[Bring discount codes over]

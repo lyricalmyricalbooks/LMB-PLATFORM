@@ -2455,6 +2455,16 @@ if (new URLSearchParams(location.search).get("page") === "search-check") {
     : google === "new" || google === "quiet" ? { connected: true, report: { totals: { current: none, previous: google === "quiet" ? { ...none, impressions: 80 } : none }, queries: [], pages: [] } }
     : { connected: true, report: searchFigures(range) };
   googleAnalyticsApi.searchFixes = async () => ({ pages: q.get("fixes") === "none" ? [] : searchFixesSample() });
+  // "Can Google find you?": `&find=clean` has nothing to fix, `loading`, `busy` when it can't be read.
+  const { findingSample } = await import("./searchSample");
+  if (q.get("find") === "clean") { (shop.settings.collections as any[])[0].productIds = books.map((b) => b.id); for (const p of pages) p.showInFooter = true; }
+  let sentOn: any[] = [];
+  googleAnalyticsApi.searchFinding = async () => q.get("find") === "loading" ? new Promise<never>(() => {}) : q.get("find") === "busy" ? Promise.reject(new Error("busy")) : findingSample(q.get("find") === "clean" || ready, ["off", "soon", "again", "linking", "new"].includes(google));
+  api.getRedirects = async () => sentOn;
+  api.saveRedirects = record("saveRedirects", (list: any[]) => (sentOn = list));
+  api.getCollections = async () => shop.settings.collections;
+  api.changeCollections = record("changeCollections", (change: any) => { shop.settings.collections = change(shop.settings.collections); });
+  api.getPublicSettings = async () => shop.settings;
   if (q.get("search") === "empty") { books.length = 0; pages.length = 0; Object.assign(shop.settings, { collections: [], bookingsLive: false, eventsLive: false }); }
   api.getSettings = async () => ({ ...shop.settings, ...(q.get("ai") === "off" ? { aiCrawlers: false } : {}) });
 }

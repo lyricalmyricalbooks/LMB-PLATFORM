@@ -48,7 +48,7 @@ export function AddToCollectionDialog({ books, onClose }: { books: any[]; onClos
   const n = ids.length;
   return (
     <Dialog open onClose={onClose} title="Add to collection" appearance="light"
-      description={`${n} product${n === 1 ? "" : "s"} go at the end of the collection. Their categories don't change.`}
+      description={`${n} product${n === 1 ? " goes" : "s go"} at the end of the collection. Their categories don't change.`}
       footer={<>
         <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
         <PrimaryButton disabled={saving || !ready} onClick={() => void save()}>{saving ? "Adding…" : pick === NEW ? "Make it and add" : `Add ${adding || ""}`.trim()}</PrimaryButton>
