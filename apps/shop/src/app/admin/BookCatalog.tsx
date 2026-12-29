@@ -161,6 +161,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   // Live products shoppers see without a photo (they show the filler tile in the website's colours until one is added).
   const [viewFilter, setViewFilter] = useState<CatalogViewFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  useHandOver("newProduct", onAdd);
   useHandOver<{ find: string }>("products", (p) => { setSearchQuery(p.find); setViewFilter("all"); setTagFilter(""); });
   // Products round two, step 15: live products with no real sale in 90 days (null while the orders load).
   const [orders, setOrders] = useState<any[] | null>(null);

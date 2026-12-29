@@ -98,7 +98,7 @@ export function Bookings({ shopName = "", settings }: { shopName?: string; setti
   // The team's day: one column per person (shown once the shop lists people). Moving it to another week moves the week.
   const [teamDayShown, setTeamDayShown] = useState(today);
   const showDay = (d: string) => { setTeamDayShown(d); if (weekStartOf(d) !== monday) setMonday(weekStartOf(d)); };
-  useHandOver<{ day?: string; tab?: "hours" }>("calendar", (p) => { setTab(p.tab || "calendar"); if (!p.day) return; setMonth(monthStartOf(p.day)); showDay(p.day); });
+  useHandOver<{ day?: string; tab?: "hours"; create?: boolean }>("calendar", (p) => { setTab(p.tab || "calendar"); if (p.create) setCreating(true); if (!p.day) return; setMonth(monthStartOf(p.day)); showDay(p.day); });
   const pickView = (v: CalendarView) => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* private window: not remembered */ } };
 
   const [waitState, setWaitState] = useState<"loading" | "ready" | "error">("loading");
@@ -337,7 +337,7 @@ export function Bookings({ shopName = "", settings }: { shopName?: string; setti
 
       {open && <BookingDrawer booking={open} services={setup.services} settings={setup.settings} onClose={() => setOpen(null)} onRebook={(init) => { setOpen(null); setRebookData(init); setCreating(true); }} />}
       {waitlistOpen && <WaitlistDrawer services={setup.services} settings={setup.settings} rows={waitlistRows} state={waitState} onChanged={reloadWaitlist} onClose={() => setWaitlistOpen(false)} />}
-      {creating && <NewBookingDialog services={setup.services} settings={setup.settings} startAt={bookAt?.start} initial={rebookData || (bookAt?.staffId ? { staffId: bookAt.staffId } : undefined)} onClose={() => { setCreating(false); setBookAt(null); setRebookData(null); }}
+      {creating && !noServices && <NewBookingDialog services={setup.services} settings={setup.settings} startAt={bookAt?.start} initial={rebookData || (bookAt?.staffId ? { staffId: bookAt.staffId } : undefined)} onClose={() => { setCreating(false); setBookAt(null); setRebookData(null); }}
         onBlockInstead={bookAt ? () => { setBlocking(bookAt); setCreating(false); setBookAt(null); } : undefined} />}
       {blocking && <BlockDialog settings={setup.settings} services={setup.services} start={blocking.start} staffId={blocking.staffId} onClose={() => setBlocking(null)} onSaved={(blocks) => { setBlocks(blocks); setBlocking(null); }} />}
       {blockShown && <BlockDialog settings={setup.settings} services={setup.services} block={blockShown.block} onClose={() => setBlockShown(null)} onSaved={(blocks) => { setBlocks(blocks); setBlockShown(null); }} />}

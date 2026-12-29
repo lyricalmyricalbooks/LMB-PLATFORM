@@ -68,6 +68,13 @@ describe("the search box before anything is typed", () => {
     expect(ran).toEqual(["repeats"]);
     expect(everything()).toBeNull();
   });
+  it("lets go of the cursor before it opens a pick, so a question on the way can't bring the panel back", async () => {
+    let held: Element | null = null;
+    await mount({ browse: [{ id: "orders", label: "Orders", pages: [{ id: "orders", label: "Orders", run: () => { held = document.activeElement; } }] }] });
+    act(() => box().focus());
+    act(() => everything()!.querySelector("button")!.click());
+    expect(held).toBe(document.body);
+  });
   it("leaves Enter to the button it is pressed on", async () => {
     await mount({ browse });
     act(() => box().focus());

@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { jobLabel, orderByNumber, searchJobs, type SearchJob } from "../searchActions";
+import { jobFits, jobLabel, orderByNumber, searchJobs, type SearchJob } from "../searchActions";
 import { ArrowRight, ChevronDown, Construction, Copy, DoorClosed, DoorOpen, LayoutDashboard, MoreHorizontal, Plus, Search, SlidersHorizontal, Store, X } from "lucide-react";
 import { MenuFace, MenuSheet, useNewMenus } from "../pickers/newMenus";
 import { adminApi } from "../api";
 import { getOrdersCached } from "../ordersCache";
-import { findPlaces } from "../searchEverywhere";
+import { findPlaces, findPlacesLoosely } from "../searchEverywhere";
 import { matchCustomers, matchOrders, matchSite } from "../globalSearch";
 import { INVENTORY_APP_URL, inventoryBookUrl, inventorySearchUrl, matchAppBooks, openInventoryApp, type AppBookEntry } from "../appSwitch";
 import { useShopWords } from "../shopWords";
@@ -27,7 +27,8 @@ const openInApp = (url: string = INVENTORY_APP_URL) => { if (!openInventoryApp(w
 /** One menu item in the "everything" panel; one with a single page is just its own name. */
 export type BrowseGroup = { id: string; label: string; icon?: ComponentType<any>; tone?: string; pages: { id: string; label: string; run: () => void }[] };
 
-export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCustomer, shortcut = true, appBooks = null, appConnected = false, request, onJob, onDesigner, onOpenPage, onOpenCollection, collections, blogOff, waysOffered = false, browse }: {
+const EVERYTHING = { stockroom: true, orderForm: true };
+export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCustomer, shortcut = true, appBooks = null, appConnected = false, request, onJob, jobsNeed = EVERYTHING, onDesigner, onOpenPage, onOpenCollection, collections, blogOff, waysOffered = false, browse }: {
   destinations: Array<{ id: string; label: string; /** Where it is ("Marketing"), shown beside it. */ where?: string; keywords?: readonly string[]; run: () => void }>;
   onOpenBook: (book: any) => void;
   onOpenOrder?: (id: string) => void;
@@ -42,6 +43,7 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
   request?: { q: string; n: number } | null;
   /** Search that does things (simpler admin, change 10): runs a job typed in the box ("add product", "refund 1042"). */
   onJob?: (job: SearchJob, order?: any) => void;
+  /** Left out: a shop with everything. */ jobsNeed?: { stockroom: boolean; orderForm: boolean };
   /** Looks for the same words in the designer (its settings, words and parts of pages). */
   onDesigner?: (words: string) => void;
   /** The website's own pages and blog posts, found by name. They are read on first focus, only when this is given. */
@@ -138,15 +140,19 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
     ] : [];
     const jobs = onJob ? searchJobs(q, [w("product"), "product", "book", "item"]).flatMap((job) => {
       const order = job.kind === "order" ? orderByNumber(orders || [], job.number) : undefined;
-      if ((job.kind === "order" && !order) || (job.kind === "waysToSell" && !waysOffered)) return [];
+      if (!jobFits(job, jobsNeed) || (job.kind === "order" && !order) || (job.kind === "waysToSell" && !waysOffered)) return [];
       return [{ key: `do-${job.kind}-${job.kind === "order" ? job.number : ""}`, label: jobLabel(job.kind === "order" && order ? { ...job, number: String(order.orderId || order.id).replace(/^#/, "") } : job, w("product")), kind: "Do", run: () => onJob(job, order) }];
     }) : [];
     // The website's own settings are too many to list here: hand the words to the designer's Find. Last, and only once the
     // books are in, so Enter never leaves this page while they load.
     const designer = onDesigner && term.length > 1 && booksState !== "loading" && booksState !== "idle"
       ? [{ key: "designer", label: `Look for “${q.trim()}” in the designer`, kind: DESIGNER_KIND, where: "Website", run: () => onDesigner(q.trim()) }] : [];
-    return [...jobs, ...nav, ...bk, ...site, ...ord, ...cust, ...designer, ...inApp];
-  }, [q, books, booksState, orders, destinations, onOpenBook, onOpenOrder, onOpenCustomer, appBooks, appConnected, onJob, onDesigner, onOpenPage, onOpenCollection, pages, collections, blogOff, waysOffered, w]);
+    // A whole phrase ("change password") finds its page word by word, once nothing carries the words as typed.
+    const found = nav.length + bk.length + site.length + ord.length + cust.length;
+    const loose = found || booksState === "loading" || booksState === "idle" ? [] : findPlacesLoosely(destinations, term)
+      .map((d) => ({ key: `nav-${d.id}`, label: d.label, kind: "Go to", where: d.where, run: d.run }));
+    return [...jobs, ...nav, ...loose, ...bk, ...site, ...ord, ...cust, ...designer, ...inApp];
+  }, [q, books, booksState, orders, destinations, onOpenBook, onOpenOrder, onOpenCustomer, appBooks, appConnected, onJob, jobsNeed.stockroom, jobsNeed.orderForm, onDesigner, onOpenPage, onOpenCollection, pages, collections, blogOff, waysOffered, w]);
   // What this admin found itself (the inventory app rows don't count as "something found").
   const ownCount = results.filter((r) => r.kind !== APP_KIND && r.kind !== DESIGNER_KIND).length;
 
@@ -158,7 +164,9 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
   }, []);
 
   const input = () => boxRef.current?.querySelector<HTMLInputElement>("input[type='search']");
-  const choose = (t?: SearchTarget) => { if (!t) return; t.run(); setQ(""); setOpen(false); setPhoneOpen(false); };
+  // The box lets go of the cursor first: a question asked on the way (unsaved settings) hands it back when it closes,
+  // and back in the box the panel would open again over the page.
+  const choose = (t?: { run: () => void }) => { if (!t) return; input()?.blur(); t.run(); setQ(""); setOpen(false); setPhoneOpen(false); };
   const close = () => { setOpen(false); setPhoneOpen(false); };
   const showList = open && q.trim().length > 0;
   // Phones show a search button; it opens the box across the whole top bar.
@@ -197,8 +205,8 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
             return (
               <section key={g.id} className="rp-browse-group" data-tone={g.tone}>
                 <h3>{g.icon && <span className="rp-browse-icon" aria-hidden="true"><g.icon size={15} strokeWidth={1.75} /></span>}
-                  {own ? <button type="button" onClick={() => { own.run(); close(); }}>{g.label}</button> : g.label}</h3>
-                {rest.length > 0 && <ul>{rest.map((p) => <li key={p.id}><button type="button" onClick={() => { p.run(); close(); }}>{p.label}</button></li>)}</ul>}
+                  {own ? <button type="button" onClick={() => choose(own)}>{g.label}</button> : g.label}</h3>
+                {rest.length > 0 && <ul>{rest.map((p) => <li key={p.id}><button type="button" onClick={() => choose(p)}>{p.label}</button></li>)}</ul>}
               </section>
             );
           })}</div>

@@ -3,6 +3,7 @@ import { PaymentReview } from "./PaymentReview";
 import { LinkedOrders } from "./LinkedOrders";
 import { ReturnsQueue } from "./ReturnsQueue";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useHandOver } from "./helper/handOver";
 import { US_SHOP } from "./moneySign";
 import { OrderDetail } from "./OrderDetail";
 import { PastOrdersDialog } from "./PastOrdersDialog";
@@ -86,6 +87,8 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
   const [filter, setFilter] = useState<ListFilter>("all");
   const [makingLink, setMakingLink] = useState(false);
   const linksOff = useAdminFeatures().off.includes("paylinks");
+  // "Create order" on Home or in the search box opens the form, not only this list.
+  useHandOver("newOrder", () => { if (linksOff) return; setLayout("grid"); setMakingLink(true); });
   // Bring past orders over (plan 23.7), on the page a press lands on, not only in the Table layout (plan 23.22).
   const [bringingPast, setBringingPast] = useState(false);
   const [shown, setShown] = useState(PAGE);
@@ -294,6 +297,18 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
     </Board>
   );
 
+  const makeOrder = (
+    <PaymentLinkDialog open={makingLink} onClose={() => setMakingLink(false)} loadBooks={loadOrderBooks} makeLink={adminApi.makePaymentLink}
+      onMade={async (orderId) => {
+        setMakingLink(false);
+        toast.success("Payment link made. Copy it or email it from the order.");
+        const made = await adminApi.getOrderById(orderId).catch(() => null);
+        if (!made) { toast.error("The link was made, but the order didn't open. Find it under Unpaid."); return; }
+        setOrders(patchOrdersCache(made) || [made]);
+        openInStation(made.id);
+      }} />
+  );
+
   // Phones, concept A "Pocket Pressroom": four tabs, the three figures, one search, a flat sheet of rows, and
   // Start shipping / Pick list pinned to the bottom. An open order fills the screen (its own Back returns here).
   if (phone && !selectedId) {
@@ -309,6 +324,8 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
       <div className="rp-stack od-phone" style={{ gap: 16 }}>
         <style>{DESK_CSS}</style>
         {confirmNode}
+        {!linksOff && <PageActions><SecondaryButton onClick={() => setMakingLink(true)}>Create order</SecondaryButton></PageActions>}
+        {makeOrder}
         {shipping && !search ? board(openOnPhone, toPack.length > 1 ? <SecondaryButton onClick={printPickList}>Pick list</SecondaryButton> : null) : null}
         <FilterTabs<PhoneTab> label="Order lists" value={only ? "open" : phoneTab} onChange={pickPhoneTab} tabs={[
           { id: "ship", label: "To ship", count: orders ? stats.toShip : "–" },
@@ -457,15 +474,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
         <ReturnsQueue orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openInStation} />
         <LinkedOrders orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openInStation} />
         {bringingPast && <PastOrdersDialog onClose={() => setBringingPast(false)} onDone={() => void refreshOrdersCache().then((data) => { setOrders(data); setFailed(false); }).catch(() => setFailed(true))} />}
-        <PaymentLinkDialog open={makingLink} onClose={() => setMakingLink(false)} loadBooks={loadOrderBooks} makeLink={adminApi.makePaymentLink}
-          onMade={async (orderId) => {
-            setMakingLink(false);
-            toast.success("Payment link made. Copy it or email it from the order.");
-            const made = await adminApi.getOrderById(orderId).catch(() => null);
-            if (!made) { toast.error("The link was made, but the order didn't open. Find it under Unpaid."); return; }
-            setOrders(patchOrdersCache(made) || [made]);
-            openInStation(made.id);
-          }} />
+        {makeOrder}
         {showTest ? <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>{testToggle}</div> : null}
         <ListCard label="Orders" head={<>
           <FilterTabs<ListFilter> label="Which orders to show" value={only || filter === "refunded" ? "" : filter} onChange={pickList} tabs={[

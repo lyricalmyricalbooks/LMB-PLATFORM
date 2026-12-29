@@ -346,15 +346,15 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false,
           ...(counts["in-person"] ? [{ label: segLabel("in-person"), hint: String(counts["in-person"]), checked: seg === "in-person", onSelect: () => setSeg(seg === "in-person" ? "all" : "in-person") }] : []),
           ...(withAccount || onlyAccounts ? [{ label: "Has an account", hint: String(withAccount), checked: onlyAccounts, onSelect: () => setOnlyAccounts(!onlyAccounts) }] : []),
           ...(["subscribed", "none", "opted-out"] as const).map((v) => ({
-            label: v === "subscribed" ? "Newsletter: subscribed" : v === "none" ? "Newsletter: not subscribed" : "Newsletter: opted out",
+            group: "Newsletter", label: v === "subscribed" ? "Gets it" : v === "none" ? "Doesn’t get it" : "Left the list",
             checked: consentFilter === v, onSelect: () => setConsentFilter(consentFilter === v ? "all" : v),
           })),
-          ...allTags.map((t) => ({ label: `Tag: ${t}`, checked: tagFilter === t, onSelect: () => setTagFilter(tagFilter === t ? "" : t) })),
-          ...(countries.length > 1 ? countries.map((c) => ({ label: `Country: ${c.country}`, hint: String(c.count), checked: country === c.country, onSelect: () => setCountry(country === c.country ? "" : c.country) })) : []),
-          ...groups.map((g) => ({ label: `Group: ${g.name}`, checked: currentGroup?.id === g.id, onSelect: () => (currentGroup?.id === g.id ? clearFilters() : applyGroup(g.id)) })),
-          ...(filtered && !currentGroup && !onlyAccounts ? [{ label: "Save these filters as a group", onSelect: () => setNaming("") }] : []),
-          ...(currentGroup ? [{ label: `Delete the group “${currentGroup.name}”`, tone: "danger" as const, onSelect: () => { if (!groupBusy) void deleteGroup(currentGroup); } }] : []),
-          ...(filtered ? [{ label: "Clear filters", onSelect: clearFilters }] : []),
+          ...allTags.map((t) => ({ group: "Tags", label: t, checked: tagFilter === t, onSelect: () => setTagFilter(tagFilter === t ? "" : t) })),
+          ...(countries.length > 1 ? countries.map((c) => ({ group: "Country", label: c.country, hint: String(c.count), checked: country === c.country, onSelect: () => setCountry(country === c.country ? "" : c.country) })) : []),
+          ...groups.map((g) => ({ group: "Saved groups", label: g.name, checked: currentGroup?.id === g.id, onSelect: () => (currentGroup?.id === g.id ? clearFilters() : applyGroup(g.id)) })),
+          ...(filtered && !currentGroup && !onlyAccounts ? [{ group: "This list", label: "Save these filters as a group", onSelect: () => setNaming("") }] : []),
+          ...(currentGroup ? [{ group: "This list", label: `Delete the group “${currentGroup.name}”`, tone: "danger" as const, onSelect: () => { if (!groupBusy) void deleteGroup(currentGroup); } }] : []),
+          ...(filtered ? [{ group: "This list", label: "Clear filters", onSelect: clearFilters }] : []),
         ]} />
         <ActionMenu label="Sort customers" text={phone ? "Sort" : SORTS[sort]} actions={(Object.keys(SORTS) as Sort[]).map((id) => ({ label: SORTS[id], checked: sort === id, onSelect: () => setSort(id) }))} />
       </>}>

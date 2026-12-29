@@ -38,7 +38,7 @@ export function LogSeveralCard({ taxCenter, onSaved, today = todayText(), bare }
       if (result.status === "saved" || result.status === "unchanged") {
         onSaved((result.value as Row) || {});
         const d = describeResult(result);
-        setNote({ tone: d.tone, text: d.tone === "ok" && !result.merged ? `Logged ${ready.length} ${ready.length === 1 ? "expense" : "expenses"}.` : d.text });
+        setNote({ tone: d.tone, text: d.tone === "ok" && !result.merged ? `Logged ${ready.length} ${ready.length === 1 ? "cost" : "costs"}.` : d.text });
         setText(""); firstId.current = Date.now() * 10;
       } else setNote({ tone: "error", text: describeResult(result).text });
     } catch (error) {
@@ -53,19 +53,19 @@ export function LogSeveralCard({ taxCenter, onSaved, today = todayText(), bare }
 
   const Wrap = bare ? Bare : SectionCard;
   return (
-    <Wrap title="Log several at once" foldKey="tax-log-several" description="One expense per line: date, what it was, amount. Paste from a spreadsheet works too.">
+    <Wrap title="Log several at once" foldKey="tax-log-several" description="One cost per line: date, what it was, amount. Paste from a spreadsheet works too.">
       <div className="rp-money-form">
-        <TextArea label="Expenses" rows={6} placeholder={"2026-11-03, Canva, 16.99\n2026-11-04, Canada Post, 42.10\nPrinter ink, 38.00"}
+        <TextArea label="Costs" rows={6} placeholder={"2026-11-03, Canva, 16.99\n2026-11-04, Canada Post, 42.10\nPrinter ink, 38.00"}
           hint={`No date means today. Amounts are in ${base}.`} value={text} onChange={(e) => { setText(e.target.value); setNote(null); }} />
         <SelectField label="Category for lines no sorting rule matches" value={cat} onChange={(e) => setCat(e.target.value)}>
           {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </SelectField>
       </div>
       {lines.length > 0 && (
-        <DataTable stackOnPhone caption="Expenses to log" rowKey={(l) => String(l.line)} rows={lines.slice(0, MAX_LINES)}
+        <DataTable stackOnPhone caption="Costs to log" rowKey={(l) => String(l.line)} rows={lines.slice(0, MAX_LINES)}
           columns={[
             { key: "d", header: "Date", render: (l) => fmtD(l.form.date) },
-            { key: "e", header: "Expense", lead: true, render: (l) => l.form.desc || l.text },
+            { key: "e", header: "Cost", lead: true, render: (l) => l.form.desc || l.text },
             { key: "c", header: "Category", render: (l) => l.form.cat },
             { key: "a", header: "Amount", numeric: true, render: (l) => (l.problem ? "-" : l.amount.toFixed(2)) },
             { key: "s", header: "", render: state },
@@ -73,7 +73,7 @@ export function LogSeveralCard({ taxCenter, onSaved, today = todayText(), bare }
       )}
       <div className="rp-money-actions">
         <PrimaryButton busy={busy} disabled={!ready.length || tooMany} onClick={() => void logAll()}>
-          {busy ? "Saving…" : ready.length ? `Log ${ready.length} ${ready.length === 1 ? "expense" : "expenses"} (${total.toFixed(2)} ${base})` : "Log expenses"}
+          {busy ? "Saving…" : ready.length ? `Log ${ready.length} ${ready.length === 1 ? "cost" : "costs"} (${total.toFixed(2)} ${base})` : "Log costs"}
         </PrimaryButton>
         {tooMany && <p className="rp-sr-save" data-tone="error" role="alert">Up to {MAX_LINES} lines at a time.</p>}
         {note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}

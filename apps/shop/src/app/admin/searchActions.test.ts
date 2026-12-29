@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jobLabel, orderByNumber, searchJobs } from "./searchActions";
+import { jobFits, jobLabel, orderByNumber, searchJobs } from "./searchActions";
 
 describe("search that does things", () => {
   it("reads adding a product and making a discount", () => {
@@ -20,6 +20,19 @@ describe("search that does things", () => {
   it("leaves an ordinary name search alone", () => {
     expect(searchJobs("moth press")).toEqual([]);
     expect(searchJobs("ad")).toEqual([]);
+  });
+  it("reads making an order, an invoice and logging a cost", () => {
+    expect(searchJobs("create an order")).toEqual([{ kind: "newOrder" }]);
+    expect(searchJobs("new invoice")).toEqual([{ kind: "newInvoice" }]);
+    for (const said of ["log a cost", "add cost", "add receipt", "log expense"]) expect(searchJobs(said)).toEqual([{ kind: "logExpense" }]);
+    expect(jobLabel({ kind: "logExpense" })).toBe("Log a cost");
+  });
+  it("offers only jobs the shop has the page for", () => {
+    const fits = (said: string, stockroom: boolean, orderForm: boolean) => searchJobs(said).filter((j) => jobFits(j, { stockroom, orderForm })).length;
+    for (const said of ["new invoice", "log a cost", "fair mode", "record a sale"]) { expect(fits(said, false, true)).toBe(0); expect(fits(said, true, false)).toBe(1); }
+    expect(fits("create an order", true, false)).toBe(0);
+    expect(fits("create an order", false, true)).toBe(1);
+    expect(fits("add product", false, false)).toBe(1);
   });
   it("finds the order a number means", () => {
     const orders = [{ id: "a1", orderId: "#1042" }, { id: "b2", orderId: "WEB-1041" }];

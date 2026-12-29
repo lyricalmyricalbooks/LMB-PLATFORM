@@ -1,5 +1,6 @@
 // Tax centre › Log a business expense. One save at a time, the result always shown (WRITING.md). A same-day, same-words,
 // same-amount expense asks for a second tap before it is added again.
+import { useTellUnsaved, type Unsaved } from "../helper/replaceForm";
 import { useEffect, useRef, useState } from "react";
 
 import { fmt } from "@stockroom/money.js";
@@ -34,7 +35,7 @@ export type Prefill = { noteId: string | number; form: ExpenseForm };
 /** From this much, a cost may be something kept for years, so the page asks. */
 const BIG_FROM = 500;
 
-export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, page, onCancel, photoFile, emailReceipt, filled, inbox = receiptInboxApi, upload = uploadReceipt }: { taxCenter: Row | null; onSaved: (taxCenter: Row) => void; prefill?: Prefill | null; onPrefillDone?: () => void; page?: boolean; onCancel?: () => void;
+export function LogExpenseCard({ unsaved, taxCenter, onSaved, prefill, onPrefillDone, page, onCancel, photoFile, emailReceipt, filled, inbox = receiptInboxApi, upload = uploadReceipt }: { unsaved?: Unsaved; taxCenter: Row | null; onSaved: (taxCenter: Row) => void; prefill?: Prefill | null; onPrefillDone?: () => void; page?: boolean; onCancel?: () => void;
   /** A receipt photo dropped on Bookkeeping › Receipts: read it as soon as the form opens. */ photoFile?: File | null;
   /** Filled in by the helper: the owner checks it and logs it. */ filled?: Partial<ExpenseForm> | null;
   /** An emailed receipt being checked (receipts by email): the form starts with what was read; adding it keeps the
@@ -60,7 +61,9 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
   // A category picked by hand is never replaced by a sorting rule.
   const catTouched = useRef(!!filled?.cat);
   const [ruled, setRuled] = useState<string | null>(null);
+  const [typed, setTyped] = useState(false);
   const set = (patch: Partial<ExpenseForm>) => {
+    setTyped(true);
     setForm((f) => {
       const next = { ...f, ...patch };
       if (patch.cat !== undefined) { catTouched.current = true; setRuled(null); }
@@ -106,6 +109,7 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
     setKept(photoFile);
     if (aiOn && photoFile.type.startsWith("image/") && readOnce.current !== photoFile) { readOnce.current = photoFile; void readPhoto(photoFile); }
   }, [photoFile, aiOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useTellUnsaved(unsaved, typed || !!kept);
   const trips = tripChoices(taxCenter);
   const currencies = [...new Set([base, ...EXPENSE_CURRENCIES])];
   useEffect(() => {
@@ -124,7 +128,7 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
     setErrors({});
     if (!dupAsked && isDuplicate(taxCenter, form, checked.amount)) {
       setDupAsked(true);
-      setNote({ tone: "warn", text: "An expense with the same date, words and amount is already logged. Tap Log expense again to add it anyway." });
+      setNote({ tone: "warn", text: "A cost with the same date, words and amount is already logged. Tap Log cost again to add it anyway." });
       return;
     }
     setBusy(true);
@@ -199,7 +203,7 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
                 {(a) => <input {...a} type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />}
               </FormField>
             </FormRow>
-            <FormField label="Trip or project" hint="Optional. Groups the expenses of one trip or fair.">
+            <FormField label="Trip or project" hint="Optional. Groups the costs of one trip or fair.">
               {(a) => <input {...a} list="rp-money-trips" value={form.trip} onChange={(e) => set({ trip: e.target.value })} />}
             </FormField>
             <datalist id="rp-money-trips">{trips.map((t) => <option key={t.name} value={t.name} />)}</datalist>
@@ -241,14 +245,14 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
           </FormSection>}
         </FormPage>
         {note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
-        <StatusBar status={formStatus({ missing, create: true, verb: "add" })} primaryLabel="Add expense" busy={busy}
+        <StatusBar status={formStatus({ missing, create: true, verb: "log" })} primaryLabel="Log cost" busy={busy}
           blocked={missing > 0} onBlocked={() => setNote({ tone: "warn", text: "Fill in the highlighted fields." })}
           onPrimary={() => void submit()} onCancel={onCancel} />
       </form>
     );
   }
   return (
-    <SectionCard title="Log a business expense" description="Anything the press paid for. It joins the ledger and the totals.">
+    <SectionCard title="Log a cost" description="Anything the press paid for. It joins the ledger and the totals.">
       <div ref={cardRef} />
       <form className="rp-money-form" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         {aiOn && <div className="rp-money-actions">
@@ -270,7 +274,7 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
         </div>
         {claims && <TextField label="Sales tax on it (optional)" hint={quick ? "Under the Quick Method it comes back only on big purchases." : "The GST/HST on the receipt, so you get it back."} type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" value={form.taxPaid || ""} error={errors.taxPaid} onChange={(e) => set({ taxPaid: e.target.value })} />}
         {bigBox()}
-        <TextField label="Trip or project (optional)" hint="Groups the expenses of one trip or fair." list="rp-money-trips" value={form.trip} onChange={(e) => set({ trip: e.target.value })} />
+        <TextField label="Trip or project (optional)" hint="Groups the costs of one trip or fair." list="rp-money-trips" value={form.trip} onChange={(e) => set({ trip: e.target.value })} />
         <datalist id="rp-money-trips">{trips.map((t) => <option key={t.name} value={t.name} />)}</datalist>
         {trips.length > 0 && (
           <div className="rp-money-chips" role="group" aria-label="Recent trips">
@@ -282,7 +286,7 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
         <TextField label="Reference (optional)" placeholder="Invoice or receipt number" value={form.ref} onChange={(e) => set({ ref: e.target.value })} />
         {form.currency !== base && <p className="rp-money-note">Paid in {form.currency}. It is counted in {base} at the rate for its date.</p>}
         <div className="rp-money-actions">
-          <PrimaryButton type="submit" busy={busy}>{busy ? "Saving…" : "Log expense"}</PrimaryButton>
+          <PrimaryButton type="submit" busy={busy}>{busy ? "Saving…" : "Log cost"}</PrimaryButton>
           {note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
         </div>
       </form>
