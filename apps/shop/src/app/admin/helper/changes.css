@@ -1,5 +1,5 @@
 /* A change from the helper, with each value as it is and as it would be, and the past changes. Tokens only. */
-.rp-ask-error { margin: 0 0 10px; padding: 12px 16px; border-radius: 14px; background: var(--rp-warning-tint); color: var(--rp-text); font-size: var(--rp-text-sm); }
+.rp-ask-error { margin: 0 0 10px; padding: 12px 16px; border-radius: var(--rp-corner-14); background: var(--rp-warning-tint); color: var(--rp-text); font-size: var(--rp-text-sm); }
 .rp-ask-summary { margin: 0; font: 600 var(--rp-text-md, 15px)/1.35 var(--rp-font-body); }
 .rp-ask-products, .rp-ask-products ul, .rp-ask-skipped, .rp-ask-past { margin: 0; padding: 0; list-style: none; }
 .rp-ask-products { display: grid; gap: 14px; max-height: 420px; overflow: auto; }

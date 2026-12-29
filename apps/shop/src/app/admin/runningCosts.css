@@ -20,7 +20,7 @@
 .rp-rc-months { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 64px); justify-content: start; gap: 8px; height: 168px; }
 .rp-rc-month { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px; justify-items: center; align-items: end; min-width: 0; }
 .rp-rc-month-amount { font: 500 11px/1.2 var(--rp-font-mono, monospace); font-variant-numeric: tabular-nums; white-space: nowrap; min-height: 14px; }
-.rp-rc-month-bar { width: 100%; max-width: 44px; border-radius: 8px 8px 3px 3px; background: color-mix(in srgb, var(--rp-chart-apricot) 42%, transparent); align-self: end; }
+.rp-rc-month-bar { width: 100%; max-width: 44px; border-radius: var(--rp-corner-8) var(--rp-corner-8) 3px 3px; background: color-mix(in srgb, var(--rp-chart-apricot) 42%, transparent); align-self: end; }
 .rp-rc-month[data-now] .rp-rc-month-bar { background: var(--rp-chart-apricot, var(--rp-surface-2)); outline: 1.5px dashed var(--rp-text); outline-offset: -1.5px; }
 .rp-rc-month[data-empty] .rp-rc-month-bar { height: 2px !important; background: var(--rp-divider); }
 .rp-rc-month-name { font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
@@ -30,7 +30,7 @@
 .rp-rc-facts > div { display: grid; grid-template-columns: minmax(96px, 35%) minmax(0, 1fr); gap: 12px; }
 .rp-rc-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 
-.rp-rc-alert { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 28px; padding: var(--rp-space-4, 16px); border-radius: var(--rp-radius, 16px); background: var(--rp-surface-2); }
+.rp-rc-alert { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 28px; padding: var(--rp-space-4, 16px); border-radius: var(--rp-radius, var(--rp-corner-16)); background: var(--rp-surface-2); }
 .rp-rc-alert[data-tone="warn"] { background: var(--rp-tile-apricot, var(--rp-surface-2)); color: var(--rp-on-tile, var(--rp-text)); }
 .rp-rc-alert[data-tone="warn"] :is(.rp-hint, .rp-label, label) { color: inherit; }
 .rp-rc-alert-field { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
@@ -48,7 +48,7 @@
 /* Shop helper (ShopHelperCard.tsx): the switch with its one line, and a plain note when it has to wait. */
 .rp-rc-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .rp-rc-switch > .rp-hint { flex: 1 1 260px; min-width: 0; }
-.rp-rc-note { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--rp-tile-apricot, var(--rp-surface-2)); color: var(--rp-on-tile, var(--rp-text)); font-size: var(--rp-text-sm); }
+.rp-rc-note { margin: 0; padding: 10px 14px; border-radius: var(--rp-corner-12); background: var(--rp-tile-apricot, var(--rp-surface-2)); color: var(--rp-on-tile, var(--rp-text)); font-size: var(--rp-text-sm); }
 /* The tile is the field's own colour, so the box in it takes the card's. */
 .rp .rp-rc-alert .rp-input { background: var(--rp-surface); }
 .rp-rc-earlier { display: grid; gap: 4px; font-size: var(--rp-text-sm); }

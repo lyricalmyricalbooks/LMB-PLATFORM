@@ -26,9 +26,9 @@
 .ms-panel { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; align-items: start; margin-top: 18px; padding-left: 60px; }
 .ms-answer { display: grid; gap: 12px; min-width: 0; }
 .ms-answer > .ms-write { margin-top: 0; }
-.ms-who-card { min-width: 0; padding: 18px 20px; border-radius: 20px; background: var(--rp-surface-2); }
+.ms-who-card { min-width: 0; padding: 18px 20px; border-radius: var(--rp-corner-20); background: var(--rp-surface-2); }
 @media (max-width: 1100px) { .ms-panel { grid-template-columns: minmax(0, 1fr); } }
-.ms-reply { max-width: 68ch; padding: 14px 18px; border-radius: 16px; background: var(--rp-surface-2); }
+.ms-reply { max-width: 68ch; padding: 14px 18px; border-radius: var(--rp-corner-16); background: var(--rp-surface-2); }
 @media (max-width: 767px) {
   .ms-list > li { padding: 16px 8px 16px 14px; }
   .ms-row { gap: 12px; }

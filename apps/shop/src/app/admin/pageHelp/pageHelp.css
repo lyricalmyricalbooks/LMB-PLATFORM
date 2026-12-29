@@ -3,7 +3,7 @@
 .rp .rp-ph-intro { margin: 0; font-size: 17px; line-height: 1.5; text-wrap: pretty; }
 .rp-ph ul { margin: 0; padding: 0; list-style: none; }
 .rp-ph-guides { display: grid; gap: 10px; }
-.rp-ph-guides button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 104px; padding: 16px 20px; border: 0; border-radius: 22px; background: var(--rp-tile-mint); color: var(--rp-on-tile); font: inherit; text-align: left; cursor: pointer; }
+.rp-ph-guides button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 104px; padding: 16px 20px; border: 0; border-radius: var(--rp-corner-22); background: var(--rp-tile-mint); color: var(--rp-on-tile); font: inherit; text-align: left; cursor: pointer; }
 .rp-ph-guides [data-tone="sky"] { background: var(--rp-tile-sky); }
 .rp-ph-guides [data-tone="lilac"] { background: var(--rp-tile-lilac); }
 .rp-ph-guides [data-tone="apricot"] { background: var(--rp-tile-apricot); }

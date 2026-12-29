@@ -44,7 +44,7 @@
 .sp-pages li { display: flex; align-items: center; gap: 14px; padding: 11px 24px; }
 .sp-pages li + li { border-top: 1px solid var(--rp-divider); }
 .sp-pages li > :last-child { flex: none; }
-.sp-icon { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+.sp-icon { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: var(--rp-corner-12); background: var(--rp-tile-sky); color: var(--rp-on-tile); }
 .sp-icon[data-tone="mint"] { background: var(--rp-tile-mint); }
 .sp-icon[data-tone="lilac"] { background: var(--rp-tile-lilac); }
 .sp-icon[data-tone="apricot"] { background: var(--rp-tile-apricot); }
@@ -65,7 +65,7 @@
 .rp .sw-room { margin: 6px 0 0; font-size: 13px; line-height: 1.4; color: var(--rp-text-muted); font-variant-numeric: tabular-nums; }
 .rp .sw-room[data-over] { color: var(--rp-warning); font-weight: 600; }
 .rp .sw-see { display: grid; gap: 18px; min-width: 0; }
-.rp .sw-google { margin: 0; padding: 18px 20px 20px; border-radius: 18px; background: var(--rp-surface-sunken); }
+.rp .sw-google { margin: 0; padding: 18px 20px 20px; border-radius: var(--rp-corner-18); background: var(--rp-surface-sunken); }
 .rp .sw-site { display: flex; align-items: center; gap: 10px; }
 .rp .sw-site i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--rp-tile-mint); color: var(--rp-on-tile); font: 600 14px/1 var(--rp-font-body); }
 .rp .sw-site span { display: grid; min-width: 0; }

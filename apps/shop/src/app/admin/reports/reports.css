@@ -7,7 +7,7 @@
 
 .rp .rr-page > .rr-ask { grid-column: 1 / -1; padding: 32px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .rp .rr-say { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 11px; font: 600 clamp(27px, 3vw, 40px)/1.25 var(--rp-font-body); letter-spacing: -.045em; word-spacing: .06em; }
-.rp .rr-say .rp-menu-pill { height: auto; min-height: 0; max-width: 100%; padding: 6px 16px 9px 20px; border: 0; border-radius: 20px; background: var(--rp-surface); color: var(--rp-text); font: inherit; letter-spacing: inherit; }
+.rp .rr-say .rp-menu-pill { height: auto; min-height: 0; max-width: 100%; padding: 6px 16px 9px 20px; border: 0; border-radius: var(--rp-corner-20); background: var(--rp-surface); color: var(--rp-text); font: inherit; letter-spacing: inherit; }
 .rp .rr-say .rp-menu-pill svg { width: 21px; height: 21px; } .rp .rr-say .rp-menu { letter-spacing: 0; word-spacing: 0; } .rp .rr-say .rp-menu-pill-text { letter-spacing: -.045em; }
 .rp .rr-ask footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 28px; } .rp .rr-page .rr-ask footer .rp-btn-secondary { background: var(--rp-surface); color: var(--rp-text); }
 
@@ -19,7 +19,7 @@
 .rp .rr-page .rr-out .rp-btn { margin-top: 12px; background: var(--rp-surface-2); color: var(--rp-text); } .rp .rr-out .rr-small { margin-top: 16px; color: var(--rp-text-muted); font-size: 14px; } .rp .rr-none { padding: 18px 0; color: var(--rp-text-muted); } .rp .rr-none p { margin-bottom: 10px; }
 
 .rp .rr-page > .rr-saved { display: grid; gap: 8px; padding: 20px; } .rp .rr-saved h2 { padding: 6px 6px 8px; }
-.rp .rr-saved button:not(.rp-btn) { display: flex; gap: 14px; align-items: center; padding: 15px 16px; border: 0; border-radius: 20px; background: var(--rp-surface-2); color: var(--rp-text); font: inherit; text-align: left; cursor: pointer; }
+.rp .rr-saved button:not(.rp-btn) { display: flex; gap: 14px; align-items: center; padding: 15px 16px; border: 0; border-radius: var(--rp-corner-20); background: var(--rp-surface-2); color: var(--rp-text); font: inherit; text-align: left; cursor: pointer; }
 .rp .rr-saved svg { flex: none; } .rp .rr-saved button strong { display: block; font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; } .rp .rr-saved em { color: var(--rp-text-muted); font-size: 14px; font-style: normal; }
 .rp .rr-saved button[aria-pressed=true] { background: var(--rp-inverse); color: var(--rp-on-inverse); } .rp .rr-saved [aria-pressed=true] em { color: inherit; }
 .rp .rr-saved button:focus-visible { outline: 3px solid var(--rp-focus); outline-offset: 2px; }

@@ -78,7 +78,7 @@
   margin-top: 18px;
 }
 .fw-problems {
-  border-radius: 14px;
+  border-radius: var(--rp-corner-14);
   background: var(--rp-warning-tint);
   color: var(--rp-text);
   padding: 14px 18px;
@@ -539,7 +539,7 @@ ul.fw-problems {
 
 /* v4 step bar (mockup 1b, 12 Nov 2026): Paid → Packed → Shipped → Delivered, 28px dots joined by a line; done dots are
    the good green, the current one ink. One row on every width. */
-:root[data-admin-look] .rp:not(.studio-editor) .fw-detail .fw-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 4px 14px 10px; padding: 22px 12px 14px; border: 0; border-radius: 18px; background: var(--rp-tile-apricot); }
+:root[data-admin-look] .rp:not(.studio-editor) .fw-detail .fw-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 4px 14px 10px; padding: 22px 12px 14px; border: 0; border-radius: var(--rp-corner-18); background: var(--rp-tile-apricot); }
 :root[data-admin-look] .rp:not(.studio-editor) .fw-detail .fw-strip[data-tone="mint"] { background: var(--rp-tile-mint); }
 :root[data-admin-look] .rp:not(.studio-editor) .fw-detail .fw-strip-step,
 :root[data-admin-look] .rp:not(.studio-editor) .fw-detail .fw-strip-step[data-state] { position: relative; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
@@ -577,7 +577,7 @@ ul.fw-problems {
 .rt-workbench, .rt-workbench fieldset { min-width: 0; }
 .rt-inspection { border: 0; padding: 0; margin: 0; }
 .rt-inspection legend, .rt-line summary { font-weight: 650; }
-.rt-line { min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--rp-divider); border-radius: 16px; overflow-wrap: anywhere; }
+.rt-line { min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--rp-divider); border-radius: var(--rp-corner-16); overflow-wrap: anywhere; }
 .rt-line summary { cursor: pointer; padding-block: 6px; }
 .rt-asked { display: grid; gap: 14px 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
 .rt-label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px 16px; align-items: center; }
@@ -585,7 +585,7 @@ ul.fw-problems {
 @media (max-width: 640px) { .rt-label { grid-template-columns: auto minmax(0, 1fr); } .rt-label .rt-actions { grid-column: 1 / -1; } }
 .rt-message { white-space: pre-wrap; overflow-wrap: anywhere; }
 .rt-metrics, .rt-fields { display: grid; gap: 12px; margin: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); }
-.rt-metrics > div { border-radius: 14px; padding: 14px; background: color-mix(in srgb, currentColor 5%, transparent); }
+.rt-metrics > div { border-radius: var(--rp-corner-14); padding: 14px; background: color-mix(in srgb, currentColor 5%, transparent); }
 .rt-metrics dt { font-size: 13px; }
 .rt-metrics dd { margin: 6px 0 0; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .rt-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); align-items: start; }
@@ -600,7 +600,7 @@ ul.fw-problems {
 }
 .rt-manual { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }
 
-.od-returns { border: 1px solid var(--rp-divider); padding: 0 16px; border-radius: 16px; min-width: 0; }
+.od-returns { border: 1px solid var(--rp-divider); padding: 0 16px; border-radius: var(--rp-corner-16); min-width: 0; }
 .od-returns summary { cursor: pointer; padding: 14px 0; font-weight: 600; }
 .od-returns[open] { padding-bottom: 16px; }
 .od-return-controls { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); }
@@ -611,11 +611,11 @@ ul.fw-problems {
 .od-linked-row > div { display:flex; flex-wrap:wrap; gap:8px; }
 .od-linked-row button { min-height:44px; white-space:normal; max-width:100%; }
 
-.fw-scanner { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--rp-border); border-radius: 14px; overflow-wrap: anywhere; }
+.fw-scanner { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-14); overflow-wrap: anywhere; }
 .fw-scanner summary { cursor: pointer; font-weight: 700; padding: 12px 0; }
 .fw-scanner > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .fw-scanner input { flex: 1 1 12rem; min-width: 0; width: 100%; font-size: 16px; }
-.fw-scanner button, .fw-scanner input { min-height: 44px; border-radius: 10px; padding: 8px 12px; border: 1px solid var(--rp-border); }
+.fw-scanner button, .fw-scanner input { min-height: 44px; border-radius: var(--rp-corner-10); padding: 8px 12px; border: 1px solid var(--rp-border); }
 .fw-scanner p { margin: 6px 0; }
 
 /* The next-step bar floats over the whole order. A box of its own would hold it in place at the foot of the page. */
@@ -637,7 +637,7 @@ ul.fw-problems {
 .fw-who > strong { font-size: 17px; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .fw-paid dd { white-space: nowrap; }
 .fw-paid dl { font-variant-numeric: tabular-nums; }
-.fw-paid-total { margin-top: 4px; padding: 14px 16px; border-radius: 14px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.fw-paid-total { margin-top: 4px; padding: 14px 16px; border-radius: var(--rp-corner-14); background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .fw-paid-total dd { font-size: 24px; letter-spacing: -0.03em; }
 
 .fw-summary + .cb { margin-top: 14px; }

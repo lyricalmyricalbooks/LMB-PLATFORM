@@ -20,6 +20,13 @@
  */
 
 /* The page behind the admin (html/body sit outside every .rp root). */
+/* Corner sizes, in one place. Every admin, control room, sign-up and join style reads these, so a redesign changes
+   them here. Each holds the size in use when they were gathered (29 December 2026); the near-twins (10 and 12,
+   14 and 16, 18 and 20) are kept apart until Julian says to even them out. corners.test.js fails on a typed one. */
+:root {
+  --rp-corner-8: 8px; --rp-corner-10: 10px; --rp-corner-12: 12px; --rp-corner-14: 14px;
+  --rp-corner-16: 16px; --rp-corner-18: 18px; --rp-corner-20: 20px; --rp-corner-22: 22px;
+}
 :root {
   --rp-page-light: #faf6ec;
   --rp-page-dark: #262624;

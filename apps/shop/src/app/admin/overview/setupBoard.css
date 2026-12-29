@@ -54,10 +54,10 @@
 .rp:not(.studio-editor) .rp-sb-group { padding: 20px 18px 14px; gap: 6px; }
 .rp:not(.studio-editor) .rp-sb-group h3.rp-sb-group-head { display: flex; justify-content: space-between; gap: 8px; margin: 0 4px 4px; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp:not(.studio-editor) .rp-sb-steps { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.rp:not(.studio-editor) .rp-sb-step { border-radius: 14px; }
+.rp:not(.studio-editor) .rp-sb-step { border-radius: var(--rp-corner-14); }
 .rp:not(.studio-editor) .rp-sb-step[data-open="true"] { background: var(--rp-surface-2); }
 .rp:not(.studio-editor) .rp-sb-step > button { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 10px;
-  border: 0; border-radius: 14px; background: none; color: inherit; font: 600 15px/1.25 var(--rp-font-body); text-align: left; cursor: pointer; }
+  border: 0; border-radius: var(--rp-corner-14); background: none; color: inherit; font: 600 15px/1.25 var(--rp-font-body); text-align: left; cursor: pointer; }
 .rp:not(.studio-editor) .rp-sb-step > button:hover { background: var(--rp-surface-2); }
 .rp:not(.studio-editor) .rp-sb-step > button:disabled { cursor: default; }
 .rp:not(.studio-editor) .rp-sb-dot { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: var(--rp-divider); color: var(--rp-surface); }
@@ -75,7 +75,7 @@
 .rp:not(.studio-editor) .rp-sb-ring::before { content: ""; position: absolute; inset: 11px; border-radius: 50%; background: var(--rp-surface); }
 .rp:not(.studio-editor) .rp-sb-ring > span { position: relative; }
 .rp:not(.studio-editor) .rp-sb-states { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.rp:not(.studio-editor) .rp-sb-states li { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 14px; border-radius: 14px; font-size: 14px; color: var(--rp-text-muted); background: var(--rp-surface-2); }
+.rp:not(.studio-editor) .rp-sb-states li { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 14px; border-radius: var(--rp-corner-14); font-size: 14px; color: var(--rp-text-muted); background: var(--rp-surface-2); }
 .rp:not(.studio-editor) .rp-sb-states li[data-on="true"] { background: var(--rp-success-tint); color: var(--rp-text); }
 .rp:not(.studio-editor) .rp-sb-state-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; }
 .rp:not(.studio-editor) .rp-sb-states li[data-on="true"] .rp-sb-state-dot { background: var(--rp-success); border-color: var(--rp-success); }
@@ -97,7 +97,7 @@
    empty (the inset surface) until something is found, then takes the success tint. */
 .rp:not(.studio-editor) .rp-sb-empty { background: var(--rp-surface-2); border-color: var(--rp-surface-2); }
 .rp:not(.studio-editor) .rp-sb-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
-.rp:not(.studio-editor) .rp-sb-counts > div { display: grid; gap: 6px; padding: 14px 16px; border-radius: 14px; background: var(--rp-surface); color: var(--rp-text); }
+.rp:not(.studio-editor) .rp-sb-counts > div { display: grid; gap: 6px; padding: 14px 16px; border-radius: var(--rp-corner-14); background: var(--rp-surface); color: var(--rp-text); }
 .rp:not(.studio-editor) .rp-sb-counts dt { order: 2; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp:not(.studio-editor) .rp-sb-counts dd { order: 1; margin: 0; font: 600 28px/1 var(--rp-font-display); letter-spacing: -0.02em; }
 .rp:not(.studio-editor) .rp-sb-empty .rp-sb-counts dd { color: var(--rp-text-muted); }
@@ -105,7 +105,7 @@
 /* Your shop is open: three ready ways to tell people (sign-up to open shop plan, move 5). */
 .rp:not(.studio-editor) .rp-sb-tell { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .rp:not(.studio-editor) .rp-sb-tell a, .rp:not(.studio-editor) .rp-sb-tell button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
-  padding: 8px 10px; margin: 0 -10px; border: 0; border-radius: 12px; background: none; color: var(--rp-text); text-align: left; text-decoration: none; cursor: pointer;
+  padding: 8px 10px; margin: 0 -10px; border: 0; border-radius: var(--rp-corner-12); background: none; color: var(--rp-text); text-align: left; text-decoration: none; cursor: pointer;
   font: inherit; box-sizing: content-box; }
 .rp:not(.studio-editor) .rp-sb-tell a:hover, .rp:not(.studio-editor) .rp-sb-tell button:hover { background: var(--rp-surface-inset); }
 .rp:not(.studio-editor) .rp-sb-tell a:focus-visible, .rp:not(.studio-editor) .rp-sb-tell button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
@@ -124,6 +124,6 @@
 .rp:not(.studio-editor) .rp-sb-steps strong { font-weight: 600; }
 
 /* Setup steps inside the guide (calmer admin plan, choice F): the logo panel's picture box. */
-.rp-setup-logo { display: grid; place-items: center; min-height: 140px; padding: var(--rp-space-5, 20px); border-radius: var(--rp-radius-lg, 22px); background: var(--rp-surface-2); }
+.rp-setup-logo { display: grid; place-items: center; min-height: 140px; padding: var(--rp-space-5, 20px); border-radius: var(--rp-radius-lg, var(--rp-corner-22)); background: var(--rp-surface-2); }
 .rp-setup-logo img { max-width: 100%; max-height: 120px; object-fit: contain; }
 .rp-setup-more { margin-top: var(--rp-space-5, 20px); padding-top: var(--rp-space-4, 16px); border-top: 1px solid var(--rp-divider); }

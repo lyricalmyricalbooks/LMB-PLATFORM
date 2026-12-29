@@ -39,7 +39,7 @@
 .rp-help-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; margin: 0; padding: 6px 24px 14px; list-style: none; }
 .rp-help-rows li { border-top: 1px solid var(--rp-divider); }
 .rp-help-rows li:nth-child(-n + 2) { border-top-color: transparent; }
-.rp-help-page li > button:not([data-tone]) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; border: 0; border-radius: 8px; background: none; color: var(--rp-text); font: 500 16px/1.35 var(--rp-font-body); letter-spacing: -.005em; text-align: left; cursor: pointer; }
+.rp-help-page li > button:not([data-tone]) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; border: 0; border-radius: var(--rp-corner-8); background: none; color: var(--rp-text); font: 500 16px/1.35 var(--rp-font-body); letter-spacing: -.005em; text-align: left; cursor: pointer; }
 .rp-help-page li > button:not([data-tone]) > span { flex: 1; min-width: 0; }
 .rp-help-page li > button:not([data-tone]):hover > span { text-decoration: underline; text-underline-offset: 3px; }
 .rp-help-page li > button svg:not(.rp-tileart) { flex: none; }

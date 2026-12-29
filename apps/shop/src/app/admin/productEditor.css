@@ -8,8 +8,8 @@
 .book-editor-riso.be-page .be-drop { padding: 0; border: 0; border-radius: var(--pe-r); }
 .book-editor-riso.be-page .be-drop.is-over { background: transparent; box-shadow: 0 0 0 3px var(--rp-tile-sky); }
 .book-editor-riso.be-page .be-photos { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; align-items: start; }
-.book-editor-riso.be-page .be-photo { gap: 10px; padding: 10px; border: 0; border-radius: 20px; background: var(--rp-surface-inset); }
-.book-editor-riso.be-page .be-photo-img { aspect-ratio: 1; border-radius: 14px; }
+.book-editor-riso.be-page .be-photo { gap: 10px; padding: 10px; border: 0; border-radius: var(--rp-corner-20); background: var(--rp-surface-inset); }
+.book-editor-riso.be-page .be-photo-img { aspect-ratio: 1; border-radius: var(--rp-corner-14); }
 .book-editor-riso.be-page :is(.be-photo-badge, .be-photo-framed) { left: 8px; border: 0; border-radius: 999px; padding: 6px 10px; font: 600 11px/1 var(--rp-font-body); letter-spacing: 0; text-transform: none; }
 .book-editor-riso.be-page .be-photo-badge { top: 8px; }
 .book-editor-riso.be-page .be-photo-framed { bottom: 8px; }
@@ -18,13 +18,13 @@
 .rp .book-editor-riso.be-page .be-photo .rp-input { background: var(--rp-surface); }
 .book-editor-riso.be-page .be-photo-views { margin-top: 0; }
 .book-editor-riso.be-page .be-photo-view { border-color: transparent; }
-.book-editor-riso.be-page .be-photo-add { aspect-ratio: auto; align-self: stretch; min-height: 210px; border: 2px dashed color-mix(in srgb, var(--rp-on-tile) 28%, transparent); border-radius: 20px; background: var(--rp-tile-sky); color: var(--rp-on-tile); font: 600 14px/1.35 var(--rp-font-body); padding: 16px; text-align: center; }
+.book-editor-riso.be-page .be-photo-add { aspect-ratio: auto; align-self: stretch; min-height: 210px; border: 2px dashed color-mix(in srgb, var(--rp-on-tile) 28%, transparent); border-radius: var(--rp-corner-20); background: var(--rp-tile-sky); color: var(--rp-on-tile); font: 600 14px/1.35 var(--rp-font-body); padding: 16px; text-align: center; }
 .book-editor-riso.be-page .be-photo-add:hover:not(:disabled) { background: color-mix(in srgb, var(--rp-tile-sky) 84%, var(--rp-on-tile)); }
 .book-editor-riso.be-page .be-photos > .be-photo-add.be-wide { min-height: 200px; flex-direction: column; font-size: 16px; }
 
 /* Fields and small parts inside the cards */
 .book-editor-riso.be-page .rp-fk-card > .be-note { margin: 0; }
-.book-editor-riso.be-page .be-warn { margin: 0; border: 0; border-radius: 14px; padding: 12px 16px; background: var(--rp-tile-apricot); color: var(--rp-on-tile); font-weight: 500; }
+.book-editor-riso.be-page .be-warn { margin: 0; border: 0; border-radius: var(--rp-corner-14); padding: 12px 16px; background: var(--rp-tile-apricot); color: var(--rp-on-tile); font-weight: 500; }
 .book-editor-riso.be-page .be-stats { gap: 10px; margin: 0; padding: 0; border: 0; align-items: stretch; }
 .book-editor-riso.be-page .be-stats > div { flex: 1 1 130px; justify-content: center; gap: 6px; padding: 14px 16px; border-radius: var(--pe-r); background: var(--rp-surface-inset); }
 .book-editor-riso.be-page .be-stats > div:first-child { background: var(--rp-tile-mint); color: var(--rp-on-tile); }

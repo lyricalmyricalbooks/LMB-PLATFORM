@@ -47,7 +47,7 @@
 .rp:not(.studio-editor) .rp-btile:not([data-tone]) .rp-btile-foot .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-surface-inset); color: var(--rp-text); }
 .rp:not(.studio-editor) .rp-btile[data-tone] .rp-btile-foot .rp-btn-secondary { border-color: transparent; background: var(--rp-surface); color: var(--rp-text); }
 .rp-btile-media { display: flex; gap: 8px; flex: 0 1 50%; min-width: 0; align-self: stretch; }
-.rp-btile-media .rp-photo { flex: 1 1 0; width: auto; height: 100%; min-height: 200px; max-width: 170px; margin-left: auto; aspect-ratio: auto; border-radius: 14px; font-size: 40px; }
+.rp-btile-media .rp-photo { flex: 1 1 0; width: auto; height: 100%; min-height: 200px; max-width: 170px; margin-left: auto; aspect-ratio: auto; border-radius: var(--rp-corner-14); font-size: 40px; }
 .rp-btile-media .rp-photo + .rp-photo { flex-grow: 0.78; margin-left: 0; }
 .rp-btile-empty { margin: 8px 0 auto !important; max-width: 26ch; font-size: var(--rp-text-sm); line-height: 1.45; color: var(--rp-text-muted); }
 
@@ -82,14 +82,14 @@
 .rp-board[data-stack] > .rp-btile[data-art] .rp-btile-note { max-width: calc(100% - 124px); }
 
 /* What a row is about, as a small coloured picture before its name. */
-.rp-rowpic { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--rp-surface); color: var(--rp-on-tile); }
+.rp-rowpic { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--rp-corner-12); background: var(--rp-surface); color: var(--rp-on-tile); }
 .rp-rowpic[data-tone="mint"] { background: var(--rp-tile-mint); }
 .rp-rowpic[data-tone="apricot"] { background: var(--rp-tile-apricot); }
 .rp-rowpic[data-tone="sky"] { background: var(--rp-tile-sky); }
 .rp-rowpic[data-tone="lilac"] { background: var(--rp-tile-lilac); }
 
-.rp-photo { --w: var(--rp-photo, 48px); display: grid; place-items: center; flex: none; width: var(--w); height: var(--w); overflow: hidden; border-radius: 10px; background: var(--rp-surface-inset); color: var(--rp-text-muted); font: 600 calc(var(--w) * 0.36)/1 var(--rp-font-body); }
-.rp-photo[data-tall] { height: calc(var(--w) * 1.25); border-radius: 8px; }
+.rp-photo { --w: var(--rp-photo, 48px); display: grid; place-items: center; flex: none; width: var(--w); height: var(--w); overflow: hidden; border-radius: var(--rp-corner-10); background: var(--rp-surface-inset); color: var(--rp-text-muted); font: 600 calc(var(--w) * 0.36)/1 var(--rp-font-body); }
+.rp-photo[data-tall] { height: calc(var(--w) * 1.25); border-radius: var(--rp-corner-8); }
 .rp-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .rp-photostack { display: flex; flex: none; }
 .rp-photostack .rp-photo { box-shadow: 0 0 0 2px var(--rp-surface); }
@@ -122,7 +122,7 @@
 .rp-bars[data-tone="ink"] .rp-bars-plot i { background: color-mix(in srgb, var(--rp-chart) 62%, transparent); }
 .rp-bars[data-tone="ink"] li:is([data-strong], :hover) .rp-bars-plot i { background: var(--rp-chart); }
 .rp-bars[data-tone="ink"] .rp-bars-axis { color: inherit; }
-.rp-bars li::after { content: attr(data-tip); position: absolute; z-index: 2; left: 50%; top: -8px; padding: 6px 10px; transform: translateX(-50%); border-radius: 8px; background: var(--rp-text); color: var(--rp-canvas); font: 600 12px/1.2 var(--rp-font-body); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.12s ease; }
+.rp-bars li::after { content: attr(data-tip); position: absolute; z-index: 2; left: 50%; top: -8px; padding: 6px 10px; transform: translateX(-50%); border-radius: var(--rp-corner-8); background: var(--rp-text); color: var(--rp-canvas); font: 600 12px/1.2 var(--rp-font-body); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.12s ease; }
 .rp-bars li:hover::after { opacity: 1; }
 .rp-bars li:first-child::after, .rp-bars li:nth-child(2)::after { left: 0; transform: none; }
 .rp-bars li:last-child::after, .rp-bars li:nth-last-child(2)::after { left: auto; right: 0; transform: none; }
@@ -134,7 +134,7 @@
 .rp-rankbars i { grid-column: 1 / -1; height: 10px; border-radius: 5px; background: var(--rp-chart); }
 
 .rp-tilelist { display: grid; gap: 4px; margin: 12px -8px 0; padding: 0; list-style: none; }
-.rp-tilelist li > * { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; padding: 5px 8px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; }
+.rp-tilelist li > * { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; padding: 5px 8px; border: 0; border-radius: var(--rp-corner-12); background: none; color: inherit; font: inherit; text-align: left; }
 .rp-tilelist button { cursor: pointer; }
 .rp-tilelist button:hover { background: var(--rp-surface-2); }
 .rp-tilelist button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 0; }
@@ -198,7 +198,7 @@ button.rp-row-name:focus-visible { outline: 2px solid var(--rp-focus); outline-o
 
 .rp-partbar { display: flex; gap: 2px; width: 100%; height: 14px; overflow: hidden; border-radius: 6px; background: var(--rp-surface-inset); }
 .rp-partbar:not(:empty) { background: none; }
-.rp-partbar[data-tall] { height: 40px; border-radius: 10px; }
+.rp-partbar[data-tall] { height: 40px; border-radius: var(--rp-corner-10); }
 .rp-partbar i { min-width: 3px; }
 .rp-partbar i[data-look="ink"] { background: var(--rp-chart); }
 .rp-partbar i[data-look="accent"] { background: var(--rp-chart-apricot); }

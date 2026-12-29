@@ -16,7 +16,7 @@
 .so-step button { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--rp-surface-2); color: inherit; font: 600 18px/1 var(--rp-font-body); cursor: pointer; }
 .so-step button:hover:not(:disabled) { background: var(--rp-surface-inset); }
 .so-step button:disabled { opacity: 0.4; cursor: default; }
-.so-step input { width: 64px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: inherit; font: 600 20px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; text-align: center; }
+.so-step input { width: 64px; height: 40px; padding: 0; border: 0; border-radius: var(--rp-corner-10); background: transparent; color: inherit; font: 600 20px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; text-align: center; }
 .so-step input:hover { background: var(--rp-surface-2); }
 .so :is(.so-step button, input, textarea, .so-to button):focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 1px; }
 .so-each { display: grid; gap: 3px; font-size: 12.5px; line-height: 1.2; color: var(--rp-text-muted); }
@@ -39,9 +39,9 @@
 .so-paper dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .so-paper [data-total] { border-bottom: 0; font-weight: 600; }
 .so-note { display: grid; gap: 6px; margin-top: auto; font-size: 13px; color: var(--rp-text-muted); }
-.so-note textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--rp-border); border-radius: 10px; background: transparent; color: var(--rp-text); font: 400 15px/1.5 var(--rp-font-body); resize: vertical; }
+.so-note textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-10); background: transparent; color: var(--rp-text); font: 400 15px/1.5 var(--rp-font-body); resize: vertical; }
 .so-due { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 13px; color: var(--rp-text-muted); }
-.so-due input { min-height: 40px; padding: 0 12px; border: 1px solid var(--rp-border); border-radius: 10px; background: transparent; color: var(--rp-text); font: 500 14px/1 var(--rp-font-body); }
+.so-due input { min-height: 40px; padding: 0 12px; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-10); background: transparent; color: var(--rp-text); font: 500 14px/1 var(--rp-font-body); }
 .so-acts { display: flex; flex-wrap: wrap; gap: 10px; }
 .so-problem { margin: 0; font-size: 15px; line-height: 1.45; color: var(--rp-danger); }
 .so-form { display: grid; gap: var(--rp-space-3); }
@@ -52,7 +52,7 @@
 .so-came { padding: 6px 24px; }
 .so-came li { grid-template-columns: 56px minmax(0, 1fr) 92px 34px; }
 .so-came li:first-child { border-top: 0; }
-.so-came input { width: 100%; height: 52px; padding: 0; border: 1px solid var(--rp-border-strong); border-radius: 14px; background: var(--rp-surface); color: inherit; font: 600 20px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; text-align: center; }
+.so-came input { width: 100%; height: 52px; padding: 0; border: 1px solid var(--rp-border-strong); border-radius: var(--rp-corner-14); background: var(--rp-surface); color: inherit; font: 600 20px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; text-align: center; }
 .so-came i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--rp-tile-mint); color: var(--rp-on-tile); font: 700 16px/1 var(--rp-font-body); }
 .so-came i:not([data-state="all"]) { background: var(--rp-tile-apricot); }
 .so-short { padding: 18px 22px; border-radius: var(--rp-radius-lg); background: var(--rp-tile-apricot); color: var(--rp-on-tile); font-size: 15px; line-height: 1.45; }

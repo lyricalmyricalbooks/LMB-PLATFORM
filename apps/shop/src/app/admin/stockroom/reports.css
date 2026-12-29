@@ -6,10 +6,10 @@
 .rp-rep-list select { display: none; }
 .rp-rep-list p { margin: 0 0 6px; padding: 0 10px; font-size: 13px; line-height: 1.4; color: var(--rp-text-muted); }
 .rp-rep-list > div { display: grid; gap: 2px; }
-.rp-rep-list button { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 11px; align-items: center; min-height: 48px; padding: 6px 10px; border: 0; border-radius: 14px; background: none; color: var(--rp-text); font: 600 14px/1.3 var(--rp-font-body); text-align: left; cursor: pointer; }
+.rp-rep-list button { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 11px; align-items: center; min-height: 48px; padding: 6px 10px; border: 0; border-radius: var(--rp-corner-14); background: none; color: var(--rp-text); font: 600 14px/1.3 var(--rp-font-body); text-align: left; cursor: pointer; }
 .rp-rep-list button:hover { background: var(--rp-surface-2); }
 .rp-rep-list button:focus-visible { outline: 2px solid var(--rp-focus, var(--rp-primary)); outline-offset: -2px; }
-.rp-rep-list i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--rp-surface-2); }
+.rp-rep-list i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--rp-corner-10); background: var(--rp-surface-2); }
 .rp-rep-list button:hover i { background: var(--rp-surface); }
 .rp-rep-list [aria-current] { background: var(--rp-tile-sky) !important; color: var(--rp-on-tile); }
 .rp-rep-list [aria-current] i { background: color-mix(in srgb, var(--rp-surface) 82%, transparent); color: var(--rp-text); }
@@ -41,7 +41,7 @@
 
 /* Three figures over the cash bars */
 .rp-rep-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 18px 0; }
-.rp-rep-figs > div { container-type: inline-size; min-width: 0; padding: 14px 16px; border-radius: 14px; background: var(--rp-surface-2); }
+.rp-rep-figs > div { container-type: inline-size; min-width: 0; padding: 14px 16px; border-radius: var(--rp-corner-14); background: var(--rp-surface-2); }
 .rp-rep-figs > [data-tone="mint"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .rp-rep-figs > [data-tone="apricot"] { background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
 .rp-rep-figs dt { font-size: 13.5px; line-height: 1.35; }
