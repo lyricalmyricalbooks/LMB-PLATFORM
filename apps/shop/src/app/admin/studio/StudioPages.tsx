@@ -378,8 +378,8 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
           {!post && !isNew && onOpenMenu && <div className="studio-page-menus" data-page-menus>
             <h4 className="studio-part-sub">Links to this page</h4>
             {moved ? <p className="studio-hint">Save the page to see its links here.</p> : <>
-              {links.map((l) => <button key={`${l.at}-${l.key}`} type="button" className="studio-piece-link" onClick={() => onOpenMenu(l.at, `link:${l.key}`)}>
-                <span>{l.label || "No words yet"}<small>{MENU_NAMES[l.at]}</small></span><ChevronRight size={16} aria-hidden="true" /></button>)}
+              {links.map((l) => <button key={`${l.at}-${l.key}`} type="button" className="studio-piece-link" onClick={() => onOpenMenu(l.at, l.off ? "links" : `link:${l.key}`)}>
+                <span>{l.label || "No words yet"}<small>{MENU_NAMES[l.at]}{l.off && ", hidden for now"}</small></span><ChevronRight size={16} aria-hidden="true" /></button>)}
               {saved.status !== "published" && !links.length && <p className="studio-hint">None yet. You can add one once the page is published.</p>}
               {saved.status === "published" && !links.some((l) => l.at === "top") && <button type="button" className="studio-piece-link" onClick={() => onOpenMenu("top", "addLink", `/page/${saved.slug}`)}><span>Add it to the menu at the top</span><Plus size={16} aria-hidden="true" /></button>}
               {saved.status === "published" && !links.some((l) => l.at === "bottom") && <button type="button" className="studio-piece-link" onClick={() => onOpenMenu("bottom", "addLink", `/page/${saved.slug}`)}><span>Add it to the links at the bottom</span><Plus size={16} aria-hidden="true" /></button>}

@@ -9,7 +9,7 @@ import { footerGroupRows, footerPieceShown, type FooterLinkRow } from "./footerP
 
 export type MenuAt = "top" | "bottom";
 /** One link of a menu. `key` opens it in the panel; `to` is the address it leads to. */
-export type MenuPlace = { at: MenuAt; key: string; label: string; to: string };
+export type MenuPlace = { at: MenuAt; key: string; label: string; to: string; /** Its whole menu is hidden on the website for now. */ off?: true };
 type Shop = { design: any; settings?: any; pages: any[] };
 
 export const MENU_NAMES: Record<MenuAt, string> = { top: "Menu at the top", bottom: "Links at the bottom" };
@@ -21,13 +21,14 @@ export const plainAddress = (to: string): string => {
   return path.replace(/^\/books\//, "/products/") || "/";
 };
 
-/** Every link of both menus that shoppers can see, in order. A menu that is switched off has none. */
+/** Every link of both menus, in order. A hidden menu keeps its links, marked `off`: they come back when it is shown again. */
 export function menuPlaces({ design, settings, pages }: Shop): MenuPlace[] {
+  const off = { top: !pieceShown(design, settings, "links"), bottom: !footerPieceShown(design, settings, "links") };
   const walk = (at: MenuAt, rows: (MenuRow | FooterLinkRow)[]): MenuPlace[] => rows.flatMap((r) => [
-    { at, key: "key" in r ? r.key : r.id, label: r.label, to: r.to }, ...walk(at, r.children)]);
+    { at, key: "key" in r ? r.key : r.id, label: r.label, to: r.to, ...(off[at] ? { off: true as const } : {}) }, ...walk(at, r.children)]);
   return [
-    ...(pieceShown(design, settings, "links") ? walk("top", menuRows(design, pages, getCopy(design, "navShopLabel"))) : []),
-    ...(footerPieceShown(design, settings, "links") ? walk("bottom", footerGroupRows(design, settings, pages).flatMap((g) => g.links)) : []),
+    ...walk("top", menuRows(design, pages, getCopy(design, "navShopLabel"))),
+    ...walk("bottom", footerGroupRows(design, settings, pages).flatMap((g) => g.links)),
   ];
 }
 
@@ -35,7 +36,7 @@ export const linksTo = (places: MenuPlace[], to: string): MenuPlace[] => places.
 
 /** Where a page's link shows, in the few words its row has room for. */
 export function menuWords(links: MenuPlace[]): string {
-  const top = links.some((l) => l.at === "top"), bottom = links.some((l) => l.at === "bottom");
+  const top = links.some((l) => l.at === "top" && !l.off), bottom = links.some((l) => l.at === "bottom" && !l.off);
   return top && bottom ? "In header & footer" : top ? "In the header" : bottom ? "In the footer" : "Not in menus";
 }
 
@@ -65,6 +66,8 @@ export function menuLines(places: MenuPlace[], to: string, { offer = false } = {
   const mine = linksTo(places, to);
   return (["top", "bottom"] as const).flatMap((at) => {
     const link = mine.find((l) => l.at === at), open = { leftTab: "sections" as const, menu: `${at}:${to}` as MenuAddress };
+    // The menu itself, where it can be shown again.
+    if (link?.off) return [{ label: `${MENU_NAMES[at]}, hidden for now`, to: { leftTab: "sections" as const, menu: at } }];
     if (link) return [{ label: `${MENU_NAMES[at]}, as “${link.label}”`, to: open }];
     return offer && at === "top" ? [{ label: "Put it in the menu at the top", to: open }] : [];
   });
@@ -74,6 +77,7 @@ export function menuLines(places: MenuPlace[], to: string, { offer = false } = {
 export function menuRowsFor(shop: Shop): { at: MenuAt; name: string; links: string; count: number }[] {
   const live = { ...shop, pages: shop.pages.filter((p) => p?.status !== "draft") }, places = menuPlaces(live);
   return (["top", "bottom"] as const).map((at) => {
+    if (places.some((p) => p.at === at && p.off)) return { at, name: MENU_NAMES[at], count: 0, links: "Hidden on your website" };
     const names = [...new Set(places.filter((p) => p.at === at).map((p) => p.label).filter(Boolean))];
     return { at, name: MENU_NAMES[at], count: names.length, links: names.length > 4 ? `${names.slice(0, 4).join(", ")} and ${names.length - 4} more` : names.join(", ") };
   });

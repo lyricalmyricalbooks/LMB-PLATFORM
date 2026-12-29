@@ -30,8 +30,13 @@ describe("the website's menus", () => {
     expect(linksTo(places, "/page/nowhere")).toEqual([]);
   });
 
-  it("has no links in a menu that is switched off", () => {
-    expect(menuPlaces({ ...shop, design: { ...design, storefront: { ...design.storefront, hideFooterLinks: true } } }).some((l) => l.at === "bottom")).toBe(false);
+  it("keeps a hidden menu's links and leads to the menu itself, where it can be shown again", () => {
+    const hidden = { ...shop, design: { ...design, storefront: { ...design.storefront, hideFooterLinks: true, hideMenuLinks: true } } }, all = menuPlaces(hidden);
+    expect(all.length).toBe(places.length);
+    expect(menuWords(linksTo(all, "/page/about"))).toBe("Not in menus");
+    // Not offered again: it is in there already.
+    expect(menuLines(all, "/collections/staff-picks", { offer: true })).toEqual([{ label: "Menu at the top, hidden for now", to: { leftTab: "sections", menu: "top" } }]);
+    expect(menuRowsFor(hidden).map((m) => m.links)).toEqual(["Hidden on your website", "Hidden on your website"]);
   });
 
   it("gives an admin page its lines, and offers the menu at the top only when asked", () => {
