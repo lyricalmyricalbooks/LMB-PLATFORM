@@ -70,7 +70,7 @@ import { cardWords } from "./cards.js";
 import { withRetries } from "./stripeRetry.js";
 import { createBillingHub, invoiceTax } from "./hub.js";
 import { siteUrlOf } from "../domains/names.js";
-import { DEFAULT_ALERT_CENTS, STORAGE_NOTE_CENTS, monthBounds, monthWords, paidShare, projectedCents, trialMonthCents } from "./runningCost.js";
+import { DEFAULT_ALERT_CENTS, STORAGE_NOTE_CENTS, monthBounds, monthWords, paidShare, projectedCents, stoppedForPay, stoppedTimes, trialMonthCents } from "./runningCost.js";
 import { costReasons, monthsBefore, trackerAnswer, trackerFigures } from "./costTracker.js";
 import { PAY_AS_YOU_SELL_PLANS } from "../payments/payAsYouSell.js";
 
@@ -321,9 +321,13 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     // the low fee, so Stripe's "active" must not open it again.
     if (row.seasonPause && row.access === "open") row.access = "paused";
     // When a payment problem or a pause began (19.9): kept while it lasts, for the control room's payment-trouble list.
+    row.stoppedTimes = stoppedTimes(before, row, row.updatedAt);
     row.troubleSince = inTrouble(row) ? (inTrouble(before) ? before.troubleSince ?? row.updatedAt : row.updatedAt) : null;
     return row;
   }
+
+  /** The part of `month` this shop pays running costs for: not its trial, nor the time it was paused for not paying. */
+  const shareOf = (row, month) => paidShare({ month, paidFrom: row.trialEnd, pauses: stoppedTimes(row, row, at()) });
 
   /**
    * The row's copies, on the registry and in the shop. Two changes at the same moment can write their copies in the
@@ -1407,7 +1411,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
      * Pay what you use (runningCost.js): last month's running cost goes on each paying shop's next bill as its own line,
      * "Running cost, October 2026". `costs` is { [shopId]: cents } for the whole of `month` (meters or the billing
      * export, read by the job). Only the part of the month the plan was paid for is charged (a trial month costs
-     * nothing), never a share of the platform fee (the line isn't discountable). Safe to run every day: a month
+     * nothing, nor does time paused for not paying), never a share of the platform fee (the line isn't discountable). Safe to run every day: a month
      * once billed is kept on the billing record and Stripe's idempotency key stops a second line.
      */
     async billRunningCosts({ month, costs = {} }) {
@@ -1432,7 +1436,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
           const currency = cur(row);
           const rate = await rateFor(currency);
           if (!(Number.isFinite(rate) && rate > 0)) { waiting.push(row.shopId); continue; }
-          const share = paidShare({ month, paidFrom: row.trialEnd });
+          const share = shareOf(row, month);
           const cents = Math.round(Math.max(0, full) * share * rate);
           let invoiceItemId = null;
           // A line made on an earlier run whose record didn't save: use it, never add a second one.
@@ -1480,7 +1484,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         try {
           const currency = cur(row);
           // Free while the trial lasts: only a month the plan was paid in is charged.
-          const paid = !row.trialEnd || Date.parse(row.trialEnd) < end;
+          // Nor a month the shop spent paused for not paying.
+          const paid = (!row.trialEnd || Date.parse(row.trialEnd) < end) && shareOf(row, month) > 0;
           const amount = paid ? cents(currency, count) : 0;
           let invoiceItemId = null;
           const made = amount > 0 ? await runningCostLine(row, month, "bank-feed") : null;
@@ -1614,7 +1619,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       // A press billed in US dollars: the cost so far (in the home currency) at the latest rate this month.
       const rates = new Map();
       for (const row of await subscriptions.list()) {
-        if (!row.subscriptionId || ENDED.has(row.status) || row.status === "trialing" || row.costAlert?.sentFor === month) continue;
+        if (!row.subscriptionId || ENDED.has(row.status) || row.status === "trialing" || stoppedForPay(row) || row.costAlert?.sentFor === month) continue;
         const paced = Number.isInteger(monthEnd[row.shopId]) ? monthEnd[row.shopId] : null;
         if (paced === null && !Number.isInteger(soFar[row.shopId])) continue;
         const limit = Number.isInteger(row.costAlert?.cents) ? row.costAlert.cents : DEFAULT_ALERT_CENTS;
@@ -1693,7 +1698,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       const rate = currency === home ? 1 : exchange ? await exchange.rate({ from: home, to: currency, month }).catch(() => null) : null;
       const alertCents = Number.isInteger(row.costAlert?.cents) ? row.costAlert.cents : DEFAULT_ALERT_CENTS;
       const fee = row.plan ? ownPrice(row).amount : 0;
-      const figures = trackerFigures({ month, now: now(), record, history: row.runningCosts ?? {}, feeCents: fee, rate, alertCents, paidFrom: row.trialEnd });
+      const figures = trackerFigures({ month, now: now(), record, history: row.runningCosts ?? {}, feeCents: fee, rate, alertCents, share: shareOf(row, month) });
       return trackerAnswer(figures, {
         currency, money: (cents) => moneyText(cents, currency), plusTax: tax, updatedAt: record?.updatedAt ?? null,
         alertSent: row.costAlert?.sentFor === month, reasons: costReasons({ record, before, month, now: now() }),

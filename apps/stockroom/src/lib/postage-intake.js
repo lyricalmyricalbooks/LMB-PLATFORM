@@ -24,7 +24,10 @@
 //
 // Pure — no DOM, no network, no storage.
 
+import { localDay } from './calendar-day.js';
 import { carrierFromTracking, normalizeTrackingNumber } from './postage-matching.js';
+import { parseScannedAmount } from './receipt-scan-checks.js';
+import { HOME_CURRENCY } from './shop-profile.js';
 
 const clean = (value) => String(value ?? '').trim();
 
@@ -52,9 +55,7 @@ export const POSTAGE_SOURCE_RANK = Object.freeze({
  */
 export function readMoney(value) {
   if (value == null || value === '') return null;
-  const amount = typeof value === 'number'
-    ? value
-    : Number.parseFloat(clean(value).replace(/[^0-9.\-]/g, ''));
+  const amount = parseScannedAmount(value);
   if (!Number.isFinite(amount) || amount <= 0) return null;
   return Math.round(amount * 100) / 100;
 }
@@ -65,8 +66,7 @@ export function readDate(value) {
   if (!text) return '';
   const iso = text.match(/^(\d{4}-\d{2}-\d{2})/);
   if (iso) return iso[1];
-  const parsed = new Date(text);
-  return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
+  return localDay(text);
 }
 
 function candidate(fields) {
@@ -78,7 +78,7 @@ function candidate(fields) {
     carrier: carrierFromTracking(trackingNumber) || clean(fields.carrier),
     date: readDate(fields.date),
     amount: readMoney(fields.amount),
-    currency: (clean(fields.currency) || 'CAD').toUpperCase(),
+    currency: (clean(fields.currency) || HOME_CURRENCY).toUpperCase(),
     recipientName: clean(fields.recipientName),
     recipientPostal: clean(fields.recipientPostal),
     description: clean(fields.description),
@@ -134,7 +134,7 @@ export function normalizeShippingEmail(parsed = {}, { messageId = '', receipt = 
     carrier: p.carrier || p.merchant || p.vendor || '',
     date: p.date || p.shippedAt || '',
     amount: p.amount ?? p.total ?? p.cost ?? null,
-    currency: p.currency || 'CAD',
+    currency: p.currency || HOME_CURRENCY,
     recipientName: p.recipientName || p.recipient || p.shipTo || '',
     recipientPostal: p.recipientPostal || p.postal || p.postalCode || '',
     // Left blank when the email said nothing, rather than defaulted to
@@ -240,16 +240,21 @@ export function buildPostageExpense(entry = {}, { id = Date.now() } = {}) {
   const unknown = needsAmount(entry);
   const carrier = clean(entry.carrier);
   const tracking = normalizeTrackingNumber(entry.trackingNumber);
+  const currency = String(entry.currency || HOME_CURRENCY).toUpperCase();
+  // A label paid in another currency waits for its rate (healExpenseRates); it is never worth its own number 1 for 1.
+  const awaitingRate = !unknown && currency !== HOME_CURRENCY;
   return {
     id,
     desc: clean(entry.description)
       || `${carrier || 'Shipping'} label${tracking ? ` #${tracking}` : ''}`,
     cat: 'Shipping & Postage',
-    currency: entry.currency || 'CAD',
+    currency,
     amount: unknown ? 0 : entry.amount,
-    origCurrency: entry.currency || 'CAD',
+    origCurrency: currency,
     origAmount: unknown ? 0 : entry.amount,
-    baseAmount: unknown ? 0 : entry.amount,
+    baseCurrency: HOME_CURRENCY,
+    baseAmount: awaitingRate ? null : (unknown ? 0 : entry.amount),
+    ...(awaitingRate ? { fxMissing: true } : {}),
     amountUnknown: unknown,
     date: entry.date,
     ref: postageCandidateRef(entry),
@@ -407,6 +412,7 @@ export function absorbDuplicatePostage(keep, drop) {
   }
   if (keep.amountUnknown && !drop.amountUnknown && Number(drop.amount) > 0) {
     ['amount', 'origAmount', 'baseAmount', 'currency', 'origCurrency', 'fxRate'].forEach(k => { if (drop[k] != null) keep[k] = drop[k]; });
+    if (drop.fxMissing) Object.assign(keep, { baseAmount: null, fxMissing: true });
     keep.amountUnknown = false;
   }
   if (!normalizeTrackingNumber(keep.trackingNumber)) {

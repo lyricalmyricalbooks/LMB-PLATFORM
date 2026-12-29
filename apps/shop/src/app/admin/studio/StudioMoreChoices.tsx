@@ -2,6 +2,7 @@
 // owners change most ("Basics") and every other setting ("More choices"). More choices is a short list of topics named after
 // what is on the page (Photo, Price, Sold out); a topic opens on its own page, with one way back. The topics of a part are
 // in settingTopics.ts. Used by the section settings (StudioInspector.tsx) and the built-in parts' (StudioElementInspector.tsx).
+import { AdminLink } from "./SettingsLink";
 import { createContext, useContext, type ReactNode } from "react";
 import {
   AlignLeft, ArrowLeft, Blend, ChevronRight, Clock, Code2, Component, Copy, Eye, EyeOff, Image, Layers, LayoutTemplate, Link2, List, ListOrdered, Mail, Menu, MousePointerClick, MoveVertical,
@@ -88,6 +89,7 @@ export function TopicSettings({ topic, renderField, note, showKey }: { topic: Dr
         {on && s.fields.length > 0 && <div className={s.on ? "studio-topic-inner" : undefined}>{s.fields.map(renderField)}</div>}
       </div>;
     })}
+    <AdminLink fields={topic.fields} />
   </>;
 }
 

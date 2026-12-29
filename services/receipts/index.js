@@ -23,7 +23,7 @@
 //   receipts.stop     { by }           { available, on: false, address }    the address is kept for a later start
 //   receipts.newAddress { by }         { available, on, address }           the old address stops
 //   receipts.pull     { have: [id], split }  { emails: [{ id, from, subject, receivedAt, text, file?, confirm?, batch?,
-//                                                     skip?, order?, link?, drive? }], more, limited }
+//                                                     skip?, order?, link?, drive?, missed? }], more, limited }
 //   receipts.file     { id }           { file: { name, type, data } | null }
 //   receipts.done     { ids: [id] }    { done: n }                          each message is binned
 //
@@ -36,7 +36,7 @@ import { mailAccount } from "../email/index.js";
 import { metadataToken } from "../../server/metadata.js";
 import { platformSettings } from "../settings.js";
 import { SignupError } from "../../signup/signup.js";
-import { forwardingConfirmation, receiptMailbox } from "./mailbox.js";
+import { FILE_MAX_BYTES, forwardingConfirmation, receiptMailbox } from "./mailbox.js";
 import { skipReason } from "./signals.js";
 
 /** Letters and digits that can't be mistaken for each other when read aloud or typed. */
@@ -61,12 +61,25 @@ export function receiptAddress(base, shopId, code) {
   return name && domain && CODE.test(code ?? "") ? `${name}+${shopId}.${code}@${domain}` : "";
 }
 
-/** The file worth keeping as the receipt: a PDF first, else the largest photo (a logo in a signature is small). Pure. */
+/** The file worth keeping as the receipt: a PDF first, else the largest photo (a logo in a signature is small). One too big to keep never hides one that fits. Pure. */
 export function bestFile(files = []) {
-  const pdf = files.find((f) => f.type === "application/pdf");
+  const fits = files.filter((f) => !(f.size > FILE_MAX_BYTES));
+  const pdf = fits.find((f) => f.type === "application/pdf");
   if (pdf) return pdf;
-  const photos = files.filter((f) => f.size >= 20_000).sort((a, b) => b.size - a.size);
+  const photos = fits.filter((f) => f.size >= 20_000).sort((a, b) => b.size - a.size);
   return photos[0] ?? null;
+}
+
+/**
+ * The files a shop can't have, so the owner hears about them: [{ name, why: "big" | "type" }]. One of a kind we can't
+ * open isn't mentioned beside a PDF, which is the receipt then; a photo kept may only be a logo. Pure.
+ */
+export function missedFiles({ files = [], unreadable = [] }, kept = null) {
+  const missed = [
+    ...files.filter((f) => f.size > FILE_MAX_BYTES).map((f) => ({ name: f.name, why: "big" })),
+    ...(kept?.type === "application/pdf" ? [] : unreadable.map((f) => ({ name: f.name, why: "type" }))),
+  ];
+  return missed.slice(0, 5).map((f) => ({ ...f, name: String(f.name).slice(0, 120) }));
 }
 
 // `offered` (optional): async (row) => whether the control room's "Receipts by email" rollout covers this shop
@@ -148,16 +161,19 @@ export function createReceiptMail({ env = process.env, fetch = globalThis.fetch,
           const confirm = batch ? null : forwardingConfirmation(email);
           const chosen = confirm ? null : bestFile(email.files);
           const file = chosen ? await box().file(id, chosen) : null;
+          const missed = confirm ? [] : missedFiles(email, file);
           const skip = confirm ? "" : skipReason({ subject: email.subject, text: email.text, hasFile: Boolean(file), total: email.order?.total });
           emails.push({
             id: email.id, from: email.from, subject: email.subject, receivedAt: email.receivedAt, text: email.text, ...(batch ? { batch } : {}),
             ...(file ? { file } : {}), ...(confirm ? { confirm } : {}), ...(skip ? { skip } : {}),
             ...(email.order ? { order: email.order } : {}), ...(email.link && !file ? { link: email.link } : {}), ...(email.drive && !file ? { drive: true } : {}),
+            ...(missed.length ? { missed } : {}),
           });
           handed += 1;
         }
       }
-      if (emails.length) await registry.updateShop(shopId, { receiptMail: { ...state, day, handed } });
+      // Opening emails takes a while: read the row again, so a stop or a new address made meanwhile stands.
+      if (emails.length) await registry.updateShop(shopId, { receiptMail: { ...(await stateOf(shopId) ?? state), day, handed } });
       const limited = more && handed >= DAILY_LIMIT;
       return { emails, more: more && !limited, limited };
     },

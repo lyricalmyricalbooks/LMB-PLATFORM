@@ -28,6 +28,7 @@ import { ShopSellsContext, ShopWordsContext } from "../../shopWords";
 import { wordsFor } from "../../../../shared/shopSells";
 import { cleanBookingSettings } from "../../../../shared/bookingTimes";
 import { outsideDesigner, searchPlaces } from "../../searchEverywhere";
+import { keptIn } from "../../connections";
 
 /** The pages of the shop admin around the designer, so Find can point outside it here too. */
 const ADMIN_PAGES = [["catalog", "Products"], ["orders", "Orders"], ["discounts", "Discounts", "Marketing"], ["languages", "Languages", "Online store"], ["settings/general", "General", "Settings"], ["settings/shipping", "Shipping", "Settings"], ["settings/payments", "Payments", "Settings"], ["settings/taxes", "Taxes", "Settings"], ["settings/google", "Google", "Settings"], ["design", "Online store"]]
@@ -425,7 +426,7 @@ createRoot(document.getElementById("root")!).render(
   <ShopWordsContext.Provider value={words}>
   <div className={`${night ? "" : "admin-light"} admin-reso`} data-admin-theme={night ? "dark" : "reso"} style={{ background: "transparent" }}>
     <div className="fixed inset-0 z-[200] bg-black">
-      <StudioEditor settings={fixture.settings} appearance={night ? "dark" : "light"} initialLocation={parseStudioLocation(location.hash) || undefined} helper={helperOn ? { onOpenDraft: () => {}, onOpenTab: (tab) => { (window as any).__studioOpened = tab; } } : undefined} onOpenAdmin={place => { (window as any).__studioOpened = place; }} findElsewhere={findElsewhere} onExit={() => { (window as any).__studioExited = true; }} />
+      <StudioEditor settings={fixture.settings} appearance={night ? "dark" : "light"} initialLocation={parseStudioLocation(location.hash) || undefined} helper={helperOn ? { onOpenDraft: () => {}, onOpenTab: (tab) => { (window as any).__studioOpened = tab; } } : undefined} onOpenAdmin={place => { (window as any).__studioOpened = place; }} findElsewhere={findElsewhere} keptIn={(topics) => keptIn(topics, () => true)} onExit={() => { (window as any).__studioExited = true; }} />
     </div>
   </div>
   </ShopWordsContext.Provider>

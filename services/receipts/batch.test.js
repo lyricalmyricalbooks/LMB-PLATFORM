@@ -147,3 +147,30 @@ test("an order's hidden facts, a receipt behind a button and a forward through G
   assert.equal(sentThroughDrive({ text: "https://drive.google.com/file/d/abc/view" }), true);
   assert.equal(parseMessage(gmailMessage({ id: "m", to: "a@b.example", html })).order.number, "A-118");
 });
+
+test("a file too big or of a kind we can't open is named, and never hides one that fits", async () => {
+  const w = await build();
+  const big = { name: "scan.pdf", type: "application/pdf", bytes: Buffer.alloc(5 * 1024 * 1024 + 1) };
+  const heic = { name: "IMG_2041.HEIC", type: "application/octet-stream", bytes: Buffer.alloc(30_000) };
+  const photo = { name: "photo.jpg", type: "image/jpeg", bytes: Buffer.alloc(30_000) };
+  const add = (id, files, text = "") => w.google.add(gmailMessage({ id, to: w.address, text, files }));
+  add("18f0000000000001", [big]); add("18f0000000000002", [heic]); add("18f0000000000003", [big, photo]);
+  const emails = [...(await w.pull()).emails];
+  const of = (id) => emails.find((e) => e.id === id);
+  assert.deepEqual(of("18f0000000000001").missed, [{ name: "scan.pdf", why: "big" }]);
+  assert.equal(of("18f0000000000001").skip, "no-amount", "nothing in it to read, so it costs nothing");
+  assert.deepEqual(of("18f0000000000002").missed, [{ name: "IMG_2041.HEIC", why: "type" }]);
+  assert.equal(of("18f0000000000003").file.name, "photo.jpg");
+  assert.deepEqual(of("18f0000000000003").missed, [{ name: "scan.pdf", why: "big" }]);
+  add("18f0000000000004", [PDF, heic]); add("18f0000000000005", [PDF, { name: "invite.ics", type: "text/calendar", bytes: Buffer.from("x") }]);
+  const next = (await w.pull(emails.map((e) => e.id))).emails;
+  assert.deepEqual(next.map((e) => [e.file.name, e.missed]), [["invoice-118.pdf", undefined], ["invoice-118.pdf", undefined]]);
+});
+
+test("a photo we can't open, sent along with forwarded emails, is still mentioned", async () => {
+  const w = await build();
+  const heic = { name: "IMG_1.heic", type: "image/heic", bytes: Buffer.alloc(30_000) };
+  w.google.add(gmailBatch({ id: "18f00000000000c9", to: w.address, emails: [receipt(1)], files: [heic] }));
+  const { emails } = await w.pull();
+  assert.deepEqual(emails.map((e) => [e.id, e.missed]), [["18f00000000000c9_0", [{ name: "IMG_1.heic", why: "type" }]], ["18f00000000000c9_1", undefined]]);
+});

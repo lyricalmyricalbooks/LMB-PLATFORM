@@ -24,6 +24,7 @@ import {
   parseYmd,
 } from './recurring.js';
 import { roundCents } from './money.js';
+import { HOME_CURRENCY } from './shop-profile.js';
 import { textSimilarity, tokens } from './receipt-match.js';
 
 /**
@@ -43,7 +44,7 @@ const SHARED_SENDER_DOMAINS = [
 /** How many learned addresses a subscription keeps. */
 const MAX_SENDERS = 5;
 
-const upper = (v, fallback = 'CAD') => String(v || fallback).toUpperCase();
+const upper = (v, fallback = HOME_CURRENCY) => String(v || fallback).toUpperCase();
 
 /** The bare address in a From line ("Big Cartel <support@bigcartel.com>"), lowercased, or ''. */
 export function senderAddress(from) {

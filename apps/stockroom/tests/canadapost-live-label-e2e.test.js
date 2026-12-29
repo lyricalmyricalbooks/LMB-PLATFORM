@@ -90,6 +90,17 @@ afterEach(() => {
 });
 
 describe('a live purchase, from Buy Label to a printable Canada Post document', () => {
+  it('is refused before anything is sent when a parcel leaving Canada has no customer phone number', async () => {
+    const { buyCanadaPostLabel } = await import('../src/lib/carriers/canadapost.js');
+    global.fetch = vi.fn();
+    const abroad = { ...DESTINATION, countryCode: 'FR', address1: '1 Rue Exemple', city: 'Paris', province: '', postalCode: '75001' };
+    await expect(buyCanadaPostLabel({
+      serviceCode: 'INT.TP', sender: SENDER, destination: abroad, parcel: { weightKg: 0.5, lengthCm: 27, widthCm: 23, heightCm: 4 },
+      orderNum: ORDER_NO, ...CREDS, isTest: false,
+    })).rejects.toThrow(/customer\u2019s phone number is missing.*No label was bought/);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
   it('creates the shipment, reads it, and archives a reprintable parcel', async () => {
     const { buyCanadaPostLabel, listArchivedShipments, getArchivedShipmentContext } =
       await import('../src/lib/carriers/canadapost.js');

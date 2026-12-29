@@ -4040,6 +4040,7 @@ await check("Find says where a thing is when it isn't in the designer, and opens
   await page.waitForFunction(() => window.__studioOpened === "spot/phone", null, { timeout: 6000 });
 });
 
+// The admin and the designer, both ways (admin/connections.ts), in the real admin with the designer inside it.
 await check("Empty bag settings and words show the bag empty, and the products come back after", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await showList(page);

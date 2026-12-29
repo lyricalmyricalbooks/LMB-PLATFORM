@@ -330,6 +330,9 @@ jobs:
           path: ${{ runner.temp }}/start
           if-no-files-found: ignore
           retention-days: 5
+      # An admin page opens its exact setting in the designer, and the designer leads back (scripts/designer-links-check.mjs).
+      - if: matrix.suite == 'start'
+        run: pnpm run test:designer-links
       # Settings › Shipping's redesigned pages: a profile made, changed and deleted on a computer and a phone, day and
       # night (scripts/shipping-check.mjs), with pictures. Made-up data, no AI.
       - if: matrix.suite == 'phone'

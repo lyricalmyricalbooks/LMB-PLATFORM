@@ -194,8 +194,8 @@ describe('Gmail add-on receipts keep every staged file', () => {
 
   it('only deletes the staging copies after the expenses are saved', () => {
     const fn = receiptsSrc.slice(receiptsSrc.indexOf('async function _fileReceiptDrafts'), receiptsSrc.indexOf('// ── The receipt inbox scans itself'));
-    expect(fn.indexOf('const saved = (await saveTaxCenter()) !== false;')).toBeGreaterThan(-1);
-    expect(fn.indexOf('const saved = (await saveTaxCenter()) !== false;')).toBeLessThan(fn.indexOf('_fbDeleteReceipt(url)'));
+    expect(fn.indexOf('const saved = (await saveTaxCenter()) === true;')).toBeGreaterThan(-1);
+    expect(fn.indexOf('const saved = (await saveTaxCenter()) === true;')).toBeLessThan(fn.indexOf('_fbDeleteReceipt(url)'));
     expect(fn).toContain('const inboxIds = saved ?');
   });
 });
@@ -244,7 +244,8 @@ describe('the expense form never converts with another currency\'s rate', () => 
   });
 
   it('submit uses only a rate belonging to the selected currency, and never books a foreign amount 1:1', () => {
-    expect(receiptsSrc).toContain('let expenseFxRate = (_expenseFxRateCur === cur) ? _expenseFxRate : null;');
+    // The dated rate comes first now (expense-form-safety.test.js); a held one only for its own currency.
+    expect(receiptsSrc).toContain('if (!expenseFxRate && _expenseFxRateCur === cur) expenseFxRate = _expenseFxRate;');
     const row = { origAmount: 100, origCurrency: 'USD', amount: 80, currency: 'EUR',
       date: '2026-04-01', fxRate: 0.8, baseAmount: null };
     expect(expenseValue(row)).toEqual({ amount: 0, missing: true });

@@ -4,7 +4,7 @@
 // The older sheet route (an Apps Script the press deploys, `sheetsUrl`) is untouched and stays hidden on these shops.
 //
 // Pure: no DOM, no storage, no network. features/google-sheet.js draws the card and makes the calls.
-import { getBookCurrencyCode, normalizeCurrencyCode, roundCents } from './money.js';
+import { entryNativeCode, roundCents } from './money.js';
 import { runsOnColophon } from './shop-profile.js';
 import { MONEY_OUT_TYPES, moneyOutSheetRows } from './sheet-rows.js';
 
@@ -31,13 +31,12 @@ export function salesSheetLines(books = {}, states = {}, { isPractice = () => fa
   for (const [id, book] of Object.entries(books || {})) {
     const s = states?.[id];
     if (!book || !s || s._loadFailed || isPractice(book, id)) continue;
-    const currency = normalizeCurrencyCode(getBookCurrencyCode(book), 'CAD');
     for (const h of s.hist || []) {
       if (!h || h.voided || h.consignmentLink) continue;
       const qty = num(h.qty);
       const price = num(h.price);
       const total = qty !== '' && price !== '' ? roundCents(qty * price) : '';
-      lines.push([text(h.date, 40), text(book.title, 200), text(h.num, 60), text(h.chan, 60), qty, price, total, currency, text(h.notes)]);
+      lines.push([text(h.date, 40), text(book.title, 200), text(h.num, 60), text(h.chan, 60), qty, price, total, entryNativeCode(h, book), text(h.notes)]);
     }
   }
   lines.sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0));

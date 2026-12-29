@@ -77,10 +77,12 @@ import {
   startWatch,
 } from '../lib/watch-schedule.js';
 import { PICKER_CURRENCIES, fmt, fmtD, getBookCurrencyCode, normalizeCurrencyCode, putCurrencyFirst, roundCents, setSelectCurrency } from '../lib/money.js';
+import { HOME_CURRENCY } from '../lib/shop-profile.js';
 import { allCanonicalExpenses } from '../lib/expense-categories.js';
 import {
   checkReceiptMath,
   isCurrencyCode,
+  normalizeVendorKey,
   parseScannedAmount,
   scanDateConcern,
   scanMoney,
@@ -804,7 +806,9 @@ async function uploadReceiptToCloud(file, subfolderName = 'General') {
   if (typeof window._fbUploadReceipt !== 'function') {
     throw new Error('Cloud receipt storage is unavailable');
   }
-  const stamp = new Date().getTime();
+  // The time alone is not enough: every photo from a phone's camera arrives as
+  // "image.jpg", and a second one in the same moment would replace the first.
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const cleanName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, '');
   const safeFolder = (subfolderName || 'General').replace(/[^a-zA-Z0-9.\-_]/g, '_');
   // Bound it so the submit button can never hang on a stalled upload.
@@ -1369,10 +1373,11 @@ async function reclaimCloudReceipts({ interactive = false } = {}) {
   let failed = 0;
   const problems = [];
 
-  for (const { exp, subfolder, scope, bid } of owners) {
+  for (const { exp: listed, subfolder, scope, bid } of owners) {
+    let exp = listed;
     const refs = receiptRefsOf(exp);
     const next = [];
-    let changed = false;
+    const movedTo = new Map();
     // Book expenses file under their title; Tax Centre ones don't need the
     // extra level, since 'General' would only ever be one folder.
     const meta = {
@@ -1393,8 +1398,8 @@ async function reclaimCloudReceipts({ interactive = false } = {}) {
       const localRef = await reclaimOneReceipt(ref, { ...meta, index: next.length }, problems, { keepCloud: true });
       if (localRef) {
         next.push(localRef);
+        movedTo.set(ref, localRef);
         cloudToDelete.push(ref);
-        changed = true;
         moved++;
       } else {
         // Keep the cloud reference — a receipt that didn't come down is still
@@ -1404,11 +1409,18 @@ async function reclaimCloudReceipts({ interactive = false } = {}) {
       }
     }
 
-    if (!changed) continue;
+    if (!movedTo.size) continue;
+    // Another device's copy of the books may have replaced this one while the
+    // files came down. The new places go onto the expense as it is now: written
+    // on the old copy they would be saved nowhere, and the cloud copy deleted.
+    const current = cloudReceiptOwners();
+    exp = (current.find(o => o.exp === listed)
+      || current.find(o => o.scope === scope && o.bid === bid && String(o.exp.id) === String(listed.id)))?.exp;
+    if (!exp) continue;
     const prevFiles = Array.isArray(exp.receiptFiles) ? exp.receiptFiles.slice() : exp.receiptFiles;
     const prevReceipt = exp.receipt;
     const prevCloudAt = exp.receiptCloudAt;
-    writeReceiptRefs(exp, next);
+    writeReceiptRefs(exp, receiptRefsOf(exp).map(ref => movedTo.get(ref) || ref));
     // Once nothing of this expense is left in the cloud, its wait is over and
     // the age stamp would otherwise keep ageing forever.
     if (!cloudReceiptRefs(exp).length) delete exp.receiptCloudAt;
@@ -1418,7 +1430,7 @@ async function reclaimCloudReceipts({ interactive = false } = {}) {
     // cloud file that is already gone.
     let saved = true;
     try {
-      if (scope === 'tax') saved = (await saveTaxCenter()) !== false;
+      if (scope === 'tax') saved = (await saveTaxCenter()) === true; // the cloud copies go next
       else await saveState(bid);
     } catch (e) {
       console.error('Receipt reclaim: could not save new links', e);
@@ -1436,6 +1448,9 @@ async function reclaimCloudReceipts({ interactive = false } = {}) {
       continue;
     }
     for (const url of cloudToDelete) {
+      // One file can back several expenses (an email with two receipts in it).
+      // It goes when the last of them has its own copy.
+      if (cloudReceiptOwners().some(o => cloudReceiptRefs(o.exp).includes(url))) continue;
       try { await window._fbDeleteReceipt(url); }
       catch (e) { console.warn('Receipt reclaim: cloud copy not deleted', e, url); }
     }
@@ -1831,7 +1846,7 @@ async function organizerReadUnclear() {
       const file = await plan.source.handle.getFile();
       const upload = await _prepareReceiptUpload(file);
       const out = await _callAiForReceipts(apiKey, [
-        { text: _buildReceiptScanPrompt() },
+        { text: _buildReceiptScanPrompt({ asOf: today(), home: _receiptScanHome('business') }) },
         { inline_data: { mime_type: upload.mime, data: upload.base64 } },
       ], { schema: RECEIPT_SCAN_SCHEMA, maxOutputTokens: 2048 });
       const parsed = _parseReceiptJson(out?.text || '') || {};
@@ -1842,7 +1857,7 @@ async function organizerReadUnclear() {
         name: plan.source.name,
         date: parsed.date || '',
         vendor: parsed.vendor || parsed.merchant || parsed.desc || '',
-        amount: Number(parsed.amount) || undefined,
+        amount: _parseReceiptAmount(parsed.amount) || undefined,
         currency: parsed.currency || '',
         cat: parsed.category && TC_CATEGORIES.includes(parsed.category) ? parsed.category : '',
       };
@@ -2011,7 +2026,7 @@ function cloudReceiptQueue(now = new Date()) {
       cat: exp.cat || 'Uncategorised',
       date: exp.date || '',
       amount: exp.origAmount ?? exp.amount ?? 0,
-      currency: exp.origCurrency || exp.currency || 'CAD',
+      currency: exp.origCurrency || exp.currency || HOME_CURRENCY,
       book: scope === 'book' ? subfolder : '',
       urls: refs,
       waitingDays: receiptWaitingDays(exp, now),
@@ -2236,10 +2251,18 @@ function _filterAlreadyImportedDrafts(drafts) {
   // A receipt kept as a subscription charge's proof sits on that charge under
   // receiptRef, since the charge's own ref says where the charge came from.
   const importedRefs = new Set(expenses.flatMap(e => [e.ref, e.receiptRef]).filter(Boolean));
-  const importedMsgIds = new Set(expenses.map(e => e.emailMsgId).filter(Boolean));
+  // One email can hold several receipts, each with a ref of its own. An expense
+  // filed from one of them says nothing about the others, so only an expense
+  // that doesn't say which receipt it was speaks for the whole email.
+  const oneOfSeveral = (ref, msgId) => String(ref || '').startsWith(`receipt-email:${msgId}:`);
+  const importedMsgIds = new Set(expenses
+    .filter(e => e.emailMsgId && !oneOfSeveral(e.ref, e.emailMsgId) && !oneOfSeveral(e.receiptRef, e.emailMsgId))
+    .map(e => e.emailMsgId));
+  const partlyImported = new Set(expenses.map(e => e.emailMsgId).filter(Boolean));
   return drafts.filter(d => {
     if (d.ref && importedRefs.has(d.ref)) return false;
     if (d.msgId && importedMsgIds.has(d.msgId)) return false;
+    if (d.msgId && partlyImported.has(d.msgId) && !oneOfSeveral(d.ref, d.msgId)) return false;
     return true;
   });
 }
@@ -2264,9 +2287,11 @@ const EXPENSE_CATEGORIES = [
 
 function inferReceiptCategory(vendor, description) {
   const hay = `${vendor || ''} ${description || ''}`.toLowerCase();
+  // Where a word starts, not inside one: "cups" is not UPS and "drinks" is not ink.
+  const names = (kw) => new RegExp(`(?:^|[^a-z0-9])${kw}`).test(hay);
   if (typeof TAX_CATEGORIES === 'object' && TAX_CATEGORIES) {
     for (const kw in TAX_CATEGORIES) {
-      if (hay.includes(kw)) return TAX_CATEGORIES[kw];
+      if (names(kw)) return TAX_CATEGORIES[kw];
     }
   }
   // Extra heuristics for common online vendors
@@ -2311,7 +2336,7 @@ function inferReceiptCategory(vendor, description) {
     ['strata', 'Home Office'],
     ['property tax', 'Home Office']
   ];
-  for (const [kw, cat] of map) if (hay.includes(kw)) return cat;
+  for (const [kw, cat] of map) if (names(kw)) return cat;
   return 'Other';
 }
 
@@ -2332,28 +2357,35 @@ function normalizeReceiptDate(s) {
   return '';
 }
 
-// Decode quoted-printable + strip MIME headers + collapse HTML to text
+// Read the text out of a saved email (.eml), a web page or plain pasted text.
 function parseEmlOrText(raw) {
   if (!raw) return '';
   let body = String(raw);
-  // If it looks like a raw .eml (RFC 5322), drop headers up to first blank line
-  if (/^[A-Za-z-]+:\s.+\r?\n/.test(body) && /\n\r?\n/.test(body)) {
-    const idx = body.search(/\r?\n\r?\n/);
-    if (idx > 0 && idx < body.length / 2) body = body.slice(idx).trim();
+  const encoded = /^content-transfer-encoding:\s*quoted-printable/im.test(body)
+    || (/=\r?\n/.test(body) && /=[0-9A-F]{2}/.test(body));
+  // A saved email starts with delivery headers. Keep the three that say who,
+  // when and what; a pasted receipt whose first line is "Total: $45.00" has none
+  // of the others, so nothing of it is dropped.
+  const idx = body.search(/\r?\n\r?\n/);
+  const head = idx > 0 ? body.slice(0, idx) : '';
+  if (/^(received|mime-version|message-id|return-path|delivered-to|content-type|content-transfer-encoding):/im.test(head)
+    && head.split(/\r?\n/).every(line => /^([\w-]+:|\s)/.test(line))) {
+    const kept = head.split(/\r?\n(?!\s)/).filter(line => /^(from|date|subject):/i.test(line));
+    body = [...kept, '', body.slice(idx).trim()].join('\n').trim();
   }
-  // Naive quoted-printable decode for =XX hex pairs and soft line breaks
-  if (/=[0-9A-F]{2}/.test(body)) {
-    try {
-      body = body.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/g, (_, h) =>
-        String.fromCharCode(parseInt(h, 16))
-      );
-    } catch (_) { /* ignore */ }
+  // Quoted-printable: soft line breaks, then each run of =XX bytes. Only for text
+  // that is encoded: in "Total=45.00" the 45 is the price.
+  if (encoded) {
+    body = body.replace(/=\r?\n/g, '').replace(/(?:=[0-9A-F]{2})+/gi, run => {
+      const bytes = Uint8Array.from(run.slice(1).split('='), h => parseInt(h, 16));
+      try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+      catch (_) { return String.fromCharCode(...bytes); }
+    });
   }
-  // Collapse HTML to text if present
-  if (/<\w+[^>]*>/.test(body)) {
-    const tmp = document.createElement('div');
-    tmp.innerHTML = body;
-    body = tmp.textContent || tmp.innerText || body;
+  // Collapse HTML to text if present. Parsed as a separate, inert page: a div's
+  // innerHTML would load the email's images and run their error handlers here.
+  if (/<\/?[a-z][a-z0-9]*(\s[^>]*)?\/?>/i.test(body)) {
+    body = new DOMParser().parseFromString(body, 'text/html').body.textContent || body;
   }
   return body.replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').trim();
 }
@@ -2721,19 +2753,24 @@ function updateEmailInboxBadge() {
 
 // Map an inbox doc to the editable-draft shape the import table expects.
 function _inboxItemToDraft(item) {
+  // Read like any other receipt's figures: "12,50" is a price, and no price is
+  // flagged for the owner rather than counted as nothing.
+  const parsedAmount = _parseReceiptAmount(item.amount);
+  const amountUnknown = needsReceiptAmount({ amount: parsedAmount });
   return {
     vendor: item.vendor || '',
     description: item.description || item.vendor || 'Email receipt',
     date: normalizeReceiptDate(item.date) || today(),
-    amount: Number(item.amount || 0),
-    currency: String(item.currency || 'CAD').toUpperCase().slice(0, 3),
+    amount: amountUnknown ? 0 : parsedAmount,
+    amountUnknown,
+    currency: String(item.currency || _receiptScanHome('business')).toUpperCase().slice(0, 3),
     reference: item.reference || '',
     category: EXPENSE_CATEGORIES.includes(item.category)
       ? item.category
       : inferReceiptCategory(item.vendor, item.description),
     sourceSnippet: item.sourceSnippet || '',
     confidence: typeof item.confidence === 'number' ? item.confidence : 1,
-    include: true,
+    include: !amountUnknown,
     // Receipt file(s) the add-on uploaded to Firebase Storage.
     receipt: item.receipt || '',
     receiptUrls: Array.isArray(item.receiptUrls) ? item.receiptUrls : (item.receipt ? [item.receipt] : []),
@@ -3455,10 +3492,10 @@ const RECEIPT_SCAN_SCHEMA = {
 // answers signature (which calls this with no arguments), or every answer
 // would be forgotten at midnight. `home` is the currency of the ledger being
 // filled, used only when nothing on the receipt says otherwise.
-function _buildReceiptScanPrompt({ asOf = '', home = 'CAD', pages = 1 } = {}) {
+function _buildReceiptScanPrompt({ asOf = '', home = HOME_CURRENCY, pages = 1 } = {}) {
   const intro = pages > 1
-    ? `These ${pages} images are parts of ONE purchase (e.g. an invoice and its payment receipt, or the pages of one bill) for a book publisher's bookkeeping. Read them together and answer once for the purchase; the total may be on any of them. Never add up the same total printed on two of them.`
-    : 'Read this ONE receipt or invoice for a book publisher\'s bookkeeping.';
+    ? `These ${pages} images are parts of ONE purchase (e.g. an invoice and its payment receipt, or the pages of one bill) for a small business's bookkeeping. Read them together and answer once for the purchase; the total may be on any of them. Never add up the same total printed on two of them.`
+    : 'Read this ONE receipt or invoice for a small business\'s bookkeeping.';
   return `${intro}${asOf ? ` Today is ${asOf}.` : ''}
 amount: the grand total actually charged, incl. tax, tip and shipping; prefer "Balance due", "Amount paid" or "Total charged". Never the subtotal, a line item, or a pre-discount figure.
 subtotal, tax, tip, shipping, discount: as printed, else 0. tax = all sales taxes together (GST, PST, HST, QST, VAT). discount as a positive number.
@@ -3529,7 +3566,7 @@ function _applyScanCategory(el, category, vendor, description) {
 // its payment slip, a two-page bill): they are read together in one request
 // and answered with one combined reading.
 async function _extractReceiptFromFile(apiKey, file, opts = {}) {
-  const { signal, asOf = '', home = 'CAD' } = opts;
+  const { signal, asOf = '', home = HOME_CURRENCY } = opts;
   const files = (Array.isArray(file) ? file : [file]).filter(Boolean);
   const prints = await Promise.all(files.map(_receiptScanFingerprint));
   // A remembered answer is only good for the same set of files: one missing
@@ -3646,7 +3683,7 @@ function _receiptScanHome(dest) {
     const book = getBook();
     if (book) return getBookCurrencyCode(book);
   }
-  return String(TAX_CENTER.settings?.baseCurrency || 'CAD').toUpperCase();
+  return String(TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY).toUpperCase();
 }
 
 // Every past expense by who it was paid to, across the business ledger and
@@ -3894,6 +3931,11 @@ async function _runReceiptScan(cfg) {
     const parsed = await _extractReceiptFromFile(apiKey, file, {
       signal: ac.signal, asOf, home: _receiptScanHome(cfg.dest),
     });
+    // The expense was logged, or its receipt changed, while this was being read:
+    // the answer belongs to a receipt no longer on the form.
+    const nowOn = Array.from(fileInput.files || []);
+    if (![].concat(file).every((f, i) => nowOn[i] && nowOn[i].name === f.name && nowOn[i].size === f.size && nowOn[i].lastModified === f.lastModified)) return;
+
     const applied = [];
     const warnings = [];
 
@@ -4088,7 +4130,7 @@ function _batchExpenseDefaultCurrency() {
     const book = getBook();
     if (book) return getBookCurrencyCode(book);
   }
-  return (TAX_CENTER.settings?.baseCurrency || 'CAD').toUpperCase();
+  return (TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY).toUpperCase();
 }
 
 /**
@@ -4299,13 +4341,15 @@ function renderBatchExpenseModal() {
 function setBatchExpenseDest(dest) {
   if (_batchExpenseBusy) { showToast('⚠ Finish the batch first', 'warn'); return; }
   if (dest === _batchExpenseDest) return;
+  const oldCur = _batchExpenseDefaultCurrency();
   _batchExpenseDest = dest;
   // The two ledgers keep money in different currencies and use different
   // category lists, so re-point anything still holding the old defaults.
   const fallbackCur = _batchExpenseDefaultCurrency();
   const cats = _batchExpenseCategories();
   _batchExpenseRows.forEach(r => {
-    if (!r.currency) r.currency = fallbackCur;
+    // Not one that was read off its receipt, or already has a price in it.
+    if (!r.currency || (r.currency === oldCur && r.status !== 'scanned' && !(Number(r.amount) > 0))) r.currency = fallbackCur;
     if (r.category && !cats.includes(r.category)) r.category = '';
   });
   renderBatchExpenseModal();
@@ -4751,12 +4795,13 @@ async function scanAllBatchExpenses(force) {
 async function rescanBatchExpenseRow(uid) {
   const row = _batchExpenseRow(uid);
   if (!row || !row.file) return;
-  if (_batchScanAbort) { showToast('⚠ A scan is already running', 'warn'); return; }
+  if (_batchScanAbort || _batchExpenseBusy) { showToast('⚠ Still working — hang on', 'warn'); return; }
   const apiKey = TAX_CENTER.settings?.geminiKey || '';
   if (!apiKey && !TAX_CENTER.settings?.openRouterKey?.trim()) { showToast('⚠ Gemini or OpenRouter API key required in Config', 'err'); return; }
 
   const ac = new AbortController();
   _batchScanAbort = ac;
+  _batchExpenseBusy = true; // the row can't be logged while its reading is on the way
   row.status = 'scanning'; row.error = '';
   _repaintBatchExpenseStatuses();
   try {
@@ -4772,12 +4817,13 @@ async function rescanBatchExpenseRow(uid) {
     _repaintBatchExpenseStatuses();
   } finally {
     _batchScanAbort = null;
+    _batchExpenseBusy = false;
   }
 }
 
 /** Warm every rate the batch will need in one go, instead of one await per row. */
 async function _warmBatchExpenseRates(currencies, target) {
-  const to = String(target || 'CAD').toUpperCase();
+  const to = String(target || HOME_CURRENCY).toUpperCase();
   const needed = Array.from(new Set(currencies.map(c => String(c || to).toUpperCase())))
     .filter(c => c !== to && !_fxRateCache[`${c}_${to}`]);
   if (!needed.length) return;
@@ -4860,7 +4906,7 @@ async function submitBatchExpenses() {
 
 /** Post the batch into the Tax Centre's operating ledger. Publisher only. */
 async function _postBatchToBusinessLedger(rows) {
-  const base = (TAX_CENTER.settings?.baseCurrency || 'CAD').toUpperCase();
+  const base = (TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY).toUpperCase();
   await _warmBatchExpenseRates(rows.map(r => r.currency), base);
 
   if (!TAX_CENTER.businessExpenses) TAX_CENTER.businessExpenses = [];
@@ -4914,21 +4960,24 @@ async function _postBatchToBusinessLedger(rows) {
 
   // Newest-first, matching how a single submit lands them.
   entries.reverse().forEach(e => TAX_CENTER.businessExpenses.unshift(e));
-  await saveTaxCenter();
+  if ((await saveTaxCenter()) === false) {
+    // Taken back off the screen, so trying again doesn't log them twice.
+    TAX_CENTER.businessExpenses = TAX_CENTER.businessExpenses.filter(e => !entries.includes(e));
+    throw new Error('The business books could not be saved');
+  }
   if (typeof renderTaxCenter === 'function') renderTaxCenter();
   return { logged, failed: 0, failedUids: new Set(), receiptsLost, pending: false };
 }
 
 /** Post the batch into the active book's own expense ledger. */
 async function _postBatchToProjectLedger(rows) {
+  const bid = activeBook;
   const book = getBook();
   const native = getBookCurrencyCode(book);
   await _warmBatchExpenseRates(rows.map(r => r.currency), native);
-  const baseCurrency = (TAX_CENTER.settings?.baseCurrency || 'CAD').toUpperCase();
+  const baseCurrency = (TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY).toUpperCase();
 
   const author = isAuthor();
-  const s = getState();
-  if (!s.expenses) s.expenses = [];
 
   let logged = 0, receiptsLost = 0, done = 0;
   const failedUids = new Set();
@@ -4949,8 +4998,9 @@ async function _postBatchToProjectLedger(rows) {
     let fxNote = '';
     let fxRate = null;
     if (origCurrency !== native) {
-      const rate = _fxRateCache[`${origCurrency}_${native}`];
-      if (rate) { amount = origAmount * rate; fxRate = rate; fxNote = ` (Paid ${origCurrency} ${origAmount.toFixed(2)})`; }
+      // The rate for the receipt's own date, as on the single form.
+      const rate = await resolveExpenseRate(origCurrency, row.date || today(), native).catch(() => 0);
+      if (rate) { amount = roundCents(origAmount * rate); fxRate = rate; fxNote = ` (Paid ${origCurrency} ${origAmount.toFixed(2)})`; }
       else { currency = origCurrency; }
     }
     const desc = _batchExpenseDescription(row) + fxNote;
@@ -4959,7 +5009,7 @@ async function _postBatchToProjectLedger(rows) {
     if (row.file) {
       if (author) {
         try {
-          receipt = await uploadReceiptToCloud(row.file, activeBook);
+          receipt = await uploadReceiptToCloud(row.file, bid);
         } catch (e) {
           console.error('Batch receipt upload failed', e);
         }
@@ -4989,7 +5039,7 @@ async function _postBatchToProjectLedger(rows) {
 
     if (author) {
       try {
-        await window._fbSubmitActivity(activeBook, 'expenses', entry);
+        await window._fbSubmitActivity(bid, 'expenses', entry);
         addLog('log-expenses', `${cat}: ${desc} — ${fmt(amount, currency)} (Submitted)`, 'ok');
         logged++;
       } catch (e) {
@@ -5007,8 +5057,12 @@ async function _postBatchToProjectLedger(rows) {
   }
 
   if (entries.length) {
+    // Read now, not before the uploads: another device's copy may have replaced
+    // this book on screen since, and rows put on the old one would be lost.
+    const s = bid === activeBook ? getState() : states[bid];
+    if (!s.expenses) s.expenses = [];
     entries.reverse().forEach(e => s.expenses.unshift(e));
-    await saveState(activeBook);
+    await saveState(bid);
   }
   if (author && logged) {
     // One alert for the pile. Sending the publisher an email per receipt is
@@ -5039,7 +5093,7 @@ Return JSON matching the provided schema: {"receipts":[…]}
 Rules:
 1. Include EVERY distinct purchase, payment, invoice, charge, or receipt — including subscriptions, ad spend, shipping labels, software, postage, services, and book printing. One row per receipt.
 2. Skip pure shipping-tracking updates, marketing emails, password resets, statements/balances with no charge, payment requests, refunds (note refunds as negative amount).
-3. Currency is the ISO 4217 code (e.g. USD, CAD, EUR, GBP, JPY). Default to CAD only if truly unknown.
+3. Currency is the ISO 4217 code (e.g. USD, CAD, EUR, GBP, JPY). Default to ${_receiptScanHome('business')} only if truly unknown.
 4. Amount is the TOTAL paid including tax/shipping (number, no symbol). Use a dot decimal.
 5. Date is when the charge was made (YYYY-MM-DD). If only month/day given, infer year from email context. If unsure, use today.
 6. category must be one of: ${allowedCats}. Use "Other" only if nothing fits.
@@ -5236,7 +5290,7 @@ function _draftsFromReceiptRows(rows, msgId) {
       date: normalizeReceiptDate(r.date) || today(),
       amount: amountUnknown ? 0 : parsedAmount,
       amountUnknown,
-      currency: String(r.currency || 'CAD').toUpperCase().slice(0, 3),
+      currency: String(r.currency || _receiptScanHome('business')).toUpperCase().slice(0, 3),
       reference: String(r.reference || '').trim(),
       category: EXPENSE_CATEGORIES.includes(r.category)
         ? r.category
@@ -5345,7 +5399,7 @@ async function extractReceiptsFromEmailText() {
 // or null. Used both to flag duplicates and to attach receipt files to an
 // already-imported expense that has none yet.
 function _duplicateExpenseKey(date, amount, currency) {
-  return `${date}|${Number(amount).toFixed(2)}|${String(currency || 'CAD').toUpperCase()}`;
+  return `${date}|${Number(amount).toFixed(2)}|${String(currency || _receiptScanHome('business')).toUpperCase()}`;
 }
 
 // One pass over the ledger, keyed by the same date+amount+currency triple the
@@ -5355,9 +5409,25 @@ function _buildDuplicateExpenseIndex() {
   const index = new Map();
   for (const e of (TAX_CENTER.businessExpenses || [])) {
     const key = _duplicateExpenseKey(e.date, e.amount, e.currency);
-    if (!index.has(key)) index.set(key, e);
+    if (index.has(key)) index.get(key).push(e); else index.set(key, [e]);
   }
   return index;
+}
+
+/**
+ * Whether an expense filed from an emailed receipt is a different purchase from
+ * this draft, though the day and price agree: another receipt in the same
+ * email, or one from another shop. Two emails from one shop stay a likely copy
+ * (an order confirmation, then its receipt), and so does anything typed by
+ * hand, which doesn't say what it was filed from.
+ */
+function _isAnotherReceipt(draft, e) {
+  const fromEmail = (ref) => String(ref || '').startsWith('receipt-email:');
+  if (!fromEmail(draft.ref) || !fromEmail(e.ref) || draft.ref === e.ref) return false;
+  if (draft.msgId && draft.msgId === e.emailMsgId) return true;
+  const mine = normalizeVendorKey(draft.vendor);
+  const theirs = normalizeVendorKey(e.vendor);
+  return !!mine && !!theirs && mine !== theirs;
 }
 
 function _findDuplicateExpense(draft, index) {
@@ -5368,9 +5438,10 @@ function _findDuplicateExpense(draft, index) {
   // silently dropping a receipt rather than merely flagging it.
   if (draft?.amountUnknown) return null;
   const key = _duplicateExpenseKey(draft.date, draft.amount, draft.currency);
-  if (index) return index.get(key) || null;
-  const list = TAX_CENTER.businessExpenses || [];
-  return list.find(e => _duplicateExpenseKey(e.date, e.amount, e.currency) === key) || null;
+  const sameDayAndPrice = index
+    ? index.get(key) || []
+    : (TAX_CENTER.businessExpenses || []).filter(e => _duplicateExpenseKey(e.date, e.amount, e.currency) === key);
+  return sameDayAndPrice.find(e => !_isAnotherReceipt(draft, e)) || null;
 }
 
 function _isLikelyDuplicateExpense(draft, index) {
@@ -5423,7 +5494,7 @@ function _subscriptionAnswer(item, match, amount) {
 function _keepReceiptWithSubscription(item, match, { currency, amount, receiptFiles, choice }) {
   const sub = (TAX_CENTER.recurring || []).find(s => s.id === match.subId);
   if (!sub || !choice) return '';
-  const baseCur = (TAX_CENTER.settings?.baseCurrency || 'CAD').toUpperCase();
+  const baseCur = (TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY).toUpperCase();
   const useReceipt = choice === 'receipt' || choice === 'price';
   const value = roundCents(amount);
 
@@ -5489,7 +5560,7 @@ function _subscriptionPickHtml(r, i) {
   const result = _subscriptionMatch({ ...r, notSubscription: false });
   const m = result?.match;
   if (!m || m.paused) return '';
-  const money = (amount, currency) => `${String(currency || 'CAD').toUpperCase()} ${(Number(amount) || 0).toFixed(2)}`;
+  const money = (amount, currency) => `${String(currency || HOME_CURRENCY).toUpperCase()} ${(Number(amount) || 0).toFixed(2)}`;
   const receiptAmount = !r.amountUnknown && Number(r.amount) > 0;
   // One value carries both answers — which subscription, and what the receipt
   // is against its charge — as "sub:<id>:<answer>".
@@ -5615,7 +5686,11 @@ function renderEmailReceiptDrafts(receipts) {
     const i = Number(sel.getAttribute('data-erd-i'));
     const r = receipts[i];
     if (!r) return;
-    sel.value = sel.getAttribute('data-erd-field') === 'category' ? r.category : r.currency;
+    // A real currency the list doesn't offer is added, as the batch form does:
+    // falling back to the first option showed pounds as Canadian dollars.
+    if (sel.getAttribute('data-erd-field') === 'category') sel.value = r.category;
+    else if (isCurrencyCode(r.currency)) setSelectCurrency(sel, r.currency);
+    else sel.value = r.currency;
     // An unrecognised value leaves selectedIndex at -1, which paints an empty
     // control; fall back to the first option, as the old markup did.
     if (sel.selectedIndex < 0) sel.selectedIndex = 0;
@@ -5806,7 +5881,8 @@ async function importEmailReceiptDrafts() {
   if (skippedDup) msgParts.push(`${skippedDup} duplicate${skippedDup > 1 ? 's' : ''} skipped`);
   if (held) msgParts.push(`${held} left waiting — choose what ${held > 1 ? 'each one is' : 'it is'} in the list`);
   if (attachedLost) msgParts.push(`⚠ ${attachedLost} attached file${attachedLost > 1 ? 's' : ''} could not be saved — attach from the ledger row`);
-  if (saved === false) msgParts.push('⚠ could not save — nothing was cleared, try again');
+  // Nothing was filed, so the counts above would be untrue.
+  if (saved === false) msgParts.splice(0, msgParts.length, '⚠ Could not save. Your receipts are still waiting here, so try again');
   const filedAny = imported || relinked || attached || countedEarly;
   showToast(msgParts.join(' · ') || 'Nothing imported', filedAny && !attachedLost && !held && saved !== false ? 'ok' : 'warn');
 
@@ -5825,7 +5901,7 @@ async function importEmailReceiptDrafts() {
  */
 async function _fileReceiptDrafts(drafts, { fallbackCat = 'Other', attachedFiles = [] } = {}) {
   if (!TAX_CENTER.businessExpenses) TAX_CENTER.businessExpenses = [];
-  const baseCur = TAX_CENTER.settings?.baseCurrency || 'CAD';
+  const baseCur = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
 
   // Save attached files best-effort (folder, else cloud). One slot per attached
   // file, left blank when a save fails, so a slot number always means the same
@@ -5842,7 +5918,7 @@ async function _fileReceiptDrafts(drafts, { fallbackCat = 'Other', attachedFiles
   // Look up each foreign draft's rate for ITS OWN date up front (in parallel,
   // once per distinct currency+date) — an emailed invoice is usually weeks old,
   // and the CAD value belongs to the day it was spent, as on the manual form.
-  const baseCurUp = (TAX_CENTER.settings?.baseCurrency || 'CAD').toUpperCase();
+  const baseCurUp = (TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY).toUpperCase();
   const datedRates = new Map();
   const rateKeyOf = (cur, date) => `${cur}|${date}`;
   const ratePairs = new Map();
@@ -5871,6 +5947,16 @@ async function _fileReceiptDrafts(drafts, { fallbackCat = 'Other', attachedFiles
   // say which — filing either way could count a cost twice or not at all.
   const held = [];
   let draftIdx = 0;
+  // What to put back if the save fails, so the books on screen don't hold a
+  // receipt that is still waiting (which would then read as already filed).
+  const undo = [];
+  const restorable = (obj) => {
+    const before = { ...obj };
+    undo.push(() => {
+      Object.keys(obj).forEach(k => { if (!(k in before)) delete obj[k]; });
+      Object.assign(obj, before);
+    });
+  };
   const gmailSavedByMsg = {}; // msgId → [saved local:// paths] for that email
   // ⚡ Bolt Optimization: build the ledger index once instead of letting
   // _findDuplicateExpense fall back to an O(businessExpenses) linear scan on
@@ -5899,9 +5985,18 @@ async function _fileReceiptDrafts(drafts, { fallbackCat = 'Other', attachedFiles
       if (!choice) { held.push(item); continue; }
       const receiptFiles = await _saveDraftReceiptFiles(item, { gmailSavedByMsg, savedReceiptPaths, draftIdx });
       draftIdx++;
+      const sub = (TAX_CENTER.recurring || []).find(s => s.id === subMatch.match.subId);
+      if (sub) restorable(sub);
+      if (subMatch.match.line) restorable(subMatch.match.line);
+      const linesBefore = new Set(TAX_CENTER.businessExpenses);
       const kept = _keepReceiptWithSubscription(item, subMatch.match, { currency, amount, receiptFiles, choice });
       if (kept === 'attached') { attached++; continue; }
-      if (kept === 'counted') { countedEarly++; continue; }
+      if (kept === 'counted') {
+        const added = TAX_CENTER.businessExpenses.filter(e => !linesBefore.has(e));
+        undo.push(() => { TAX_CENTER.businessExpenses = TAX_CENTER.businessExpenses.filter(e => !added.includes(e)); });
+        countedEarly++;
+        continue;
+      }
       // The charge changed while the files were saving (a sync landed). Leave
       // the receipt waiting rather than guess: the next look matches it afresh.
       held.push(item);
@@ -5926,10 +6021,14 @@ async function _fileReceiptDrafts(drafts, { fallbackCat = 'Other', attachedFiles
     if (dup) {
       // Existing receiptless expense — attach what we just saved.
       if (receiptFiles.length) {
+        restorable(dup);
         dup.receipt = receiptPath;
         dup.receiptFiles = receiptFiles;
         if (receiptFiles.some(isOurCloudReceipt)) dup.receiptCloudAt = new Date().toISOString();
-        if (item.msgId && !dup.emailMsgId) dup.emailMsgId = item.msgId;
+        if (item.msgId && !dup.emailMsgId) {
+          dup.emailMsgId = item.msgId;
+          dup.receiptRef = item.ref || '';
+        }
         relinked++;
       } else {
         skippedDup++;
@@ -5974,17 +6073,19 @@ async function _fileReceiptDrafts(drafts, { fallbackCat = 'Other', attachedFiles
     // Centre counts it as waiting to come down into the folder.
     if (receiptFiles.some(isOurCloudReceipt)) newExpense.receiptCloudAt = new Date().toISOString();
     TAX_CENTER.businessExpenses.unshift(newExpense);
+    undo.push(() => { TAX_CENTER.businessExpenses = TAX_CENTER.businessExpenses.filter(e => e !== newExpense); });
     // Keep the index in step so a later draft in this same batch that matches
     // this brand-new expense is still recognized as a duplicate.
     if (!newExpense.amountUnknown) {
       const key = _duplicateExpenseKey(newExpense.date, newExpense.amount, newExpense.currency);
-      if (!dupIndex.has(key)) dupIndex.set(key, newExpense);
+      if (dupIndex.has(key)) dupIndex.get(key).push(newExpense); else dupIndex.set(key, [newExpense]);
     }
     imported++;
     if (item.amountUnknown) importedNeedsAmount++;
   }
 
-  const saved = (await saveTaxCenter()) !== false;
+  const saved = (await saveTaxCenter()) === true; // the staged files and inbox items go next
+  if (!saved) undo.reverse().forEach(put => put());
   // A held receipt is still waiting, so everything below leaves it alone.
   const done = drafts.filter(d => !held.includes(d));
 
@@ -6381,8 +6482,19 @@ function populateExpenseCategoryDropdown() {
   if (last && EXPENSE_CATEGORIES.includes(last)) sel.value = last;
 }
 
+// True while an expense is being logged, so a second press can't log it again.
+let _expenseSubmitting = false;
 async function submitExpense() {
+  if (_expenseSubmitting) return;
+  _expenseSubmitting = true;
+  try { await _logExpense(); } finally { _expenseSubmitting = false; }
+}
+
+async function _logExpense() {
   if (!activeBook) { showToast('⚠ Error: No active book selected', 'err'); return; }
+  // The book on screen when it was pressed: another can be opened while the
+  // receipts upload.
+  const bid = activeBook;
   const desc = ($('exp-desc').value || '').trim();
   const cat = $('exp-cat').value;
   const date = $('exp-date').value || today();
@@ -6398,17 +6510,17 @@ async function submitExpense() {
   let currency = native;
   let fxNote = "";
 
-  // Only a rate that belongs to the currency now selected may convert the
-  // amount — the previous currency's rate can still be sitting there while a
-  // new lookup is in flight, and the form can open on a remembered foreign
-  // currency without ever having fetched one. In that case look it up now.
-  let expenseFxRate = (_expenseFxRateCur === cur) ? _expenseFxRate : null;
-  if (cur !== native && !expenseFxRate && rawAmount) {
+  // The rate for the expense's own date. The one shown beside the amount is
+  // today's, and stands in only when no other can be had — and only if it
+  // belongs to the currency now selected.
+  let expenseFxRate = null;
+  if (cur !== native && rawAmount) {
     try { expenseFxRate = (await resolveExpenseRate(cur, date, native)) || null; } catch (_) { expenseFxRate = null; }
+    if (!expenseFxRate && _expenseFxRateCur === cur) expenseFxRate = _expenseFxRate;
   }
 
   if (cur !== native && expenseFxRate) {
-    amount = rawAmount * expenseFxRate;
+    amount = roundCents(rawAmount * expenseFxRate);
     fxNote = ` (Paid ${cur} ${rawAmount.toFixed(2)})`;
   } else {
     currency = cur; // If no FX used, use the selected currency (should match native anyway)
@@ -6419,10 +6531,13 @@ async function submitExpense() {
   if (!desc) { showToast('⚠ Please enter a description', 'warn'); $('exp-desc').focus(); return; }
   if (!rawAmount) { showToast('⚠ Please enter an amount', 'warn'); $('exp-amount').focus(); return; }
 
-  const existingExpenses = (getState().expenses || []);
+  const existingExpenses = (states[bid]?.expenses || []);
+  // A foreign expense is stored with "(Paid USD 20.00)" after its description.
+  const plain = (text) => String(text || '').replace(/ \(Paid [A-Z]{3} [\d.]+\)$/, '').trim().toLowerCase();
   const isDuplicate = existingExpenses.some(e =>
     e.date === date &&
-    e.desc.trim().toLowerCase() === desc.toLowerCase() &&
+    plain(e.desc) === desc.toLowerCase() &&
+    String(e.origCurrency || e.currency || native).toUpperCase() === cur &&
     Math.abs((e.origAmount ?? e.amount) - rawAmount) < 0.005
   );
   if (isDuplicate) {
@@ -6462,7 +6577,7 @@ async function submitExpense() {
       } else {
         submitBtn.textContent = `Uploading receipt${of}…`;
         try {
-          const url = await uploadReceiptToCloud(file, activeBook);
+          const url = await uploadReceiptToCloud(file, bid);
           if (url) { receiptRefs.push(url); anyCloud = true; } else lost++;
         } catch (e) {
           console.error(e);
@@ -6480,14 +6595,11 @@ async function submitExpense() {
     }
   }
 
-  const s = getState();
-  if (!s.expenses) s.expenses = [];
-
   // Store original payment info for ledger display
   const origAmount = rawAmount;
   const origCurrency = cur;
 
-  const baseCurrency = (TAX_CENTER.settings?.baseCurrency || 'CAD').toUpperCase();
+  const baseCurrency = (TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY).toUpperCase();
   const reportRate = await resolveExpenseRate(currency, date, baseCurrency);
   const baseAmount = reportRate ? roundCents(amount * reportRate) : null;
   const newExpense = { id: Date.now(), desc: finalDesc, cat, amount, currency, origAmount, origCurrency, date, ref, fxRate: cur !== native ? expenseFxRate : null, baseCurrency, baseAmount };
@@ -6497,7 +6609,7 @@ async function submitExpense() {
 
   if (isAuthor()) {
     try {
-      await window._fbSubmitActivity(activeBook, 'expenses', newExpense);
+      await window._fbSubmitActivity(bid, 'expenses', newExpense);
       addLog('log-expenses', `${cat}: ${desc} — ${fmt(amount, currency)} (Submitted)`, 'ok');
       showToast('✓ Expense submitted for approval');
       notifyPublisherSubmission('Expense', newExpense, `${cat}: ${desc} — ${fmt(amount, currency)}`);
@@ -6507,12 +6619,13 @@ async function submitExpense() {
       showToast(isPermissionDenied(e)
         ? '⚠ Permission denied — this book is not linked to your account. Nothing was submitted.'
         : '⚠ Could not submit the expense — nothing was recorded. Check your connection and try again.', 'err', 6000);
+      return; // what was typed and attached stays, to try again
     }
   } else {
-    const s = getState();
+    const s = states[bid];
     if (!s.expenses) s.expenses = [];
     s.expenses.unshift(newExpense);
-    saveState(activeBook);
+    saveState(bid);
     addLog('log-expenses', `${cat}: ${desc} — ${fmt(amount, currency)}`, 'ok');
     showToast('✓ Expense logged');
   }
@@ -6530,18 +6643,20 @@ async function submitExpense() {
 // The ✕ on an expense is small and one stray tap used to delete it outright —
 // a receipt needed at tax time simply vanished. Ask first, naming it.
 async function voidExpense(id) {
-  const s = getState();
-  const target = (s.expenses || []).find(e => e.id === id);
+  const bid = activeBook;
+  const target = (getState().expenses || []).find(e => e.id === id);
   if (!target) return;
   const ok = await confirmDialog(
     `Remove “${target.desc || 'this expense'}” (${fmt(target.amount, target.currency)})? It comes off this book's expenses and totals.`,
     { title: 'Remove expense', okLabel: 'Remove', cancelLabel: 'Keep it', danger: true },
   );
   if (!ok) return;
+  // Read again: another device's copy may have arrived while this asked.
+  const s = states[bid];
   s.expenses = (s.expenses || []).filter(e => e.id !== id);
   renderExpenses();
   updateDash();
-  saveState(activeBook);
+  saveState(bid);
   showToast('Expense removed', 'warn');
 }
 // Rows the author can select for a bulk reimbursement request (unreceived,
@@ -6889,7 +7004,7 @@ function renderExpenses() {
   // moves these totals.
   const expTotals = expenseLedgerTotals(combined, getBookCurrencyCode(book));
 
-  const reporting = normalizeCurrencyCode(TAX_CENTER.settings?.baseCurrency || 'CAD');
+  const reporting = normalizeCurrencyCode(TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY);
   $('exp-head-row').innerHTML = `<tr>${showSelectCol ? '<th></th>' : ''}<th>Date</th><th>Description</th><th>Category</th><th>Ref</th><th>Receipt</th><th class="r">Amount</th>${window.IS_PUBLISHER ? `<th class="r">Amount (${reporting})</th>` : ''}<th>Reimbursement</th><th></th></tr>`;
 
   body.innerHTML = visible.map(e => {

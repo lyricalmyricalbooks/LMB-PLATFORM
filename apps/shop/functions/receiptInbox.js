@@ -22,7 +22,8 @@
 //   receiptInboxState/main   { on, address, checkedAt, gmailCode?: { code, from, at }, collectingUntil?, more?, limitedOn?,
 //                              senders?: [{ from, rule }], turnedDown?: [{ from, n }] }
 //   receiptInbox/{messageId} { from, subject, receivedAt, text, facts, looksLike, hasFile, fileName, fileType, createdAt, state,
-//                              skip?, order?, link?, drive?, said?, batch?, of? }
+//                              skip?, order?, link?, drive?, missed?, said?, batch?, of? }
+// `missed` names the files that couldn't be kept: [{ name, why: "big" | "type" }]. The owner looks at each one.
 //
 // Receipt finder (28 December 2026): one email can bring many receipts (`batch`, `of`). Each waits as its own; the email is
 // binned when the last of them is dealt with, so a done one stays hidden here until then and is never read again.
@@ -44,8 +45,8 @@ const LEFT_OUT_DAYS = 30;
 const CHECK_GAP_MS = 15_000;
 const TEXT_KEPT = 6000;
 
-/** Left out for good, not only unread: behind a link or too big to open, the owner still has to look (sorted the same in receiptSort.ts). Pure. */
-const leftOut = (d) => Boolean(d.skip) && !(d.skip === "no-amount" && d.link) && !(d.drive === true && !(Number(d.facts?.total) > 0));
+/** Left out for good, not only unread: behind a link, too big or with a file we couldn't keep, the owner still has to look (sorted the same in receiptSort.ts). Pure. */
+const leftOut = (d) => Boolean(d.skip) && !(d.skip !== "sender" && d.missed?.length) && !(d.skip === "no-amount" && d.link) && !(d.drive === true && !(Number(d.facts?.total) > 0));
 
 /** The bare address of a sender, for the owner's rules. Pure. */
 const addressOf = (from) => (/<([^<>\s]+@[^<>\s]+)>/.exec(String(from || ""))?.[1] || /[^\s<>"]+@[^\s<>"]+/.exec(String(from || ""))?.[0] || "").toLowerCase().slice(0, 200);
@@ -79,6 +80,7 @@ function waitingRow(id, d) {
     facts: d.facts || null, looksLike: d.looksLike !== false, hasFile: d.hasFile === true, fileName: String(d.fileName || ""),
     snippet: String(d.text || "").replace(/\s+/g, " ").trim().slice(0, 160),
     skip: String(d.skip || ""), link: String(d.link || ""), drive: d.drive === true, said: String(d.said || ""), orderTotal: String(d.order?.total || ""), batch: String(d.batch || ""),
+    missed: Array.isArray(d.missed) ? d.missed : [],
   };
 }
 
@@ -138,12 +140,13 @@ function receiptInboxActions({ url, shopId, serviceKey, requireAdmin, db, readEm
     const { isReceipt, ...found } = facts || {};
     const order = email.order && typeof email.order === "object" ? email.order : null;
     const said = file ? saidTotal(email.text) : "";
+    const missed = (Array.isArray(email.missed) ? email.missed : []).slice(0, 5).map((f) => ({ name: String(f?.name || "attachment").slice(0, 120), why: f?.why === "big" ? "big" : "type" }));
     await drafts().doc(email.id).set({
       from: String(email.from || "").slice(0, 200), subject: String(email.subject || "").slice(0, 200), receivedAt: String(email.receivedAt || ""),
       text: String(email.text || "").slice(0, TEXT_KEPT), facts: filledFacts(facts ? found : null, order), looksLike: isReceipt !== "no",
       hasFile: Boolean(file), fileName: file ? String(file.name || "receipt").slice(0, 120) : "", fileType: file ? String(file.type || "") : "",
       createdAt: new Date(now()).toISOString(), state: "waiting",
-      ...(skip ? { skip } : {}), ...(order ? { order } : {}), ...(said ? { said } : {}), ...(email.drive === true ? { drive: true } : {}),
+      ...(skip ? { skip } : {}), ...(order ? { order } : {}), ...(said ? { said } : {}), ...(email.drive === true ? { drive: true } : {}), ...(missed.length ? { missed } : {}),
       ...(/^https:\/\//.test(String(email.link || "")) ? { link: String(email.link).slice(0, 2000) } : {}),
       ...(email.batch?.id ? { batch: String(email.batch.id), of: Number(email.batch.of) || 1 } : {}),
     });

@@ -151,6 +151,8 @@ export async function realSharedRelease({ version, dryRun = false, testShopOnly 
   const result = await runSharedRelease({
     version, dryRun, print, region, platformUrl: env.PLATFORM_URL, projects, registry, auditLog, builder, deploy,
     keepOnFailedCheck: testShopOnly,
+    // The workflow stops at 60 minutes. A run stopped there can't let go of its lock, and the next one waits an hour.
+    ...(testShopOnly ? { lockMinutes: 65 } : {}),
     functionsHashOf: env.FORCE_FUNCTIONS_DEPLOY === "1"
       ? null
       : (v, { region: r, envFile }) => functionsFingerprint({ appDir: join(builder.dir(v), "apps", "shop"), region: r, envFile }),

@@ -8,6 +8,8 @@ import "../../styles/adminCompat.css";
 import { jumpWhenShown } from "./settingsLayout";
 import { NEW_DISCOUNT_KEY, type SearchJob } from "./searchActions";
 import { outsideDesigner, searchPlaces } from "./searchEverywhere";
+import { keptIn } from "./connections";
+import { OnYourWebsite } from "./OnYourWebsite";
 import { buildAdminTrail } from "./adminTrail";
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
 import { isShopOwner, markOwnerDeviceOnSignIn } from "../lib/ownerDevice";
@@ -240,6 +242,7 @@ export function Dashboard() {
   // goes, on that first page only (SETUP_LEAVE_EVENT from SetupStart). "pending" until the page has changed.
   const [fromSetup, setFromSetup] = useState<string | null>(null);
   const [fromDesigner, setFromDesigner] = useState<{ pageKey: string; location: StudioLocation; label: string } | null>(null);
+  const beforeDesigner = useRef<{ tab: string; settingsTab: string; subTab?: string; orderId?: string; bookId?: string } | null>(null);
   const pageKey = `${activeTab}|${settingsTab}`;
   useEffect(() => {
     const leave = () => { setFromSetup("pending"); setFromDesigner(null); };
@@ -360,6 +363,12 @@ export function Dashboard() {
     else history.pushState(null, "", url);
     lastHash.current = next;
   }, [user, activeTab, settingsTab, subTab, selectedOrder?.id, openCustomer]);
+  // The page the designer is opened from. One visited from inside the designer ("Back to designer") doesn't count.
+  const editingId = showEditor ? editingBook?.id : undefined;
+  useEffect(() => {
+    if (fromDesigner || (activeTab === "settings" && settingsTab === "designer")) return;
+    beforeDesigner.current = { tab: activeTab, settingsTab, subTab, orderId: selectedOrder?.id, bookId: editingId };
+  }, [fromDesigner, activeTab, settingsTab, subTab, selectedOrder?.id, editingId]);
   // Any other page closes the customer's, so the menu always opens the whole list.
   useEffect(() => { if (activeTab !== "customers") setOpenCustomer(null); }, [activeTab]);
 
@@ -1026,6 +1035,27 @@ export function Dashboard() {
     if (ret) setFromDesigner({ pageKey: "pending", location: ret.location, label: ret.label });
     openFromHelper(place);
   };
+  /** From an admin page or the top search: one setting in the designer, or its Find with the words filled in. */
+  const openDesignerAt = async (location: StudioLocation) => {
+    if (isSettingsPage && anyDirty() && !(await leaveSettings())) return;
+    setStudioLocation({ ...location, key: Date.now() });
+    setActiveTab("settings");
+    setSettingsTab("designer");
+    setShowEditor(false);
+    setSelectedOrder(null);
+    setSidebarOpen(false);
+  };
+  /** Exit goes back to the page the designer was opened from, else to Online store. */
+  const leaveDesigner = () => {
+    const back = beforeDesigner.current;
+    setFromDesigner(null);
+    if (!back) { setActiveTab("design"); setSettingsTab("general"); return; }
+    setActiveTab(back.tab);
+    setSettingsTab(back.settingsTab);
+    setSubTabState({ page: subTabPage({ tab: back.tab, settingsTab: back.settingsTab }), id: back.subTab });
+    setSelectedOrder(back.orderId ? { id: back.orderId } : null);
+    if (back.bookId) openBookById.current(back.bookId);
+  };
   const returnToDesigner = async () => {
     const target = fromDesigner;
     if (!target) return;
@@ -1428,7 +1458,7 @@ export function Dashboard() {
             {/* Phones: the wordmark sits in the top bar (the rail is a drawer there). */}
             {COMBINED && fairMode && <span className="rp-fair-pill">Fair mode · offline-ready</span>}
             <a className="rp-topbar-wordmark" href="#overview" onClick={(e) => { e.preventDefault(); void goTo("overview"); }}>{shopNameFromSettings(settings)}</a>
-            <GlobalSearch destinations={destinations} browse={browse} onOpenBook={handleEditBook} onJob={runSearchJob} waysOffered={waysOffered} shortcut={!showEditor && !(activeTab === "settings" && settingsTab === "designer")}
+            <GlobalSearch destinations={destinations} browse={browse} onOpenBook={handleEditBook} onJob={runSearchJob} onDesigner={(find) => { void openDesignerAt({ find }); }} waysOffered={waysOffered} shortcut={!showEditor && !(activeTab === "settings" && settingsTab === "designer")}
               appBooks={appSearch.books} appConnected={appSearch.connected} request={searchRequest}
               onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }}
               onOpenCustomer={showCustomer} />
@@ -1555,7 +1585,8 @@ export function Dashboard() {
                   }
                 }}
               />
-              ) : content}</Suspense></AdminPageBoundary></PageBadgeSlot.Provider></PageHeadSlot.Provider></PageActionsSlot.Provider></PageAlertsSlot.Provider>
+              ) : <>{content}{!selectedOrder && !headOverride && !(openPageId === "newsletter" && subTab === "nl-welcome") && helperPages.pages.some((p) => p.id === openPageId)
+                && <OnYourWebsite page={openPageId} onOpen={(setting) => { void openDesignerAt({ setting }); }} />}</>}</Suspense></AdminPageBoundary></PageBadgeSlot.Provider></PageHeadSlot.Provider></PageActionsSlot.Provider></PageAlertsSlot.Provider>
               </m.div>
             </AnimatePresence>
           </div>
@@ -1612,7 +1643,8 @@ export function Dashboard() {
                 helper={helperOn ? { help: helperHelp, onOpenDraft: (card) => startProduct(card.prefill, card.review), onOpenTab: openFromHelper } : undefined}
                 onOpenAdmin={openAdminFromDesigner}
                 findElsewhere={(typed) => outsideDesigner(places, typed)}
-                onExit={() => { setActiveTab("design"); setSettingsTab("general"); }}
+                keptIn={(topics) => keptIn(topics, (page) => helperPages.pages.some((p) => p.id === page))}
+                onExit={leaveDesigner}
                 onPersisted={(design: any, published: boolean) =>
                   setSettings((prev: any) => ({ ...prev, draftDesign: design, ...(published ? { design } : {}) }))
                 }

@@ -140,7 +140,18 @@ export function readShopProfile(source = typeof window === 'undefined' ? undefin
 
 export const shopProfile = readShopProfile();
 export const HOME_CURRENCY = shopProfile.currency === "USD" ? "USD" : "CAD";
+/**
+ * A loaded Tax Centre, counting in the shop's own currency. A saved setting for the other of CAD and USD is left over
+ * from an older copy that started every shop in Canadian dollars; the shop admin reads it the same way (moneySign.ts
+ * homeCurrency).
+ */
+export function withHomeCurrency(taxCenter, home) {
+  const s = taxCenter?.settings;
+  if (s && ['', 'CAD', 'USD'].includes(String(s.baseCurrency || '').trim().toUpperCase())) s.baseCurrency = home;
+  return taxCenter;
+}
 export const HOME_SIGN = HOME_CURRENCY === "USD" ? "US$" : "CA$";
+export const HOME_COUNTRY = HOME_CURRENCY === "USD" ? "US" : "CA";
 
 // The shared system (LMB-PLATFORM docs/shared-system.md): every shop lives in one Firebase project, each in its own
 // folder `shops/<shopId>`, in the Realtime Database, the stockroom's Firestore database and its file bucket. The shop id

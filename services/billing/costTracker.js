@@ -107,7 +107,7 @@ export function taxOn(cents, { taxCents, beforeTaxCents } = {}) {
  *   alertCents  the amount the press asked to be told about (0 = off)
  *   paidFrom    when the plan starts being paid for (the trial's end): a trial month costs nothing
  */
-export function trackerFigures({ month, now, record = null, history = {}, feeCents = 0, rate = 1, alertCents = DEFAULT_ALERT_CENTS, paidFrom = null }) {
+export function trackerFigures({ month, now, record = null, history = {}, feeCents = 0, rate = 1, alertCents = DEFAULT_ALERT_CENTS, paidFrom = null, share = paidShare({ month, paidFrom }) }) {
   const { start, end } = monthBounds(month);
   const days = Math.round((end - start) / DAY);
   const day = Math.min(days, Math.max(1, Math.ceil((now - start) / DAY)));
@@ -118,7 +118,6 @@ export function trackerFigures({ month, now, record = null, history = {}, feeCen
   const soFar = measured ? Math.round(pace.soFarCents * rate) : null;
   const groups = measured ? costGroups(record, rate, soFar, monthGone({ now, month })) : [];
   const monthEnd = measured ? Math.round(pace.monthEndCents * rate) : null;
-  const share = paidShare({ month, paidFrom });
   const running = monthEnd === null ? null : Math.round(monthEnd * share);
   const beforeTax = running === null ? null : feeCents + running;
 

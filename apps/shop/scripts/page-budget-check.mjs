@@ -61,6 +61,8 @@ export function measureTop() {
   // Rows of controls between the title and the list (tab rows, tiles, pills, the toolbar), grouped by the line they sit on.
   const controls = [...main.querySelectorAll("button, a.rp-btn, a.rp-page-tab, [role=tab], select, input:not([type=hidden]), textarea, .rp-tile, .bk-tile, .rp-metric, .rp-board, .an-tiles")]
     .filter(shown).filter((e) => !e.closest(".rp-page-header, .rp-menu, table, [role=table], [role=grid]"))
+    // "On your website" (OnYourWebsite.tsx) is the foot of the page. A page without a list has nothing else to end its top.
+    .filter((e) => !e.closest("[data-on-your-website]"))
     // The bookings on a calendar are the page's list. How many there are, and when, moves with the day the check runs.
     .filter((e) => !e.closest(".bkg-tday-block, .bkg-blocked"))
     // A board of tiles (riso/board.tsx, Analytics' own rows of them) is one row, whatever its tiles hold.
@@ -75,7 +77,7 @@ export function measureTop() {
   // Sentences between the title and the list (a hint, a beta line, an explainer), not the words inside a control or tile.
   const NOTE = "p, .rp-hint, [role=status], [role=note], .rp-notice, .rp-banner";
   const notes = [...main.querySelectorAll(NOTE)]
-    .filter(shown).filter(above).filter((e) => !e.closest(".rp-page-header, button, [role=tab], label, .rp-menu, .rp-tile, .rp-tax-tile, .bk-tile, .rp-metric, .rp-board, .an-tiles"))
+    .filter(shown).filter(above).filter((e) => !e.closest("[data-on-your-website], .rp-page-header, button, [role=tab], label, .rp-menu, .rp-tile, .rp-tax-tile, .bk-tile, .rp-metric, .rp-board, .an-tiles"))
     .filter((e) => !e.parentElement?.closest(NOTE))
     .filter((e) => (e.innerText || "").trim().split(/\s+/).length >= 4);
   // A count shown twice above the list: a tile and a pill or tab with the same name and the same number.

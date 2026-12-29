@@ -13,6 +13,8 @@
 // with an un-synced device; a rule applied on read agrees everywhere at once
 // and stays reversible if the CRA changes the percentage.
 
+import { roundCents } from './money.js';
+
 /** Fraction of spend that is deductible, keyed by canonical category name. */
 export const DEDUCTIBLE_RATES = {
   'Meals & Entertainment': 0.5,
@@ -31,5 +33,5 @@ export function deductibleRate(cat) {
 export function deductibleAmount(cat, amount) {
   const n = Number(amount) || 0;
   const rate = deductibleRate(cat);
-  return rate === 1 ? n : Math.round(Math.round(n * 100) * rate) / 100;
+  return rate === 1 ? n : roundCents(roundCents(n) * rate); // a refund rounds like the cost it undoes
 }

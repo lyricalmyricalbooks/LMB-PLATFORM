@@ -62,11 +62,12 @@ function scanHarness({ reply, prepare, apiKey = 'k-test', businessExpenses = [],
         '_friendlyScanError', '_receiptScanHome', '_receiptHabitIndex', '_scanLedgerDuplicate',
         'RECEIPT_SCAN_FIELD_IDS', 'RECEIPT_SCAN_FIELD_WORDS', '_markReceiptScanField', '_unmarkReceiptScanField',
         'clearReceiptScanReview', '_paintReceiptScanPill', '_scanReadCheckItem',
-        '_applyReceiptScanFix', '_renderReceiptScanReview', '_duplicateExpenseKey', '_findDuplicateExpense'
+        '_applyReceiptScanFix', '_renderReceiptScanReview', '_duplicateExpenseKey', '_isAnotherReceipt', '_findDuplicateExpense'
       ],
       deps: {
         $: id => document.getElementById(id),
         showToast: (msg, type) => toasts.push({ msg, type }),
+        HOME_CURRENCY: 'CAD',
         TAX_CENTER: { settings: { geminiKey: apiKey }, businessExpenses },
         states: { bk1: { expenses: bookExpenses } },
         getState: () => ({ expenses: bookExpenses }),
@@ -129,6 +130,22 @@ describe('AI receipt scan — field application', () => {
 
     expect(form.el('amount').value).toBe('1234.56');
     expect(form.el('amount').valueAsNumber).toBeCloseTo(1234.56, 2);
+  });
+
+  it('leaves the form alone when the receipt it was reading is no longer on it', async () => {
+    // Logged (or swapped) while the AI was still reading: the late answer used
+    // to fill the empty form for the next expense.
+    const form = mountForm();
+    const h = scanHarness({
+      reply: () => {
+        Object.defineProperty(form.el('file'), 'files', { value: [], configurable: true });
+        return okReply({ vendor: 'Ingram', date: '2026-03-04', amount: 20, currency: 'CAD' });
+      }
+    });
+    await h.run(form.cfg);
+    expect(form.el('desc').value).toBe('');
+    expect(form.el('amount').value).toBe('');
+    expect(form.el('btn').disabled).toBe(false);
   });
 
   it('normalizes a human-readable date instead of blanking the date input', async () => {

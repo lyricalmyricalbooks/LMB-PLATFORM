@@ -172,6 +172,9 @@ export function saveFxHistory(storage, cache) {
 // Book and business expenses must use the same conversion in the ledger,
 // cash flow and trips. A known rate gap must never become a 1:1 expense.
 export function expenseValue(e, cache = {}, base = 'CAD') {
+  // Subscriptions, Stripe fees and postage used to be valued in CAD in every shop, without saying so. In a shop that
+  // keeps its books in another currency, a cost paid in that currency is worth exactly what was paid.
+  if (base !== 'CAD' && !e.baseCurrency && e.currency && code(e.currency) === base) return { amount: roundCents(Number(e.amount) || 0), missing: false };
   // A receipt's fxRate may already have converted origAmount into the
   // book currency. Only a reporting amount or a rate for this pair applies.
   const sameBase = !e.baseCurrency || code(e.baseCurrency) === base;

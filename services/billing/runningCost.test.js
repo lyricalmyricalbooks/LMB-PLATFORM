@@ -3,14 +3,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createBilling } from "./billing.js";
 import { fakeBillingStores, fakeBillingStripe, fakePlatformEmail } from "./fakes.js";
-import { DEFAULT_ALERT_CENTS, STORAGE_NOTE_CENTS, storageMonthCents, EXAMPLE_SHOPS, examples, meterCost, monthWords, paidShare, previousMonth, projectedCents, runningCostCents, trialMonthCents } from "./runningCost.js";
+import { DEFAULT_ALERT_CENTS, STORAGE_NOTE_CENTS, storageMonthCents, EXAMPLE_SHOPS, examples, meterCost, monthWords, paidShare, previousMonth, projectedCents, runningCostCents, stoppedTimes, trialMonthCents } from "./runningCost.js";
 import { createStripeApi } from "../payments/stripeApi.js";
+import { signatureHeader } from "../payments/stripeSignature.js";
 import { platformSettings } from "../settings.js";
 import { TEMPLATES } from "../email/templates.js";
 import { TEMPLATES_FR } from "../email/templatesFr.js";
 import { fakeAuditLog, fakeRegistry } from "../../setup/fakes.js";
 
 const DAY = 86_400_000;
+const SECRET = "whsec_billing_test";
 
 test("a month of use is priced line by line at cost; junk counts as nothing", () => {
   const { cents, lines } = meterCost({ reads: 1_000_000, egressGb: 10, emails: 1000, writes: -5, storageGb: "lots" });
@@ -114,6 +116,61 @@ test("a trial month, a missing cost and an ended plan are not billed; a cost of 
   assert.equal(w.stripe.world.invoiceItems.size, 0);
   await w.stores.subscriptions.set("moth-press", { ...(await w.stores.subscriptions.get("moth-press")), status: "canceled" });
   assert.deepEqual((await w.billing.billRunningCosts({ month: "2026-10", costs: { "moth-press": 400 } })).skipped, ["moth-press"]);
+});
+
+test("no running cost builds up while a shop is paused for not paying; a season's break the press chose still pays", async () => {
+  let time = Date.parse("2026-10-01T00:00:00Z");
+  const stripe = fakeBillingStripe({ clock: () => time / 1000 });
+  const stores = fakeBillingStores();
+  const email = fakePlatformEmail();
+  const billing = createBilling({
+    stripe: createStripeApi({ fetch: stripe.fetch, keys: { test: "sk_test_fake", live: null } }),
+    mode: "test", settings: platformSettings({}), ...stores, registry: fakeRegistry(), auditLog: fakeAuditLog(), email, webhookSecrets: [SECRET], now: () => time,
+  });
+  const row = await billing.startTrial({ account: ACCOUNT, shopId: "moth-press", pressName: "Moth Press", plan: "both" });
+  time = Date.parse(row.trialEnd);
+  const send = async (type, object) => {
+    const rawBody = JSON.stringify({ id: `evt_${time}_${type}`, type, livemode: false, data: { object } });
+    const answer = await billing.handleEvent({ headers: { "Stripe-Signature": signatureHeader(SECRET, rawBody, time / 1000) }, rawBody });
+    assert.equal(answer.status, 200);
+  };
+  await send("customer.subscription.paused", stripe.endTrial(row.subscriptionId));
+  const stopped = await stores.subscriptions.get("moth-press");
+  assert.deepEqual(stopped.stoppedTimes, [{ from: stopped.updatedAt, to: null }]);
+
+  // November and December go by unpaid: each is settled at nothing, and no heads-up goes out.
+  time = Date.parse("2026-12-03T12:00:00Z");
+  assert.deepEqual((await billing.billRunningCosts({ month: "2026-11", costs: { "moth-press": 900 } })).billed, [{ shopId: "moth-press", cents: 0 }]);
+  assert.deepEqual(await billing.runningCostAlerts({ month: "2026-12", soFar: { "moth-press": 99_000 } }), []);
+  assert.deepEqual((await billing.billBankFeed({ month: "2026-11", banks: { "moth-press": 1 }, cents: () => 300 })).billed, [{ shopId: "moth-press", cents: 0 }]);
+  assert.equal(stripe.world.invoiceItems.size, 0);
+
+  // A card halfway through January: only what came after it is charged.
+  time = Date.parse("2027-01-16T12:00:00Z");
+  const { url } = await billing.cardLink({ shopId: "moth-press", returnUrl: "https://platform.example/account/billing" });
+  await send("checkout.session.completed", stripe.completeSetup(url.split("/").pop()));
+  const back = await stores.subscriptions.get("moth-press");
+  assert.equal(back.access, "open");
+  assert.ok(back.stoppedTimes[0].to);
+  time = Date.parse("2027-02-03T12:00:00Z");
+  assert.deepEqual((await billing.billRunningCosts({ month: "2027-01", costs: { "moth-press": 200 } })).billed, [{ shopId: "moth-press", cents: 100 }]);
+});
+
+test("when a shop was paused for not paying", () => {
+  const open = { access: "open", status: "active" };
+  const unpaid = { access: "paused", status: "unpaid" };
+  const resting = { access: "paused", status: "active", seasonPause: { pausedAt: "2026-11-01T00:00:00Z" } };
+  assert.deepEqual(stoppedTimes(open, resting, "2026-11-01T00:00:00Z"), []);
+  assert.deepEqual(stoppedTimes(resting, { ...resting, status: "unpaid" }, "2026-11-05T00:00:00Z"), [{ from: "2026-11-05T00:00:00Z", to: null }]);
+  // Paused before this was kept: from when the trouble began.
+  const old = { ...unpaid, troubleSince: "2026-10-10T00:00:00Z" };
+  assert.deepEqual(stoppedTimes(old, old, "2026-12-01T00:00:00Z"), [{ from: "2026-10-10T00:00:00Z", to: null }]);
+  assert.deepEqual(stoppedTimes(old, open, "2026-12-01T00:00:00Z"), [{ from: "2026-10-10T00:00:00Z", to: "2026-12-01T00:00:00Z" }]);
+  // Two pauses in one month, one of them starting before it.
+  const pauses = [{ from: "2026-10-20T00:00:00Z", to: "2026-11-07T00:00:00Z" }, { from: "2026-11-22T00:00:00Z", to: null }];
+  assert.equal(paidShare({ month: "2026-11", pauses }), 0.5);
+  assert.equal(paidShare({ month: "2026-12", pauses }), 0);
+  assert.equal(paidShare({ month: "2026-09", pauses }), 1);
 });
 
 test("the heads-up email goes once a month when the bill looks set to pass the press's amount; 0 turns it off", async () => {
