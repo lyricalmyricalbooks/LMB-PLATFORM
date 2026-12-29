@@ -105,7 +105,9 @@ export function sortReceipts(input: SortInput): Found[] {
     // The currency on the receipt, not the form's: one the books don't keep has no cost to compare with, and goes to be checked.
     const paidIn = String(r.facts.currency || form.currency).toUpperCase();
     const number = refOf(form.ref), twin = `${normalizeRuleText(name)}|${paidIn}${cents(total)}|${number || form.date}`, again = seen.has(twin);
-    const twice = () => as("out", { title: "The same receipt twice", text: "Another copy of it is in this list." });
+    // Its own cost is counted, but another receipt that came with it isn't: the owner still has to hear about that one.
+    const besides = (where: string) => (missed && r.missed![0].why === "more" ? as("check", { title: missed.title, text: `The one shown is already ${where}, so don’t add it again. ${missed.text}` }) : null);
+    const twice = () => besides("in this list") || as("out", { title: "The same receipt twice", text: "Another copy of it is in this list." });
     if (again && number) return twice();
     seen.add(twin);
     const same = (byAmount.get(`${paidIn}:${cents(total)}`) || []).filter((l) => !used.has(l.key));
@@ -115,7 +117,7 @@ export function sortReceipts(input: SortInput): Found[] {
     if (line) {
       used.add(line.key);
       const bare = line.receipt === "missing" && line.scope === "business";
-      return bare ? as(missed ? "check" : "match", missed, line) : as("out", { title: "Already in your costs", text: `${line.itemTitle ? `It is kept with ${line.itemTitle}.` : "The same shop, amount and day."}${r.missed?.[0]?.why === "more" ? ` ${missed!.text}` : ""}` }, line);
+      return bare ? as(missed ? "check" : "match", missed, line) : besides("in your costs") || as("out", { title: "Already in your costs", text: line.itemTitle ? `It is kept with ${line.itemTitle}.` : "The same shop, amount and day." }, line);
     }
     if (again) return twice();
     const maybe = same.filter((l) => near(l) <= 3);
