@@ -55,6 +55,16 @@ it("draws the shop's look with its name, the opening date and the email box", as
   expect(host.textContent).toContain("Check your inbox to confirm");
 });
 
+it("never covers an invoice's payment page, only that page", async () => {
+  state.design = { showUnderConstruction: true };
+  for (const [at, covered] of [[`/track?invoicePay=${"a".repeat(32)}`, false], ["/track", true], ["/track?invoicePay=x", true], [`/?invoicePay=${"a".repeat(32)}`, true]] as const) {
+    const root = createRoot(host);
+    await act(async () => { root.render(<MemoryRouter initialEntries={[at]}><UnderConstructionWall /></MemoryRouter>); });
+    expect(host.textContent !== "", at).toBe(covered);
+    await act(async () => { root.unmount(); });
+  }
+});
+
 it("never covers the admin", async () => {
   state.design = { showUnderConstruction: true, underConstructionLook: "shop" };
   const root = createRoot(host);
