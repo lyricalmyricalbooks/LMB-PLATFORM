@@ -1,10 +1,10 @@
 /* Settings › Shipping › Overview (handoff frame 1a). Admin tokens only. */
 .shp-ov { display: grid; gap: 16px; min-width: 0; }
-.shp-issues { border-radius: 22px; padding: 20px 26px; display: grid; gap: 12px; background: var(--rp-tile-apricot); color: var(--rp-on-tile, var(--rp-text)); }
+.shp-issues { border-radius: var(--rp-corner-22); padding: 20px 26px; display: grid; gap: 12px; background: var(--rp-tile-apricot); color: var(--rp-on-tile, var(--rp-text)); }
 .shp-issues[data-tone="look"] { background: var(--rp-surface); color: var(--rp-text); }
 .shp-issues h2 { margin: 0; font: 600 18px/1.25 var(--rp-font-body); letter-spacing: -.01em; }
 .shp-issues ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.shp-issues li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--rp-surface) 55%, transparent); font-size: 14px; line-height: 1.4; }
+.shp-issues li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 14px; border-radius: var(--rp-corner-14); background: color-mix(in srgb, var(--rp-surface) 55%, transparent); font-size: 14px; line-height: 1.4; }
 .shp-issues[data-tone="look"] li { background: var(--rp-canvas); }
 .shp-issues li small { font-size: 13px; color: inherit; opacity: .8; }
 .shp-issues li .spw-pill { padding: 7px 14px; font-size: 13px; }
@@ -14,7 +14,7 @@
 .shp-card { display: grid; gap: 4px; align-content: start; text-align: left; border: 0; border-radius: var(--rp-radius-lg); padding: 8px 8px 20px; background: var(--rp-surface); color: var(--rp-text); font: inherit; cursor: pointer; }
 .shp-card > * { padding-inline: 14px; }
 .shp-card .rp-photostack { gap: 6px; margin-bottom: 12px; padding: 0; }
-.shp-card .rp-photostack .rp-photo { flex: 1 1 0; width: auto; height: 128px; margin: 0; border-radius: 16px; box-shadow: none; }
+.shp-card .rp-photostack .rp-photo { flex: 1 1 0; width: auto; height: 128px; margin: 0; border-radius: var(--rp-corner-16); box-shadow: none; }
 .shp-card b { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; letter-spacing: -.015em; }
 .shp-card small { font: 400 13px/1.4 var(--rp-font-body); color: var(--rp-text-subtle); }
 .shp-card span { font-size: 13px; color: var(--rp-text-muted); overflow-wrap: anywhere; }

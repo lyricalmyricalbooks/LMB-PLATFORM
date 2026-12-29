@@ -1,5 +1,5 @@
 /* Settings › Plan › Add-ons: one row per add-on (name, a line, the price; its button on the right). Tokens only. */
-.rp-addon { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rp-space-3) var(--rp-space-5); padding: var(--rp-space-4); border-radius: var(--rp-radius, 16px); background: var(--rp-surface-2); }
+.rp-addon { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rp-space-3) var(--rp-space-5); padding: var(--rp-space-4); border-radius: var(--rp-radius, var(--rp-corner-16)); background: var(--rp-surface-2); }
 .rp-addon[data-on] { background: var(--rp-tile-mint, var(--rp-surface-2)); color: var(--rp-on-tile, var(--rp-text)); }
 .rp-addon[data-on] .rp-hint { color: inherit; }
 .rp-addon-text { display: grid; gap: 4px; min-width: 0; flex: 1 1 280px; }

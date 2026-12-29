@@ -8,7 +8,7 @@
 .oh-list { margin: 0 0 8px; padding: 0; list-style: none; }
 .oh-list li { display: flex; gap: 14px; padding: 12px 0; }
 .oh-list li + li { border-top: 1px solid var(--rp-divider); }
-.oh-list .rp-rowpic { flex: none; width: 40px; height: 40px; border-radius: 12px; }
+.oh-list .rp-rowpic { flex: none; width: 40px; height: 40px; border-radius: var(--rp-corner-12); }
 .oh-list li > div { min-width: 0; }
 .rp .oh-list p { margin: 0; font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .oh-list time { font-size: var(--rp-text-sm); color: var(--rp-text-muted); overflow-wrap: anywhere; }

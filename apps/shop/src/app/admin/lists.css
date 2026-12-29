@@ -45,7 +45,7 @@
 .rv-who { margin: 10px 0 0; font-size: var(--rp-text-sm); line-height: 1.4; color: var(--rp-text-muted); overflow-wrap: anywhere; }
 .rv-who strong { color: var(--rp-text); font-weight: 600; }
 .rv-who a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
-.rv-reply { max-width: 68ch; margin: 14px 0 0; padding: 12px 16px; border-radius: 14px; background: var(--rp-surface-2); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.rv-reply { max-width: 68ch; margin: 14px 0 0; padding: 12px 16px; border-radius: var(--rp-corner-14); background: var(--rp-surface-2); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 .rv-reply strong { display: block; font-size: var(--rp-text-sm); }
 .rv-acts { display: flex; align-items: center; gap: 8px; }
 .rv-more { padding: 14px 24px 8px; }
@@ -59,7 +59,7 @@
 .rd-list button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: -2px; }
 .rd-list b { display: block; overflow: hidden; font-size: 16px; font-weight: 600; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
 .rd-list small { display: block; overflow: hidden; font-size: 14px; line-height: 1.4; color: var(--rp-text-muted); text-overflow: ellipsis; white-space: nowrap; }
-.rv-shot { display: block; overflow: hidden; border-radius: 12px; background: var(--rp-surface-2); }
+.rv-shot { display: block; overflow: hidden; border-radius: var(--rp-corner-12); background: var(--rp-surface-2); }
 .rv-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .rd-list .rv-shot { width: 92px; height: 70px; }
 .rd-list .rp-photo { justify-self: center; }
@@ -69,10 +69,10 @@
 .rd-live .rv-shot { width: 100%; height: 92px; }
 .rd-live p { margin: 12px 0 0; font-size: 14px; color: var(--rp-text-muted); }
 .rd-one { display: grid; gap: 14px; min-width: 0; padding: 24px; border-left: 1px solid var(--rp-divider); }
-.rd-big { display: grid; place-items: center; min-height: 220px; overflow: hidden; border-radius: 18px; background: var(--rp-surface-2); }
+.rd-big { display: grid; place-items: center; min-height: 220px; overflow: hidden; border-radius: var(--rp-corner-18); background: var(--rp-surface-2); }
 .rd-big img { display: block; max-width: 100%; width: 100%; max-height: min(42vh, 520px); object-fit: contain; }
 .rdesk-more { display: flex; flex-wrap: wrap; gap: 8px; }
-.rdesk-more button { width: 84px; height: 64px; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+.rdesk-more button { width: 84px; height: 64px; padding: 0; border: 0; border-radius: var(--rp-corner-12); background: none; cursor: pointer; }
 .rdesk-more button[aria-pressed="true"] { outline: 2px solid var(--rp-text); outline-offset: 2px; }
 .rdesk-more button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 .rdesk-more .rv-shot { width: 100%; height: 100%; }
@@ -96,7 +96,7 @@
 .cvt { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 10px; border: 0; border-radius: var(--rp-radius-lg); background: var(--rp-surface); color: var(--rp-text); font: inherit; text-align: left; cursor: pointer; }
 .cvt:hover .cvt-name { text-decoration: underline; text-underline-offset: 3px; }
 .cvt:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
-.cvt-art { position: relative; display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 4px; height: 220px; overflow: hidden; border-radius: 18px; }
+.cvt-art { position: relative; display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 4px; height: 220px; overflow: hidden; border-radius: var(--rp-corner-18); }
 .cvt-art > :first-child { grid-row: 1 / -1; }
 .cvt-art[data-n="1"] { grid-template-columns: 1fr; }
 .cvt-art[data-n="2"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
@@ -140,7 +140,7 @@
 /* Replying to a review: what they said, then ready-made words to start from (ReviewsModeration.tsx). */
 .rv-start { display: grid; gap: 10px; margin-bottom: 16px; }
 .rp .rv-start > p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; }
-.rv-start blockquote { max-height: 130px; margin: 0; padding: 12px 16px; overflow: auto; border-radius: 16px; background: var(--rp-surface-2); font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rv-start blockquote { max-height: 130px; margin: 0; padding: 12px 16px; overflow: auto; border-radius: var(--rp-corner-16); background: var(--rp-surface-2); font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rv-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
 .rv-chips .rp-pop-chip { min-height: 34px; padding: 0 13px; background: var(--rp-surface-2); }
 .rv-chips .rp-pop-chip:hover { background: var(--rp-surface-inset); }

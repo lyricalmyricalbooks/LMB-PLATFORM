@@ -3,7 +3,7 @@
 .rp-menu-new { display: contents; }
 .rp-menu-new .rp-menu { width: max-content; min-width: 240px; max-width: min(340px, calc(100vw - 32px)); }
 .rp-menu-new .rp-store-menu { width: auto; min-width: 0; }
-.rp-menu-new .rp-menu-face { display: grid; gap: 2px; margin-bottom: 6px; padding: 10px 12px; border-radius: 10px; background: var(--rp-surface-2); color: var(--rp-text); font: 500 14px/1.35 var(--rp-font-body); overflow-wrap: anywhere; }
+.rp-menu-new .rp-menu-face { display: grid; gap: 2px; margin-bottom: 6px; padding: 10px 12px; border-radius: var(--rp-corner-10); background: var(--rp-surface-2); color: var(--rp-text); font: 500 14px/1.35 var(--rp-font-body); overflow-wrap: anywhere; }
 .rp-menu-new .rp-menu-face span { font-size: 13px; font-weight: 400; }
 .rp-menu-new .rp-menu-face[data-tone] { color: var(--rp-on-tile); }
 .rp-menu-new .rp-menu-face[data-tone="mint"] { background: var(--rp-tile-mint); }
@@ -19,10 +19,10 @@
 
 /* The shared menu (MenuRows.tsx): More, Filter, the three dots. */
 .rp-menu-new .rp-menu-acts { min-width: 230px; max-height: min(560px, var(--rp-menu-room, 70vh)); overflow-y: auto; overscroll-behavior: contain; }
-.rp-menu-new .rp-menu-acts[data-tall] { min-width: 300px; padding: 8px; border-radius: 20px; }
+.rp-menu-new .rp-menu-acts[data-tall] { min-width: 300px; padding: 8px; border-radius: var(--rp-corner-20); }
 .rp-menu-new .rp-menu-acts[data-up] { top: auto; bottom: calc(100% + 8px); }
 .rp-menu-new .rp-menu-title { display: none; }
-.rp .rp-menu-new .rp-menu-acts .rp-menu-item { min-height: 42px; gap: 12px; padding: 0 12px 0 10px; border-radius: 10px; text-align: left; }
+.rp .rp-menu-new .rp-menu-acts .rp-menu-item { min-height: 42px; gap: 12px; padding: 0 12px 0 10px; border-radius: var(--rp-corner-10); text-align: left; }
 .rp .rp-menu-new .rp-menu-acts .rp-menu-item > .rp-menu-item-text { min-width: 0; overflow-wrap: anywhere; }
 .rp .rp-menu-new .rp-menu-acts .rp-menu-item > :is(.rp-menu-lead, .rp-menu-tick, .rp-menu-hint) { flex: none; display: grid; place-items: center; padding: 0; }
 .rp-menu-new .rp-menu-lead { width: 22px; height: 22px; }
@@ -32,7 +32,7 @@
 .rp-menu-new .rp-menu-item[aria-checked="true"]::after { content: none; }
 .rp-menu-new .rp-menu-acts .rp-menu-hint { font: 500 13px/1 var(--rp-font-body); }
 /* Tall rows: a coloured picture, the name, and what it does. */
-.rp .rp-menu-new .rp-menu-acts[data-tall] .rp-menu-item { min-height: 60px; gap: 14px; padding: 0 14px 0 8px; border-radius: 14px; font-size: 15px; font-weight: 600; }
+.rp .rp-menu-new .rp-menu-acts[data-tall] .rp-menu-item { min-height: 60px; gap: 14px; padding: 0 14px 0 8px; border-radius: var(--rp-corner-14); font-size: 15px; font-weight: 600; }
 .rp .rp-menu-new .rp-menu-acts[data-tall] .rp-menu-lead { width: 44px; height: 44px; border-radius: 13px; background: var(--rp-surface-2); }
 .rp-menu-new [data-tall] .rp-menu-lead svg { width: 20px; height: 20px; }
 .rp-menu-new [data-tall] .rp-menu-lead[data-tint] { color: var(--rp-on-tile, var(--rp-text)); }
@@ -61,17 +61,17 @@
 @media (prefers-reduced-motion: reduce) { .rp-menu-new .rp-menu { animation: none !important; } }
 
 /* Search and find lists drawn on their own pages: the same corners, row and hover. */
-:root[data-new-menus] .rp:not(.studio-editor) .rp-search-results { border-radius: 14px; }
-:root[data-new-menus] .rp .rp-search-results [role="option"] { min-height: 40px; border-radius: 10px; }
+:root[data-new-menus] .rp:not(.studio-editor) .rp-search-results { border-radius: var(--rp-corner-14); }
+:root[data-new-menus] .rp .rp-search-results [role="option"] { min-height: 40px; border-radius: var(--rp-corner-10); }
 :root[data-new-menus] .rp .rp-search-results [role="option"][aria-selected="true"] { color: var(--rp-text); }
-:root[data-new-menus] .rp .rp-pop-results { border: 1px solid var(--rp-border); border-radius: 14px; }
-:root[data-new-menus] .rp .rp-pop-result { min-height: 40px; border-radius: 10px; }
-:root[data-new-menus] .rp .rp-tp-list .rp-tp-option { border-radius: 10px; }
+:root[data-new-menus] .rp .rp-pop-results { border: 1px solid var(--rp-border); border-radius: var(--rp-corner-14); }
+:root[data-new-menus] .rp .rp-pop-result { min-height: 40px; border-radius: var(--rp-corner-10); }
+:root[data-new-menus] .rp .rp-tp-list .rp-tp-option { border-radius: var(--rp-corner-10); }
 @media (max-width: 767px) { :root[data-new-menus] .rp :is(.rp-search-results [role="option"], .rp-pop-result) { min-height: 52px; } }
 
 /* The designer's three dots beside a section. */
-:root[data-new-menus] .rp .studio-row-menu > div { min-width: 210px; padding: 6px; border-radius: 14px; }
-:root[data-new-menus] .rp .studio-row-menu button { min-height: 38px; gap: 12px; padding: 0 10px; border-radius: 10px; font-size: 13px; font-weight: 500; }
+:root[data-new-menus] .rp .studio-row-menu > div { min-width: 210px; padding: 6px; border-radius: var(--rp-corner-14); }
+:root[data-new-menus] .rp .studio-row-menu button { min-height: 38px; gap: 12px; padding: 0 10px; border-radius: var(--rp-corner-10); font-size: 13px; font-weight: 500; }
 :root[data-new-menus] .rp .studio-row-menu button svg { flex: none; width: 16px; height: 16px; }
 :root[data-new-menus] .rp .studio-row-menu button:is(:hover, :focus-visible):not(:disabled) { background: var(--rp-primary-tint); }
 :root[data-new-menus] .rp .studio-row-menu [data-removes] { position: relative; margin-top: 13px; color: var(--rp-danger); }

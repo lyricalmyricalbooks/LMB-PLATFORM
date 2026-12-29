@@ -31,7 +31,7 @@
 
 /* One maker */
 .rp-mk-note { margin: 14px 0 0 !important; }
-.rp-mk-owed { margin: 16px 0 22px; padding: 20px; border-radius: 18px; background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
+.rp-mk-owed { margin: 16px 0 22px; padding: 20px; border-radius: var(--rp-corner-18); background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
 .rp-mk-owed strong { font-size: 32px; font-weight: 600; letter-spacing: -0.045em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .rp-mk-owed p { margin: 2px 0 14px; font-size: 14px; line-height: 1.45; }
 .rp-mk-owed .rp-mk-track { background: color-mix(in srgb, var(--rp-surface) 58%, transparent); }
@@ -59,13 +59,13 @@
 :is(.rp-mk-send, .rp-mk-products) :is(b, small) { display: block; font-size: 14px; line-height: 1.35; }
 :is(.rp-mk-send, .rp-mk-products) b { font-weight: 600; overflow-wrap: anywhere; }
 :is(.rp-mk-send, .rp-mk-products) small { font-size: 13px; color: var(--rp-text-muted); }
-.rp-mk-letter { grid-column: 1 / -1; margin: 0; padding: 16px 18px; border-radius: 14px; background: var(--rp-surface-2); font: 400 14px/1.5 var(--rp-font-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rp-mk-letter { grid-column: 1 / -1; margin: 0; padding: 16px 18px; border-radius: var(--rp-corner-14); background: var(--rp-surface-2); font: 400 14px/1.5 var(--rp-font-body); white-space: pre-wrap; overflow-wrap: anywhere; }
 .rp-mk-slips li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.15fr) 128px 104px; gap: 8px 16px; align-items: center; min-height: 66px; padding: 10px 0; }
 .rp-mk-slips [data-ask] .rp-select { border-color: var(--rp-chart-apricot); }
 .rp-mk-box { justify-self: start; padding: 5px 11px; border-radius: 999px; background: var(--rp-surface-2); font-size: 13px; font-weight: 600; line-height: 1.35; }
 .rp-mk-box[data-on] { background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
 .rp-mk-slips + .rp-money-note { margin-top: 14px; }
-.rp-mk-products { max-height: 292px; margin-top: 8px; padding: 4px 12px; overflow-y: auto; border: 1px solid var(--rp-divider); border-radius: 14px; }
+.rp-mk-products { max-height: 292px; margin-top: 8px; padding: 4px 12px; overflow-y: auto; border: 1px solid var(--rp-divider); border-radius: var(--rp-corner-14); }
 .rp-mk-products .rp-check { min-height: 52px; }
 .rp-mk-products .rp-check > :last-child { display: flex; align-items: center; gap: 12px; }
 .rp-mk-products [data-off] { opacity: 0.62; }
