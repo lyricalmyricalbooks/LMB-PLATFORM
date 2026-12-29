@@ -144,7 +144,8 @@ export function SearchDesk({ check, data, settings, site, photoOf, writable, bus
         </div>
       )}
 
-      {seen && <div className="sf-bar">
+      {/* Also in a quiet period: another one may have figures, and the choice is remembered. */}
+      {report && <div className="sf-bar">
         <ActionMenu label="Period" text={SEARCHED_PERIODS.find((p) => p.days === days)!.label} actions={SEARCHED_PERIODS.map((p) => ({ label: p.label, checked: p.days === days, onSelect: () => pick(p.days) }))} />
         <p className="rp-search-fine">Google counts two or three days behind and leaves out very rare searches.</p>
       </div>}
