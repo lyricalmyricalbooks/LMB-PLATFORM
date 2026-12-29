@@ -28,7 +28,7 @@ const MARKS: Record<string, [LucideIcon, Tone]> = {
   "Set it up": [SlidersHorizontal, "mint"], "Year-end stock value": [Calculator, "sky"], "Standing costs": [CalendarClock, "apricot"], "Website orders": [ShoppingBag, "apricot"],
   // The longer forms that open as their own page: discounts, invoices, bills, expenses, stockists, zones, products.
   "The offer": [Percent, "mint"], "What's on the shelf": [Package, "sky"], Code: [Tag, "sky"], Offer: [Tag, "sky"], "What they get": [Gift, "mint"], "Who it’s for": [Users, "lilac"], "Who it's for": [Users, "lilac"], Items: [Package, "sky"],
-  "Note and sending": [Send, "mint"], Note: [FileText, "lilac"], "What for": [FileText, "lilac"], Stockist: [Store, "lilac"], "Your share": [Percent, "mint"], "Settling up": [CalendarClock, "sky"],
+  "Note and sending": [Send, "mint"], Note: [FileText, "lilac"], "What for": [FileText, "lilac"], "The cost": [Wallet, "mint"], Stockist: [Store, "lilac"], "Your share": [Percent, "mint"], "Settling up": [CalendarClock, "sky"],
   "Where it ships": [Globe, "sky"], Name: [Tag, "lilac"], "First price": [Coins, "mint"], "Amount and days": [CalendarClock, "apricot"], "The bill": [Receipt, "apricot"],
   Receipt: [Receipt, "apricot"], "Type and payment": [Wallet, "mint"], "What was sold": [ShoppingBag, "mint"], "Where it sold": [MapPin, "sky"], "Who and what": [Users, "lilac"],
   "Your counter": [Store, "mint"], "Your shelf": [Package, "sky"], "Before it can show": [Clock, "apricot"],

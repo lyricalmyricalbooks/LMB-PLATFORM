@@ -2491,6 +2491,9 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-fk-pill:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 .rp .rp-fk-hint[data-error] { margin: 0; color: var(--rp-danger); font-weight: 600; }
 .rp .rp-fk-picklist { max-height: 240px; overflow-y: auto; padding: 4px 14px; border-radius: var(--rp-corner-s); background: var(--rp-input-bg); }
+.rp .rp-fk-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.rp .rp-fk-more > span { font-size: var(--rp-text-xs); color: var(--rp-text-subtle); overflow-wrap: anywhere; }
+.rp .rp-fk-more-in { display: contents; }
 /* v4 line grid (New invoice items): Item · Qty · Price · Off % · Total · remove; stacks to two rows on a phone. */
 .rp .rp-fk-lines { container-type: inline-size; display: flex; flex-direction: column; gap: 8px; }
 .rp .rp-fk-lines-head, .rp .rp-fk-line { display: grid; grid-template-columns: minmax(0, 1fr) 52px 84px 52px 84px 44px; gap: 8px; align-items: center; }

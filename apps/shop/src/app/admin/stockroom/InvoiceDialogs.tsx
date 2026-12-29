@@ -10,7 +10,7 @@ import { fmt, fmtD } from "@stockroom/money.js";
 import { MoreMenu } from "../riso/calm";
 import { BigFigure, Board, BoardTile, FilterTabs, Initials, InitialsStack, ListCard, TileList, TileRow } from "../riso/board";
 import { ActionMenu, Dialog, EmptyState, IconButton, PageActions, PageHead, PrimaryButton, SecondaryButton, StatusBadge, TextArea, TextField, useConfirm } from "../riso/components";
-import { FormChoice, FormField, FormPage, FormReadOnly, FormRow, FormSection, FormToggle, StatusBar, SummaryRail, formStatus } from "../riso/FormKit";
+import { FormMore, FormChoice, FormField, FormPage, FormReadOnly, FormRow, FormSection, FormToggle, StatusBar, SummaryRail, formStatus } from "../riso/FormKit";
 import "../riso/story.css";
 import "./sales.css";
 import "../lists.css";
@@ -145,6 +145,9 @@ export function InvoiceEditor({ unsaved, records, settings, start, onClose, onSa
   const [markSent, setMarkSent] = useState(true);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<InvoiceNotice | null>(null);
+  // The number, dates and filing wait behind one button; a problem with one of them opens it.
+  const [filingWrong, setFilingWrong] = useState(false);
+  const filingLabel = kind === "repeat" ? "Change where it is filed" : "Change the number, dates or filing";
   const [ask, confirmNode] = useConfirm();
   // One id per new invoice, fixed before the first try, so a retry after a failed save can't file it twice.
   const id = useRef(kind === "quote" ? newQuoteId(Date.now()) : kind === "repeat" ? newRepeatId(Date.now()) : newInvoiceId(Date.now()));
@@ -194,6 +197,7 @@ export function InvoiceEditor({ unsaved, records, settings, start, onClose, onSa
     if (fresh.length) set({ items: [...kept, ...fresh] });
     setNote({ tone: fresh.length ? "ok" : "warn", lines: [
       fresh.length ? `Added ${fresh.length} unpaid ${fresh.length === 1 ? "sale" : "sales"}.` : "No unpaid sales to add for this stockist under this title.",
+      ...(!fresh.length && ownerChoices(records, form).length > 1 ? [`Sales under another title? Pick it with “${filingLabel}”.`] : []),
       ...(skipped ? [`${skipped} ${skipped === 1 ? "sale is" : "sales are"} already on another invoice, so left out.`] : []),
     ] });
   };
@@ -202,7 +206,7 @@ export function InvoiceEditor({ unsaved, records, settings, start, onClose, onSa
     if (busy) return;
     const problem = (kind === "quote" ? quoteProblem(invoiceProblem(form, records)) : invoiceProblem(form, records))
       || (kind === "repeat" ? scheduleProblem(form, schedule, todayText()) : null);
-    if (problem) { setNote({ tone: "error", lines: [problem] }); return; }
+    if (problem) { if (/title|date/.test(problem)) setFilingWrong(true); setNote({ tone: "error", lines: [problem] }); return; }
     setBusy(true); setNote(null);
     const ctx = { books: records.books, id: id.current, now: Date.now() };
     const change = kind === "quote" ? saveQuoteChange(form, status, ctx) : kind === "repeat" ? saveRepeatChange(form, schedule, ctx) : saveInvoiceChange(form, status, ctx);
@@ -276,15 +280,12 @@ export function InvoiceEditor({ unsaved, records, settings, start, onClose, onSa
               : <FormChoice label="Bill" value={form.billTo} onChange={(mode) => pickWho(mode, mode === "store" ? form.stockist || names[0] || "" : "")}
                   options={[{ value: "store", label: "A stockist" }, { value: "person", label: "Someone else" }]} />}
             {!person && !form.editingId && (
-              <FormRow>
-                <FormField label="Stockist" required empty={!form.stockist}>
-                  {(a) => <select {...a} value={form.stockist} onChange={(e) => pickWho("store", e.target.value)}>
-                    {!names.length && <option value="">No stockists yet</option>}
-                    {names.map((n) => <option key={n} value={n}>{n}</option>)}
-                  </select>}
-                </FormField>
-                {filedUnder}
-              </FormRow>
+              <FormField label="Stockist" required empty={!form.stockist}>
+                {(a) => <select {...a} value={form.stockist} onChange={(e) => pickWho("store", e.target.value)}>
+                  {!names.length && <option value="">No stockists yet</option>}
+                  {names.map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>}
+              </FormField>
             )}
             {person && (
               <>
@@ -295,11 +296,8 @@ export function InvoiceEditor({ unsaved, records, settings, start, onClose, onSa
                 {personField("address", "Address")}
                 <FormRow>{personField("city", "City")}{personField("region", "Province or region")}</FormRow>
                 <FormRow>{personField("postal", "Postal code")}{personField("country", "Country")}</FormRow>
-                {filedUnder}
               </>
             )}
-            {!person && form.editingId && filedUnder}
-            {kind !== "repeat" && <FormField label={`${Word} number`}>{(a) => <input {...a} value={form.num} onChange={(e) => set({ num: e.target.value })} style={{ fontFamily: "var(--rp-font-mono)" }} />}</FormField>}
             {kind === "repeat" ? <>
               <FormChoice label="How often" value={schedule.every} onChange={(v) => setSchedule((s) => ({ ...s, every: v as Every }))} options={EVERY_CHOICES} />
               <FormRow>
@@ -309,13 +307,18 @@ export function InvoiceEditor({ unsaved, records, settings, start, onClose, onSa
               <FormChoice label="Payment due" value={(DUE_CHOICES.find((n) => n === dueIn) ?? "") + ""} onChange={(v) => set({ dueDate: plusDays(form.date || todayText(), Number(v)) })}
                 options={DUE_CHOICES.map((n) => ({ value: String(n), label: `${n} days after` }))} />
             </> : <>
-              <FormRow>
-                <FormField label={kind === "quote" ? "Date" : "Issued"}>{(a) => <input {...a} type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />}</FormField>
-                <FormField label={kind === "quote" ? "Valid until" : "Due"}>{(a) => <input {...a} type="date" value={form.dueDate} onChange={(e) => set({ dueDate: e.target.value })} />}</FormField>
-              </FormRow>
               <FormChoice label={kind === "quote" ? "Good for" : "Due in"} value={(dueChoices.find((n) => n === dueIn) ?? "") + ""} onChange={(v) => set({ dueDate: plusDays(form.date || todayText(), Number(v)) })}
                 options={dueChoices.map((n) => ({ value: String(n), label: `${n} days` }))} />
             </>}
+            <FormMore label={filingLabel} openWhen={filingWrong}
+              now={[kind !== "repeat" && form.num, kind !== "repeat" && form.date && `dated ${fmtD(form.date)}`, kind !== "repeat" && form.dueDate && !dueChoices.some((n) => n === dueIn) && `${kind === "quote" ? "good until" : "due"} ${fmtD(form.dueDate)}`, `filed under ${owners.find((b) => b.id === form.ownerBookId)?.title || "your shop"}`].filter(Boolean).join(" · ")}>
+              {kind !== "repeat" && <FormField label={`${Word} number`}>{(a) => <input {...a} value={form.num} onChange={(e) => set({ num: e.target.value })} style={{ fontFamily: "var(--rp-font-mono)" }} />}</FormField>}
+              {kind !== "repeat" && <FormRow>
+                <FormField label={kind === "quote" ? "Date" : "Issued"}>{(a) => <input {...a} type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />}</FormField>
+                <FormField label={kind === "quote" ? "Valid until" : "Due"}>{(a) => <input {...a} type="date" value={form.dueDate} onChange={(e) => set({ dueDate: e.target.value })} />}</FormField>
+              </FormRow>}
+              {filedUnder}
+            </FormMore>
           </FormSection>
 
           <FormSection title="Items" description="Add what they bought. Totals update as you type.">
