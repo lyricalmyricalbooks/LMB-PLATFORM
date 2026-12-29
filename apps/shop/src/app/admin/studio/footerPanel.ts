@@ -1,6 +1,7 @@
 // The footer as one part of the website (option A of the footer designs, 23 December 2026): six layouts, the pieces in it,
 // and its links in groups the owner names. Pure: what the panel shows and what each choice writes. The panel itself is
 // StudioFooterPart.tsx; the storefront side is StoreFooter.tsx, footerStyle.ts and footerNavigation.ts (features/site).
+import { shopCollections } from "../../features/site/categoryMembership.mjs";
 import { isBilingual } from "../../features/site/shopLanguage";
 import { POLICY_KEYS } from "../../features/site/policyPages";
 import {
@@ -159,11 +160,11 @@ export function arrangedFooter(design: any, settings: any, pages: any[]): any {
   return { ...design, footerGroups: groups, menus: { ...(design?.menus || {}), footer: [...items, ...rest] } };
 }
 
-export type FooterLinkRow = { id: string; label: string; kind: string; children: FooterLinkRow[] };
+export type FooterLinkRow = { id: string; label: string; kind: string; /** The address it leads to. */ to: string; children: FooterLinkRow[] };
 export type FooterGroupRow = { id: string; heading: string; copyKey?: string; links: FooterLinkRow[] };
 const asSettings = (design: any, settings: any) => ({ ...settings, design: { ...footerLook(design), menus: design?.menus, footerGroups: design?.footerGroups, hideFooterLinks: undefined } });
 const KIND: Record<string, string> = { "footer-shop": "Home page", "footer-track": "Orders", "footer-book": "Bookings", "footer-events": "Events", "footer-classes": "Classes", "footer-support": "Gifts", "footer-membership": "Members", "footer-rentals": "Rentals", "footer-contact": "Email" };
-const linkRow = (item: MenuItem): FooterLinkRow => ({ id: item.id, label: item.label, kind: KIND[item.id] || linkKind(item), children: (item.children || []).map(linkRow) });
+const linkRow = (item: MenuItem): FooterLinkRow => ({ id: item.id, label: item.label, kind: KIND[item.id] || linkKind(item), to: resolveHref(item), children: (item.children || []).map(linkRow) });
 const headingOf = (design: any, g: FooterLinkGroup) => g.heading ?? words(design, GROUP_COPY[g.id] || "");
 
 /** The groups and their links, as the panel lists them before and after the first change. */
@@ -272,6 +273,7 @@ export function addableFooterLinks(design: any, settings: any, pages: any[]): Ad
   };
   for (const p of pages) if (p?.status === "published") offer(p.title || p.slug, "Page", { type: "page", value: p.slug });
   for (const c of Array.isArray(d.categories) ? d.categories : []) offer(catName(c), "Category", { type: "collection", value: catName(c) });
+  for (const c of shopCollections(settings?.collections)) if (c?.slug && !c.hidden) offer(c.name, "Collection", { type: "url", value: `/collections/${c.slug}` });
   return out;
 }
 export { LINK_COPY };

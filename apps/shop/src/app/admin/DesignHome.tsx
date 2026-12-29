@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CircleHelp, FileText, Home, Mail, Newspaper, ShieldCheck, Truck, Users, type LucideIcon } from "lucide-react";
+import { CircleHelp, FileText, Home, Mail, Newspaper, PanelBottom, PanelTop, ShieldCheck, Truck, Users, type LucideIcon } from "lucide-react";
 import { adminApi } from "./api";
 import { fetchDesignerSoon } from "./studio/fetchDesigner";
 import { openWorkspace, openWorkspaceSoon, publishDesign, type Workspace } from "./themeStore";
@@ -21,6 +21,7 @@ import { buildPreviewState } from "./studio/studioWorkflow";
 import { starterUpdate } from "./studio/themeSwitch";
 import { currentWebsite, sameWebsite, starterTheme, switchBackOffer, switchBackUntil, websiteTitle } from "./websiteChoice";
 import { pageInDesigner } from "./connections";
+import { menuRowsFor } from "./studio/menuPlaces";
 import "./websites.css";
 import type { StudioLocation } from "../lib/studioLocation";
 
@@ -116,6 +117,7 @@ export function DesignHome({ settings, onOpenStudio, onViewSite, blogOff = false
 
   const pages = useMemo(() => pageRows(pageList || []), [pageList]);
   const posts = useMemo(() => (blogOff ? [] : postRows(pageList || [])), [pageList, blogOff]);
+  const menus = useMemo(() => (pageList ? menuRowsFor({ design: live.design, settings, pages: pageList }) : []), [live.design, settings, pageList]);
   const published = publishedLine(live.at);
   // A starter is named as the picker names it; an older look keeps the name it was saved with.
   const liveSite = currentWebsite(live.design);
@@ -315,6 +317,24 @@ export function DesignHome({ settings, onOpenStudio, onViewSite, blogOff = false
           ))}
         </ul>
       </section>
+
+      {menus.length > 0 && (
+        <section className="rp-cardbox" aria-labelledby="design-menus" data-testid="design-menus">
+          <h2 id="design-menus" className="rp-cardbox-title">Menus</h2>
+          <ul className="rp-listcard">
+            {menus.map((m) => (
+              <li key={m.at}>
+                <button type="button" className="rp-listcard-main" onClick={() => onOpenStudio({ leftTab: "sections", menu: m.at })} aria-label={`Open ${m.name} in the designer`}>
+                  <span className="rp-page-row">
+                    <span className="rp-page-mark" data-live={m.count > 0 || undefined} aria-hidden="true">{m.at === "top" ? <PanelTop size={17} /> : <PanelBottom size={17} />}</span>
+                    <span className="rp-menu-words"><span className="rp-listcard-name">{m.name}</span><span className="rp-hint">{m.links || "No links yet"}</span></span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {posts.length > 0 && (
         <section className="rp-cardbox" aria-labelledby="design-posts" data-testid="design-posts">

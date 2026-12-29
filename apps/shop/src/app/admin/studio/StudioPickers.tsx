@@ -17,7 +17,7 @@ import type { AppBlock } from "../../features/site/appBlocks";
 // render these for `link`, `book`, `books`, `category`, `page`, `video` and `font` fields. Each
 // saves the same string the field held before (see pickers.ts), so nothing needs migrating.
 
-export type StudioPickerData = { books: any[]; pages: any[]; categories: any[]; appBlocks?: AppBlock[]; ownFonts?: OwnFont[] };
+export type StudioPickerData = { books: any[]; pages: any[]; categories: any[]; /** The shop's own collections (Products › Collections). */ collections?: any[]; appBlocks?: AppBlock[]; ownFonts?: OwnFont[] };
 const EMPTY: StudioPickerData = { books: [], pages: [], categories: [], appBlocks: [] };
 const NO_FONTS: OwnFont[] = [];
 const PickerData = createContext<StudioPickerData>(EMPTY);

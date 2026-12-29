@@ -1993,6 +1993,9 @@ select.studio-field-input { appearance: none; padding-right: 28px; background-im
   .studio-piece-fields :is(input:not([type=checkbox]), textarea, select) { width: 100%; }
   .studio-piece-link { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--rp-text); font-size: 14px; text-align: left; }
   .studio-piece-link:hover { background: var(--rp-surface-sunken); }
+  .studio-piece-link small { display: block; font-size: 13px; color: var(--rp-text-muted); }
+  .studio-page-menus .studio-part-sub { margin: 0 0 4px; }
+  .studio-page-menus .studio-piece-link { min-height: 52px; padding: 6px 4px; }
 
   /* More choices. */
 
