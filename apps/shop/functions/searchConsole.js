@@ -169,14 +169,17 @@ async function handleSearchConsole(body, deps) {
     query({ ...cur, dimensions: ["page"], rowLimit: 500 }),
     query({ startDate: range.prevStartDate, endDate: range.prevEndDate, dataState: "all", dimensions: ["page"], rowLimit: 500 }),
   ]);
-  // The one Search page also asks for each day, and which words led to which page (`detail`). A refusal leaves them out.
+  // The one Search page also asks for each day, which words led to which page, and the searches of the days before (`detail`). A refusal leaves them out.
   const detail = body?.detail === true ? await Promise.all([
     query({ startDate: range.prevStartDate, endDate: range.endDate, dataState: "all", dimensions: ["date"], rowLimit: 1000 }),
     query({ ...cur, dimensions: ["page", "query"], rowLimit: 1000 }),
+    query({ startDate: range.prevStartDate, endDate: range.prevEndDate, dataState: "all", dimensions: ["query"], rowLimit: 500 }),
   ]).catch(() => null) : null;
   const more = detail && detail.every(r => r.ok) ? {
     days: shapeRows(detail[0].body).map(({ key, clicks, impressions }) => ({ key, clicks, impressions })),
     pageWords: (detail[1].body?.rows || []).map(r => ({ page: String(r.keys?.[0] ?? ""), words: String(r.keys?.[1] ?? ""), ...seenOpened({ clicks: num(r.clicks), impressions: num(r.impressions) }) })),
+    // Each search's place in the days before, to say which ones climbed.
+    queriesBefore: shapeRows(detail[2].body),
   } : {};
   // Google's AI answers on their own (counted since May 2026; the totals above already hold them). A shop Google has no
   // such figures for is told nothing about them, and everything else still stands.

@@ -15,9 +15,10 @@ import { wordsPage } from "./googleWords";
 import { BoardTile, FilterTabs, ListCard, Meter, Photo } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
 import { ActionMenu, EmptyState, LoadingState, PageActions, SecondaryButton, SelectField, Toggle } from "./riso/components";
-import { ConnectGoogle, FiguresOverTime, FixResults, GettingToKnow, GoogleBusy, GoogleCard, GoogleLoading, GoogleSoon, KindIcon, NextFix, WordsPeopleTyped, type FixResult } from "./SearchFigures";
+import { ClimbHigher, ConnectGoogle, FiguresOverTime, FixResults, GettingToKnow, GoogleBusy, GoogleCard, GoogleLoading, GoogleSoon, KindIcon, NextFix, WordsPeopleTyped, type FixResult } from "./SearchFigures";
 import { KIND_MANY, KIND_WORDS, problemText, type Notice } from "./SearchPage";
 import { dayWords, deskRows, fixPins, grainFor, nextFix, searchDays, waitWords, wantsWords, type DeskRow } from "./searchOrder";
+import { climbs, movedBy, type Climb } from "./searchClimb";
 import { SEARCHED_PERIODS, searchedRange, wordsTyped, type SearchedDays } from "./searchedWords";
 import { useShopWords } from "./shopWords";
 import { seoKey } from "./helper/seo";
@@ -89,6 +90,7 @@ export function SearchDesk({ check, data, settings, site, photoOf, writable, bus
   const seen = !!report?.totals.current.impressions;
   const servicesAt = useMemo(() => new Map(servicePages(data?.places?.services || [], settings?.servicePages).map((p) => [p.id, p.slug])), [data, settings]);
   const rows = useMemo(() => (check && data ? deskRows(check.every, seen ? report!.pages : null, data, servicesAt, seen ? fixes : []) : []), [check, data, report, seen, servicesAt, fixes]);
+  const climb = useMemo(() => (data && seen ? climbs(report, rows, { ...data, places: data.places || {} }, settings) : []), [data, seen, report, rows, settings]);
   if (!check || !data) return <LoadingState label="Checking your pages…" />;
 
   const period = SEARCHED_PERIODS.find((p) => p.days === figures.days)!;
@@ -104,6 +106,13 @@ export function SearchDesk({ check, data, settings, site, photoOf, writable, bus
     if (has("hidden") && item.kind === "product") return { label: "Show it", does: () => onShow(item) };
     if (writes(item) && (wantsWords(row) || has("shortDescription"))) return { label: "Write it", does: () => onWrite(row, rows) };
     return row.fix || !writes(item) ? { label: "Open", does: () => onOpen(item) } : { label: "Edit words", does: () => onWrite(row, [row]) };
+  };
+  /** The first step still to do for a search, on the page that does it. */
+  const climbAction = ({ row, next }: Climb) => {
+    if (!next) return null;
+    if (next.id !== "words") return { label: "Open the page", does: () => onOpen(row.item) };
+    if (row.item.kind === "home") return { label: "Write better words", does: () => onOpenHome(row) };
+    return writes(row.item) ? { label: "Write better words", does: () => onWrite(row, [row]) } : { label: "Open the page", does: () => onOpen(row.item) };
   };
   const card = (row: DeskRow) => {
     const { item } = row;
@@ -162,7 +171,8 @@ export function SearchDesk({ check, data, settings, site, photoOf, writable, bus
         {waiting ? <GoogleLoading small /> : next && nextDoes ? <NextFix name={next.item.title} why={why(next)} card={card(next)} action={nextDoes.label === "Write it" ? "Write better words" : nextDoes.label === "Open" ? "Open and fix" : nextDoes.label} onFix={nextDoes.does} />
           : check.checked > 0 && <BoardTile title="Ready for Google" tone="lilac" art="list" className="sf-next"><p className="rp-btile-big" data-size="words">Every page has what Google shows</p><p className="rp-btile-line">Nothing to fix today.</p></BoardTile>}
       </div>
-      {seen && <div className="sf-two an-tiles"><FixResults results={results} /><WordsPeopleTyped rows={wordsTyped(report!.queries)} /></div>}
+      {climb.length > 0 && <ClimbHigher list={climb} actionOf={climbAction} photoOf={(c) => photoOf({ id: c.row.item.id, title: c.row.item.title })} />}
+      {seen && <div className="sf-two an-tiles"><FixResults results={results} /><WordsPeopleTyped rows={wordsTyped(report!.queries)} moved={movedBy(report!.queriesBefore)} /></div>}
 
       <ListCard label="Your pages">
         <div className="sp-head sf-head"><h2>Your pages</h2>
