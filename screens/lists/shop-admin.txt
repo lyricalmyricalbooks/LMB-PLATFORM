@@ -329,7 +329,6 @@ fold:src/app/admin/BulkChangeDialog.tsx#BulkChangeDialog/details
 fold:src/app/admin/DiscountMoveDialog.tsx#DiscountMoveDialog/details
 fold:src/app/admin/FiltersPage.tsx#FilterEditor/SectionCard[Colour groups]
 fold:src/app/admin/FiltersPage.tsx#FilterEditor/SectionCard[Your filters]
-fold:src/app/admin/FulfillmentWorkbench.tsx#FulfillmentWorkbench/details
 fold:src/app/admin/GiftCards.tsx#ImportDialog/details
 fold:src/app/admin/GmailSendingCard.tsx#GmailSendingCard/details
 fold:src/app/admin/GoogleSettings.tsx#ShoppingProblemsList/details
