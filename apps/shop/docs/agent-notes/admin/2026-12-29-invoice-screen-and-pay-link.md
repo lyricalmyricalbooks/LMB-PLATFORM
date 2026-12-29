@@ -15,3 +15,4 @@ Approved design: https://claude.ai/artifact/S99c9dJDAwZhciwYVeyNQ9.
 - **Switches.** Control room `invoicelinks` (server refuses new links; settle-ups and links already sent go on), the shop's own in
   Invoice details (`cardLinks`), and the switch on each invoice.
 - **See it:** `admin-fixture.html?page=stockroom/invoices&busy=1`, plus `&links=unconnected` or `&links=off` (Stripe can't be reached).
+- **Closed shops.** `UnderConstructionWall` leaves `/track?invoicePay=<32 hex>` open, so invoices can be paid before the website opens.

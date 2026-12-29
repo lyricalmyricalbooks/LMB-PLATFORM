@@ -24,12 +24,14 @@ import { isEmailAddress, subscribeNewsletter } from "../features/site/newsletter
  */
 export function UnderConstructionWall() {
   const design = useLiveDesign();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const inPreview = typeof window !== "undefined" && window.location.search.includes("preview=true");
   const [opened, setOpened] = useState(false);
   useStudioOverlay("soon", setOpened);
   if (inPreview ? !opened : design?.showUnderConstruction !== true) return null;
   if (pathname.startsWith("/admin")) return null;
+  // An invoice's payment page: a shop can send invoices before its website opens, and the customer has to be able to pay.
+  if (pathname.replace(/\/+$/, "") === "/track" && /^[a-f0-9]{32}$/.test((new URLSearchParams(search).get("invoicePay") || "").trim())) return null;
   // The owner's practice order (plan 7.6): their own browser sees the shop behind the wall.
   if (practiceHint()) return null;
   const c = (key: string, vars?: Record<string, string>) => getCopy(design, key, vars);
