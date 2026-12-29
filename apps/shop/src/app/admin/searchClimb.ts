@@ -4,7 +4,7 @@
 // AI, and nothing is asked twice: a step ticks itself once the shop has it. Pure.
 import { nearlyThere, searchedPlace } from "../../shared/searchedPages";
 import { homeWords } from "../../shared/searchCheck";
-import { bookMetadata, pageBodyText, searchText } from "../../shared/searchWords";
+import { autoSeo, bookMetadata, pageBodyText, searchText } from "../../shared/searchWords";
 import { footerLinkGroups } from "../features/site/footerNavigation";
 import { headerNav } from "../features/site/navItems";
 import { resolveHref, type MenuItem } from "../features/site/storeMenu";
@@ -33,7 +33,7 @@ function pageWordsOf(row: DeskRow, shop: Shop, settings: any): { google: string;
   }
   if (item.kind === "page" || item.kind === "post") {
     const page = by(shop.pages) || {};
-    return { google: `${searchText(page.seoTitle) || searchText(page.title)} ${searchText(page.metaDescription)}`, page: `${page.title || ""} ${pageBodyText(String(page.body || ""))}`, source: page };
+    return { google: `${searchText(page.seoTitle) || searchText(page.title)} ${searchText(page.metaDescription) || searchText(autoSeo(page).metaDescription)}`, page: `${page.title || ""} ${pageBodyText(String(page.body || ""))}`, source: page };
   }
   const x: any = by(item.kind === "collection" ? shop.places?.collections : item.kind === "service" ? shop.places?.services : shop.places?.events) || {};
   const name = String(x.name || x.title || ""), about = searchText(String(x.description || ""));
@@ -56,7 +56,9 @@ function isLinked(row: DeskRow, shop: Shop, settings: any): boolean {
   const { item } = row;
   if (item.kind === "product" && (shop.places?.collections || []).some((c: any) => c?.hidden !== true && insideCollection(settings)(c, shop.books.filter(live)).some((b: any) => String(b.id) === item.id))) return true;
   if (!item.slug) return false;
-  const at = `/${item.slug}`, leads = (text: string) => { for (let i = text.indexOf(at); i >= 0; i = text.indexOf(at, i + 1)) if (!/[\w-]/.test(text[i + at.length] || "")) return true; return false; };
+  // The whole address, so a collection or a longer address that shares the word isn't taken for this page.
+  const addresses = (item.kind === "product" ? ["/products/", "/books/"] : ["/page/"]).map((start) => start + item.slug);
+  const leads = (text: string) => addresses.some((at) => { for (let i = text.indexOf(at); i >= 0; i = text.indexOf(at, i + 1)) if (!/[\w-]/.test(text[i + at.length] || "")) return true; return false; });
   return shop.pages.some((p) => live(p) && String(p.id) !== item.id && leads(String(p.body || "")))
     || shop.books.some((b) => live(b) && String(b.id) !== item.id && leads(String(b.description || "")))
     || menuLinks(shop, settings).some(leads)

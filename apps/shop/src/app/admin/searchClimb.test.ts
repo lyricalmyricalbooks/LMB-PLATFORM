@@ -49,9 +49,13 @@ describe("Climb higher", () => {
     }
     expect(page((shop) => { shop.settings.design.menus = { header: [{ id: "m0", label: "More", type: "home", children: [item] }] }; })).toBe(false);
   });
-  it("does not take a longer address for a link", () => {
-    const list = run((shop) => { shop.pages[0].body += '<a href="/products/linen-napkins-large">Large</a>'; });
+  it("does not take a longer address, or a collection of the same name, for a link", () => {
+    const list = run((shop) => { shop.pages[0].body += '<a href="/products/linen-napkins-large">Large</a> <a href="/collections/linen-napkins">All napkins</a>'; });
     expect(undone(find(list, "linen napkins canada"))).toContain("link");
+  });
+  it("reads the description a page gets by itself", () => {
+    const list = run((shop, report) => { shop.pages[1].body = "<p>Our pottery stockists are independent shops across Nova Scotia, from Lunenburg to Wolfville.</p>"; report.queries.push({ key: "pottery stockists", impressions: 90, clicks: 1, ctr: 1, position: 9 }); report.pageWords.push({ page: "https://shop.example/page/stockists", words: "pottery stockists", impressions: 90, clicks: 1 }); });
+    expect(undone(find(list, "pottery stockists"))).toEqual(["link"]);
   });
   it("never asks a page to say near me, and leaves the shop's own name alone", () => {
     const list = run((shop, report) => { shop.settings.design.copy.siteDefaultTitle = "Our pottery shop"; report.queries.push({ key: "harbour clay", impressions: 90, clicks: 1, ctr: 1, position: 7 }); report.pageWords.push({ page: "https://shop.example/", words: "harbour clay", impressions: 90, clicks: 1 }); });
