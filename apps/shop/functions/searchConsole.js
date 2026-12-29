@@ -169,6 +169,15 @@ async function handleSearchConsole(body, deps) {
     query({ ...cur, dimensions: ["page"], rowLimit: 500 }),
     query({ startDate: range.prevStartDate, endDate: range.prevEndDate, dataState: "all", dimensions: ["page"], rowLimit: 500 }),
   ]);
+  // The one Search page also asks for each day, and which words led to which page (`detail`). A refusal leaves them out.
+  const detail = body?.detail === true ? await Promise.all([
+    query({ startDate: range.prevStartDate, endDate: range.endDate, dataState: "all", dimensions: ["date"], rowLimit: 1000 }),
+    query({ ...cur, dimensions: ["page", "query"], rowLimit: 1000 }),
+  ]).catch(() => null) : null;
+  const more = detail && detail.every(r => r.ok) ? {
+    days: shapeRows(detail[0].body).map(({ key, clicks, impressions }) => ({ key, clicks, impressions })),
+    pageWords: (detail[1].body?.rows || []).map(r => ({ page: String(r.keys?.[0] ?? ""), words: String(r.keys?.[1] ?? ""), ...seenOpened({ clicks: num(r.clicks), impressions: num(r.impressions) }) })),
+  } : {};
   // Google's AI answers on their own (counted since May 2026; the totals above already hold them). A shop Google has no
   // such figures for is told nothing about them, and everything else still stands.
   const ai = await Promise.all([query({ ...cur, type: "web", scope: "generativeAi" }), query({ ...cur, type: "web", scope: "generativeAi", dimensions: ["page"], rowLimit: 25 })]).catch(() => null);
@@ -180,7 +189,7 @@ async function handleSearchConsole(body, deps) {
     status: 200,
     body: {
       ...base, connected: true, sites, site, range,
-      report: { totals: { current: shapeTotals(now.body), previous: shapeTotals(before.body) }, queries: shapeRows(queries.body), pages: shapeRows(pages.body), pagesBefore: shapeRows(pagesBefore.body), inAnswers },
+      report: { totals: { current: shapeTotals(now.body), previous: shapeTotals(before.body) }, queries: shapeRows(queries.body), pages: shapeRows(pages.body), pagesBefore: shapeRows(pagesBefore.body), inAnswers, ...more },
     },
   };
 }

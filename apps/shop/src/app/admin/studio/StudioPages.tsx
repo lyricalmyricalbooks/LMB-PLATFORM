@@ -28,6 +28,7 @@ import { SectionFieldEditor } from "../ThemeEditorExtensions";
 import { BackPill, TopicRow, type MoreGroup } from "./StudioMoreChoices";
 import { useConfirm } from "../riso/components";
 import { friendlyError } from "./friendlyError";
+import { noteSearchWords } from "../searchFixes";
 import { useWaysOn } from "../waysApi";
 
 const btn = "rp-btn rp-btn-secondary rp-btn-sm";
@@ -180,6 +181,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
       if (isNew) { next = await adminApi.createPage(captured); setPages((prev) => [...prev, next]); setIsNew(false); setSlugEdited(true); if (next.slug) onShow?.(next.slug); }
       else { next = await adminApi.updatePage(captured.id!, captured); setPages((prev) => prev.map((p) => (p.id === next.id ? next : p))); }
       const before = isNew ? null : JSON.parse(original || "null");
+      if (before) noteSearchWords(next.kind === "post" ? "post" : "page", next.id!, next, before);
       setEditing(current => reconcileSavedPage(current, sent, next)); setOriginal(JSON.stringify(next));
       const moved = before?.slug && next.slug && before.slug !== next.slug;
       const followUp = moved ? await Promise.resolve(onAddressChange?.(before.slug, next.slug!, before.status === "published")).catch(() =>
@@ -228,6 +230,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
         const patch = missingSeo(p, formatTitle);
         try {
           await adminApi.updatePage(p.id, { title: p.title, ...patch });
+          noteSearchWords(p.kind === "post" ? "post" : "page", p.id, patch, p);
           setPages((prev) => prev.map((x) => (x.id === p.id ? { ...x, ...patch } : x)));
           done++;
         } catch { /* counted below; the rest still run */ }

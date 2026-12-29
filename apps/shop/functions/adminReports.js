@@ -54,6 +54,7 @@ function aiWriting({ db, admin, readAdminSecret, shopHelper = null, sellsAnswer 
 function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdmin, readAdminSecret, hitLimit, LIMITS, shopHelper = null, sellsAnswer = async () => "" }) {
   const write = aiWriting({ db, admin, readAdminSecret, shopHelper, sellsAnswer });
   const figures = searchFigures({ admin, readAdminSecret });
+  const searchFixes = () => require("./searchFixes").createSearchFixes({ db, look: require("./searchLook").createSearchLook({ db, figures }) });
   /** Settings › General › Backups & export › the daily list (op "list") and Download (op "download", body.day). */
   async function handleBackups(req, res) {
     // Bringing data back writes over the shop's records: the owner only, never staff or a support visit.
@@ -132,6 +133,15 @@ function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdm
     const adminUser = await requireAdmin(req, res);
     if (!adminUser) return;
     try {
+      // Which pages' Google words were changed, and what each change brought (searchFixes.js).
+      if (["noteFixes", "fixes"].includes(req.body?.op)) {
+        const limit = await hitLimit(db, "search-fixes", req, LIMITS.ga4);
+        if (!limit) return void res.status(429).json({ error: "Too many requests. Wait a few minutes." });
+        // The page that shows them is off: days are still noted, and Google isn't asked.
+        if (req.body.op === "fixes" && !await require("./featureGate").shopHas(db, "onesearch")) return void res.status(200).json({ pages: [] });
+        const fixes = searchFixes();
+        return void res.status(200).json(await (req.body.op === "fixes" ? fixes.results() : fixes.note(req.body.pages)));
+      }
       const { status, body } = await figures(req.body || {}, () => hitLimit(db, "search-console", req, LIMITS.ga4));
       res.status(status).json(body);
     } catch (err) {

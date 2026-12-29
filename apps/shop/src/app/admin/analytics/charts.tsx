@@ -88,7 +88,7 @@ export function TrendChart({ points, label, format, axis, whole, now, before, pi
           </svg>
           {seen.length > 0 && on === null && <b className="an-trend-dot" style={{ left: `${x(seen.length - 1)}%`, top: `${y(last.cur)}%` }} />}
           {pins.map((pin, i) => pin.at >= 0 && (
-            <button key={pin.key} type="button" className="an-trend-pin" style={{ left: `${x(pin.at)}%` }} aria-label={`${pin.title}, ${pin.when}`} data-quiet={pins.some((o, j) => j !== i && Math.abs(x(o.at) - x(pin.at)) < 9) || undefined} data-edge={x(pin.at) < 15 ? "start" : x(pin.at) > 85 ? "end" : undefined} onClick={pin.onOpen}><span>{pin.title}</span></button>
+            <button key={pin.key} type="button" className="an-trend-pin" style={{ left: `${x(pin.at)}%` }} aria-label={`${pin.title}, ${pin.when}`} data-quiet={pins.some((o, j) => j !== i && Math.abs(x(o.at) - x(pin.at)) < 18) || undefined} data-edge={x(pin.at) < 15 ? "start" : x(pin.at) > 85 ? "end" : undefined} onClick={pin.onOpen}><span>{pin.title}</span></button>
           ))}
           {p && <>
             <i className="an-trend-cross" style={{ left: `${x(on!)}%` }} />

@@ -455,7 +455,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   channels: { title: "Channels", description: "Every place your products can sell, in one list." },
   design: { title: "Online store", description: "How your website looks, and its pages." },
   socialPosts: { title: "Social posts", description: "Post your products to your connected accounts, now or at a time you pick." },
-  searchCheck: { title: "Search", description: "What Google and AI tools see of your shop, and what's missing." },
+  searchCheck: { title: "Search", description: "How people find you on Google, and what to fix next." },
   messages: { title: "Messages", description: "Messages people send you from the contact form on your website." },
   settings: { title: "Settings", description: "Your shop's details, shipping, payments and emails." },
   shipping: { title: "Shipping", description: "Where you ship to and what it costs." },
