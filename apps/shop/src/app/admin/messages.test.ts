@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../../lib/firebase", () => ({ firestore: {}, db: {} }));
 vi.mock("../../lib/firebaseApp", () => ({ app: {}, db: {}, appCheck: null, authState: { loaded: true } }));
 vi.mock("../../lib/firestoreLite", () => ({ liteDb: {}, liteFirestore: {} }));
-import { filterMessages, formAnswers, lastSevenDays, restoredStatus, waitingLongest, type ContactMessage } from "./Messages";
+import { filterMessages, formAnswers, inFolder, lastSevenDays, restoredStatus, waitingLongest, type ContactMessage } from "./Messages";
 
 const m = (id: string, status: ContactMessage["status"], extra: Partial<ContactMessage> = {}): ContactMessage =>
   ({ id, name: `N${id}`, email: `${id}@x.com`, message: "hello", status, ...extra });
@@ -13,6 +13,11 @@ describe("contact message inbox filters", () => {
     expect(filterMessages(all, "inbox", "").map((x) => x.id)).toEqual(["a", "b", "c"]);
     expect(filterMessages(all, "unread", "").map((x) => x.id)).toEqual(["a", "b"]);
     expect(filterMessages(all, "archived", "").map((x) => x.id)).toEqual(["d"]);
+  });
+  it("keeps the open message in Unread once it is read, and lets it go when it is archived", () => {
+    expect(inFolder(all, "unread", "", "c").map((x) => x.id)).toEqual(["a", "b", "c"]);
+    expect(inFolder(all, "unread", "", "d").map((x) => x.id)).toEqual(["a", "b"]);
+    expect(inFolder(all, "archived", "", "c").map((x) => x.id)).toEqual(["d"]);
   });
   it("searches name, email and text", () => {
     expect(filterMessages(all, "inbox", "WHOLESALE").map((x) => x.id)).toEqual(["c"]);
