@@ -690,3 +690,4 @@ All sales, Messages, Your shop, Apps and the six Tax & Bookkeeping tabs.
 - No way to make an order on a phone.
 - Menus near the bottom of the window ran off it. Customer filters were one long flat list.
 - "Log a cost", "Log an expense" and "Add expense" were the same job.
+- On a laptop, the box for an item's name on a new invoice was a sliver. The name has its own line now, with quantity, price and discount named under it.

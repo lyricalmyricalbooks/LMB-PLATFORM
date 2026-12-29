@@ -322,9 +322,9 @@ export function InvoiceEditor({ records, settings, start, onClose, onSaved, onDe
               {form.items.map((it, i) => (
                 <div key={i} className="rp-fk-line" data-missing={i === 0 && linesMissing ? "" : undefined}>
                   <input aria-label={`Line ${i + 1} item`} placeholder="Item" value={it.description} onChange={(e) => setLine(i, { description: e.target.value })} />
-                  <input aria-label={`Line ${i + 1} quantity`} inputMode="decimal" placeholder="0" value={it.qty} onChange={(e) => setLine(i, { qty: e.target.value })} />
-                  <input aria-label={`Line ${i + 1} price`} inputMode="decimal" placeholder="0.00" value={it.unitPrice} onChange={(e) => setLine(i, { unitPrice: e.target.value })} />
-                  <input aria-label={`Line ${i + 1} discount percent`} inputMode="decimal" placeholder="0" value={it.discountPct} onChange={(e) => setLine(i, { discountPct: e.target.value })} />
+                  <label className="rp-fk-num"><span aria-hidden>Qty</span><input aria-label={`Line ${i + 1} quantity`} inputMode="decimal" placeholder="0" value={it.qty} onChange={(e) => setLine(i, { qty: e.target.value })} /></label>
+                  <label className="rp-fk-num"><span aria-hidden>Price</span><input aria-label={`Line ${i + 1} price`} inputMode="decimal" placeholder="0.00" value={it.unitPrice} onChange={(e) => setLine(i, { unitPrice: e.target.value })} /></label>
+                  <label className="rp-fk-num"><span aria-hidden>Off %</span><input aria-label={`Line ${i + 1} discount percent`} inputMode="decimal" placeholder="0" value={it.discountPct} onChange={(e) => setLine(i, { discountPct: e.target.value })} /></label>
                   <span className="rp-fk-line-total">{fmt(lineTotal(it), code)}</span>
                   <IconButton label={`Remove line ${i + 1}`} type="button" disabled={form.items.length === 1} onClick={() => set({ items: form.items.filter((_, j) => j !== i) })}>×</IconButton>
                 </div>

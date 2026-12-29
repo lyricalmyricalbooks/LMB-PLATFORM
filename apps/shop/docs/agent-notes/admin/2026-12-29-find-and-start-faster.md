@@ -11,3 +11,5 @@ Julian: "Find more user friendly design improvements please."
 - **Menus** (`pickers/menuRoom.ts`, both looks) open upwards when there is no room below, keep clear of the top bar and
   the phone's bottom row, and scroll when long.
 - **A cost is "a cost"** on every button and title (it was also "an expense"). The page is still Expenses and receipts.
+- **Invoice lines** go by the room they have (a container query on `.rp-fk-lines`), not the window's width: with the
+  summary beside them, a laptop has as little room as a phone.
