@@ -90,18 +90,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       // Running some pages again (--pages) adds to what the folder already holds instead of replacing it.
       const kept = only && fs.existsSync(path.join(out, "map.json")) ? JSON.parse(fs.readFileSync(path.join(out, "map.json"), "utf8")).screens : [];
       const screens = [], t = Date.now();
+      const whole = () => { const again = new Set(screens.map(keyOf)); return [...screens, ...kept.filter((x) => !again.has(keyOf(x)))]; };
+      const save = (list) => fs.writeFileSync(path.join(out, "map.json"), JSON.stringify({ app: name, screens: list }, null, 1));
       const { covered, stats } = await explore({ browser: live.browser, app: live.app, list: one.list, starts, workers: Number(flag("workers", 4)), depth: Number(flag("depth", 4)), minutes: Number(flag("minutes", 90)), perPage: Number(flag("per-page", 6)), log: (m) => console.log(m), found: async (s) => {
         screens.push(s);
         // Kept as it goes, so a run that is cut off still leaves its map.
-        if (screens.length % 20 === 0) { fs.writeFileSync(path.join(out, "map.json"), JSON.stringify({ app: name, screens }, null, 1)); console.log(`      … ${screens.length} screens so far, ${Math.round((Date.now() - t) / 60000)} min`); }
+        if (screens.length % 20 === 0) { save(whole()); console.log(`      … ${screens.length} screens so far, ${Math.round((Date.now() - t) / 60000)} min`); }
       } });
-      const again = new Set(screens.map(keyOf));
-      screens.push(...kept.filter((x) => !again.has(keyOf(x))));
-      for (const x of screens) for (const id of x.ids) covered.add(id);
+      const all = whole();
+      for (const x of all) for (const id of x.ids) covered.add(id);
       const missed = one.list.items.filter((i) => !covered.has(i.id));
-      fs.writeFileSync(path.join(out, "map.json"), JSON.stringify({ app: name, screens }, null, 1));
+      save(all);
       fs.writeFileSync(path.join(out, "missed.json"), JSON.stringify(missed, null, 1));
-      console.log({ minutes: Math.round((Date.now() - t) / 6000) / 10, ...stats, screens: count(screens), list: count(one.list.items), missed: count(missed) });
+      console.log({ minutes: Math.round((Date.now() - t) / 6000) / 10, ...stats, screens: count(all), list: count(one.list.items), missed: count(missed) });
     } else if (what === "shoot") {
       const map = JSON.parse(fs.readFileSync(path.resolve(invoked, flag("map", path.join(out, "map.json"))), "utf8"));
       // Recipes are functions, so a saved map gets them back by name.

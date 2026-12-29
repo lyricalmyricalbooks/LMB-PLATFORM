@@ -144,7 +144,7 @@ export async function explore({ browser, app, list, starts, workers = 4, depth =
           if (at !== here.state && !(await back())) continue;
           const read = async () => (await tab.page.evaluate(([k, x]) => window.__probe.controls(k, x), [app.kit, app.skip])).map((c) => ({ ...c, id: list.sites[c.site]?.[0] || "", once: c.from.some((f) => once.has(list.sites[f]?.[1].split("#")[1])) }));
           let controls = (await read()).filter((c) => !(c.once ? pressedOnce : pressed).has(c.key));
-          const steps = controls.flatMap((c) => { (c.once ? pressedOnce : pressed).add(c.key); const s = { key: c.key, id: c.id,  words: c.words, choice: c.choice }; return c.kind === "select" ? (start.shallow ? [] : c.opts.slice(1).map((o) => ({ ...s, pick: o, choice: false }))) : [s]; });
+          const steps = controls.flatMap((c) => { (c.once ? pressedOnce : pressed).add(c.key); const s = { key: c.key, id: c.id, site: c.site, words: c.words, choice: c.choice }; return c.kind === "select" ? (start.shallow ? [] : c.opts.slice(1).map((o) => ({ ...s, pick: o, choice: false }))) : [s]; });
           if (here.way.length && !here.way.at(-1).fill && here.way.length < depth) steps.push({ fill: true, key: "fill", words: "filled in" });
           else if (!here.way.length && !start.shallow) steps.push({ fill: true, key: "fill", words: "filled in" });
           for (const s of steps) {
