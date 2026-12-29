@@ -94,6 +94,27 @@ function createSearchLook({ db, figures = async () => ({ body: {} }), write = nu
 
   const changes = async (days) => rows(db.collection("helperChanges").where("createdAt", ">=", new Date(now().getTime() - days * DAY).toISOString()).orderBy("createdAt", "desc").limit(300));
 
+  /** How often each page was opened from Google in the four weeks before and after a day, by key. Null when Google can't say. */
+  async function openedAround(day, things) {
+    const report = await google({ startDate: addDays(day, 1), endDate: addDays(day, EACH_SIDE), prevStartDate: addDays(day, -EACH_SIDE), prevEndDate: addDays(day, -1) });
+    if (!report) return null;
+    const opened = (list) => {
+      const by = new Map();
+      for (const row of list || []) {
+        const key = attributedKey(row.key, things);
+        if (key) by.set(key, (by.get(key) || 0) + row.clicks);
+      }
+      return by;
+    };
+    return { after: opened(report.pages), before: opened(report.pagesBefore) };
+  }
+
+  /** The pages whose Google words the Helper changed lately (searchFixes.js): `[{ key, name, day }]`. */
+  async function changed(days) {
+    return (await changes(days)).filter((c) => ["search.words", "search.back"].includes(c.action) && ["done", "partly"].includes(c.status) && c.appliedAt)
+      .flatMap((c) => c.lines.filter((l, i) => !l.twin && l.key && (!c.applied || c.applied.includes(i))).map((l) => ({ key: pageOf(l), name: String(l.product || ""), day: shopDate(new Date(c.appliedAt)) })));
+  }
+
   /** Each change of Google words that has had its four weeks: opened from Google, page by page, before and after. */
   async function measured(things) {
     const today = shopDate(now());
@@ -111,18 +132,10 @@ function createSearchLook({ db, figures = async () => ({ body: {} }), write = nu
     const out = [];
     for (const change of due) {
       const day = shopDate(new Date(change.appliedAt));
-      const report = await google({ startDate: addDays(day, 1), endDate: addDays(day, EACH_SIDE), prevStartDate: addDays(day, -EACH_SIDE), prevEndDate: addDays(day, -1) });
-      if (!report) continue;
+      const opened = await openedAround(day, lookup);
+      if (!opened) continue;
+      const { after, before } = opened;
       const lines = change.lines.filter((l, i) => !l.twin && (!change.applied || change.applied.includes(i)));
-      const opened = (list) => {
-        const by = new Map();
-        for (const row of list || []) {
-          const key = attributedKey(row.key, lookup);
-          if (key) by.set(key, (by.get(key) || 0) + row.clicks);
-        }
-        return by;
-      };
-      const after = opened(report.pages), before = opened(report.pagesBefore);
       const pages = [...new Map(lines.filter((l) => /^(product|page|post|home|service|collection):/.test(l.key || "")).map((l) => [pageOf(l), l.product])).entries()]
         .map(([key, name]) => ({ key, name, after: after.get(key) || 0, before: before.get(key) || 0 }));
       if (pages.length) out.push({ id: change.id, day, pages });
@@ -195,7 +208,7 @@ function createSearchLook({ db, figures = async () => ({ body: {} }), write = nu
     return items.length ? { action: "search.words", items } : null;
   }
 
-  return { look, notices, all, words };
+  return { look, notices, all, words, shop, changed, openedAround };
 }
 
-module.exports = { createSearchLook, mondayOf };
+module.exports = { createSearchLook, mondayOf, EACH_SIDE, GOOGLE_LAG };

@@ -11,4 +11,4 @@ Behind the control room's **New shipping pages** (`newshipping`), which starts o
 - Windows open outside `.shn`: it is a size container, and some browsers hold a fixed box inside one.
 - Menus and drop-downs are the shared ones as they are (`ActionMenu`, `SelectField`), as Julian asked.
 - Checked in a real browser by `pnpm run test:shipping` (`SHIPPING_SHOTS=dir` saves pictures; CI keeps them as `shipping-pictures`). By hand: `admin-fixture.html?page=settings/shipping&on=newshipping&delivery=several` (`new`, `one`, `stop`, `many`, `none`; `&savefail=1`).
-- The "Set shipping prices" guide points at the earlier pages' words. Give it these pages' stops when the switch goes on for everyone.
+- The "Set shipping prices" guide has its own stops for these pages (`redrawn` in `guides.ts`, 29 December).

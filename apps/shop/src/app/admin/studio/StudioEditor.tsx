@@ -617,7 +617,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [findOpen, setFindOpen] = useState(false);
   const goToRef = useRef<(entry: SearchEntry) => void>(() => {});
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [openPage, setOpenPage] = useState<{ slug: string; nonce: number } | null>(null);
+  const [openPage, setOpenPage] = useState<{ slug: string; nonce: number } | null>(initialLocation?.writing ? { slug: initialLocation.writing, nonce: 1 } : null);
   const [fillSeoRequest, setFillSeoRequest] = useState(0);
   const inlineEditingRef = useRef(false);
   const afterTypingRef = useRef<(() => void) | null>(null);
@@ -3531,6 +3531,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               <StudioPages blogOff={features.states.blog !== "on"} membershipsOn={features.states.memberships === "on"} pages={pages} setPages={setPages} say={say} onDraft={setDraftPage} onShow={showPageInPreview} openSlug={openPage} onBusy={setPageBusy}
                 loadError={pageLoadError} onRetryLoad={loadPages}
                 active={leftTab === "pages"}
+                onComments={beforeShop ? undefined : slug => openAdmin("reviews#blog-comments", slug)}
                 formatTitle={pageTitleFormat} fillSeoRequest={fillSeoRequest} newPageRequest={newPageRequest} onNewPage={openAddPage}
                 onAddressChange={async (from, to, wasPublished) => {
                   const notes: string[] = [];
@@ -3659,8 +3660,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     label: showGlobal ? "Every page" : shownCollection ? "Collection page" : template.label,
   });
   /** Another admin page, once the last change is kept. */
-  const openAdmin = (place: string) => leaving(() => {
+  const openAdmin = (place: string, writing?: string) => leaving(() => {
     const ret = currentStudioReturn();
+    if (writing) Object.assign(ret, { location: { ...ret.location, leftTab: "pages", writing }, label: "Blog post" });
     if (onOpenAdmin) onOpenAdmin(place, ret);
     else window.location.hash = `#${place}`;
   });

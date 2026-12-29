@@ -147,3 +147,6 @@ button.rp-site-pic:focus-visible { outline: 3px solid var(--rp-focus); outline-o
   .rp-site-colours .rp-site-pic { aspect-ratio: 4 / 5; }
 }
 @media (prefers-reduced-motion: reduce) { .rp-site-pic, .rp-site-view > iframe { transition: none !important; } button.rp-site-pic:hover { transform: none; } }
+
+/* Online store: the newest blog posts, each opening on its words in the designer. */
+.rp-site-posts-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }

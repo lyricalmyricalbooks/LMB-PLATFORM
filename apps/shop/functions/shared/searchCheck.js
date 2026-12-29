@@ -235,6 +235,7 @@ function searchCheck(books, pages, options = {}) {
         checked: items.length,
         ready: items.filter((item) => !needsFix(item)).length,
         items: shown,
+        every: items,
         counts,
         fillable: items.filter((item) => item.fill).length,
     };

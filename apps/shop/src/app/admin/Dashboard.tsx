@@ -8,7 +8,7 @@ import "../../styles/adminCompat.css";
 import { jumpWhenShown } from "./settingsLayout";
 import { NEW_DISCOUNT_KEY, type SearchJob } from "./searchActions";
 import { outsideDesigner, searchPlaces } from "./searchEverywhere";
-import { keptIn } from "./connections";
+import { keptIn, pageInDesigner } from "./connections";
 import { OnYourWebsite } from "./OnYourWebsite";
 import { buildAdminTrail } from "./adminTrail";
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
@@ -95,7 +95,7 @@ import { GuideWelcome } from "./guides/GuideWelcome";
 import { GuideRunner } from "./guides/GuideRunner";
 import { handOver } from "./helper/handOver";
 import { pagesIn, pointAt, SPOTS, SWITCHED_ON, WAYS } from "./helper/goTo";
-import { firstGuides, GUIDES, guidesForPage, TOUR, type Guide } from "./guides/guides";
+import { asDrawn, firstGuides, GUIDES, guidesForPage, TOUR, type Guide } from "./guides/guides";
 import { GUIDE_ASKED_EVENT } from "./guides/startGuides";
 import { useWrittenHelp, withWritten } from "./writtenHelp";
 import { PageHelpPanel } from "./pageHelp/PageHelpPanel";
@@ -1311,15 +1311,15 @@ export function Dashboard() {
         {activeTab === "linkPage" ? <LinkPageEditor settings={settings} onSaved={(linkPage) => setSettings((prev: any) => prev && ({ ...prev, linkPage }))} onOpen={(page) => { if (page === "social") { setActiveTab("settings"); setSettingsTab("general"); } else void goTo(page); }} /> : <CampaignLinks settings={settings} />}
       </>;
       case "tellFriend": return settings ? <TellFriend settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
-      case "searchCheck": return settings ? <SearchPage settings={settings} subTab={subTab} onSubTabChange={openSubTab} onOpenBook={(id, at) => openBookById.current(id, at)}
+      case "searchCheck": return settings ? <SearchPage classic={features.off.includes("onesearch")} settings={settings} subTab={subTab} onSubTabChange={openSubTab} onOpenBook={(id, at) => openBookById.current(id, at)}
         onConnectGoogle={() => { setActiveTab("settings"); setSettingsTab("google"); }} onOpenServices={() => goTo("bookings")} onOpenCollections={() => goTo("collections")} onOpenEvents={() => goTo("events")}
         onOpenStudio={(at) => { setStudioLocation(at ? { ...at, key: Date.now() } : null); setActiveTab("settings"); setSettingsTab("designer"); }}
         onOpenSettings={() => { setActiveTab("settings"); setSettingsTab("general"); }}
         onSettingsChange={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "socialPosts": return <SocialPosts onOpen={(page) => goTo(page)} startWithBook={postBook} onStarted={() => setPostBook(null)} />;
-      case "design": return settings ? <DesignHome settings={settings} onViewSite={openSite}
+      case "design": return settings ? <DesignHome settings={settings} onViewSite={openSite} blogOff={features.off.includes("blog")}
         onOpenStudio={(at) => { setStudioLocation(at ? { ...at, key: Date.now() } : null); setActiveTab("settings"); setSettingsTab("designer"); }} /> : <LoadingState label="Loading…" />;
-      case "reviews": return <ReviewsModeration />;
+      case "reviews": return <ReviewsModeration onOpenPost={(p) => { void openDesignerAt(pageInDesigner(p)); }} />;
       case "collections": return <Collections onOpened={setOpenCollection}
         back={backToDesigner && fromDesigner?.collectionId ? { id: fromDesigner.collectionId, label: `Back to designer · ${fromDesigner.label}`, onClick: () => { void returnToDesigner(); } } : null} />;
       case "filters": return <Filters onOpenProducts={() => void goTo("catalog")} />;
@@ -1479,7 +1479,8 @@ export function Dashboard() {
             <GlobalSearch destinations={destinations} browse={browse} onOpenBook={handleEditBook} onJob={runSearchJob} onDesigner={(find) => { void openDesignerAt({ find }); }} waysOffered={waysOffered} shortcut={!showEditor && !(activeTab === "settings" && settingsTab === "designer")}
               appBooks={appSearch.books} appConnected={appSearch.connected} request={searchRequest}
               onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }}
-              onOpenCustomer={showCustomer} />
+              onOpenCustomer={showCustomer} collections={settings?.collections} blogOff={features.off.includes("blog")}
+              onOpenPage={(p) => { void openDesignerAt(pageInDesigner(p)); }} onOpenCollection={(id) => openFromHelper(`collections/${id}`)} />
             <div className="rp-topbar-actions">
               {/* Sidebar redesign, option B (3 Dec 2026): fair mode, What's new and Help sit here; phones reach them from More. */}
               {COMBINED && menuKind !== "services" && !tillOff && (
@@ -1622,7 +1623,7 @@ export function Dashboard() {
 
       {helperOn && <Suspense fallback={null}><PageWorker appearance={appearance} tab={activeTab === "settings" ? `settings/${settingsTab}` : onStockroomPage ? `stockroom/${stockroomPageId}` : activeTab} /></Suspense>}
 
-      {guide && <GuideRunner key={guide.id} guide={guide} appearance={appearance} onGo={(page) => openMenuPage(page)} onClose={() => setGuide(null)}
+      {guide && <GuideRunner key={guide.id} guide={asDrawn(guide, features.on)} appearance={appearance} onGo={(page) => openMenuPage(page)} onClose={() => setGuide(null)}
         onDone={() => {
           if (GUIDES.includes(guide)) setDoneGuides(markGuideDone(guide.id));
           if (guide === TOUR && startedFromWelcome.current) setWelcome("after");

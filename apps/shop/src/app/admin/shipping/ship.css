@@ -63,6 +63,10 @@
 .shn-place > span[data-short] { color: var(--rp-danger); }
 .shn-place svg { grid-area: arrow; }
 .shn-place[aria-expanded="true"] svg { transform: rotate(180deg); }
+.shn-places > li { position: relative; display: flow-root; }
+.shn-places > li[data-hit]::before { content: ""; position: absolute; inset: 4px -12px; border-radius: var(--rp-corner-16); background: var(--rp-tile-mint); opacity: 0.35; pointer-events: none; }
+.shn-places > li[data-hit] > * { position: relative; }
+#shn-overview:focus { outline: none; }
 .shn-who { margin-bottom: 12px; padding: 4px 14px; border-radius: var(--rp-corner-16); background: var(--rp-surface-2); }
 .shn-who .shn-pile .rp-photo { box-shadow: 0 0 0 2px var(--rp-surface-2); }
 

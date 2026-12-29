@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONNECTIONS, collectionOnWebsite, forProduct, keptIn, orderOnWebsite, pageOfPlace, productOnWebsite, shownOnWebsite } from "./connections";
+import { CONNECTIONS, collectionOnWebsite, forProduct, keptIn, orderOnWebsite, pageInDesigner, pageOfPlace, productOnWebsite, shownOnWebsite } from "./connections";
 import { SPOTS } from "./helper/goTo";
 import { NAV } from "./riso/nav";
 import { keysOf } from "./studio/topicSpec";
@@ -75,5 +75,12 @@ describe("the admin and the designer, both ways", () => {
     const shipping = keptIn(["productPage/delivery"], () => true);
     expect(forProduct(shipping, "b1")).toBe(shipping);
     expect(forProduct(null, "b1")).toBeNull();
+  });
+  it("opens a page as shoppers see it, and a blog post on its words", () => {
+    for (const [page, to] of [[{ slug: "about" }, { templateId: "page:about" }], [{ slug: "spring", kind: "post" }, { leftTab: "pages", writing: "spring" }]] as const) {
+      expect(pageInDesigner(page)).toEqual(to);
+      expect(parseStudioLocation(studioHash(pageInDesigner(page)))).toEqual(to);
+    }
+    expect(parseStudioLocation("#designer?w=../../x")).toEqual({});
   });
 });

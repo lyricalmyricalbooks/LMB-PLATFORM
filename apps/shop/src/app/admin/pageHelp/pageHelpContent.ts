@@ -378,11 +378,12 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     ],
   },
   searchCheck: {
-    intro: "What Google and AI tools see of your website, and what's missing from each page.",
+    intro: "How people find your shop on Google, which page to fix next, and whether it helped.",
     parts: [
-      { title: "Ready for Google", text: "How many of your published pages have everything Google shows.", at: ["Ready for Google"] },
-      { title: "What to fix", text: "Each page with something missing. Click one to open it.", at: ["What to fix"] },
-      { title: "Fill in the missing text", text: "Writes descriptions from words already in your shop. You can undo it.", at: ["Fill in the missing text"] },
+      { title: "Worth fixing next", text: "The page that could win you the most visitors. Write its words right there.", at: ["Worth fixing next"] },
+      { title: "Climb higher on Google", text: "Searches you nearly win, and what would help that page move up. Steps tick themselves.", at: ["Climb higher on Google"] },
+      { title: "Did your fixes help?", text: "How often each page was opened in the four weeks before you changed its words, and after.", at: ["Did your fixes help?"] },
+      { title: "Your pages", text: "Each page with something missing. Click one to open it.", at: ["Your pages", "Page by page"] },
       { title: "AI tools", text: "Choose whether ChatGPT and other AI tools may read your shop.", at: ["Let AI tools read my shop"] },
     ],
   },

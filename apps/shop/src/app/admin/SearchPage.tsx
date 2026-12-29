@@ -20,9 +20,15 @@ import { SEARCH_WORDS_CHANGED, seoKey, seoPlan } from "./helper/seo";
 import { canWrite, sameTitleAs, wordsPage, wordsPatch } from "./googleWords";
 import { SearchWords, type GoogleWords, type WordsPage } from "./SearchWords";
 import { productSegment } from "../lib/productHref";
+import { SearchDesk } from "./SearchDesk";
+import { changedToday, wantsWords, wordsFor, type DeskRow } from "./searchOrder";
+import { noteSearchWords } from "./searchFixes";
+import type { SearchConsoleAnswer, SearchFix } from "./googleAnalytics";
 import "./search.css";
 
 type Props = {
+  /** The two pages this was before everything moved onto one (control room switch `onesearch`). */
+  classic?: boolean;
   /** The shop settings the admin already holds (name, shop type, the AI tools choice). */
   settings: any;
   /** Opens a product; `at` "seo" goes straight to its search title and summary. */
@@ -43,19 +49,19 @@ type Props = {
 type SearchView = "search-fix" | "search-words";
 const VIEWS: Array<{ id: SearchView; label: string }> = [{ id: "search-fix", label: "What to fix" }, { id: "search-words", label: "What people searched" }];
 
-type Notice = { tone: "success" | "warning" | "danger"; text: string; undo?: FillWrite[] };
+export type Notice = { tone: "success" | "warning" | "danger"; text: string; undo?: FillWrite[] };
 
 const SUMMARY_ORDER: ProblemId[] = ["noDescription", "photoAlt", "noPhoto", "sameTitle", "longTitle", "longDescription", "shortDescription", "hidden", "stale"];
 const MISSING_WORDS: Partial<Record<ProblemId, string>> = {
   startingTitle: "A home page title of your own", startingDescription: "A home page description of your own", noDescription: "Google description", photoAlt: "Photo description", noPhoto: "A photo", sameTitle: "Its own title", longTitle: "A shorter title",
   longDescription: "A shorter description", shortDescription: "A longer description", hidden: "Shown on Google", stale: "Newer words",
 };
-const KIND_WORDS: Record<CheckKind, string> = { home: "The first thing most people see", product: "Product", collection: "Collection", service: "Service", event: "Event", page: "Page", post: "Blog post" };
-const KIND_MANY: [CheckKind, string][] = [["product", "Products"], ["collection", "Collections"], ["service", "Services"], ["event", "Events"], ["page", "Pages"], ["post", "Blog posts"]];
+export const KIND_WORDS: Record<CheckKind, string> = { home: "The first thing most people see", product: "Product", collection: "Collection", service: "Service", event: "Event", page: "Page", post: "Blog post" };
+export const KIND_MANY: [CheckKind, string][] = [["product", "Products"], ["collection", "Collections"], ["service", "Services"], ["event", "Events"], ["page", "Pages"], ["post", "Blog posts"]];
 const KIND_ICON = { home: [House, "mint"], collection: [LayoutGrid, "lilac"], service: [CalendarClock, "apricot"], event: [Ticket, "apricot"], page: [FileText, "sky"], post: [Newspaper, "sky"] } as const;
 
 /** One line of what's wrong; a home page with both starting words says so once. */
-const problemText = (item: CheckItem) => (["startingTitle", "startingDescription"].every((id) => item.problems.some((p) => p.id === id))
+export const problemText = (item: CheckItem) => (["startingTitle", "startingDescription"].every((id) => item.problems.some((p) => p.id === id))
   ? "Google shows the title and description your shop started with" : item.problems.map((p) => p.text).join(" · "));
 
 /** The home page's title is changed in Studio; its description in Settings. */
@@ -66,7 +72,7 @@ const HOME_TITLE: ProblemId[] = ["startingTitle", "longTitle"];
  * with a way to fix each one, "Fill in the missing text" from the shop's own words (no AI, no cost), and the switch for
  * AI tools reading the shop. Its second view, What people searched, is SearchedWordsView.tsx. The rules are in src/shared/searchCheck.ts and src/shared/aiCrawlers.ts.
  */
-export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings, onConnectGoogle, onOpenServices, onOpenCollections, onOpenEvents, subTab, onSubTabChange, onSettingsChange }: Props) {
+export function SearchPage({ classic, settings, onOpenBook, onOpenStudio, onOpenSettings, onConnectGoogle, onOpenServices, onOpenCollections, onOpenEvents, subTab, onSubTabChange, onSettingsChange }: Props) {
   const [view, setView] = useSubTab<SearchView>("search-fix", subTab, onSubTabChange);
   const w = useShopWords();
   const [data, setData] = useState<{ books: any[]; pages: any[]; places: OtherPlaces } | null>(null);
@@ -82,7 +88,10 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
   // Pages Google shows and hardly anyone opens are worth new words too; the count says so once Google has answered.
   useEffect(() => { if (helper) void import("./helper/data").then(({ helperData }) => helperData.searched()).then(setSearched, () => {}); }, [helper]);
   /** The pages being written, as they were when the window opened: a page that is fixed leaves the list behind it. */
-  const [writing, setWriting] = useState<{ pages: WordsPage[]; start: number } | null>(null);
+  const [writing, setWriting] = useState<{ pages: WordsPage[]; start: number; /** What people typed to see each page, by its place in the list. */ asked?: ReturnType<typeof wordsFor>[] } | null>(null);
+  /** Pages written since the page opened, before the server lists them. */
+  const [justChanged, setJustChanged] = useState<SearchFix[]>([]);
+  const [figures, setFigures] = useState<SearchConsoleAnswer["report"]>();
   const [kind, setKind] = useState<CheckKind | "all">("all");
 
   const load = async (fresh?: any) => {
@@ -127,6 +136,7 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
           await adminApi.updateBook(write.id, values, { ...loaded, ...(back ? write.patch : {}) }, { quiet: true });
         } else {
           await adminApi.updatePage(write.id, { ...values, title: write.title });
+          noteSearchWords(write.kind === "post" ? "post" : "page", write.id, { ...values, title: write.title }, back ? write.patch : write.before);
         }
         done++;
       } catch { /* counted below */ }
@@ -161,13 +171,13 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
     await load();
   };
 
-  const write = (item: CheckItem, among: CheckItem[]) => {
+  const site = { name: shopNameFromSettings(settings), host: window.location.host, products: productSegment() };
+  const write = (item: CheckItem, among: CheckItem[], rows?: DeskRow[]) => {
     if (!data) return;
-    const site = { name: shopNameFromSettings(settings), host: window.location.host, products: productSegment() };
-    const pages = among.filter(canWrite).map((i) => { const page = wordsPage(i, data, site); return page && { ...page, photo: i.kind === "product" ? photoOf({ id: i.id, title: i.title }) : undefined }; }).filter((p) => !!p) as WordsPage[];
+    const pages = among.filter((i) => rows || canWrite(i)).map((i) => { const page = wordsPage(i, data, site); return page && { ...page, photo: i.kind === "product" ? photoOf({ id: i.id, title: i.title }) : undefined }; }).filter((p) => !!p) as WordsPage[];
     const start = pages.findIndex((p) => p.item.id === item.id && p.item.kind === item.kind);
     setNotice(null);
-    if (start >= 0) setWriting({ pages, start });
+    if (start >= 0) setWriting({ pages, start, asked: rows && pages.map((p) => wordsFor(rows.find((r) => r.item === p.item)?.key || "", figures, data)) });
   };
   /** Saves one page's words; answers with what went wrong, or "". */
   const saveWords = async ({ item }: WordsPage, words: GoogleWords): Promise<string> => {
@@ -175,10 +185,14 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
     const patch = wordsPatch(item, words), product = item.kind === "product", list = product ? "books" as const : "pages" as const;
     try {
       if (product) await adminApi.updateBook(item.id, patch, data.books.find((b) => String(b.id) === item.id), { quiet: true });
-      else await adminApi.updatePage(item.id, { ...patch, title: item.title });
+      else {
+        await adminApi.updatePage(item.id, { ...patch, title: item.title });
+        noteSearchWords(item.kind as "page" | "post", item.id, { ...patch, title: item.title }, data.pages.find((p) => String(p.id) === item.id));
+      }
     } catch (err) { return plainError(err, "Couldn't save that. Try again"); }
+    setJustChanged((had) => [changedToday(`${item.kind}:${item.id}`, item.title), ...had.filter((f) => f.key !== `${item.kind}:${item.id}`)]);
     setData((d) => d && { ...d, [list]: d[list].map((x: any) => (String(x.id) === item.id ? { ...x, ...patch } : x)) });
-    setNotice({ tone: "success", text: "Saved. Google shows new words once it reads the page again, usually within a few days." });
+    setNotice({ tone: "success", text: `Saved. Google shows new words once it reads the page again, usually within a few days.${figures ? " In about a month, this page shows whether more people opened it." : ""}` });
     return "";
   };
 
@@ -232,6 +246,20 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
   const tabs = <div className="rp-search-views"><Tabs label="Search views" tabs={VIEWS} value={view} onChange={setView} /></div>;
 
   if (loadError) return <ErrorState title="Couldn't check your pages" description={loadError} onRetry={() => void load()} />;
+  if (!classic) {
+    /** The pages to go through in the window: this one and every other that wants words. */
+    const among = (rows: DeskRow[], row: DeskRow) => rows.filter((r) => r === row || ((r.item.kind === "product" || r.item.kind === "page" || r.item.kind === "post") && (wantsWords(r) || canWrite(r.item))));
+    return (
+      <div className="rp-stack rp-search" data-testid="search-page">
+        {confirmNode}
+        {writing && <SearchWords pages={writing.pages} start={writing.start} site={site.name} asked={writing.asked} onClose={() => setWriting(null)} onSave={saveWords}
+          sameTitle={(page, title) => sameTitleAs(page, title, data!)} onOpen={(page) => { setWriting(null); if (page.item.kind === "product") onOpenBook(page.item.id, "seo"); else open(page.item); }} />}
+        <SearchDesk check={check} data={data} settings={settings} site={site} photoOf={photoOf} writable={writable} busy={busy} notice={notice} onNotice={setNotice} aiOn={aiOn} onFigures={setFigures} justChanged={justChanged}
+          onUndo={(list) => void undo(list)} onFillAll={() => void fillAll()} onHelper={() => void askHelper()} onAi={(on) => void setAi(on)} onShow={(item) => void showOnGoogle(item)}
+          onWrite={(row, rows) => { const list = among(rows, row); write(row.item, list.map((r) => r.item), list); }} onOpen={open} onOpenHome={(row) => (row.item.problems.some((p) => p.level === "fix" && !HOME_TITLE.includes(p.id)) && !row.item.problems.some((p) => HOME_TITLE.includes(p.id)) ? onOpenSettings() : openHomeTitle())} onGoogleSettings={onConnectGoogle} />
+      </div>
+    );
+  }
   if (view === "search-words") return (
     <div className="rp-stack rp-search" data-testid="search-page">
       <SearchedWords tabs={tabs} shop={data} onImprove={improve} onConnect={onConnectGoogle} onFix={() => setView("search-fix")} />

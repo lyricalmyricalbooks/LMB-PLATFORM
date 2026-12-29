@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { liveLookName, pageRows, publishedLine, waitingWhere } from "./designPageWords";
+import { liveLookName, pageRows, postRows, publishedLine, waitingWhere } from "./designPageWords";
 
 const item = (area: string) => ({ id: area, area, label: "x", change: "changed" as const, restore: { kind: "path" as const, path: "x" } });
 
@@ -31,5 +31,16 @@ describe("Design page words", () => {
       { id: "x", title: "No address" },
     ]);
     expect(rows.map((r) => [r.name, r.live, r.studio])).toEqual([["Home", true, "heroPage"], ["About", true, "page:about"], ["Events", false, "page:events"]]);
+  });
+
+  it("lists blog posts apart from pages, newest first, saying which wait", () => {
+    const pages = [
+      { id: "a", title: "About", slug: "about", status: "published" },
+      { id: "old", kind: "post", title: "Hello", slug: "hello", status: "published", publishedOn: "2025-03-04" },
+      { id: "new", kind: "post", title: "Soon", slug: "soon", status: "published", publishedOn: "2999-01-02" },
+      { id: "wip", kind: "post", title: "", slug: "notes", status: "draft", publishedOn: "2026-05-06" },
+    ];
+    expect(pageRows(pages).map((r) => r.name)).toEqual(["Home", "About"]);
+    expect(postRows(pages, new Date(2026, 5, 1)).map((p) => [p.name, p.state, p.date])).toEqual([["Soon", "Scheduled", "Jan 2, 2999"], ["notes", "Draft", "May 6"], ["Hello", "Live", "Mar 4, 2025"]]);
   });
 });

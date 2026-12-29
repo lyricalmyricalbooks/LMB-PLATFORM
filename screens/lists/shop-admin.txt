@@ -415,7 +415,6 @@ menu:src/app/admin/Bookings.tsx#Bookings/MoreMenu
 menu:src/app/admin/CampaignLinks.tsx#CampaignLinks/MoreMenu[More for *]
 menu:src/app/admin/Classes.tsx#Classes/MoreMenu
 menu:src/app/admin/CollectionsPage.tsx#CollectionEditor/ActionMenu[Put them in order]
-menu:src/app/admin/CollectionsPage.tsx#CollectionEditor/MoreMenu
 menu:src/app/admin/CollectionsPage.tsx#CollectionList/MoreMenu
 menu:src/app/admin/CustomDomainCard.tsx#AddressRow/ActionMenu[More for *]
 menu:src/app/admin/CustomDomainCard.tsx#CustomDomainCard/ActionMenu[More for *]
@@ -458,6 +457,8 @@ menu:src/app/admin/ReorderPanel.tsx#ReorderList/ActionMenu[More for this page]
 menu:src/app/admin/ReviewDesk.tsx#ReviewDesk/ActionMenu[More actions for review by *]
 menu:src/app/admin/ReviewsModeration.tsx#Queue/ActionMenu[Filter by stars]
 menu:src/app/admin/ReviewsModeration.tsx#Queue/ActionMenu[More actions for review by *]
+menu:src/app/admin/SearchDesk.tsx#SearchDesk/ActionMenu[Period]
+menu:src/app/admin/SearchDesk.tsx#SearchDesk/MoreMenu
 menu:src/app/admin/SearchedWordsView.tsx#SearchedWords/ActionMenu[Period]
 menu:src/app/admin/ShiftsPanel.tsx#ShiftsPanel/ActionMenu[More for *'s shift]
 menu:src/app/admin/SocialPosts.tsx#SocialPosts/ActionMenu[Actions for the * post]
@@ -777,6 +778,8 @@ popup:src/app/admin/SaleStory.tsx#ProductSales/Drawer
 popup:src/app/admin/SaleStory.tsx#SaleStory/Drawer[Website order]
 popup:src/app/admin/SalesTaxSetup.tsx#SalesTaxSetup/Drawer[Sales tax]
 popup:src/app/admin/ScanBarcodeButton.tsx#ScanBarcodeButton/Dialog
+popup:src/app/admin/SearchFigures.tsx#ClimbHigher/Dialog[Climb higher on Google]
+popup:src/app/admin/SearchFigures.tsx#WordsPeopleTyped/Dialog[What people typed]
 popup:src/app/admin/SearchWords.tsx#SearchWords/Dialog
 popup:src/app/admin/ServiceImportDialog.tsx#ServiceImportDialog/Dialog[Bring your services from a spreadsheet]
 popup:src/app/admin/ServiceImportDialog.tsx#ServiceImportDialog/Dialog[Services brought in]

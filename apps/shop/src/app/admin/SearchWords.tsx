@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { TITLE_MAX, DESCRIPTION_MAX, DESCRIPTION_SHORT, type CheckItem } from "../../shared/searchCheck";
 import { Photo } from "./riso/board";
+import { Check } from "lucide-react";
+import { saysWords } from "./searchOrder";
 import { Dialog, GhostButton, PrimaryButton, SecondaryButton, TextArea, TextField } from "./riso/components";
 
 export type GoogleWords = { title: string; description: string };
@@ -20,9 +22,10 @@ function Room({ n, max, short, what }: { n: number; max: number; short?: number;
   return <p className="sw-room" data-over={over || undefined} aria-live="polite">{over ? `Google may cut the ${what} short: ` : thin ? "A little more says more: " : ""}{n} of {max}</p>;
 }
 
-export function SearchWords({ pages, start, site, sameTitle, onSave, onOpen, onClose }: {
+export function SearchWords({ pages, start, site, sameTitle, asked, onSave, onOpen, onClose }: {
   pages: WordsPage[]; start: number; site: string;
   /** Another page already using this title, by name. */ sameTitle: (page: WordsPage, title: string) => string;
+  /** For each page, what people typed when Google showed it. */ asked?: { words: string; impressions: number; clicks: number }[][];
   onSave: (page: WordsPage, words: GoogleWords) => Promise<string>; onOpen: (page: WordsPage) => void; onClose: () => void;
 }) {
   const [at, setAt] = useState(start);
@@ -79,6 +82,9 @@ export function SearchWords({ pages, start, site, sameTitle, onSave, onOpen, onC
             <div className="sw-row"><p className="sw-desc" data-empty={description || page.shown.description ? undefined : ""}>{cut(description || page.shown.description, DESCRIPTION_MAX) || "Google picks a line from the page by itself."}</p>
               {page.photo && <Photo src={page.photo} name="" size={72} />}</div>
           </figure>
+          {!!asked?.[at]?.length && <div className="sf-asked"><h3>What people typed to see it</h3>
+            <ul>{asked[at].map((a) => { const said = saysWords(a.words, `${title || page.shown.title} ${description || page.shown.description}`); return <li key={a.words} data-in={said || undefined}>{said && <Check size={13} strokeWidth={3} aria-hidden="true" />}{a.words}{said && <span className="rp-sr-only"> (in your words)</span>}</li>; })}</ul>
+            <p>A tick means your title or description says it. Use the ones that are true.</p></div>}
           {page.about && <div className="sw-about"><h3>What the page says</h3><p>{cut(page.about, 420)}</p></div>}
         </div>
       </div>

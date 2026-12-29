@@ -2427,19 +2427,21 @@ if (new URLSearchParams(location.search).get("page") === "search-check") {
   api.updatePage = record("updatePage", (id: string, patch: any) => { Object.assign(pages.find((p) => p.id === id) || {}, patch); return { id, ...patch }; });
   api.setAiCrawlers = record("setAiCrawlers", () => undefined);
   api.recordAuditLog = async () => undefined;
-  // What people searched: `&searched=off` before Google is connected, `&searched=new` before the first searches.
+  // What people searched: `&searched=off` before Google is connected, `again` when it wants a new sign-in, `soon` before the
+  // sign-in is offered, `linking` just after it, `new` before the first searches, `quiet` with none in this period, `busy`
+  // when Google can't answer, `loading`. `&search=empty` has nothing published. `&off=onesearch` shows the two older views.
   const { googleAnalyticsApi } = await import("../app/admin/googleAnalytics");
-  const row = (key: string, impressions: number, clicks: number, position = 8) => ({ key, clicks, impressions, ctr: (clicks / impressions) * 100, position });
+  const { searchFigures, searchFixesSample } = await import("./searchSample");
+  const google = q.get("searched") || "";
   const none = { clicks: 0, impressions: 0, ctr: 0, position: 0 };
-  googleAnalyticsApi.searchConsoleReport = async () => q.get("searched") === "off" ? { connected: false, code: "use_connect_google" }
-    : q.get("searched") === "new" ? { connected: true, report: { totals: { current: none, previous: none }, queries: [], pages: [] } }
-    : { connected: true, report: {
-      totals: { current: { clicks: 148, impressions: 4120, ctr: 3.6, position: 8.2 }, previous: { clicks: 117, impressions: 3300, ctr: 3.5, position: 9 } },
-      queries: [row("handmade stoneware mug", 540, 38), row("pottery halifax", 410, 31), row("pottery class halifax", 290, 22), row("linen napkins canada", 210, 14), row("nesting bowls", 180, 6), row("beeswax pillar candle", 150, 11),
-        row("speckled dinner plates", 140, 5), row("pottery shop near me", 120, 4), row("moss green mug", 96, 9), row("gift for a tea drinker", 80, 2), row("stoneware bowls canada", 71, 1), row("how is a mug made", 66, 0)],
-      inAnswers: { totals: { clicks: 9, impressions: 210 }, pages: [] },
-      pages: [row("https://shop.example/", 900, 60, 4), row("https://shop.example/books/nesting-bowls", 620, 4), row("https://shop.example/books/linen-napkins", 410, 3), row("https://shop.example/page/stockists", 180, 1), row("https://shop.example/books/moss-mug", 400, 30)],
-    } };
+  googleConnectApi.status = async () => readGoogleStatus({ enabled: google !== "soon", connected: !["off", "soon"].includes(google), needsReconnect: google === "again" });
+  googleConnectApi.connectLink = async (extras: any) => { calls.push(["connectLink", extras]); return "#marketing/search"; };
+  googleAnalyticsApi.searchConsoleReport = async (range) => google === "loading" ? new Promise<never>(() => {}) : google === "busy" ? { connected: false, code: "quota" }
+    : ["off", "soon", "again", "linking"].includes(google) ? { connected: false, code: "use_connect_google" }
+    : google === "new" || google === "quiet" ? { connected: true, report: { totals: { current: none, previous: google === "quiet" ? { ...none, impressions: 80 } : none }, queries: [], pages: [] } }
+    : { connected: true, report: searchFigures(range) };
+  googleAnalyticsApi.searchFixes = async () => ({ pages: q.get("fixes") === "none" ? [] : searchFixesSample() });
+  if (q.get("search") === "empty") { books.length = 0; pages.length = 0; Object.assign(shop.settings, { collections: [], bookingsLive: false, eventsLive: false }); }
   api.getSettings = async () => ({ ...shop.settings, ...(q.get("ai") === "off" ? { aiCrawlers: false } : {}) });
 }
 
@@ -3586,6 +3588,13 @@ if (new URLSearchParams(window.location.search).has("designer")) {
   installFakeStudioApi(adminApi, fixture);
   localStorage.setItem((await import("../app/admin/studio/StudioTour")).TOUR_KEY, "1");
   fixture.settings.collections = await (adminApi as any).getCollections();
+  // Two blog posts, one of them with a reader's comment waiting.
+  const post = (id: string, title: string, slug: string, more: any) => ({ id, kind: "post", title, slug, status: "published", author: "Ana Example", tags: [], excerpt: "", coverImage: "", showInNav: false, showInFooter: false, order: 9, seoTitle: "", metaDescription: "", seoImage: "", ...more });
+  fixture.pages.push(
+    post("post1", "How we bind a book", "how-we-bind-a-book", { publishedOn: "2026-12-12", commentsOn: true, body: "<p>Every copy is folded, sewn and glued on one long table by the window.</p>" }),
+    post("post2", "Spring titles", "spring-titles", { publishedOn: "2026-12-20", status: "draft", body: "<p>Four new books are on their way.</p>" }));
+  const { blogCommentsData } = await import("../app/admin/BlogComments");
+  blogCommentsData.load = async () => [{ id: "c1", pageId: "post1", authorName: "Sam Reader", body: "I never knew the sewing was done by hand. How long does one copy take?", status: "pending", createdAt: "2026-12-28T15:00:00.000Z" }];
   // The same products on both sides, so one can be followed from its own page to the designer and back.
   Object.assign(adminApi, { getSettings: async () => structuredClone(fixture.settings), getBooks: async () => structuredClone(fixture.books), getAllBooks: async () => structuredClone(fixture.books),
     getBook: async (id: string) => structuredClone(fixture.books.find((b: any) => b.id === id) || null) });

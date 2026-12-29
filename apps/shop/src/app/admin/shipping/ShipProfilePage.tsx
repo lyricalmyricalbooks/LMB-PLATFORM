@@ -7,7 +7,7 @@ import { ActionMenu, IconButton, PageHead, PrimaryButton, SecondaryButton, Selec
 import { StatusBar } from "../riso/FormKit";
 import { Stepper } from "../riso/popup";
 import { useShopWords } from "../shopWords";
-import { Amount, GoodsPhoto, Pile, focusOn, goodsOptions, whenDrawn } from "./shipParts";
+import { Amount, GoodsPhoto, Pile, focusOn, goTo, goodsOptions } from "./shipParts";
 import { goesLive } from "./ShipOverview";
 import { ShipPick } from "./ShipPick";
 import { ShipPlaces } from "./ShipPlaces";
@@ -16,11 +16,9 @@ import { asIf, freeBecause, gapsIn, isBlank, isChanged, isPlain, isRest, isStale
 
 const FIRST_GOODS = 8;
 type Win = { type: "pick" } | { type: "places"; zone?: any } | { type: "way"; zoneId: string; rate?: any } | null;
-/** Moves to a box and brings it into view; the page may draw it first. */
-export const goTo = (id: string) => whenDrawn(id, (el) => { el.focus({ preventScroll: true }); el.scrollIntoView?.({ block: "center" }); });
 
-export function ShipProfilePage({ draft, profiles, goods, home, sentFrom, live, focus, saving, error, onChange, onSave, onLater, onUndo, onBack, onCopy, onDelete, onAddress }: {
-  draft: Draft; profiles: any[]; goods: Goods[]; home: string; sentFrom: string; live: string[]; focus?: string; saving: boolean; error: string;
+export function ShipProfilePage({ draft, profiles, goods, home, sentFrom, live, focus, back, saving, error, onChange, onSave, onLater, onUndo, onBack, onCopy, onDelete, onAddress }: {
+  draft: Draft; profiles: any[]; goods: Goods[]; home: string; sentFrom: string; live: string[]; focus?: string; /** Where the owner came from. */ back: string; saving: boolean; error: string;
   onChange: (fn: (d: Draft) => Draft) => void; onSave: () => void; onLater: () => void; onUndo: () => void; onBack: () => void; onCopy: () => void; onDelete: () => void; onAddress: () => void;
 }) {
   const w = useShopWords();
@@ -48,64 +46,72 @@ export function ShipProfilePage({ draft, profiles, goods, home, sentFrom, live, 
   };
   const firstPlain = zones.find((z) => isPlain(z.rates?.[0]));
 
+  // A new profile is named and filled first; one you have is opened to change what it charges, so its prices lead.
+  const about = (
+    <>
+      <section className="shn-card" aria-label="Name">
+        <div className="shn-namerow">
+          <label className="shn-name"><span>Name, only you see it</span><input id="shn-name" value={p.name || ""} placeholder="Such as Heavy and large" autoComplete="off" aria-invalid={bad("shn-name") || undefined} onChange={(e) => edit((x) => ({ ...x, name: e.target.value }))} /></label>
+          {!draft.isNew && <ActionMenu label="More for this profile" actions={[{ label: "Make a copy", icon: <Copy size={16} aria-hidden />, onSelect: onCopy }, ...(isUsual ? [] : [{ label: "Delete", icon: <Trash2 size={16} aria-hidden />, tone: "danger" as const, onSelect: onDelete }])]} />}
+        </div>
+      </section>
+
+      <section className="shn-card" aria-labelledby="shn-goods">
+        <div className="shn-cardtop"><h2 id="shn-goods">{w("Books")}</h2>{!isUsual && <SecondaryButton id="shn-pick" onClick={() => setWin({ type: "pick" })}>{w("Choose books")}</SecondaryButton>}</div>
+        {isUsual && <p className="shn-lead">{profiles.length < 2 ? "Everything you sell uses these prices." : `${things(mine.length)}. Everything you haven't put on another profile, and anything new you add.`}</p>}
+        {hint.length > 0 && <div className="shn-hint"><Pile goods={hint} size={36} /><p><b>{hint.length > 3 ? things(hint.length) : listed(hint.map((g) => g.name))}</b> {hint.length === 1 ? "weighs" : "weigh"} {reason!.why}.</p><PrimaryButton size="sm" onClick={() => setPicks([...draft.picks, ...hint.map((g) => g.id)])}>{hint.length === 1 ? "Add it" : `Add all ${hint.length}`}</PrimaryButton></div>}
+        {mine.length > 0 ? <ul className="shn-goods">{(all ? mine : mine.slice(0, FIRST_GOODS)).map((g) => (
+          <li key={g.id}><GoodsPhoto goods={g} size={44} /><span><b>{g.name}</b><small>{weightWords(g.grams) || "No weight given"}</small></span>{!isUsual && <IconButton label={`Take ${g.name} off`} onClick={() => setPicks(draft.picks.filter((x) => x !== g.id))}><X size={16} aria-hidden /></IconButton>}</li>
+        ))}{mine.length > FIRST_GOODS && !all && <li><button type="button" className="shn-link" onClick={() => setAll(true)}>See all {mine.length}</button></li>}</ul>
+          : !hint.length && !isUsual && <p className="shn-blank">{w("No books yet. You can save it now and add them later.")}</p>}
+        {from.map((x) => <p key={x.p.id} className="shn-moves"><ArrowRight size={16} aria-hidden /><span>{x.goods.length > 3 ? things(x.goods.length) : listed(x.goods.map((g) => g.name))} {x.goods.length === 1 ? "moves" : "move"} here from {nameOf(x.p)} when you save.</span></p>)}
+      </section>
+    </>
+  );
+  const where = (
+    <section className="shn-card" aria-labelledby="shn-where">
+      <div className="shn-cardtop"><h2 id="shn-where">Where it goes, and the price</h2></div>
+      <p className="shn-lead">{sentFrom ? `Sent from ${sentFrom}. ` : ""}<button type="button" className="shn-link" onClick={onAddress}>{sentFrom ? "Change" : "Add your address"}</button>
+        {draft.isNew && !draft.touched && reason && reason.id !== "other" ? ` ${reason.only ? "It starts with your own country only." : reason.free ? "Your own country starts as free." : "The prices are a first guess, worked out from your usual ones."}` : ""}</p>
+      <ul className="shn-zones">
+        {zones.map((z) => {
+          const r = z.rates?.[0], flat = isPlain(r) || !r, others = (z.rates || []).slice(1), carrier = goesLive(live, somewhereIn(z, zones, home)), name = zoneName(z), line = placesLine(z);
+          return (
+            <li key={z.id} className="shn-zone" id={`shn-${z.id}-row`} tabIndex={-1} data-lab={z === firstPlain || !flat || undefined} aria-invalid={bad(`shn-${z.id}-row`) || undefined}>
+              <div className="shn-zn"><b>{name}</b>{line && <small>{line}</small>}</div>
+              {flat ? <div className="shn-zp" role="group" aria-label={`Price for ${name}`}>
+                <Amount id={`shn-${z.id}-base`} label="First one" value={r?.base} placeholder="0.00" note={beside(z)} invalid={bad(`shn-${z.id}-base`)} onChange={(v) => setRate(z.id, { base: v })} />
+                <Amount label="Each one after" value={r?.additional} placeholder="0.00" onChange={(v) => setRate(z.id, { additional: v })} />
+                <Amount label="Days" unit="words" value={r?.deliveryDays} placeholder="3–7" onChange={(v) => setRate(z.id, { deliveryDays: v })} />
+              </div> : <div className="shn-zp"><WayLine r={r} onOpen={() => setWin({ type: "way", zoneId: z.id, rate: r })} /></div>}
+              <ActionMenu label={`More for ${name}`} actions={[
+                { label: "Add a way to deliver", icon: <Plus size={16} aria-hidden />, onSelect: () => setWin({ type: "way", zoneId: z.id }) },
+                ...(isRest(z) ? [] : [{ label: "Change the places", icon: <MapPin size={16} aria-hidden />, onSelect: () => setWin({ type: "places", zone: z }) }]),
+                { label: "Price it another way", icon: <Scale size={16} aria-hidden />, onSelect: () => setWin({ type: "way", zoneId: z.id, rate: r || newRate() }) },
+                { label: isRest(z) ? "Stop sending there" : "Take this place out", icon: <Unlink size={16} aria-hidden />, tone: "danger", onSelect: () => takeOut(z) },
+              ]} />
+              {(others.length > 0 || carrier) && <div className="shn-zx">{others.map((x: any) => <WayLine key={x.id} r={x} onOpen={() => setWin({ type: "way", zoneId: z.id, rate: x })} />)}
+                {carrier && <p className="shn-moves"><Truck size={16} aria-hidden /><span>The carrier's live price shows first here. Yours is used if the carrier doesn't answer.</span></p>}</div>}
+            </li>
+          );
+        })}
+        {gaps.length > 0 && <li className="shn-gap"><TriangleAlert size={18} aria-hidden /><p>{gaps.length > 3 ? `${gaps.slice(0, 2).join(", ")} and ${gaps.length - 2} more` : listed(gaps)} can't buy these.</p></li>}
+        {!rest && <li className="shn-nowhere" id="shn-rest" tabIndex={-1}><span><b>Everywhere else</b><small>Not sent there. People there can't buy {mine.length === 1 ? "this" : "these"}.</small></span><SecondaryButton onClick={addRest}>Send there too</SecondaryButton></li>}
+      </ul>
+      <div className="shn-acts"><SecondaryButton id="shn-addplace" icon={<Plus size={18} aria-hidden />} aria-describedby={bad("shn-addplace") ? "shn-noplace" : undefined} onClick={() => setWin({ type: "places" })}>Add a place</SecondaryButton>
+        {zones.length > 0 && <SecondaryButton icon={<Truck size={18} aria-hidden />} onClick={() => setWin({ type: "way", zoneId: zones[0].id })}>Add a way to deliver</SecondaryButton>}</div>
+      {bad("shn-addplace") && <p className="shn-bad" id="shn-noplace" role="alert">Add at least one place it goes to.</p>}
+    </section>
+  );
+
   return (
     <>
     <div className="shn" data-page id="shn-page" tabIndex={-1} role="group" aria-label={draft.isNew ? "New profile" : nameOf(saved || p)}>
-      <PageHead title={draft.isNew ? "New profile" : nameOf(saved || p)} back={{ label: "Profiles", onClick: onBack }} />
+      <PageHead title={draft.isNew ? "New profile" : nameOf(saved || p)} back={{ label: back, onClick: onBack }} />
       {isStale(draft, saved) && <p className="shn-stale" role="status"><TriangleAlert size={18} aria-hidden /><span>This profile was changed somewhere else after you started. Saving replaces it with what you see here.</span></p>}
       <div className="shn-cols" inert={saving || undefined}>
         <div className="shn-main">
-          <section className="shn-card" aria-label="Name">
-            <div className="shn-namerow">
-              <label className="shn-name"><span>Name, only you see it</span><input id="shn-name" value={p.name || ""} placeholder="Such as Heavy and large" autoComplete="off" aria-invalid={bad("shn-name") || undefined} onChange={(e) => edit((x) => ({ ...x, name: e.target.value }))} /></label>
-              {!draft.isNew && <ActionMenu label="More for this profile" actions={[{ label: "Make a copy", icon: <Copy size={16} aria-hidden />, onSelect: onCopy }, ...(isUsual ? [] : [{ label: "Delete", icon: <Trash2 size={16} aria-hidden />, tone: "danger" as const, onSelect: onDelete }])]} />}
-            </div>
-          </section>
-
-          <section className="shn-card" aria-labelledby="shn-goods">
-            <div className="shn-cardtop"><h2 id="shn-goods">{w("Books")}</h2>{!isUsual && <SecondaryButton id="shn-pick" onClick={() => setWin({ type: "pick" })}>{w("Choose books")}</SecondaryButton>}</div>
-            {isUsual && <p className="shn-lead">{profiles.length < 2 ? "Everything you sell uses these prices." : `${things(mine.length)}. Everything you haven't put on another profile, and anything new you add.`}</p>}
-            {hint.length > 0 && <div className="shn-hint"><Pile goods={hint} size={36} /><p><b>{hint.length > 3 ? things(hint.length) : listed(hint.map((g) => g.name))}</b> {hint.length === 1 ? "weighs" : "weigh"} {reason!.why}.</p><PrimaryButton size="sm" onClick={() => setPicks([...draft.picks, ...hint.map((g) => g.id)])}>{hint.length === 1 ? "Add it" : `Add all ${hint.length}`}</PrimaryButton></div>}
-            {mine.length > 0 ? <ul className="shn-goods">{(all ? mine : mine.slice(0, FIRST_GOODS)).map((g) => (
-              <li key={g.id}><GoodsPhoto goods={g} size={44} /><span><b>{g.name}</b><small>{weightWords(g.grams) || "No weight given"}</small></span>{!isUsual && <IconButton label={`Take ${g.name} off`} onClick={() => setPicks(draft.picks.filter((x) => x !== g.id))}><X size={16} aria-hidden /></IconButton>}</li>
-            ))}{mine.length > FIRST_GOODS && !all && <li><button type="button" className="shn-link" onClick={() => setAll(true)}>See all {mine.length}</button></li>}</ul>
-              : !hint.length && !isUsual && <p className="shn-blank">{w("No books yet. You can save it now and add them later.")}</p>}
-            {from.map((x) => <p key={x.p.id} className="shn-moves"><ArrowRight size={16} aria-hidden /><span>{x.goods.length > 3 ? things(x.goods.length) : listed(x.goods.map((g) => g.name))} {x.goods.length === 1 ? "moves" : "move"} here from {nameOf(x.p)} when you save.</span></p>)}
-          </section>
-
-          <section className="shn-card" aria-labelledby="shn-where">
-            <div className="shn-cardtop"><h2 id="shn-where">Where it goes, and the price</h2></div>
-            <p className="shn-lead">{sentFrom ? `Sent from ${sentFrom}. ` : ""}<button type="button" className="shn-link" onClick={onAddress}>{sentFrom ? "Change" : "Add your address"}</button>
-              {draft.isNew && !draft.touched && reason && reason.id !== "other" ? ` ${reason.only ? "It starts with your own country only." : reason.free ? "Your own country starts as free." : "The prices are a first guess, worked out from your usual ones."}` : ""}</p>
-            <ul className="shn-zones">
-              {zones.map((z) => {
-                const r = z.rates?.[0], flat = isPlain(r) || !r, others = (z.rates || []).slice(1), carrier = goesLive(live, somewhereIn(z, zones, home)), name = zoneName(z), line = placesLine(z);
-                return (
-                  <li key={z.id} className="shn-zone" id={`shn-${z.id}-row`} tabIndex={-1} data-lab={z === firstPlain || !flat || undefined} aria-invalid={bad(`shn-${z.id}-row`) || undefined}>
-                    <div className="shn-zn"><b>{name}</b>{line && <small>{line}</small>}</div>
-                    {flat ? <div className="shn-zp" role="group" aria-label={`Price for ${name}`}>
-                      <Amount id={`shn-${z.id}-base`} label="First one" value={r?.base} placeholder="0.00" note={beside(z)} invalid={bad(`shn-${z.id}-base`)} onChange={(v) => setRate(z.id, { base: v })} />
-                      <Amount label="Each one after" value={r?.additional} placeholder="0.00" onChange={(v) => setRate(z.id, { additional: v })} />
-                      <Amount label="Days" unit="words" value={r?.deliveryDays} placeholder="3–7" onChange={(v) => setRate(z.id, { deliveryDays: v })} />
-                    </div> : <div className="shn-zp"><WayLine r={r} onOpen={() => setWin({ type: "way", zoneId: z.id, rate: r })} /></div>}
-                    <ActionMenu label={`More for ${name}`} actions={[
-                      { label: "Add a way to deliver", icon: <Plus size={16} aria-hidden />, onSelect: () => setWin({ type: "way", zoneId: z.id }) },
-                      ...(isRest(z) ? [] : [{ label: "Change the places", icon: <MapPin size={16} aria-hidden />, onSelect: () => setWin({ type: "places", zone: z }) }]),
-                      { label: "Price it another way", icon: <Scale size={16} aria-hidden />, onSelect: () => setWin({ type: "way", zoneId: z.id, rate: r || newRate() }) },
-                      { label: isRest(z) ? "Stop sending there" : "Take this place out", icon: <Unlink size={16} aria-hidden />, tone: "danger", onSelect: () => takeOut(z) },
-                    ]} />
-                    {(others.length > 0 || carrier) && <div className="shn-zx">{others.map((x: any) => <WayLine key={x.id} r={x} onOpen={() => setWin({ type: "way", zoneId: z.id, rate: x })} />)}
-                      {carrier && <p className="shn-moves"><Truck size={16} aria-hidden /><span>The carrier's live price shows first here. Yours is used if the carrier doesn't answer.</span></p>}</div>}
-                  </li>
-                );
-              })}
-              {gaps.length > 0 && <li className="shn-gap"><TriangleAlert size={18} aria-hidden /><p>{gaps.length > 3 ? `${gaps.slice(0, 2).join(", ")} and ${gaps.length - 2} more` : listed(gaps)} can't buy these.</p></li>}
-              {!rest && <li className="shn-nowhere" id="shn-rest" tabIndex={-1}><span><b>Everywhere else</b><small>Not sent there. People there can't buy {mine.length === 1 ? "this" : "these"}.</small></span><SecondaryButton onClick={addRest}>Send there too</SecondaryButton></li>}
-            </ul>
-            <div className="shn-acts"><SecondaryButton id="shn-addplace" icon={<Plus size={18} aria-hidden />} aria-describedby={bad("shn-addplace") ? "shn-noplace" : undefined} onClick={() => setWin({ type: "places" })}>Add a place</SecondaryButton>
-              {zones.length > 0 && <SecondaryButton icon={<Truck size={18} aria-hidden />} onClick={() => setWin({ type: "way", zoneId: zones[0].id })}>Add a way to deliver</SecondaryButton>}</div>
-            {bad("shn-addplace") && <p className="shn-bad" id="shn-noplace" role="alert">Add at least one place it goes to.</p>}
-          </section>
+          {draft.isNew ? <>{about}{where}</> : <>{where}{about}</>}
 
           <section className="shn-card" aria-labelledby="shn-order"><div className="shn-cardtop"><h2 id="shn-order">For the whole order</h2></div>
             <div className="shn-three">

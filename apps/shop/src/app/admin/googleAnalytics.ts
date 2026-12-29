@@ -82,10 +82,13 @@ export interface Ga4Answer {
 export interface SearchRow { key: string; clicks: number; impressions: number; ctr: number; position: number }
 export interface SearchTotals { clicks: number; impressions: number; ctr: number; position: number }
 export type SeenOpened = { clicks: number; impressions: number };
+/** A page whose Google words changed on `day`; from `ready` on there are four weeks each side to compare. */
+export type SearchFix = { key: string; name: string; day: string; ready: string; before: number | null; after: number | null };
 export interface SearchConsoleAnswer {
   connected: boolean; code?: string; error?: string; serviceAccount?: string; enableApiUrl?: string;
   sites?: Array<{ siteUrl: string; permissionLevel: string }>; site?: string;
-  report?: { totals: { current: SearchTotals; previous: SearchTotals }; queries: SearchRow[]; pages: SearchRow[]; /** The same pages in the days before (missing on older servers). */ pagesBefore?: SearchRow[]; /** Shown inside Google's AI answers; null when Google has none to report. */ inAnswers?: { totals: SeenOpened; pages: ({ key: string } & SeenOpened)[] } | null };
+  report?: { totals: { current: SearchTotals; previous: SearchTotals }; queries: SearchRow[]; pages: SearchRow[]; /** The same pages in the days before (missing on older servers). */ pagesBefore?: SearchRow[]; /** Shown inside Google's AI answers; null when Google has none to report. */ inAnswers?: { totals: SeenOpened; pages: ({ key: string } & SeenOpened)[] } | null;
+    /** Asked for with `detail`: each day of both periods, and which words led to which page. Missing when Google refused them. */ days?: ({ key: string } & SeenOpened)[]; pageWords?: ({ page: string; words: string } & SeenOpened)[]; /** The searches of the days before, for the place each had. */ queriesBefore?: SearchRow[] };
   /** op "inspect": one answer per page asked about (Books › Google indexing). */
   results?: import("./googleIndex").Inspection[]; sitemapsUrl?: string;
 }
@@ -147,7 +150,10 @@ export const googleAnalyticsApi = {
   status: (): Promise<Ga4Answer> => call({ action: "ga4Report", op: "status" }),
   report: (range: Ga4Range, now?: number): Promise<Ga4Answer> => cachedReport(range, now),
   searchConsoleStatus: (): Promise<SearchConsoleAnswer> => call({ action: "searchConsole", op: "status" }),
-  searchConsoleReport: (range: Ga4Range): Promise<SearchConsoleAnswer> => call({ action: "searchConsole", op: "report", range }),
+  searchConsoleReport: (range: Ga4Range, detail = false): Promise<SearchConsoleAnswer> => call({ action: "searchConsole", op: "report", range, ...(detail ? { detail } : {}) }),
+  /** Marketing › Search, "Did your fixes help?" (functions/searchFixes.js): notes pages whose Google words changed, and reads what each change brought. */
+  noteFixes: (pages: { key: string; name: string }[]): Promise<{ noted: number }> => call({ action: "searchConsole", op: "noteFixes", pages }),
+  searchFixes: (): Promise<{ pages: SearchFix[] }> => call({ action: "searchConsole", op: "fixes" }),
   /** Books › Google indexing: is each page in Google's index? (up to 30 addresses on the shop's own domain) */
   searchConsoleInspect: (urls: string[]): Promise<SearchConsoleAnswer> => call({ action: "searchConsole", op: "inspect", urls }),
   /** The Search Console property to read ("sc-domain:…" or "https://…/"), in admin-only adminSecrets/googleAnalytics. */
