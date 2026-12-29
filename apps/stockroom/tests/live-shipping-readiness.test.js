@@ -311,8 +311,13 @@ describe('U.S. parcels: the duty route is checked before the label', () => {
     expect(toUs(route).ready).toBe(true);
   });
 
-  it('warns about a missing recipient phone on an international parcel only', () => {
-    expect(checkFor(toUs(null, { phone: '' }), 'recipient-phone').status).toBe('warn');
+  it('asks for the customer\u2019s phone on a parcel leaving Canada, and never lets the example number pass', () => {
+    for (const phone of ['', '555-555-5555']) {
+      const report = toUs(null, { phone });
+      expect(checkFor(report, 'recipient-phone').status).toBe('blocked');
+      expect(report.ready).toBe(false);
+    }
+    expect(toUs(null).ready).toBe(true);
     expect(checkFor(assess({ destination: { countryCode: 'CA' } }), 'recipient-phone')).toBeUndefined();
   });
 

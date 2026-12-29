@@ -12,6 +12,7 @@ export type WaitingReceipt = {
   hasFile: boolean; fileName: string; snippet: string;
   /** Left out unread: "notice", "no-amount" or "sender". */ skip?: string; /** Where a "View your receipt" button goes. */ link?: string; /** Forwarded through Google Drive. */ drive?: boolean;
   /** Totals to set beside the one read: in the email's words, and in the order facts it carries. */ said?: string; orderTotal?: string; /** The big email it came in. */ batch?: string;
+  /** Files that came with it and couldn't be kept: too big, or of a kind we can't open. */ missed?: Array<{ name: string; why: "big" | "type" }>;
 };
 export type SenderRule = { from: string; rule: "never" | "always" };
 export type InboxView = {

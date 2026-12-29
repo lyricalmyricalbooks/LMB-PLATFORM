@@ -5938,6 +5938,8 @@ async function requestChitChatsRefundHandler(expense) {
 // What the Canada Post prices on screen were quoted for ('' when there are none).
 let _cpQuotedFor = '';
 let _cpQuoteRequest = 0;
+// The Canada Post prices as last drawn, and what stopped a purchase then.
+let _cpCard = null;
 
 /** The route and parcel on the form, in cm and kg. One reading for the price and the label. */
 function readCanadaPostParcel() {
@@ -6071,7 +6073,18 @@ async function calculateCanadaPostRatesHandler() {
   }
 }
 
-function renderCanadaPostRatesCard(quotes, { stCountryCode, isOffline, isDisabled, errorNote, isTest } = {}) {
+/** What the form still needs before Canada Post's Buy buttons open changes as it is typed, so the prices are drawn again. */
+function refreshCanadaPostBuying() {
+  const card = $('canadapost-rates-card');
+  if (!card || card.style.display === 'none' || !_cpCard) return;
+  // A label just bought is shown inside the card.
+  if ($('cp-purchased-label-panel')?.innerHTML) return;
+  const { quotes, shown, blocker } = _cpCard;
+  if ((currentLiveReadiness().blockers[0] || '') !== blocker) renderCanadaPostRatesCard(quotes, shown);
+}
+
+function renderCanadaPostRatesCard(quotes, shown = {}) {
+  const { stCountryCode, isOffline, isDisabled, errorNote, isTest } = shown;
   const card = $('canadapost-rates-card');
   if (!card) return;
   card.style.display = 'block';
@@ -6103,6 +6116,8 @@ function renderCanadaPostRatesCard(quotes, { stCountryCode, isOffline, isDisable
   // is disabled with the reason on it, rather than failing after the
   // confirmation — which is where the publisher has already decided to spend.
   let blockedReason = '';
+  const readiness = currentLiveReadiness();
+  _cpCard = { quotes, shown, blocker: readiness.blockers[0] || '' };
   if (isDisabled) blockedReason = 'Direct Canada Post API is switched off in Tax Centre → Canada Post.';
   else if (isOffline) blockedReason = 'These are the app\u2019s own estimates, not Canada Post quotes. Reconnect and refresh to buy.';
   else if (!audit.ok) blockedReason = audit.errors[0];
@@ -6110,7 +6125,6 @@ function renderCanadaPostRatesCard(quotes, { stCountryCode, isOffline, isDisable
     // Beyond the account itself: a live label also needs a real return address
     // and a sender phone, and without them Canada Post answers with a schema
     // error after the money screen rather than before it.
-    const readiness = currentLiveReadiness();
     if (readiness.blockers.length) blockedReason = readiness.blockers[0];
   }
   const canBuy = !blockedReason;
@@ -6590,7 +6604,7 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
 
   const stName = $('st-name')?.value?.trim() || '';
   const stCompany = $('st-company')?.value?.trim() || '';
-  const stPhone = $('st-phone')?.value?.trim() || '5555555555';
+  const stPhone = $('st-phone')?.value?.trim() || '';
   const stAddr = ($('st-street1')?.value || $('st-street')?.value || '').trim();
   const stAddr2 = ($('st-street2')?.value || '').trim();
   const stCity = $('st-city')?.value?.trim() || '';
@@ -6639,6 +6653,7 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
   const readiness = currentLiveReadiness();
   if (readiness.blockers.length) {
     showToast(`⚠ ${readiness.blockers[0]}`, 'err');
+    if (readiness.checks.find(c => c.status === 'blocked')?.id === 'recipient-phone') $('st-phone')?.focus();
     renderLiveReadinessChecklist();
     return;
   }
@@ -8393,6 +8408,8 @@ function bindRateReadinessWatchers() {
   scope.dataset.rateReadyWatch = 'true';
   scope.addEventListener('input', renderShippoRateReadiness);
   scope.addEventListener('change', renderShippoRateReadiness);
+  scope.addEventListener('input', refreshCanadaPostBuying);
+  scope.addEventListener('change', refreshCanadaPostBuying);
 }
 
 // What the Shippo prices on screen were quoted for ('' when there are none).

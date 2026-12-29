@@ -248,8 +248,8 @@ export function assessLiveShippingReadiness({
   const destPhone = digitsOf(destination.phone);
   if (destCountry && destCountry !== 'CA') {
     if (!destPhone || destPhone === SHIPMENT_PLACEHOLDERS.destinationPhone) {
-      add('recipient-phone', 'Recipient phone number', CHECK_WARN,
-        'Blank or still the example number. Customs can hold an international parcel with no contact number.',
+      add('recipient-phone', 'Recipient phone number', senderSeverity,
+        `Add the customer\u2019s phone number. Customs needs one on a parcel leaving Canada.${isTest ? ' A test run will go ahead with a stand-in number.' : ''}`,
         'Ask the customer for a phone number and put it in the Recipient panel.');
     } else {
       add('recipient-phone', 'Recipient phone number', CHECK_OK, 'Customs has a contact number for this parcel.');

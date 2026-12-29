@@ -11,3 +11,6 @@
 - Rates in different currencies are compared through `comparableRatePrice`; customs forms are always in CAD.
 - Every postage cost is valued by `valueInShopMoney` (saves `baseCurrency`, never 1 for 1). Read one with `postageWorth` and
   delivery money with `deliveryPaid`, not `baseAmount || amount`. Both follow the rules in `lib/sale-fx.js`.
+- A Canada Post label for a parcel leaving Canada needs the customer's own phone number (29 December 2026). `assessLiveShippingReadiness`
+  blocks it and `buyCanadaPostLabel` refuses it; the stand-in number is for practice labels only. The price card draws again as the
+  number is typed (`refreshCanadaPostBuying`).

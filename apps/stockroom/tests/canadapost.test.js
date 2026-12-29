@@ -746,7 +746,7 @@ describe('Canada Post Shipment Simulation Guardrail', () => {
     const result = await buyCanadaPostLabel({
       serviceCode: 'USA.TP',
       sender: realSender,
-      destination: { countryCode: 'US', postalCode: '90210', address1: '1 Palm Dr', city: 'Beverly Hills', state: 'CA' },
+      destination: { phone: '3105550142', countryCode: 'US', postalCode: '90210', address1: '1 Palm Dr', city: 'Beverly Hills', state: 'CA' },
       parcel: { weightKg: 0.5 },
       declarationId: '0rd4dpkrvc1y9',
       ...realCreds,
@@ -900,7 +900,7 @@ describe('Zonos Verified Account key reaches Canada Post', () => {
     const result = await buyCanadaPostLabel({
       serviceCode: 'USA.TP',
       sender: realSender,
-      destination: { countryCode: 'US', postalCode: '90210', address1: '1 Palm Dr', city: 'Beverly Hills', state: 'CA' },
+      destination: { phone: '3105550142', countryCode: 'US', postalCode: '90210', address1: '1 Palm Dr', city: 'Beverly Hills', state: 'CA' },
       parcel: { weightKg: 0.5 },
       apiKey: 'merchant_key_abc',
       apiSecret: 'merchant_secret_xyz',
@@ -937,7 +937,7 @@ describe('Zonos Verified Account key reaches Canada Post', () => {
     const result = await buyCanadaPostLabel({
       serviceCode: 'USA.TP',
       sender: realSender,
-      destination: { countryCode: 'US', postalCode: '90210', address1: '1 Palm Dr', city: 'Beverly Hills', state: 'CA' },
+      destination: { phone: '3105550142', countryCode: 'US', postalCode: '90210', address1: '1 Palm Dr', city: 'Beverly Hills', state: 'CA' },
       parcel: { weightKg: 0.5 },
       declarationId: '0rcvxj2tkbnwr',
       apiKey: 'merchant_key_abc',
