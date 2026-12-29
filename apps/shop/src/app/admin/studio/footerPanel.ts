@@ -1,6 +1,7 @@
 // The footer as one part of the website (option A of the footer designs, 23 December 2026): six layouts, the pieces in it,
 // and its links in groups the owner names. Pure: what the panel shows and what each choice writes. The panel itself is
 // StudioFooterPart.tsx; the storefront side is StoreFooter.tsx, footerStyle.ts and footerNavigation.ts (features/site).
+import { shopCollections } from "../../features/site/categoryMembership.mjs";
 import { isBilingual } from "../../features/site/shopLanguage";
 import { POLICY_KEYS } from "../../features/site/policyPages";
 import {
@@ -143,7 +144,7 @@ export function arrangedFooter(design: any, settings: any, pages: any[]): any {
   const stored: MenuItem[] = design?.menus?.footer || [], auto = automaticFooterItems(shop, pages);
   const single = look.footerNavigationLayout === "columns";
   // The single column named every account; the groups only Instagram.
-  const extra = single && !stored.length ? shopSocialLinks(settings).filter(l => l.key !== "instagram").map(l => newMenuItem({ label: l.name, type: "url", value: l.url })) : [];
+  const extra = single && !stored.length ? shopSocialLinks(settings).filter(l => l.key !== "instagram").map(l => newMenuItem({ id: `own-social-${l.key}`, label: l.name, type: "url", value: l.url })) : [];
   const base = stored.length ? stored : [...auto.filter(i => i.id !== "footer-contact"), ...extra, ...auto.filter(i => i.id === "footer-contact")];
   const groups: FooterLinkGroup[] = single ? [{ id: "nav" }]
     : (["explore", "connect"] as const).filter(id => (id === "explore" ? look.showFooterExplore : look.showFooterConnect) !== false).map(id => ({ id }));
@@ -151,19 +152,20 @@ export function arrangedFooter(design: any, settings: any, pages: any[]): any {
   const items = base.map((item): MenuItem => {
     const now = auto.find(a => a.id === item.id);
     const group = single ? "nav" : footerGroup(item), shown = groups.some(g => g.id === group);
-    // An automatic link the owner had reworded or pointed elsewhere becomes their own.
+    // An automatic link the owner had reworded or pointed elsewhere becomes their own. Its id is the same on every read, so the
+    // link picked from the list is the one that opens and changes.
     const own = isAutomatic(item) && (!now || (stored.length > 0 && (now.label !== item.label || resolveHref(now) !== resolveHref(item))));
-    return { ...item, ...(own ? { id: newMenuItem().id } : isAutomatic(item) ? { label: "" } : {}), footerGroup: shown ? group : groups[0].id, ...(item.hidden || !shown ? { hidden: true } : {}) };
+    return { ...item, ...(own ? { id: `own-${item.id}` } : isAutomatic(item) ? { label: "" } : {}), footerGroup: shown ? group : groups[0].id, ...(item.hidden || !shown ? { hidden: true } : {}) };
   });
   const rest = auto.filter(a => !items.some(i => i.id === a.id)).map((a): MenuItem => ({ ...a, label: "", footerGroup: single ? "nav" : footerGroup(a), hidden: true }));
   return { ...design, footerGroups: groups, menus: { ...(design?.menus || {}), footer: [...items, ...rest] } };
 }
 
-export type FooterLinkRow = { id: string; label: string; kind: string; children: FooterLinkRow[] };
+export type FooterLinkRow = { id: string; label: string; kind: string; /** The address it leads to. */ to: string; children: FooterLinkRow[] };
 export type FooterGroupRow = { id: string; heading: string; copyKey?: string; links: FooterLinkRow[] };
 const asSettings = (design: any, settings: any) => ({ ...settings, design: { ...footerLook(design), menus: design?.menus, footerGroups: design?.footerGroups, hideFooterLinks: undefined } });
 const KIND: Record<string, string> = { "footer-shop": "Home page", "footer-track": "Orders", "footer-book": "Bookings", "footer-events": "Events", "footer-classes": "Classes", "footer-support": "Gifts", "footer-membership": "Members", "footer-rentals": "Rentals", "footer-contact": "Email" };
-const linkRow = (item: MenuItem): FooterLinkRow => ({ id: item.id, label: item.label, kind: KIND[item.id] || linkKind(item), children: (item.children || []).map(linkRow) });
+const linkRow = (item: MenuItem): FooterLinkRow => ({ id: item.id, label: item.label, kind: KIND[item.id] || linkKind(item), to: resolveHref(item), children: (item.children || []).map(linkRow) });
 const headingOf = (design: any, g: FooterLinkGroup) => g.heading ?? words(design, GROUP_COPY[g.id] || "");
 
 /** The groups and their links, as the panel lists them before and after the first change. */
@@ -272,6 +274,7 @@ export function addableFooterLinks(design: any, settings: any, pages: any[]): Ad
   };
   for (const p of pages) if (p?.status === "published") offer(p.title || p.slug, "Page", { type: "page", value: p.slug });
   for (const c of Array.isArray(d.categories) ? d.categories : []) offer(catName(c), "Category", { type: "collection", value: catName(c) });
+  for (const c of shopCollections(settings?.collections)) if (c?.slug && !c.hidden) offer(c.name, "Collection", { type: "url", value: `/collections/${c.slug}` });
   return out;
 }
 export { LINK_COPY };

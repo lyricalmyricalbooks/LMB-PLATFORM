@@ -4,6 +4,8 @@
 /** One page of settings under Look (`group/topic`), or one exact setting on it (`group/topic/key`). */
 export type SettingAddress = `${string}/${string}`;
 
+export type MenuAddress = "top" | "bottom" | `${"top" | "bottom"}:/${string}`;
+
 export type StudioLocation = {
   templateId?: string; showGlobal?: boolean; productSlug?: string; collectionSlug?: string;
   leftTab?: "essentials" | "sections" | "style" | "text" | "menus" | "pages" | "media"; device?: "desktop" | "tablet" | "mobile";
@@ -21,6 +23,8 @@ export type StudioLocation = {
   setting?: SettingAddress;
   /** Pages, open on the words of one page or blog post (`w=<its address>`). */
   writing?: string;
+  /** One of the two menus (`m=top`), or its link to one address (`m=top:/page/about`), ready to be added when it has none. */
+  menu?: MenuAddress;
   /** Checkout, turned to the page shown after paying (`p=paid`). */
   after?: "paid";
   /** Open Find with these words (`q=logo`): the admin's own search handed them over. */
@@ -34,6 +38,7 @@ const DEVICES = new Set(["desktop", "tablet", "mobile"]);
 const TEMPLATE = /^(heroPage|storefront|productPage|collectionPage|cartPage|page|page404|wishlistPage|accountPage|trackingPage|bookingsPage|eventsPage|classesPage|supportPage|membershipPage|rentalsPage|setsPage|journalPage|page:[\w-]{1,120})$/;
 const SLUG = /^[\w-]{1,160}$/;
 const SETTING = /^[a-z]\w{0,40}\/[a-z]\w{0,40}(\/[a-z][\w.]{0,80})?$/i;
+const MENU = /^(top|bottom)(:\/[\w\-./%?=&#]{0,200})?$/;
 const SECTION_ID = /^[\w-]{1,120}$/;
 
 /** Read `#designer?…` (or just its query). Unknown or malformed values are ignored. */
@@ -55,6 +60,7 @@ export function parseStudioLocation(hashOrQuery: string): StudioLocation | null 
   const s = q.get("s"); if (s && SECTION_ID.test(s)) loc.sectionId = s;
   const o = q.get("o"); if (o && SETTING.test(o)) { loc.setting = o as SettingAddress; loc.leftTab = "style"; }
   const w = q.get("w"); if (w && SLUG.test(w)) { loc.writing = w; loc.leftTab = "pages"; }
+  const menu = q.get("m"); if (menu && MENU.test(menu)) { loc.menu = menu as MenuAddress; loc.leftTab = "sections"; }
   if (q.get("p") === "paid") { loc.after = "paid"; loc.templateId ??= "cartPage"; }
   const find = q.get("q")?.trim().slice(0, 80); if (find) loc.find = find;
   return loc;
@@ -75,6 +81,7 @@ export function studioHash(loc: StudioLocation): string {
   if (loc.sectionId) q.set("s", loc.sectionId);
   if (loc.setting) q.set("o", loc.setting);
   if (loc.writing) q.set("w", loc.writing);
+  if (loc.menu) q.set("m", loc.menu);
   if (loc.after) q.set("p", loc.after);
   if (loc.find) q.set("q", loc.find);
   const query = q.toString();

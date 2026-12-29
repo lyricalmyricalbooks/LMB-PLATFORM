@@ -179,7 +179,7 @@ export function arrangedNav(design: any, pages: any[]): any {
   return classic && mode !== "off" ? all(next, { navShopLink: "off" }) : next;
 }
 
-export type MenuRow = { key: string; label: string; kind: string; /** Its own small row under the header. */ small?: boolean; children: MenuRow[] };
+export type MenuRow = { key: string; label: string; kind: string; /** The address it leads to. */ to: string; /** Its own small row under the header. */ small?: boolean; children: MenuRow[] };
 /** Where a link goes, in a word or two. */
 export const linkKind = (item: MenuItem): string => {
   const to = resolveHref(item);
@@ -188,16 +188,17 @@ export const linkKind = (item: MenuItem): string => {
   if (/^(mailto:|tel:)/i.test(to)) return "Contact";
   return to === "/" ? "Home page" : to.startsWith("/page/") ? "Page" : to === "/collections/all" || to.startsWith("/?") ? "Shop page" : to.startsWith("/collections/") ? "Category" : to.startsWith("/books/") || to.startsWith("/products/") ? "Product" : "Page";
 };
-const ownRow = (item: MenuItem): MenuRow => ({ key: menuKey(item), label: item.label, kind: linkKind(item), children: (item.children || []).map(ownRow) });
+const ownRow = (item: MenuItem): MenuRow => ({ key: menuKey(item), label: item.label, kind: linkKind(item), to: resolveHref(item), children: (item.children || []).map(ownRow) });
 
 /** The links the menu shows, as rows: what the panel lists before and after the first change. */
+const catTo = (name: string) => resolveHref({ id: "", label: "", type: "collection", value: name });
 export function menuRows(design: any, pages: any[], shopLabel: string): MenuRow[] {
   const nav = arrangedNav(design, pages), look = headerLook(nav);
   const items = oneListItems(look, cats(nav), pages, shopLabel, { drafts: true, phone: true });
   const small = new Set(splitNavigation(items, look).secondary.map(i => i.key));
-  const catRow = (c: any): MenuRow => ({ key: `cat:${c.id}`, label: c.navLabel || c.name, kind: "Category", children: [] });
+  const catRow = (c: any): MenuRow => ({ key: `cat:${c.id}`, label: c.navLabel || c.name, kind: "Category", to: catTo(c.name), children: [] });
   return items.map((i: NavItem): MenuRow => i.kind === "own" ? ownRow(i.item)
-    : { key: i.key, label: i.label, kind: i.kind === "link" ? "Shop page" : i.kind === "page" ? (i.page?.status === "draft" ? "Draft page" : "Page") : "Category", small: small.has(i.key) || undefined, children: i.kind === "page" ? [] : i.children.map(catRow) });
+    : { key: i.key, label: i.label, kind: i.kind === "link" ? "Shop page" : i.kind === "page" ? (i.page?.status === "draft" ? "Draft page" : "Page") : "Category", to: i.kind === "link" ? i.to : i.kind === "page" ? `/page/${i.page?.slug}` : catTo(catName(i.category)), small: small.has(i.key) || undefined, children: i.kind === "page" ? [] : i.children.map(catRow) });
 }
 export const findRow = (rows: MenuRow[], key: string): MenuRow | undefined => { for (const r of rows) { const hit = r.key === key ? r : findRow(r.children, key); if (hit) return hit; } return undefined; };
 
@@ -287,9 +288,9 @@ export const setSmallRow = (design: any, pages: any[], key: string, small: boole
   return { ...d, secondaryNavKeys: small ? [...keys, key] : keys };
 };
 
-export type AddableLink = { key: string; label: string; kind: string; add: (design: any) => any; opens: string };
+export type AddableLink = { key: string; label: string; kind: string; /** The page or collection it would lead to. */ to?: string; add: (design: any) => any; opens: string };
 /** What "Add a link" offers first: the shop page, and every page and category that isn't in the menu. */
-export function addableLinks(design: any, pages: any[], shopLabel: string): AddableLink[] {
+export function addableLinks(design: any, pages: any[], shopLabel: string, collections: any[] = []): AddableLink[] {
   const d = arrangedNav(design, pages), look = headerLook(d), categories = cats(d), over = d.navLinkOverrides || {};
   const linked = new Set((function walk(items: MenuItem[]): string[] { return items.flatMap(i => [resolveHref(i), ...walk(i.children || [])]); })(d.menus?.header || []));
   const own = (label: string, link: Partial<MenuItem>): Pick<AddableLink, "add" | "opens"> => {
@@ -300,14 +301,15 @@ export function addableLinks(design: any, pages: any[], shopLabel: string): Adda
   if (shopLinkMode(look) === "off") out.push({ key: "shop", label: shopLabel, kind: "Shop page", opens: "shop", add: x => { const n = arrangedNav(x, pages); return all({ ...n, navOrder: ["shop", ...(n.navOrder || []).filter((k: string) => k !== "shop")] }, { navShopLink: "link" }); } });
   for (const p of pages) {
     const key = pageKey(p), to = `/page/${p.slug}`;
-    if (p.showInNav && over[key]?.hidden) out.push({ key, label: p.title || p.slug, kind: "Page", opens: key, add: x => hide(arrangedNav(x, pages), [key], false) });
-    else if (!p.showInNav && p.status === "published" && !linked.has(to)) out.push({ key, label: p.title || p.slug, kind: "Page", ...own(p.title || p.slug, { type: "page", value: p.slug }) });
+    if (p.showInNav && over[key]?.hidden) out.push({ key, label: p.title || p.slug, kind: "Page", to, opens: key, add: x => hide(arrangedNav(x, pages), [key], false) });
+    else if (!p.showInNav && p.status === "published" && !linked.has(to)) out.push({ key, label: p.title || p.slug, kind: "Page", to, ...own(p.title || p.slug, { type: "page", value: p.slug }) });
   }
   for (const c of categories) {
     const key = `cat:${c.id}`, name = catName(c), parent = categories.find((x: any) => x.id !== c.id && childCategories(x, categories).some((k: any) => k.id === c.id));
     if (c.showInNav !== false && over[key]?.hidden) out.push({ key, label: name, kind: parent ? `Category, under ${catName(parent)}` : "Category", opens: key, add: x => hide(arrangedNav(x, pages), [key], false) });
     else if (c.showInNav === false && !linked.has(resolveHref({ id: "", label: "", type: "collection", value: name }))) out.push({ key, label: name, kind: "Category", ...own(name, { type: "collection", value: name }) });
   }
+  for (const c of collections) if (c?.slug && !c.hidden && !linked.has(`/collections/${c.slug}`)) out.push({ key: `collection:${c.id}`, label: c.name, kind: "Collection", to: `/collections/${c.slug}`, ...own(c.name, { type: "url", value: `/collections/${c.slug}` }) });
   return out;
 }
 

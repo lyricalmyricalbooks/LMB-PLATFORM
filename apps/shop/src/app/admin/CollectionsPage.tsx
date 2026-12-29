@@ -12,6 +12,7 @@ import { MoreMenu } from "./riso/calm";
 import { openInDesigner } from "./studioBridge";
 import { collectionOnWebsite } from "./connections";
 import { WebsiteLinks } from "./OnYourWebsite";
+import { menuLines, menuPlaces, type MenuPlace } from "./studio/menuPlaces";
 import { copyText } from "./clipboard";
 import { getOrdersCached } from "./ordersCache";
 import { inNoCollection, putInOrder, soldFrom, soldLately, type ShelfOrder } from "./collectionSales";
@@ -50,6 +51,7 @@ export default function Collections({ onOpened, back }: { onOpened?: (id: string
   const [list, setList] = useState<ShopCollection[] | null>(null);
   const [books, setBooks] = useState<any[]>([]);
   const [categories, setCategories] = useState<unknown[]>([]);
+  const [menus, setMenus] = useState<MenuPlace[]>([]);
   const [failed, setFailed] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   // Copies sold in 90 days, from the orders the admin already shares. Null: not read, so nothing about sales shows.
@@ -69,6 +71,7 @@ export default function Collections({ onOpened, back }: { onOpened?: (id: string
       setBooks((all || []).filter((b: any) => !isExampleProduct(b)));
       const cats = (settings as any)?.design?.categories;
       setCategories(Array.isArray(cats) ? cats : [...CATEGORIES]);
+      setMenus(settings ? menuPlaces({ design: (settings as any).design, settings, pages: [] }) : []);
       setList(cols);
     } catch { setFailed(true); }
   };
@@ -88,7 +91,7 @@ export default function Collections({ onOpened, back }: { onOpened?: (id: string
 
   const open = openId ? list.find((c) => c.id === openId) : null;
   if (open) {
-    return <><CollectionEditor key={open.id} unsaved={replace.unsaved} collection={open} list={list} books={books} categories={categories} sold={sold}
+    return <><CollectionEditor key={open.id} menus={menus} unsaved={replace.unsaved} collection={open} list={list} books={books} categories={categories} sold={sold}
       backLabel={back?.id === open.id ? back.label : undefined} onBack={() => { if (back?.id === open.id) back.onClick(); else setOpenId(null); }} onSaved={setList} onDeleted={(next) => { setList(next); setOpenId(null); }} />{replace.node}</>;
   }
   return <CollectionList naming={naming} setNaming={setNaming} list={list} books={books} categories={categories} sold={sold} onList={setList} onOpen={setOpenId} onCreate={create} w={w} />;
@@ -201,8 +204,8 @@ function PlaceProduct({ book, list, onClose, onSaved, onNew }: { book: any; list
   );
 }
 
-function CollectionEditor({ unsaved, collection, list, books, categories, sold, backLabel = "Collections", onBack, onSaved, onDeleted }: {
-  unsaved?: Unsaved; collection: ShopCollection; list: ShopCollection[]; books: any[]; categories: unknown[]; sold: Map<string, number> | null;
+function CollectionEditor({ menus, unsaved, collection, list, books, categories, sold, backLabel = "Collections", onBack, onSaved, onDeleted }: {
+  menus: MenuPlace[]; unsaved?: Unsaved; collection: ShopCollection; list: ShopCollection[]; books: any[]; categories: unknown[]; sold: Map<string, number> | null;
   backLabel?: string; onBack: () => void; onSaved: (list: ShopCollection[]) => void; onDeleted: (list: ShopCollection[]) => void;
 }) {
   const w = useShopWords();
@@ -347,7 +350,7 @@ function CollectionEditor({ unsaved, collection, list, books, categories, sold, 
               onChange={(e) => { slugTouched.current = true; set({ slug: e.target.value.toLowerCase().replace(/\s+/g, "-") }); }}
               error={problem && draft.name.trim() ? problem : undefined}
               hint={start.slug !== slugOfName(draft.slug || draft.name) ? "Links to the old address stop working once you save." : `Your page: /collections/${slugOfName(draft.slug || draft.name) || "…"}`} />
-            <WebsiteLinks inside name="collection" says="Change how it looks in the designer." links={collectionOnWebsite(start)} onOpen={(to) => {
+            <WebsiteLinks inside name="collection" says="Change how it looks in the designer." links={[...collectionOnWebsite(start), ...(start.hidden ? [] : menuLines(menus, `/collections/${start.slug}`, { offer: true }))]} onOpen={(to) => {
               if (dirty) { toast.error("Save the collection first, so the designer shows what you changed."); return; }
               openInDesigner(to);
             }} />

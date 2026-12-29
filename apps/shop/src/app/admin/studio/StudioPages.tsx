@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronDown, ChevronUp, Copy, ExternalLink, LayoutTemplate, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, ChevronUp, Copy, ExternalLink, LayoutTemplate, Plus, Sparkles, Trash2 } from "lucide-react";
 import { adminApi } from "../api";
 import { useHandOver } from "../helper/handOver";
 import { autoSeo, duplicatePage, missingSeo, movePage, seoHints } from "../pageInsights";
@@ -24,10 +24,14 @@ const LINK_PLACEMENTS = [
   { id: "none", label: "Not linked", hint: "Reached by its web address only", short: "Not in menus" },
 ] as const;
 const linkPlacement = (p: Partial<Page>) => (p.showInNav ?? true) ? "both" : p.showInFooter ? "footer" : "none";
+/** In a few words, where a saved page is linked. A draft is in no menu yet, so it says where it will be. */
+const placement = (p: Partial<Page>, menuLinks?: (slug: string) => MenuPlace[]) =>
+  menuLinks && p.slug && p.status !== "draft" ? menuWords(menuLinks(p.slug)) : LINK_PLACEMENTS.find((x) => x.id === linkPlacement(p))!.short;
 import { SectionFieldEditor } from "../ThemeEditorExtensions";
 import { BackPill, TopicRow, type MoreGroup } from "./StudioMoreChoices";
 import { useConfirm } from "../riso/components";
 import { friendlyError } from "./friendlyError";
+import { MENU_NAMES, menuWords, type MenuAt, type MenuPlace } from "./menuPlaces";
 import { noteSearchWords } from "../searchFixes";
 import { useWaysOn } from "../waysApi";
 
@@ -45,7 +49,7 @@ const asIs = (title: string) => title;
 const dateWords = (d: string) => { const t = new Date(`${d}T12:00:00`); return Number.isNaN(t.getTime()) ? d : t.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); };
 
 /** Custom storefront pages, managed inside the Studio editor (Pages tab). Pages save immediately — they are not part of the theme draft. */
-export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest, newPageRequest, onNewPage, onComments, blogOff = false, membershipsOn: membershipsProp }: {
+export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest, newPageRequest, onNewPage, onComments, menuLinks, onOpenMenu, blogOff = false, membershipsOn: membershipsProp }: {
   pages: Page[]; setPages: (fn: (p: Page[]) => Page[]) => void; say: Say; onEditSections: (slug: string) => void;
   /** A saved page moved from /page/<from> to /page/<to>: Studio repoints menu links and forwards the old address. */
   onAddressChange?: (from: string, to: string, wasPublished: boolean) => Promise<string | void> | string | void;
@@ -74,6 +78,9 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   formatTitle?: (title: string) => string;
   /** Opens where readers' comments wait (Reviews), from a saved post that takes them. */
   onComments?: (slug: string) => void;
+  /** The links of the website's two menus that lead to a saved page, and opening one of them. */
+  menuLinks?: (slug: string) => MenuPlace[];
+  onOpenMenu?: (at: MenuAt, view: string, wanted?: string) => void;
   /** Changing nonce = run "Fill in missing search listings" (Studio's Find anything command). */
   fillSeoRequest?: number;
 }) {
@@ -311,6 +318,9 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
     const live = editing.status === "published" || editing.status === "members" || editing.status === "password";
     const reads = editing.status === "members" ? "members" : editing.status === "password" ? "password" : "published";
     const placed = LINK_PLACEMENTS.find((x) => x.id === linkPlacement(editing))!;
+    // The menus themselves know: a link can be taken out of one there, or be one the owner added.
+    const links = !isNew && saved.slug && menuLinks ? menuLinks(saved.slug) : [], moved = isNew || linkPlacement(editing) !== linkPlacement(saved);
+    const placedShort = moved ? placed.short : placement(saved, menuLinks);
     const bodyPicture = firstBodyImage(editing.body || ""), listed = Boolean(editing.seoTitle?.trim() && editing.metaDescription?.trim());
     const tags = postTags(editing);
     /** What a page holds beside its title and words: one row each, its settings on their own page. */
@@ -358,13 +368,23 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
           )}
         </div>
       ) },
-      { id: "address", title: post ? "Web address" : "Web address and menus", icon: "link", hint: [`/page/${editing.slug || "…"}`, !post && placed.short].filter(Boolean).join(" · "), render: () => (
+      { id: "address", title: post ? "Web address" : "Web address and menus", icon: "link", hint: [`/page/${editing.slug || "…"}`, !post && placedShort].filter(Boolean).join(" · "), render: () => (
         <div className="studio-page-fields">
           <PageField label="Web address" hint={publicUrl(editing.slug || "…")}>
             {(id) => <input id={id} value={editing.slug || ""} placeholder="about-us" onChange={(e) => { setSlugEdited(true); set({ slug: toSlug(e.target.value) }); }} />}
           </PageField>
           {!post && <Choices name="page-link-placement" label="Where the link shows" value={placed.id}
             onPick={(id) => set({ showInNav: id === "both", showInFooter: id === "footer" })} choices={LINK_PLACEMENTS} />}
+          {!post && !isNew && onOpenMenu && <div className="studio-page-menus" data-page-menus>
+            <h4 className="studio-part-sub">Links to this page</h4>
+            {moved ? <p className="studio-hint">Save the page to see its links here.</p> : <>
+              {links.map((l) => <button key={`${l.at}-${l.key}`} type="button" className="studio-piece-link" onClick={() => onOpenMenu(l.at, l.off ? "links" : `link:${l.key}`)}>
+                <span>{l.label || "No words yet"}<small>{MENU_NAMES[l.at]}{l.off && ", hidden for now"}</small></span><ChevronRight size={16} aria-hidden="true" /></button>)}
+              {saved.status !== "published" && !links.length && <p className="studio-hint">None yet. You can add one once the page is published.</p>}
+              {saved.status === "published" && !links.some((l) => l.at === "top") && <button type="button" className="studio-piece-link" onClick={() => onOpenMenu("top", "addLink", `/page/${saved.slug}`)}><span>Add it to the menu at the top</span><Plus size={16} aria-hidden="true" /></button>}
+              {saved.status === "published" && !links.some((l) => l.at === "bottom") && <button type="button" className="studio-piece-link" onClick={() => onOpenMenu("bottom", "addLink", `/page/${saved.slug}`)}><span>Add it to the links at the bottom</span><Plus size={16} aria-hidden="true" /></button>}
+            </>}
+          </div>}
         </div>
       ) },
       { id: "google", title: "Google and sharing", icon: "search", hint: listed ? "Your own title and description" : "Not filled in yet", render: () => (
@@ -475,7 +495,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
             <button className={iconBtn} onClick={() => remove(p)} aria-label={`Delete ${p.title}`}><Trash2 size={14} /></button>
           </div>
           <p className="studio-list-card-meta">
-            {p.status === "published" ? "✓ Published" : p.status === "members" ? "✓ Members only" : p.status === "password" ? "✓ With a password" : "○ Draft"}{p.sample ? " · Sample words" : ""} · {LINK_PLACEMENTS.find(x => x.id === linkPlacement({ ...p, showInNav: !!p.showInNav }))?.short}{p.listsPosts ? " · Lists your posts" : ""}
+            {p.status === "published" ? "✓ Published" : p.status === "members" ? "✓ Members only" : p.status === "password" ? "✓ With a password" : "○ Draft"}{p.sample ? " · Sample words" : ""} · {placement({ ...p, showInNav: !!p.showInNav }, menuLinks)}{p.listsPosts ? " · Lists your posts" : ""}
           </p>
         </div>
       ))}

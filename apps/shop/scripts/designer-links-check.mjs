@@ -170,6 +170,54 @@ try {
     await page.getByRole("button", { name: "Exit" }).click();
     await comment.waitFor({ timeout: 15000 });
   });
+  await check("a menu opens from Online store, its links open what they lead to, and a page and a collection know their menus", "design", async (page) => {
+    const menus = page.getByTestId("design-menus");
+    await menus.waitFor({ timeout: 60000 });
+    await menus.scrollIntoViewIfNeeded();
+    await shot(page, "menus-online-store");
+    await menus.getByRole("button", { name: "Open Menu at the top in the designer" }).click();
+    const add = page.getByRole("button", { name: "Add a link", exact: true });
+    await add.waitFor({ timeout: 60000 });
+    await shot(page, "menu-links");
+    // The shop's own collection can join the menu, and its link opens it.
+    await add.click();
+    await page.locator("[data-add-piece='collection:col-staff']").click();
+    const leads = page.locator("[data-link-leads]");
+    await leads.waitFor();
+    if (!(await page.locator(".studio-field-picker-summary").innerText()).includes("Staff picks")) throw new Error("the collection's link does not say it leads to Staff picks");
+    await shot(page, "menu-link");
+    await leads.click();
+    await page.getByRole("heading", { name: "Staff picks" }).waitFor({ timeout: 30000 });
+    await page.getByRole("button", { name: /Back to designer/ }).click({ timeout: 15000 });
+    // Back on that very link.
+    await leads.waitFor({ timeout: 30000 });
+    if (await page.locator("[data-menu-word]").inputValue() !== "Staff picks") throw new Error("the way back opened another link");
+    // A page's own link: from the menu to the page, and from the page back to its link.
+    await page.locator(".studio-inspector-top button").first().click();
+    await page.locator(".studio-tree-label").filter({ hasText: "About" }).first().click();
+    await leads.getByText("Open this page").click();
+    await page.locator("[data-page-row=address]").click();
+    const mine = page.locator("[data-page-menus]");
+    await mine.scrollIntoViewIfNeeded();
+    await shot(page, "page-menus");
+    await mine.getByRole("button", { name: /Menu at the top/ }).click();
+    await leads.getByText("Open this page").waitFor({ timeout: 15000 });
+    await page.getByRole("button", { name: "Exit" }).click();
+    await menus.waitFor({ timeout: 15000 });
+    // The live website has no link to it yet, so the collection offers one.
+    await page.goto(`${base}/admin-fixture.html?designer=1&page=collections`);
+    await page.getByRole("button", { name: /Staff picks/ }).first().click({ timeout: 60000 });
+    const card = page.locator("[data-on-your-website=collection]");
+    await card.waitFor({ timeout: 15000 });
+    await card.scrollIntoViewIfNeeded();
+    await shot(page, "collection-menus");
+    await card.getByRole("button", { name: "Put it in the menu at the top" }).click();
+    // The collection it came from is offered first, under the owner's own link.
+    const offer = page.locator("[data-add-piece]");
+    await offer.first().waitFor({ timeout: 60000 });
+    if (await offer.nth(1).getAttribute("data-add-piece") !== "collection:col-staff") throw new Error("the collection is not the first link offered");
+    await shot(page, "menu-add");
+  });
   await check("the top search finds a page, a blog post and a collection by name and opens each", "orders", async (page) => {
     const box = page.getByRole("combobox", { name: /^Search/ }).first();
     const pick = async (words, option) => { await box.fill(words, { timeout: 60000 }); const row = page.getByRole("option", { name: option }).first(); await row.waitFor({ timeout: 15000 }); await shot(page, `search-${words}`); await row.click(); };

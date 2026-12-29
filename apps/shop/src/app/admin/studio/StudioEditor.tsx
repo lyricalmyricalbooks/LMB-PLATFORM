@@ -32,6 +32,8 @@ import { buildNavItems, intoWholeOrder, normalizeCategories, parentOf, reslotPag
 import { shopCollections } from "../../features/site/categoryMembership.mjs";
 import { COPY_SCHEMA as BOOK_COPY_SCHEMA, DEFAULT_COPY, getCopy } from "../../features/site/storeCopy";
 import { slugify } from "../../features/site/storeMenu";
+import { catName } from "../../features/site/navItems";
+import { leadsTo, linksTo, menuPlaces, type MenuAt } from "./menuPlaces";
 import {
   commit, duplicateSection, findBlock, getSections, initHistory, insertBlockAfter, insertSection, makeSection, mapBlock, newId, normalizeDesign,
   HISTORY_LIMIT, jumpBy, patchSectionSettings, redo, removeSection, sameDesign, setSections, toggleSection, undo, undoLabel, redoLabel, moveSection,
@@ -156,7 +158,7 @@ import { currentOption, pickerOptions, type PickerOption } from "./templatePicke
 import { loadUiState, saveUiState, uiStateKey, type Zoom } from "./studioUiState";
 import { auth } from "../../../lib/firebase";
 import { runsOnColophon } from "../../../lib/shopProfile";
-import type { StudioLocation } from "../../lib/studioLocation";
+import { locationForPath, type StudioLocation } from "../../lib/studioLocation";
 import { StudioPickerProvider } from "./StudioPickers";
 import { StudioSectionLibrary } from "./StudioSectionLibrary";
 import { currentDesignId, designsToTry, keptWords, kindOf, withDesign } from "./sectionDesigns";
@@ -421,13 +423,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const readPublished = useCallback(async () => normalizeDesign(await adminApi.getLiveDesign(), defaults), [defaults]);
   const [pages, setPages] = useState<any[]>([]);
   const [pageLoadError, setPageLoadError] = useState(false);
+  const [pagesRead, setPagesRead] = useState(false);
   const [pageBusy, setPageBusy] = useState(false);
   const [books, setBooks] = useState<any[]>([]);
   const booksRef = useRef(books); booksRef.current = books;
   // Link / book / category / page pickers search what Studio already loaded (StudioPickers.tsx).
   // Blocks from apps added in Settings › Apps (plan phase 4.5), kept by the platform in settings/website.appBlocks.
   const appBlocks = useMemo(() => cleanAppBlocks(settings?.appBlocks), [settings?.appBlocks]);
-  const pickerData = useMemo(() => ({ books, pages, categories: design?.categories || [], appBlocks, ownFonts: ownFonts(design) }), [books, pages, design?.categories, appBlocks, design?.ownFonts]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pickerData = useMemo(() => ({ books, pages, categories: design?.categories || [], collections: shopCollections(settings?.collections), appBlocks, ownFonts: ownFonts(design) }), [books, pages, design?.categories, settings?.collections, appBlocks, design?.ownFonts]); // eslint-disable-line react-hooks/exhaustive-deps
   // The page open in Studio › Pages with unsaved edits — shown in the preview only, never saved from here.
   const [draftPage, setDraftPage] = useState<any | null>(null);
   // Where you were last time (this browser): page, workspace, device. Never the zoom: a page left at 50% looked broken the next day.
@@ -784,6 +787,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setPageLoadError(false);
     try { setPages(await adminApi.getPages() || []); }
     catch { setPageLoadError(true); say("err", "Could not load your pages for the preview. Check your connection and retry."); }
+    setPagesRead(true);
   }, []);
   /** The shop's products, on the same collision-safe routes as the storefront (missing or shared slugs use the product's id). */
   const loadBooks = useCallback(async () => {
@@ -1503,6 +1507,32 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const part = labels.map(l => parts.find(i => i.label === l && !i.hidden)).find(Boolean) || parts.find(i => i.label === "Footer");
     openElement({ key: part?.key || "r:footerPanel", label: part?.label || "Footer", target: part?.target || "copy:Footer", footerView: view }, scroll);
   };
+  // ── The two menus and what their links lead to (menuPlaces.ts) ───────────────────────────────
+  const menus = useMemo(() => menuPlaces({ design, settings: effectiveSettings, pages }), [design, effectiveSettings, pages]);
+  const [wanted, setWanted] = useState("");
+  const openMenu = (at: MenuAt, view: string, want = "") => { setWanted(want); setLeftTab("sections"); if (at === "top") openHeader(view, true); else openFooter(view, true); };
+  /** The button in a link's own settings that opens the thing it leads to. */
+  const linkLeads = (to: string): { label: string; open: () => void } | null => {
+    const lead = leadsTo(to, { pages, collections: beforeShop ? [] : shopCollections(settings?.collections), categories: (design?.categories || []).map((c: any) => slugify(catName(c))),
+      productId: slug => beforeShop ? undefined : clickedProduct(books, { slug })?.id });
+    if (lead?.kind === "page") return { label: "Open this page", open: () => { closeElement(); setLeftTab("pages"); setMobilePanel("outline"); setOpenPage({ slug: lead.slug, nonce: Date.now() }); } };
+    if (lead?.kind === "collection") return { label: "Open this collection", open: () => openAdmin(`collections/${lead.id}`) };
+    if (lead?.kind === "product") return { label: shopWords("Open this book"), open: () => openAdmin(`products/${lead.id}`) };
+    if (lead) return { label: "Change your categories", open: () => openTarget("menus:categories") };
+    // The website's own pages: the shop, order tracking, events and the rest.
+    const at = to.startsWith("/") && !/^\/(page|products|books)\//.test(to) ? locationForPath(to).templateId : undefined;
+    const own = /^\/(collections\/all$|\?catalog)/.test(to) ? "storefront" : at === "collectionPage" || (at === "heroPage" && to !== "/") ? undefined : at;
+    return own && own !== template.id && templates.some(t => t.id === own) ? { label: "Open this page", open: () => { closeElement(); setShowGlobal(false); setSelectedId(null); setBlockId(null); setTemplateId(own); setLeftTab("sections"); } } : null;
+  };
+  // An admin page asked for a menu: its links are known once the page is drawn and the shop's pages are read.
+  const menuToOpen = useRef(initialLocation?.menu);
+  useEffect(() => {
+    if (!menuToOpen.current || !structure || !pagesRead) return;
+    const [, at, want = ""] = menuToOpen.current.match(/^(top|bottom):?(.*)$/)! as [string, MenuAt, string];
+    menuToOpen.current = undefined;
+    const link = want.startsWith("/") ? linksTo(menus, want).find(l => l.at === at) : undefined;
+    openMenu(at, link ? `link:${link.key}` : want ? "addLink" : "links", want);
+  }, [structure, pagesRead]); // eslint-disable-line react-hooks/exhaustive-deps
   // ── Studio Health (3.3): audit the page the preview rendered ─────────────────────────────────
   /** Slugs that exist, so Health can spot links to missing books, pages and collections. Publishing passes the real products: a link to a sample is broken for shoppers. */
   const healthKnown = (products: any[] = stageBooks) => ({
@@ -3531,6 +3561,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               <StudioPages blogOff={features.states.blog !== "on"} membershipsOn={features.states.memberships === "on"} pages={pages} setPages={setPages} say={say} onDraft={setDraftPage} onShow={showPageInPreview} openSlug={openPage} onBusy={setPageBusy}
                 loadError={pageLoadError} onRetryLoad={loadPages}
                 active={leftTab === "pages"}
+                menuLinks={slug => linksTo(menus, `/page/${slug}`)} onOpenMenu={openMenu}
                 onComments={beforeShop ? undefined : slug => openAdmin("reviews#blog-comments", slug)}
                 formatTitle={pageTitleFormat} fillSeoRequest={fillSeoRequest} newPageRequest={newPageRequest} onNewPage={openAddPage}
                 onAddressChange={async (from, to, wasPublished) => {
@@ -3644,6 +3675,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const open = leftTab === "style" && styleCategory && !styleFocus && !styleSearch && !selectedId ? openTopic(topicsIn(styleCategory, null), styleList) : undefined;
     return open && `${styleCategory}/${open.id}`;
   };
+  /** The menu, or the link of it, whose settings are open. */
+  const menuOpen = (): StudioLocation["menu"] => {
+    const at: MenuAt = headerView ? "top" : "bottom", view = headerView || footerView || "";
+    if (leftTab !== "sections" || !/^(links$|link:)/.test(view)) return undefined;
+    const to = menus.find(l => l.at === at && `link:${l.key}` === view)?.to;
+    return to?.startsWith("/") ? `${at}:${to as `/${string}`}` : at;
+  };
   const currentStudioReturn = (): StudioReturn => ({
     location: {
       templateId: showGlobal ? undefined : template.id,
@@ -3656,8 +3694,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       sectionId: selectedId || undefined,
       // The page of settings that was open, so coming back lands on it and not on the whole list.
       setting: settingOpen(),
+      menu: menuOpen(),
     },
-    label: showGlobal ? "Every page" : shownCollection ? "Collection page" : template.label,
+    label: menuOpen() ? "Menu" : showGlobal ? "Every page" : shownCollection ? "Collection page" : template.label,
   });
   /** Another admin page, once the last change is kept. */
   const openAdmin = (place: string, writing?: string) => leaving(() => {
@@ -3829,7 +3868,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const parentOfElement = elementParent && elementParent.key === selectedElement?.key ? elementParent : null;
   const headerView = selectedElement && (structurePath(structure, selectedElement.key)[0] || "Header") === "Header" ? headerViewOf(selectedElement) : null;
   const headerPanel = headerView && (
-          <StudioHeaderPart view={headerView} onView={view => openHeader(view)} design={design} settings={effectiveSettings} features={features} pages={pages}
+          <StudioHeaderPart leads={linkLeads} wanted={wanted} view={headerView} onView={view => openHeader(view)} design={design} settings={effectiveSettings} features={features} pages={pages}
             onTurnOn={beforeShop ? undefined : id => { void turnOnFeature(id); }} turningOn={turningOn}
             device={device} scope={styleScope} pageLabel={template.label} onScope={setStyleScope} change={change}
             onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)}
@@ -3844,7 +3883,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // "Payment icons" and "Social media icons" also name parts of other pages: only the footer's own open here.
   const footerView = selectedElement && !headerView && (selectedElement.footerView || footerPath === "Footer" || selectedElement.label === "Newsletter box") ? footerViewOf(selectedElement) : null;
   const footerPanel = footerView && (
-          <StudioFooterPart view={footerView} onView={footerView => openFooter(footerView, true)} onReveal={() => { setTimeout(() => postPreview({ type: "SELECT_NODE", key: "r:footerPanel", scroll: true }), 400); }} design={design} settings={effectiveSettings} features={features} pages={pages}
+          <StudioFooterPart leads={linkLeads} wanted={wanted} view={footerView} onView={footerView => openFooter(footerView, true)} onReveal={() => { setTimeout(() => postPreview({ type: "SELECT_NODE", key: "r:footerPanel", scroll: true }), 400); }} design={design} settings={effectiveSettings} features={features} pages={pages}
             onTurnOn={beforeShop ? undefined : id => { void turnOnFeature(id); }} turningOn={turningOn}
             device={device} scope={styleScope} pageLabel={template.label} onScope={setStyleScope} change={change}
             onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)}
