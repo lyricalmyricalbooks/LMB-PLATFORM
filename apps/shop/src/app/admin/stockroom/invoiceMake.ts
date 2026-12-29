@@ -6,14 +6,15 @@
 import { collectUniqueConsignmentStores, stampLedgerInvoiceLink } from "@stockroom/consignment.js";
 import {
   BILL_TO_PERSON, BILL_TO_STORE, billToPayload, billToPersonFrom, buildInvoiceNumber, clampPercent, computeInvoiceTotals,
-  daysBetween, deriveInvoiceBookIds, dueDateFromTerms, invoiceBillToMode, invoiceNumberPrefix, lineItemBookId, neutralInvoicePrefix,
+  daysBetween, deriveInvoiceBookIds, dueDateFromTerms, invoiceBillToMode, invoiceLineAmount, invoiceNumberPrefix, lineItemBookId, neutralInvoicePrefix,
   nextInvoiceSeq, parseLooseNumber, type BillToPerson,
 } from "@stockroom/invoices.js";
 import { fmt, fmtD, getBookCurrencyCode, getSym, normalizeCurrencyCode } from "@stockroom/money.js";
 
 import type { StockBook, StockroomRecords } from "./stockroomData";
-import { queueCardLinkClose } from "./cardLinkQueue";
+import { cardUrlOf, dropCardLink, ownPayOf, queueCardLinkClose } from "./cardLinkQueue";
 import { addMoney, type Owed } from "./stockists";
+import { BANK_TRANSFER_FULL } from "../moneySign";
 
 type Rec = Record<string, any>;
 
@@ -21,7 +22,7 @@ export const INVOICE_SETTINGS_KEY = "invoiceSettings";
 export const DEFAULT_TERMS = "Net 30. Payment by card, PayPal, or bank transfer.";
 
 /** What prints at the top and foot of every invoice. Same field names as the old app's browser copy. */
-export type InvoiceSettings = { name: string; email: string; addr: string; vat: string; web: string; terms: string; footer: string; bank: string };
+export type InvoiceSettings = { name: string; email: string; addr: string; vat: string; web: string; terms: string; footer: string; bank: string; /** "off": new invoices start without a card pay link. */ cardLinks?: "on" | "off" };
 export const SETTING_FIELDS = ["name", "email", "addr", "vat", "web", "terms", "footer", "bank"] as const;
 
 const text = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
@@ -33,6 +34,7 @@ export function cleanInvoiceSettings(raw: unknown, shopName = ""): InvoiceSettin
   for (const k of SETTING_FIELDS) out[k] = text(r[k]).trim();
   if (!out.name) out.name = shopName.trim();
   if (!out.terms) out.terms = DEFAULT_TERMS;
+  if (r.cardLinks === "off") out.cardLinks = "off";
   return out;
 }
 
@@ -42,6 +44,7 @@ export function invoiceSettingsChange(next: InvoiceSettings) {
     const base = current && typeof current === "object" && !Array.isArray(current) ? (current as Rec) : {};
     const out: Rec = { ...base };
     for (const k of SETTING_FIELDS) out[k] = text(next[k]).trim();
+    if (next.cardLinks) out.cardLinks = next.cardLinks;
     return out;
   };
 }
@@ -119,6 +122,7 @@ export type InvoiceForm = {
   num: string; autoNum: string; date: string; dueDate: string; items: InvoiceLine[];
   discountType: "percent" | "flat"; discountValue: string; taxRate: string; paymentLink: string; notes: string; terms: string;
   currencyCode: string; status: string;
+  /** Wants a card pay link: made when the invoice is created or sent, never for a draft. */ cardPay: boolean;
 };
 
 const norm = (v: unknown) => text(v).trim().toLowerCase();
@@ -176,7 +180,7 @@ export function blankForm(records: StockroomRecords, settings: InvoiceSettings, 
   return {
     editingId: null, ownerBookId, billTo, stockist, person: blankPerson(), num, autoNum: num, date, dueDate: dueDateFromTerms(date, 30),
     items: [blankLine()], discountType: "percent", discountValue: "", taxRate: "", paymentLink: "", notes: "",
-    terms: settings.terms, currencyCode: currencyOf(records, ownerBookId), status: "draft",
+    terms: settings.terms, currencyCode: currencyOf(records, ownerBookId), status: "draft", cardPay: settings.cardLinks !== "off",
   };
 }
 
@@ -195,7 +199,7 @@ export function formFromInvoice(records: StockroomRecords, row: Pick<InvoiceRow,
     })),
     discountType: inv.discountType === "percent" ? "percent" : "flat",
     discountValue: inv.discountType === "percent" ? (inv.discountRate ? String(inv.discountRate) : "") : (Number(inv.discount) > 0 ? String(inv.discount) : ""),
-    taxRate: Number(inv.taxRate) > 0 ? String(inv.taxRate) : "", paymentLink: text(inv.paymentLink), notes: text(inv.notes), terms: text(inv.terms),
+    taxRate: Number(inv.taxRate) > 0 ? String(inv.taxRate) : "", paymentLink: ownPayOf(inv), cardPay: typeof inv.cardPay === "boolean" ? inv.cardPay : !!cardUrlOf(inv), notes: text(inv.notes), terms: text(inv.terms),
     currencyCode: normalizeCurrencyCode(inv.currencyCode || inv.currency, currencyOf(records, row.ownerBookId)), status: text(inv.status) || "draft",
   };
 }
@@ -271,7 +275,7 @@ export function formPayload(form: InvoiceForm, store: Rec | null, status: string
     subtotal: totals.subtotal, discount: totals.discount, discountType: totals.discountType || "flat", discountRate: totals.discountRate || 0,
     taxRate: totals.taxRate, tax: totals.tax, total: totals.total,
     currency: getSym(form.currencyCode), currencyCode: form.currencyCode,
-    paymentLink: form.paymentLink.trim(), notes: form.notes.trim(), terms: form.terms.trim(),
+    paymentLink: form.paymentLink.trim(), cardPay: form.cardPay, notes: form.notes.trim(), terms: form.terms.trim(),
     status, createdAt: ctx.now, updatedAt: ctx.now,
   };
   payload.bookIds = deriveInvoiceBookIds(payload, form.ownerBookId, ctx.books);
@@ -308,12 +312,9 @@ export function saveInvoiceChange(form: InvoiceForm, status: "draft" | "sent", c
       if (Array.isArray(old.stripePartPayments) && old.stripePartPayments.length) payload.stripePartPayments = old.stripePartPayments;
       // A Stripe link is for one exact amount: keep it only while the amount and currency are unchanged.
       const changed = Number(old.total || 0).toFixed(2) !== Number(payload.total || 0).toFixed(2) || old.currency !== payload.currency;
-      if (old.stripe && !changed) payload.stripe = old.stripe;
+      if (old.stripe && !changed && form.cardPay) { payload.stripe = old.stripe; if (!payload.paymentLink) payload.paymentLink = cardUrlOf(old); }
       // The emailed link still names the old amount: it is closed at the next check of card payments.
-      else if (old.stripe) {
-        queueCardLinkClose(state, old, "changed", ctx.now);
-        if (payload.paymentLink && payload.paymentLink === (old.stripe.url || old.paymentLink)) payload.paymentLink = "";
-      }
+      else if (old.stripe) dropCardLink(state, old, changed ? "changed" : "off", ctx.now);
       invoices[at] = payload;
     } else {
       if (invoices.some((i) => i && String(i.id) === payload.id)) return state; // already filed by an earlier try
@@ -386,17 +387,46 @@ export function copyForm(records: StockroomRecords, settings: InvoiceSettings, r
   };
 }
 
+/** The owner's own way to pay, as a line in an email. `also`: a card link stands above it. */
+export const ownPayLine = (own: string, amount: string, also = false) => /^https?:\/\//i.test(own) ? `${also ? "Or pay here" : "Pay securely online"}: ${own}`
+  : /^[^\s@]+@[^\s@]+$/.test(own) ? `${also ? "Or send" : "Send"} ${amount} by ${BANK_TRANSFER_FULL} to ${own}` : `${also ? "Or pay another way" : "How to pay"}: ${own}`;
+
+/** The bill in an email from the shop's own address (functions/stockistReceipt.js lays it out, with a Pay button). */
+export type MailBill = { title?: string; rows?: Array<[string, string]>; total?: [string, string]; pay?: { label: string; url: string }; more?: string };
+export type ShopMail = { to: string; subject: string; text: string; bill?: MailBill };
+export const payButton = (inv: Rec, amount: string): Pick<MailBill, "pay"> => { const url = cardUrlOf(inv); return url ? { pay: { label: `Pay ${amount} by card`, url } } : {}; };
+export function invoiceMail(inv: Rec, settings: InvoiceSettings, code: string): ShopMail {
+  const money = (n: unknown) => fmt(Number(n) || 0, code), total = money(inv.total), own = ownPayOf(inv);
+  const items = (Array.isArray(inv.items) ? inv.items : []) as Rec[];
+  const { to, subject } = invoiceEmail(inv, settings, code);
+  return {
+    to: to.trim(), subject,
+    text: `Hi ${inv.storeContact || inv.storeName || "there"}, here is invoice ${inv.num}.${inv.dueDate ? ` It’s due on ${fmtD(inv.dueDate)}.` : ""}`,
+    bill: {
+      title: `Your invoice for ${total}`,
+      rows: [
+        ...items.map((it): [string, string] => [`${Number(it.qty) || 0} × ${text(it.description) || "Item"}`, money(invoiceLineAmount(it))]),
+        ...(Number(inv.discount) > 0 ? [["Discount", `−${money(inv.discount)}`] as [string, string]] : []),
+        ...(Number(inv.tax) > 0 ? [[`Tax (${inv.taxRate}%)`, money(inv.tax)] as [string, string]] : []),
+      ],
+      total: ["Total", total], ...payButton(inv, total),
+      more: [own ? ownPayLine(own, total, !!cardUrlOf(inv)) : "", text(inv.notes).trim(), text(inv.terms).trim() ? `Terms: ${text(inv.terms).trim()}` : ""].filter(Boolean).join("\n\n"),
+    },
+  };
+}
+
 /** Email (old invoiceEmailPlainText and emailInvoice's subject): who it goes to and the plain words, for the mail app. */
 export function invoiceEmail(inv: Rec, settings: InvoiceSettings, code: string) {
   const sender = settings.name;
   // The email carries no paper, so it says what was billed, as a quote's does.
   const lines = ((Array.isArray(inv.items) ? inv.items : []) as Rec[]).map((it) => `• ${text(it.description) || "Item"} × ${Number(it.qty) || 0}: ${fmt((Number(it.qty) || 0) * (Number(it.unitPrice) || 0) * (1 - (Number(it.discountPct) || 0) / 100), code)}`);
-  const pay = text(inv.paymentLink) || text(inv.stripe?.url);
+  const card = cardUrlOf(inv), own = ownPayOf(inv);
   const body = [
     `Hi ${inv.storeContact || inv.storeName || "there"},`, "",
     `Your invoice ${inv.num} for ${fmt(Number(inv.total) || 0, code)} is below. Issued ${fmtD(inv.date)}${inv.dueDate ? ", due " + fmtD(inv.dueDate) : ""}.`,
     ...(lines.length ? ["", ...lines] : []),
-    ...(pay ? ["", `Pay securely online: ${pay}`] : []),
+    ...(card ? ["", `Pay securely online: ${card}`] : []),
+    ...(own ? ["", ownPayLine(own, fmt(Number(inv.total) || 0, code), !!card)] : []),
     ...(inv.notes ? ["", `Notes: ${inv.notes}`] : []),
     "", "Thank you,", sender,
   ].join("\n");

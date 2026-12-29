@@ -8,6 +8,7 @@ import { sweepReminders } from "./autoRemind";
 import { billsAlert } from "./bills";
 import { closeStaleCardLinks, recordCardPayments, strayPaymentLine } from "./invoiceCardPay";
 import { cleanInvoiceSettings, todayText } from "./invoiceMake";
+import { addCardLink } from "./invoiceSend";
 import { shopProfile } from "../../../lib/shopProfile";
 import { describeRepeatRun, sweepRepeating } from "./recurringInvoices";
 import { stockistReceiptApi } from "./stockistReceipt";
@@ -45,6 +46,7 @@ export async function runAutoReminders(now = new Date(), also?: (a: AdminAlert) 
   const repeats = await sweepRepeating(records, cleanInvoiceSettings(records.invoiceSettings, shopProfile.name || ""), today, {
     save: (bookId, step) => stockroomWriteApi.saveBookState(bookId, step as never),
     send: async (m) => { await stockistReceiptApi.sendNote(m); },
+    link: (bookId, inv) => addCardLink(bookId, inv, save),
     now: () => new Date(),
   });
   if (repeats) {

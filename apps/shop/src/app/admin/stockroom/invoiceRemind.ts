@@ -5,6 +5,9 @@
 import { buildReminderEmail, daysLate, invoiceReminderState, reminderSettings } from "@stockroom/payment-reminders.js";
 import { fmt, fmtD } from "@stockroom/money.js";
 
+import { cardUrlOf, ownPayOf } from "./cardLinkQueue";
+import { ownPayLine, payButton, type ShopMail } from "./invoiceMake";
+
 type Rec = Record<string, any>;
 
 /** Why this invoice can't be chased by hand now, in the old app's words; null when it can. */
@@ -30,12 +33,12 @@ export function remindQuestion(inv: Rec, today: string): string {
   ].filter(Boolean).join(" ");
 }
 
-/** The reminder email (no attachment: the admin sends words only). */
-export function reminderMail(inv: Rec, settings: Rec, code: string) {
-  return buildReminderEmail(inv, {
-    settings: reminderSettings(settings), payLink: String(inv.paymentLink || inv.stripe?.url || ""),
-    publisher: String(settings.name || ""), amountLabel: fmt(Number(inv.total) || 0, code), attached: false,
-  });
+/** The reminder email (no attachment), with a Pay button when the invoice has a card link. */
+export function reminderMail(inv: Rec, settings: Rec, code: string): Omit<ShopMail, "to"> {
+  const amount = fmt(Number(inv.total) || 0, code), own = ownPayOf(inv), card = !!cardUrlOf(inv), link = /^https?:/i.test(own);
+  const { subject, text } = buildReminderEmail(inv, { settings: reminderSettings(settings), payLink: !card && link ? own : "", publisher: String(settings.name || ""), amountLabel: amount, attached: false });
+  const more = own && (card || !link) ? ownPayLine(own, amount, card) : "";
+  return { subject, text, bill: { ...payButton(inv, amount), ...(more ? { more } : {}) } };
 }
 
 const findInv = (s: Rec, id: string) => {

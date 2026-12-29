@@ -34,7 +34,7 @@ describe("document kit", () => {
   it("uses only Colophon's paper colours, and prints them", () => {
     const css = documentCss();
     const colours = new Set([...css.matchAll(/#([0-9a-f]{6})\b/gi)].map(m => m[1].toLowerCase()));
-    expect([...colours].filter(c => !["1f1e1b", "ffffff", "efede8", "e4e1da", "a9e8c6", "55524b", "67635b"].includes(c))).toEqual([]);
+    expect([...colours].filter(c => !["1f1e1b", "ffffff", "efede8", "b0dcff", "e4e1da", "a9e8c6", "55524b", "67635b"].includes(c))).toEqual([]);
     expect(css).not.toMatch(/#[0-9a-f]{3}\b|rgb|hsl/i);
     expect(css).toContain("print-color-adjust:exact");
     // the amount due sits on the mint tile

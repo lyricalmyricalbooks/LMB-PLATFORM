@@ -161,8 +161,6 @@ const LINES: Record<string, string> = {
   "Resend email": "Sends them the card again",
   "Change expiry": "The last day it can be used",
   "Write it in my own email": "Opens your mail with it written",
-  "Copy card link": "Where they can pay by card",
-  "Card pay link": "Makes a link to pay by card",
   "Reminder PDF": "A nudge to print or attach",
   "Print or save PDF": "On paper, or as a file",
   "Repeat it": "Makes one like it on a schedule",

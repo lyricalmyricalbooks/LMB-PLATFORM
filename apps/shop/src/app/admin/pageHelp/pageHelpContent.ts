@@ -612,7 +612,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     parts: [
       { title: "Totals", text: "Who is late, what isn't due yet and what came in this month.", at: ["$.rp-board"] },
       { title: "Filters", text: "Late, sent, drafts or paid.", at: ["$.rp-ftabs"] },
-      { title: "Create invoice", text: "Make a new invoice from your books and prices.", at: ["Create invoice"] },
+      { title: "Create invoice", text: "Fill it in and see what they’ll get beside it. A card pay link is made with it.", at: ["Create invoice"] },
       { title: "Reminders", text: "Gentle emails for invoices that are late. They're in More.", at: ["Reminders", "More"] },
       { title: "Letterhead", text: "Write a letter with your logo and address on it. It's in More.", at: ["Letterhead", "More"] },
     ],

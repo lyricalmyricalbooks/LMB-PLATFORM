@@ -2495,29 +2495,22 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-fk-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .rp .rp-fk-more > span { font-size: var(--rp-text-xs); color: var(--rp-text-subtle); overflow-wrap: anywhere; }
 .rp .rp-fk-more-in { display: contents; }
-/* v4 line grid (New invoice items): Item · Qty · Price · Off % · Total · remove; stacks to two rows on a phone. */
-.rp .rp-fk-lines { container-type: inline-size; display: flex; flex-direction: column; gap: 8px; }
-.rp .rp-fk-lines-head, .rp .rp-fk-line { display: grid; grid-template-columns: minmax(0, 1fr) 52px 84px 52px 84px 44px; gap: 8px; align-items: center; }
-.rp .rp-fk-lines-head { font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-subtle); }
-.rp .rp-fk-lines-head > span:nth-child(n+2):nth-child(-n+5) { text-align: right; }
-.rp .rp-fk-num { display: block; min-width: 0; }
-.rp .rp-fk-num > span { display: none; }
-.rp .rp-fk-line input { width: 100%; min-width: 0; min-height: 44px; padding: 11px 12px; border: 0; border-radius: var(--rp-corner-s); background: var(--rp-input-bg); color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); }
-.rp .rp-fk-num > input { text-align: right; }
-.rp .rp-fk-line input:focus { outline: none; box-shadow: 0 0 0 2px var(--rp-info); }
-.rp .rp-fk-line[data-missing] > input:first-child { box-shadow: inset 0 0 0 1.5px var(--rp-warning); }
-.rp .rp-fk-line-total { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-.rp .rp-fk-pill[data-tone="danger"] { border-color: var(--rp-danger); color: var(--rp-danger); }
-/* No room for one row (a phone, or a laptop with the summary beside it): the item gets the full width, its numbers sit under it, each named. */
-@container (max-width: 520px) {
-  .rp .rp-fk-lines-head { display: none; }
-  .rp .rp-fk-line { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(76px, 1.3fr); align-items: end; padding-bottom: 12px; border-bottom: 1px solid var(--rp-border); }
-  .rp .rp-fk-line > input:first-child { grid-column: 1 / 4; }
-  .rp .rp-fk-line > .rp-icon-btn { grid-column: 4; grid-row: 1; justify-self: end; }
-  .rp .rp-fk-num > span { display: block; margin-bottom: 4px; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-subtle); }
-  .rp .rp-fk-num > input { text-align: left; }
-  .rp .rp-fk-line-total { padding: 12px 0; }
+.rp .rp-fk-more-line { margin: 0; font-size: 14px; line-height: 1.5; color: var(--rp-text-subtle); overflow-wrap: anywhere; }
+.rp .rp-fk-more-line > span { margin-right: 4px; }
+.rp .rp-fk-more-line > button { min-height: 32px; margin: -6px 0; padding: 6px 0; border: 0; background: none; color: var(--rp-text); font: 600 14px/1.4 var(--rp-font-body); text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.rp .rp-fk-more-line > button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+/* The bar led by what the form adds up to. On a phone the main button takes its own row. */
+.rp .rp-fk-lead { display: grid; min-width: 0; font-size: 13px; color: var(--rp-text-subtle); }
+.rp .rp-fk-lead > strong { font: 600 22px/1.15 var(--rp-font-body); letter-spacing: -0.02em; color: var(--rp-text); }
+.rp .rp-fk-status[data-lead] { padding-left: 26px; border-radius: 999px; }
+.rp .rp-fk-status[data-lead] .rp-fk-secondary { background: var(--rp-canvas); box-shadow: none; }
+@media (max-width: 767px) {
+  .rp .rp-fk-status[data-lead] { flex-wrap: wrap; gap: 10px; padding: 12px; border-radius: var(--rp-corner-l); }
+  .rp .rp-fk-status[data-lead] .rp-fk-status-actions { display: contents; }
+  .rp .rp-fk-status[data-lead] .rp-fk-lead { flex: 1 1 auto; padding-left: 4px; }
+  .rp .rp-fk-status[data-lead] .rp-fk-primary { flex: 1 1 100%; }
 }
+.rp .rp-fk-pill[data-tone="danger"] { border-color: var(--rp-danger); color: var(--rp-danger); }
 /* v4 facts row (Count stock): small white tiles, mono label, 20px value. */
 .rp .rp-fk-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
 .rp .rp-fk-facts > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: var(--rp-corner-m); background: var(--rp-surface); }

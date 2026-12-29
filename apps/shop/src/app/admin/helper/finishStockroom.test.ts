@@ -232,7 +232,7 @@ describe("invoices, quotes and repeats", () => {
     await (await ask("invoice.remind", { who: "ada" })).yes(); expect(world.mails.at(-1).to).toBe("ada@example.com"); expect((await invoice())[0].reminders).toHaveLength(1);
     const until = new Date(NOW + 5 * 864e5).toISOString().slice(0, 10);
     await (await ask("invoice.promised", { who: "ada", until })).yes(); expect((await invoice())[0].remindAfter).toBe(until);
-    await (await ask("invoice.card_link", { who: "ada" })).yes(); expect(world.links[0]).toMatchObject({ amount: 67.5, currency: "CAD" });
+    await (await ask("invoice.card_link", { who: "ada" })).yes(); expect(world.links.map((l: any) => l.amount)).toEqual([65, 67.5, 67.5]);
     const copy = await ask("invoice.copy", { who: "ada" }); await copy.yes(); expect(await invoice()).toHaveLength(2); await copy.undo(); expect(await invoice()).toHaveLength(1);
     expect((await ask("invoice.show", { which: "unpaid" })).row("In all")).toMatch(/1 invoice/);
     await (await ask("invoice.delete", { who: "ada" })).yes(); expect(await invoice()).toHaveLength(0);

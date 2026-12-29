@@ -19,6 +19,7 @@ import { MemoryStockroom } from "../app/admin/stockroom/stockroomMemory";
 import { createStockroomWriter, stockroomWriteApi } from "../app/admin/stockroom/stockroomWrite";
 import { recomputeAfters } from "@stockroom/recompute-afters.js";
 import { stockistReceiptApi } from "../app/admin/stockroom/stockistReceipt"; // stockist-pay
+import { invoiceCardPayApi } from "../app/admin/stockroom/invoiceCardPay";
 import { stockistPagesApi, type StockistPageLink } from "../app/admin/stockroom/stockistPagesApi";
 import { makerPagesApi } from "../app/admin/stockroom/makerPagesApi";
 import { makerKey } from "../app/admin/stockroom/makerView";
@@ -1431,8 +1432,8 @@ if (/page=stockroom(\/|%2F)pos/.test(window.location.search) && !EMPTY_STOCKROOM
 }
 
 // ── Stockists › Mark paid (block of the stockist-pay page): saves into memory, receipts are only recorded ──
+const saved: Record<string, any> = {};
 {
-  const saved: Record<string, any> = {};
   const load = stockroomApi.load;
   stockroomApi.load = async () => { const r = await load(); Object.assign(r.states, saved); return r; };
   stockroomWriteApi.saveBookState = async (bookId: string, mutate: (s: any) => any) => {
@@ -1448,6 +1449,19 @@ if (/page=stockroom(\/|%2F)pos/.test(window.location.search) && !EMPTY_STOCKROOM
     }
   };
   stockistReceiptApi.send = async (receipt) => { ((window as any).__fixtureReceipts ||= []).push(receipt); return { to: receipt.to }; };
+  // Card pay links: made in memory. ?links=unconnected, off (Stripe can't be reached) shows the other answers.
+  const links = new URLSearchParams(location.search).get("links");
+  Object.assign(invoiceCardPayApi, {
+    ready: async () => ({ on: true, ready: links !== "unconnected" }),
+    make: async (link: { ref: string }) => {
+      if (links === "off") throw new Error("Stripe didn't answer. Try again in a minute.");
+      if (links === "unconnected") throw Object.assign(new Error("Connect Stripe first."), { code: "not_available" });
+      const token = [...link.ref].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(16).padStart(32, "0");
+      return { token, url: `https://yourpress.example/track?invoicePay=${token}` };
+    },
+    status: async () => ({}), update: async () => undefined,
+    close: async () => ({ paid: false, paidAt: null, amountMinor: 0, currency: "" }),
+  });
   stockistReceiptApi.sendNote = async (note) => { ((window as any).__fixtureReceipts ||= []).push(note); return { to: note.to }; };
 }
 
@@ -3299,7 +3313,7 @@ if (new URLSearchParams(location.search).get("busy")) {
     backup: () => ({ status: async () => ({ left: 8, madeAt: "2026-11-03T12:00:00Z" }), make: async () => ({ codes: Array.from({ length: 10 }, (_, i) => `ABCD${i}-FGHJK`), madeAt: new Date().toISOString() }) }),
   });
   const base = stockroomApi.load;
-  stockroomApi.load = async () => (years ? years.yearsRecords : busy.busyRecords)(await base());
+  stockroomApi.load = async () => { const r = (years ? years.yearsRecords : busy.busyRecords)(await base()); return { ...r, states: { ...r.states, ...saved } }; };
   if (years) {
     const bank = bankFeedApi.status;
     bankFeedApi.status = async () => { const v = await bank(); const own = years.YEARS_BANK_LINES.map((l) => ({ ...l, accountId: "acc-chequing", state: "waiting" })); return { ...v, waiting: [...v.waiting.filter((l) => !l.id.startsWith("y-line-")), ...own], lines: [...v.lines.filter((l) => !l.id.startsWith("y-line-")), ...own] }; };

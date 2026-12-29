@@ -4,6 +4,7 @@
 // running at the same time finds it already chased; the stamp then becomes "sent" or "failed".
 import { canSendNow, describeReminderSweep, dueForReminder, reminderBlockReason, reminderSettings } from "@stockroom/payment-reminders.js";
 
+import type { ShopMail } from "./invoiceMake";
 import { reminderMail } from "./invoiceRemind";
 import type { StockroomRecords } from "./stockroomData";
 import { SHOP_CURRENCY } from "../moneySign";
@@ -49,7 +50,7 @@ export function finishTry(id: string, at: number, status: "sent" | "failed", err
 
 export type SweepDeps = {
   save: (bookId: string, step: (s: Rec) => Rec) => Promise<{ status: string }>;
-  send: (mail: { to: string; subject: string; text: string }) => Promise<void>;
+  send: (mail: ShopMail) => Promise<void>;
   now: () => Date;
   sentToday: () => number;
   countSent: (n: number) => void;
@@ -71,7 +72,7 @@ export async function sweepReminders(records: StockroomRecords, settings: Rec, t
     const book = records.books.find((b) => b.id === bookId) as Rec | undefined;
     const mail = reminderMail(inv, settings, String(inv.currency || book?.currency || SHOP_CURRENCY));
     try {
-      await deps.send({ to, subject: mail.subject, text: mail.text });
+      await deps.send({ to, ...mail });
       sent++; deps.countSent(1);
       await deps.save(bookId, finishTry(id, at, "sent")).catch(() => undefined);
     } catch (e) {

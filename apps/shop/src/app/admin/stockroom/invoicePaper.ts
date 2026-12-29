@@ -4,7 +4,9 @@
 import { clampPercent, formatInvoiceUnitPrice, invoiceHasLineDiscounts, invoiceLineAmount } from "@stockroom/invoices.js";
 import { fmt, fmtD, getSym } from "@stockroom/money.js";
 
-import { docRaw, documentFrame, documentPage, documentTable, documentTotals, type DocCell, type DocTotal } from "../../../shared/documentKit";
+import { docRaw, documentFrame, documentPage, documentPay, documentTable, documentTotals, type DocCell, type DocTotal } from "../../../shared/documentKit";
+import { cardUrlOf, ownPayOf } from "./cardLinkQueue";
+import { qrPicture } from "./qrCodesStore";
 import type { InvoiceSettings } from "./invoiceMake";
 import { BANK_TRANSFER_FULL, SHOP_CURRENCY } from "../moneySign";
 
@@ -15,7 +17,7 @@ const block = (title: string, body: string) => (body.trim() ? `<div style="margi
 
 /** One invoice as a document (no page around it). `today` decides whether a sent invoice reads as overdue. */
 /** `quote`: the same page as a quote (Quote, Valid until, no payment details). */
-export type PaperOpts = { reminder?: boolean; quote?: boolean };
+export type PaperOpts = { reminder?: boolean; quote?: boolean; /** The card link's code to scan, as a picture (`payCode`). */ code?: string };
 export function invoicePaperHtml(inv: Rec, settings: InvoiceSettings, today: string, opts: PaperOpts = {}): string {
   const code = String(inv.currencyCode || inv.currency || SHOP_CURRENCY);
   const money = (n: unknown) => fmt(Number(n) || 0, code);
@@ -40,8 +42,11 @@ export function invoicePaperHtml(inv: Rec, settings: InvoiceSettings, today: str
   const status = opts.quote
     ? (expired ? "Expired" : inv.status === "accepted" ? "Accepted" : inv.status === "declined" ? "Declined" : inv.status === "draft" ? "Draft" : "")
     : overdue ? "Overdue" : inv.status === "paid" ? "Paid" : inv.status === "cancelled" ? "Cancelled" : inv.status === "draft" ? "Draft" : "";
-  const link = opts.quote ? "" : String(inv.paymentLink || "").trim();
-  const pay = !link || inv.status === "paid" ? ""
+  const owing = !opts.quote && inv.status !== "paid" && inv.status !== "cancelled";
+  const card = owing ? cardUrlOf(inv) : "";
+  const cardBox = card ? documentPay({ title: "Pay by card", note: opts.code ? "Scan with a phone, or press the button." : "Press the button to pay.", button: `Pay ${money(inv.total)}`, url: card, code: opts.code }) : "";
+  const link = owing ? ownPayOf(inv) : "";
+  const pay = !link ? ""
     : /^https?:\/\//i.test(link) ? `<p style="margin-top:14px"><strong>Pay online:</strong> <a href="${escape(link)}">${escape(link)}</a></p>`
       : /^[^\s@]+@[^\s@]+$/.test(link) ? `<p style="margin-top:14px"><strong>Send ${escape(money(inv.total))} by ${BANK_TRANSFER_FULL} to</strong> ${escape(link)}</p>`
         : `<p style="margin-top:14px"><strong>How to pay:</strong> ${escape(link)}</p>`;
@@ -66,7 +71,7 @@ export function invoicePaperHtml(inv: Rec, settings: InvoiceSettings, today: str
       ...(inv.dueDate ? [{ label: "Due", value: fmtD(inv.dueDate) }] : []),
       { label: "Amount due", value: inv.status === "paid" ? `${money(inv.total)} (paid)` : money(inv.total) },
     ],
-    body: lead + documentTable(columns, rows) + documentTotals(totals) + pay
+    body: lead + documentTable(columns, rows) + documentTotals(totals) + cardBox + pay
       + block("Notes", String(inv.notes || "")) + block("Terms", String(inv.terms || "")) + (opts.quote ? "" : block("Bank transfer", settings.bank)),
     footer: settings.footer,
   });
@@ -76,8 +81,12 @@ export function invoicePaperHtml(inv: Rec, settings: InvoiceSettings, today: str
 export const invoicePage = (inv: Rec, settings: InvoiceSettings, today: string, opts: PaperOpts = {}) =>
   documentPage(`${opts.quote ? "Quote" : opts.reminder ? "Reminder" : "Invoice"} ${inv.num || ""}`.trim(), invoicePaperHtml(inv, settings, today, opts));
 
+/** The code to scan for this invoice's card link, or undefined (no link, or the code couldn't be drawn: the button stays). */
+export const payCode = async (inv: Rec): Promise<string | undefined> => { const url = cardUrlOf(inv); return url ? qrPicture(url).catch(() => undefined) : undefined; };
+
 /** Opens the print dialog (Print or Save as PDF) for one invoice, the hidden-frame way the line sheet prints. */
-export const printInvoice = (inv: Rec, settings: InvoiceSettings, today: string, opts: PaperOpts = {}) => printPage(`Invoice ${inv.num || ""}`, invoicePage(inv, settings, today, opts));
+export const printInvoice = async (inv: Rec, settings: InvoiceSettings, today: string, opts: PaperOpts = {}) =>
+  printPage(`Invoice ${inv.num || ""}`, invoicePage(inv, settings, today, { ...opts, code: opts.quote ? undefined : await payCode(inv) }));
 
 /** The print dialog for any whole page (invoices, orders to suppliers). */
 export function printPage(title: string, page: string) {

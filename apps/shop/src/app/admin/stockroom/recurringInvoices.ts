@@ -14,7 +14,9 @@ import { daysBetween, dueDateFromTerms } from "@stockroom/invoices.js";
 import { fmt, fmtD, getBookCurrencyCode, normalizeCurrencyCode } from "@stockroom/money.js";
 
 import type { StockBook, StockroomRecords } from "./stockroomData";
-import { formFromInvoice, formPayload, invoiceEmail, nextNumber, saveInvoiceChange, storeIn, todayText, type InvoiceForm, type InvoiceSettings } from "./invoiceMake";
+import { cardUrlOf } from "./cardLinkQueue";
+import type { CardLinkResult } from "./invoiceSend";
+import { formFromInvoice, formPayload, invoiceMail, nextNumber, saveInvoiceChange, storeIn, todayText, type InvoiceForm, type InvoiceSettings, type ShopMail } from "./invoiceMake";
 import { SHOP_CURRENCY } from "../moneySign";
 
 type Rec = Record<string, any>;
@@ -251,10 +253,12 @@ export function finishRepeatEmail(invoiceId: string, at: number, ok: boolean, er
 
 export type RepeatDeps = {
   save: (bookId: string, step: (s: Rec) => Rec) => Promise<{ status: string; state?: unknown }>;
-  send: (mail: { to: string; subject: string; text: string }) => Promise<void>;
+  send: (mail: ShopMail) => Promise<void>;
+  /** Puts a card pay link on the invoice just made (invoiceSend.ts `addCardLink`). */
+  link?: (bookId: string, inv: Rec) => Promise<CardLinkResult>;
   now: () => Date;
 };
-export type RepeatResult = { made: number; emailed: number; drafts: string[]; failed: string[]; problems: string[] };
+export type RepeatResult = { made: number; emailed: number; drafts: string[]; failed: string[]; /** Kept as drafts: their pay link couldn't be made. */ noLink?: string[]; problems: string[] };
 export const MAX_REPEATS_PER_RUN = 12;
 
 /**
@@ -283,9 +287,15 @@ export async function sweepRepeating(records: StockroomRecords, settings: Invoic
     }
     records.states[row.ownerBookId] = made.state as never;
     const invId = madeInvoiceId(row.id, date);
-    const inv = (((made.state as Rec)?.invoices as Rec[]) || []).find((i) => i && String(i.id) === invId);
+    let inv = (((made.state as Rec)?.invoices as Rec[]) || []).find((i) => i && String(i.id) === invId);
     if (!inv || inv.repeat?.date !== date) continue; // another device made it; it emails it too
     out.made++;
+    if (inv.cardPay && !cardUrlOf(inv) && deps.link) {
+      const linked = await deps.link(row.ownerBookId, inv).catch(() => ({ status: "failed" as const, message: "" }));
+      if (linked.status === "made") { records.states[row.ownerBookId] = linked.state as never; inv = linked.inv; }
+      // Never sent without the link it was meant to carry: it waits as a draft, where the link can be made again.
+      else if (linked.status === "failed") { (out.noLink ||= []).push(text(inv.num)); continue; }
+    }
     if (!row.autoEmail) { out.drafts.push(text(inv.num)); continue; }
     const to = text(inv.storeEmail).trim();
     if (!to) { out.drafts.push(text(inv.num)); continue; }
@@ -293,9 +303,9 @@ export async function sweepRepeating(records: StockroomRecords, settings: Invoic
     const stamped = await deps.save(row.ownerBookId, stampRepeatEmail(invId, at, to)).catch(() => ({ status: "failed" as const }));
     if (stamped.status !== "saved") continue;
     records.states[row.ownerBookId] = (stamped as { state?: unknown }).state as never;
-    const mail = invoiceEmail(inv, settings, normalizeCurrencyCode(inv.currencyCode || inv.currency, SHOP_CURRENCY));
+    const mail = invoiceMail(inv, settings, normalizeCurrencyCode(inv.currencyCode || inv.currency, SHOP_CURRENCY));
     let ok = true, error = "";
-    try { await deps.send({ to, subject: mail.subject, text: mail.body }); } catch (e) { ok = false; error = e instanceof Error ? e.message : "send failed"; }
+    try { await deps.send({ ...mail, to }); } catch (e) { ok = false; error = e instanceof Error ? e.message : "send failed"; }
     const done = await deps.save(row.ownerBookId, finishRepeatEmail(invId, at, ok, error)).catch(() => null);
     if (done && (done.status === "saved" || done.status === "unchanged")) records.states[row.ownerBookId] = done.state as never;
     if (ok) out.emailed++; else out.failed.push(text(inv.num));
@@ -311,9 +321,10 @@ export function describeRepeatRun(r: RepeatResult): { title: string; detail: str
     r.emailed ? `${r.emailed} emailed.` : "",
     r.drafts.length ? `Waiting for you to send: ${r.drafts.join(", ")}.` : "",
     r.failed.length ? `The email didn't go for ${r.failed.join(", ")}; they wait as drafts.` : "",
+    r.noLink?.length ? `The card pay link couldn't be made for ${r.noLink.join(", ")}, so ${r.noLink.length === 1 ? "it waits as a draft" : "they wait as drafts"}.` : "",
     ...r.problems,
   ].filter(Boolean).join(" ");
-  return { title, detail, tone: r.problems.length || r.failed.length || r.drafts.length ? "warning" : "info" };
+  return { title, detail, tone: r.problems.length || r.failed.length || r.drafts.length || r.noLink?.length ? "warning" : "info" };
 }
 
 /** Upcoming invoices from the patterns, for the money forecast (moneyDue.ts): each date from today to `until`. */

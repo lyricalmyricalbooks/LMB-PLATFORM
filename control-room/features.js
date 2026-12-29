@@ -38,6 +38,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("countries", "Prices by country", "Set prices in dollars, euros or pounds.", "globe", "The prices they set are kept. Shoppers pay the home price at the day’s rate."),
     f("giftcards", "Gift cards", "Bought online, spent like money.", "gift", "Cards already bought can still be spent, always.", { keeps: true }),
     f("paylinks", "Payment links", "An order the owner makes and sends.", "link", "Links already sent can still be paid."),
+    f("invoicelinks", "Pay links on invoices", "A Stripe pay link on each invoice.", "card", "Links already sent can still be paid, and mark their invoice paid."),
     f("till", "Fair till", "Sell at a market, even with no signal.", "phone", "Sales already rung up still reach the books."),
   ] },
   { name: "Products and website", tint: "sky", features: [

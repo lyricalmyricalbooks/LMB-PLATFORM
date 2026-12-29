@@ -25,7 +25,7 @@ function fakeDb() {
   };
 }
 
-function setup({ checkout = undefined, admin = true } = {}) {
+function setup({ checkout = undefined, admin = true, on = true } = {}) {
   const db = fakeDb();
   const opened = [];
   const sessions = new Map();
@@ -44,6 +44,7 @@ function setup({ checkout = undefined, admin = true } = {}) {
     LIMITS: {},
     siteLink: (p) => `https://press.example${p}`,
     shopName: () => 'Moth Press',
+    invoiceLinksOn: async () => on,
     now: () => new Date('2026-11-11T12:00:00Z'),
     randomToken: () => String(++n).padStart(32, 'a'),
   });
@@ -98,7 +99,7 @@ describe('making, opening and reading a link', () => {
     expect(made.data.url).toBe(`https://press.example/track?invoicePay=${made.data.token}`);
 
     const view = await call(actions.handleInvoicePayOpen, { token: made.data.token });
-    expect(view.data).toEqual({ label: 'Invoice 12', amountMinor: 5000, currency: 'CAD', paid: false, open: true });
+    expect(view.data).toEqual({ label: 'Invoice 12', amountMinor: 5000, currency: 'CAD', paid: false, open: true, due: '' });
     expect(opened).toHaveLength(0);
 
     // The browser can't change the amount: only the token is read.
@@ -166,5 +167,31 @@ describe('making, opening and reading a link', () => {
     expect((await call(setup({ admin: false }).actions.handleInvoicePay, { op: 'make', link: { ref: 'inv-1', amount: 50 } })).code).toBe(401);
     expect((await call(setup().actions.handleInvoicePayOpen, { token: 'f'.repeat(32), op: 'open' })).code).toBe(404);
     expect((await call(setup().actions.handleInvoicePayOpen, { token: 'nope' })).code).toBe(404);
+  });
+});
+
+describe('pay links made with the invoice', () => {
+  const link = { ref: 'inv-9', amount: 50, currency: 'CAD', label: 'Invoice 9', due: '2027-01-28' };
+  const names = (s) => Object.keys(s.actions);
+  test('the form learns whether a card account is connected', async () => {
+    const yes = setup(), no = setup({ checkout: null });
+    expect((await call(yes.actions[names(yes)[0]], { op: 'ready' })).data).toEqual({ on: true, ready: true });
+    expect((await call(no.actions[names(no)[0]], { op: 'ready' })).data).toEqual({ on: true, ready: false });
+  });
+  test('the pay page says the due day, and a changed one', async () => {
+    const s = setup(), [admin, page] = names(s);
+    const { token } = (await call(s.actions[admin], { op: 'make', link })).data;
+    expect((await call(s.actions[page], { token })).data).toMatchObject({ due: '2027-01-28', amountMinor: 5000 });
+    await call(s.actions[admin], { op: 'update', token, label: 'Invoice 10', due: '2027-02-01', amount: 1 });
+    expect((await call(s.actions[page], { token })).data).toMatchObject({ label: 'Invoice 10', due: '2027-02-01', amountMinor: 5000 });
+  });
+  test('only the owner can change a link', async () => {
+    const s = setup({ admin: false });
+    expect((await call(s.actions[names(s)[0]], { op: 'update', token: 'a'.repeat(32), label: 'x' })).code).toBe(401);
+  });
+  test('switched off: no new invoice links, but settle-ups and links already sent go on', async () => {
+    const s = setup({ on: false }), [admin] = names(s);
+    expect((await call(s.actions[admin], { op: 'make', link })).data.code).toBe('switched_off');
+    expect((await call(s.actions[admin], { op: 'make', link: { ...link, kind: 'settle' } })).code).toBe(200);
   });
 });

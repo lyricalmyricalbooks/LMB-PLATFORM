@@ -38,14 +38,19 @@ export function FormSection({ title, description, children }: { title: string; d
 /** Fields most people leave as they are: one button that says what is in there, and `now` for what they hold until it is
  * opened. `openWhen` opens it by itself (something in it is filled in or wrong); once open it stays open. Everything stays
  * in the form while it is closed. */
-export function FormMore({ label, now, openWhen = false, children }: { label: string; now?: string; openWhen?: boolean; children: ReactNode }) {
+export function FormMore({ label, now, openWhen = false, line, say, children }: {
+  label: string; now?: string; openWhen?: boolean; children: ReactNode;
+  /** One quiet sentence, `now` first, ending in an underlined `label`. */ line?: boolean; /** The button in full, when `label` is one word. */ say?: string;
+}) {
   const [open, setOpen] = useState(openWhen);
   const inside = useRef<HTMLDivElement>(null);
   const pressed = useRef(false);
   useEffect(() => { if (openWhen) setOpen(true); }, [openWhen]);
   // The button goes away when it is pressed, so the cursor moves to the first field it showed.
   useEffect(() => { if (open && pressed.current) { pressed.current = false; inside.current?.querySelector<HTMLElement>("input, select, textarea, button")?.focus(); } }, [open]);
-  return open ? <div className="rp-fk-more-in" ref={inside}>{children}</div> : (
+  return open ? <div className="rp-fk-more-in" ref={inside}>{children}</div> : line ? (
+    <p className="rp-fk-more-line">{now && <span>{now}</span>} <button type="button" aria-expanded={false} aria-label={say} onClick={() => { pressed.current = true; setOpen(true); }}>{label}</button></p>
+  ) : (
     <div className="rp-fk-more">
       <button type="button" className="rp-fk-pill" aria-expanded={false} onClick={() => { pressed.current = true; setOpen(true); }}>{!now && <Plus size={14} aria-hidden />} {label}</button>
       {now && <span>{now}</span>}
@@ -191,9 +196,10 @@ function markAttempted(from: HTMLElement | null) {
   (from?.closest("main") || document.body).classList.add("rp-fk-attempted");
 }
 
-export function StatusBar({ status, primaryLabel, onPrimary, busy, blocked, onBlocked, cancelLabel, onCancel, secondary, quiet }: {
+export function StatusBar({ status, primaryLabel, onPrimary, busy, blocked, onBlocked, cancelLabel, onCancel, secondary, quiet, lead, busyLabel }: {
   status: FormStatus; primaryLabel: string; onPrimary: () => void; busy?: boolean; blocked?: boolean; onBlocked?: () => void;
   cancelLabel?: string; onCancel?: () => void;
+  /** Big words at the start in place of the dot and what is left (an invoice's total and its due day). */ lead?: ReactNode; /** What the main button says meanwhile. */ busyLabel?: string;
   /** Nothing to save: the bar steps away, so it never covers a page that is only being read. */ quiet?: boolean;
   /** A second button before the main one ("Save draft" next to "Publish"). Dimmed while `blocked`; pressing it then calls `onBlocked`. */
   secondary?: { label: string; onClick: () => void; blocked?: boolean; onBlocked?: () => void };
@@ -215,15 +221,15 @@ export function StatusBar({ status, primaryLabel, onPrimary, busy, blocked, onBl
     return () => document.removeEventListener("focusin", onFocus);
   }, []);
   return (
-    <div ref={bar} className="rp-fk-status" data-quiet={quiet || undefined} role="region" aria-label="Form status">
-      <span className="rp-fk-status-text" role="status"><span className="rp-fk-dot" data-tone={status.tone} aria-hidden />{status.short ? <><span className="rp-fk-long">{status.text}</span><span className="rp-fk-short" aria-hidden>{status.short}</span></> : status.text}</span>
+    <div ref={bar} className="rp-fk-status" data-quiet={quiet || undefined} data-lead={lead ? "" : undefined} role="region" aria-label="Form status">
+      {lead ? <span className="rp-fk-lead">{lead}</span> : <span className="rp-fk-status-text" role="status"><span className="rp-fk-dot" data-tone={status.tone} aria-hidden />{status.short ? <><span className="rp-fk-long">{status.text}</span><span className="rp-fk-short" aria-hidden>{status.short}</span></> : status.text}</span>}
       <span className="rp-fk-status-actions">
         {onCancel && <button type="button" className={`rp-fk-cancel${secondary ? " rp-fk-cancel-extra" : ""}`} onClick={onCancel} disabled={busy}>{cancelLabel || "Cancel"}</button>}
         {secondary && <button type="button" className="rp-fk-cancel rp-fk-secondary" aria-disabled={secondary.blocked || busy || undefined}
           onClick={() => { if (busy) return; if (secondary.blocked) { markAttempted(bar.current); secondary.onBlocked?.(); return; } secondary.onClick(); }}>{secondary.label}</button>}
         <button type="button" className="rp-fk-primary" aria-disabled={blocked || busy || undefined}
           onClick={() => { if (busy) return; if (blocked) { markAttempted(bar.current); onBlocked?.(); return; } onPrimary(); }}>
-          {busy ? "Saving…" : primaryLabel}
+          {busy ? busyLabel || "Saving…" : primaryLabel}
         </button>
       </span>
     </div>

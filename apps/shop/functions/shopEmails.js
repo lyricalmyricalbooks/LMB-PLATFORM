@@ -225,7 +225,7 @@ function shopEmails({
       // Admin › Stockists › Invoices › Remind (functions/stockistReceipt.js), only on the owner's press.
       if (body.action === "stockistNote") {
         try {
-          const out = await require("./stockistReceipt").handleStockistNote(body, { sendEmail, secret: RESEND_API_KEY.value() });
+          const out = await require("./stockistReceipt").handleStockistNote(body, { db, sendEmail, secret: RESEND_API_KEY.value(), setupName: require("./shopConfig").shopConfig.senderName, siteUrl: require("./shopConfig").shopConfig.siteUrl });
           res.status(out.status).json(out.json);
         } catch (err) {
           console.error("stockist note failed:", err);
