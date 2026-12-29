@@ -7,7 +7,7 @@ import { ActionMenu, IconButton, PageHead, PrimaryButton, SecondaryButton, Selec
 import { StatusBar } from "../riso/FormKit";
 import { Stepper } from "../riso/popup";
 import { useShopWords } from "../shopWords";
-import { Amount, GoodsPhoto, Pile, focusOn, goodsOptions, whenDrawn } from "./shipParts";
+import { Amount, GoodsPhoto, Pile, focusOn, goTo, goodsOptions } from "./shipParts";
 import { goesLive } from "./ShipOverview";
 import { ShipPick } from "./ShipPick";
 import { ShipPlaces } from "./ShipPlaces";
@@ -16,11 +16,9 @@ import { asIf, freeBecause, gapsIn, isBlank, isChanged, isPlain, isRest, isStale
 
 const FIRST_GOODS = 8;
 type Win = { type: "pick" } | { type: "places"; zone?: any } | { type: "way"; zoneId: string; rate?: any } | null;
-/** Moves to a box and brings it into view; the page may draw it first. */
-export const goTo = (id: string) => whenDrawn(id, (el) => { el.focus({ preventScroll: true }); el.scrollIntoView?.({ block: "center" }); });
 
-export function ShipProfilePage({ draft, profiles, goods, home, sentFrom, live, focus, saving, error, onChange, onSave, onLater, onUndo, onBack, onCopy, onDelete, onAddress }: {
-  draft: Draft; profiles: any[]; goods: Goods[]; home: string; sentFrom: string; live: string[]; focus?: string; saving: boolean; error: string;
+export function ShipProfilePage({ draft, profiles, goods, home, sentFrom, live, focus, back, saving, error, onChange, onSave, onLater, onUndo, onBack, onCopy, onDelete, onAddress }: {
+  draft: Draft; profiles: any[]; goods: Goods[]; home: string; sentFrom: string; live: string[]; focus?: string; /** Where the owner came from. */ back: string; saving: boolean; error: string;
   onChange: (fn: (d: Draft) => Draft) => void; onSave: () => void; onLater: () => void; onUndo: () => void; onBack: () => void; onCopy: () => void; onDelete: () => void; onAddress: () => void;
 }) {
   const w = useShopWords();
@@ -51,7 +49,7 @@ export function ShipProfilePage({ draft, profiles, goods, home, sentFrom, live, 
   return (
     <>
     <div className="shn" data-page id="shn-page" tabIndex={-1} role="group" aria-label={draft.isNew ? "New profile" : nameOf(saved || p)}>
-      <PageHead title={draft.isNew ? "New profile" : nameOf(saved || p)} back={{ label: "Profiles", onClick: onBack }} />
+      <PageHead title={draft.isNew ? "New profile" : nameOf(saved || p)} back={{ label: back, onClick: onBack }} />
       {isStale(draft, saved) && <p className="shn-stale" role="status"><TriangleAlert size={18} aria-hidden /><span>This profile was changed somewhere else after you started. Saving replaces it with what you see here.</span></p>}
       <div className="shn-cols" inert={saving || undefined}>
         <div className="shn-main">

@@ -2,6 +2,7 @@
 // "help should be better, tours should be better"). They replace the 21-stop tour, which only pointed at the menu. Each has
 // at most five stops. A stop marked `press` moves on when the owner presses the thing itself; the others wait for Next.
 // Nothing is pressed, filled in or saved for the owner. Pure: the words, and where each stop points.
+import type { FeatureId } from "../../../shared/featureSwitches";
 import type { TileArtName } from "../riso/tileArt";
 import type { BoardTone } from "../riso/board";
 
@@ -25,6 +26,7 @@ export interface Guide {
   /** Pages whose "?" offers it first. */ pages?: string[];
   /** The help answers it shows on the real screen. */ answers: string[];
   stops: GuideStop[];
+  /** Other stops while a control room switch has redrawn its page. */ redrawn?: { on: FeatureId; stops: GuideStop[] };
   side?: "products" | "services";
 }
 
@@ -41,7 +43,13 @@ export const GUIDES: Guide[] = [
     { title: "Pick where you ship", text: "Each box below is a group of places that pay the same price. Press Add zone for another.", at: ["=+ Add zone"] },
     { title: "Type your price", text: "Shoppers in this group pay this at checkout.", at: [".spw-zone", ".spw-zonename", "=Add “Everywhere else”"] },
     { title: "Check it", text: "Pick a country and see what a shopper there would pay.", at: ["#spw-try"], around: "section, .rp-card" },
-  ] },
+  ], redrawn: { on: "newshipping", stops: [
+    { title: "Try a price", text: "Pick a product and a place. You see what someone there would pay.", at: ["~What would they pay?"] },
+    { title: "Change it", text: "This opens the price, ready to type over.", at: ["=Change this price", "=Send it there"], none: "Add a product first. Then you can try a price here.", press: true },
+    { title: "Type your price", text: "The first one, then each one after it in the same order.", at: [".shn-zone"] },
+    { title: "Send somewhere else too", text: "Add a place when it costs you more, or less, to send there.", at: ["=Add a place"] },
+    { title: "Look it over, then save", text: "Every place and what people pay, as you type.", at: ["#shn-pays"], around: ".shn-tile" },
+  ] } },
   { id: "send-order", name: "Send an order", tone: "apricot", art: "parcel", page: "orders", answers: ["send-order", "new-order"], side: "products", stops: [
     { title: "Open an order", text: "Pick one that says Ready to pack.", at: ["[data-to-pack]"], none: "Nothing is waiting to be packed. Come back when an order comes in.", press: true },
     { title: "Tick what you pack", text: "Tick each thing as it goes in the box.", at: ["=Tick all", ".fw-item", "~Pack and ship"] },
@@ -103,6 +111,8 @@ export const GUIDES: Guide[] = [
   ] },
 ];
 
+/** The guide as this shop's pages are drawn now. */
+export const asDrawn = (g: Guide, on: readonly FeatureId[]): Guide => (g.redrawn && on.includes(g.redrawn.on) ? { ...g, stops: g.redrawn.stops } : g);
 export const guideForAnswer = (id: string) => GUIDES.find((g) => g.answers.includes(id));
 export const guidesForPage = (page: string | null | undefined) => GUIDES.filter((g) => g.page === page || g.pages?.includes(page || ""));
 

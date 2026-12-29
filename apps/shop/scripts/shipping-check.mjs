@@ -97,6 +97,14 @@ const everyPage = async ({ page, check, shot, fits, tidy, press, tab, win, pays,
   await look("01-overview", "Overview");
   await page.locator(".shn-place").nth(2).click();
   await look("02-overview-open", "Overview with a place open");
+  // A price is two presses away: the place, then whose price. The box is ready to type over, and Save comes back here.
+  await page.locator(".shn-who button", { hasText: "Flat and light" }).click(); await settle();
+  const box = () => page.evaluate(() => { const el = document.activeElement, r = el.getBoundingClientRect(); return { where: el.closest(".shn-zone")?.querySelector("b")?.textContent, all: el.value !== "" && el.selectionEnd - el.selectionStart === el.value?.length, seen: r.top > 60 && r.bottom < innerHeight - 90, y: Math.round(r.top) }; });
+  const at = await box(); check(at.where === "United States" && at.all && at.seen, "pressing a price lands on it", JSON.stringify(at));
+  await shot("02b-landed", false);
+  await page.keyboard.type("7.5"); await press("Save"); await page.locator(".shn-places li[data-hit]").waitFor(); await settle();
+  check((await page.locator(".shn-places li[data-hit]").innerText()).includes("CA$7.50"), "Save comes back to the place, with its new price");
+  await fits("Overview after a price is changed"); await tidy("Overview after a price is changed", ".shn"); await shot("02c-back", false);
   await tab("Profiles");
   await look("03-profiles", "Profiles");
   await press("New profile");
@@ -158,14 +166,14 @@ try {
       await page.getByRole("button", { name: /^Switch it on/ }).click();
       await page.locator(".shn-zone").first().waitFor(); await settle();
       await tidy("a profile on a laptop", ".shn"); await fits("a profile on a laptop"); await shot("2-profile");
-      await press("Save"); await page.locator(".shn-rows li[data-hit]").waitFor(); await shot("3-profiles");
-      check(true, "a price is switched back on");
+      await press("Save"); await page.locator("#shn-overview").waitFor(); check(!(await page.getByRole("button", { name: /^Switch it on/ }).count()), "Save comes back to Overview, with that fixed"); await shot("3-back"); await fits("Overview after the fix");
     }),
   ]);
   await Promise.all([
     visit("phone-stops", PHONE, "delivery=stop", async ({ shot, tidy, fits }) => { await tidy("what stops sales", ".shn"); await fits("what stops sales"); await shot("1-stops"); }),
-    visit("new-shop", COMPUTER, "delivery=new", async ({ page, shot, tidy, tab, press }) => {
+    visit("new-shop", COMPUTER, "delivery=new", async ({ page, shot, tidy, tab, press, check, settle }) => {
       await seen(page, "Delivery is filled in for you"); await tidy("a new shop's Overview", ".shn"); await shot("1-overview");
+      await page.locator(".shn-place").nth(1).click(); await settle(); check(await page.evaluate(() => document.activeElement.closest(".shn-zone")?.querySelector("b")?.textContent) === "The territories", "with one profile, a place opens its price"); await page.getByRole("button", { name: /Overview$/ }).click(); await page.locator("#shn-overview").waitFor();
       await tab("Profiles"); await tidy("a new shop's Profiles", ".shn"); await shot("2-profiles");
       await press("Open Standard shipping"); await shot("3-profile");
     }),
@@ -176,7 +184,7 @@ try {
       await seen(page, "Your changes are still here."); await tidy("a save that failed", ".shn"); await shot("4-failed");
       await press("Try again"); await page.locator(".shn-rows li[data-hit]").waitFor(); check(true, "trying again saves it");
     }),
-    visit("no-prices", PHONE, "delivery=none", async ({ page, shot, press, tidy }) => { await seen(page, "There are no delivery prices yet"); await shot("1-overview"); await page.getByRole("button", { name: /^Set them up/ }).click(); await tidy("the first prices", ".shn"); await shot("2-first"); await press("Save profile"); await page.locator(".shn-rows li[data-hit]").waitFor(); await shot("3-saved"); }),
+    visit("no-prices", PHONE, "delivery=none", async ({ page, shot, press, tidy }) => { await seen(page, "There are no delivery prices yet"); await shot("1-overview"); await page.getByRole("button", { name: /^Set them up/ }).click(); await tidy("the first prices", ".shn"); await shot("2-first"); await press("Save profile"); await seen(page, "Yes,"); await shot("3-saved"); }),
   ]);
   await visit("night", { ...COMPUTER, colorScheme: "dark", night: true }, "delivery=several", async ({ shot, tidy, tab, press }) => {
     await tidy("Overview at night", ".shn"); await shot("1-overview"); await tab("Profiles"); await tidy("Profiles at night", ".shn"); await shot("2-profiles");

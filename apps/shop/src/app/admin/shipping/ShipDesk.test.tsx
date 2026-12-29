@@ -239,3 +239,25 @@ it("puts the keyboard on the page that opens and back on its row", async () => {
   await open(); await press("Profiles tab"); await press("Open Usual prices"); await soon(); expect(document.activeElement?.id).toBe("shn-page");
   await press("Save"); await soon(); expect(document.activeElement?.id).toBe("shn-open-general-profile");
 });
+
+it("opens a place's price from Overview and comes back to it", async () => {
+  await open(); await press("United States3-7 daysCA$13.00All 3 books");
+  expect(document.activeElement).toBe(document.body); await soon(); expect(document.activeElement?.id).toBe("shn-us-base");
+  await type(base_("us"), "14"); await press("Save"); await soon();
+  expect(words(document.querySelector("output"))).toBe("overview"); expect(words(document.querySelector(".shn-places li[data-hit]"))).toContain("CA$14.00"); expect(document.activeElement?.closest("li")?.hasAttribute("data-hit")).toBe(true);
+});
+it("keeps asking the same question once its price is changed, and shows unfinished work on Overview", async () => {
+  w.profiles.push(heavy()); w.books[2].shippingProfileId = "h"; await open();
+  const pick = () => document.querySelectorAll<HTMLSelectElement>(".shn-ask select"); await type(pick()[0], "stool"); await press("Change this price"); await soon();
+  await type(document.activeElement as HTMLInputElement, "33"); await press("← Overview"); says("Has changes you haven't saved."); expect(pick()[0].value).toBe("stool");
+  await press("Carry on: Heavy"); await press("Save"); expect(document.querySelector(".shn-drafts")).toBeNull(); expect(words(document.querySelector(".shn-answer"))).toContain("CA$33.00");
+});
+it("sends a product somewhere new from the answer that says it can't go", async () => {
+  w.profiles[0].zones.pop(); await open(); await type(document.querySelectorAll<HTMLSelectElement>(".shn-ask select")[1], "GB");
+  await press("Send it there"); await soon(); expect(document.activeElement?.id).toBe("shn-rest");
+});
+it("leaves the owner where they went while a save was on its way", async () => {
+  await open(); await press("Change this price"); await soon(); await type(base_("ca"), "10");
+  await act(async () => { find("Save")!.click(); find("Profiles tab")!.click(); });
+  expect(words(document.querySelector("output"))).toBe("profiles"); expect(w.profiles[0].zones[0].rates[0].base).toBe(10);
+});

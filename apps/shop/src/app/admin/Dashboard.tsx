@@ -95,7 +95,7 @@ import { GuideWelcome } from "./guides/GuideWelcome";
 import { GuideRunner } from "./guides/GuideRunner";
 import { handOver } from "./helper/handOver";
 import { pagesIn, pointAt, SPOTS, SWITCHED_ON, WAYS } from "./helper/goTo";
-import { firstGuides, GUIDES, guidesForPage, TOUR, type Guide } from "./guides/guides";
+import { asDrawn, firstGuides, GUIDES, guidesForPage, TOUR, type Guide } from "./guides/guides";
 import { GUIDE_ASKED_EVENT } from "./guides/startGuides";
 import { useWrittenHelp, withWritten } from "./writtenHelp";
 import { PageHelpPanel } from "./pageHelp/PageHelpPanel";
@@ -1606,7 +1606,7 @@ export function Dashboard() {
 
       {helperOn && <Suspense fallback={null}><PageWorker appearance={appearance} tab={activeTab === "settings" ? `settings/${settingsTab}` : onStockroomPage ? `stockroom/${stockroomPageId}` : activeTab} /></Suspense>}
 
-      {guide && <GuideRunner key={guide.id} guide={guide} appearance={appearance} onGo={(page) => openMenuPage(page)} onClose={() => setGuide(null)}
+      {guide && <GuideRunner key={guide.id} guide={asDrawn(guide, features.on)} appearance={appearance} onGo={(page) => openMenuPage(page)} onClose={() => setGuide(null)}
         onDone={() => {
           if (GUIDES.includes(guide)) setDoneGuides(markGuideDone(guide.id));
           if (guide === TOUR && startedFromWelcome.current) setWelcome("after");
