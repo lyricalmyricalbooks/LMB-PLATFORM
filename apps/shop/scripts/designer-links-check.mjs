@@ -89,8 +89,12 @@ try {
     const list = page.locator("[data-on-your-website=order]");
     await list.waitFor({ timeout: 60000 });
     await list.getByRole("button", { name: "Thank-you page after paying" }).click();
-    await page.getByRole("button", { name: "Open Orders" }).waitFor({ timeout: 60000 });
-    if (await page.getByRole("button", { name: "After paying", pressed: true }).count() + await page.getByRole("tab", { name: "After paying", selected: true }).count() + await page.getByRole("radio", { name: "After paying", checked: true }).count() !== 1) throw new Error("the page before paying opened");
+    const orders = page.getByRole("button", { name: "Open Orders" });
+    const thanks = page.getByText("A sample order", { exact: true });
+    await thanks.waitFor({ timeout: 60000 });
+    await orders.click();
+    await page.getByRole("button", { name: /Back to designer/ }).click({ timeout: 15000 });
+    await thanks.waitFor({ timeout: 30000 });
     await shot(page, "order-thanks");
     await page.getByRole("button", { name: "Exit" }).click();
     await backAt(page, "orders/o1");

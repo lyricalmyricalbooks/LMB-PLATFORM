@@ -3644,6 +3644,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       showGlobal: showGlobal || undefined,
       productSlug: template.id === "productPage" && productSlug ? productSlug : undefined,
       collectionSlug: template.id === "collectionPage" && collectionSlug ? collectionSlug : undefined,
+      after: !showGlobal && after ? "paid" : undefined,
       leftTab,
       device,
       sectionId: selectedId || undefined,
