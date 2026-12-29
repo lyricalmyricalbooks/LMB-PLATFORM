@@ -782,6 +782,7 @@ popup:src/app/admin/SaleStory.tsx#ProductSales/Drawer
 popup:src/app/admin/SaleStory.tsx#SaleStory/Drawer[Website order]
 popup:src/app/admin/SalesTaxSetup.tsx#SalesTaxSetup/Drawer[Sales tax]
 popup:src/app/admin/ScanBarcodeButton.tsx#ScanBarcodeButton/Dialog
+popup:src/app/admin/SearchFigures.tsx#ClimbHigher/Dialog[Climb higher on Google]
 popup:src/app/admin/SearchFigures.tsx#WordsPeopleTyped/Dialog[What people typed]
 popup:src/app/admin/SearchWords.tsx#SearchWords/Dialog
 popup:src/app/admin/ServiceImportDialog.tsx#ServiceImportDialog/Dialog[Bring your services from a spreadsheet]
