@@ -13,7 +13,9 @@ export function openingPhoto(design: any): any | null {
     : first.type === "ImageBannerSection" ? !!s.imageUrl
     : first.type === "SplitOpeningSection" ? !!s.imageUrl && s.layout === "image-top"
     // A colour band runs under the header like a photo does (features/site/bandLayout.ts).
-    : first.type === "ProductShowcaseGridSection" ? s.gridStyle === "band"
+    // So does the picture half of "Half and half" (halfLayout.ts); the header's other half lies over the page.
+    : first.type === "MulticolumnSection" ? s.cardStyle === "halves" && !!s.imageUrl
+    : first.type === "ProductShowcaseGridSection" ? s.gridStyle === "band" || s.gridStyle === "halves" && !!s.leadImageUrl
     : (first.type === "SlideshowSection" || first.type === "VideoHeroSection") && s.wordsLook === "photo";
   return lit ? first : null;
 }

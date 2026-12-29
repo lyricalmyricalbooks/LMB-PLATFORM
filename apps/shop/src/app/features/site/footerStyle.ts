@@ -191,7 +191,8 @@ function footerDesignOwnCss(d: any = {}): string {
           + `${t} .fm-footer-signup input{height:48px;padding:0;border:0;border-radius:0;background:none;font-size:${px}px;color:${text};}${t} .fm-footer-signup input::placeholder{color:${text};opacity:.82;}`
           + `${t} .fm-footer-signup .fm-newsletter-btn{min-height:48px;padding:0 0 0 16px;border:0;background:none;box-shadow:none;font-size:${px}px;font-weight:600;letter-spacing:0;text-transform:none;color:${text};}`
           + `${t} .fm-footer-signup .fm-newsletter-btn:hover{text-decoration:underline;text-underline-offset:5px;transform:none;}`;
-      return `${t}{border-top-width:0;}`
+      // The big name's line is taller than its letters; clipped, the page ends at the footer and not a few pixels below it.
+      return `${t}{border-top-width:0;overflow-y:clip;}`
         + `${t} .fm-footer-main{display:block;padding-bottom:0;}`
         + `${t} .fm-footer-brand{display:block;width:auto;max-width:none;border:0;padding:0;margin:0;text-align:left;}`
         + `${t} .fm-footer-signup{border:0;padding:0;margin:0;}`

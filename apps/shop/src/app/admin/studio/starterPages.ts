@@ -261,6 +261,29 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     shopWords: { ...CALM_WORDS, catalogAllCategories: "Everything", footerAbout: "", navShopLabel: "Everything", footerLinkShop: "Everything", footerCopyright: "© {year} {name}", notFoundTitle: "Nobody home", notFoundBody: "The page may have moved, or the link may be wrong.", notFoundShop: "See everything", cartTitle: "Your bag", cartCheckoutButton: "Check out", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", relatedHeading: "Next to the others", productDescriptionLabel: "", coSummary: "Your order", coSlipFooter: "", cartUpsellHeading: "Goes with it" },
   },
+  "starter-duo": {
+    words: {
+      about: page(p("Merrin is a long room with a kiln at one end and a kettle at the other. Joan started it to have somewhere to make pots. People kept asking if they could try."), p("So half the week we make things to sell, and half the week we show people how. The pots on the shelf and the ones you make come out of the same kiln."), p("Nobody has ever gone home without a pot. Some have gone home with a flat one.")),
+      contact: page(p("Ask about an evening, an order or a pot that arrived in two. We answer within one working day.")),
+      shipping: page(h2("Delivery"), p("Pots leave within three working days, wrapped twice. We email you a tracking link."), h2("Cost"), p("Worked out at checkout from your address and the weight of the box."), h2("Broken in the post"), p("Send us a photo and we send another. You don't need to post the pieces back."), h2("Returns"), p("Send anything back within 30 days and you get your money back."), h2("Classes"), p("Move your place or get a refund up to two days before.")),
+    },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/merrin/shelf.webp", alt: "A drawing of three shelves of mugs, bowls and jugs", ctaText: "", ctaUrl: "" },
+    contact: { title: "Ask us anything", subtitle: "An evening, an order, or a pot that arrived in two. We answer within one working day.", buttonLabel: "Send message" },
+    sections: {
+      "page:about": [
+        { type: "PageContentSection", settings: { design: "half", photoSide: "left", titleOverride: "A kiln at one end, a kettle at the other", showTitle: true, showBody: true, imageUrl: "/starters/merrin/shelf.webp", imageAlt: "A drawing of three shelves of mugs, bowls and jugs" } },
+        { type: "MulticolumnSection", settings: { cardStyle: "halves", leadSide: "right", title: "When the door is open", subtitle: "", imageUrl: "/starters/merrin/teacher.webp", imageAlt: "A drawing of a potter in a clay-coloured apron", items: [
+          { title: "Monday", body: "Glaze night, and that's all" }, { title: "Tuesday to Friday", body: "10:00 to 17:00, then the evening class" }, { title: "Saturday", body: "10:00 to 14:00, and there's cake" }, { title: "Sunday", body: "Closed. The kiln is too hot." } ] } },
+      ],
+      "page:contact": [
+        { type: "ContactFormSection", settings: { layout: "photo", photoSide: "left", fieldLook: "boxes", title: "Ask us anything", subtitle: "An evening, an order, or a pot that arrived in two. We answer within one working day.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "hello@merrin.example", imageUrl: "/starters/merrin/three.webp", imageAlt: "A drawing of a laughing potter in a red shirt and brown apron" } },
+      ],
+      "page:shipping-returns": [
+        { type: "PageContentSection", settings: { design: "half", photoSide: "left", bodyRows: "lines", rowHeads: "plain", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: "/starters/merrin/nest.webp", imageAlt: "A drawing of four stacked bowls with blue rims" } },
+      ],
+    },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "", navShopLabel: "Everything", footerLinkShop: "Everything", footerCopyright: "© {year} {name}", notFoundTitle: "This one didn't survive the kiln", notFoundBody: "The page may have moved, or the link may be wrong.", notFoundShop: "See everything", cartTitle: "Your bag", cartCheckoutButton: "Check out", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", relatedHeading: "Goes with it", productDescriptionLabel: "", coSummary: "Your order", coSlipFooter: "", cartUpsellHeading: "Goes with it" },
+  },
   "starter-mural": {
     words: {
       about: page(p("Ordway is five people in one room, making clothes that go together. We started because our own wardrobes didn't."), p("Every new piece has to work with everything already on the rail. If it needs something new to go with it, we don't make it."), p("That's why there are fourteen things here and not four hundred.")),

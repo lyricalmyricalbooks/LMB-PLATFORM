@@ -53,6 +53,8 @@ import { wantsLightText } from "../features/site/colorSchemes";
 import { ColourBandSection } from "../features/site/ColourBands";
 import { ProductRowsSection } from "../features/site/ProductRows";
 import { ProductLineSection, RoomScene } from "../features/site/RoomScene";
+import { HalfListSection, Halves } from "../features/site/Halves";
+import { halfSide } from "../features/site/halfLayout";
 import { ProductWallSection } from "../features/site/ProductWall";
 import { CardLines } from "../features/site/CardLines";
 import { ShopDrawing, shopDrawingUrl } from "../features/site/shopDrawing";
@@ -1704,6 +1706,26 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
       </section>
     );
   }
+  // "Half and half" (29 December 2026): a picture on one half, the words as ruled rows on the other (Halves.tsx).
+  if (settings.cardStyle === "halves") {
+    return (
+      <Halves side={halfSide(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
+        picture={settings.imageUrl ? <div className="fm-hv-side"><StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="lazy" decoding="async" sizes="(min-width: 768px) 50vw, 100vw" alt={settings.imageAlt || ""} /></div> : null}>
+        {(settings.title || settings.subtitle) && <div>
+          {settings.title && <h2 className="fm-hv-title" style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
+          {settings.subtitle && <p className="fm-hv-note" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+        </div>}
+        <ul className="fm-hv-rows" data-labels="">
+          {items.map((item: any, idx: number) => (
+            <li key={idx} {...blockEditAttrs(item, idx)} className="fm-hv-row">
+              <h3 className="fm-hv-label" style={settings.headingColor ? { color: settings.headingColor } : undefined}>{item.title || fb("MulticolumnSection.item.title")}</h3>
+              <div className="fm-hv-text" style={bStyle(settings)}>{item.body && <p>{item.body}</p>}{item.linkText && <a href={siteHref(item.linkUrl)} className="fm-names-more">{item.linkText}</a>}</div>
+            </li>
+          ))}
+        </ul>
+      </Halves>
+    );
+  }
   // Photos on top, no boxes (Commission, 23 December 2026). CSS `.fm-mc-plain*`.
   if (settings.cardStyle === "plain") {
     return (
@@ -2657,6 +2679,13 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
   if (settings.gridStyle === "line") return items.length ? (
     <ProductLineSection settings={settings} products={found} design={design} hrefOf={productCardHref} linkHref={siteHref} onOpen={openBook} follow={followInPage}
       viewLabel={(title) => sc("sectionViewBook", { title })} headStyle={hStyle(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
+      attrsOf={(book, idx) => blockEditAttrs({ id: book.id || productSlug(book) }, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
+  ) : <EmptyProductRow settings={settings} />;
+  // "Half and half" (29 December 2026): a picture on one half, the products as ruled rows on the other (Halves.tsx).
+  if (settings.gridStyle === "halves") return items.length ? (
+    <HalfListSection settings={settings} products={found} design={design} hrefOf={productCardHref} linkHref={siteHref} onOpen={openBook} follow={followInPage}
+      viewLabel={(title) => sc("sectionViewBook", { title })} headStyle={hStyle(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
+      picture={settings.leadImageUrl ? <div className="fm-hv-side"><StyledImage src={settings.leadImageUrl} settings={settings} fieldKey="leadImageUrl" loading={settings.__nearTop ? "eager" : "lazy"} fetchPriority={settings.__nearTop ? "high" : undefined} decoding="async" sizes="(min-width: 768px) 50vw, 100vw" alt={settings.leadImageAlt || ""} /></div> : null}
       attrsOf={(book, idx) => blockEditAttrs({ id: book.id || productSlug(book) }, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
   ) : <EmptyProductRow settings={settings} />;
   // "Names" (24 December 2026): the products as a list of large names and prices, beside one photo. CSS `.fm-names*`.

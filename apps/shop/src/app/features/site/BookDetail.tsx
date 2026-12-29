@@ -131,6 +131,7 @@ import { BandWord, StandingProducts } from "./ColourBands";
 import { accentPanel, bandVars, productColour } from "./bandLayout";
 import { lineSizes, roomVars } from "./roomLayout";
 import { ProductRows } from "./ProductRows";
+import { HalfPicture, HalfRows } from "./Halves";
 import { nameFit } from "./rowLayout";
 import { productPageCss, productPageFontNames, photosOnTop, productPageLayout, panelsOn, groupedLayout, photosFromEdge, titleFitSize } from "./productPageStyle";
 import { roomForBar } from "./roomForBar";
@@ -1310,6 +1311,9 @@ export default function BookDetail() {
   // ── Buy card blocks (Studio 2.9) ── each built-in returns exactly the JSX the card had before it became a list.
   /** How many choices share the wide row with the button ("Panels"): colours stand beside the photo instead. */
   const choiceCount = !panels || !book ? 1 : usesOptionPicker(book) ? productOptions(book).find((o) => !(tokenSource.pdpSwatchStyle === "swatches" && isSwatchOptionName(o.name)))?.values.length || 0 : editionDropdown ? 2 : book.variants?.length || 1;
+  // "The price inside the button" (`pdpButtonPrice`): the line with the price goes while the button says it.
+  const priceInButton = tokenSource.pdpButtonPrice === true && retailPrice > 0 && !isOnSale && !isOutOfStock && !isComingSoon && !launchList && !repeatEvery && !paysWhatTheyWant(book, selectedVariant || undefined)
+    ? formatPrice(retailPrice * (qtyStepper ? Math.max(qty, qtyMin) : 1)) : "";
   const renderBlock = (block: ProductBlock): React.ReactNode => {
     switch (block.type) {
       case "tag": {
@@ -1375,7 +1379,7 @@ export default function BookDetail() {
                             {getCopy(settings?.design, "saveAmount", { amount: formatPrice(getBookPrice(book, true) - getBookPrice(book)) })}
                           </span>}
                         </>
-                      ) : (
+                      ) : priceInButton ? null : (
                         <span className="fm-pdp-price" translate={retailPrice > 0 ? "no" : undefined} data-long={retailPrice > 0 && (selectedVariant ? editionPriceText(retailPrice) : bookPriceText()).length > 10 ? "" : undefined}>
                           {retailPrice > 0 ? (selectedVariant ? editionPriceText(retailPrice) : bookPriceText()) : getCopy(settings?.design, "priceOnRequest")}
                         </span>
@@ -1585,7 +1589,7 @@ export default function BookDetail() {
                       ) : added ? (
                         <><Check size={14} strokeWidth={3} /> {getCopy(settings?.design, "bookAdded")}</>
                       ) : (
-                        <>{storefrontDesign.buttonIcons !== false && <ShoppingBag size={14} />} {isPreorder ? getCopy(settings?.design, "preorderButton") : repeatEvery ? getCopy(settings?.design, "pdpRepeatStart", { price: formatPrice(repeatEach * (qtyStepper ? Math.max(qty, qtyMin) : 1)) }) : (storefrontDesign.addToBagLabel || settings?.design?.addToBagLabel || getCopy(settings?.design, "addToBagLabel"))}</>
+                        <>{storefrontDesign.buttonIcons !== false && <ShoppingBag size={14} />} {isPreorder ? getCopy(settings?.design, "preorderButton") : repeatEvery ? getCopy(settings?.design, "pdpRepeatStart", { price: formatPrice(repeatEach * (qtyStepper ? Math.max(qty, qtyMin) : 1)) }) : (storefrontDesign.addToBagLabel || settings?.design?.addToBagLabel || getCopy(settings?.design, "addToBagLabel"))}{priceInButton && <span className="fm-cta-price" translate="no">{priceInButton}</span>}</>
                       )}
                     </m.button>}
 
@@ -1771,6 +1775,11 @@ export default function BookDetail() {
     return <>
       {behind && <div className="fm-gp-behind" data-studio-target="style:productCard" data-studio-label="Large letters behind the photo"><BandWord text={behind} design={tokenSource} /></div>}
       <div className="fm-gp-what">{group("name", draw((t) => t === "tag" || t === "heading"))}{group("words", <>{words}{draw((t) => !named.includes(t))}</>)}</div>
+      {/* "Half and half": the facts are a second pair of halves, beside the product's second photo. */}
+      {grouped === "halves" && photos[1] && !isVideoItem(photos[1]) && <div className="fm-gp-second fm-hv-side" data-studio-target="style:productCard" data-studio-label="Second photo">
+        <img src={photos[1].url} {...photoSrcSet(photos[1], "(min-width: 1024px) 50vw, 100vw")} alt="" loading="lazy" decoding="async" className={productImageFitClass} style={framingStyle(photos[1])} />
+        <PhotoToneDefs photo={photos[1]} />
+      </div>}
       <div className="fm-gp-how">{group("price", draw((t) => t === "price"))}{group("facts", draw((t) => t === "details"))}{group("pick", draw((t) => t === "formats"))}{group("buy", draw((t) => buying.includes(t)))}</div>
     </>;
   };
@@ -1904,7 +1913,7 @@ export default function BookDetail() {
           )}
 
           {/* Style › Product page › Product page design (frame designs): empty is the boxed buy card. */}
-          <div ref={pageWide ? trackStart : undefined} style={grouped === "band" ? bandVars(productColour(settings?.design, book), tokenSource, tokenSource.bandWordColor) : grouped === "counter" ? { ...accentPanel(tokenSource, tokenSource.pdpBarColor), ...nameFit(tokenSource, book?.title) } : grouped === "scene" ? roomVars(tokenSource, book, tokenSource.pdpWallColor) : undefined} data-pdp-layout={productPageLayout(tokenSource) || undefined} className={`fm-pdp-grid mt-8 lg:mt-10 grid grid-cols-1 ${onTop ? "" : "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"} gap-10 xl:gap-14 items-start ${
+          <div ref={pageWide ? trackStart : undefined} style={grouped === "band" ? bandVars(productColour(settings?.design, book), tokenSource, tokenSource.bandWordColor) : grouped === "counter" ? { ...accentPanel(tokenSource, tokenSource.pdpBarColor), ...nameFit(tokenSource, book?.title) } : grouped === "halves" ? bandVars(productColour(settings?.design, book), tokenSource) : grouped === "scene" ? roomVars(tokenSource, book, tokenSource.pdpWallColor) : undefined} data-pdp-layout={productPageLayout(tokenSource) || undefined} className={`fm-pdp-grid mt-8 lg:mt-10 grid grid-cols-1 ${onTop ? "" : "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"} gap-10 xl:gap-14 items-start ${
             productContentPosition === "left" ? "lg:[&>*:first-child]:order-2 lg:[&>*:last-child]:order-1" : ""
           }`}>
 
@@ -2248,6 +2257,18 @@ export default function BookDetail() {
                 const to = productHref((rel as any).slug || rel.id);
                 return <WallProduct key={rel.id} product={rel} design={tokenSource} href={siteHref(to)} cell={{ across: 1, down: 1, phone: otherBooks.length % 2 && i === otherBooks.length - 1 ? 2 : 1 }} label={rel.title || ""} onOpen={(e) => followInPage(e, () => navigate(to))} />;
               })}
+            </div>
+          </section>
+        ) : tokenSource.relatedLook === "halves" ? (
+          // "Half and half": the one under the pointer large on one side, all of them as ruled rows on the other (Halves.tsx).
+          <section data-section="products" {...regionProps("relatedBooks")} data-ga-list="Related books" className="fm-hv relative z-10" data-side="right">
+            <HalfPicture products={otherBooks} design={settings?.design} />
+            <div className="fm-hv-words">
+              <h2 {...regionProps("relatedHeading")} className="fm-hv-title">{related.artist ? getCopy(settings?.design, "relatedArtistHeading", { artist: related.artist }) : getCopy(settings?.design, "relatedHeading")}</h2>
+              <HalfRows attrs={regionProps("relatedGrid")} design={tokenSource} items={otherBooks.map((rel) => {
+                const to = productHref((rel as any).slug || rel.id);
+                return { product: rel, href: siteHref(to), label: rel.title || "", onOpen: (e: any) => followInPage(e, () => navigate(to)) };
+              })} />
             </div>
           </section>
         ) : tokenSource.relatedLook === "rows" ? (

@@ -78,7 +78,7 @@ export function accentPanel(design: any, own?: unknown): CSSProperties {
 
 /** The checkout's own panel of colour (Checkout design): the owner's, else the colour of the first product in the bag, else the accent. */
 export const checkoutPanel = (design: any, first: any): CSSProperties =>
-  design?.checkoutLook === "line" ? bandVars(clean(design?.checkoutSlipBg) || clean(design?.surfaceColor) || clean(design?.backgroundColor) || "#ffffff", design) : design?.checkoutLook === "band" ? bandVars(clean(design?.checkoutSlipBg) || productColour(design, first), design) : accentPanel(design, design?.checkoutSlipBg);
+  design?.checkoutLook === "line" ? bandVars(clean(design?.checkoutSlipBg) || clean(design?.surfaceColor) || clean(design?.backgroundColor) || "#ffffff", design) : design?.checkoutLook === "band" || design?.checkoutLook === "halves" ? bandVars(clean(design?.checkoutSlipBg) || productColour(design, first), design) : accentPanel(design, design?.checkoutSlipBg);
 
 /** The colour a whole page has (its header too): a product's page in the Colour bands design, a category's on the Colour bands shop page. */
 export function pageColour(design: any, look: any, path: string, books: any[]): string {

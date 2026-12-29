@@ -24,7 +24,7 @@ import { useCurrency } from "../CurrencyContext";
 import { StorefrontThemeStyle } from "../features/site/StorefrontThemeStyle";
 import { bagIsPage } from "../features/site/bagMode";
 import { roomVars } from "../features/site/roomLayout";
-import { accentPanel, bandVars, productColour } from "../features/site/bandLayout";
+import { accentPanel, bandColours, bandVars, productColour } from "../features/site/bandLayout";
 import { cartDrawerCss, cartDrawerFontNames, cartDrawerWidth, relatedHeadCss } from "../features/site/cartDrawerStyle";
 import { googleFontHref } from "../features/site/fonts";
 import { useFocusTrap } from "../lib/useFocusTrap";
@@ -329,6 +329,8 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
 
   /** Style › Bag › Bag design, for the designs whose look is in styles/page-looks.css. */
   const bagLook = BAG_LOOKS.includes(design?.cartDrawerDesign) ? design.cartDrawerDesign : "";
+  /** "Half and half": the half with the total takes the colour of the first product in the bag, or the owner's own. */
+  const bagHalf = bagLook === "halves" ? bandVars(design?.bagSummaryColor || (cart.length ? productColour(design, booksMap.get(cart[0].id) || cart[0]) : bandColours(design)[0]), design) : undefined;
   const inside = (
           <>
             <StorefrontThemeStyle design={design} />
@@ -601,7 +603,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
           </>
   );
   if (page) return (
-    <div ref={drawerRef} data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag page" data-fm-checkout data-bag-look={bagLook || undefined} data-whole={bagLook && design?.catalogImageFit === "contain" ? "" : undefined} className="fm-bag fm-bag-page" data-empty={cart.length ? undefined : ""}>
+    <div ref={drawerRef} data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag page" data-fm-checkout data-bag-look={bagLook || undefined} data-whole={bagLook && design?.catalogImageFit === "contain" ? "" : undefined} className="fm-bag fm-bag-page" data-empty={cart.length ? undefined : ""} style={bagHalf}>
       {inside}
     </div>
   );
@@ -636,7 +638,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
             initial={fullBag ? { y: "100%" } : { x: fromLeft ? "-100%" : "100%" }} animate={fullBag ? { y: 0 } : { x: 0 }} exit={fullBag ? { y: "100%" } : { x: fromLeft ? "-100%" : "100%" }}
             transition={{ type: "spring", damping: 28, stiffness: 220 }}
             className={`fm-bag fixed top-0 h-[100dvh] w-full z-[70] flex flex-col ${fromLeft || fullBag ? "left-0" : "right-0"}`}
-            style={{ maxWidth: fullBag ? "none" : cartDrawerWidth(design) }}
+            style={{ ...bagHalf, maxWidth: fullBag ? "none" : cartDrawerWidth(design) }}
           >
             {inside}
           </m.div>
