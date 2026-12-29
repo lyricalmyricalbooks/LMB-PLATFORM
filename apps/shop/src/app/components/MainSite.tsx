@@ -993,7 +993,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
             // Hidden or left empty, the page still has a main heading for screen readers and search.
             if (p.hidden) return <h1 key={p.id} className="sr-only">{categoryName || catalogTitle || getCopy(activeDesign, "navShopLabel")}</h1>;
             // On the wall the page's name can stand in a cell of its own, among the products.
-            if (wallWords) return buttonsWithTitle ? <Fragment key={p.id}>{piece("categories", <>{joined && filterBar}{chips}</>, "chips")}</Fragment> : null;
+            if (wallWords) return buttonsWithTitle ? <Fragment key={p.id}>{piece("categories", <>{filterBar && (joined ? filterBar : <div className="fm-wall-loose">{filterBar}</div>)}{chips}</>, "chips")}</Fragment> : null;
             return (
               <Fragment key={p.id}>
                 {collectionSlug === "all" && !catalogTitle && !namedCategory && <h1 className="sr-only">{getCopy(activeDesign, "navShopLabel")}</h1>}

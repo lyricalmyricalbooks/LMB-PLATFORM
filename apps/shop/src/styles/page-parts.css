@@ -390,6 +390,8 @@ a.fm-joined-photo:focus-visible { outline: 3px solid currentColor; outline-offse
 .fm-wall-photo.fm-wall-whole > img { inset: 10%; width: 80%; height: 80%; object-fit: contain; }
 .fm-wall-strip { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; margin: 0; padding: 8px 10px; border-top: var(--wall-line, 1.5px) solid rgb(var(--fg-rgb)); background: var(--bg-color); font-size: 13px; line-height: 1.35; }
 .fm-wall-strip > * { min-width: 0; margin: 0; }
+/* A filter bar that isn't the joined row, above the wall. */
+.fm-wall-loose { padding-block: 14px; }
 .fm-wall-strip .fm-card-title { font-family: var(--body-font); font-size: inherit; font-weight: 600; flex: 1 1 auto; width: min-content; min-width: min(100%, 9ch); overflow-wrap: break-word; }
 .fm-wall-strip .fm-card-price-wrap { flex: none; font-weight: 600; }
 .fm-wall-strip .fm-card-price-old { margin-right: 6px; font-weight: 400; opacity: .7; }

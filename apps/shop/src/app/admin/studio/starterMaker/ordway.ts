@@ -66,6 +66,8 @@ export const ORDWAY: Recipe = {
     footerGroups: [{ id: "explore", heading: "" }, { id: "help", heading: "" }, { id: "connect", heading: "" }],
   },
   extra: {
+    // Paid, unpaid and a form's mistake sit on the raised panel here, a little darker than the page.
+    successColor: "#185a3e", warningColor: "#6b5315", dangerColor: "#a2341d",
     sentenceWords: true, photosNoBackdrop: true, headingTracking: 0, wordmarkTracking: -0.01, logoColor: "#131415", showQtyStepper: false, pageWidth: "full", baseFontSize: 16, pageGrid: true, pageGridSide: 24, pageGridSidePhone: 16, pageGridGap: 16, pageGridRow: 48, pageGridSpace: 80,
     pageTitleSizePx: 120, pageTitleSizePxMobile: 64, pageTitleWeight: "800", pageTitleUppercase: false, pageTextWidthPx: 680, pageBodySize: "lg", pageShowEyebrow: false, pageShowRule: false, utilityPagesDesign: "open",
     headerRowHeight: 64, headerLineColor: "#131415", headerActionsAsWords: true, headerWordsSize: 15, hideHeaderAccount: true, phoneHeaderBagOnly: true, wordmarkWeight: 800, wordmarkSize: 2.4, wordmarkSizePhone: 32, navLinkSize: 15, navLinkWeight: "500", navLinkOpacity: 1, navGap: 24, navShopLink: "only",

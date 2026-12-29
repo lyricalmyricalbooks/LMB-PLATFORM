@@ -1345,7 +1345,7 @@ export default function BookDetail() {
       }
       case "price": {
         // Every choice shows its own price on a line of its own, so the one above them can go (`pdpPriceOnChoices`).
-        if (tokenSource.pdpPriceOnChoices === true && tokenSource.pdpChipRows === true && editionShowPrice && !isOnSale && (usesOptionPicker(book) ? productOptions(book).length === 1 : (book.variants?.length || 0) > 1)) return descriptionFirst && !panels ? <Fragment key={block.id}>{descriptionPart()}</Fragment> : null;
+        if (!panels && tokenSource.pdpPriceOnChoices === true && tokenSource.pdpChipRows === true && editionShowPrice && !isOnSale && (usesOptionPicker(book) ? productOptions(book).length === 1 : (book.variants?.length || 0) > 1)) return descriptionFirst ? <Fragment key={block.id}>{descriptionPart()}</Fragment> : null;
         return <Fragment key={block.id}>
                   <div data-section="colors" className={`flex flex-wrap items-end gap-x-5 gap-y-3 w-full ${productAlignment === "center" ? "justify-center" : "justify-between"}`}>
                     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">

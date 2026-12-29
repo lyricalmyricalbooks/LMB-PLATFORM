@@ -296,7 +296,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
   },
   "starter-mural": {
     releases: [{ version: 1, date: "2026-12-29", note: "The first version, in Red, Blue, Green and Pink." }],
-    looks: { red: "h4nlo7", blue: "a1slsm", green: "10bhcc8", pink: "1ye730x" },
+    looks: { red: "1n6cl98", blue: "1g3hldn", green: "7c29y5", pink: "1d60k6u" },
   },
   "starter-photobooks": {
     releases: [
