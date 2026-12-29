@@ -35,6 +35,7 @@ export function FooterGiantName({ design, name, style }: { design: any; name: st
   // "Side by side": the size is worked out from the letters alone (computer and phone), so it needs no measuring.
   const sides = footerDesign(design) === "sides" ? sidesNameSizes(name, design?.footerGiantSize) : null;
   const fit = design?.footerNameFit === true && !sides;
+  const last = design?.footerNameLast === true;
   const size = giantNameSize(name, design?.footerGiantSize);
   const scale = Math.max(30, Math.min(100, Number(design?.footerGiantSize) || 100)) / 100;
   useLayoutEffect(() => {
@@ -48,8 +49,8 @@ export function FooterGiantName({ design, name, style }: { design: any; name: st
       const now = parseFloat(getComputedStyle(el).fontSize), needs = words.getBoundingClientRect().width;
       if (!now || !needs) return;
       const whole = now * width / needs;
-      // A very short name stops at a third of the width in height, so the footer never takes over the page.
-      if (fit) el.style.fontSize = `${Math.floor(Math.min(whole * 0.995, width / 3) * scale * 10) / 10}px`;
+      // A very short name stops at a third of the width in height, so the footer never takes over the page. As the last thing on the page it may stand at half.
+      if (fit) el.style.fontSize = `${Math.floor(Math.min(whole * 0.995, width / (last ? 2 : 3)) * scale * 10) / 10}px`;
       else if (needs > width + 1) el.style.fontSize = `${Math.floor(whole * 9.95) / 10}px`;
     };
     measure();
@@ -58,6 +59,6 @@ export function FooterGiantName({ design, name, style }: { design: any; name: st
     let live = true;
     void document.fonts?.ready?.then(() => { if (live) measure(); });
     return () => { live = false; watch?.disconnect(); };
-  }, [fit, name, scale, size, Boolean(sides), style?.fontFamily]);
-  return <p ref={ref} className="fm-footer-giant text-white" aria-hidden="true" data-studio-target="style:footer|style:logo" data-studio-label="Footer big name" style={{ ...style, ...(sides ? { "--fm-giant": sides.desktop, "--fm-giant-phone": sides.phone } as CSSProperties : { fontSize: size }) }}><span>{name}</span></p>;
+  }, [fit, last, name, scale, size, Boolean(sides), style?.fontFamily]);
+  return <p ref={ref} className="fm-footer-giant text-white" data-last={last ? "" : undefined} aria-hidden="true" data-studio-target="style:footer|style:logo" data-studio-label="Footer big name" style={{ ...style, ...(sides ? { "--fm-giant": sides.desktop, "--fm-giant-phone": sides.phone } as CSSProperties : { fontSize: size }) }}><span>{name}</span></p>;
 }

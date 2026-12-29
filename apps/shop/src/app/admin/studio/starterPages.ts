@@ -195,6 +195,29 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "", newsletterHeading: "New things, a few times a year", newsletterText: "", notFoundTitle: "This page isn't here", cartCheckoutButton: "Check out", cartTitle: "Bag", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", specDimensions: "Size", specMaterial: "Made of", relatedHeading: "Goes with", productDescriptionLabel: "", specDelivery: "Delivery", specDeliveryText: "Leaves within two working days.", specDeliveryLink: "Delivery and returns", newsletterPlaceholder: "Your email", footerCopyright: "© {year} {name}", coSummary: "Your order", trackTitle: "Track your order", coSlipFooter: "" },
   },
+  "starter-mural": {
+    words: {
+      about: page(p("Ordway is five people in one room, making clothes that go together. We started because our own wardrobes didn't."), p("Every new piece has to work with everything already on the rail. If it needs something new to go with it, we don't make it."), p("That's why there are fourteen things here and not four hundred.")),
+      contact: page(p("Ask about a size, an order or a repair. We answer within one working day.")),
+      shipping: page(h2("Delivery"), p("Orders leave within two working days. We email you a tracking link when the parcel is on its way."), h2("Cost"), p("Worked out at checkout from your address and the weight of the parcel."), h2("Returns"), p("Send anything back within 30 days, unworn. You get your money back the day the parcel reaches us."), h2("Wrong size"), p("Tell us which one you need and we hold it for you while yours is in the post.")),
+    },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/ordway/crew.webp", alt: "Four people side by side in the same few clothes, on yellow", ctaText: "", ctaUrl: "" },
+    contact: { title: "Contact", subtitle: "Ask about a size, an order or a repair. We answer within one working day.", buttonLabel: "Send message" },
+    sections: {
+      "page:about": [
+        { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 720, photoHeightPhone: 320, paddingTop: 0, paddingBottom: 0, items: [{ title: "", imageUrl: "/starters/ordway/crew.webp", imageUrl__focalX: 50, imageUrl__focalY: 50, alt: "Four people side by side in the same few clothes, on yellow" }] } },
+        { type: "PageContentSection", settings: { design: "story", wordsStart: "edge", titleOverride: "Five people, fourteen things", showTitle: true, showBody: true } },
+        { type: "ProductShowcaseGridSection", settings: { gridStyle: "wall", title: "Start with these", note: "", linkText: "See everything", linkUrl: "/collections/all", wordsAfter: 0, firstLarge: false, showBar: false, showPick: false, productSource: "all", productLimit: 3, columnsDesktop: 4, columnsMobile: 2, overlayOpacity: 0, paddingTop: 0, paddingBottom: 0, mobilePaddingTop: 0, mobilePaddingBottom: 0 } },
+      ],
+      "page:contact": [
+        { type: "ContactFormSection", settings: { layout: "photo", fieldLook: "boxes", fieldColor: "#ffffff", title: "Contact", subtitle: "Ask about a size, an order or a repair. We answer within one working day.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "hello@ordway.example", imageUrl: "/starters/ordway/zip2.webp", imageAlt: "Someone in a red zip jacket, hands in pockets" } },
+      ],
+      "page:shipping-returns": [
+        { type: "PageContentSection", settings: { design: "half", bodyRows: "lines", rowHeads: "plain", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: "/starters/ordway/duffel.webp", imageAlt: "A green duffel bag" } },
+      ],
+    },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "", navShopLabel: "Clothing", footerLinkShop: "Everything", footerCopyright: "© {year} {name}", notFoundTitle: "Nothing here", notFoundBody: "The page may have moved, or the link may be wrong.", notFoundShop: "Go to the shop", cartTitle: "Bag", cartCheckoutButton: "Check out", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", relatedHeading: "Wear it with", productDescriptionLabel: "", tabSizeGuide: "Size help" },
+  },
   "starter-photobooks": {
     words: {
       about: page(p("Halfpenny Books began with a second-hand press that nobody else would move. It came with its manual, a tin of orange ink and three missing bolts."), p("We make books of photographs that would be lost on a phone. Each starts as a box of prints on the table, and stays there until the order feels right."), p("We print small runs, usually 600. When a book sells out we ask the photographer whether to print it again.")),

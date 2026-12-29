@@ -148,6 +148,12 @@ function shapes(kind: string, o: Draw) {
         const n = d.across, g = o.s.tileGap === "none" ? 0 : 2, w = (120 - g * (n - 1)) / n;
         return Array.from({ length: n }, (_, i) => i).flatMap(i => [b(i * (w + g), 8, w, 64, true, `b${i}`), <rect key={`sc${i}`} x={i * (w + g)} y="54" width={w} height="18" fill="#000" fillOpacity="0.32" />, <rect key={`t${i}`} x={i * (w + g) + 4} y="62" width={w * 0.6} height="4" fill="#fff" />]);
       }
+      if (o.s.gridStyle === "wall") {
+        const n = Math.max(3, d.across), w = 120 / n, cells = Array.from({ length: n - 2 }, (_, i) => i);
+        return [b(0, 9, w * 2 - 0.8, 63, true, "large"), <rect key="bar" x="0" y="2" width="120" height="0.8" fill="currentColor" />, line(3, 4.5, 14, true, "b1"), line(24, 4.5, 14, false, "b2"), line(45, 4.5, 14, false, "b3"),
+          ...cells.map(i => b((i + 2) * w, 9, w - (i === n - 3 ? 0 : 0.8), 31, true, `a${i}`)), <rect key="words" x={2 * w} y="40.8" width={w - 0.8} height="31.2" fill="currentColor" />,
+          ...cells.slice(1).map(i => b((i + 2) * w, 40.8, w - (i === n - 3 ? 0 : 0.8), 31.2, true, `c${i}`))];
+      }
       if (o.s.gridStyle === "plain" || o.s.gridStyle === "ruled") {
         const n = d.across, ruled = o.s.gridStyle === "ruled", w = (120 - (n - 1) * 1.5) / n;
         return [line(3, 5, 30, true), ...Array.from({ length: n }, (_, i) => i).flatMap(i => [b(i * (w + 1.5), 14, w, 42, true, `b${i}`), line(i * (w + 1.5) + 3, 60, w * 0.6, false, `t${i}`), line(i * (w + 1.5) + 3, 65, w * 0.35, false, `p${i}`),

@@ -10,7 +10,7 @@ export const STYLE_TOPICS: Record<string, TopicSpec[]> = {
   header: [
     topic("layout", "Layout", "layout",
       set("Where things sit", "headerLayout=Layout", "logoPosition=Logo sits", "navAroundLogo=Links on both sides of the logo", "showSecondaryNavigation=Second row of links"),
-      set("Size", "headerRowHeight=Height of the header", "logoHeight=Height of the logo", "headerWordsSize=Size of the words", "hideHeaderLine=No line under it"),
+      set("Size", "headerRowHeight=Height of the header", "logoHeight=Height of the logo", "headerWordsSize=Size of the words", "hideHeaderLine=No line under it", "headerLineColor=Colour of that line"),
       set("Links", "navStyle=Style", "navShopLink=“Shop” link", "showStoreChromeOnUtilityPages=Also on small pages")),
     topic("colours", "Colours", "colour", set("", "headerBg=Background", "headerColor=Words")),
     topic("scrolling", "While scrolling", "move",
@@ -58,7 +58,9 @@ export const STYLE_TOPICS: Record<string, TopicSpec[]> = {
   // ── Shop and product pages ──
   products: [
     topic("grid", "Grid", "layout",
-      set("", "shopPageLayout=Layout", "productColumnsDesktop=Columns", "productColumnsMobile=Columns on phones", "fitFewProducts=Bigger cards when a row isn’t full", "catalogGridGap=Space between cards")),
+      set("", "shopPageLayout=Layout", "productColumnsDesktop=Columns", "productColumnsMobile=Columns on phones", "fitFewProducts=Bigger cards when a row isn’t full", "catalogGridGap=Space between cards"),
+      set("Wall", "shopWallLarge=First product large", "wallCellHeight=Height of a cell", "wallLineWidth=Thickness of the lines", "wallLargeColor=Behind the large product", "wallWordsColor=Cell of words"),
+      sw("shopWallWords=The title among the products", "shopWallWordsAfter=After how many")),
     topic("card", "The whole card", "card", set("", "cardDesign=Design", "productCardStyle=Frame", "productHoverEffect=When pointed at")),
     topic("photo", "Photo", "photo",
       set("", "imageAspectRatio=Shape", "photoOutline=Outline", "photosNoBackdrop=Nothing behind cut-out photos", "showCardHoverPhoto=Second photo when pointed at", "placeholderImageUrl=When there is no photo")),
@@ -88,7 +90,7 @@ export const STYLE_TOPICS: Record<string, TopicSpec[]> = {
       set("Words", "catalogHeading=Title", "catalogIntro=Line under it", "showCatalogCount=Say how many products"),
       set("Letters", "catalogHeadingFont=Font", "catalogHeadingSize=Size", "catalogHeadingSizeMobile=Size on phones", "catalogHeadingCase=Capitals", "catalogHeadingColor=Colour")),
     topic("filterBar", "Filter bar", "list",
-      sw("showShopFilterBar=Show the bar", "shopFilterBarLook=Style", "shopFilterBarFont=Font", "shopFilterBarBorderColor=Outline colour", "shopFilterBarActiveColor=Picked button", "shopFilterBarCounts=Say how many", "shopFilterBarInStock=“In stock” button")),
+      sw("showShopFilterBar=Show the bar", "shopFilterBarLook=Style", "shopFilterBarPick=A choice at the end", "shopFilterBarPickName=Which choice", "shopFilterBarFont=Font", "shopFilterBarBorderColor=Outline colour", "shopFilterBarActiveColor=Picked button", "shopFilterBarCounts=Say how many", "shopFilterBarInStock=“In stock” button")),
     topic("chips", "Category buttons", "button", sw("showCategoryChips=Show the buttons", "categoryChipShowCounts=Say how many", "categoryChipsShowPages=Your menu pages too")),
     topic("controls", "Search and sort", "search", sw("showCatalogControls=Show the row", "shopControlsStyle=Style", "catalogFilterLayout=Filters on phones")),
     topic("order", "Order of products", "order",
@@ -140,7 +142,7 @@ export const STYLE_TOPICS: Record<string, TopicSpec[]> = {
       set("Show", "showPdpArtistBio=About the artist", "showPdpSizeGuide=Size guide", "showPdpPolicyTab=Shipping and returns"), sw("pdpDescriptionFold=Fold a long description", "pdpDescriptionFoldLines=Lines before the button"),
       set("Order", "pdpTabOrder1=First", "pdpTabOrder2=Second", "pdpTabOrder3=Third", "pdpTabOrder4=Fourth", "pdpTabOrder5=Fifth")),
     topic("more", "More to buy", "card",
-      sw("showBundleWidget=“Frequently bought together”", "productBundleLayout=Style"), set("", "relatedByArtist=More by this artist", "relatedHeadingStyle=Style of the row titles", "relatedHeadingSize=Size of “goes with”", "relatedHeadingSizeMobile=Its size on phones", "recentlyViewedCount=Recently viewed")),
+      sw("showBundleWidget=“Frequently bought together”", "productBundleLayout=Style"), set("", "relatedByArtist=More by this artist", "relatedHeadingStyle=Style of the row titles", "relatedHeadingSize=Size of “goes with”", "relatedHeadingSizeMobile=Its size on phones", "relatedLook=Look of “goes with”", "relatedLimit=Most products in it", "recentlyViewedCount=Recently viewed")),
   ],
   productCard: [
     topic("box", "The buy box", "box",
@@ -237,7 +239,7 @@ export const STYLE_TOPICS: Record<string, TopicSpec[]> = {
       set("Space", "footerPaddingY=Around the links", "footerPaddingYMobile=Around the links, phones", "footerLinksSpace=Above the links", "footerColumnGap=Between groups", "footerLinkGap=Between links", "footerBarPaddingY=Around the bottom row")),
     topic("colours", "Colours", "colour", set("", "footerBg=Background", "footerTextColor=Words and links", "footerLinkHoverColor=Links when pointed at", "footerHeadingColor=Headings"), set("Photo behind it", "footerPhotoUrl=Photo", "footerPhotoShade=Colour over it"), sw("showFooterDividers=Thin lines", "footerDividerColor=Colour"),
       set("Accent", "footerAccentColor=Colour", "footerGroupHeadingsAccent=Bright headings"), sw("showFooterAccentLine=Coloured line on top", "footerAccentLineWidth=Thickness")),
-    topic("logo", "Logo and name", "logo", set("Logo", "footerLogo=Which logo", "footerLogoUrl=Its own picture", "footerLogoWidth=Width"), set("Name", "footerBigName=Large at the foot", "footerGiantSize=Big name size", "footerNameFit=Edge to edge"),
+    topic("logo", "Logo and name", "logo", set("Logo", "footerLogo=Which logo", "footerLogoUrl=Its own picture", "footerLogoWidth=Width"), set("Name", "footerBigName=Large at the foot", "footerGiantSize=Big name size", "footerNameFit=Edge to edge", "footerNameLast=At the very bottom"),
       set("Where they sit", "footerBrandAlign=Side", "footerBrandVAlign=Height", "footerBrandCenterMobile=In the middle on phones", "showFooterBrandDivider=Line beside them")),
     topic("links", "Links", "link", set("", "footerTextSize=Size", "footerLinksAlign=Where they sit"), set("Groups", "showFooterExplore=Explore", "showFooterConnect=Participate and connect", "showFooterLegalHeading=Heading over the legal links")),
     topic("shows", "Contact and small print", "mail", set("Contact", "footerShowEmail=Your email", "showFooterHours=Opening hours", "showFooterLocation=Your place"), set("Small print", "showPoweredBy=“Powered by” line", "showFooterAdminLink=“Admin” link"),

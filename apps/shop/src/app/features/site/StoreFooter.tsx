@@ -85,7 +85,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
   const showLocation = grouped && design !== "contact" && d.showFooterLocation !== false && (showNameWords || Boolean(footerLocation.trim()));
   const socialHere = socialInBrand && socialIcons.length > 0;
   const showBrand = signupHere || showNameWords || showLocation || (contactLines && Boolean(email)) || socialHere;
-  const giantName = shopName(d);
+  const bigName = <FooterGiantName design={d} name={shopName(d)} style={{ fontFamily: wordmarkFontFamily }} />;
   const photo = footerPhoto(d);
   // A footer with a photo behind it has its picture already: a drawing on top would run through the words.
   const drawing = !photo && drawingIn(d, "footerDrawing");
@@ -281,9 +281,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
       </div>}
 
       {/* Big name: the shop's name set huge across the bottom (decoration: the name is already in the footer's links). */}
-      {footerBigName(d) && (
-        <FooterGiantName design={d} name={giantName} style={{ fontFamily: wordmarkFontFamily }} />
-      )}
+      {footerBigName(d) && d.footerNameLast !== true && bigName}
 
       {/* Bottom bar: copyright on the left; payment icons, social icons and the Admin link on the right. */}
       <div {...regionProps("footerBottom")} data-studio-target="copy:Footer|style:footer|style:catalogElements" data-studio-label="Footer bottom bar"
@@ -301,6 +299,8 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
           </div>
         </>}
       </div>
+      {/* Style › Footer › "Big name comes last": under the small print, the last thing on the page. */}
+      {footerBigName(d) && d.footerNameLast === true && bigName}
       </div>
       {/* Style › Footer & social links › Back to top button (off by default); fixed to a bottom corner. */}
       <BackToTop design={d} />

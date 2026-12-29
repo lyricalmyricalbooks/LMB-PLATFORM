@@ -43,12 +43,14 @@ import { allTags, latestPosts, postCard } from "../features/site/blogPosts";
 import { isEmailAddress, subscribeNewsletter } from "../features/site/newsletterSignup";
 import { WelcomeLine } from "../features/site/WelcomeLine";
 import { slugify } from "../features/site/storeMenu";
+import { followInPage, keepPreviewParam, productCardHref, siteHref } from "../features/site/siteHref";
 import { productHref, productSlugOf } from "../lib/productHref";
 import { fittedColumns, pickBook, sectionBookQuery, selectBooks } from "../features/site/merchandising";
 import { aspectRatioValue } from "../features/site/imageAspect";
 import { ResponsiveImage } from "./ResponsiveImage";
 import { mediaKey, phonePhoto } from "../features/site/mediaRef";
 import { wantsLightText } from "../features/site/colorSchemes";
+import { ProductWallSection } from "../features/site/ProductWall";
 import { CardLines } from "../features/site/CardLines";
 import { ShopDrawing, shopDrawingUrl } from "../features/site/shopDrawing";
 import { placeholderImage } from "../features/site/constants";
@@ -544,44 +546,6 @@ const inStudioPreview = () => typeof window !== "undefined" && new URLSearchPara
 /** Empty sections show a "how to fill me" sample only in the Studio preview — shoppers never see sample content. */
 const sampleInPreview = <T,>(items: T[], sample: T[]): T[] => (items.length ? items : inStudioPreview() ? sample : []);
 const sampleHtml = (html: string | undefined, sample: string) => html || (inStudioPreview() ? sample : "");
-
-/** Site-relative links keep ?preview=true so a Studio preview never reloads into the live design. */
-/**
- * Links typed in Studio ("/page/news", "/?catalog=true") are paths within the shop,
- * which lives under a sub-path on GitHub Pages; a raw href would leave the site.
- */
-function siteHref(url: string | undefined | null): string | undefined {
-  // No link set: no href at all, so the button/card renders the same but isn't a dead "#" jump to the top.
-  if (!url || !String(url).trim()) return undefined;
-  if (!url.startsWith("/") || url.startsWith("//")) return url;
-  const base = ROUTER_BASENAME;
-  return keepPreviewParam(base + url);
-}
-
-/** A product card's real address, so shoppers can open it in a new tab and search engines can follow it from the page. */
-function productCardHref(book: any): string | undefined {
-  return siteHref(productHref(book?.slug || slugify(book?.title || "")));
-}
-
-/**
- * A plain click on a product link stays in the shop's own navigation (`go`); a click with Ctrl, Cmd, Shift or the middle
- * button is left to the browser, which opens the product's address in a new tab or window.
- */
-function followInPage(e: { defaultPrevented: boolean; button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean; preventDefault: () => void }, go: () => void) {
-  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  e.preventDefault();
-  go();
-}
-
-function keepPreviewParam(href: string) {
-  if (typeof window === "undefined" || new URLSearchParams(window.location.search).get("preview") !== "true") return href;
-  try {
-    const next = new URL(href, window.location.href);
-    if (next.origin !== window.location.origin) return href;
-    next.searchParams.set("preview", "true");
-    return next.pathname + next.search + next.hash;
-  } catch { return href; }
-}
 
 function followBannerLink(url: string | undefined, fallback?: () => void) {
   if (!url) return fallback?.();
@@ -2627,7 +2591,8 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
   const { formatBookPrice } = useCurrency();
   const { addToCart } = useCart();
   const [quickViewBook, setQuickViewBook] = useState<any>(null);
-  const items = useSectionBooks(books, settings).slice(0, Math.max(1, Math.min(24, settings.productLimit ?? 12)));
+  const found = useSectionBooks(books, settings);
+  const items = found.slice(0, Math.max(1, Math.min(24, settings.productLimit ?? 12)));
   const room = Math.max(1, Math.min(6, settings.columnsDesktop ?? 3));
   // One, two or three products share the width instead of standing beside a hole (Studio › Product cards › Grid). A row with
   // a big photo keeps two places for it.
@@ -2666,6 +2631,12 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
   const openBook = (book: any) => onProductClick?.(book);
 
   if (!items.length && !lead) return <EmptyProductRow settings={settings} />;
+  // "Wall" (29 December 2026): the products fill the page in cells that share their lines (features/site/ProductWall.tsx).
+  if (settings.gridStyle === "wall") return items.length ? (
+    <ProductWallSection settings={settings} products={found} allProducts={books} design={design} hrefOf={productCardHref} linkHref={siteHref} onOpen={openBook} follow={followInPage}
+      viewLabel={(title) => sc("sectionViewBook", { title })} headStyle={hStyle(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
+      attrsOf={(book, idx) => blockEditAttrs({ id: book.id || productSlug(book) }, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
+  ) : <EmptyProductRow settings={settings} />;
   // "Names" (24 December 2026): the products as a list of large names and prices, beside one photo. CSS `.fm-names*`.
   if (settings.gridStyle === "names") {
     const photo = settings.leadImageUrl

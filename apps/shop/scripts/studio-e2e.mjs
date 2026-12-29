@@ -3939,6 +3939,41 @@ await check("Look: a shop's own font file, one corner and photo shape everywhere
   await expectText(page, "Every part follows the website's look now.", 5000);
 });
 
+// The wall (29 December 2026): an extra layout for a products part, for the shop page, a product page and "goes with". Each is
+// picked here the way an owner picks it, beside the older layouts, and picking an older one again loses none of the words.
+await check("One big wall: a products part turns into a wall and back, and its first product, its words and its bar each change", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await showList(page);
+  await page.locator(".studio-tree-section .studio-tree-label").filter({ hasText: "Made to be worn together" }).first().click();
+  const designs = page.locator("[data-studio-design-switch]"), frame = page.frameLocator("iframe").first();
+  const wall = frame.locator("[data-fm-section] .fm-wall"), words = frame.locator("[data-fm-section]").getByText("Made to be worn together").first();
+  await wall.waitFor({ timeout: 10000 });
+  await designs.getByRole("button", { name: "Edge to edge", exact: true }).click();
+  await wall.waitFor({ state: "detached", timeout: 8000 });
+  await words.waitFor({ timeout: 8000 });
+  await designs.getByRole("button", { name: "One big wall", exact: true }).click();
+  await wall.waitFor({ timeout: 8000 });
+  await words.waitFor({ timeout: 8000 });
+  await page.locator(".studio-inspector").first().getByRole("button", { name: "More choices", exact: true }).click();
+  await page.locator(".studio-inspector").first().getByRole("button", { name: /^How it's set out/ }).click();
+  const settings = page.locator(".studio-inspector").first(), widths = () => wall.locator(":scope > *").evaluateAll(cells => cells.map(c => Math.round(c.getBoundingClientRect().width)));
+  const before = await widths();
+  if (before[0] < before[1] * 1.8) throw new Error(`the first product isn't large: ${before.slice(0, 2).join(" and ")}px`);
+  await settings.getByRole("switch", { name: "The first product large" }).click();
+  await page.waitForTimeout(900);
+  const even = await widths();
+  if (Math.abs(even[0] - even[1]) > 4) throw new Error(`the first product is still large: ${even.slice(0, 2).join(" and ")}px`);
+  const bar = frame.locator("[data-fm-section]").first().locator(".fm-wall-bar");
+  await bar.waitFor({ timeout: 5000 });
+  await settings.getByRole("switch", { name: "A row of your categories above it" }).click();
+  await bar.waitFor({ state: "detached", timeout: 8000 });
+}, "?starter=starter-mural&goods=starter-mural");
+
+await check("The wall's settings: Find opens each one where it lives", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  for (const [words, key] of [["Height of a cell", "wallCellHeight"], ["Colour of the thin line under the header", "headerLineColor"], ["Big name at the very bottom", "footerNameLast"], ["Related row: look", "relatedLook"], ["Wall: the first product large", "shopWallLarge"]]) await findAnywhere(page, words, key);
+}, "?starter=starter-mural&goods=starter-mural");
+
 // ── Built-in pages: a short panel with layouts, a look and colours of their own (pagePart.ts, 24 December 2026) ──
 const openPage = async (page, id) => {
   await expectText(page, "Preview connected", 30000);

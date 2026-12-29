@@ -58,7 +58,7 @@ export function giantNameSize(name: string, scale: unknown = 100): string {
 }
 
 /** Narrow, heavy letters that run into each other when set as tight as the rest. */
-const TALL_FONTS = /^(Anton|Bebas Neue|Oswald|Archivo Black|Big Shoulders)/;
+const TALL_FONTS = /^(Anton|Bebas Neue|Oswald|Archivo Black|Big Shoulders|Saira Extra Condensed)/;
 
 /** The CSS each footer design adds on top of the footer's own rules. */
 /** Designs whose sign-up is a large line of the footer's own, drawn by the design itself. */
@@ -109,7 +109,9 @@ function footerDesignOwnCss(d: any = {}): string {
   const s = `${FOOTER_SCOPE}[data-footer-design="${footerDesign(d)}"]`;
   switch (footerDesign(d)) {
     case "wordmark":
-      return (ownColour(d.footerTextColor) && !elementScheme(d, "footer") ? `${s} .fm-footer-giant{color:${ownColour(d.footerTextColor)} !important;}` : "") + `${s} .fm-footer-giant{margin:0;padding:8px 0 .16em;font-weight:700;line-height:.82;letter-spacing:${TALL_FONTS.test(String(d.headingFont || "")) ? "-.01em" : "-.045em"};white-space:nowrap;overflow-x:clip;overflow-y:visible;color:inherit;}`;
+      return (ownColour(d.footerTextColor) && !elementScheme(d, "footer") ? `${s} .fm-footer-giant{color:${ownColour(d.footerTextColor)} !important;}` : "") + `${s} .fm-footer-giant{margin:0;padding:8px 0 .16em;font-weight:700;line-height:.82;letter-spacing:${TALL_FONTS.test(String(d.headingFont || "")) ? "-.01em" : "-.045em"};white-space:nowrap;overflow-x:clip;overflow-y:visible;color:inherit;}`
+        // The last thing on the page: its tails end inside the footer instead of hanging below it.
+        + (d.footerNameLast === true ? `${s} .fm-footer-giant[data-last]{overflow:hidden;padding-bottom:.2em;}` : "");
     case "line":
       return `${s} .fm-footer-main{display:flex !important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 40px;}`
         + `${s} .fm-footer-brand{max-width:none;border-right:0 !important;padding-right:0 !important;display:flex;flex-flow:row wrap;align-items:center;justify-content:flex-start;gap:12px 20px;}`

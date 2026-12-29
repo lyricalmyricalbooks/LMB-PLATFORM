@@ -8,16 +8,16 @@ import { starterWords } from "../sells";
 describe("starter product pages", () => {
   it.each(STARTER_SITES.map((id) => [id]))("%s has a sticky Add to bag bar and fold-open details on phones", (id) => {
     const look: any = THEME_LIBRARY.find((t: any) => t.id === id);
-    // Homeware, Denim and Photo books (24 and 25 December 2026) have no bar over their photos: Add to bag is one short scroll away.
-    expect(look.global.pdpStickyBar).toBe(!["starter-homeware", "starter-denim", "starter-photobooks"].includes(id));
+    // Homeware, Denim, Photo books (24 and 25 December 2026) and Mural (29 December 2026) have no bar over their photos: Add to bag is one short scroll away.
+    expect(look.global.pdpStickyBar).toBe(!["starter-homeware", "starter-denim", "starter-photobooks", "starter-mural"].includes(id));
     expect(look.global.productDetailsLayoutPhone).toBe("accordions");
   });
-  it("Northline's, Pellerin's and Garrick's sized clothes carry their size guide, and nothing else does", () => {
+  it("Northline's, Pellerin's, Garrick's and Ordway's sized clothes carry their size guide, and nothing else does", () => {
     const books = starterSampleBooks(THEME_LIBRARY.find((t: any) => t.id === "starter-warehouse"));
     for (const b of books) expect(Boolean(b.sizeChart), b.title).toBe((b.options || []).some((o: any) => o.name === "Size"));
     for (const b of starterSampleBooks(THEME_LIBRARY.find((t: any) => t.id === "starter-denim"))) expect(Boolean(b.sizeChart), b.title).toBe(true);
     expect(books.some((b) => b.sizeChart)).toBe(true);
-    for (const id of STARTER_SITES.filter((s) => s !== "starter-warehouse" && s !== "starter-expedition" && s !== "starter-denim")) {
+    for (const id of STARTER_SITES.filter((s) => s !== "starter-warehouse" && s !== "starter-expedition" && s !== "starter-denim" && s !== "starter-mural")) {
       expect(starterSampleBooks(THEME_LIBRARY.find((t: any) => t.id === id)).some((b) => b.sizeChart), id).toBe(false);
     }
   });

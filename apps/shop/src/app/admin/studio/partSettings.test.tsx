@@ -103,6 +103,7 @@ const SHOWS_LATER: Record<string, [when: string, keys: string]> = {
   BlogPostsSection: ["the shop has no posts", "emptyText"],
   BuildBoxSection: ["something is put in the box", "soFarText addText removeText inBoxText soldOutText failedText showFreeDelivery freeAwayText freeDoneText"],
   StickyAddToBagSection: ["the page is scrolled", "ctaText optionsText soldOutText addedText showPrice showOnPhonesOnly"],
+  ProductShowcaseGridSection: ["it is the name of a choice the products have", "pickName"],
   PricingTableSection: ["it is the name of one of the plans", "highlightPlan"],
 };
 /** Settings that wait because nothing would look different, although the page's code notes them. */

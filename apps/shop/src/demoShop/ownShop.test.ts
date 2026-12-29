@@ -19,15 +19,19 @@ function words(value: any, out: string[] = []): string[] {
 
 describe("the visitor's own shop in a starter", () => {
   it.each(STARTER_SITES)("%s says nothing the shop didn't, and shows only its pictures", (id) => {
-    const { design } = ownShopState(LOOK, id, "") as any;
+    const { design, state } = ownShopState(LOOK, id, "") as any;
     const before = (applyStarter(defaultSettings().design, libraryLook(id) as any, getSectionMeta) as any).heroPage;
     const sample = new Set(words((before.sections ?? before).map((s: any) => s.settings)).filter((w) => !["Shop all", "Shop all →", "Shop by category", "In the shop", "See it"].includes(w)));
-    expect(sample.size).toBeGreaterThan(5);
+    // Mural's home page is one wall of products with a few words among them.
+    const oneWall = id === "starter-mural";
+    expect(sample.size).toBeGreaterThan(oneWall ? 2 : 5);
     const home = design.heroPage.sections ?? design.heroPage;
-    expect(home.length).toBeGreaterThan(1);
+    expect(home.length).toBeGreaterThan(oneWall ? 0 : 1);
     expect(home.flatMap((s: any) => Object.entries(s.settings).flatMap(([k, v]) => words({ [k]: v }).filter((w) => sample.has(w)).map((w) => `${s.type}.${k}: ${w}`)))).toEqual([]);
     expect(JSON.stringify(design)).not.toMatch(/"\/(samples|starters)\/[^"]+\.(webp|jpe?g|png|avif)"/);
-    expect(JSON.stringify(home)).toContain("https://own.example/");
+    // The wall's pictures are the products' own, so they are in the shop, not in the design.
+    if (oneWall) expect(home[0].settings).toMatchObject({ gridStyle: "wall", productSource: "all", title: LOOK.about });
+    expect(JSON.stringify(oneWall ? state.books : home)).toContain("https://own.example/");
     expect(design.globalSections).toBeUndefined();
   });
 

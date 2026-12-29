@@ -19,7 +19,7 @@ const each = (keys: string, when: When): Record<string, When> => Object.fromEntr
 /** A setting that is on unless it was switched off. */
 const on = (key: string): When => (s) => s?.[key] !== false;
 const showsPosts: When = (s) => s.source === "posts" || (s.source !== "cards" && !(s.items || s.blocks || []).length);
-const roomForLead: When = (s) => s.gridStyle === "names" || Number(s.columnsDesktop ?? 3) >= 3;
+const roomForLead: When = (s) => s.gridStyle === "names" || s.gridStyle !== "wall" && Number(s.columnsDesktop ?? 3) >= 3;
 const noPhoto: When = (_s, item) => !item.imageUrl;
 const plainPage = is("design", ""), pageWithPhoto = not("design", ""), ownPage = both(plainPage, has("ownStyle"));
 const pairOrUnder = not("layout", "pair", "drawing", "under");
@@ -84,11 +84,15 @@ const PART: Record<string, Record<string, When>> = {
   MapSection: { buttonText: is("design", "card") },
   GallerySection: { align: is("design", ""), ...each("showFilters allLabel", is("design", "portfolio")) },
   ProductShowcaseGridSection: {
-    ...each("cardNumbers columnsDesktop columnsMobile eyebrow grainOpacity imageAspectRatio note overlayOpacity productLimitMobile showCategoryTag showFormatLine showQuickAdd showSizes stagger", not("gridStyle", "names")),
+    ...each("columnsDesktop columnsMobile note", not("gridStyle", "names")),
+    ...each("cardNumbers eyebrow grainOpacity imageAspectRatio overlayOpacity productLimitMobile showCategoryTag showFormatLine showQuickAdd showSizes stagger", not("gridStyle", "names", "wall")),
+    ...each("wordsAfter showBar", is("gridStyle", "wall")),
+    // Words that come first take the first place, so no product is large.
+    firstLarge: both(is("gridStyle", "wall"), (s) => !(s.title || s.note) || Number(s.wordsAfter ?? 4) > 0), showPick: both(is("gridStyle", "wall"), on("showBar")), pickName: both(is("gridStyle", "wall"), on("showBar"), on("showPick")),
     // The big photo needs room for four cards; one that waits keeps its settings.
     leadImageUrl: roomForLead, ...each("leadImageAlt leadLinkUrl leadSide", both(roomForLead, has("leadImageUrl"))),
-    ...each("overlayColor overlayBlend", both(not("gridStyle", "names"), (s) => s.overlayOpacity === undefined || Number(s.overlayOpacity) > 0)),
-    ...each("tagBg tagText", both(not("gridStyle", "names"), on("showCategoryTag"))),
+    ...each("overlayColor overlayBlend", both(not("gridStyle", "names", "wall"), (s) => s.overlayOpacity === undefined || Number(s.overlayOpacity) > 0)),
+    ...each("tagBg tagText", both(not("gridStyle", "names", "wall"), on("showCategoryTag"))),
   },
   LookbookSection: { columns: not("layout", "slider") },
   PraiseQuotesSection: { ...each("eyebrow align accentColor quoteSize", not("layout", "beside")), ...each("linkText linkUrl note", is("layout", "beside")) },

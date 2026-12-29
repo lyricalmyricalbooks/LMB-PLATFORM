@@ -169,7 +169,7 @@ export function PlaceChoice({ type, settings, onPatch }: { type: string; setting
 const GRIDS: Record<string, (s: Record<string, any>) => { cols: string; across: number; from: number; shape?: string; is?: string } | null> = {
   CollectionListSection: s => s.design === "names" ? null
     : { cols: "columns", across: s.columns ?? (s.design === "wide" ? 2 : 3), from: s.design === "wide" ? 1 : 2, ...(/^(wide|cards)$/.test(s.design || "") && { shape: "photoShape", is: s.photoShape || (s.design === "cards" ? "1:1" : s.columns === 1 ? "16:9" : "4:5") }) },
-  ProductShowcaseGridSection: s => s.gridStyle === "names" ? null : { cols: "columnsDesktop", across: s.columnsDesktop ?? 3, from: 2, shape: "imageAspectRatio", is: s.imageAspectRatio || "4:5" },
+  ProductShowcaseGridSection: s => s.gridStyle === "names" ? null : s.gridStyle === "wall" ? { cols: "columnsDesktop", across: Math.max(2, s.columnsDesktop ?? 4), from: 2 } : { cols: "columnsDesktop", across: s.columnsDesktop ?? 3, from: 2, shape: "imageAspectRatio", is: s.imageAspectRatio || "4:5" },
 };
 const SHAPES = [{ id: "1:1", label: "Square", w: 16, h: 16 }, { id: "4:5", label: "Tall", w: 14, h: 16 }, { id: "3:4", label: "Taller", w: 13, h: 17.5 }, { id: "3:2", label: "Wide", w: 21, h: 14 }];
 export function GridChoice({ type, settings, onPatch }: { type: string; settings: any; onPatch: Patch }) {

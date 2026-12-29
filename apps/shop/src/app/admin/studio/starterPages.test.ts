@@ -17,7 +17,7 @@ describe("each starter's own pages", () => {
       for (const pageId of look.content.starterPages) {
         const words = set.words[pageId as "about"];
         // The approved About pages of Homeware, Denim and Photo books (24 and 25 December 2026) are a few short paragraphs under one large title; the others need headings.
-        expect(words, `${id} ${pageId}`).toMatch(["starter-homeware", "starter-denim", "starter-photobooks", "starter-riso"].includes(id) ? /<p>/ : /<h2>/);
+        expect(words, `${id} ${pageId}`).toMatch(["starter-homeware", "starter-denim", "starter-photobooks", "starter-riso", "starter-mural"].includes(id) ? /<p>/ : /<h2>/);
         expect(words).not.toMatch(/\[|\]|@|review|★|Example/i);
       }
     });

@@ -70,9 +70,9 @@ export function recipeProblems(r: Recipe): string[] {
 }
 
 export type Parts = { header: string; product: string; card: string; shop: string; footer: string; bag: string };
-/** "Side by side" with the shop's name large at its foot, and without it (a mark stands there instead), are two footers. */
-const footerOf = (design: string, bigName: unknown) => (design === "sides" && bigName === false ? "sides-mark" : design);
-const partsOf = (g: any): string[] => [g.headerLayout || "", g.pdpLayout || "", g.cardDesign || "", g.shopPageLayout || "", footerOf(g.footerDesign || "", g.footerBigName), g.cartDrawerSide || "right", `${g.headingFont}/${g.bodyFont}`, String(g.backgroundColor || "").toLowerCase()];
+/** "Side by side" with the shop's name large at its foot, and without it (a mark stands there instead), are two footers. So is one whose name is the last thing on the page. */
+const footerOf = (design: string, g: any) => (design === "sides" && g?.footerBigName === false ? "sides-mark" : g?.footerNameLast === true ? `${design}-last` : design);
+const partsOf = (g: any): string[] => [g.headerLayout || "", g.pdpLayout || "", g.cardDesign || "", g.shopPageLayout || "", footerOf(g.footerDesign || "", g), g.cartDrawerSide || "right", `${g.headingFont}/${g.bodyFont}`, String(g.backgroundColor || "").toLowerCase()];
 
 /** Words like "Order confirmed" and a form's mistake, readable on the paper they sit on: light ones on a dark website. */
 export const statusColours = (paper: string) => luminance(paper) < 0.2
@@ -86,7 +86,7 @@ export function pickFrame(r: Recipe, others: { id: string; global: any }[]): Par
   const found: { frame: Parts; cost: number }[] = [];
   f.header.forEach((header, a) => f.product.forEach((product, b) => f.card.forEach((card, c) => f.shop.forEach((shop, d) => f.footer.forEach((footer, e) => f.bag.forEach((bag, g) => {
     if ([product, card, shop, footer].filter(Boolean).length + (bag !== "right" ? 1 : 0) < 2) return;
-    const mine = [header, product, card, shop, footerOf(footer, r.extra?.footerBigName), bag, `${r.fonts.heading}/${r.fonts.body}`, r.colours.paper];
+    const mine = [header, product, card, shop, footerOf(footer, r.extra), bag, `${r.fonts.heading}/${r.fonts.body}`, r.colours.paper];
     if (others.some((o) => partsOf(o.global).filter((v, i) => v === mine[i] && (i !== 3 || v)).length > 2)) return;
     found.push({ frame: { header, product, card, shop, footer, bag }, cost: a + b + c + d + e + g });
   }))))));

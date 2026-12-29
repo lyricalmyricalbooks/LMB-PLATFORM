@@ -199,7 +199,8 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
       };
       if (ids.length > 1) await step("move up", bar => bar.getByRole("button", { name: "Move up" }).click({ timeout: 5000 }), now => now !== first && count(now) === ids.length);
       await step("duplicate", bar => bar.getByRole("button", { name: "Duplicate" }).click({ timeout: 5000 }), now => count(now) === ids.length + 1);
-      await step("delete", bar => bar.getByRole("button", { name: "Delete", exact: true }).click({ timeout: 5000 }), now => count(now) === ids.length - 1);
+      // The part is gone and the others stay. A home page left with no parts shows the shop page, so its part may appear.
+      await step("delete", bar => bar.getByRole("button", { name: "Delete", exact: true }).click({ timeout: 5000 }), now => { const left = now.split(" "); return !left.includes(pick) && ids.every(id => id === pick || left.includes(id)); });
     }
 
     // It saves by itself, and is all there after coming back.

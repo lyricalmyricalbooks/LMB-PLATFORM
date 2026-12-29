@@ -258,13 +258,15 @@ export function wordsTile(settings: any, key?: string): { key: string; card: any
 
 /** Parts that open a homepage with their own heading, besides the openings made for it (sectionRender draws it as the main one). */
 const LEADS = /^(ImageCollage|CollectionList|ShoppablePhoto)Section$/;
+/** A wall of products opens the page with its cell of words. */
+const leads = (s: any) => LEADS.test(s?.type) || (s?.type === "ProductShowcaseGridSection" && s.settings?.gridStyle === "wall");
 
 /** The part that holds the words the homepage opens with, and its first tile with words when it has no heading of its own. */
 function headlineAt(design: any): { index: number; tile: { key: string; card: any } | null } | null {
   const at = openingAt(design);
   if (at) return { index: at.index, tile: null };
   const first: any = getSections(design, { kind: "template", id: "heroPage" })[0];
-  if (!first || !LEADS.test(first.type)) return null;
+  if (!first || !leads(first)) return null;
   if (plain(first.settings?.title)) return { index: 0, tile: null };
   const tile = wordsTile(first.settings);
   return tile && { index: 0, tile };

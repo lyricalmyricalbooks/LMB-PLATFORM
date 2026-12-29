@@ -15,7 +15,8 @@ const parts = (t: any) => {
     cards: g.cardDesign || "",
     shopPage: g.shopPageLayout || "",
     // Side by side ends in the large name, or in the shop's own drawing: two different footers to look at.
-    footer: g.footerBigName === false ? `${g.footerDesign}-mark` : g.footerDesign || "",
+    // So are the large name over the small print and the large name as the last thing on the page.
+    footer: g.footerNameLast === true ? `${g.footerDesign}-last` : g.footerBigName === false ? `${g.footerDesign}-mark` : g.footerDesign || "",
     bag: g.cartDrawerSide || "right",
     type: `${g.headingFont}/${g.bodyFont}`,
     background: String(g.backgroundColor || "").toLowerCase(),

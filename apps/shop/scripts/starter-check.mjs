@@ -436,13 +436,13 @@ async function walkKind(starter, kind) {
         await page.waitForFunction(() => {
           const shown = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
           const buttons = [...document.querySelectorAll("main button")].filter(shown);
-          return buttons.filter((b) => /\(\d+\)\s*$/.test(b.textContent || "")).length >= 2 || buttons.filter((b) => b.classList.contains("fm-cat-chip") || b.closest(".fm-filter-bar")).length >= 2;
+          return buttons.filter((b) => /\(\d+\)\s*$/.test(b.textContent || "")).length >= 2 || buttons.filter((b) => b.classList.contains("fm-cat-chip") || b.closest(".fm-filter-bar, .fm-wall-bar")).length >= 2;
         }, null, { timeout: 10000 }).catch(() => {});
         // Chips without counts (Category chips as plain words) carry the fm-cat-chip class.
         const counted = page.locator("main button").filter({ hasText: /\(\d+\)\s*$/ }).filter({ visible: true });
         // The shop filter bar has none either.
         const plain = page.locator("main button.fm-cat-chip").filter({ visible: true });
-        const chips = (await counted.count()) >= 2 ? counted : (await plain.count()) >= 2 ? plain : page.locator("main .fm-filter-bar button").filter({ visible: true });
+        const chips = (await counted.count()) >= 2 ? counted : (await plain.count()) >= 2 ? plain : page.locator("main .fm-filter-bar button, main .fm-wall-bar button").filter({ visible: true });
         if (await chips.count() < 2) return false;
         await chips.nth(1).click();
         await page.waitForTimeout(900);
