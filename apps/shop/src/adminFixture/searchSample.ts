@@ -108,7 +108,9 @@ export function searchFigures(range: { startDate: string; endDate: string; prevS
     inAnswers: { totals: { clicks: 9, impressions: 210 }, pages: [] },
     pages: [row(shop(""), 900, 60, 4), row(shop("books/nesting-bowls"), 620, 4), row(shop("books/linen-napkins"), 410, 3), row(shop("page/stockists"), 180, 1), row(shop("books/moss-mug"), 400, 30), row(shop("books/speckled-plates"), 330, 5), row(shop("collections/for-the-table"), 260, 12), row(shop("book/wheel-lesson"), 310, 24), row(shop("page/how-a-mug-is-made"), 96, 6), row(shop("page/about"), 88, 7)],
     pageWords: [said("books/nesting-bowls", "nesting bowls", 180, 2), said("books/nesting-bowls", "stoneware bowls canada", 71, 1), said("books/nesting-bowls", "stacking serving bowls", 64, 0), said("books/nesting-bowls", "salad bowl set", 52, 1), said("books/nesting-bowls", "handmade bowls", 41, 0),
-      said("books/linen-napkins", "linen napkins canada", 210, 2), said("books/linen-napkins", "washed linen napkins", 60, 1), said("books/moss-mug", "handmade stoneware mug", 240, 18), said("books/moss-mug", "moss green mug", 96, 9)],
+      said("books/linen-napkins", "linen napkins canada", 210, 2), said("books/linen-napkins", "washed linen napkins", 60, 1), said("books/moss-mug", "handmade stoneware mug", 240, 18), said("books/moss-mug", "moss green mug", 96, 9),
+      said("books/speckled-plates", "speckled dinner plates", 140, 5), said("page/how-a-mug-is-made", "how is a mug made", 66, 0), said("book/wheel-lesson", "pottery class halifax", 290, 22), said("books/pillar-candle", "beeswax pillar candle", 150, 11), said("", "pottery shop near me", 120, 4), said("", "pottery halifax", 410, 31)],
+    queriesBefore: [row("handmade stoneware mug", 410, 20, 6), row("pottery halifax", 390, 27, 3), row("pottery class halifax", 250, 14, 8), row("linen napkins canada", 200, 15, 6), row("beeswax pillar candle", 140, 9, 6), row("moss green mug", 70, 5, 5), row("nesting bowls", 150, 2, 15), row("speckled dinner plates", 90, 1, 17)],
   };
 }
 /** Pages whose words were changed, and what each change brought. */

@@ -23,8 +23,8 @@ const fromSlug = (slug: string) => { const words = slug.replace(/[-_]+/g, " ").t
 
 /** A page's address on Google → its name in the shop. Null for a page that isn't in the shop any more. */
 export function searchedPlace(url: string, shop: { books: any[]; pages: any[] }): { key: string; title: string; place: SearchedPlace | null } | null {
-  let parts: string[];
-  try { parts = new URL(url).pathname.split("/").filter(Boolean).map((p) => decodeURIComponent(p)); } catch { return null; }
+  let parts: string[], event: string | null;
+  try { const at = new URL(url); event = at.searchParams.get("event"); parts = at.pathname.split("/").filter(Boolean).map((p) => decodeURIComponent(p)); } catch { return null; }
   const [kind, slug] = parts;
   if (!kind) return { key: "/", title: "Home page", place: { kind: "home" } };
   const key = `/${parts.join("/")}`;
@@ -36,6 +36,8 @@ export function searchedPlace(url: string, shop: { books: any[]; pages: any[] })
     const page = shop.pages.find((p) => p?.slug === slug);
     return page ? { key: `page:${slug}`, title: String(page.title || slug), place: { kind: "page", slug } } : null;
   }
+  // One event lives at /events?event=<id> (sectionPages.ts).
+  if (kind === "events" && !slug && event) return { key: `/events/${event}`, title: LISTS.events, place: null };
   if (kind === "book") return { key, title: slug ? fromSlug(slug) : "Book a time", place: { kind: "services" } };
   return { key, title: slug ? fromSlug(slug) : LISTS[kind] || fromSlug(kind), place: null };
 }
