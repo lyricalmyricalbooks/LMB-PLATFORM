@@ -55,9 +55,11 @@ it("offers the open order the longest-waiting other one, never itself", async ()
   const at = { address: { street: "1 Main", city: "Toronto", state: "ON", zip: "M6G3H1", country: "CA" } };
   const waiting = (id: string, day: string) => order(id, { createdAt: `2026-12-${day}T12:00:00Z`, customer: { name: id, email: "a@example.com", ...at } });
   m.orders = [waiting("Oldest", "01"), waiting("Later", "10")];
-  const show = (id: string) => act(async () => { createRoot(root).render(<OrdersDesk selectedId={id} onSelect={() => {}} />); });
-  await show("Oldest");
+  const show = async (id: string) => { const desk = createRoot(root); await act(async () => { desk.render(<OrdersDesk selectedId={id} onSelect={() => {}} />); }); return desk; };
+  const first = await show("Oldest");
   expect(m.detail.nextToSend.order.id).toBe("Later");
+  // Left mounted, it would draw again when the shop's settings arrive and answer for the desk under test.
+  await act(async () => first.unmount());
   root = document.createElement("div"); document.body.replaceChildren(root);
   m.orders = [waiting("Oldest", "01")];
   await show("Oldest");
