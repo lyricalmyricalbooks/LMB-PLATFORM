@@ -10,9 +10,16 @@
   const plain = (s) => s.replace(/[\d.,:$€£%]+/g, "#");
   // The layers on top of the page, lowest first. A menu inside a pop-up is above it.
   const LAYERS = '[role=dialog],[role=alertdialog],dialog[open],[role=menu],[role=listbox]:not(select)';
-  const layers = () => [...document.querySelectorAll(LAYERS)].filter(seen);
-  const chain = (el) => { const out = []; for (let f = fiberOf(el); f; f = f.return) { const s = siteOf(f); if (s) out.push(s); } return out; };
-  const press = 'button,a[href],summary,[role=button],[role=tab],[role^=menuitem],[role=option],[role=switch],input[type=checkbox],input[type=radio],select,tr,li,article,[tabindex="0"]';
+  // An app may draw pop-ups as plain boxes (window.__layers says which).
+  const layers = () => [...document.querySelectorAll(window.__layers ? `${LAYERS},${window.__layers}` : LAYERS)].filter((el) => seen(el) && (el.checkVisibility?.({ opacityProperty: true }) ?? true));
+  // Plain pages carry their marks on the element itself (vanilla.mjs); React keeps them beside its own records.
+  const chain = (el) => {
+    const out = [];
+    for (let f = fiberOf(el); f; f = f.return) { const s = siteOf(f); if (s) out.push(s); }
+    if (!fiberOf(el)) for (let e = el; e; e = e.parentElement) { const s = e.getAttribute("data-scr-at"); if (s) out.push(s); }
+    return out;
+  };
+  const press = 'button,a[href],summary,[role=button],[role=tab],[role^=menuitem],[role=option],[role=switch],input[type=checkbox],input[type=radio],select,tr,li,article,[tabindex="0"],[data-scr-click]';
 
   window.__probe = {
     /** Every place in the code that has something on screen right now. */
@@ -23,6 +30,7 @@
         if (!f0 || !seen(el)) continue;
         for (let f = f0; f && !done.has(f); f = f.return) { done.add(f); const s = siteOf(f); if (s) out.add(s); }
       }
+      for (const el of document.querySelectorAll("[data-scr-at]")) if (seen(el)) out.add(el.getAttribute("data-scr-at"));
       return [...out];
     },
     /** The layers open now, each with the code it came from and its title. */
@@ -57,11 +65,12 @@
         if (!seen(el) || el.disabled || el.getAttribute("aria-disabled") === "true" || el.closest("[inert]")) continue;
         const f = fiberOf(el), props = f?.memoizedProps || {};
         const native = /^(BUTTON|A|SUMMARY|INPUT|SELECT)$/.test(el.tagName);
-        if (!native && !props.onClick) continue;
+        if (!native && !props.onClick && !el.hasAttribute("data-scr-click")) continue;
         if (el.tagName === "A" && (el.target === "_blank" || /^(mailto|tel):/.test(el.getAttribute("href") || "") || (/^https?:/.test(el.href) && new URL(el.href).origin !== location.origin))) continue;
         const from = chain(el);
         if (from.some((s) => skip.some((k) => s.startsWith(k)))) continue;
-        const site = from.find((s) => !isKit(s)) || from[0] || "";
+        // On a plain page most buttons sit under no mark: the nearest named box stands in.
+        const site = from.find((s) => !isKit(s)) || from[0] || (f ? "" : `#${el.closest("[id]")?.id || el.className || el.tagName}`);
         const role = el.getAttribute("role") || "";
         const words = plain(el.getAttribute("aria-label") || text(el, 40) || el.getAttribute("title") || el.name || "");
         const key = `${site}|${words}`;

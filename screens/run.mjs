@@ -12,16 +12,20 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { codeList, papers } from "./code-list.mjs";
 import { explore, indexList, stamps } from "./finder.mjs";
 import { keyOf, shoot } from "./shoot.mjs";
+import { vanillaList } from "./vanilla.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(here, process.env.SCREENS_ROOT || "..");
 
 export async function loadApp(name) {
   const app = (await import(`./apps/${name}.mjs`)).default;
-  const root = path.join(ROOT, app.folder), req = createRequire(path.join(root, "package.json"));
-  const ts = req(app.typescript || "@typescript/typescript6");
+  const root = path.join(ROOT, app.folder), library = app.typescript || "@typescript/typescript6";
+  // The tools come from the app's own packages, or the ones it borrows (CI installs only what a job needs).
+  const found = [app.tools, app.folder].filter(Boolean).map((f) => createRequire(path.join(ROOT, f, "package.json"))).find((r) => { try { return r.resolve(library); } catch { return false; } });
+  if (!found) throw new Error(`Install ${app.tools || app.folder}'s packages first`);
+  const req = found, ts = req(library);
   const recipes = (fs.existsSync(path.join(here, "recipes", `${name}.mjs`)) ? await import(`./recipes/${name}.mjs`) : {});
-  const list = indexList(codeList({ ts, root, dirs: app.dirs, look: app.look }));
+  const list = indexList(app.kindOf === "vanilla" ? vanillaList({ ts, root, dirs: app.dirs, skip: app.skipFiles }) : codeList({ ts, root, dirs: app.dirs, look: app.look }));
   return { app, root, req, list, papers: papers({ root, ...app.papers }), recipes: recipes.default || [], reasons: recipes.CANT_OPEN || {}, keep: recipes.KEEP || [] };
 }
 
@@ -40,6 +44,8 @@ export function serveFolder(dir, file) {
 
 /** Builds the practice copy with React's development build (it knows the file and line of every piece) and opens a browser. */
 export async function serve({ app, root, req }) {
+  const open = { executablePath: process.env.CHROMIUM_PATH || (fs.existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined) };
+  if (app.serve) { process.chdir(root); return app.serve({ app, root, req }, open); }
   process.env.CI = "true";
   process.env.NODE_ENV = "development";
   process.chdir(root);
@@ -50,11 +56,11 @@ export async function serve({ app, root, req }) {
   // Steps that only prepare the real website's files (fallback pages, addresses) have nothing to work on here.
   const plugins = [config.plugins].flat(Infinity).filter((p) => p && !(app.leaveOut || []).includes(p.name));
   await vite.build({ ...config, root, configFile: false, mode: "development", base: "/", logLevel: "error", plugins: [...plugins, stamps(root)], define: { ...config.define, "import.meta.env.DEV": "true" }, oxc: { jsx: { runtime: "automatic", development: true } },
-    build: { outDir: dir, emptyOutDir: true, minify: false, sourcemap: false, reportCompressedSize: false, chunkSizeWarningLimit: 1e6, rolldownOptions: { input: { page: path.join(root, app.file) } } } });
+    build: { outDir: dir, emptyOutDir: true, minify: false, sourcemap: false, reportCompressedSize: false, chunkSizeWarningLimit: 1e6, rolldownOptions: { input: { page: path.join(root, app.file), ...(app.fallback ? { rest: path.join(root, app.fallback) } : {}) } } } });
   const loader = await vite.createServer({ root, server: { middlewareMode: true, hmr: false, watch: null }, appType: "custom", logLevel: "error" });
-  const site = await serveFolder(dir, app.file), origin = new URL(site.base).origin;
+  const site = await serveFolder(dir, app.fallback || app.file), origin = new URL(site.base).origin;
   const { chromium } = req("playwright");
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || (fs.existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined) });
+  const browser = await chromium.launch(open);
   const ready = { ...app, kit: app.parts || app.look.kit, url: (s) => `${site.base}${app.file}?${app.query(s)}`, allow: (u) => u.origin === origin };
   return { load: (f) => loader.ssrLoadModule(f), browser, app: ready, close: async () => { await browser.close(); site.close(); await loader.close(); fs.rmSync(dir, { recursive: true, force: true }); } };
 }

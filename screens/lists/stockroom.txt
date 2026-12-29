@@ -1,0 +1,320 @@
+ask:src/features/bigcartel.js#dismissAllBigCartelGaps/ask[Set all * order* aside? Nothing is recorded or deleted — the]
+ask:src/features/bigcartel.js#renumberPlaceholderOrder/ask[Rename * to *? This is the same sale. Using the real order n]
+ask:src/features/bigcartel.js#voidPlaceholderDuplicate/ask[Void *? This sale is recorded twice, so * cop* taken off you]
+ask:src/features/customers.js#deleteCampaign/ask[Are you sure you want to delete this campaign?]
+ask:src/features/customers.js#sendCampaignLaunch/ask[Are you sure you want to send this campaign to * recipient(s]
+ask:src/features/customers.js#sendCampaignLaunch/ask[Warning: * recipient(s) have invalid email addresses and wil]
+ask:src/features/dashboard.js#deleteArtistPayout/ask[Delete this payout record?]
+ask:src/features/dashboard.js#recordArtistSettlement/ask[* This clears the held sales and both outstanding balances i]
+ask:src/features/dashboard.js#undoRecordedArtistSettlement/ask[Undo this author settlement? This removes its effect from th]
+ask:src/features/fair-kit.js#fkDeleteFairPreset/ask[Delete the saved fair "*"?]
+ask:src/features/fair-kit.js#fkSaveFairPreset/ask["*" already exists. Replace it with the current setup?]
+ask:src/features/fair-kit.js#fkSaveFairPreset/ask[Name this fair so you can recall the whole kit next time — t]
+ask:src/features/fair-kit.js#fkSaveFairPreset/ask[No books are selected. Save this fair anyway?]
+ask:src/features/invoices.js#deleteInvoice/ask[Delete invoice *? This cannot be undone.]
+ask:src/features/invoices.js#regenerateStripeLinkFromView/ask[No Stripe key configured yet. Open Invoice Settings to add o]
+ask:src/features/opencall.js#executeOcBulkRemove/ask[Are you sure you want to remove * contributor*? This action ]
+ask:src/features/opencall.js#insertFormattingTag/ask[Where should the link go?]
+ask:src/features/opencall.js#ocComposeStageEmail/ask[The date this email asks them to answer by.]
+ask:src/features/opencall.js#ocCreateProject/ask[What is this open call for?]
+ask:src/features/opencall.js#ocDelete/ask[Remove * from the open call?]
+ask:src/features/opencall.js#ocDeleteProject/ask[Are you sure you want to delete project "*" and all its cont]
+ask:src/features/opencall.js#ocImportGmailConfirm/ask[Imported * submission* from Gmail. Each contributor's submis]
+ask:src/features/opencall.js#ocPreviewModalSend/ask[Send this * email to * <*> now? It goes to a real inbox and ]
+ask:src/features/opencall.js#ocRemoveSelected/ask[Remove * from “*”? ** This can't be undone.]
+ask:src/features/opencall.js#ocRenameProject/ask[Name of this open call]
+ask:src/features/opencall.js#ocSendQuickReply/ask[Send this message to * <*> now? “*” It goes to a real inbox ]
+ask:src/features/pos-books.js#removePosBook/ask[Remove POS-only book "*"? It will disappear from the POS, th]
+ask:src/features/pos.js#fairSetName/ask[Which fair are you at today? Each sale will be labelled with]
+ask:src/features/pos.js#fairTileNoneLeft/ask[* “*” *]
+ask:src/features/pos.js#fairVoidSale/ask[Void this sale? * goes back into stock and * comes out of yo]
+ask:src/features/receipts.js#_logExpense/ask[An expense dated * for "*" (*) already exists. Log it again ]
+ask:src/features/receipts.js#batchScanAndRelinkReceipts/ask[No receipt folder connected. Connect your local receipt fold]
+ask:src/features/receipts.js#reclaimCloudReceipts/ask[No receipt folder is connected yet. Choose the folder your r]
+ask:src/features/receipts.js#removeReceiptFromExpense/ask[Take "*" off "*"? The file itself is kept — only its link to]
+ask:src/features/receipts.js#submitBatchExpenses/ask[* of these already look like expenses in your ledger (same d]
+ask:src/features/receipts.js#useReceiptPhoto/ask[No local receipt folder is connected yet. Pick one now so th]
+ask:src/features/receipts.js#voidExpense/ask[Remove “*” (*)? It comes off this book's expenses and totals]
+ask:src/features/review-inbox.js#discardOne/ask[Leave “*” out of your books? It will not come back in this l]
+ask:src/features/review-inbox.js#fileAllReady/ask[File * receipts? * Each goes into your books under the categ]
+ask:src/features/review-inbox.js#mergeDouble/ask[Merge “*” into the subscription charge? The extra expense is]
+ask:src/features/sheets-bridge.js#emailArtistForPayment/ask[Ask for payment?]
+ask:src/features/sheets-simulator.js#clearSimulatedSheet/ask[Clear the practice sheet?]
+ask:src/features/shipping.js#applyLedgerAddressCorrections/ask[Apply Shippo's standardized address to *? *]
+ask:src/features/shipping.js#autoMatchPostageReceipts/ask[Link * postage receipt* to the order with the same name? ** ]
+ask:src/features/shipping.js#batchDismissShippingAnalysisOrders/ask[Are you sure you want to dismiss * selected orders from the ]
+ask:src/features/shipping.js#buyBatchLabels/ask[This charges your Shippo account for every label below. A la]
+ask:src/features/shipping.js#buyChitChatsLabelHandler/ask[This creates a staging label. It cannot be mailed and will n]
+ask:src/features/shipping.js#buyChitChatsLabelHandler/ask[This order already has a label. Buying another charges you a]
+ask:src/features/shipping.js#buyShippoLabelOnce/ask[Confirm purchasing shipping label? Carrier: * Service: * Cos]
+ask:src/features/shipping.js#buyShippoLabelOnce/ask[Shippo says this destination is undeliverable. * Buy the lab]
+ask:src/features/shipping.js#confirmNoExistingLabel/ask[Order *: * It also charges you again.]
+ask:src/features/shipping.js#discardImportedPostageExpense/ask[Discard "*"? This removes its expense from Shipping & Postag]
+ask:src/features/shipping.js#dismissShippingAnalysisOrder/ask[Are you sure you want to dismiss order "*" from the shipping]
+ask:src/features/shipping.js#editPostageCost/ask[What you paid to ship order *, in *.]
+ask:src/features/shipping.js#markLabelRefundArrived/ask[Take $* back out of your shipping costs? Only do this once t]
+ask:src/features/shipping.js#promptLedgerTracking/ask[Type the tracking number printed on the receipt or label.]
+ask:src/features/shipping.js#requestChitChatsRefundHandler/ask[Use this only for a label you will not mail. Chit Chats may ]
+ask:src/features/shipping.js#voidCanadaPostLabelAction/ask[Refund this label?]
+ask:src/features/tax-entries.js#relinkEditExpenseReceipt/ask[Enter the correct relative filename or path in your connecte]
+ask:src/features/tax-entries.js#removeLedgerEntry/ask[Are you sure you want to permanently delete this entry from ]
+ask:src/features/tax-entries.js#renameTripPrompt/ask[Its expenses move to the new name.]
+ask:src/features/tax-entries.js#setTripBudgetPrompt/ask[The most you plan to spend, in *. Leave it blank for no budg]
+ask:src/features/tax-entries.js#submitTaxExpense/ask[The receipt could not be saved to your folder or to the clou]
+ask:src/features/taxcentre.js#deletePendingExpense/ask[Delete the pending note “*”?]
+ask:src/features/taxcentre.js#saveRecurringEditor/ask["*" is already tracked as a recurring cost (* *). Add a seco]
+ask:src/features/website-link.js#copyOldRecords/ask[Add * record* from the old storage to *? Only do this if * i]
+ask:src/features/website-link.js#leaveOldRecords/ask[Keep * as it is now, without * from the old storage? Nothing]
+ask:src/features/website-link.js#rehearsePostage/ask[Type the tracking number of a test label for this rehearsal ]
+ask:src/lib/modal.js#attemptCloseModal/ask[Discard your unsaved changes?]
+ask:src/main.js#chaseInvoiceNow/ask[****Email * a reminder about *, with a link to pay it?]
+ask:src/main.js#clearNotificationHistory/ask[Clear the notification history on this device? Nothing in yo]
+ask:src/main.js#confirmBreakEvenTierMoves/ask[Your break-even target follows the production cost. Update i]
+ask:src/main.js#deleteBook/ask[Permanently remove "*" and all its inventory records?]
+ask:src/main.js#disconnectSheets/ask[Disconnect Google Sheets?]
+ask:src/main.js#file/ask[Reject this submission from the author?]
+ask:src/main.js#file/ask[Type CONFIRM to start.]
+ask:src/main.js#handleBackupImportFile/ask[Are you sure? This will OVERWRITE your entire existing datab]
+ask:src/main.js#reconDismissAllShown/ask[Dismiss * payment*?]
+ask:src/main.js#reminderReviewHoldOff/ask[When did * say they would pay *? No reminder goes out before]
+ask:src/main.js#removeStore/ask[Remove this store?]
+ask:src/main.js#resetBookData/ask[Last chance — this cannot be undone. Reset now?]
+ask:src/main.js#resetBookData/ask[Reset ALL data for "*"? Orders, history and consignment will]
+ask:src/main.js#resetTestProfile/ask[Throw away everything done in the Test Profile and start aga]
+ask:src/main.js#restoreSyncConflict/ask[“*” has been deleted on this device since the two versions c]
+ask:src/main.js#restoreSystemBackup/ask[Restore this system backup? This will OVERWRITE your current]
+ask:src/main.js#runTodoAction/ask[Reverse * refunded sale*? This puts * cop* back in stock and]
+ask:src/main.js#sendTestReminderEmail/ask[Where should the test go? Nobody else receives it.]
+ask:src/main.js#snoozeInvoiceFromView/ask[When did * say they would pay *? No reminder goes out before]
+ask:src/main.js#undoImport/ask[Undo this import*?]
+fold:index.html#page/details
+fold:index.html#page/details[bk-howto]
+fold:index.html#page/details[fk-custom]
+fold:index.html#page/details[fk-opts-qr]
+fold:index.html#page/details[fk-opts-tracker]
+fold:index.html#page/details[fm-pay-other]
+fold:index.html#page/details[help-q]
+fold:index.html#page/details[help-q]~10
+fold:index.html#page/details[help-q]~11
+fold:index.html#page/details[help-q]~12
+fold:index.html#page/details[help-q]~13
+fold:index.html#page/details[help-q]~14
+fold:index.html#page/details[help-q]~15
+fold:index.html#page/details[help-q]~16
+fold:index.html#page/details[help-q]~17
+fold:index.html#page/details[help-q]~18
+fold:index.html#page/details[help-q]~19
+fold:index.html#page/details[help-q]~2
+fold:index.html#page/details[help-q]~20
+fold:index.html#page/details[help-q]~21
+fold:index.html#page/details[help-q]~22
+fold:index.html#page/details[help-q]~23
+fold:index.html#page/details[help-q]~24
+fold:index.html#page/details[help-q]~25
+fold:index.html#page/details[help-q]~26
+fold:index.html#page/details[help-q]~27
+fold:index.html#page/details[help-q]~28
+fold:index.html#page/details[help-q]~29
+fold:index.html#page/details[help-q]~3
+fold:index.html#page/details[help-q]~30
+fold:index.html#page/details[help-q]~31
+fold:index.html#page/details[help-q]~32
+fold:index.html#page/details[help-q]~33
+fold:index.html#page/details[help-q]~34
+fold:index.html#page/details[help-q]~35
+fold:index.html#page/details[help-q]~36
+fold:index.html#page/details[help-q]~37
+fold:index.html#page/details[help-q]~38
+fold:index.html#page/details[help-q]~39
+fold:index.html#page/details[help-q]~4
+fold:index.html#page/details[help-q]~40
+fold:index.html#page/details[help-q]~41
+fold:index.html#page/details[help-q]~42
+fold:index.html#page/details[help-q]~43
+fold:index.html#page/details[help-q]~44
+fold:index.html#page/details[help-q]~5
+fold:index.html#page/details[help-q]~6
+fold:index.html#page/details[help-q]~7
+fold:index.html#page/details[help-q]~8
+fold:index.html#page/details[help-q]~9
+fold:index.html#page/details[kpi-more]
+fold:index.html#page/details[man-more]
+fold:index.html#page/details[pm-settings]
+fold:index.html#page/details[pos-sheet-items]
+fold:index.html#page/details[recon-fold notif-device-fold]
+fold:index.html#page/details[recon-settings]
+fold:index.html#page/details[sheets-instructions-details]
+fold:index.html#page/details[ship-flow-group ship-cc-details]
+fold:index.html#page/details[ship-more-options]
+fold:index.html#page/details[ship-sender-fold]
+fold:index.html#page/details[tc-receipts-advanced]
+fold:src/features/dashboard.js#getPayoutHistoryHtml/details
+fold:src/features/dashboard.js#moneyCardMore/details[ps-money-more]
+fold:src/features/dashboard.js#moneyCardMore/details[ps-money-more]~2
+fold:src/features/fair-helper-view.js#countHtml/details[fh-count]
+fold:src/features/intel.js#intelBatchHtml/details[intel-rejected]
+fold:src/features/receipts.js#renderEmailReceiptDrafts/details[email-receipt-source]
+fold:src/features/shipping.js#buildShippingInsightsHtml/details[shipping-pnl-insights]
+fold:src/features/stripe-fees.js#_sfActivityTable/details[sf-details]
+fold:src/features/taxcentre.js#diagnoseCanadaPostHandler/details
+fold:src/features/website-link.js#storageHtml/details[wl-details]
+fold:src/lib/settle-up-view.js#settleByHandMenu/details[settle-chooser]
+fold:src/lib/settle-up-view.js#settleUpHtml/details[ps-settle-preview]
+fold:src/main.js#renderOrders/details[phone-order-details]
+menu:index.html#page/div[side-acct-menu]
+page:backups
+page:bigcartel
+page:consignment
+page:customers
+page:dashboard
+page:expenses
+page:help
+page:history
+page:intel
+page:manual
+page:myqr
+page:opencall
+page:pop-up/add-book
+page:pop-up/add-store
+page:pop-up/app-search
+page:pop-up/batch-expense
+page:pop-up/batch-ship
+page:pop-up/bc-address-preview
+page:pop-up/bulk-send
+page:pop-up/cloud-receipts
+page:pop-up/confirm
+page:pop-up/consign-payment
+page:pop-up/currency-change
+page:pop-up/edit-entry
+page:pop-up/edit-expense
+page:pop-up/edit-store
+page:pop-up/exp-receipts
+page:pop-up/export-receipts
+page:pop-up/fair-charge
+page:pop-up/fair-summary
+page:pop-up/fair-today
+page:pop-up/import
+page:pop-up/inventory-valuation-modal
+page:pop-up/inventory-writeoff-modal
+page:pop-up/invoice-view
+page:pop-up/notifications
+page:pop-up/payment-qr
+page:pop-up/pos-book
+page:pop-up/pos-price
+page:pop-up/pos-qr
+page:pop-up/pos-sale-confirm
+page:pop-up/prompt
+page:pop-up/rec-edit
+page:pop-up/receipt-camera-modal
+page:pop-up/receipt-organizer
+page:pop-up/record-sale
+page:pop-up/recover-website-order
+page:pop-up/restore-book
+page:pop-up/return
+page:pop-up/review-inbox
+page:pop-up/save-book-preset
+page:pop-up/send-books
+page:pop-up/shipping-label
+page:pop-up/stock-places
+page:pop-up/stock-transfer
+page:pop-up/sync-conflicts
+page:pop-up/tc-cat-detail
+page:pop-up/tc-edit-trip
+page:pop-up/tc-new-trip
+page:pop-up/tc-pending
+page:pop-up/tc-preflight
+page:pop-up/tc-prod-cost-calc
+page:pop-up/tc-receipt-lightbox
+page:pop-up/tc-trip-detail
+page:pop-up/whats-new
+page:pos
+page:qrcodes
+page:reconcile
+page:sheets
+page:shipping
+page:taxcenter
+page:today
+page:todo
+page:webanalytics
+page:website
+popup:index.html#page/dialog[more-sheet]
+popup:index.html#page/dialog[pending-review]
+popup:index.html#page/div[c-send-overlay]
+popup:index.html#page/div[m-add-book]
+popup:index.html#page/div[m-add-store]
+popup:index.html#page/div[m-app-search]
+popup:index.html#page/div[m-batch-expense]
+popup:index.html#page/div[m-batch-ship]
+popup:index.html#page/div[m-bc-address-preview]
+popup:index.html#page/div[m-bulk-send]
+popup:index.html#page/div[m-cloud-receipts]
+popup:index.html#page/div[m-confirm]
+popup:index.html#page/div[m-consign-payment]
+popup:index.html#page/div[m-currency-change]
+popup:index.html#page/div[m-edit-entry]
+popup:index.html#page/div[m-edit-expense]
+popup:index.html#page/div[m-edit-store]
+popup:index.html#page/div[m-exp-receipts]
+popup:index.html#page/div[m-export-receipts]
+popup:index.html#page/div[m-fair-charge]
+popup:index.html#page/div[m-fair-summary]
+popup:index.html#page/div[m-fair-today]
+popup:index.html#page/div[m-import]
+popup:index.html#page/div[m-inventory-valuation-modal]
+popup:index.html#page/div[m-inventory-writeoff-modal]
+popup:index.html#page/div[m-invoice-edit]
+popup:index.html#page/div[m-invoice-settings]
+popup:index.html#page/div[m-invoice-view]
+popup:index.html#page/div[m-notifications]
+popup:index.html#page/div[m-payment-qr]
+popup:index.html#page/div[m-pos-book]
+popup:index.html#page/div[m-pos-price]
+popup:index.html#page/div[m-pos-qr]
+popup:index.html#page/div[m-pos-sale-confirm]
+popup:index.html#page/div[m-prompt]
+popup:index.html#page/div[m-rec-edit]
+popup:index.html#page/div[m-receipt-camera-modal]
+popup:index.html#page/div[m-receipt-organizer]
+popup:index.html#page/div[m-record-sale]
+popup:index.html#page/div[m-recover-website-order]
+popup:index.html#page/div[m-reminder-review]
+popup:index.html#page/div[m-restore-book]
+popup:index.html#page/div[m-return]
+popup:index.html#page/div[m-review-inbox]
+popup:index.html#page/div[m-save-book-preset]
+popup:index.html#page/div[m-send-books]
+popup:index.html#page/div[m-shipping-label]
+popup:index.html#page/div[m-stock-places]
+popup:index.html#page/div[m-stock-transfer]
+popup:index.html#page/div[m-sync-conflicts]
+popup:index.html#page/div[m-tc-cat-detail]
+popup:index.html#page/div[m-tc-edit-trip]
+popup:index.html#page/div[m-tc-new-trip]
+popup:index.html#page/div[m-tc-pending]
+popup:index.html#page/div[m-tc-preflight]
+popup:index.html#page/div[m-tc-prod-cost-calc]
+popup:index.html#page/div[m-tc-receipt-lightbox]
+popup:index.html#page/div[m-tc-trip-detail]
+popup:index.html#page/div[m-whats-new]
+popup:index.html#page/div[metric-banner-overlay]
+popup:index.html#page/div[metric-banner-overlay]~2
+popup:index.html#page/div[metric-banner-overlay]~3
+popup:index.html#page/div[metric-banner-overlay]~4
+popup:src/features/shipping.js#showCanadaPostLabelModal/div[cp-label-modal-content]
+popup:src/features/shipping.js#showCanadaPostLabelModal/div[cp-label-modal-overlay]
+popup:src/lib/phone-books.js#phoneBooksHtml/div[phone-sheet]
+popup:src/main.js#showThanksPopup/div[overlay thanks-overlay]
+popup:src/main.js#showThanksPopup/div[thanks-riso]
+print:src/features/fair-kit.js
+print:src/features/inventory-valuation.js
+print:src/features/invoices.js
+print:src/features/pos.js
+print:src/features/shipping.js
+print:src/features/taxcentre.js
+print:src/lib/batch-shipping.js
+print:src/lib/hand-label.js
+print:src/lib/hang-tags.js
+print:src/main.js
+print:src/style.css
+print:src/styles/admin-look/pressroom.css
+print:src/styles/theme-dark.css
