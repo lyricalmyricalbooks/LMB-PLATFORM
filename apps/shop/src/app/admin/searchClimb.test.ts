@@ -34,6 +34,21 @@ describe("Climb higher", () => {
     const list = run((shop) => { shop.settings.collections[0].hidden = true; });
     expect(undone(find(list, "speckled dinner plates"))).toEqual(["link"]);
   });
+  it("counts the shop's menus as links, and leaves out hidden ones", () => {
+    const page = (change: (shop: any) => void) => {
+      const list = run((shop, report) => { change(shop); report.queries.push({ key: "pottery stockists", impressions: 90, clicks: 1, ctr: 1, position: 9 }); report.pageWords.push({ page: "https://shop.example/page/stockists", words: "pottery stockists", impressions: 90, clicks: 1 }); });
+      return undone(find(list, "pottery stockists")).includes("link");
+    };
+    const item = { id: "m1", label: "Stockists", type: "page", value: "stockists" };
+    expect(page(() => {})).toBe(true);
+    expect(page((shop) => { shop.pages[1].showInNav = true; })).toBe(false);
+    expect(page((shop) => { shop.pages[1].showInFooter = true; })).toBe(false);
+    for (const where of ["header", "footer"]) {
+      expect(page((shop) => { shop.settings.design.menus = { [where]: [item] }; })).toBe(false);
+      expect(page((shop) => { shop.settings.design.menus = { [where]: [{ ...item, hidden: true }] }; })).toBe(true);
+    }
+    expect(page((shop) => { shop.settings.design.menus = { header: [{ id: "m0", label: "More", type: "home", children: [item] }] }; })).toBe(false);
+  });
   it("does not take a longer address for a link", () => {
     const list = run((shop) => { shop.pages[0].body += '<a href="/products/linen-napkins-large">Large</a>'; });
     expect(undone(find(list, "linen napkins canada"))).toContain("link");

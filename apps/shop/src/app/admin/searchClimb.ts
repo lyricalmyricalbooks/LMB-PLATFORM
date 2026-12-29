@@ -5,6 +5,9 @@
 import { nearlyThere, searchedPlace } from "../../shared/searchedPages";
 import { homeWords } from "../../shared/searchCheck";
 import { bookMetadata, pageBodyText, searchText } from "../../shared/searchWords";
+import { footerLinkGroups } from "../features/site/footerNavigation";
+import { headerNav } from "../features/site/navItems";
+import { resolveHref, type MenuItem } from "../features/site/storeMenu";
 import { insideCollection } from "./helper/seo";
 import type { SearchConsoleAnswer, SearchRow } from "./googleAnalytics";
 import { saysWords, type DeskRow } from "./searchOrder";
@@ -37,6 +40,17 @@ function pageWordsOf(row: DeskRow, shop: Shop, settings: any): { google: string;
   return { google: `${x.seoTitle || x.searchTitle || name} ${x.seoDescription || x.searchDescription || about}`, page: `${name} ${about} ${x.location || x.venue || ""}`, source: x };
 }
 
+/** Every address the header, the phone menu and the footer really show, by the shop's own rules (hidden links left out). */
+function menuLinks(shop: Shop, settings: any): string[] {
+  const design = settings?.design || {}, nav = headerNav(design, [], shop.pages, "", false, true);
+  const flat = (items: MenuItem[] | undefined): string[] => (items || []).filter((i) => !i?.hidden).flatMap((i) => [resolveHref(i), ...flat(i.children)]);
+  return [
+    ...[...nav.primary, ...nav.secondary].flatMap((i) => (i.kind === "page" ? [`/page/${i.page.slug}`] : i.kind === "own" ? flat([i.item]) : [])),
+    ...(design.hideMenuLinks === true || design.navOneList === true ? [] : flat(design.menus?.header)),
+    ...footerLinkGroups(settings, shop.pages).flatMap((g) => flat(g.items)),
+  ];
+}
+
 /** Another page, a collection or the shop's menus lead here. */
 function isLinked(row: DeskRow, shop: Shop, settings: any): boolean {
   const { item } = row;
@@ -45,7 +59,9 @@ function isLinked(row: DeskRow, shop: Shop, settings: any): boolean {
   const at = `/${item.slug}`, leads = (text: string) => { for (let i = text.indexOf(at); i >= 0; i = text.indexOf(at, i + 1)) if (!/[\w-]/.test(text[i + at.length] || "")) return true; return false; };
   return shop.pages.some((p) => live(p) && String(p.id) !== item.id && leads(String(p.body || "")))
     || shop.books.some((b) => live(b) && String(b.id) !== item.id && leads(String(b.description || "")))
-    || leads(JSON.stringify(settings?.design || {}));
+    || menuLinks(shop, settings).some(leads)
+    // Links on the home page and in the banners; the menus are read above, so a hidden one doesn't count.
+    || leads(JSON.stringify({ ...settings?.design, menus: undefined }));
 }
 
 function stepsFor(asked: string, row: DeskRow, shop: Shop, settings: any): ClimbStep[] {
