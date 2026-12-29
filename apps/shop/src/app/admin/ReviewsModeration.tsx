@@ -41,7 +41,9 @@ function Stars({ rating, size = 15 }: { rating: number; size?: number }) {
   );
 }
 
-function Queue() {
+type Opens = { onOpenPost?: Parameters<typeof BlogComments>[0]["onOpenPost"] };
+
+function Queue({ onOpenPost }: Opens) {
   const w = useShopWords();
   const toast = useRisoToast();
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -352,7 +354,7 @@ function Queue() {
         </section>
       )}
 
-      <BlogComments />
+      <BlogComments onOpenPost={onOpenPost} />
       <Dialog open={!!replying} onClose={() => setReplying(null)} title="Reply publicly" description={w("Shown under the review on the book page once the review is approved. Leave empty to remove your reply.")}
         footer={<>
           <SecondaryButton onClick={() => setReplying(null)}>Cancel</SecondaryButton>
@@ -377,7 +379,7 @@ function Queue() {
   );
 }
 
-export default function ReviewsModeration() {
+export default function ReviewsModeration({ onOpenPost }: Opens) {
   // Own provider: keeps the module usable wherever it is mounted.
-  return <ToastProvider><Queue /></ToastProvider>;
+  return <ToastProvider><Queue onOpenPost={onOpenPost} /></ToastProvider>;
 }

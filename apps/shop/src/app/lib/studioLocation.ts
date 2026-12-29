@@ -19,6 +19,8 @@ export type StudioLocation = {
   sectionId?: string;
   /** Open one page of settings, or one exact setting on it (`o=checkout/ways`): where an admin page shows on the website. */
   setting?: SettingAddress;
+  /** Pages, open on the words of one page or blog post (`w=<its address>`). */
+  writing?: string;
   /** Checkout, turned to the page shown after paying (`p=paid`). */
   after?: "paid";
   /** Open Find with these words (`q=logo`): the admin's own search handed them over. */
@@ -52,6 +54,7 @@ export function parseStudioLocation(hashOrQuery: string): StudioLocation | null 
   if (q.get("words") === "site") { loc.siteWords = true; loc.leftTab = "text"; }
   const s = q.get("s"); if (s && SECTION_ID.test(s)) loc.sectionId = s;
   const o = q.get("o"); if (o && SETTING.test(o)) { loc.setting = o as SettingAddress; loc.leftTab = "style"; }
+  const w = q.get("w"); if (w && SLUG.test(w)) { loc.writing = w; loc.leftTab = "pages"; }
   if (q.get("p") === "paid") { loc.after = "paid"; loc.templateId ??= "cartPage"; }
   const find = q.get("q")?.trim().slice(0, 80); if (find) loc.find = find;
   return loc;
@@ -71,6 +74,7 @@ export function studioHash(loc: StudioLocation): string {
   if (loc.siteWords) q.set("words", "site");
   if (loc.sectionId) q.set("s", loc.sectionId);
   if (loc.setting) q.set("o", loc.setting);
+  if (loc.writing) q.set("w", loc.writing);
   if (loc.after) q.set("p", loc.after);
   if (loc.find) q.set("q", loc.find);
   const query = q.toString();
