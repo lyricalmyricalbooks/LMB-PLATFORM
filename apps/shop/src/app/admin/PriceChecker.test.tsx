@@ -9,12 +9,19 @@ vi.mock("./api", () => ({ adminApi: {
 } }));
 import { PriceChecker } from "./PriceChecker";
 
-it("keeps the product being tried, even while it is a draft", async () => {
+const show = async (dest: string, look: () => void) => {
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
   const root = createRoot(document.body.appendChild(document.createElement("div")));
-  await act(async () => root.render(<PriceChecker start={{ id: "a", quantity: 2, dest: "CA" }} onClose={() => {}} />));
-  await act(async () => {});
+  await act(async () => root.render(<PriceChecker start={{ id: "a", quantity: 2, dest }} onClose={() => {}} />)); await act(async () => {});
+  look();
+  await act(async () => root.unmount());
+};
+
+it("keeps the product being tried, even while it is a draft", () => show("CA", () => {
   expect(document.querySelector(".pc-things")!.textContent).toContain("Spring print");
   expect(document.body.textContent).not.toContain("Other draft");
-  await act(async () => root.unmount());
-});
+}));
+
+it("prices the state it shows when only a country was picked", () => show("US", () => {
+  expect(document.body.textContent).toContain("2 items to Alabama, United States");
+}));
