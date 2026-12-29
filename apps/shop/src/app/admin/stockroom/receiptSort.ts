@@ -72,7 +72,10 @@ const OUT: Record<string, { title: string; text: string }> = {
 function missedFile(r: WaitingReceipt): Found["why"] {
   const file = r.missed?.[0];
   if (!file) return null;
-  const name = `“${file.name}”`, also = r.missed!.length > 1 ? ` The same goes for ${r.missed!.length - 1} more.` : "";
+  const name = `“${file.name}”`, same = r.missed!.filter((f) => f.why === file.why).length - 1, also = same ? ` The same goes for ${same} more.` : "";
+  if (file.why === "more") return same
+    ? { title: "More than one receipt", text: `${name} and ${same} more came in the same email and weren’t kept. If they are other costs, send each on its own or add them in Expenses.` }
+    : { title: "More than one receipt", text: `${name} came in the same email and wasn’t kept. If it is another cost, send it on its own or add it in Expenses.` };
   return file.why === "big"
     ? { title: "The file is too big", text: `${name} is over 5 MB, so we couldn’t keep it.${also} Send a smaller copy, or add the cost here and put the file on it in Expenses.` }
     : { title: "A file we can’t open", text: `We can’t open ${name}.${also} Send it again as a PDF or a JPG photo.` };
@@ -90,7 +93,7 @@ export function sortReceipts(input: SortInput): Found[] {
     const total = Number(r.facts?.total) || 0;
     if (r.drive && !total) return as("check", { title: "Too much in one email", text: "It was too big to open here. Send them again, fewer at a time." });
     const missed = r.skip === "sender" ? null : missedFile(r);
-    if (missed && (r.skip || !r.facts || !total)) return as("check", missed);
+    if (missed && r.missed![0].why !== "more" && (r.skip || !r.facts || !total)) return as("check", missed);
     if (r.skip === "no-amount" && r.link) return as("check", { title: "Behind a link", text: "The email only links to its receipt. Open it to see the amount." });
     if (r.skip) return as("out", OUT[r.skip] || OUT["no-amount"]);
     if (!r.looksLike) return as("out", { title: "Not a receipt", text: "It reads like something else." });
@@ -112,7 +115,7 @@ export function sortReceipts(input: SortInput): Found[] {
     if (line) {
       used.add(line.key);
       const bare = line.receipt === "missing" && line.scope === "business";
-      return bare ? as(missed ? "check" : "match", missed, line) : as("out", { title: "Already in your costs", text: line.itemTitle ? `It is kept with ${line.itemTitle}.` : "The same shop, amount and day." }, line);
+      return bare ? as(missed ? "check" : "match", missed, line) : as("out", { title: "Already in your costs", text: `${line.itemTitle ? `It is kept with ${line.itemTitle}.` : "The same shop, amount and day."}${r.missed?.[0]?.why === "more" ? ` ${missed!.text}` : ""}` }, line);
     }
     if (again) return twice();
     const maybe = same.filter((l) => near(l) <= 3);

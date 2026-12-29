@@ -61,6 +61,14 @@ describe("sorting what was read", () => {
     expect(sort([mail(big)], [line({ receipt: "kept" })])[0].group).toBe("out");
     expect(sort([mail({ ...big, skip: "sender", facts: null })])[0].group).toBe("out");
   });
+  it("says when an email held another receipt, but never makes one of something that isn't", () => {
+    const one = { missed: [{ name: "INV-2.pdf", why: "more" as const }] };
+    expect(sort([mail(one)])[0]).toMatchObject({ group: "check", why: { title: "More than one receipt", text: "“INV-2.pdf” came in the same email and wasn’t kept. If it is another cost, send it on its own or add it in Expenses." } });
+    expect(sort([mail({ missed: [...one.missed, { name: "INV-3.pdf", why: "more" }] })])[0].why?.text).toContain("“INV-2.pdf” and 1 more came in the same email");
+    expect(sort([mail(one)], [line({})])[0]).toMatchObject({ group: "check", line: { id: "1" } });
+    expect(sort([mail(one)], [line({ receipt: "kept" })])[0]).toMatchObject({ group: "out", why: { text: expect.stringContaining("INV-2.pdf") } });
+    expect(sort([mail({ ...one, looksLike: false, facts: {} })])[0].why?.title).toBe("Not a receipt");
+  });
   it("one dated in a closed month is to be checked, never added with the rest", () => {
     const [found] = sort([mail()], [], { taxCenter: { closedMonths: [{ id: "2026-11" }] } });
     expect(found).toMatchObject({ group: "check", why: { title: "A closed month", text: "November 2026 is closed. Open it again on Overview, or give this another date." } });

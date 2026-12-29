@@ -26,6 +26,7 @@ function failing(values, opts = {}) {
 }
 
 const COMPLETE = {
+  'sp-customs-description': 'Blue mug', 'sp-customs-hs': '691200',
   'sf-name': 'Your Press',
   'sf-phone': '+1 416 555 0123',
   'sf-street1': '123 Bookish Way',
@@ -75,6 +76,12 @@ describe('Shipping rate form — which box is actually empty', () => {
   it('asks for both phone numbers once the shipment crosses a border', () => {
     const missing = failing({ ...COMPLETE, 'sf-phone': '', 'st-phone': '' }, { international: true });
     expect(missing.map(r => r.id)).toEqual(['sf-phone', 'st-phone']);
+  });
+
+  it('asks what is in the box and its tariff code only when it crosses a border', () => {
+    const blank = { ...COMPLETE, 'sp-customs-description': '', 'sp-customs-hs': ' ' };
+    expect(failing(blank, { international: true }).map(r => r.id)).toEqual(['sp-customs-description', 'sp-customs-hs']);
+    expect(failing(blank)).toEqual([]);
   });
 
   it('treats a zero or negative parcel measurement as missing', () => {

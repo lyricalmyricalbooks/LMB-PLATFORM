@@ -1166,8 +1166,10 @@ import { readReady, readyApplies, readyHtml, readyLines, showReady, writeReady }
 import { catalogGroups, freeGridGroupId, freeItemId, gridOffers, groupOf, sizeItem } from './lib/product-groups.js';
 import { applyPageWords, currentAnswer, noteSellsAnswer, sellsBooks, words, wordsReported, wordsToReport } from './lib/shop-words.js';
 import { applyWebsiteParts } from './lib/website-parts.js';
+import { applyCustomsDefaults, customsDefaults, productCustoms } from './lib/customs-defaults.js';
 // The page's own words follow what the shop sells (plan 10.23): "product" and "maker" for a shop that doesn't sell books.
 applyPageWords(document.body);
+applyCustomsDefaults(document);
 // A stockroom-only press: no website tabs, help or channel default (src/lib/website-parts.js).
 applyWebsiteParts(document);
 
@@ -1755,7 +1757,7 @@ function resetBookForm() {
   $('nb-ship-dim-unit').value = 'cm';
   $('nb-ship-weight').value = '';
   $('nb-ship-weight-unit').value = 'kg';
-  $('nb-ship-hs').value = '490199';
+  $('nb-ship-hs').value = customsDefaults().hsCode;
   switchBookModalTab('general');
   updateBookModalFinancials();
 }
@@ -1841,7 +1843,7 @@ function openEditBookModal(id) {
   $('nb-ship-dim-unit').value = book.shipDimUnit || 'cm';
   $('nb-ship-weight').value = book.shipWeight ?? '';
   $('nb-ship-weight-unit').value = book.shipWeightUnit || 'kg';
-  $('nb-ship-hs').value = book.shipHsCode || '490199';
+  $('nb-ship-hs').value = productCustoms(book).hsCode;
   switchBookModalTab('general');
   updateModalAccentPreview($('nb-accent'));
   updateBookModalFinancials();
@@ -2567,7 +2569,7 @@ async function saveBookFromModal() {
     shipDimUnit: $('nb-ship-dim-unit').value || 'in',
     shipWeight: parseFloat($('nb-ship-weight').value) || null,
     shipWeightUnit: $('nb-ship-weight-unit').value || 'lb',
-    shipHsCode: $('nb-ship-hs').value.trim() || '490199'
+    shipHsCode: $('nb-ship-hs').value.trim() || customsDefaults().hsCode
   };
   // A size of a website product joins its product's group (plan 10.5).
   if (!editingBookId && _bookFromWebsiteGroup) book.group = _bookFromWebsiteGroup;
@@ -19334,6 +19336,8 @@ async function initStartup() {
           location.reload();
           return;
         }
+        // Clothing to shoes keeps the words but not the customs code.
+        applyCustomsDefaults(document);
       } catch (_) { /* the words stay as they are */ }
       const cachedGlobal = startupCachedGlobalMode();
       // On a device that has opened the app before: show the copy this device

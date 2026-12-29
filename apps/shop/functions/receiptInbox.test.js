@@ -323,11 +323,12 @@ describe("the receipt finder: one email that brought many", () => {
 
   test("one whose file couldn't be kept says which and why, costs nothing to read, and waits for the owner", async () => {
     const missed = [{ name: "IMG_2041.HEIC", why: "type" }];
-    const w = build({ door: fakeDoor({ emails: [email(1, { skip: "no-amount", missed }), email(2, { missed: [{ name: "x".repeat(300), why: "big" }] })] }) });
+    const w = build({ door: fakeDoor({ emails: [email(1, { skip: "no-amount", missed }), email(2, { missed: [{ name: "x".repeat(300), why: "big" }, { name: "INV-2.pdf", why: "more" }] })] }) });
     await w.ask("start");
     const { body } = await w.ask("check");
     expect(w.read).toHaveLength(1);
     expect(body.waiting.map((r) => [r.id, r.missed[0].name.length, r.missed[0].why])).toEqual([["msg-000002", 120, "big"], ["msg-000001", 13, "type"]]);
+    expect(body.waiting[0].missed[1]).toEqual({ name: "INV-2.pdf", why: "more" });
     const kept = w.db.col("receiptInbox").get("msg-000001");
     w.db.col("receiptInbox").set("msg-000001", { ...kept, createdAt: "2026-09-01T00:00:00.000Z" });
     await w.actions.collect();

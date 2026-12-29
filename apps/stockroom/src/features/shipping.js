@@ -74,6 +74,8 @@ import {
   BATCH_LOOKBACK_DAYS, isBatchCandidate, scaledParcel, batchCustomsDeclaration, comparableRatePrice, pickCheapestRate,
   originBlocker, preflightBlocker, addressVerdictBlocker, describeBatchTotal, buildLabelPrintPage,
 } from '../lib/batch-shipping.js';
+import { customsDefaults, productCustoms } from '../lib/customs-defaults.js';
+import { words } from '../lib/shop-words.js';
 import { openM, closeM, confirmDialog, promptDialog, validateFields, clearFieldErrors, fieldError, _prefersReducedMotion } from '../lib/modal.js';
 import { dismissAppAlert, pushAppAlert } from '../lib/app-alert.js';
 import {
@@ -4549,11 +4551,11 @@ function onShippoBookPresetChange({ silent = false } = {}) {
   }
   const customsDescription = $('sp-customs-description');
   if (customsDescription) {
-    customsDescription.value = book.shipCustomsDesc || `${book.title || 'Printed books'} - printed books`.slice(0, 80);
+    customsDescription.value = productCustoms(book).description;
   }
   const customsHs = $('sp-customs-hs');
   if (customsHs) {
-    customsHs.value = book.shipHsCode || '490199';
+    customsHs.value = productCustoms(book).hsCode;
   }
   if (book.shipIncoterm && $('sp-incoterm')) {
     $('sp-incoterm').value = book.shipIncoterm;
@@ -4574,7 +4576,7 @@ function onShippoBookPresetChange({ silent = false } = {}) {
 
   if (!silent) {
     if (source === 'generic') {
-      showToast(`⚠ ${book.title} has no shipping specs — quoting on generic 10×8×1 in / 1.2 lb. Set its dimensions in the book editor or click "Save to Book Preset".`, 'warn', 6000);
+      showToast(`⚠ ${book.title} has no shipping specs — quoting on generic 10×8×1 in / 1.2 lb. ${words('Set its dimensions in the book editor or click "Save to Book Preset".')}`, 'warn', 6000);
     } else {
       showToast(`✓ Package preset loaded: ${book.title}`);
     }
@@ -4650,7 +4652,7 @@ function renderSaveBookPresetPreview() {
       </div>
       <div class="sbp-spec-item" style="grid-column:1 / -1;display:flex;flex-direction:column;gap:2px;border-top:var(--stroke-hair) solid rgba(255,255,255,0.06);padding-top:6px;margin-top:2px;">
         <label style="font-size:var(--text-3xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);">Customs Description</label>
-        <span style="font-size:var(--text-sm);color:var(--text2);font-weight:500;">${escapeHtml(customsDesc || 'Printed books')}</span>
+        <span style="font-size:var(--text-sm);color:var(--text2);font-weight:500;">${escapeHtml(customsDesc || '—')}</span>
       </div>
     </div>
     ${scalingNote}
@@ -5200,6 +5202,10 @@ function currentLiveReadiness() {
       phone: $('st-phone')?.value?.trim() || '',
       countryCode: normalizeCountryCode($('st-country')?.value) || '',
     },
+    customs: {
+      description: readShippoCustomsValue('sp-customs-description', customsDefaults().description),
+      hsCode: readShippoCustomsValue('sp-customs-hs', customsDefaults().hsCode),
+    },
     dutyRoute: currentDutyPrepaymentRoute(),
   });
 }
@@ -5324,8 +5330,8 @@ function openZonosPrepayAppHandler() {
   // The parcel's details are copied to the clipboard instead, to be pasted in.
   const qty = Math.max(1, parseInt($('sp-qty')?.value, 10) || 1);
   const unitVal = Math.max(0.01, parseFloat($('sp-customs-value')?.value) || 25);
-  const hsCode = ($('sp-customs-hs')?.value || '490199').trim();
-  const desc = $('sp-customs-description')?.value || 'Printed books';
+  const hsCode = readShippoCustomsValue('sp-customs-hs', customsDefaults().hsCode);
+  const desc = readShippoCustomsValue('sp-customs-description', customsDefaults().description);
   const stZip = $('st-zip')?.value || '';
   const stState = $('st-state')?.value || '';
 
@@ -5402,8 +5408,8 @@ async function calculateZonosDutiesHandler({ shippingAmount, carrierName } = {})
 
   const qty = Math.max(1, parseInt($('sp-qty')?.value, 10) || 1);
   const unitValue = Math.max(0.01, parseFloat($('sp-customs-value')?.value) || 25);
-  const hsCode = ($('sp-customs-hs')?.value || '490199').trim();
-  const description = $('sp-customs-description')?.value || 'Printed books';
+  const hsCode = readShippoCustomsValue('sp-customs-hs', customsDefaults().hsCode);
+  const description = readShippoCustomsValue('sp-customs-description', customsDefaults().description);
   const length = Math.max(0.1, parseFloat($('sp-length')?.value) || 10);
   const width = Math.max(0.1, parseFloat($('sp-width')?.value) || 8);
   const height = Math.max(0.1, parseFloat($('sp-height')?.value) || 1);
@@ -5411,6 +5417,12 @@ async function calculateZonosDutiesHandler({ shippingAmount, carrierName } = {})
   const weight = Math.max(0.01, parseFloat($('sp-weight')?.value) || 1.2);
   const weightUnit = $('sp-weight-unit')?.value || 'lb';
   const incoterm = resolveShippoIncoterm(stCountryCode);
+
+  if (!hsCode) {
+    card.style.display = 'block';
+    card.innerHTML = '<div class="zonos-duty-note">Add the tariff code for what is in the parcel to see its duty and tax.</div>';
+    return;
+  }
 
   const zonosApiKey = TAX_CENTER.settings?.zonosApiKey || DEFAULT_ZONOS_API_KEY;
   const isEnabled = TAX_CENTER.settings?.zonosEnabled !== false;
@@ -5477,10 +5489,8 @@ function renderZonosDutyCard(calc, { stCountryCode, qty, unitValue, hsCode, erro
 
   const isOffline = !!calc.isOfflineEstimate;
   const cur = calc.currencyCode || calc.currency || 'CAD';
-  const duty = (calc.dutiesAmount || 0).toFixed(2);
-  const tax = (calc.taxesAmount || 0).toFixed(2);
-  const fee = (calc.feesAmount || 0).toFixed(2);
-  const total = (calc.totalLandedCost || 0).toFixed(2);
+  const unknown = !!calc.dutyUnknown;
+  const amount = (value) => (unknown ? 'Not known yet' : `${(value || 0).toFixed(2)} ${cur}`);
 
   const deMinimisNotes = [];
   if (Array.isArray(calc.deMinimis) && calc.deMinimis.length > 0) {
@@ -5491,7 +5501,7 @@ function renderZonosDutyCard(calc, { stCountryCode, qty, unitValue, hsCode, erro
     deMinimisNotes.push(calc.deMinimisNote);
   }
 
-  const isFree = parseFloat(total) === 0;
+  const isFree = !unknown && Number((calc.totalLandedCost || 0).toFixed(2)) === 0;
   const statusBadge = isOffline
     ? '<span class="pill gray">Offline Estimate</span>'
     : (isFree ? '<span class="pill green">Duty &amp; Tax Free</span>' : '<span class="pill gold">Landed Cost Quoted</span>');
@@ -5541,7 +5551,7 @@ function renderZonosDutyCard(calc, { stCountryCode, qty, unitValue, hsCode, erro
           <strong>Zonos Landed Cost &amp; Duties</strong>
         </div>
         <div style="font-size:var(--text-xs);color:var(--text3);margin-top:2px;">
-          ${escapeHtml(stCountryCode || 'International')} · HS Code <span class="tnum">${escapeHtml(hsCode || '490199')}</span> · Declared <span class="tnum">${(qty * unitValue).toFixed(2)} ${cur}</span>
+          ${escapeHtml(stCountryCode || 'International')} · HS Code <span class="tnum">${escapeHtml(hsCode || '—')}</span> · Declared <span class="tnum">${(qty * unitValue).toFixed(2)} ${cur}</span>
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;">
@@ -5553,19 +5563,19 @@ function renderZonosDutyCard(calc, { stCountryCode, qty, unitValue, hsCode, erro
     <div class="zonos-duty-metrics">
       <div class="zonos-metric-box">
         <label>Customs Duty</label>
-        <span class="zonos-metric-val tnum">${duty} ${cur}</span>
+        <span class="zonos-metric-val tnum">${amount(calc.dutiesAmount)}</span>
       </div>
       <div class="zonos-metric-box">
         <label>Import VAT / Tax</label>
-        <span class="zonos-metric-val tnum">${tax} ${cur}</span>
+        <span class="zonos-metric-val tnum">${amount(calc.taxesAmount)}</span>
       </div>
       <div class="zonos-metric-box">
         <label>Clearance / Brokerage</label>
-        <span class="zonos-metric-val tnum">${fee} ${cur}</span>
+        <span class="zonos-metric-val tnum">${amount(calc.feesAmount)}</span>
       </div>
       <div class="zonos-metric-box highlighted">
         <label>Total Landed Cost</label>
-        <span class="zonos-metric-val grand tnum">${total} ${cur}</span>
+        <span class="zonos-metric-val grand tnum">${amount(calc.totalLandedCost)}</span>
       </div>
     </div>
 
@@ -5680,7 +5690,7 @@ function chitChatsFormPayload() {
   if (country !== 'CA') {
     const hs = value('sp-customs-hs').replace(/\./g, '');
     const origin = value('cc-origin-country').toUpperCase();
-    if (!/^\d{6,10}$/.test(hs) || !/^[A-Z]{2}$/.test(origin)) throw new Error('Check the customs tariff code and enter the country where the books were printed.');
+    if (!/^\d{6,10}$/.test(hs) || !/^[A-Z]{2}$/.test(origin)) throw new Error('Check the customs tariff code and the country it was made in.');
     // One line per copy avoids ambiguity between per-item and line-total value.
     if (quantity > 100) throw new Error('Chit Chats customs supports up to 100 copies in this form. Split this order into parcels.');
     payload.line_items = Array.from({ length: quantity }, () => ({ quantity: 1, description, value_amount: unitValue.toFixed(2),
@@ -6653,7 +6663,9 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
   const readiness = currentLiveReadiness();
   if (readiness.blockers.length) {
     showToast(`⚠ ${readiness.blockers[0]}`, 'err');
-    if (readiness.checks.find(c => c.status === 'blocked')?.id === 'recipient-phone') $('st-phone')?.focus();
+    const first = readiness.checks.find(c => c.status === 'blocked')?.id;
+    if (first === 'recipient-phone') $('st-phone')?.focus();
+    if (first === 'customs') $($('sp-customs-description')?.value.trim() ? 'sp-customs-hs' : 'sp-customs-description')?.focus();
     renderLiveReadinessChecklist();
     return;
   }
@@ -6809,8 +6821,8 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
   const customs = stCountryCode !== 'CA' ? {
     quantity: Math.max(1, parseInt($('sp-qty')?.value, 10) || 1),
     declaredValue: parseFloat(customsValRaw || '25'),
-    description: $('sp-customs-description')?.value || 'Printed books',
-    hsCode: $('sp-customs-hs')?.value || '4901.99',
+    description: readShippoCustomsValue('sp-customs-description', customsDefaults().description),
+    hsCode: readShippoCustomsValue('sp-customs-hs', customsDefaults().hsCode),
     declarationId
   } : null;
 
@@ -7265,18 +7277,18 @@ function shippoCustomsNetWeight(parcelWeight, quantity) {
 
 function buildShippoCustomsDeclaration({ sfName, sfCountryCode, stCountryCode, spWeight, spWeightUnit }) {
   const quantity = Math.max(1, parseInt($('sp-qty')?.value, 10) || 1);
-  const description = readShippoCustomsValue('sp-customs-description', 'Printed books');
+  const description = readShippoCustomsValue('sp-customs-description', customsDefaults().description);
   // sp-customs-value is the value of a single copy; Shippo's items[].value_amount
   // is the line total (quantity x per-unit), while net_weight is per copy.
   const unitValue = Math.max(0.01, parseFloat(readShippoCustomsValue('sp-customs-value', '25')) || 25);
-  const hsCode = readShippoCustomsValue('sp-customs-hs', '490199');
+  const hsCode = readShippoCustomsValue('sp-customs-hs', customsDefaults().hsCode);
   const originCountry = normalizeCountryCode(sfCountryCode) || 'CA';
 
   return {
     certify: true,
     certify_signer: sfName,
     contents_type: 'MERCHANDISE',
-    contents_explanation: 'Printed books',
+    contents_explanation: customsDefaults().description || description,
     non_delivery_option: 'RETURN',
     incoterm: resolveShippoIncoterm(stCountryCode),
     eel_pfc: 'NOEEI_30_37_a',
@@ -7865,6 +7877,8 @@ async function fetchBatchRates(shippoKey, origin, row, address) {
     async: false,
   };
   if (address.country !== originCountry) {
+    const { hsCode } = productCustoms(BOOKS[row.plan.presetBookId]);
+    if (!hsCode) throw new Error('Add the tariff code to this product first (Shipping, in its details).');
     payload.customs_declaration = batchCustomsDeclaration({
       signer: origin.name,
       originCountry,
@@ -7873,7 +7887,7 @@ async function fetchBatchRates(shippoKey, origin, row, address) {
       qty: row.plan.totalQty,
       unitValue: row.plan.customsUnitValue,
       description: row.plan.customsDescription,
-      hsCode: BOOKS[row.plan.presetBookId]?.shipHsCode || undefined,
+      hsCode,
     });
   }
   const resp = await fetch('https://api.goshippo.com/shipments/', {
@@ -8277,6 +8291,10 @@ function shippoRateRules(opts) {
       msg: `Too light for ${qty} copies — customs needs at least ${(qty * 0.01).toFixed(2)} here.`,
       test: (v) => (parseFloat(v) || 0) >= qty * 0.01
     });
+    rules.push(
+      { id: 'sp-customs-description', label: 'Customs description', msg: 'Say what is in the parcel.', test: filled },
+      { id: 'sp-customs-hs', label: 'Tariff code', msg: 'Add the tariff code for what is in the parcel.', test: filled },
+    );
   }
   return rules;
 }
