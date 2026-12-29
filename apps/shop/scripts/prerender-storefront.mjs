@@ -7,6 +7,7 @@ import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { resolve, dirname, extname, sep } from 'node:path';
 import { publicRoutes, routeOutputPath, captureDocument } from './prerenderHtml.mjs';
 import { answerSection, isLinkRoute, isSectionRoute, linksReady, sectionReady } from './prerenderSections.mjs';
+import { drawWithLimit } from './prerenderLimit.mjs';
 import { homePictures, PICTURES_FILE } from './homePicture.mjs';
 import { SHOP_BUILD_DIR, readShopProfileSync, shopSiteUrl } from './shopProfile.mjs';
 
@@ -66,10 +67,11 @@ try {
       return route.continue();
     }
   };
-  const renderRoute = async (route) => {
+  const drawRoute = async (route, signal) => {
     // A fresh context prevents cart, wishlist, recent-book and cookie state from
     // one page contaminating another snapshot. No authentication is performed.
     const context = await browser.newContext({ locale: 'en-CA', reducedMotion: 'reduce' });
+    signal.addEventListener('abort', () => { context.close().catch(() => {}); });
     try {
       // Public rendering must never inflate store analytics or mutate Firestore.
       await context.route(/google\.firestore\.v1\.Firestore\/Write\//, request => request.abort());
@@ -141,6 +143,7 @@ try {
       return capture;
     } finally { await context.close(); }
   };
+  const renderRoute = route => drawWithLimit(route, signal => drawRoute(route, signal));
   // Always render '/' first alone so publishedCache and home pictures are ready before parallel workers start.
   const homeCapture = await renderRoute('/');
   if (homeCapture) captures.push(homeCapture);
