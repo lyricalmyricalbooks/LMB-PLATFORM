@@ -58,9 +58,10 @@ function menuLinks(shop: Shop, settings: any): string[] {
 function isLinked(row: DeskRow, shop: Shop, settings: any): boolean {
   const { item } = row;
   if (item.kind === "product" && (shop.places?.collections || []).some((c: any) => c?.hidden !== true && insideCollection(settings)(c, shop.books.filter(live)).some((b: any) => String(b.id) === item.id))) return true;
-  if (!item.slug) return false;
+  // A product opens at its address and at its own id (findProduct.ts); a page only at its address.
+  const names = (item.kind === "product" ? [item.slug, item.id] : [item.slug]).filter(Boolean);
   // The whole address, so a collection or a longer address that shares the word isn't taken for this page.
-  const addresses = (item.kind === "product" ? ["/products/", "/books/"] : ["/page/"]).map((start) => start + item.slug);
+  const addresses = (item.kind === "product" ? ["/products/", "/books/"] : ["/page/"]).flatMap((start) => names.map((name) => start + name));
   const leads = (text: string) => addresses.some((at) => { for (let i = text.indexOf(at); i >= 0; i = text.indexOf(at, i + 1)) if (!/[\w-]/.test(text[i + at.length] || "")) return true; return false; });
   return shop.pages.some((p) => live(p) && String(p.id) !== item.id && leads(String(p.body || "")))
     || shop.books.some((b) => live(b) && String(b.id) !== item.id && leads(String(b.description || "")))

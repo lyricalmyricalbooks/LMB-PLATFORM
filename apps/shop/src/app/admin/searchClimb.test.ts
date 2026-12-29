@@ -80,6 +80,10 @@ describe("Climb higher", () => {
     });
     expect(find(list, "kiln opening")?.row.item).toMatchObject({ kind: "event", id: "kiln-day" });
   });
+  it("takes a link to a product's own id for a link", () => {
+    const list = run((shop) => { shop.pages[0].body += `<a href="/products/${shop.books[2].id}">Napkins</a>`; });
+    expect(undone(find(list, "linen napkins canada"))).not.toContain("link");
+  });
   it("never asks a page to say near me, and leaves the shop's own name alone", () => {
     const list = run((shop, report) => { shop.settings.design.copy.siteDefaultTitle = "Our pottery shop"; report.queries.push({ key: "harbour clay", impressions: 90, clicks: 1, ctr: 1, position: 7 }); report.pageWords.push({ page: "https://shop.example/", words: "harbour clay", impressions: 90, clicks: 1 }); });
     expect(undone(find(list, "pottery shop near me"))).toEqual([]);
