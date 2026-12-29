@@ -113,4 +113,13 @@ describe("the form", () => {
     await act(async () => root.unmount());
     spy.mockRestore();
   });
+  it("asks for the amount before the details most costs don't need, and keeps those one press away", async () => {
+    const { container, root } = await draw(<LogExpenseCard page taxCenter={tc} onSaved={vi.fn()} />);
+    const labels = () => [...container.querySelectorAll("label")].map((l) => (l.textContent || "").replace(/\*|Required/gi, "").trim());
+    expect(labels().findIndex((l) => l.startsWith("Amount"))).toBe(1);
+    expect(labels()).not.toContain("Currency");
+    await act(async () => { [...container.querySelectorAll("button")].find((b) => b.textContent?.includes("Add who you paid"))!.click(); });
+    expect(labels()).toEqual(expect.arrayContaining(["Shop or company", "Currency", "Trip or project", "Reference"]));
+    await act(async () => root.unmount());
+  });
 });

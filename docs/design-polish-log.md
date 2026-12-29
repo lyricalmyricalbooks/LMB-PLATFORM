@@ -712,3 +712,9 @@ bag, checkout, thank-you, order tracking, sign-in, saved list, search, filters, 
 - "Complete your collection" in the bag reads oddly for bread or clothes.
 - Sign-in: a bare line with no "or" between the two ways in. Catalogue's quantity stepper is round while the rest is square.
 - The "Notify me" box is narrower than its column in Catalogue and Warehouse.
+
+## 29 December 2026, shorter forms (Julian's pick: all three)
+
+- Log a cost: the receipt and the amount come first; who was paid, trip, reference and currency are one press away.
+- New discount: what shoppers get comes before the code; several codes and the note are one press away.
+- New invoice, quote and repeating invoice: who and when it is due; the number, dates and filing are one press away, with what they hold written beside the button.

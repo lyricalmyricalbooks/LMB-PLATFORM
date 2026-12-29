@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { fmt } from "@stockroom/money.js";
 import { shopDayLabel } from "../discountDescribe";
 import { Checkbox, GhostButton, PrimaryButton, SecondaryButton, SectionCard, SelectField, StatusBadge, TextField } from "../riso/components";
-import { FormField, FormPage, FormRow, FormSection, StatusBar, SummaryRail, formStatus } from "../riso/FormKit";
+import { FormMore, FormField, FormPage, FormRow, FormSection, StatusBar, SummaryRail, formStatus } from "../riso/FormKit";
 import { categoryFromRules } from "./taxRules";
 import { usePublicSettings } from "./shopSettingsHook";
 import { addBusinessExpense, baseCurrencyOf, blankExpense, checkExpense, EXPENSE_CATEGORIES, EXPENSE_CURRENCIES, isDuplicate, tripChoices, type ExpenseErrors, type ExpenseForm } from "./taxExpense";
@@ -188,51 +188,6 @@ export function LogExpenseCard({ unsaved, taxCenter, onSaved, prefill, onPrefill
             rows={[{ label: "Category", value: form.cat }, { label: "Date", value: shopDayLabel(form.date) || "—" }, ...(form.trip ? [{ label: "Trip", value: form.trip }] : []), ...(Number(form.taxPaid) > 0 ? [{ label: "Tax back", value: fmt(Number(form.taxPaid), form.currency) }] : []), { label: "Lands in", value: landsIn(form.date) }]}
             note={form.currency !== base ? `Counted in ${base} at the rate for its date.` : undefined} />
         }>
-          <FormSection title="What for" description="A few words you’ll recognise later.">
-            <FormField label="What was it for?" required empty={!form.desc.trim()} hint={errors.desc}>
-              {(a) => <input {...a} placeholder="e.g. Packing tape" value={form.desc} onChange={(e) => set({ desc: e.target.value })} />}
-            </FormField>
-            <FormField label="Shop or company" hint="Optional. Who you paid.">
-              {(a) => <input {...a} value={form.vendor || ""} onChange={(e) => set({ vendor: e.target.value })} />}
-            </FormField>
-            <FormRow>
-              <FormField label="Tax category" hint={errors.cat || (ruled ? "Filed here by one of your sorting rules." : undefined)}>
-                {(a) => <select {...a} value={form.cat} onChange={(e) => set({ cat: e.target.value })}>{EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}</select>}
-              </FormField>
-              <FormField label="Date" hint={errors.date}>
-                {(a) => <input {...a} type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />}
-              </FormField>
-            </FormRow>
-            <FormField label="Trip or project" hint="Optional. Groups the costs of one trip or fair.">
-              {(a) => <input {...a} list="rp-money-trips" value={form.trip} onChange={(e) => set({ trip: e.target.value })} />}
-            </FormField>
-            <datalist id="rp-money-trips">{trips.map((t) => <option key={t.name} value={t.name} />)}</datalist>
-          </FormSection>
-          <FormSection title="Type and payment" description="Puts it in the right place in your accounts.">
-            <FormRow>
-              <FormField label="Amount" required empty={!String(form.amount).trim()} hint={errors.amount}>
-                {(a) => <AmountInput {...a} type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" value={form.amount} onChange={(e) => set({ amount: e.target.value })} />}
-              </FormField>
-              <FormField label="Currency">
-                {(a) => <select {...a} value={form.currency} onChange={(e) => set({ currency: e.target.value })}>{currencies.map((c) => <option key={c} value={c}>{c}</option>)}</select>}
-              </FormField>
-            </FormRow>
-            {claims ? (
-              <FormRow>
-                <FormField label="Sales tax on it" hint={errors.taxPaid || taxHint}>
-                  {(a) => <AmountInput {...a} type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" value={form.taxPaid || ""} onChange={(e) => set({ taxPaid: e.target.value })} />}
-                </FormField>
-                <FormField label="Reference" hint="Optional. The invoice or receipt number.">
-                  {(a) => <input {...a} value={form.ref} onChange={(e) => set({ ref: e.target.value })} />}
-                </FormField>
-              </FormRow>
-            ) : (
-              <FormField label="Reference" hint="Optional. The invoice or receipt number.">
-                {(a) => <input {...a} value={form.ref} onChange={(e) => set({ ref: e.target.value })} />}
-              </FormField>
-            )}
-            {bigBox()}
-          </FormSection>
           {emailReceipt ? (
             <FormSection title="Receipt" description="From your email.">
               <p className="rp-money-note">{emailReceipt.hasFile ? `${emailReceipt.fileName || "The attached file"} is kept as the receipt when you add this.` : "The email itself is kept as a PDF receipt when you add this."}</p>
@@ -243,6 +198,47 @@ export function LogExpenseCard({ unsaved, taxCenter, onSaved, prefill, onPrefill
             {!kept && <button type="button" className="rp-fk-drop" onClick={() => photo.current?.click()} disabled={reading}>Add the receipt</button>}
             <input ref={photo} type="file" accept="image/*,application/pdf" aria-label="Receipt" hidden onChange={(e) => { take(e.target.files?.[0]); e.target.value = ""; }} />
           </FormSection>}
+          <FormSection title="The cost" description="What it was and what you paid.">
+            <FormField label="What was it for?" required empty={!form.desc.trim()} hint={errors.desc}>
+              {(a) => <input {...a} placeholder="e.g. Packing tape" value={form.desc} onChange={(e) => set({ desc: e.target.value })} />}
+            </FormField>
+            <FormRow>
+              <FormField label="Amount" required empty={!String(form.amount).trim()} hint={errors.amount} suffix={form.currency !== base ? form.currency : undefined}>
+                {(a) => <AmountInput {...a} type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" value={form.amount} onChange={(e) => set({ amount: e.target.value })} />}
+              </FormField>
+              {claims && <FormField label="Sales tax in it" hint={errors.taxPaid || taxHint}>
+                {(a) => <AmountInput {...a} type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" value={form.taxPaid || ""} onChange={(e) => set({ taxPaid: e.target.value })} />}
+              </FormField>}
+            </FormRow>
+            <FormRow>
+              <FormField label="Tax category" hint={errors.cat || (ruled ? "Filed here by one of your sorting rules." : undefined)}>
+                {(a) => <select {...a} value={form.cat} onChange={(e) => set({ cat: e.target.value })}>{EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}</select>}
+              </FormField>
+              <FormField label="Date" hint={errors.date}>
+                {(a) => <input {...a} type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />}
+              </FormField>
+            </FormRow>
+            {bigBox()}
+            <FormMore label="Add who you paid, a trip or another currency" openWhen={!!(filled || prefill)} now={[form.vendor, form.currency !== base ? form.currency : "", form.trip, form.ref].filter(Boolean).join(" · ")}>
+              <FormRow>
+                <FormField label="Shop or company" hint="Who you paid.">
+                  {(a) => <input {...a} value={form.vendor || ""} onChange={(e) => set({ vendor: e.target.value })} />}
+                </FormField>
+                <FormField label="Currency">
+                  {(a) => <select {...a} value={form.currency} onChange={(e) => set({ currency: e.target.value })}>{currencies.map((c) => <option key={c} value={c}>{c}</option>)}</select>}
+                </FormField>
+              </FormRow>
+              <FormRow>
+                <FormField label="Trip or project" hint="Groups the costs of one trip or fair.">
+                  {(a) => <input {...a} list="rp-money-trips" value={form.trip} onChange={(e) => set({ trip: e.target.value })} />}
+                </FormField>
+                <FormField label="Reference" hint="The invoice or receipt number.">
+                  {(a) => <input {...a} value={form.ref} onChange={(e) => set({ ref: e.target.value })} />}
+                </FormField>
+              </FormRow>
+              <datalist id="rp-money-trips">{trips.map((t) => <option key={t.name} value={t.name} />)}</datalist>
+            </FormMore>
+          </FormSection>
         </FormPage>
         {note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
         <StatusBar status={formStatus({ missing, create: true, verb: "log" })} primaryLabel="Log cost" busy={busy}

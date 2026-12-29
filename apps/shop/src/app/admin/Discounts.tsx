@@ -25,7 +25,7 @@ import { discountState as state, today } from "./discountState";
 import { duplicateDiscount } from "./discountPerformance";
 import { validateDiscountDraft, draftFrom } from "./discountValidation";
 import { describeDiscount, shopDayLabel } from "./discountDescribe";
-import { FormChoice, FormField, FormPage, FormReadOnly, FormRow, FormSection, FormToggle, StatusBar, SummaryRail, formStatus } from "./riso/FormKit";
+import { FormMore, FormChoice, FormField, FormPage, FormReadOnly, FormRow, FormSection, FormToggle, StatusBar, SummaryRail, formStatus } from "./riso/FormKit";
 import { copyText } from "./clipboard";
 import { discountShareLink } from "../features/site/sharedDiscount";
 import { MAX_BATCH, batchCodes, cleanPrefix, codesCsv, randomCode } from "./discountCodes";
@@ -193,38 +193,6 @@ function DiscountForm({ onPickSet, initial, otherCodes = [], books, shopCategori
           { label: "Status", value: runs },
         ]} />
     }>
-      <FormSection title={automatic ? "Offer" : "Code"} description={automatic ? "What shoppers see in the bag." : "What shoppers type."}>
-        <FormChoice label="How shoppers get it" value={form.method} onChange={v => setMethod(v as "code" | "automatic")}
-          options={[{ value: "code", label: "Discount code" }, { value: "automatic", label: "Automatic (no code)" }]} />
-        <p className="rp-fk-hint" style={{ margin: "-8px 0 0" }}>One discount per order: a typed code replaces automatic offers.</p>
-        {automatic ? (
-          <FormField label="Title shown to shoppers" required empty={!String(form.title || "").trim()} error={errors.title} hint="Shown in the bag and at checkout next to the saving.">
-            {a => <input {...a} value={form.title || ""} maxLength={60} onChange={e => set("title", e.target.value)} placeholder="e.g. Spring sale" />}
-          </FormField>
-        ) : batching ? (
-          <FormRow>
-            <FormField label="How many codes" required empty={!batch.count} error={errors.batch} hint={`Up to ${MAX_BATCH}. Each works once.`}>
-              {a => <input {...a} type="number" min={1} max={MAX_BATCH} step={1} value={batch.count} onChange={e => setBatch(b => ({ ...b, count: e.target.value }))} />}
-            </FormField>
-            <FormField label="Code prefix" hint={`Codes look like ${cleanPrefix(batch.prefix) ? `${cleanPrefix(batch.prefix)}-XXXXXX` : "XXXXXXXX"}. A spreadsheet of them downloads.`}>
-              {a => <input {...a} value={batch.prefix} maxLength={20} onChange={e => setBatch(b => ({ ...b, prefix: e.target.value.toUpperCase() }))} placeholder="e.g. FAIR" style={{ fontFamily: "var(--rp-font-mono)" }} />}
-            </FormField>
-          </FormRow>
-        ) : (
-          <div className="rp-fk-row" style={{ alignItems: "flex-end" }}>
-            <FormField label="Code" required empty={!String(form.code || "").trim()} error={errors.code} hint="Capitals or not, it works the same.">
-              {a => <input {...a} value={form.code} onChange={e => set("code", e.target.value.toUpperCase())} placeholder="AUTUMN10" data-autofocus
-                style={{ fontFamily: "var(--rp-font-mono)", textTransform: "uppercase" }} />}
-            </FormField>
-            <button type="button" className="rp-fk-pill" style={{ flex: "0 0 auto", marginBottom: 22 }} onClick={() => set("code", randomCode())}>Generate</button>
-          </div>
-        )}
-        {!automatic && !isEdit && <FormToggle label="Several single-use codes" hint="Same rules, one use each. Good for a fair or a mailing." checked={batch.on} onChange={v => setBatch(b => ({ ...b, on: v }))} />}
-        <FormField label="A note to yourself" hint="Only you and your team see this.">
-          {a => <input {...a} value={form.description || ""} onChange={e => set("description", e.target.value)} placeholder="e.g. Autumn sale 2026" />}
-        </FormField>
-      </FormSection>
-
       <FormSection title="What they get" description="Pick the kind, then the amount.">
         <FormChoice label="Type" value={form.type} onChange={v => (v === "set" ? onPickSet() : set("type", v))} options={typeOptions} />
         {needsValue && (
@@ -333,6 +301,40 @@ function DiscountForm({ onPickSet, initial, otherCodes = [], books, shopCategori
             </>
           );
         })()}
+      </FormSection>
+
+      <FormSection title={automatic ? "Offer" : "Code"} description={automatic ? "What shoppers see in the bag." : "What shoppers type."}>
+        <FormChoice label="How shoppers get it" value={form.method} onChange={v => setMethod(v as "code" | "automatic")}
+          options={[{ value: "code", label: "Discount code" }, { value: "automatic", label: "Automatic (no code)" }]} />
+        <p className="rp-fk-hint" style={{ margin: "-8px 0 0" }}>One discount per order: a typed code replaces automatic offers.</p>
+        {automatic ? (
+          <FormField label="Title shown to shoppers" required empty={!String(form.title || "").trim()} error={errors.title} hint="Shown in the bag and at checkout next to the saving.">
+            {a => <input {...a} value={form.title || ""} maxLength={60} onChange={e => set("title", e.target.value)} placeholder="e.g. Spring sale" />}
+          </FormField>
+        ) : batching ? (
+          <FormRow>
+            <FormField label="How many codes" required empty={!batch.count} error={errors.batch} hint={`Up to ${MAX_BATCH}. Each works once.`}>
+              {a => <input {...a} type="number" min={1} max={MAX_BATCH} step={1} value={batch.count} onChange={e => setBatch(b => ({ ...b, count: e.target.value }))} />}
+            </FormField>
+            <FormField label="Code prefix" hint={`Codes look like ${cleanPrefix(batch.prefix) ? `${cleanPrefix(batch.prefix)}-XXXXXX` : "XXXXXXXX"}. A spreadsheet of them downloads.`}>
+              {a => <input {...a} value={batch.prefix} maxLength={20} onChange={e => setBatch(b => ({ ...b, prefix: e.target.value.toUpperCase() }))} placeholder="e.g. FAIR" style={{ fontFamily: "var(--rp-font-mono)" }} />}
+            </FormField>
+          </FormRow>
+        ) : (
+          <div className="rp-fk-row" style={{ alignItems: "flex-end" }}>
+            <FormField label="Code" required empty={!String(form.code || "").trim()} error={errors.code} hint="Capitals or not, it works the same.">
+              {a => <input {...a} value={form.code} onChange={e => set("code", e.target.value.toUpperCase())} placeholder="AUTUMN10" data-autofocus
+                style={{ fontFamily: "var(--rp-font-mono)", textTransform: "uppercase" }} />}
+            </FormField>
+            <button type="button" className="rp-fk-pill" style={{ flex: "0 0 auto", marginBottom: 22 }} onClick={() => set("code", randomCode())}>Generate</button>
+          </div>
+        )}
+        <FormMore label={automatic || isEdit ? "Add a note to yourself" : "Make several codes, or add a note"} openWhen={!!form.description || batch.on}>
+          {!automatic && !isEdit && <FormToggle label="Several single-use codes" hint="Same rules, one use each. Good for a fair or a mailing." checked={batch.on} onChange={v => setBatch(b => ({ ...b, on: v }))} />}
+          <FormField label="A note to yourself" hint="Only you and your team see this.">
+            {a => <input {...a} value={form.description || ""} onChange={e => set("description", e.target.value)} placeholder="e.g. Autumn sale 2026" />}
+          </FormField>
+        </FormMore>
       </FormSection>
 
       {!isEdit && !rulesOpen && !["minOrderAmount", "expiryDate", "minQuantity", "maxDiscountAmount", "usageLimit"].some(k => errors[k]) ? (

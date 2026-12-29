@@ -1,7 +1,7 @@
 import { CardMark } from "./cardMark";
 import { TileArt, type TileArtName } from "./tileArt";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, ChevronDown, ChevronUp } from "lucide-react";
 import "./foldSection.css";
 
 /*
@@ -32,6 +32,24 @@ export function FormSection({ title, description, children }: { title: string; d
       </div>
       <div className="rp-fk-card">{children}</div>
     </section>
+  );
+}
+
+/** Fields most people leave as they are: one button that says what is in there, and `now` for what they hold until it is
+ * opened. `openWhen` opens it by itself (something in it is filled in or wrong); once open it stays open. Everything stays
+ * in the form while it is closed. */
+export function FormMore({ label, now, openWhen = false, children }: { label: string; now?: string; openWhen?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(openWhen);
+  const inside = useRef<HTMLDivElement>(null);
+  const pressed = useRef(false);
+  useEffect(() => { if (openWhen) setOpen(true); }, [openWhen]);
+  // The button goes away when it is pressed, so the cursor moves to the first field it showed.
+  useEffect(() => { if (open && pressed.current) { pressed.current = false; inside.current?.querySelector<HTMLElement>("input, select, textarea, button")?.focus(); } }, [open]);
+  return open ? <div className="rp-fk-more-in" ref={inside}>{children}</div> : (
+    <div className="rp-fk-more">
+      <button type="button" className="rp-fk-pill" aria-expanded={false} onClick={() => { pressed.current = true; setOpen(true); }}>{!now && <Plus size={14} aria-hidden />} {label}</button>
+      {now && <span>{now}</span>}
+    </div>
   );
 }
 
