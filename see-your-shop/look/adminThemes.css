@@ -279,9 +279,9 @@
   --rp-shadow-float: 0 12px 30px rgba(0, 0, 0, 0.2);
   --rp-tab-hover: rgba(31, 30, 27, 0.06);
   --rp-tab-active-text: #1f1e1b;
-  --rp-radius-sm: 12px;
-  --rp-radius: 14px;
-  --rp-radius-lg: 22px;
+  --rp-radius-sm: var(--rp-corner-12);
+  --rp-radius: var(--rp-corner-14);
+  --rp-radius-lg: var(--rp-corner-22);
   --rp-stroke: 0px;
   --rp-tab-hover: rgba(31, 30, 27, 0.06);
   --rp-tab-active-text: #1f1e1b;
@@ -291,9 +291,9 @@
   --rp-tile-c: #b0dcff;
   --rp-tile-d: #f0c7f9;
   --rp-tile-ink: #1f1e1b;
-  --rp-radius-sm: 12px;
-  --rp-radius: 14px;
-  --rp-radius-lg: 22px;
+  --rp-radius-sm: var(--rp-corner-12);
+  --rp-radius: var(--rp-corner-14);
+  --rp-radius-lg: var(--rp-corner-22);
 }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor):not([data-rp-appearance="dark"]) {
   --rp-rail: #1f1e1b;
@@ -361,9 +361,9 @@
   --rp-tile-c: #233a51;
   --rp-tile-d: #432f48;
   --rp-tile-ink: #efede8;
-  --rp-radius-sm: 12px;
-  --rp-radius: 14px;
-  --rp-radius-lg: 22px;
+  --rp-radius-sm: var(--rp-corner-12);
+  --rp-radius: var(--rp-corner-14);
+  --rp-radius-lg: var(--rp-corner-22);
 }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor)[data-rp-appearance="dark"] {
   --rp-rule: #2c2b27;
