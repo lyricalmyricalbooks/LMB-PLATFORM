@@ -41,6 +41,11 @@ describe("Studio links", () => {
     expect(parseStudioLocation(studioHash({ find: "gift card & more" }))).toEqual({ find: "gift card & more" });
   });
 
+  it("opens the page people see after paying", () => {
+    expect(parseStudioLocation(studioHash({ after: "paid" }))).toMatchObject({ templateId: "cartPage", after: "paid" });
+    expect(parseStudioLocation("#designer?t=cartPage&p=other")?.after).toBeUndefined();
+  });
+
   it("links straight to the Media library", () => {
     expect(parseStudioLocation(studioHash({ leftTab: "media" }))?.leftTab).toBe("media");
   });

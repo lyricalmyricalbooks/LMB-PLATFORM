@@ -3578,13 +3578,15 @@ if (new URLSearchParams(location.search).get("empty") === "1") {
 }
 
 // ── The designer inside the admin (`?designer=1`): its draft and everything it saves stay in memory, as in studio-fixture.html,
-// so a check can walk from an admin page into the designer and back (scripts/studio-e2e.mjs). ──
+// so a check can walk from an admin page into the designer and back (scripts/designer-links-check.mjs). ──
 if (new URLSearchParams(window.location.search).has("designer")) {
   const { createStudioFixture, installFakeStudioApi } = await import("../app/admin/studio/fixture/fakeStudioApi");
   const fixture = createStudioFixture();
   installFakeStudioApi(adminApi, fixture);
   localStorage.setItem((await import("../app/admin/studio/StudioTour")).TOUR_KEY, "1");
-  (adminApi as any).getSettings = async () => structuredClone(fixture.settings);
+  // The same products on both sides, so one can be followed from its own page to the designer and back.
+  Object.assign(adminApi, { getSettings: async () => structuredClone(fixture.settings), getBooks: async () => structuredClone(fixture.books), getAllBooks: async () => structuredClone(fixture.books),
+    getBook: async (id: string) => structuredClone(fixture.books.find((b: any) => b.id === id) || null) });
 }
 
 if (!helperShown) {

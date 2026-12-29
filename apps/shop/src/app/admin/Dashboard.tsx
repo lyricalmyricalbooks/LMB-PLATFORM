@@ -241,7 +241,7 @@ export function Dashboard() {
   // Choice F (calmer admin plan): a setup step the guide sends to its own page shows "Back to setup" where the path line
   // goes, on that first page only (SETUP_LEAVE_EVENT from SetupStart). "pending" until the page has changed.
   const [fromSetup, setFromSetup] = useState<string | null>(null);
-  const [fromDesigner, setFromDesigner] = useState<{ pageKey: string; location: StudioLocation; label: string } | null>(null);
+  const [fromDesigner, setFromDesigner] = useState<{ pageKey: string; location: StudioLocation; label: string; bookId?: string } | null>(null);
   const beforeDesigner = useRef<{ tab: string; settingsTab: string; subTab?: string; orderId?: string; bookId?: string } | null>(null);
   const pageKey = `${activeTab}|${settingsTab}`;
   useEffect(() => {
@@ -1032,7 +1032,7 @@ export function Dashboard() {
   /** Jumping out of the Shop Designer keeps the exact page and section for a one-click return bar. */
   const openAdminFromDesigner = (place: string, ret?: StudioReturn) => {
     setFromSetup(null);
-    if (ret) setFromDesigner({ pageKey: "pending", location: ret.location, label: ret.label });
+    if (ret) setFromDesigner({ pageKey: "pending", location: ret.location, label: ret.label, bookId: /^products\/(.+)$/.exec(place)?.[1] });
     openFromHelper(place);
   };
   /** From an admin page or the top search: one setting in the designer, or its Find with the words filled in. */
@@ -1138,6 +1138,8 @@ export function Dashboard() {
   const backToDesigner = fromDesigner && fromDesigner.pageKey !== "pending"
     ? <BackLink label={`Back to designer · ${fromDesigner.label}`} onClick={() => { void returnToDesigner(); }} />
     : null;
+  // A product opened from its page in the designer closes back to the designer, after asking about unsaved changes.
+  const bookFromDesigner = !!backToDesigner && !!editingId && fromDesigner?.bookId === editingId;
   // The stockroom pages Settings holds (Backups, Sales spreadsheet) say so in their path.
   const inSettings = stockroomGroup?.pages[0] === SETTINGS_ITEM_PREFIX + "general";
   const trail = buildAdminTrail({
@@ -1577,7 +1579,8 @@ export function Dashboard() {
                 prefill={editingBook ? null : newBookStart?.prefill}
                 photoReview={editingBook ? null : newBookStart?.review}
                 onCreated={editingBook ? undefined : newBookStart?.onCreated}
-                onClose={() => setShowEditor(false)}
+                backLabel={bookFromDesigner ? `Back to designer · ${fromDesigner?.label}` : undefined}
+                onClose={() => { if (bookFromDesigner) void returnToDesigner(); else setShowEditor(false); }}
                 onSave={(opts) => {
                   if (!opts?.stayOpen) setShowEditor(false);
                   if (activeTab === "catalog") {
@@ -1586,7 +1589,7 @@ export function Dashboard() {
                 }}
               />
               ) : <>{content}{!selectedOrder && !headOverride && !(openPageId === "newsletter" && subTab === "nl-welcome") && helperPages.pages.some((p) => p.id === openPageId)
-                && <OnYourWebsite page={openPageId} onOpen={(setting) => { void openDesignerAt({ setting }); }} />}</>}</Suspense></AdminPageBoundary></PageBadgeSlot.Provider></PageHeadSlot.Provider></PageActionsSlot.Provider></PageAlertsSlot.Provider>
+                && <OnYourWebsite page={openPageId} onOpen={(to) => { void openDesignerAt(to); }} />}</>}</Suspense></AdminPageBoundary></PageBadgeSlot.Provider></PageHeadSlot.Provider></PageActionsSlot.Provider></PageAlertsSlot.Provider>
               </m.div>
             </AnimatePresence>
           </div>
