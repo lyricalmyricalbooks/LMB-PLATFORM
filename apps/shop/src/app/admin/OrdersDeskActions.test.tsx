@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // The Orders page's own jobs: deleting test orders asks first on a phone too, and Export CSV counts what is in the file.
+import { handOver } from "./helper/handOver";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -33,6 +34,18 @@ it("deletes test orders from a phone, after asking", async () => {
   expect(document.body.textContent).toContain("Delete every test order?");
   await act(async () => { [...document.querySelectorAll<HTMLElement>("[role=dialog] button, [role=alertdialog] button")].find((b) => b.textContent === "Delete test orders")!.click(); });
   expect(m.clear).toHaveBeenCalledOnce();
+});
+
+it("makes an order from a phone, and opens the form when Home or the search box asks for it", async () => {
+  m.phone = true; m.orders = [order("A")];
+  await open();
+  expect(document.querySelector("[role=dialog]")).toBeNull();
+  await press("Create order");
+  expect(document.querySelector("[role=dialog]")!.textContent).toContain("New order to pay");
+  root = document.createElement("div"); document.body.replaceChildren(root);
+  handOver("newOrder", true);
+  await open();
+  expect(document.querySelector("[role=dialog]")!.textContent).toContain("New order to pay");
 });
 
 it("counts only the orders the file holds, and says when there are none", async () => {

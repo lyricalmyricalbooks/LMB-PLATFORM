@@ -2,22 +2,24 @@
 // ask for by name, and what is switched off, each found by everyday words ("coupon" finds Discounts). The names come from
 // the Helper's way around (helper/goTo.ts), so a word taught to one is known to both. Pure.
 import { CALLED, SPOTS, SWITCHED_ON_NAMES, WAYS, type Page } from "./helper/goTo";
+import { looseFit, wordsThatMatter } from "./looseSearch";
 import { SETTINGS_KEYWORDS } from "./settingsSearch";
 
 export type Place = { /** What Dashboard's `openFromHelper` opens. */ place: string; label: string; /** Where it is: "Marketing". */ where: string; keywords: readonly string[] };
 
 /** Words only the search box takes. They are too loose for the Helper, which opens a page only when it is sure. */
 const MORE_WORDS: Record<string, string[]> = {
-  orders: ["refund", "returns", "pack", "cancel", "ship"], catalog: ["preorder", "barcode", "isbn", "sku", "price"], inventory: ["low stock", "stocktake", "sold out"], reorder: ["low stock", "running out", "restock"],
+  orders: ["refund", "returns", "pack", "cancel order", "ship", "packing slip", "print label"], catalog: ["preorder", "barcode", "isbn", "sku", "price", "change price", "photos", "upload pictures"], inventory: ["low stock", "stocktake", "sold out"], reorder: ["low stock", "running out", "restock"],
   collections: ["tags", "featured", "group"], filters: ["facets", "size", "colour groups"], countries: ["currency", "currencies", "international", "abroad", "exchange rate", "euro", "usd"], languages: ["translate", "translation", "spanish", "french", "german"],
-  launches: ["coming soon", "early access", "release"], discounts: ["coupon", "promo code", "sale", "voucher code", "offer"], giftCards: ["gift voucher", "store credit"], newsletter: ["email customers", "campaign"], points: ["birthday"],
+  launches: ["coming soon", "early access", "release"], discounts: ["coupon", "promo code", "sale", "voucher code", "offer", "put on sale", "black friday"], giftCards: ["gift voucher", "store credit"], newsletter: ["email customers", "campaign"], points: ["birthday"],
   tellFriend: ["refer a friend"], linkPage: ["link in bio", "bio link", "instagram link", "linktree"], campaignLinks: ["qr code", "utm"], socialPosts: ["instagram", "facebook", "tiktok"], channels: ["google shopping", "instagram shop", "facebook shop", "pinterest"], ads: ["promote", "google ads", "facebook ads"],
-  searchCheck: ["seo title", "search title", "page title", "meta description", "google listing"], analytics: ["visitors", "conversion", "notes", "custom report", "sales report", "average order", "returning customers", "busiest time"], customers: ["best customers", "email list"], trade: ["b2b", "resellers"], messages: ["contact form"], reviews: ["stars", "testimonials"],
+  searchCheck: ["seo title", "search title", "page title", "meta description", "google listing"], analytics: ["visitors", "conversion", "notes", "custom report", "sales report", "average order", "returning customers", "busiest time"], customers: ["best customers", "email list", "write to a customer"], trade: ["b2b", "resellers"], messages: ["contact form"], reviews: ["stars", "testimonials"],
   bookings: ["schedule", "services", "hours"], giving: ["donate", "tip", "tip jar"], memberships: ["subscription", "monthly"], repeats: ["subscribe"], rentals: ["hire"], events: ["workshop"], help: ["how to", "guide", "faq", "contact"],
-  sales: ["in person", "best seller"], "stockroom/dashboard": ["best seller", "stock value"], "stockroom/pos": ["fair", "market", "in person", "cash"], "stockroom/shipping": ["labels", "post"], "stockroom/consignment": ["bookshops", "shelf"],
-  "stockroom/invoices": ["bill a customer"], "stockroom/reconcile": ["bank", "ledger"], "stockroom/expenses": ["mileage", "bills to pay", "suppliers"], "stockroom/taxcenter": ["income tax", "gst return", "hst return"],
+  sales: ["in person", "best seller"], "stockroom/dashboard": ["best seller", "stock value"], "stockroom/pos": ["fair", "market", "in person", "cash", "craft fair", "pop up shop"], "stockroom/shipping": ["labels", "post"], "stockroom/consignment": ["bookshops", "shelf"],
+  "stockroom/invoices": ["bill a customer", "who owes me", "unpaid", "late payments"], "stockroom/reconcile": ["bank", "ledger"], "stockroom/expenses": ["mileage", "bills to pay", "pay a bill", "suppliers", "log a cost", "add a cost"], "stockroom/books": ["how much did i make", "how much have i made", "earnings"], "stockroom/taxcenter": ["income tax", "gst return", "hst return"],
   "stockroom/bkreports": ["balance sheet", "cash flow", "accountant"], "stockroom/backups": ["restore", "download"], "stockroom/payouts": ["payouts", "bank", "stripe", "pay link"], "stockroom/intel": ["best seller", "ideas"], "stockroom/todo": ["tasks", "what needs me"], "stockroom/history": ["void a sale", "change a sale"],
   "spot/status": ["vacation", "holiday", "closed", "close for a while", "away"], "spot/policies": ["terms", "refunds"], "spot/currency": ["dollar sign", "currency symbol", "euros"],
+  "settings/general": ["opening hours", "shop hours"], "settings/payments": ["get paid", "bank account"], "settings/security": ["change password", "forgot password"],
   "settings/move": ["csv", "other shop", "old shop", "bring products", "switch"], "settings/close": ["delete account", "close account"], "settings/team": ["accountant", "roles"], "settings/data": ["errors", "download everything"],
 };
 /** Pages that open only from another page. The search box is the one place that names them. */
@@ -72,6 +74,13 @@ export function findPlaces<T extends { label: string; keywords?: readonly string
   const one = term.length > 3 && term.endsWith("s") ? term.slice(0, -1) : term;
   return places.map((p, i) => ({ p, i, score: [term, one].map((t) => fit(p.label, p.keywords || [], t)).filter((n) => n >= 0).sort((a, b) => a - b)[0] ?? -1 }))
     .filter((x) => x.score >= 0).sort((a, b) => a.score - b.score || a.i - b.i).slice(0, most).map((x) => x.p);
+}
+/** For whole phrases ("change password", "write to a customer"), once the words as typed found nothing at all. */
+export function findPlacesLoosely<T extends { label: string; keywords?: readonly string[] }>(places: readonly T[], typed: string, most = 5): T[] {
+  if (typed.trim().length < 3) return [];
+  const wanted = wordsThatMatter(typed);
+  return places.map((p, i) => ({ p, i, score: wanted.length ? looseFit(p.label, p.keywords || [], wanted) : 0 }))
+    .filter((x) => x.score > 0).sort((a, b) => b.score - a.score || a.i - b.i).slice(0, most).map((x) => x.p);
 }
 /** Whether what was typed is this place's own name or one of its everyday words, not only part of one. */
 function isNamed(place: { label: string; keywords?: readonly string[] }, typed: string): boolean {

@@ -14,6 +14,7 @@ import { FormChoice, FormField, FormPage, FormReadOnly, FormRow, FormSection, Fo
 import "../riso/story.css";
 import "./sales.css";
 import "../lists.css";
+import { useHandOver } from "../helper/handOver";
 import { useShopWords } from "../shopWords";
 import { invoiceReminderState } from "@stockroom/payment-reminders.js";
 import { logReminder, promiseUntil, reminderMail, remindQuestion, remindRefusal } from "./invoiceRemind";
@@ -537,12 +538,15 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
   const [notice, setNotice] = useState<InvoiceNotice | null>(null);
   const [shown, setShown] = useState(10);
   const writable = !!onBookSaved;
+  const makeOne = () => { setNotice(null); setOpen({ kind: "edit", form: blankForm(records, settings, { person: !stockistNames(records).length }) }); };
   useEffect(() => {
     if (!newFor || !writable) return;
     setNotice(null);
     setOpen({ kind: "edit", form: blankForm(records, settings, { stockist: newFor }) });
     onNewDone?.();
   }, [newFor]);
+  // "New invoice" on Home or in the search box opens the form itself.
+  useHandOver("invoice", () => { if (writable && records.books.length) makeOne(); });
   // Card pay links paid since the last visit: marked paid here (the server never writes the stockroom).
   useEffect(() => {
     if (!writable) return;
@@ -621,7 +625,7 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
           { label: "Reminders", onSelect: () => { setNotice(null); setOpen({ kind: "reminders" }); } },
           { label: "Letterhead", onSelect: () => { setNotice(null); setOpen({ kind: "letterhead" }); } },
         ]} />
-        {canMake && <PrimaryButton onClick={() => { setNotice(null); setOpen({ kind: "edit", form: blankForm(records, settings, { person: !stockistNames(records).length }) }); }}>Create invoice</PrimaryButton>}
+        {canMake && <PrimaryButton onClick={makeOne}>Create invoice</PrimaryButton>}
       </PageActions>}
       {notice && <Note notice={notice} />}
       {rows.length ? (<>

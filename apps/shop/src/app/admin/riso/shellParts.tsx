@@ -4,7 +4,7 @@ import { ArrowRight, ChevronDown, Construction, Copy, DoorClosed, DoorOpen, Layo
 import { MenuFace, MenuSheet, useNewMenus } from "../pickers/newMenus";
 import { adminApi } from "../api";
 import { getOrdersCached } from "../ordersCache";
-import { findPlaces } from "../searchEverywhere";
+import { findPlaces, findPlacesLoosely } from "../searchEverywhere";
 import { matchCustomers, matchOrders, matchSite } from "../globalSearch";
 import { INVENTORY_APP_URL, inventoryBookUrl, inventorySearchUrl, matchAppBooks, openInventoryApp, type AppBookEntry } from "../appSwitch";
 import { useShopWords } from "../shopWords";
@@ -145,7 +145,11 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
     // books are in, so Enter never leaves this page while they load.
     const designer = onDesigner && term.length > 1 && booksState !== "loading" && booksState !== "idle"
       ? [{ key: "designer", label: `Look for “${q.trim()}” in the designer`, kind: DESIGNER_KIND, where: "Website", run: () => onDesigner(q.trim()) }] : [];
-    return [...jobs, ...nav, ...bk, ...site, ...ord, ...cust, ...designer, ...inApp];
+    // A whole phrase ("change password") finds its page word by word, once nothing carries the words as typed.
+    const found = nav.length + bk.length + site.length + ord.length + cust.length;
+    const loose = found || booksState === "loading" || booksState === "idle" ? [] : findPlacesLoosely(destinations, term)
+      .map((d) => ({ key: `nav-${d.id}`, label: d.label, kind: "Go to", where: d.where, run: d.run }));
+    return [...jobs, ...nav, ...loose, ...bk, ...site, ...ord, ...cust, ...designer, ...inApp];
   }, [q, books, booksState, orders, destinations, onOpenBook, onOpenOrder, onOpenCustomer, appBooks, appConnected, onJob, onDesigner, onOpenPage, onOpenCollection, pages, collections, blogOff, waysOffered, w]);
   // What this admin found itself (the inventory app rows don't count as "something found").
   const ownCount = results.filter((r) => r.kind !== APP_KIND && r.kind !== DESIGNER_KIND).length;

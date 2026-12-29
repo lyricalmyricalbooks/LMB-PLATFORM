@@ -681,3 +681,12 @@ All sales, Messages, Your shop, Apps and the six Tax & Bookkeeping tabs.
 - Two different totals were both called running costs (Overview, Expenses).
 
 **Shown to Julian, then built the same evening ("Yes, all three"):** finished order steps on one line; open the next order after sending; centimetres for Canadian parcels.
+
+## 29 December 2026, finding and starting things in the shop admin
+
+**Fixed**
+- The search box found nothing for 17 of 41 everyday phrases ("change password", "cancel order", "who owes me"). It finds a page for each now.
+- Home's New menu opened a list to press a second button on. It opens the form, and can make an invoice or log a cost.
+- No way to make an order on a phone.
+- Menus near the bottom of the window ran off it. Customer filters were one long flat list.
+- "Log a cost", "Log an expense" and "Add expense" were the same job.

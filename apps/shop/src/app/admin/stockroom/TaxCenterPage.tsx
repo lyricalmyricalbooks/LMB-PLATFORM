@@ -147,14 +147,14 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, onBooks, ord
     return () => { alive = false; };
   }, [givenOrders]);
   const [confirming, setConfirming] = useState<Prefill | null>(null);
-  // v4 Costs to log: "Log an expense" in the header opens the New expense page (so does Confirm on a waiting cost).
+  // v4 Costs to log: "Log a cost" in the header opens the New expense page (so does Confirm on a waiting cost).
   const [adding, setAdding] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
-  // An expense the helper filled in: the owner checks it and logs it.
+  // A cost the helper filled in for the owner to check; nothing filled in when "Log a cost" was pressed elsewhere.
   const [filled, setFilled] = useState<Partial<ExpenseForm> | null>(null);
-  useHandOver<Partial<ExpenseForm>>("expense", (form) => { setFilled(form); setConfirming(null); setPhotoFile(null); setEmailReceipt(null); setAdding(true); });
+  useHandOver<Partial<ExpenseForm> | null>("expense", (form) => { setFilled(form); setConfirming(null); setPhotoFile(null); setEmailReceipt(null); setAdding(true); });
   const [billOpen, setBillOpen] = useState(false);
-  // Receipts by email (beta): the emailed receipt being checked on the Log expense page.
+  // Receipts by email (beta): the emailed receipt being checked on the Log a cost page.
   const [emailReceipt, setEmailReceipt] = useState<WaitingReceipt | null>(null);
   const ownPage = (part === "costs" || BOOK_PARTS.includes(part)) && !!onTaxCenter;
   // Tax & Bookkeeping (plan v3): the whole year, or one quarter of it when the owner narrows the picker.
@@ -190,7 +190,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, onBooks, ord
     const done = () => { setAdding(false); setConfirming(null); setPhotoFile(null); setEmailReceipt(null); setFilled(null); };
     return (
       <div className="rp-money">
-        <PageHead title={emailReceipt ? "Check this receipt" : "Log an expense"} description={emailReceipt ? "Read from your email. Nothing is added until you say so." : "Money that went out of the business"} back={{ label: part === "costs" ? "Costs to log" : part === "receipts" ? "Receipts" : "Bookkeeping", onClick: done }} />
+        <PageHead title={emailReceipt ? "Check this receipt" : "Log a cost"} description={emailReceipt ? "Read from your email. Nothing is added until you say so." : "Money that went out of the business"} back={{ label: part === "costs" ? "Costs to log" : part === "receipts" ? "Receipts" : "Bookkeeping", onClick: done }} />
         <LogExpenseCard page taxCenter={records.taxCenter} prefill={confirming} filled={filled} onCancel={done} photoFile={photoFile} emailReceipt={emailReceipt}
           onSaved={(taxCenter) => { onTaxCenter!(taxCenter); done(); }} />
       </div>
@@ -310,7 +310,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, onBooks, ord
 
   return (
     <div className="rp-money">
-      {ownPage && <PageActions><PrimaryButton onClick={() => setAdding(true)}>Log an expense</PrimaryButton></PageActions>}
+      {ownPage && <PageActions><PrimaryButton onClick={() => setAdding(true)}>Log a cost</PrimaryButton></PageActions>}
       {(part === "all" || part === "salestax" || part === "rates" || part === "filings") && <TaxTop part={part === "all" ? "all" : part}
         periods={periods} period={period} onPeriod={(id) => setPeriodId(id)} orders={loaded}
         ledgerRows={allRows} states={records.states as Record<string, Record<string, any>>} taxCenter={records.taxCenter as Record<string, any> | null}

@@ -1207,10 +1207,12 @@ export function Dashboard() {
   const runSearchJob = (job: SearchJob, order?: any) => {
     if (job.kind === "newProduct") handleAddBook();
     else if (job.kind === "newDiscount") { try { sessionStorage.setItem(NEW_DISCOUNT_KEY, "1"); } catch { /* opens the list instead */ } void goTo("discounts"); }
-    else if (job.kind === "newCollection") { void goTo("collections"); }
+    else if (job.kind === "newCollection") { handOver("newCollection", true); void goTo("collections"); }
+    else if (job.kind === "newOrder") { handOver("newOrder", true); setActiveTab("orders"); setShowEditor(false); setSelectedOrder(null); }
+    else if (job.kind === "newInvoice" && COMBINED) { handOver("invoice", true); void openStockroomPage("invoices"); }
     else if (job.kind === "fairMode" && COMBINED) { setFairMode(true); rememberFair(true); void openStockroomPage("pos"); }
     else if (job.kind === "recordSale" && COMBINED) { void openStockroomPage("manual"); }
-    else if (job.kind === "logExpense" && COMBINED) { void openStockroomPage("expenses"); }
+    else if (job.kind === "logExpense" && COMBINED) { handOver("expense", null); void openStockroomPage("expenses"); }
     else if (job.kind === "countStock") { void goTo("inventory"); }
     else if (job.kind === "openHelp") { void goTo("help"); }
     else if (job.kind === "order" && order) { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id: order.id }); }

@@ -1,0 +1,13 @@
+# Find it and start it faster (29 December 2026)
+
+Julian: "Find more user friendly design improvements please."
+
+- **Search by whole phrases.** `looseSearch.ts` drops small and "do it" words and asks that every word left fits a page.
+  The top search and Settings' "Find a setting" use it only when the words as typed found nothing, so names stay exact.
+  A phrase made only of small words ("how much did i make") goes in `MORE_WORDS` (`searchEverywhere.ts`).
+- **"+ New" opens the form, not the list.** Home and the search box `handOver` one of `newProduct`, `newOrder`,
+  `newCollection`, `invoice`, `expense` (null = an empty form) or `calendar` with `create`; the page takes it once.
+- **Orders on a phone** had no way to make an order. The form is one `makeOrder` drawn by both layouts.
+- **Menus** (`pickers/menuRoom.ts`, both looks) open upwards when there is no room below, keep clear of the top bar and
+  the phone's bottom row, and scroll when long.
+- **A cost is "a cost"** on every button and title (it was also "an expense"). The page is still Expenses and receipts.

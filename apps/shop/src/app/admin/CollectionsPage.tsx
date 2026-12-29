@@ -93,6 +93,7 @@ function CollectionList({ list, books, categories, sold, onList, onOpen, onCreat
   list: ShopCollection[]; books: any[]; categories: unknown[]; sold: Map<string, number> | null; onList: (list: ShopCollection[]) => void; onOpen: (id: string) => void; onCreate: (name: string, start?: Pick<ShopCollection, "productIds" | "rules">) => Promise<void>; w: (t: string) => string;
 }) {
   const [naming, setNaming] = useState(false);
+  useHandOver("newCollection", () => setNaming(true));
   const [placing, setPlacing] = useState<any | null>(null);
   const selling = useMemo(() => (sold ? list.map((c) => ({ c, n: soldFrom(c, books, categories, sold) })) : []), [list, books, categories, sold]);
   const alone = useMemo(() => inNoCollection(list, books, categories, sold || new Map()), [list, books, categories, sold]);

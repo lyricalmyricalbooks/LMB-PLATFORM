@@ -15,6 +15,7 @@ import "./riso.css";
 import "./calm.css";
 import "./popup.css";
 import { NewMenu } from "../pickers/MenuRows";
+import { useMenuRoom } from "../pickers/menuRoom";
 import { useNewMenus } from "../pickers/newMenus";
 import { useFocusTrap } from "../../lib/useFocusTrap";
 import { useTypedGuard } from "../../lib/typedGuard";
@@ -1032,6 +1033,8 @@ export function ActionMenu({ label, actions, text, pressed, size, primary }: {
   const [alignStart, setAlignStart] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useMenuRoom(list, open && !fresh);
   useEffect(() => {
     if (!open) return;
     const box = wrap.current?.getBoundingClientRect();
@@ -1067,8 +1070,8 @@ export function ActionMenu({ label, actions, text, pressed, size, primary }: {
       {open && fresh && <NewMenu label={label} actions={actions} named={!!text} align={alignStart ? "start" : undefined} onClose={() => setOpen(false)}
         onPick={(a) => { setOpen(false); btn.current?.focus(); a.onSelect(); }} />}
       {open && !fresh && (
-        <div className="rp-menu" role="menu" aria-label={label} data-align={alignStart ? "start" : undefined}>
-          {actions.map((a, i) => (<Fragment key={a.label}>
+        <div ref={list} className="rp-menu rp-menu-fit" role="menu" aria-label={label} data-align={alignStart ? "start" : undefined}>
+          {actions.map((a, i) => (<Fragment key={`${a.group || ""}|${a.label}`}>
             {a.group && a.group !== actions[i - 1]?.group && <div className="rp-menu-group" role="presentation">{a.group}</div>}
             <button type="button" role={a.checked === undefined ? "menuitem" : "menuitemradio"} aria-checked={a.checked}
               className="rp-menu-item" data-tone={a.tone} onClick={() => { setOpen(false); btn.current?.focus(); a.onSelect(); }}>

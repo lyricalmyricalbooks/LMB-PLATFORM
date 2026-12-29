@@ -100,13 +100,13 @@ describe("the form", () => {
     });
     const { container, root } = await draw(<LogExpenseCard page taxCenter={tc} onSaved={saved} />);
     expect(container.textContent).toContain("2 required fields to fill in");
-    const add = () => [...container.querySelectorAll("button")].find((b) => b.textContent === "Add expense") as HTMLButtonElement;
+    const add = () => [...container.querySelectorAll("button")].find((b) => b.textContent === "Log cost") as HTMLButtonElement;
     await act(async () => { add().click(); });
     expect(container.textContent).toContain("Fill in the highlighted fields.");
     expect(spy).not.toHaveBeenCalled();
     await type(container.querySelector('input[placeholder="e.g. Packing tape"]')!, "Squarespace");
     await type(container.querySelector('input[inputmode="decimal"]')!, "20");
-    expect(container.textContent).toContain("Ready to add");
+    expect(container.textContent).toContain("Ready to log");
     await act(async () => { add().click(); });
     await act(async () => {});
     expect(saved.mock.calls[0][0].businessExpenses[0]).toMatchObject({ desc: "Squarespace", amount: 20 });

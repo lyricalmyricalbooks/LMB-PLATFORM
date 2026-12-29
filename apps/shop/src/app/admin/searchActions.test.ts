@@ -21,6 +21,12 @@ describe("search that does things", () => {
     expect(searchJobs("moth press")).toEqual([]);
     expect(searchJobs("ad")).toEqual([]);
   });
+  it("reads making an order, an invoice and logging a cost", () => {
+    expect(searchJobs("create an order")).toEqual([{ kind: "newOrder" }]);
+    expect(searchJobs("new invoice")).toEqual([{ kind: "newInvoice" }]);
+    for (const said of ["log a cost", "add cost", "add receipt", "log expense"]) expect(searchJobs(said)).toEqual([{ kind: "logExpense" }]);
+    expect(jobLabel({ kind: "logExpense" })).toBe("Log a cost");
+  });
   it("finds the order a number means", () => {
     const orders = [{ id: "a1", orderId: "#1042" }, { id: "b2", orderId: "WEB-1041" }];
     expect(orderByNumber(orders, "1042")?.id).toBe("a1");
