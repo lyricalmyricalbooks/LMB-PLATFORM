@@ -190,4 +190,4 @@
 /* Pickup and local delivery: what is left before it can be saved. Each line goes to its box. */
 .lf-fix { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 15px; color: var(--rp-danger); }
 .lf-fix button { display: block; width: 100%; min-height: 44px; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.lf-fix button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: 8px; }
+.lf-fix button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: var(--rp-corner-8); }
