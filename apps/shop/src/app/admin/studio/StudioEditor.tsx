@@ -85,7 +85,7 @@ import { inSiteStyle, matchTheRest } from "./siteStyle";
 import { ownFonts, ownFontsCss } from "../../features/site/ownFonts";
 import { websiteColours } from "./colourMath";
 import { StudioSearch, type Elsewhere } from "./StudioSearch.tsx";
-import type { Connection } from "../connections";
+import { forProduct, type Connection } from "../connections";
 import { HOW_TO_NEXT, buildStudioIndex, contextCommands, searchedDevice, searchStudio, suggestSearches, type SearchEntry, type StudioActionId } from "./studioSearch";
 import { SHOP_ONLY_ACTIONS } from "./studioPlaces";
 import { resolveProductRoutes } from "../../features/site/productRoutes";
@@ -1471,6 +1471,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // An admin page's "On your website", or its search, sent the owner to one setting or to Find.
   useEffect(() => {
     if (initialLocation?.find) setFindOpen(true);
+    if (initialLocation?.after) openPaid(initialLocation.after);
     if (!initialLocation?.setting) return;
     const [groupId, list, key] = initialLocation.setting.split("/");
     goToRef.current({ id: "from-admin", kind: "style", title: "", where: "", keywords: "", target: { type: "style", groupId, list, key } });
@@ -2985,6 +2986,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const wrong = troubleOf(key);
     if (showsAfterPaying(key)) openPaid(afterPayingAs(key)); else if (wrong) openTrouble(wrong);
   };
+  /** The shop's own product whose page is shown: what is kept on it opens that product, not the whole list. */
+  const shownBook = template.id.split("~")[0] === "productPage" && !sampleProduct ? clickedProduct(stageBooks, { slug: productSlug }) : null;
+  /** One product's page, and the pages after an order: where the product or the order itself is kept. */
+  const shownFrom = beforeShop ? null
+    : shownBook ? { statusLabel: shownBook.title, hint: shopWords("Its photos, words and price are kept on the book."), manageLabel: shopWords("Open this book"), adminPlace: `products/${shownBook.id}` }
+    : template.id === "trackingPage" || (template.id === "cartPage" && after) ? { statusLabel: after ? "A sample order" : "Where shoppers follow an order", hint: "Your shop’s own orders are in Orders.", manageLabel: "Open Orders", adminPlace: "orders" } : null;
   /** Opens one of Find's places (studioPlaces), on the page where the change can be seen. */
   const goPlace = (go: string, title: string, page?: string) => {
     if (placeTimerRef.current) { clearTimeout(placeTimerRef.current); placeTimerRef.current = null; }
@@ -3285,13 +3292,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               </div>
             )}
             {leftTab === "sections" && !blockPicker && !showGlobal && !beforeShop && (() => {
-              const pageLink = featurePageLink(features, template.id);
+              const pageLink = featurePageLink(features, template.id) || shownFrom;
               if (!pageLink) return null;
               return (
                 <div className="studio-feature-live-bar" data-studio-feature-bar role="status">
                   <div className="studio-feature-live-copy">
                     <span className="studio-feature-live-head">
-                      <i className="studio-feature-live-dot" data-live={pageLink.live ? "true" : "false"} aria-hidden="true" />
+                      {"live" in pageLink && <i className="studio-feature-live-dot" data-live={pageLink.live ? "true" : "false"} aria-hidden="true" />}
                       {pageLink.statusLabel}
                     </span>
                     <small>{pageLink.hint}</small>
@@ -4039,7 +4046,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         </div>
       )}
 
-      <OpenSettingsContext.Provider value={beforeShop ? null : page => openAdmin(`settings/${page}`)}><KeptInAdmin.Provider value={beforeShop || !keptIn ? null : { find: keptIn, open: openAdmin }}>
+      <OpenSettingsContext.Provider value={beforeShop ? null : page => openAdmin(`settings/${page}`)}><KeptInAdmin.Provider value={beforeShop || !keptIn ? null : { find: topics => forProduct(keptIn(topics), shownBook?.id), open: openAdmin }}>
       <ClickedProductContext.Provider value={productRow}>
       <CopyTargetContext.Provider value={openTarget}>
       <MediaPickerContext.Provider value={mediaLib.pickerApi}>

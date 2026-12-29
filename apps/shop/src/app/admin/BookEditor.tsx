@@ -8,7 +8,6 @@ import { Camera,
   Upload, 
   Trash2, 
   ExternalLink,
-  Palette,
   ChevronRight,
   Plus,
   Loader2,
@@ -80,7 +79,9 @@ import { ChoiceDots } from "./ChoiceDots";
 import { PhotoToneDefs } from "../features/site/PhotoToneDefs";
 import { PhotoCropDialog } from "./PhotoCropDialog";
 import { ScanBarcodeButton } from "./ScanBarcodeButton";
-import { studioHash } from "../lib/studioLocation";
+import { productOnWebsite } from "./connections";
+import { WebsiteLinks } from "./OnYourWebsite";
+import { openInDesigner } from "./studioBridge";
 
 import { BookSeoPane } from "./BookSeoPane";
 import { ProductReportCard } from "./ProductReportCard";
@@ -236,6 +237,8 @@ interface BookEditorProps {
   renameOnOpen?: boolean;
   /** Opens on one part instead of the top ("seo": its search title and summary). */
   openAt?: "seo";
+  /** Where Close and the link at the top go, when that is not the list of products. */
+  backLabel?: string;
 }
 
 const DESC_TOOLS: { action: FormatAction; label: string; Icon: typeof Bold }[] = [
@@ -255,7 +258,7 @@ const COMBINED_ADMIN = combinedAdmin();
 const RepeatOfferEditor = lazy(() => import("./RepeatOfferEditor").then((m) => ({ default: m.RepeatOfferEditor })));
 const PriceDropOffer = lazy(() => import("./PriceDropOffer").then((m) => ({ default: m.PriceDropOffer })));
 
-export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, photoReview = null, onCreated, onAddAnother, onOpenCopy, renameOnOpen, openAt }: BookEditorProps) {
+export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, photoReview = null, onCreated, onAddAnother, onOpenCopy, renameOnOpen, openAt, backLabel }: BookEditorProps) {
   const { rates } = useCurrency();
   const usdRate = US_SHOP ? 1 : rates.USD || 0.73;
   const eurRate = rates.EUR || (US_SHOP ? 0.67 / 0.73 : 0.67);
@@ -1544,7 +1547,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
       {/* v4: the editor is its own page (mockup 1a); the shell's header carries the title, the way back and the ⋯ menu. */}
       <PageHead title={formData.title?.trim() || w(book ? "Edit book" : "New book")}
         description={[STATUS_WORDS[formData.status] || formData.status, formData.sku || formData.isbn].filter(Boolean).join(" · ")}
-        back={{ label: w("Books"), onClick: handleClose }} />
+        back={{ label: backLabel ?? w("Books"), onClick: handleClose }} />
       <PageActions>
           {!stillNew && onDetails && (
             <SecondaryButton size="sm" onClick={() => setFocusEssentials((v) => { const next = !v; writeFocusPref(next); return next; })}>
@@ -1556,10 +1559,6 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
               ...((book.slug || formData.slug) ? [{ label: "Preview page (new tab)", icon: <ExternalLink size={14} aria-hidden />, onSelect: () => { window.open(`${import.meta.env.BASE_URL.replace(/\/$/, "")}${productHref(encodeURIComponent(book.id))}?preview=true`, "_blank", "noreferrer"); } }] : []),
               ...(book.slug ? [{ label: w("Copy link to this book"), icon: <Copy size={14} aria-hidden />, onSelect: () => void copyBookLink() }] : []),
               ...(onOpenCopy ? [{ label: "Make a copy", icon: <CopyPlus size={14} aria-hidden />, onSelect: () => void makeCopy() }] : []),
-              ...(book.slug && book.status === "published" ? [{ label: "Design this page", icon: <Palette size={14} aria-hidden />, onSelect: () => {
-                if (isDirty) { toast.error(w("Save the book first, then design its page in the Design studio.")); return; }
-                window.location.hash = studioHash({ templateId: "productPage", productSlug: book.slug });
-              } }] : []),
             ]} />
           )}
       </PageActions>
@@ -1606,7 +1605,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
               )}
               {/* Round 3, the done moment: the next steps after a save, in one row. */}
               {onOpenCopy && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={copying} onClick={() => void makeCopy()}><CopyPlus size={14} aria-hidden /> Make a copy</button>}
-              <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={onClose}>{w("Back to books")}</button>
+              <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={onClose}>{backLabel ?? w("Back to books")}</button>
               <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => setJustCreated(null)}>Keep editing this one</button>
             </div>
           </div>
@@ -2497,6 +2496,10 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
               </SectionCard>
             </div>
           )}
+          <WebsiteLinks compact name="product" says="Change how this book looks in the designer." links={productOnWebsite(book)} onOpen={(to) => {
+            if (isDirty) { toast.error(w("Save the book first, so the designer shows what you changed.")); return; }
+            openInDesigner(to);
+          }} />
           <div className="be-rail-card be-ready" data-done={doneCount === checklist.length ? "" : undefined}>
             <p className="be-rail-head">{doneCount === checklist.length ? "Everything is filled in" : formData.status === "published" ? "Still to fill in" : "Ready to publish"} <span className="be-rail-count">{doneCount} of {checklist.length}</span></p>
             <div className="be-progress" role="progressbar" aria-valuemin={0} aria-valuemax={checklist.length} aria-valuenow={doneCount}><span style={{ width: `${(doneCount / checklist.length) * 100}%` }} /></div>

@@ -13,3 +13,6 @@
 .oyw li button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 @media (max-width: 900px) { .oyw { grid-template-columns: minmax(0, 1fr); gap: 12px; } .oyw ul { margin: 0 -12px; } }
 @media (max-width: 640px) { .oyw { margin-bottom: 32px; padding: 16px 20px; } .oyw ul { grid-template-columns: minmax(0, 1fr); } }
+/* Beside a product or an order: one narrow column, its lines under each other. */
+.oyw[data-compact] { grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 18px 20px; border: 0; border-radius: 22px; }
+.oyw[data-compact] ul { grid-template-columns: minmax(0, 1fr); margin: 0 -12px; }
