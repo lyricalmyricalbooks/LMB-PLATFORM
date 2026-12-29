@@ -26,7 +26,7 @@ export function PriceChecker({ onClose, liveRates, start }: { onClose: () => voi
   const [failed, setFailed] = useState(false);
   const [lines, setLines] = useState<CheckLine[]>([]);
   const home = homeCountryName();
-  const [place, setPlace] = useState(() => { const [cc, region = ""] = (start?.dest || "").split("-"); return { country: COUNTRIES.find((c) => c.code === cc)?.name || home, region, postal: "" }; });
+  const [place, setPlace] = useState(() => { const [cc, region = ""] = (start?.dest || "").split("-"); const country = COUNTRIES.find((c) => c.code === cc)?.name || home; return { country, region: region || (country !== home && regionsFor(country)?.[0]?.[1]) || "", postal: "" }; });
   const [picked, setPicked] = useState("");
 
   const load = () => {
