@@ -3588,6 +3588,13 @@ if (new URLSearchParams(window.location.search).has("designer")) {
   installFakeStudioApi(adminApi, fixture);
   localStorage.setItem((await import("../app/admin/studio/StudioTour")).TOUR_KEY, "1");
   fixture.settings.collections = await (adminApi as any).getCollections();
+  // Two blog posts, one of them with a reader's comment waiting.
+  const post = (id: string, title: string, slug: string, more: any) => ({ id, kind: "post", title, slug, status: "published", author: "Ana Example", tags: [], excerpt: "", coverImage: "", showInNav: false, showInFooter: false, order: 9, seoTitle: "", metaDescription: "", seoImage: "", ...more });
+  fixture.pages.push(
+    post("post1", "How we bind a book", "how-we-bind-a-book", { publishedOn: "2026-12-12", commentsOn: true, body: "<p>Every copy is folded, sewn and glued on one long table by the window.</p>" }),
+    post("post2", "Spring titles", "spring-titles", { publishedOn: "2026-12-20", status: "draft", body: "<p>Four new books are on their way.</p>" }));
+  const { blogCommentsData } = await import("../app/admin/BlogComments");
+  blogCommentsData.load = async () => [{ id: "c1", pageId: "post1", authorName: "Sam Reader", body: "I never knew the sewing was done by hand. How long does one copy take?", status: "pending", createdAt: "2026-12-28T15:00:00.000Z" }];
   // The same products on both sides, so one can be followed from its own page to the designer and back.
   Object.assign(adminApi, { getSettings: async () => structuredClone(fixture.settings), getBooks: async () => structuredClone(fixture.books), getAllBooks: async () => structuredClone(fixture.books),
     getBook: async (id: string) => structuredClone(fixture.books.find((b: any) => b.id === id) || null) });
