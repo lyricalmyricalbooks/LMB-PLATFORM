@@ -23,6 +23,10 @@ export function searchSample(ready: boolean) {
     { id: "pg2", title: "Stockists", slug: "stockists", status: "published", order: 2, body: ready ? p("Find our pots at independent shops across Nova Scotia, from Lunenburg to Wolfville, and at the Saturday market.") : "", ...(ready ? { metaDescription: "Independent shops across Nova Scotia that carry our pots, from Lunenburg to Wolfville." } : {}) },
     { id: "pg3", title: "How a mug is made", slug: "how-a-mug-is-made", kind: "post", status: "published", order: 3, publishedOn: "2026-11-20", body: p("From a lump of clay to your kitchen table takes about three weeks. Here is what happens in between."), metaDescription: "From a lump of clay to your kitchen table in three weeks: throwing, drying, glazing and two trips through the kiln." },
   ];
+  if (!ready) {
+    books.push({ id: "s7", slug: "beeswax-tapers", title: "Beeswax tapers, pair", status: "published", price: 18, photos: [photo("home/candle", "Two beeswax tapers in brass holders")], description: p("A pair of dipped beeswax tapers that burn for eight hours each, with a small brass snuffer in the box."), metaTitle: "Beeswax taper candles, a dipped pair", metaDescription: "A pair of dipped beeswax tapers that burn for eight hours each, with a small brass snuffer in the box." });
+    pages.push({ id: "pg4", title: "Glaze care guide", slug: "glaze-care", status: "published", order: 4, body: p("How to wash, stack and store glazed stoneware so it lasts, and what to do about the marks a spoon leaves."), metaDescription: "How to wash, stack and store glazed stoneware so it lasts for years, and what to do about the marks a spoon leaves behind." });
+  }
   const collections = [
     { id: "table", name: "For the table", productIds: ["s1", "s2", "s5"], description: ready ? "Mugs, bowls and plates in stoneware that all belong together, so you can add one piece at a time." : "", ...(ready ? { seoTitle: "Stoneware mugs, bowls and plates", seoDescription: "Stoneware mugs, bowls and plates that belong together, made by hand so you can add one piece at a time." } : {}) },
     { id: "candlelight", name: "Candlelight", productIds: ["s4"], description: "Beeswax candles poured in the studio.", seoTitle: "Beeswax candles, poured by hand", seoDescription: "Beeswax candles poured by hand in our Halifax studio, for long evenings and slow dinners." },
@@ -118,4 +122,12 @@ export function searchFixesSample(now = Date.now()) {
   const day = (back: number) => new Date(now - back * 86_400_000).toISOString().slice(0, 10);
   const one = (key: string, name: string, back: number, before: number | null, after: number | null) => ({ key, name, day: day(back), ready: day(back - 31), before, after });
   return [one("product:s1", "Moss mug", 44, 11, 30), one("service:wheel", "Wheel lesson", 38, 9, 24), one("page:pg3", "How a mug is made", 34, 7, 6), one("product:s5", "Speckled plates", 12, null, null)];
+}
+/** What Google said about each page last night, and the addresses that lead nowhere. */
+export function findingSample(clean: boolean, unasked: boolean) {
+  const at = (path: string, state = "") => ({ url: `https://shop.example/${path}`, verdict: state ? "NEUTRAL" : "PASS", state: state || "Submitted and indexed", as: "" });
+  const pages = [at(""), at("products/moss-mug"), at("products/nesting-bowls"), at("products/speckled-plates"), at("page/about"), at("page/stockists"), at("journal/how-a-mug-is-made"), at("collections/for-the-table"), at("collections/candlelight"), at("book/wheel-lesson"), at("events?event=kiln"),
+    ...(clean ? [at("products/linen-napkins"), at("products/pillar-candle")] : [{ ...at("products/linen-napkins", "Duplicate, Google chose different canonical than user"), as: "https://shop.example/collections/for-the-table" }, at("products/beeswax-tapers", "Discovered - currently not indexed"), at("page/glaze-care", "Crawled - currently not indexed")])];
+  return { checkedAt: new Date(Date.now() - 8 * 3600000).toISOString(), pages: unasked ? [] : pages, missed: clean ? [] : [
+    { path: "/products/nesting-bowl", times: 14, last: "2026-12-28T15:00:00Z", from: "potterynotes.example" }, { path: "/page/workshops", times: 6, last: "2026-12-27T15:00:00Z" }, { path: "/products/mug-moss", times: 4, last: "2026-12-26T15:00:00Z", from: "google.com" }] };
 }

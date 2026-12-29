@@ -6005,6 +6005,11 @@ exports.receiptInboxSweep = onSchedule({ schedule: "every 15 minutes", name: "re
   await receiptInbox.sweepReceiptInbox();
 });
 
+// Marketing › SEO: at night, a few pages at a time, whether Google lists each of the shop's pages (searchFinding.js).
+exports.googlePagesSweep = onSchedule({ schedule: "every 15 minutes", name: "googlePagesSweep", timeoutSeconds: 120 }, async () => {
+  await require("./searchFinding").createSearchFinding({ db, figures: require("./adminReports").searchFigures({ admin, readAdminSecret }), site: shopConfig.siteUrl }).sweep();
+});
+
 // Bank feed (beta): collects new bank transactions for shops with a bank connected.
 exports.bankFeedSweep = onSchedule({ schedule: "every 3 hours", name: "bankFeedSweep", timeoutSeconds: 300, secrets: withPlatformKey([]) }, async () => {
   if (!shopConfig.platformBankFeedUrl) return;

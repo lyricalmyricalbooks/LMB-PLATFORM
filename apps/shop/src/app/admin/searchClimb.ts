@@ -3,11 +3,12 @@
 // words in the title and description, the words on the page, links between pages, and described photos. No promises, no
 // AI, and nothing is asked twice: a step ticks itself once the shop has it. Pure.
 import { nearlyThere, searchedPlace } from "../../shared/searchedPages";
-import { homeWords } from "../../shared/searchCheck";
+import { homeWords, type CheckItem } from "../../shared/searchCheck";
 import { defaultBookTitle } from "../lib/bookSeo";
 import { autoSeo, bookCreators, bookMetadata, pageBodyText, searchText } from "../../shared/searchWords";
 import { footerLinkGroups } from "../features/site/footerNavigation";
 import { headerNav } from "../features/site/navItems";
+import { bookInCategory, normalizeCategories } from "../features/site/categoryMembership.mjs";
 import { resolveHref, type MenuItem } from "../features/site/storeMenu";
 import { insideCollection } from "./helper/seo";
 import type { SearchConsoleAnswer, SearchRow } from "./googleAnalytics";
@@ -44,7 +45,7 @@ function pageWordsOf(row: DeskRow, shop: Shop, settings: any): { google: string;
 }
 
 /** Every address the header, the phone menu and the footer really show, by the shop's own rules (hidden links left out). */
-function menuLinks(shop: Shop, settings: any): string[] {
+export function menuLinks(shop: Pick<Shop, "pages">, settings: any): string[] {
   const design = settings?.design || {}, nav = headerNav(design, [], shop.pages, "", false, true);
   const flat = (items: MenuItem[] | undefined): string[] => (items || []).filter((i) => !i?.hidden).flatMap((i) => [resolveHref(i), ...flat(i.children)]);
   return [
@@ -54,29 +55,48 @@ function menuLinks(shop: Shop, settings: any): string[] {
   ];
 }
 
-/** Another page, a collection or the shop's menus lead here. */
-function isLinked(row: DeskRow, shop: Shop, settings: any): boolean {
-  const { item } = row;
-  if (item.kind === "product" && (shop.places?.collections || []).some((c: any) => c?.hidden !== true && insideCollection(settings)(c, shop.books.filter(live)).some((b: any) => String(b.id) === item.id))) return true;
-  // A product opens at its address and at its own id (findProduct.ts); a page only at its address.
-  const names = (item.kind === "product" ? [item.slug, item.id] : [item.slug]).filter(Boolean);
-  // The whole address, so a collection or a longer address that shares the word isn't taken for this page.
-  const addresses = (item.kind === "product" ? ["/products/", "/books/"] : ["/page/"]).flatMap((start) => names.map((name) => start + name));
-  const leads = (text: string) => addresses.some((at) => { for (let i = text.indexOf(at); i >= 0; i = text.indexOf(at, i + 1)) if (!/[\w-]/.test(text[i + at.length] || "")) return true; return false; });
-  return shop.pages.some((p) => live(p) && String(p.id) !== item.id && leads(String(p.body || "")))
-    || shop.books.some((b) => live(b) && String(b.id) !== item.id && leads(String(b.description || "")))
-    || menuLinks(shop, settings).some(leads)
-    // Links on the home page and in the banners; the menus are read above, so a hidden one doesn't count.
-    || leads(JSON.stringify({ ...settings?.design, menus: undefined }));
-}
+const LINK = /\/(?:products|books|page)\/[^\s"'<>?#&\\)]+/g;
+/** Every product and page address written in a piece of text. */
+export const addressesIn = (text: string) => (text.match(LINK) || []).map((at) => { const clean = at.replace(/[/.,;:]+$/, ""); try { return decodeURIComponent(clean); } catch { return clean; } });
 
-function stepsFor(asked: string, row: DeskRow, shop: Shop, settings: any): ClimbStep[] {
+/**
+ * Whether a page of the shop, a collection or its menus lead to a page. The whole shop is read once, so a long catalog is
+ * asked about page by page at no cost. Links on the home page and in the banners count; the menus are read as they
+ * show, so a hidden link doesn't.
+ */
+export function linkReader(shop: Shop, settings: any): (item: CheckItem) => boolean {
+  const from = new Map<string, Set<string>>();
+  const read = (text: string, by: string) => { for (const at of addressesIn(text)) from.set(at, (from.get(at) || new Set()).add(by)); };
+  const books = shop.books.filter(live), grouped = new Set<string>();
+  for (const p of shop.pages.filter(live)) read(`${p.body || ""} ${p.sections ? JSON.stringify(p.sections) : ""}`, `page:${p.id}`);
+  for (const b of books) {
+    read(String(b.description || ""), `product:${b.id}`);
+    for (const id of [...(b.relatedBookIds || []), ...(b.bundleItems || []).map((x: any) => x?.bookId)]) if (id) grouped.add(String(id));
+  }
+  for (const to of menuLinks(shop, settings)) read(to, "menu");
+  read(JSON.stringify({ ...settings?.design, menus: undefined, policies: settings?.policies }), "design");
+  const inside = insideCollection(settings);
+  for (const c of shop.places?.collections || []) if (c?.hidden !== true) for (const b of inside(c, books)) grouped.add(String(b.id));
+  const categories = shownCategories(settings);
+  for (const c of categories) for (const b of books) if (bookInCategory(b, c, categories)) grouped.add(String(b.id));
+  return ({ kind, id, slug }) => {
+    if (kind !== "product" && kind !== "page") return true; // always linked from their own list
+    if (kind === "product" && grouped.has(id)) return true;
+    // A product opens at its address and at its own id (findProduct.ts); a page only at its address.
+    const at = kind === "product" ? ["/products/", "/books/"].flatMap((start) => [slug, id].filter(Boolean).map((name) => start + name)) : [`/page/${slug}`];
+    return at.some((one) => [...(from.get(one) || [])].some((by) => by !== `${kind}:${id}`));
+  };
+}
+/** The shop's categories a shopper can open from its menu. */
+export const shownCategories = (settings: any): any[] => { const saved = settings?.design?.categories; return (Array.isArray(saved) ? normalizeCategories(saved) : []).filter((c: any) => c.showInNav !== false); };
+
+function stepsFor(asked: string, row: DeskRow, shop: Shop, settings: any, linked: (item: CheckItem) => boolean): ClimbStep[] {
   const { item } = row, said = pageWordsOf(row, shop, settings), steps: ClimbStep[] = [];
   steps.push({ id: "words", text: "Say it in the Google title or description", done: saysWords(asked, said.google) });
   if (item.kind !== "home") steps.push({ id: "page", text: "Say it on the page, in your own words", done: saysWords(asked, said.page) });
   // Services, events, collections and posts are always linked from their own list.
-  if (item.kind === "product") steps.push({ id: "link", text: "Put it in a collection, or link to it from a page", done: isLinked(row, shop, settings) });
-  else if (item.kind === "page") steps.push({ id: "link", text: "Link to it from another page", done: isLinked(row, shop, settings) });
+  if (item.kind === "product") steps.push({ id: "link", text: "Put it in a collection, or link to it from a page", done: linked(item) });
+  else if (item.kind === "page") steps.push({ id: "link", text: "Link to it from another page", done: linked(item) });
   if (item.kind === "product") steps.push({ id: "photo", text: "Describe its photos", done: !item.problems.some((p) => p.id === "photoAlt" || p.id === "noPhoto") });
   return steps;
 }
@@ -84,7 +104,7 @@ function stepsFor(asked: string, row: DeskRow, shop: Shop, settings: any): Climb
 /** The searches worth climbing for: the most searched first, one page at a time before a second search for the same page. */
 export function climbs(report: Report | undefined, rows: DeskRow[], shop: Shop, settings: any, max = 12): Climb[] {
   if (!report?.pageWords?.length) return [];
-  const byKey = new Map(rows.map((r) => [r.key, r])), before = new Map((report.queriesBefore || []).map((q) => [q.key, q.position]));
+  const linked = linkReader(shop, settings), byKey = new Map(rows.map((r) => [r.key, r])), before = new Map((report.queriesBefore || []).map((q) => [q.key, q.position]));
   const found = nearlyThere(report.queries, Infinity).flatMap((q): Climb[] => {
     const asked = askedFor(q.key);
     const at = report.pageWords!.filter((p) => p.words === q.key).sort((a, b) => b.impressions - a.impressions).map((p) => searchedPlace(p.page, shop)?.key).find((key) => key && byKey.has(key));
@@ -92,7 +112,7 @@ export function climbs(report: Report | undefined, rows: DeskRow[], shop: Shop, 
     if (!asked || !at || saysWords(asked, homeWords(settings).name)) return [];
     const row = byKey.get(at)!;
     if (row.item.problems.some((p) => p.id === "hidden")) return [];
-    const steps = stepsFor(asked, row, shop, settings);
+    const steps = stepsFor(asked, row, shop, settings, linked);
     return [{ words: q.key, seen: q.impressions, place: q.position, was: before.get(q.key), row, steps, next: steps.find((s) => !s.done) || null }];
   });
   const seen = new Set<string>(), first = found.filter((c) => !seen.has(c.row.key) && !!seen.add(c.row.key));

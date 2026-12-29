@@ -75,6 +75,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("channels", "Sales channels", "Google, Instagram, eBay, Amazon and more.", "chart", "Products already listed there stay listed, and orders from there still arrive. The page to add more goes."),
     f("searchcheck", "SEO page", "What Google sees, and what is missing.", "search"),
     f("onesearch", "SEO on one page", "Google's figures and what to fix, together.", "search", "The figures keep being counted. SEO goes back to its two smaller views.", { needs: "searchcheck" }),
+    f("searchfind", "Can Google find you?", "Pages left out, and links that lead nowhere.", "search", "Google isn't asked about their pages any more. Old links already sent somewhere keep working.", { needs: "onesearch" }),
   ] },
   { name: "Stock and money", tint: "mint", features: [
     f("stockists", "Stockists", "Shops holding their stock, and what they owe.", "shop", "What each stockist holds and owes is kept."),
