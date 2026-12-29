@@ -36,7 +36,7 @@ import { inventoryLinkView, setInventoryLink, type AppBookEntry } from "./appSwi
 import { AppSwitcher, AppSwitchPill, useWebsiteTabName } from "./AppSwitcher";
 import { getOrdersCached, peekOrders, setOrdersLoader } from "./ordersCache";
 import { usePageCounts } from "./pageCounts";
-import { anyDirty, SETTINGS_SAVED, useBeforeUnloadWhenDirty } from "./settingsDirty";
+import { anyDirty, COLLECTIONS_SAVED, SETTINGS_SAVED, useBeforeUnloadWhenDirty } from "./settingsDirty";
 import { adminApi } from "./api";
 import { scrubSavedSecrets } from "./privateKeys";
 import toast from "react-hot-toast";
@@ -814,6 +814,15 @@ export function Dashboard() {
     window.addEventListener(SETTINGS_SAVED, again);
     return () => window.removeEventListener(SETTINGS_SAVED, again);
   }, []);
+  // Only the collections change, so this is safe beside a page with changes of its own.
+  useEffect(() => {
+    const saved = (e: Event) => {
+      const put = (s: any) => s && { ...s, collections: (e as CustomEvent).detail };
+      setSettings(put); setOriginalSettings(put);
+    };
+    window.addEventListener(COLLECTIONS_SAVED, saved);
+    return () => window.removeEventListener(COLLECTIONS_SAVED, saved);
+  }, []);
 
   // Returns true only when the save reached Firestore, so callers never announce a
   // save that failed.
@@ -1065,7 +1074,9 @@ export function Dashboard() {
     if (!target) return;
     if (isSettingsPage && anyDirty() && !(await leaveSettings())) return;
     setFromDesigner(null);
-    setStudioLocation({ ...target.location, key: Date.now() });
+    // A collection renamed since it was opened has a new page address.
+    const moved = target.collectionId && settings?.collections?.find((c: any) => c.id === target.collectionId)?.slug;
+    setStudioLocation({ ...target.location, ...(moved ? { collectionSlug: moved } : {}), key: Date.now() });
     setActiveTab("settings");
     setSettingsTab("designer");
     setShowEditor(false);

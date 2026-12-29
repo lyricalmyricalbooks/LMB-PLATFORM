@@ -120,10 +120,14 @@ try {
     await shot(page, "collection-title");
     await open.click();
     await page.getByRole("heading", { name: "Staff picks" }).waitFor({ timeout: 15000 });
+    // Renamed there, which moves its page too: the designer knows the new name and goes to the new page.
+    await page.getByLabel("Name", { exact: true }).fill("Shop favourites");
+    await page.getByRole("button", { name: /^Save/ }).first().click();
+    await page.getByRole("heading", { name: "Shop favourites" }).waitFor({ timeout: 15000 });
     await page.getByRole("button", { name: /Back to designer/ }).click({ timeout: 15000 });
     // Back on that collection's page, with the part that was open.
     await page.locator("[data-studio-pieces]").waitFor({ timeout: 30000 });
-    await page.frameLocator("iframe").first().getByRole("heading", { name: "Staff picks" }).waitFor({ timeout: 30000 });
+    await page.frameLocator("iframe").first().getByRole("heading", { name: "Shop favourites" }).waitFor({ timeout: 30000 });
     await page.getByRole("button", { name: "Exit" }).click();
     await list.waitFor({ timeout: 15000 });
   });

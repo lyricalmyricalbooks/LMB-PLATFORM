@@ -10,6 +10,8 @@ Follows `2026-12-29-one-product-one-order.md`.
   clicking its name or words no longer offers Shop categories, where a collection isn't kept (`nameKeptIn` in `MainSite.tsx`).
 - A collection's or category's page is headed by its own name, so "Page title" leaves out the shop page's Title and line there
   and says where the name is kept (`named` in `StudioShopPart.tsx`). Before, typing in Title changed nothing on that page.
+- Saving collections tells the open admin at once (`tellCollections`, `COLLECTIONS_SAVED`), so the designer has a new or renamed
+  one without a reload, and "Back to designer" goes to a renamed collection's new address.
 - `Dashboard.tsx` keeps which collection is open (`openCollection`), so Exit returns to it.
 - Built-in parts of the shop page picked in Find stay on a category's or collection's page (`pageToTurnTo`).
 
