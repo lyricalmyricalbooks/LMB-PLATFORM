@@ -12,9 +12,9 @@
 .rp .wo-page .tf-month { padding-top: 16px; }
 .rp .wo-rules { margin: 4px 4px 0; font: 400 14px/1.5 var(--rp-font-body); color: var(--rp-text-muted); }
 /* The shop's own colours (themeTokens.ts), over one of its photos. */
-.rp .wo-site { position: relative; isolation: isolate; display: grid; place-items: center; min-height: 420px; padding: 28px; overflow: hidden; border-radius: var(--rp-corner-18); background: var(--wo-bg); }
+.rp .wo-site { position: relative; isolation: isolate; display: grid; place-items: center; min-height: 420px; padding: 28px; overflow: hidden; border-radius: var(--rp-corner-m); background: var(--wo-bg); }
 .rp .wo-site > img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; filter: brightness(.6); }
-.rp .wo-box { display: grid; gap: 10px; width: 100%; max-width: 350px; padding: 32px 28px 28px; box-sizing: border-box; border-radius: var(--rp-corner-10); background: var(--wo-bg); color: var(--wo-ink); text-align: center; }
+.rp .wo-box { display: grid; gap: 10px; width: 100%; max-width: 350px; padding: 32px 28px 28px; box-sizing: border-box; border-radius: var(--rp-corner-s); background: var(--wo-bg); color: var(--wo-ink); text-align: center; }
 .rp .wo-box b { font: 700 24px/1.2 var(--rp-font-body); letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; }
 .rp .wo-box strong { font: 700 16px/1.35 var(--rp-font-body); }
 .rp .wo-box span { font: 400 14px/1.5 var(--rp-font-body); opacity: .78; }

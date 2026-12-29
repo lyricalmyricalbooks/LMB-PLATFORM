@@ -1,14 +1,14 @@
 /* The client card (Customers › a client, services plan phase 5): four small bento tiles, then the client's details. */
 .rp .cc { display: grid; gap: 12px; }
 .rp .cc-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.rp .cc-tile { box-sizing: border-box; min-width: 0; padding: 16px 18px; border-radius: var(--rp-corner-18); background: var(--rp-surface-2); color: var(--rp-text); }
+.rp .cc-tile { box-sizing: border-box; min-width: 0; padding: 16px 18px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); color: var(--rp-text); }
 .rp .cc-tile:is([data-next], [data-money]) { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .rp .cc-tile[data-warn] .cc-value { color: var(--rp-danger); }
 .rp .cc-kicker { margin: 0 0 8px; font: 600 12.5px/1.35 var(--rp-font-body); opacity: 0.72; }
 .rp .cc-value { margin: 0; font: 600 clamp(19px, 1.7vw, 24px)/1.15 var(--rp-font-body); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .rp .cc-tile[data-next] .cc-value { font-size: 20px; line-height: 1.2; }
 .rp .cc-foot { margin: 6px 0 0; font-size: 13px; line-height: 1.4; opacity: 0.78; overflow-wrap: anywhere; }
-.rp .cc-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; margin: 0; padding: 16px 18px; border-radius: var(--rp-corner-18); background: var(--rp-surface-2); }
+.rp .cc-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; margin: 0; padding: 16px 18px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
 .rp .cc-facts dt { font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .cc-facts dd { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
 .rp .cc-answer { display: block; }
@@ -29,7 +29,7 @@
 .rp .cv-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .rp .cv-title { margin: 0; display: flex; align-items: center; gap: 8px; font: 600 16px/1.3 var(--rp-font-body); }
 .rp .cv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.rp .cv-visit { padding: 14px 18px; border-radius: var(--rp-corner-18); background: var(--rp-surface-2); display: grid; gap: 10px; min-width: 0; }
+.rp .cv-visit { padding: 14px 18px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); display: grid; gap: 10px; min-width: 0; }
 .rp .cv-visit-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
 .rp .cv-day { font: 600 12.5px/1.35 var(--rp-font-body); }
 .rp .cv-actions { display: flex; gap: 4px; }
@@ -38,18 +38,18 @@
 .rp .cv-group, .rp .cv-pick { display: grid; gap: 6px; min-width: 0; }
 .rp .cv-kind { font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .cv-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.rp .cv-thumb { position: relative; width: 88px; height: 88px; border-radius: var(--rp-corner-12); overflow: hidden; background: var(--rp-surface); display: grid; place-items: center; }
+.rp .cv-thumb { position: relative; width: 88px; height: 88px; border-radius: var(--rp-corner-s); overflow: hidden; background: var(--rp-surface); display: grid; place-items: center; }
 .rp .cv-thumb[data-loading] { background: var(--rp-surface); opacity: 0.6; }
 .rp .cv-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .rp .cv-thumb-open { all: unset; cursor: zoom-in; width: 100%; height: 100%; display: block; }
 .rp .cv-thumb-open:focus-visible { outline: 2px solid var(--rp-focus, var(--rp-text)); outline-offset: -2px; }
 .rp .cv-thumb-note { padding: 6px; font-size: 11px; line-height: 1.3; text-align: center; color: var(--rp-text-muted); }
 .rp .cv-thumb-remove { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border: 0; border-radius: 999px; display: grid; place-items: center; background: var(--rp-surface); color: var(--rp-text); cursor: pointer; }
-.rp .cv-add { width: 88px; height: 88px; border-radius: var(--rp-corner-12); border: 1px dashed var(--rp-border-strong, var(--rp-text-muted)); background: transparent; color: var(--rp-text); display: grid; place-content: center; justify-items: center; gap: 4px; font: 500 13px/1.2 var(--rp-font-body); cursor: pointer; }
+.rp .cv-add { width: 88px; height: 88px; border-radius: var(--rp-corner-s); border: 1px dashed var(--rp-border-strong, var(--rp-text-muted)); background: transparent; color: var(--rp-text); display: grid; place-content: center; justify-items: center; gap: 4px; font: 500 13px/1.2 var(--rp-font-body); cursor: pointer; }
 .rp .cv-add:disabled { opacity: 0.5; cursor: default; }
 .rp .cv-form { display: grid; gap: 16px; }
 .rp .cv-problem { margin: 0; color: var(--rp-danger); font-size: 14px; }
-.rp .cv-big { display: block; max-width: 100%; max-height: 72vh; margin: 0 auto; border-radius: var(--rp-corner-12); object-fit: contain; }
+.rp .cv-big { display: block; max-width: 100%; max-height: 72vh; margin: 0 auto; border-radius: var(--rp-corner-s); object-fit: contain; }
 @media (max-width: 480px) {
   .rp .cv-thumb, .rp .cv-add { width: 76px; height: 76px; }
   .rp .cv-visit { padding: 12px 14px; }
@@ -57,8 +57,8 @@
 
 /* Client files (ClientFiles.tsx) */
 .rp .cf-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.rp .cf-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--rp-corner-16); background: var(--rp-surface-2); min-width: 0; }
-.rp .cf-icon { width: 40px; height: 40px; border-radius: var(--rp-corner-12); display: grid; place-items: center; background: var(--rp-surface); color: var(--rp-text); }
+.rp .cf-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); min-width: 0; }
+.rp .cf-icon { width: 40px; height: 40px; border-radius: var(--rp-corner-s); display: grid; place-items: center; background: var(--rp-surface); color: var(--rp-text); }
 .rp .cf-text { display: grid; gap: 2px; min-width: 0; }
 .rp .cf-name { all: unset; cursor: pointer; font: 600 14px/1.35 var(--rp-font-body); color: var(--rp-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rp .cf-name:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -72,7 +72,7 @@
 }
 
 /* Loyalty points on the client card (plan 4, 5.5) */
-.rp .cp-balance { padding: 16px 18px; border-radius: var(--rp-corner-18); background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.rp .cp-balance { padding: 16px 18px; border-radius: var(--rp-corner-m); background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .rp .cp-number { margin: 0 0 10px; font: 400 15px/1.2 var(--rp-font-body); }
 .rp .cp-number strong { font: 600 30px/1 var(--rp-font-body); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-right: 4px; }
 .rp .cp-meter { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--rp-chart) 22%, transparent); overflow: hidden; }

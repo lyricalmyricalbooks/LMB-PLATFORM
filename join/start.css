@@ -11,16 +11,16 @@ html:not([data-start="new"]) .new-only, html[data-start="new"] .old-only { displ
 .front > svg { display: block; width: min(86%, 620px); height: auto; max-height: 88%; overflow: visible; }
 .beside:has(.fd-kept):is(main[data-at="in"] *, main[data-at="code"] *) .front { display: none; }
 
-[data-start="new"] .tile { align-content: space-between; justify-items: start; min-height: 112px; padding: 16px; border-radius: var(--rp-corner-20); font-weight: 600; text-align: left; }
+[data-start="new"] .tile { align-content: space-between; justify-items: start; min-height: 112px; padding: 16px; border-radius: var(--rp-corner-m); font-weight: 600; text-align: left; }
 [data-start="new"] .tile[aria-pressed="true"] { background: var(--rp-text); color: var(--rp-on-primary); box-shadow: none; }
 [data-start="new"] .tile[aria-pressed="true"]::after { display: none; }
-.oldshop { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 12px; padding: 14px 18px 14px 14px; border-radius: var(--rp-corner-20); background: var(--rp-surface); text-align: left; }
+.oldshop { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 12px; padding: 14px 18px 14px 14px; border-radius: var(--rp-corner-m); background: var(--rp-surface); text-align: left; }
 .oldshop:hover { box-shadow: 0 0 0 1.5px var(--rp-border-strong); }
 .oldshop > span { flex: 1; min-width: 0; }
 .oldshop :is(b, small) { display: block; }
 .oldshop b { font-weight: 600; overflow-wrap: anywhere; }
 .oldshop small { color: var(--rp-text-muted); font-size: 14.5px; }
-.oldshop i { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border-radius: var(--rp-corner-14); background: var(--cl-sky); color: var(--cl-on-tile); }
+.oldshop i { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border-radius: var(--rp-corner-m); background: var(--cl-sky); color: var(--cl-on-tile); }
 .oldshop svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* The name, then the two small things to settle: where the shop is, and the terms. */
@@ -44,7 +44,7 @@ html:not([data-start="new"]) .new-only, html[data-start="new"] .old-only { displ
 .start-rows b { font-weight: 600; }
 .start-rows small { color: var(--rp-text-muted); font-size: 14.5px; }
 .front:has(.window) { padding: 36px 44px 0; align-items: stretch; justify-items: stretch; }
-.window { display: grid; grid-template-rows: 36px minmax(0, 1fr); border-radius: var(--rp-corner-16) var(--rp-corner-16) 0 0; background: var(--rp-surface); box-shadow: 0 18px 50px rgba(31, 30, 27, 0.16); overflow: hidden; animation: rise 0.5s ease both; }
+.window { display: grid; grid-template-rows: 36px minmax(0, 1fr); border-radius: var(--rp-corner-m) var(--rp-corner-m) 0 0; background: var(--rp-surface); box-shadow: 0 18px 50px rgba(31, 30, 27, 0.16); overflow: hidden; animation: rise 0.5s ease both; }
 .window > span { display: grid; place-items: center; padding: 0 16px; border-bottom: 1px solid var(--rp-border); color: var(--rp-text-muted); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .window-page { position: relative; overflow: hidden; }
 .window-page img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
@@ -55,7 +55,7 @@ html:not([data-start="new"]) .new-only, html[data-start="new"] .old-only { displ
 @media (max-width: 1180px) { [data-start="new"] .foot { padding-inline: 40px; } [data-start="new"] main[data-at="making"] .f { padding-inline: 40px; } [data-start="new"] .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; } }
 @media (max-width: 940px) {
   [data-start="new"] main, [data-start="new"] main[data-at="making"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  [data-start="new"] .beside, [data-start="new"] main[data-at="making"] .beside { position: relative; top: 0; order: -1; display: block; height: 120px; margin: 0 20px; border-radius: 26px; }
+  [data-start="new"] .beside, [data-start="new"] main[data-at="making"] .beside { position: relative; top: 0; order: -1; display: block; height: 120px; margin: 0 20px; border-radius: var(--rp-corner-l); }
   [data-start="new"] .front > svg { width: auto; height: 108px; max-height: none; }
   [data-start="new"] main[data-at="making"] .beside { height: 330px; }
   [data-start="new"] main[data-at="making"] .front > svg { height: 290px; }

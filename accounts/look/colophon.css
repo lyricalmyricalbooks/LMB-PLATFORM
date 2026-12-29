@@ -120,12 +120,12 @@
   --rp-masthead: 36px; --rp-title-case: none; --rp-title-weight: 600; --rp-title-weight-sm: 600; --rp-title-tracking: -0.03em;
   --rp-btn-case: none; --rp-btn-tracking: 0; --rp-btn-weight: 600; --rp-btn-radius: 999px;
   --rp-label-case: none; --rp-label-tracking: 0;
-  --rp-radius-sm: 12px;
-  --rp-radius: 14px;
-  --rp-radius-lg: 22px;
+  --rp-radius-sm: var(--rp-corner-s);
+  --rp-radius: var(--rp-corner-m);
+  --rp-radius-lg: var(--rp-corner-l);
   --rp-stroke: 0px;
-  --cl-radius-tile: 22px;
-  --cl-radius-card: 16px;
+  --cl-radius-tile: var(--rp-corner-l);
+  --cl-radius-card: var(--rp-corner-m);
 }
 
 /* ── Night: the same paper in warm graphite; accent tiles turn deep and carry light words ───────────────────── */

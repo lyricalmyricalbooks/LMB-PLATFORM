@@ -6,7 +6,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { openTab, goto, step, settle } from "./finder.mjs";
 
-export const keyOf = (s) => [s.start.name || s.start.page, s.start.query || "", ...s.path.map((p) => (p.pick !== undefined ? `${p.key}=${p.pick}` : p.key))].join("¦");
+export const keyOf = (s) => [s.start.name || s.start.page, s.start.query || "", ...(s.start.hash ? [s.start.hash] : []), ...s.path.map((p) => (p.pick !== undefined ? `${p.key}=${p.pick}` : p.key))].join("¦");
 export const nameOf = (s) => [s.start.name || s.start.page + (s.start.query ? ` (${s.start.query})` : ""), ...s.path.map((p) => (p.pick !== undefined ? `chose ${p.pick}` : p.words || "pressed an unnamed button"))].join(" › ");
 const short = (t) => crypto.createHash("sha1").update(t).digest("hex").slice(0, 12);
 

@@ -45,12 +45,12 @@
 .hb-list > * > dt, .hb-name { display: flex; align-items: center; gap: 14px; flex: 1 1 0; min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.3; letter-spacing: -0.012em; color: var(--rp-text); overflow-wrap: anywhere; }
 .hb-list > * > dt > span:last-child, .hb-name > span:last-child { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .hb-rows small { font-size: 14px; font-weight: 400; line-height: 1.4; letter-spacing: 0; color: var(--rp-text-muted); }
-.hb-rows .rp-photo { border-radius: var(--rp-corner-12); }
+.hb-rows .rp-photo { border-radius: var(--rp-corner-s); }
 /* A line about something of its own: all of it opens that. */
 .hb-rows > [data-opens] { position: relative; } .hb-rows > [data-opens] > dd:not(.hb-go) { margin-left: auto; }
 .hb-rows > [data-opens] > .hb-go { flex: none; max-width: none; margin-left: -8px; line-height: 0; }
 .hb-go button { padding: 0; border: 0; background: none; color: var(--rp-text-muted); cursor: pointer; }
-.hb-go button::after { content: ""; position: absolute; inset: 2px -10px; border-radius: var(--rp-corner-12); }
+.hb-go button::after { content: ""; position: absolute; inset: 2px -10px; border-radius: var(--rp-corner-s); }
 .hb-go button:hover::after { background: color-mix(in srgb, var(--rp-text) 5%, transparent); }
 .hb-go button:focus-visible { outline: none; } .hb-go button:focus-visible::after { box-shadow: var(--rp-focus-ring); }
 .hb-rows > [data-opens]:is([data-size="long"], [data-size="wide"]) { padding-right: 30px; }
@@ -84,7 +84,7 @@
 :is(.hb-rows > [data-size="long"] > dd, .hb-lines [data-long]) s { display: block; margin: 0 0 6px; }
 .hb-flat { display: grid; gap: 6px; } .hb-flat strong { font-size: 15px; font-weight: 500; }
 /* What to know before saying yes. */
-.rp .hb-box { display: flex; align-items: center; gap: 10px; margin: 8px var(--hb-pad) 0; padding: 13px 16px; border-radius: var(--rp-corner-16); background: var(--rp-surface-2); font-size: 15px; line-height: 1.4; }
+.rp .hb-box { display: flex; align-items: center; gap: 10px; margin: 8px var(--hb-pad) 0; padding: 13px 16px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); font-size: 15px; line-height: 1.4; }
 .hb-box > svg { flex: none; } .hb-box b { font-weight: 600; }
 .rp .hb-box[data-careful] { background: var(--rp-tile-alert); color: var(--rp-on-tile); }
 .rp .hb-small { display: flex; align-items: center; gap: 8px; margin: 6px var(--hb-pad) 0; font-size: 14px; line-height: 1.4; color: var(--rp-text-muted); }
@@ -94,7 +94,7 @@
 .hb-steps { display: grid; margin: 8px var(--hb-pad) 0; padding: 0; list-style: none; counter-reset: hb-step; }
 .hb-steps > li { counter-increment: hb-step; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; align-items: center; padding: 13px 0; border-top: 1px solid var(--rp-divider); font-size: 16px; font-weight: 500; line-height: 1.4; letter-spacing: -0.01em; }
 .hb-steps > li:first-child { border-top: 0; }
-.hb-steps > li::before { content: counter(hb-step); display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--rp-corner-12); background: var(--rp-tile-lilac); color: var(--rp-on-tile); font-weight: 600; }
+.hb-steps > li::before { content: counter(hb-step); display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--rp-corner-s); background: var(--rp-tile-lilac); color: var(--rp-on-tile); font-weight: 600; }
 
 /* Side by side. */
 .hb-table { margin: 10px calc(var(--hb-pad) - 12px) 0; overflow-x: auto; }
@@ -103,7 +103,7 @@
 .hb-table thead th { padding: 12px 8px 10px; font-size: 13px; color: var(--rp-text-muted); }
 .hb-table :is(th, td):first-child { padding-left: 12px; text-align: left; } .hb-table :is(th, td):last-child { padding-right: 12px; }
 .hb-table tbody :is(th, td:last-child) { font-weight: 600; }
-.hb-table [data-best] > * { background: var(--rp-tile-mint); color: var(--rp-on-tile); } .hb-table [data-best] > :first-child { border-radius: var(--rp-corner-14) 0 0 var(--rp-corner-14); } .hb-table [data-best] > :last-child { border-radius: 0 var(--rp-corner-14) var(--rp-corner-14) 0; }
+.hb-table [data-best] > * { background: var(--rp-tile-mint); color: var(--rp-on-tile); } .hb-table [data-best] > :first-child { border-radius: var(--rp-corner-m) 0 0 var(--rp-corner-m); } .hb-table [data-best] > :last-child { border-radius: 0 var(--rp-corner-m) var(--rp-corner-m) 0; }
 
 /* Where an order stands. */
 .hb-track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }

@@ -2,7 +2,7 @@
 .rp-story { display: grid; gap: 24px; }
 /* The shared look pads and colours every list of figures in a window; these are tiles of their own. */
 :root[data-admin-look="colophon"] .rp-dialog-body dl.rp-facts:not([class*="rp-skd"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; background: none; }
-:root[data-admin-look="colophon"] .rp-dialog-body dl.rp-facts:not([class*="rp-skd"]) > div { display: block; margin: 0; padding: 16px 18px; border: 0; border-radius: var(--rp-corner-18); background: var(--rp-surface-2); }
+:root[data-admin-look="colophon"] .rp-dialog-body dl.rp-facts:not([class*="rp-skd"]) > div { display: block; margin: 0; padding: 16px 18px; border: 0; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
 :root[data-admin-look="colophon"] .rp-dialog-body dl.rp-facts:not([class*="rp-skd"]) > [data-lead] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .rp-facts dt { font-size: 14px; line-height: 1.35; }
 .rp-facts dd { margin: 6px 0 0; font: 600 26px/1.1 var(--rp-font-body); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
@@ -23,10 +23,10 @@
 .rp-storylines .rp-storygo > .rp-storyline-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .rp-storygo > svg { flex: none; }
 .rp-storygo:hover strong { text-decoration: underline; text-underline-offset: 4px; }
-.rp-storygo:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 4px; border-radius: var(--rp-corner-12); }
+.rp-storygo:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 4px; border-radius: var(--rp-corner-s); }
 /* What was written to people (WritePeople.tsx). */
 .rp-write { display: grid; gap: 18px; }
-.rp-write-to { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: var(--rp-corner-18); background: var(--rp-surface-2); font-size: 14px; line-height: 1.4; }
+.rp-write-to { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); font-size: 14px; line-height: 1.4; }
 .rp-write-to strong { display: block; font-size: 16px; font-weight: 600; }
 .rp-write-to span span { color: var(--rp-text-muted); }
 .rp-write-problem { margin: 0; color: var(--rp-danger); font-size: 14px; line-height: 1.45; }
@@ -38,7 +38,7 @@
 .rp .rp-openname { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .rp .rp-openname:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 /* A chart inside a drawer keeps a steady height (a tile's own grows with the tile). */
-.rp-story-bars { display: grid; height: 190px; min-width: 0; padding: 18px 18px 14px; border-radius: var(--rp-corner-18); background: var(--rp-surface-2); }
+.rp-story-bars { display: grid; height: 190px; min-width: 0; padding: 18px 18px 14px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
 .rp-story { grid-template-columns: minmax(0, 1fr); }
 /* An odd last figure fills its row instead of leaving a hole. */
 .rp:not(.studio-editor) .rp-facts > div:last-child:nth-child(3) { grid-column: 1 / -1; }
