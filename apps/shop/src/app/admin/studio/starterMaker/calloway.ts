@@ -14,7 +14,7 @@ export const CALLOWAY: Recipe = {
   id: "starter-roster", name: "Roster", brand: "Calloway",
   mood: "One big list: every product is a line across the page, its name very large, its picture breaking out of the line",
   bestFor: ["A list people read from top to bottom", "Names worth reading out loud", "Shops with few photos, or none"],
-  colours: { paper: "#c4291c", ink: "#fff4e0", soft: "#a92015", muted: "#ffe3c8", line: "#e06a50", accent: "#ffd25e", onAccent: "#5e120b", footer: "#c4291c", onFooter: "#fff4e0", footerMuted: "#ffe3c8" },
+  colours: { paper: "#b3241a", ink: "#fff4e0", soft: "#991b12", muted: "#ffe3c8", line: "#e06a50", accent: "#ffd25e", onAccent: "#5e120b", footer: "#b3241a", onFooter: "#fff4e0", footerMuted: "#ffe3c8" },
   fonts: { heading: "Young Serif", headingWeight: 400, body: "Nunito Sans" },
   frame: { header: ["modern"], product: ["counter"], card: [""], shop: ["rows"], footer: ["wordmark"], bag: ["page"] },
   shape: { corners: 0, photo: "4:5", columns: 3 },
@@ -65,7 +65,7 @@ export const CALLOWAY: Recipe = {
   },
   extra: {
     showQuickAdd: true, quickAddStyle: "round", cardLine1: "size", stickyHeader: false,
-    catalogImageFit: "contain", productImageFit: "contain", photosNoBackdrop: true, sentenceWords: true, headingTracking: -0.02, wordmarkTracking: -0.01, wordmarkSize: 1.7, wordmarkSizePhone: 22, wordmarkWeight: 400, logoColor: "#fff4e0", surfaceRaisedColor: "#a92015", overlayColor: "#3a0a05", cartDrawerMuted: "#ffe3c8", warningColor: "#ffd25e", lowInventoryColor: "#ffd25e", pageWidth: "full", baseFontSize: 17,
+    catalogImageFit: "contain", productImageFit: "contain", photosNoBackdrop: true, sentenceWords: true, headingTracking: -0.02, wordmarkTracking: -0.01, wordmarkSize: 1.7, wordmarkSizePhone: 22, wordmarkWeight: 400, logoColor: "#fff4e0", surfaceRaisedColor: "#991b12", overlayColor: "#3a0a05", cartDrawerMuted: "#ffe3c8", dangerColor: "#ffdc85", successColor: "#c9f2d8", warningColor: "#ffd25e", lowInventoryColor: "#ffd25e", pageWidth: "full", baseFontSize: 17,
     pageGrid: true, pageGridSide: 44, pageGridSidePhone: 20, pageGridGap: 28, pageGridRow: 48, pageGridSpace: 88,
     pageTitleSizePx: 104, pageTitleSizePxMobile: 54, pageTitleWeight: "400", pageTextWidthPx: 640, pageBodySize: "lg", pageShowEyebrow: false, pageShowRule: false, utilityPagesDesign: "open",
     hideHeaderLine: true, headerActionsAsWords: true, headerWordsSize: 17, hideHeaderAccount: true, phoneHeaderBagOnly: true, navLinkSize: 17, navLinkWeight: "600", navLinkOpacity: 1, navGap: 28, navPlacement: "inline",

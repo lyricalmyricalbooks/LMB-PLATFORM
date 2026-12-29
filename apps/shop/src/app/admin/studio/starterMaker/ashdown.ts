@@ -11,7 +11,7 @@ const p = (title: string, file: string, category: string, price: number, size: s
 const legs = { kind: "home", options: [{ name: "Legs", values: ["Walnut", "Black"] }] };
 const seat = { kind: "home", options: [{ name: "Seat", values: ["Firm", "Soft"] }, { name: "Legs", values: ["Walnut", "Black"] }] };
 const scene = (title: string, file: string, imageAlt: string, x: number, items: [string, number, number][]) => ({
-  type: "ShoppablePhotoSection", settings: { layout: "scene", title, headingColor: "#1b2436", body: "", imageUrl: at(file), imageUrl__focalX: x, imageAlt, items: items.map(([productSlug, dx, dy], i) => ({ id: `${file}${i}`, productSlug, x: dx, y: dy })) },
+  type: "ShoppablePhotoSection", settings: { layout: "scene", title, body: "", imageUrl: at(file), imageUrl__focalX: x, imageAlt, items: items.map(([productSlug, dx, dy], i) => ({ id: `${file}${i}`, productSlug, x: dx, y: dy })) },
 });
 
 export const ASHDOWN: Recipe = {

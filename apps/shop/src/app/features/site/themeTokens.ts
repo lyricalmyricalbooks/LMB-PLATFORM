@@ -80,18 +80,23 @@ export interface StorefrontTokenInput {
   [key: string]: any;
 }
 
+/** A page whose own words have little contrast to spare (a red or orange page): quieter words can't be a faded text colour. */
+const strongPage = (fg: string, bg: string) => (contrastRatio(fg, bg) ?? 21) < 7;
+
 /**
  * The least see-through the text colour may be on the page and still read at 3:1 (WCAG's large-text level), in
  * steps of 0.05: about 0.35 for white on black, more on a light page. Faint text classes use it as their floor.
+ * On a page of strong colour (words under 7:1 to begin with) there is no room to fade, so the floor there is 4.5:1.
  */
 export function faintFloor(fg: string, bg: string): number {
   const page = parseColor(bg);
   if (!page) return 0;
+  const least = strongPage(fg, bg) ? 4.5 : 3;
   for (let a = 0; a <= 1.0001; a += 0.05) {
     const ink = parseColor(fg, page);
     if (!ink) return 0;
     const mixed = `rgb(${ink.map((v, i) => Math.round(v * a + page[i] * (1 - a))).join(", ")})`;
-    if ((contrastRatio(mixed, bg) ?? 0) >= 3) return Math.round(a * 100) / 100;
+    if ((contrastRatio(mixed, bg) ?? 0) >= least) return Math.round(a * 100) / 100;
   }
   return 1;
 }
@@ -146,6 +151,7 @@ export function buildStorefrontTokenVars(design: StorefrontTokenInput = {}): str
     `--photo-shade-rgb: ${hexToRgbTriplet(photo.shade, "10, 10, 10")};`,
     `--focus-ring: ${focusRing};`,
     `--fg-faint: ${faintFloor(fg, bg)};`,
+    ...(strongPage(fg, bg) ? ["--text-muted: var(--muted);"] : []),
     // Border tint: follows the dedicated "Border" color when set, else the
     // foreground. Alpha gradation of each border utility is preserved.
     `--border-rgb: ${hexToRgbTriplet(design?.borderColor, fgTriplet)};`,

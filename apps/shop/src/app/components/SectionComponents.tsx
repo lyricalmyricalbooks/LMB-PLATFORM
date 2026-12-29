@@ -5635,7 +5635,7 @@ export function ShoppablePhotoSection({ settings, books, onProductClick, enableA
   const frame = <ShoppableFrame image={image} alt={settings.imageAlt || ""} dots={dots} aspect={settings.aspect} settings={settings} type="ShoppablePhotoSection" lead={lead} onProductClick={onProductClick} fieldKey={settings.imageUrl ? "imageUrl" : undefined} />;
   // "Picture across the page" (29 December 2026): the words on the picture or under it, what it holds named beneath (RoomScene.tsx).
   if (settings.layout === "scene") return (
-    <RoomScene settings={{ ...settings, title }} dots={dots.map((d) => ({ ...d, place: d.place || undefined }))} Title={Title} headStyle={hStyle(settings)} bodyStyle={bStyle(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
+    <RoomScene design={design} settings={{ ...settings, title }} dots={dots.map((d) => ({ ...d, place: d.place || undefined }))} Title={Title} headStyle={hStyle(settings)} bodyStyle={bStyle(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
       hrefOf={productCardHref} onOpen={(book) => onProductClick?.(book)} follow={followInPage} viewLabel={(name) => sc("sectionViewBook", { title: name })}
       picture={settings.imageUrl ? <StyledImage src={image} alt={settings.imageAlt || ""} settings={settings} fieldKey="imageUrl" loading={lead ? "eager" : "lazy"} fetchPriority={lead ? "high" : undefined} sizes="(min-width: 768px) 100vw, 260vw" decoding="async" /> : <img src={image} alt="" className="h-full w-full object-cover" />} />
   );

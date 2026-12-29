@@ -268,8 +268,8 @@ function headlineAt(design: any): { index: number; tile: { key: string; card: an
   const first: any = getSections(design, { kind: "template", id: "heroPage" })[0];
   if (!first || !leads(first)) return null;
   if (plain(first.settings?.title)) return { index: 0, tile: null };
-  // A big list may open with its line of words alone.
-  if (first.settings?.gridStyle === "rows" && plain(first.settings.note)) return { index: 0, tile: null, note: true };
+  // A big list, or a band named after one of the shop's categories, may open with its line of words alone.
+  if (["rows", "band"].includes(first.settings?.gridStyle) && plain(first.settings.note)) return { index: 0, tile: null, note: true };
   const tile = wordsTile(first.settings);
   return tile && { index: 0, tile };
 }

@@ -24,7 +24,8 @@ Budget about 9 days per starter, most of it stages 3 and 5. Existing shops are n
 
 **From the owner (29 December 2026):** the big idea must be in how the page is built, never in what the sample shop sells, so
 prove a design with a second, very different shop and ordinary photos before showing it. A redrawn starter is added as a new
-one, and the designer only gains choices: nothing it had may go missing (`studio/2026-12-29-mural-starter.md`).
+one, and the designer only gains choices: nothing it had may go missing (`studio/2026-12-29-mural-starter.md`,
+`studio/2026-12-29-four-starters.md`). Try it in the designer on a shop with its own products too, not only as the sample.
 
 ## 1. Read the design
 - Open the Figma (or mockup) file and list every part: page bands top to bottom, fonts, colours, buttons, cards, photo

@@ -93,6 +93,7 @@
 [data-pdp-page="band"][data-pdp-page] { max-width: none; padding: 0; }
 [data-pdp-page="band"] > :is(.fm-pdp-crumb, button) { margin-inline: var(--page-side, 28px); }
 [data-pdp-layout="band"].fm-pdp-grid.fm-pdp-grid { margin: 0; gap: 0; }
+[data-pdp-layout="band"] { --muted: color-mix(in srgb, var(--band-ink) 86%, var(--band)); --text-muted: var(--muted); }
 [data-pdp-layout="band"] :is(.fm-pdp-info, .fm-pdp-card) { display: contents; }
 [data-pdp-layout="band"] :is(.fm-gp-what, .fm-gp-how, .fm-gp-name, .fm-gp-words, .fm-gp-buy, .fm-gp-pick) { display: flex; flex-direction: column; align-items: stretch; gap: 16px; min-width: 0; }
 [data-pdp-layout="band"].fm-pdp-grid.fm-pdp-grid { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 20px; padding: 0 var(--page-side, 20px) 28px; background: var(--band); color: var(--band-ink); overflow: hidden; }
@@ -229,7 +230,7 @@
 .fm-row-add[data-none] { visibility: hidden; }
 .fm-row-add:hover { transform: scale(1.08); }
 .fm-row-add:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
-.fm-rows > [data-out] .fm-card-title.fm-card-title { opacity: .72; }
+.fm-rows > [data-out] .fm-card-title.fm-card-title { opacity: .86; }
 .fm-rows:not([data-photos]) > :nth-child(even) :is(.fm-row-photo, .fm-photo-frame), .fm-rows[data-photos="before"] :is(.fm-row-photo, .fm-photo-frame) { order: 0; }
 .fm-rows[data-photos="none"] .fm-photo-frame, .fm-shop-grid.fm-rows .fm-photo-frame.fm-photo-frame[data-no-photo] { display: none; }
 @media (min-width: 768px) {
@@ -345,7 +346,14 @@
 [data-pdp-layout="counter"]:not(#fm-x) .fm-pdp-qty { border: 2px solid var(--band-ink); border-radius: var(--btn-radius, 999px); background: none; color: var(--band-ink); }
 [data-pdp-layout="counter"]:not(#fm-x) .fm-pdp-qty > * { border-color: transparent; background: none; color: inherit; }
 [data-pdp-layout="counter"]:not(#fm-x) :is(.fm-gp-pick, .fm-gp-price, .fm-gp-buy) .fm-pdp-meta { color: inherit; }
-[data-pdp-layout="counter"]:not(#fm-x) .fm-gp-buy .custom-btn { font-weight: 700; letter-spacing: 0; text-transform: none; }
+:is([data-pdp-layout="counter"], [data-pdp-layout="band"]):not(#fm-x) :is(.fm-list-left span, .fm-list-s) { color: inherit; }
+/* Sold out and the emails asked for on the colour (back in stock, a launch): in the colour's own words. The owner's own colours for them win. */
+:is([data-pdp-layout="counter"], [data-pdp-layout="band"]) .fm-gp-buy input[type="email"] { border-color: color-mix(in srgb, currentColor 55%, transparent); background: none; color: inherit; }
+:is([data-pdp-layout="counter"], [data-pdp-layout="band"]) .fm-gp-buy input[type="email"]::placeholder { color: inherit; opacity: .8; }
+:is([data-pdp-layout="counter"], [data-pdp-layout="band"]) .fm-gp-buy .fm-pdp-cta button:disabled { border-color: currentColor; background: none; color: inherit; opacity: .8; letter-spacing: 0; }
+:is([data-pdp-layout="counter"], [data-pdp-layout="band"]) .fm-gp-buy .fm-pdp-alert { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; }
+:is([data-pdp-layout="counter"], [data-pdp-layout="band"]) .fm-gp-buy .fm-pdp-alert .fm-pdp-alert-heading { color: inherit; font-size: 15px; letter-spacing: 0; text-transform: none; }
+:is([data-pdp-layout="counter"], [data-pdp-layout="band"]) .fm-gp-buy .fm-pdp-alert .fm-pdp-alert-btn { border-color: transparent; background: var(--band-ink); color: var(--band); }
 
 /* The bag as the big list: each product a ruled line with a large name, the total on a bar of the main colour. */
 .fm-bag[data-bag-look="rows"]:not(#fm-x) { --bag-muted: currentColor; }

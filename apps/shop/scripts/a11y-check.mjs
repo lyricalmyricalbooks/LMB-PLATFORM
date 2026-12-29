@@ -46,7 +46,8 @@ async function openPage(context) {
 async function axe(page) {
   await page.addScriptTag({ path: AXE });
   return page.evaluate(async (tags) => {
-    const result = await window.axe.run(document, { runOnly: { type: "tag", values: tags }, resultTypes: ["violations"] });
+    // The giant word behind a colour band is a picture of a word: hidden from readers, said in a heading beside it.
+    const result = await window.axe.run({ exclude: [".fm-band-word"] }, { runOnly: { type: "tag", values: tags }, resultTypes: ["violations"] });
     return result.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length, sample: v.nodes[0]?.target?.join(" ") || "", html: (v.nodes[0]?.html || "").slice(0, 200) }));
   }, TAGS);
 }

@@ -89,7 +89,7 @@ export function checkoutSlipCss(design: any): string {
   const d = design || {};
   const fg = "rgb(var(--fg-rgb))";
   // .72, not lighter: quiet words stay readable on every look's page colour (Imprint's cream read 4.3:1 at .64).
-  const muted = "rgba(var(--fg-rgb), .72)";
+  const muted = "rgba(var(--fg-rgb), max(.72, var(--fg-faint, 0)))";
   const rule = color(d, "checkoutRuleColor", "rgba(var(--fg-rgb), .22)");
   const accent = "var(--accent)";
   const head = has(d.checkoutHeadingFont) ? font(d.checkoutHeadingFont) : "var(--heading-font, inherit)";

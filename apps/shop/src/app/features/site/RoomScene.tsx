@@ -3,13 +3,20 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useCurrency } from "../../CurrencyContext";
 import { StandingProducts } from "./ColourBands";
+import { contrastRatio } from "./colorSchemes";
 import { lineSizes } from "./roomLayout";
 
 export type SceneDot = { book: any; x: number; y: number; place?: string };
 type Links = { hrefOf: (product: any) => string | undefined; onOpen: (product: any) => void; follow: (e: any, go: () => void) => void; viewLabel: (title: string) => string };
 
-export function RoomScene({ settings, dots, picture, Title, headStyle, bodyStyle, background, spacing, hrefOf, onOpen, follow, viewLabel }: Links & {
-  settings: any; dots: SceneDot[]; picture: ReactNode; Title: "h1" | "h2"; headStyle: CSSProperties; bodyStyle: CSSProperties; background: CSSProperties; spacing: CSSProperties;
+/** Words on a picture are dark whatever the page: the darker of the shop's text and page colours. An owner's heading colour wins. */
+const inkOf = (design: any) => {
+  const text = String(design?.textColor || "#111111"), background = String(design?.backgroundColor || "#ffffff");
+  return (contrastRatio(text, "#fff") ?? 0) >= (contrastRatio(background, "#fff") ?? 0) ? text : background;
+};
+
+export function RoomScene({ settings, dots, picture, Title, headStyle, bodyStyle, background, spacing, design, hrefOf, onOpen, follow, viewLabel }: Links & {
+  settings: any; design: any; dots: SceneDot[]; picture: ReactNode; Title: "h1" | "h2"; headStyle: CSSProperties; bodyStyle: CSSProperties; background: CSSProperties; spacing: CSSProperties;
 }) {
   const { formatBookPrice } = useCurrency();
   const [open, setOpen] = useState<number | null>(settings.sceneLabel === false ? null : 0);
@@ -20,7 +27,7 @@ export function RoomScene({ settings, dots, picture, Title, headStyle, bodyStyle
   // A phone shows a slice of the picture as tall as its frame (the CSS's 258.46%): where the dot lands in it says which side its name opens on.
   const phoneX = (x: number) => x * 2.5846 - 158.46 * focalX;
   const words = (settings.title || settings.body) && (
-    <div className="fm-scene-words">
+    <div className="fm-scene-words" data-on-picture={under ? undefined : ""} style={under ? undefined : { color: inkOf(design) }}>
       {settings.title && <Title className="fm-scene-title" style={headStyle} data-theme-field="title">{settings.title}</Title>}
       {settings.body && <p style={bodyStyle} data-theme-field="body">{settings.body}</p>}
     </div>

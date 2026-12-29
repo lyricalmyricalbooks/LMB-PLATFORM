@@ -68,6 +68,7 @@ const { screensFor, FULLY_CHECKED_STARTERS, EVERY_STARTER_SCREENS } = await serv
 // The sample order after paying is placed from an example address on purpose; anywhere else one is a leftover.
 const { PREVIEW_ORDER_EMAIL } = await server.ssrLoadModule("/src/app/features/site/previewSampleCart.ts");
 const { starterSampleBooks } = await server.ssrLoadModule("/src/app/admin/studio/presetContent.ts");
+const shopWords = (await server.ssrLoadModule("/src/app/admin/studio/starterPages.ts")).starterShopWords();
 const { getCopy } = await server.ssrLoadModule("/src/app/features/site/storeCopy.ts");
 const only = (process.env.STARTERS || "").split(",").map((s) => s.trim()).filter(Boolean);
 const photosOnly = process.env.WORDS_ON_PHOTOS === "only";
@@ -358,7 +359,7 @@ async function walkKind(starter, kind) {
       let opened = null; // the panel the last clicked button opens (aria-controls)
       const target = (t) => {
         if ("label" in t) {
-          const names = [...new Set([getCopy(starter, t.label), getCopy({}, t.label)])].filter(Boolean).map(escape);
+          const names = [...new Set([starter, { copy: shopWords[starter.id] }, {}].map((d) => getCopy(d, t.label)))].filter(Boolean).map(escape);
           // The words may sit beside others in the button (the search box's hint, a "Bag" caption beside the icon).
           const name = new RegExp(`(^|\\W)(${names.join("|")})(\\W|$)`, "i");
           return page.getByRole("button", { name }).or(page.getByRole("link", { name })).filter({ visible: true }).first();
@@ -435,6 +436,7 @@ async function walkKind(starter, kind) {
         // starters at once and sometimes counted none): wait for two of them, as long as any other step may wait.
         await page.waitForFunction(() => {
           const shown = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+          if (document.querySelectorAll(".fm-hdr-dots a").length >= 2) return true;
           const buttons = [...document.querySelectorAll("main button")].filter(shown);
           return buttons.filter((b) => /\(\d+\)\s*$/.test(b.textContent || "")).length >= 2 || buttons.filter((b) => b.classList.contains("fm-cat-chip") || b.closest(".fm-filter-bar, .fm-wall-bar")).length >= 2;
         }, null, { timeout: 10000 }).catch(() => {});
@@ -442,7 +444,7 @@ async function walkKind(starter, kind) {
         const counted = page.locator("main button").filter({ hasText: /\(\d+\)\s*$/ }).filter({ visible: true });
         // The shop filter bar has none either.
         const plain = page.locator("main button.fm-cat-chip").filter({ visible: true });
-        const chips = (await counted.count()) >= 2 ? counted : (await plain.count()) >= 2 ? plain : page.locator("main .fm-filter-bar button, main .fm-wall-bar button").filter({ visible: true });
+        const chips = (await counted.count()) >= 2 ? counted : (await plain.count()) >= 2 ? plain : page.locator("main .fm-filter-bar button, main .fm-wall-bar button, .fm-hdr-dots a").filter({ visible: true }); // the last: a colour for each category, in the header
         if (await chips.count() < 2) return false;
         await chips.nth(1).click();
         await page.waitForTimeout(900);
@@ -529,7 +531,8 @@ async function walkKind(starter, kind) {
         // machine its words were read half gone. Hold it at full strength, as a shopper reads it.
         await page.addStyleTag({ content: "[data-rht-toaster] *{animation:none!important;opacity:1!important}" });
         await page.addScriptTag({ path: AXE });
-        const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, resultTypes: ["violations"] }))
+        // `.fm-band-word`: the giant word behind a colour band is a picture of a word (hidden from readers, said in a heading beside it).
+        const violations = await page.evaluate(async () => (await window.axe.run({ exclude: [".fm-band-word"] }, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, resultTypes: ["violations"] }))
           .violations.map((v) => ({ id: v.id, help: v.help, nodes: v.nodes.length, sample: v.nodes[0]?.target?.join(" ") || "" })));
         const a11yWhere = `${starter.id}${kind === "products" ? "" : ` (${kind})`} ${size.tag} ${screen.id}`;
         for (const v of violations) {

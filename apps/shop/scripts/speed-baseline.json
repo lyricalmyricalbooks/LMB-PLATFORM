@@ -391,6 +391,14 @@
     "nodes": 172,
     "images": 1
   },
+  "starter-duo book": {
+    "nodes": 229,
+    "images": 0
+  },
+  "starter-duo home": {
+    "nodes": 163,
+    "images": 0
+  },
   "starter-expedition book": {
     "nodes": 272,
     "images": 0
@@ -463,12 +471,36 @@
     "nodes": 223,
     "images": 0
   },
+  "starter-roster book": {
+    "nodes": 242,
+    "images": 0
+  },
+  "starter-roster home": {
+    "nodes": 169,
+    "images": 0
+  },
   "starter-salon book": {
     "nodes": 252,
     "images": 0
   },
   "starter-salon home": {
     "nodes": 220,
+    "images": 0
+  },
+  "starter-spectrum book": {
+    "nodes": 245,
+    "images": 0
+  },
+  "starter-spectrum home": {
+    "nodes": 169,
+    "images": 0
+  },
+  "starter-tableau book": {
+    "nodes": 233,
+    "images": 0
+  },
+  "starter-tableau home": {
+    "nodes": 166,
     "images": 0
   },
   "starter-toolroom book": {

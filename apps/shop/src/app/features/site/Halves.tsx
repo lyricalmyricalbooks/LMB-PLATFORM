@@ -59,7 +59,7 @@ export function HalfRows({ items, design, showPrice = true, labels = true, attrs
         const quick = quickAddChoice(product), note = quick.comingSoon ? getCopy(design, "comingSoonBadge") : !quick.inStock ? getCopy(design, "soldOutLabel") : "";
         return (
           <li key={product.id || i} {...own} data-half-at={i} data-out={note ? "" : undefined}>
-            <a href={href} aria-label={label} onClick={onOpen} className="fm-hv-row">
+            <a href={href} onClick={onOpen} className="fm-hv-row">
               {labels && <span className="fm-hv-label">{rowLabel(product)}</span>}
               <span className="fm-hv-name"><span className="fm-card-title">{product.title}</span><CardLines design={design} product={product} /></span>
               {note ? <span className="fm-hv-end">{note}</span> : showPrice && <span className="fm-hv-end" translate="no">{showsSale(product) && <s>{formatBookPrice(product, true)}</s>}{formatBookPrice(product)}</span>}

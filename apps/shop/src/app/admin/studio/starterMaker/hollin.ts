@@ -9,7 +9,7 @@ const p = (title: string, file: string, category: string, price: number, made: s
   detailRows: [{ key: "custom:made", label: "Made of", value: made }, { key: "custom:size", label: "Size", value: size }, { key: "specEdition", hidden: true }, { key: "specMaterial", label: "", value: "", hidden: true }], ...more,
 });
 const worn = { kind: "clothing", options: [{ name: "Size", values: ["XS", "S", "M", "L", "XL"] }] };
-const band = (title: string, word: string, slugs: string) => ({ type: "ProductShowcaseGridSection", settings: { gridStyle: "band", title, bandWordAt: word, note: "", linkText: "", productSource: "manual", productSort: "picked", manualSlugs: slugs, productCategory: title, productLimit: 3, overlayOpacity: 0 } });
+const band = (title: string, word: string, slugs: string, note = "") => ({ type: "ProductShowcaseGridSection", settings: { gridStyle: "band", title, bandWordAt: word, note, linkText: "", productSource: "manual", productSort: "picked", manualSlugs: slugs, productCategory: title, productLimit: 3, overlayOpacity: 0 } });
 
 export const HOLLIN: Recipe = {
   id: "starter-spectrum", name: "Spectrum", brand: "Hollin",
@@ -41,7 +41,7 @@ export const HOLLIN: Recipe = {
   ],
   pages: {
     heroPage: [
-      band("Orange", "top-left", "bud-vase, mini-bag, cropped-jumper"),
+      band("Orange", "top-left", "bud-vase, mini-bag, cropped-jumper", "Good things for every day, one colour at a time."),
       band("Yellow", "top-right", "gathered-bag, butter-tee, floor-lamp"),
       band("Blue", "top-left", "bottle-vase, mug, padded-vest"),
       band("Pink", "bottom-right", "pouch, pink-tee, coral-chair"),
