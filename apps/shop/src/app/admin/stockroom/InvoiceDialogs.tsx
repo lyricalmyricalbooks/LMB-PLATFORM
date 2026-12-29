@@ -15,6 +15,7 @@ import "../riso/story.css";
 import "./sales.css";
 import "../lists.css";
 import { useHandOver } from "../helper/handOver";
+import { useReplaceForm, useTellUnsaved, type Unsaved } from "../helper/replaceForm";
 import { useShopWords } from "../shopWords";
 import { invoiceReminderState } from "@stockroom/payment-reminders.js";
 import { logReminder, promiseUntil, reminderMail, remindQuestion, remindRefusal } from "./invoiceRemind";
@@ -130,9 +131,9 @@ export type DocKind = "invoice" | "quote" | "repeat";
 const DOC_WORD: Record<DocKind, string> = { invoice: "invoice", quote: "quote", repeat: "repeating invoice" };
 const DOC_BACK: Record<DocKind, string> = { invoice: "Invoices", quote: "Quotes", repeat: "Repeating" };
 
-export function InvoiceEditor({ records, settings, start, onClose, onSaved, onDeleted, kind = "invoice", startSchedule }: {
+export function InvoiceEditor({ unsaved, records, settings, start, onClose, onSaved, onDeleted, kind = "invoice", startSchedule }: {
   records: StockroomRecords; settings: InvoiceSettings; start: InvoiceForm; onClose: () => void; onSaved: BookSaved; onDeleted?: BookSaved;
-  kind?: DocKind; startSchedule?: Schedule;
+  kind?: DocKind; startSchedule?: Schedule; unsaved?: Unsaved;
 }) {
   const w = useShopWords();
   const word = DOC_WORD[kind];
@@ -231,6 +232,7 @@ export function InvoiceEditor({ records, settings, start, onClose, onSaved, onDe
   const linesMissing = !form.items.some((it) => it.description.trim());
   const missing = [whoMissing, linesMissing].filter(Boolean).length;
   const dirty = JSON.stringify(form) !== startText;
+  useTellUnsaved(unsaved, dirty);
   const status = formStatus({ missing, create: !form.editingId, verb: "create", dirty });
   const lineTotal = (it: InvoiceLine) => formTotals({ ...form, items: [it], discountType: "percent", discountValue: "", taxRate: "" }).subtotal;
   const dueIn = daysFrom(form.date, form.dueDate);
@@ -546,7 +548,10 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
     onNewDone?.();
   }, [newFor]);
   // "New invoice" on Home or in the search box opens the form itself.
-  useHandOver("invoice", () => { if (writable && records.books.length) makeOne(); });
+  const replace = useReplaceForm("What you typed on this invoice hasn't been saved. Leaving discards it.");
+  // `made` starts the editor afresh when another invoice was open in it.
+  const [made, setMade] = useState(0);
+  useHandOver("invoice", () => { if (writable && records.books.length) void replace.mayReplace().then((ok) => { if (ok) { setMade((n) => n + 1); makeOne(); } }); });
   // Card pay links paid since the last visit: marked paid here (the server never writes the stockroom).
   useEffect(() => {
     if (!writable) return;
@@ -613,9 +618,9 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
     setNotice({ tone: missed.length ? "warn" : "ok", lines: [sent === 1 ? "1 reminder sent." : `${sent} reminders sent.`, ...missed] });
   };
   // v4: New invoice and editing one are their own page (Back returns to the list).
-  if (open?.kind === "edit") return <InvoiceEditor records={records} settings={settings} start={open.form} onClose={() => setOpen(null)} onSaved={saved} />;
-  if (open?.kind === "repeat") return <InvoiceEditor kind="repeat" records={records} settings={settings} start={open.form} startSchedule={open.schedule} onClose={() => setOpen(null)}
-    onSaved={(bookId, state, n) => saved(bookId, state, { ...n, lines: [...n.lines, "It's listed under Invoices › Repeating."] })} />;
+  if (open?.kind === "edit") return <><InvoiceEditor key={`edit-${made}`} unsaved={replace.unsaved} records={records} settings={settings} start={open.form} onClose={() => setOpen(null)} onSaved={saved} />{replace.node}</>;
+  if (open?.kind === "repeat") return <><InvoiceEditor key="repeat" unsaved={replace.unsaved} kind="repeat" records={records} settings={settings} start={open.form} startSchedule={open.schedule} onClose={() => setOpen(null)}
+    onSaved={(bookId, state, n) => saved(bookId, state, { ...n, lines: [...n.lines, "It's listed under Invoices › Repeating."] })} />{replace.node}</>;
   return (
     <div className="rp-sk">
       {/* Calmer admin plan, part 3: Create invoice is the one button; details, reminders and letterhead wait in More. */}

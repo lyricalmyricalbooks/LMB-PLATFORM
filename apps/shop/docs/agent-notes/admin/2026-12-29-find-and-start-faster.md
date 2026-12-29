@@ -9,6 +9,9 @@ Julian: "Find more user friendly design improvements please."
   `newCollection`, `invoice`, `expense` (null = an empty form) or `calendar` with `create`; the page takes it once.
   A job in the search goes through `goTo` or `openStockroomPage`, which ask about unsaved settings, and hands over only
   once it went. The box blurs before it runs a pick, or the closed question would put the cursor back and reopen the panel.
+  A page whose own form can be open at that moment (collections, invoices, a cost) takes it through `useReplaceForm`
+  (`helper/replaceForm.tsx`): it asks when something was typed, and starts the new form by a new `key`, or the old
+  form's words stay in it (a receipt being checked would be logged twice).
 - **Orders on a phone** had no way to make an order. The form is one `makeOrder` drawn by both layouts.
 - **Menus** (`pickers/menuRoom.ts`, both looks) open upwards when there is no room below, keep clear of the top bar and
   the phone's bottom row, and scroll when long.

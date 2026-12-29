@@ -1,5 +1,6 @@
 // Tax centre › Log a business expense. One save at a time, the result always shown (WRITING.md). A same-day, same-words,
 // same-amount expense asks for a second tap before it is added again.
+import { useTellUnsaved, type Unsaved } from "../helper/replaceForm";
 import { useEffect, useRef, useState } from "react";
 
 import { fmt } from "@stockroom/money.js";
@@ -34,7 +35,7 @@ export type Prefill = { noteId: string | number; form: ExpenseForm };
 /** From this much, a cost may be something kept for years, so the page asks. */
 const BIG_FROM = 500;
 
-export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, page, onCancel, photoFile, emailReceipt, filled, inbox = receiptInboxApi, upload = uploadReceipt }: { taxCenter: Row | null; onSaved: (taxCenter: Row) => void; prefill?: Prefill | null; onPrefillDone?: () => void; page?: boolean; onCancel?: () => void;
+export function LogExpenseCard({ unsaved, taxCenter, onSaved, prefill, onPrefillDone, page, onCancel, photoFile, emailReceipt, filled, inbox = receiptInboxApi, upload = uploadReceipt }: { unsaved?: Unsaved; taxCenter: Row | null; onSaved: (taxCenter: Row) => void; prefill?: Prefill | null; onPrefillDone?: () => void; page?: boolean; onCancel?: () => void;
   /** A receipt photo dropped on Bookkeeping › Receipts: read it as soon as the form opens. */ photoFile?: File | null;
   /** Filled in by the helper: the owner checks it and logs it. */ filled?: Partial<ExpenseForm> | null;
   /** An emailed receipt being checked (receipts by email): the form starts with what was read; adding it keeps the
@@ -60,7 +61,9 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
   // A category picked by hand is never replaced by a sorting rule.
   const catTouched = useRef(!!filled?.cat);
   const [ruled, setRuled] = useState<string | null>(null);
+  const [typed, setTyped] = useState(false);
   const set = (patch: Partial<ExpenseForm>) => {
+    setTyped(true);
     setForm((f) => {
       const next = { ...f, ...patch };
       if (patch.cat !== undefined) { catTouched.current = true; setRuled(null); }
@@ -106,6 +109,7 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
     setKept(photoFile);
     if (aiOn && photoFile.type.startsWith("image/") && readOnce.current !== photoFile) { readOnce.current = photoFile; void readPhoto(photoFile); }
   }, [photoFile, aiOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useTellUnsaved(unsaved, typed || !!kept);
   const trips = tripChoices(taxCenter);
   const currencies = [...new Set([base, ...EXPENSE_CURRENCIES])];
   useEffect(() => {

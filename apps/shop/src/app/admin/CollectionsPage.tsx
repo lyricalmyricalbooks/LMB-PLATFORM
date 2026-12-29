@@ -17,6 +17,7 @@ import { getOrdersCached } from "./ordersCache";
 import { inNoCollection, putInOrder, soldFrom, soldLately, type ShelfOrder } from "./collectionSales";
 import { adminApi } from "./api";
 import { useHandOver } from "./helper/handOver";
+import { useReplaceForm, useTellUnsaved, type Unsaved } from "./helper/replaceForm";
 import { CATEGORIES } from "../features/site/constants";
 import { slugOfName } from "../features/site/categoryMembership.mjs";
 import {
@@ -54,10 +55,11 @@ export default function Collections({ onOpened, back }: { onOpened?: (id: string
   // Copies sold in 90 days, from the orders the admin already shares. Null: not read, so nothing about sales shows.
   const [sold, setSold] = useState<Map<string, number> | null>(null);
   useEffect(() => { let on = true; getOrdersCached().then((o) => on && setSold(soldLately(o)), () => {}); return () => { on = false; }; }, []);
-  useHandOver<{ id: string }>("collection", (c) => setOpenId(c.id));
+  const replace = useReplaceForm("The changes to this collection haven't been saved. Leaving discards them.");
+  useHandOver<{ id: string }>("collection", (c) => { if (c.id !== openId) void replace.mayReplace().then((ok) => { if (ok) setOpenId(c.id); }); });
   // "Make a collection" in the search box: back to the list, with the form for a new one open.
   const [naming, setNaming] = useState(false);
-  useHandOver("newCollection", () => { setOpenId(null); setNaming(true); });
+  useHandOver("newCollection", () => { void replace.mayReplace().then((ok) => { if (ok) { setOpenId(null); setNaming(true); } }); });
   useEffect(() => { onOpened?.(openId); }, [openId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const load = async () => {
@@ -86,8 +88,8 @@ export default function Collections({ onOpened, back }: { onOpened?: (id: string
 
   const open = openId ? list.find((c) => c.id === openId) : null;
   if (open) {
-    return <CollectionEditor key={open.id} collection={open} list={list} books={books} categories={categories} sold={sold}
-      backLabel={back?.id === open.id ? back.label : undefined} onBack={() => { if (back?.id === open.id) back.onClick(); else setOpenId(null); }} onSaved={setList} onDeleted={(next) => { setList(next); setOpenId(null); }} />;
+    return <><CollectionEditor key={open.id} unsaved={replace.unsaved} collection={open} list={list} books={books} categories={categories} sold={sold}
+      backLabel={back?.id === open.id ? back.label : undefined} onBack={() => { if (back?.id === open.id) back.onClick(); else setOpenId(null); }} onSaved={setList} onDeleted={(next) => { setList(next); setOpenId(null); }} />{replace.node}</>;
   }
   return <CollectionList naming={naming} setNaming={setNaming} list={list} books={books} categories={categories} sold={sold} onList={setList} onOpen={setOpenId} onCreate={create} w={w} />;
 }
@@ -199,8 +201,8 @@ function PlaceProduct({ book, list, onClose, onSaved, onNew }: { book: any; list
   );
 }
 
-function CollectionEditor({ collection, list, books, categories, sold, backLabel = "Collections", onBack, onSaved, onDeleted }: {
-  collection: ShopCollection; list: ShopCollection[]; books: any[]; categories: unknown[]; sold: Map<string, number> | null;
+function CollectionEditor({ unsaved, collection, list, books, categories, sold, backLabel = "Collections", onBack, onSaved, onDeleted }: {
+  unsaved?: Unsaved; collection: ShopCollection; list: ShopCollection[]; books: any[]; categories: unknown[]; sold: Map<string, number> | null;
   backLabel?: string; onBack: () => void; onSaved: (list: ShopCollection[]) => void; onDeleted: (list: ShopCollection[]) => void;
 }) {
   const w = useShopWords();
@@ -212,6 +214,7 @@ function CollectionEditor({ collection, list, books, categories, sold, backLabel
   const [leaving, setLeaving] = useState(false);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const dirty = JSON.stringify(draft) !== JSON.stringify(start);
+  useTellUnsaved(unsaved, dirty);
   const rules = cleanRules(draft.rules);
   const ruleTrouble = draft.rules ? (draft.rules.conditions || []).map((c: CollectionRule) => ruleProblem(c)).find(Boolean) || "" : "";
   const problem = collectionProblem(draft, list, categories) || ruleTrouble;
