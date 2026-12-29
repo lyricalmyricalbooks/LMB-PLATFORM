@@ -88,7 +88,7 @@ it('the quick pickup switch saves only itself, not other unsaved edits', async (
   expect(savedConfig.deliveryZones).toEqual([]);
   expect(savedConfig.pickupLocations[0].enabled).toBe(true);
   // The unsaved delivery zone is still on screen, waiting for Save.
-  expect(container.textContent).toContain('Minimum physical merchandise subtotal');
+  expect(container.textContent).toContain('Smallest order');
   await act(async () => root.unmount());
 });
 
@@ -159,5 +159,26 @@ it('folds away what is optional until a pickup spot has some of it', async () =>
   await act(async () => root.unmount());
   root = await show({ location: VANCOUVER, localFulfillment: { enabled: true, pickupLocations: [pickup({ hours: 'Monday to Friday, 9 to 5' })], deliveryZones: [] } });
   expect(fold().getAttribute('data-open')).toBe('true');
+  await act(async () => root.unmount());
+});
+
+it('marks nothing while a new spot is filled in, then names each missing part at its box when saving', async () => {
+  const root = await show({ location: VANCOUVER, localFulfillment: { enabled: true, pickupLocations: [pickup()], deliveryZones: [] } });
+  const press = (label: string) => act(async () => { Array.from(container.querySelectorAll('button')).find(b => b.textContent === label)!.click(); });
+  await press('Add delivery zone');
+  expect(container.querySelector('[aria-invalid="true"]')).toBeNull();
+  expect(container.textContent).not.toContain('Fix before saving');
+  await press('Save changes');
+  expect(updateLocalFulfillment).not.toHaveBeenCalled();
+  expect(container.querySelector('.lf-fix')!.textContent).toBe('New delivery zone: add a name for shoppers to see.New delivery zone: list at least one area you deliver to.');
+  await type(field('Postal areas'), 'V6B, hello');
+  expect(container.querySelector('.lf-fix')!.textContent).toContain('check hello');
+  await act(async () => root.unmount());
+});
+
+it('says a broken saved setting is hiding pickup at checkout, and where to fix it', async () => {
+  const root = await show({ location: VANCOUVER, localFulfillment: { enabled: true, pickupLocations: [{ id: 'front', enabled: true }], deliveryZones: [] } });
+  expect(container.textContent).toContain('hidden at checkout');
+  expect(Array.from(container.querySelectorAll('.lf-fix button')).map(b => b.textContent)).toEqual(['New pickup spot: add a name for shoppers to see.', "New pickup spot: add a fee, or 0 if it's free.", 'New pickup spot: add the province. It sets the tax.']);
   await act(async () => root.unmount());
 });
