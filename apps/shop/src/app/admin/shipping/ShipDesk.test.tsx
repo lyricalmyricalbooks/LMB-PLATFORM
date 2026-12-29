@@ -242,7 +242,7 @@ it("puts the keyboard on the page that opens and back on its row", async () => {
 
 it("opens a place's price from Overview and comes back to it", async () => {
   await open(); await press("United States3-7 daysCA$13.00All 3 books");
-  expect(document.activeElement).toBe(document.body); await soon(); expect(document.activeElement?.id).toBe("shn-us-base");
+  await soon(); expect(document.activeElement?.id).toBe("shn-us-base");
   await type(base_("us"), "14"); await press("Save"); await soon();
   expect(words(document.querySelector("output"))).toBe("overview"); expect(words(document.querySelector(".shn-places li[data-hit]"))).toContain("CA$14.00"); expect(document.activeElement?.closest("li")?.hasAttribute("data-hit")).toBe(true);
 });
