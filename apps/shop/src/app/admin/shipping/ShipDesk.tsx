@@ -13,16 +13,16 @@ import type { ShippingIssue } from "../shippingHealth";
 import { shipFromLine } from "../shippingStage";
 import { useShopSells, useShopWords } from "../shopWords";
 import { ShipDelete } from "./ShipDelete";
-import { ShipOverview } from "./ShipOverview";
+import { ShipOverview, type Ask } from "./ShipOverview";
 import { ShipProfilePage } from "./ShipProfilePage";
-import { ShipProfiles, ShipStart } from "./ShipProfiles";
-import { focusOn } from "./shipParts";
+import { ShipProfiles, ShipStart, Unfinished } from "./ShipProfiles";
+import { focusOn, goTo } from "./shipParts";
 import { GENERAL } from "./profilesWorkspace";
 import { keepDrafts, readDrafts } from "./shipDrafts";
-import { contentOf, copyDraft, editDraft, goodsOf, isOffered, isRest, isWork, lostGoods, many, nameOf, noPrice, onToday, pickedSince, priceBox, readyProfile, restZone, settleDrafts, startProfile, tidyProfile, usualOf, type Draft, type Trouble } from "./shipWork";
+import { boxFor, contentOf, copyDraft, editDraft, goodsOf, isOffered, isRest, isWork, lostGoods, many, nameOf, noPrice, onToday, pickedSince, priceBox, readyProfile, restZone, settleDrafts, startProfile, tidyProfile, usualOf, type Draft, type Trouble } from "./shipWork";
 import "./ship.css";
 
-type Page = { at: "start" } | { at: "profile"; id: string; focus?: string } | null;
+type Page = { at: "start" } | { at: "profile"; id: string; focus?: string; /** Opened from Overview: what to come back to there. */ from?: string } | null;
 /** Back on the list, on the row it came from. */
 const toRow = (id: string) => focusOn(id ? `shn-open-${id}` : "shn-new");
 const toTop = () => { const el = document.querySelector("main"); el?.scrollIntoView?.({ block: "start" }); };
@@ -35,6 +35,10 @@ export function ShipDesk({ view, home: pressed, profiles: saved_, books, setting
   const w = useShopWords(), sells = useShopSells();
   const [page, setPage] = useState<Page>(null), [drafts, setAll] = useState<Record<string, Draft>>(readDrafts), [kept, setKept] = useState(true);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [hit, setHit] = useState(""), [gone, setGone] = useState("");
+  const [ask, setAsk] = useState<Ask>({ pick: "", qty: "1", dest: "" }), [last, setLast] = useState("");
+  // Whether that page is still the one open when a save comes back: someone who moved on isn't pulled away.
+  const at = useRef<Page>(null);
+  useEffect(() => { at.current = page; return () => { at.current = null; }; }, [page]);
   const profiles = useMemo(() => saved_.map(tidyProfile), [saved_]), seen = useRef<any[] | null>(null), stored = useRef<Record<string, Draft>>({}), removing = useRef("");
   const goods = useMemo(() => goodsOf(books, profiles), [books, profiles]);
   const home = useMemo(() => { const at = settings?.location, cc = findCountry(at?.country)?.code || SHOP_COUNTRY; return regionCode(cc, at?.state) || cc; }, [settings?.location]);
@@ -67,14 +71,24 @@ export function ShipDesk({ view, home: pressed, profiles: saved_, books, setting
     if (page?.at === "profile") { const d = drafts[page.id]; if (d && !isWork(d)) drop(page.id); }
     setPage(null); setError("");
   }
-  const show = (next: Page) => { setPage(next); setError(""); setHit(""); if (view !== "profiles") onView("profiles"); toTop(); if (next?.at === "start") focusOn("shn-page"); };
-  function open(id: string, change?: (d: Draft) => Draft, focus?: string) {
+  /** Back where the page was opened from: that row on Overview, or the profile's row on Profiles. */
+  function goBack(from: string | undefined, row: string, changed = "") {
+    setPage(null); setLast(from || ""); setHit(from === undefined ? changed : changed && from); toTop();
+    if (from === undefined) return toRow(row);
+    onView("overview"); if (from) goTo(from); else focusOn("shn-overview");
+  }
+  const show = (to: Page) => {
+    const next = to?.at === "profile" && view === "overview" ? { ...to, from: to.from || "" } : to;
+    setPage(next); setError(""); setHit(""); if (view !== "profiles") onView("profiles"); toTop(); if (next?.at === "start") focusOn("shn-page"); };
+  function open(id: string, change?: (d: Draft) => Draft, focus?: string, from?: string) {
     leave();
     const saved = profiles.find((p) => p.id === id), d = work[id] || (saved && editDraft(saved, goods));
     if (!d) return;
     setDrafts((all) => ({ ...all, [id]: change ? change(d) : d }));
-    show({ at: "profile", id, focus });
+    show({ at: "profile", id, focus, from });
   }
+  /** From a price on Overview: straight to the box that holds it. */
+  const openAt = (id: string, dest: string, from: string) => open(id, undefined, boxFor(work[id]?.p || profiles.find((p) => p.id === id), dest), from);
   const begin = (d: Draft, focus: string) => { leave(); setDrafts((all) => ({ ...all, [d.p.id]: d })); show({ at: "profile", id: d.p.id, focus }); };
   const start = (reason: string) => { const d = startProfile(reason, profiles, names, home, sells); begin(d, d.p.name && profiles.length ? "shn-pick" : "shn-name"); };
   const copy = (id: string) => {
@@ -123,7 +137,7 @@ export function ShipDesk({ view, home: pressed, profiles: saved_, books, setting
       return;
     }
     await reload();
-    setBusy(false); drop(id); setPage(null); setHit(to); toTop(); toRow(to);
+    setBusy(false); drop(id); goBack(at.current?.at === "profile" ? at.current.from : undefined, to, to);
     toast.success(d.isNew && profiles.length && !d.picks.length ? w(`${ready.name} is saved. Add books to it when you're ready.`) : `${ready.name} is saved. Customers see it now.`);
   }
   async function remove(id: string, to: string) {
@@ -159,17 +173,18 @@ export function ShipDesk({ view, home: pressed, profiles: saved_, books, setting
   return (
     <>
       {view === "overview" ? (
-        <ShipOverview profiles={profiles} goods={goods} home={home} sentFrom={sentFrom} settings={settings} live={live} carrierNote={carrierNote} busy={busy} onAddress={onAddress} onTab={onView} onOpen={(id) => open(id)} onFix={fix}
+        <ShipOverview profiles={profiles} goods={goods} home={home} sentFrom={sentFrom} settings={settings} live={live} carrierNote={carrierNote} busy={busy} onAddress={onAddress} onTab={onView} ask={ask} onAsk={setAsk} hit={hit} last={last} onOpen={openAt} onFix={fix}
+          unfinished={<Unfinished drafts={work} onCarryOn={(id) => open(id)} onToss={(id) => void toss(id)} />}
           onLeave={(t) => { const p = profiles.find((x) => x.id === t.id); if (p) void quick("keep that", () => adminApi.noteShippingProfile(p.id, { onlyThese: true }), `${nameOf(p)} stays as it is. You won't be asked again.`); }}
           onLooked={() => { const p = profiles[0]; void quick("keep that", () => adminApi.noteShippingProfile(p.id, { looked: true })); }} />
       ) : page?.at === "start" ? (
         <ShipStart profiles={profiles} goods={goods} onReason={start} onCopy={copy} onBack={() => { leave(); toRow(""); }} />
       ) : draft && page?.at === "profile" ? (
-        <ShipProfilePage key={page.id} draft={draft} profiles={profiles} goods={goods} home={home} sentFrom={sentFrom} live={live} focus={page.focus} saving={busy} error={error}
+        <ShipProfilePage key={page.id} draft={draft} profiles={profiles} goods={goods} home={home} sentFrom={sentFrom} live={live} focus={page.focus} back={page.from === undefined ? "Profiles" : "Overview"} saving={busy} error={error}
           onChange={(fn) => { setError(""); setDrafts((all) => (all[page.id] ? { ...all, [page.id]: fn(all[page.id]) } : all)); }} onSave={() => void save(page.id)}
-          onLater={() => { setDrafts((all) => ({ ...all, [page.id]: { ...all[page.id], touched: true } })); setPage(null); setError(""); toTop(); toRow(""); toast.success("It's kept here until you finish it."); }}
+          onLater={() => { setDrafts((all) => ({ ...all, [page.id]: { ...all[page.id], touched: true } })); setError(""); goBack(page.from, ""); toast.success("It's kept here until you finish it."); }}
           onUndo={() => { const saved = profiles.find((p) => p.id === page.id); if (saved) { setDrafts((all) => ({ ...all, [page.id]: editDraft(saved, goods) })); setError(""); toast.success("Your changes are undone."); } }}
-          onBack={() => { const stays = isWork(draft); leave(); toTop(); toRow(draft.isNew ? "" : page.id); if (stays) toast.success("Your changes are kept here until you save them."); }}
+          onBack={() => { const stays = isWork(draft); leave(); goBack(page.from, draft.isNew ? "" : page.id); if (stays) toast.success("Your changes are kept here until you save them."); }}
           onCopy={() => copy(page.id)} onDelete={() => setGone(page.id)} onAddress={onAddress} />
       ) : (
         <ShipProfiles profiles={profiles} goods={goods} home={home} drafts={work} hit={hit} onNew={() => (profiles.length ? show({ at: "start" }) : start("other"))} onOpen={(id) => open(id)} onCarryOn={(id) => open(id)} onReason={start} onCopy={copy} onDelete={setGone}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { quoteShipping } from "../../../shared/shippingEngine";
 import { GENERAL } from "./profilesWorkspace";
-import { asIf, chipWords, copyDraft, destChoices, editDraft, freeName, gapsIn, flipRegion, goodsOf, inOrder, isChanged, isStale, isWork, newRate, noPrice, newZone, placeRows, ownPicks, pickedSince, pricedProfile, quickPlaces, quoteBag, readyProfile, restZone, somewhereIn, spanFor, startProfile, startWay, startZones, stillFilledIn, takenIn, troubles, tryWay, usePicks, usualOf, wayProblem, weightWords, wrongWith } from "./shipWork";
+import { boxFor, asIf, chipWords, copyDraft, destChoices, editDraft, freeName, gapsIn, flipRegion, goodsOf, inOrder, isChanged, isStale, isWork, newRate, noPrice, newZone, placeRows, ownPicks, pickedSince, pricedProfile, quickPlaces, quoteBag, readyProfile, restZone, somewhereIn, spanFor, startProfile, startWay, startZones, stillFilledIn, takenIn, troubles, tryWay, usePicks, usualOf, wayProblem, weightWords, wrongWith } from "./shipWork";
 import { picksOf } from "./zonePlaces";
 
 const rate = (id: string, name: string, base: any, additional: any = 0, more: any = {}) => ({ id, name, type: "flat", enabled: true, base, additional, deliveryDays: "3-7", ...more });
@@ -235,4 +235,16 @@ it("keeps the packing fee in a way's own prices, and a switched-off price empty"
 it("remembers what was added and taken off, not the list", () => {
   const goods = goodsOf(books(), [usual(), fragile()]), d = editDraft(fragile(), goods);
   expect(pickedSince({ ...d, picks: ["print"] })).toEqual({ add: ["print"], removed: ["mug"] });
+});
+
+describe("where a price is changed", () => {
+  const rate = (id: string, base: number, more = {}) => ({ id, name: id, type: "flat", base, enabled: true, ...more });
+  const at = (...rates: any[]) => boxFor({ id: "p", zones: [{ id: "z", name: "Canada", countries: ["CA"], rates }] }, "CA");
+  it("goes to the price itself when a place has one", () => {
+    expect(at(rate("Standard", 5))).toBe("shn-z-base");
+    expect(at(rate("Standard", 5), rate("Express", 20, { enabled: false }))).toBe("shn-z-base");
+  });
+  it("goes to the place when it has several, never to a price that isn't the one shown", () => {
+    expect(at(rate("Express", 20), rate("Standard", 5))).toBe("shn-z-row");
+  });
 });

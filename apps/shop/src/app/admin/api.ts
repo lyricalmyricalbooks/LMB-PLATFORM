@@ -1,4 +1,5 @@
 import { tellCollections } from "./settingsDirty";
+import { noteSearchWords } from "./searchFixes";
 import { changedFields } from "./changedFields";
 import type { ReferralProgram } from "../../shared/referrals";
 import type { ShelfSettings } from "../features/site/merchantFeed.mjs";
@@ -472,6 +473,7 @@ export const adminApi = {
       if (Object.keys(priv).length) await setDoc(privRef, { ...priv, updatedAt }, { mergeFields: [...Object.keys(priv), "updatedAt"] });
     }
     if (!options.quiet) await adminApi.recordAuditLog("catalog", `Updated book: ${dataToSave.title}`);
+    noteSearchWords("product", id, dataToSave, loaded);
     // Photos taken off the book: their files leave Storage too (unless another book or an order shows them).
     const gone = removedPhotos(photosBefore, dataToSave.photos);
     if (gone.length) void adminApi.removeBookFiles(gone);

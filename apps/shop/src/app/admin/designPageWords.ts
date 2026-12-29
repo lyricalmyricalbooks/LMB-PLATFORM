@@ -1,5 +1,6 @@
 // The Design page (redesign, 11 November 2026, mockup "Online store"): the look that is live, what is waiting to be
 // published, and the shop's pages. Pure, so the words can be tested without Firestore or Studio.
+import { isPost, latestPosts, postDate, postScheduled } from "../features/site/blogPosts";
 import type { DiffItem } from "./studio/designDiff";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -31,11 +32,25 @@ export function waitingWhere(items: DiffItem[], max = 3): string {
 
 export type PageRow = { id: string; name: string; live: boolean; studio: string };
 
-/** Home first, then the shop's own pages in their order; each row opens that page in Studio. */
-export function pageRows(pages: { id: string; title?: string; slug?: string; status?: string; order?: number }[]): PageRow[] {
+/** Home first, then the shop's own pages in their order, blog posts apart; each row opens that page in Studio. */
+export function pageRows(pages: { id: string; title?: string; slug?: string; status?: string; order?: number; kind?: string }[]): PageRow[] {
   const own = [...pages]
-    .filter((p) => p.slug)
+    .filter((p) => p.slug && !isPost(p as any))
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
     .map((p) => ({ id: p.id, name: (p.title || "").trim() || p.slug!, live: p.status === "published", studio: `page:${p.slug}` }));
   return [{ id: "home", name: "Home", live: true, studio: "heroPage" }, ...own];
+}
+
+export type PostRow = { id: string; name: string; slug: string; state: "Live" | "Draft" | "Scheduled"; date: string };
+
+/** The blog's posts, newest first: published, waiting for their day, or still being written. */
+export function postRows(pages: any[], now = new Date()): PostRow[] {
+  return latestPosts(pages, { withDrafts: true }).map((p) => {
+    const [y, m, d] = postDate(p).split("-").map(Number);
+    return {
+      id: String(p.id), name: String(p.title || "").trim() || p.slug!, slug: p.slug!,
+      state: p.status !== "published" ? "Draft" : postScheduled(p) ? "Scheduled" : "Live",
+      date: y && m && d ? `${MONTHS[m - 1]} ${d}${y === now.getFullYear() ? "" : `, ${y}`}` : "",
+    };
+  });
 }

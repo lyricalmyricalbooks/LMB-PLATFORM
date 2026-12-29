@@ -81,3 +81,8 @@
     transform: none;
   }
 }
+
+/* Among a card's own fields the closed row gets the fields' ground, so it reads as one thing to open. */
+.rp-card .rp-stack > .rp-fold > .rp-fold-row { padding: 14px 16px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
+.rp-card .rp-stack > .rp-fold .rp-fold-title { font-size: 15px; letter-spacing: -0.01em; }
+.rp:not(.studio-editor) .rp-card .rp-stack > .rp-fold > .rp-fold-row .rp-fold-toggle { background: var(--rp-surface); }

@@ -11,7 +11,7 @@ import { chromium } from "playwright";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { firstGuides, GUIDES } from "../src/app/admin/guides/guides.ts";
+import { asDrawn, firstGuides, GUIDES } from "../src/app/admin/guides/guides.ts";
 import { buildFixture, serve } from "./admin-speed-check.mjs";
 
 // A finished build opens in a second; the dev server takes several for every page.
@@ -70,9 +70,9 @@ async function walk(page, guide, where) {
   }
   walked++;
 }
-async function fromHelp(size, guide) {
-  const where = `Busy shop on a ${size}`;
-  const page = await shop(size, `busy=1&plan=open&ways=events,classes&page=help${guide.side === "services" ? "&setup=ready&kind=services" : ""}`, true);
+async function fromHelp(size, guide, on = "") {
+  const where = `Busy shop on a ${size}${on && `, ${on}`}`;
+  const page = await shop(size, `busy=1&plan=open&ways=events,classes${on && `&on=${on}`}&page=help${guide.side === "services" ? "&setup=ready&kind=services" : ""}`, true);
   await page.waitForSelector(".rp-help-guides");
   await page.waitForTimeout(1200);
   const more = page.locator('.rp-help-guides button:has-text("Show all"), button:has-text("Show all")');
@@ -112,6 +112,7 @@ async function tourDuringGuide() {
 const want = (g) => !only || only.includes(g.id);
 const jobs = Object.keys(SIZES).flatMap((size) => [
   ...all.filter(want).map((g) => [`${g.id} on a ${size}`, () => fromHelp(size, g)]),
+  ...GUIDES.filter((g) => g.redrawn && want(g)).map((g) => [`${g.id}, ${g.redrawn.on}, on a ${size}`, () => fromHelp(size, plain(asDrawn(g, [g.redrawn.on])), g.redrawn.on)]),
   ...Object.entries(offered).flatMap(([kind, list]) => [
     ...(!only || only.includes("look-around") ? [[`tour, new ${kind} shop, ${size}`, () => newOwner(size, kind)]] : []),
     ...list.filter(want).map((g) => [`${g.id}, new ${kind} shop, ${size}`, () => newOwner(size, kind, g)]),

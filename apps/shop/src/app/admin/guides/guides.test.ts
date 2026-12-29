@@ -1,12 +1,15 @@
 // The guides' own words and shape (guides.ts). That each one finds its buttons is scripts/guide-check.mjs, in a browser.
 import { describe, expect, it } from "vitest";
 import { ARTICLES } from "../../../../../../help/articles.js";
-import { firstGuides, GUIDES, TOUR } from "./guides";
+import { asDrawn, firstGuides, GUIDES, TOUR } from "./guides";
+
+/** Every guide, and again as its redrawn page has it. */
+const drawn = GUIDES.flatMap((g) => (g.redrawn ? [g, asDrawn(g, [g.redrawn.on])] : [g]));
 
 describe("the guides", () => {
   it("are short: at most five stops, a title and a sentence or two each", () => {
     expect(new Set(GUIDES.map((g) => g.id)).size).toBe(GUIDES.length);
-    for (const g of GUIDES) {
+    for (const g of drawn) {
       expect(g.stops.length, g.id).toBeLessThanOrEqual(5);
       for (const s of g.stops) {
         expect(s.at?.length, `${g.id}: ${s.title}`).toBeGreaterThan(0);
@@ -15,7 +18,7 @@ describe("the guides", () => {
     }
   });
   it("never say book as a verb: a shop that sells other things reads it as product", () => {
-    for (const g of GUIDES) for (const words of [g.name, ...g.stops.flatMap((s) => [s.title, s.text])]) expect(words, g.id).not.toMatch(/\bbook\b/i);
+    for (const g of drawn) for (const words of [g.name, ...g.stops.flatMap((s) => [s.title, s.text])]) expect(words, g.id).not.toMatch(/\bbook\b/i);
   });
   it("name real help answers", () => {
     const ids = new Set(ARTICLES.map((a: { id: string }) => a.id));

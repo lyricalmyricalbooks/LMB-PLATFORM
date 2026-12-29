@@ -141,3 +141,7 @@ export function collectionOnWebsite(c: { slug?: string; hidden?: boolean } | nul
     { label: "How its books show", to: { ...page, setting: "products/card" } },
   ];
 }
+
+/** One of the shop's own pages opens as shoppers see it, as from Online store; a blog post opens on its words, where it is written and published. */
+export const pageInDesigner = (p: { slug?: string; kind?: string }): StudioLocation =>
+  p.kind === "post" ? { leftTab: "pages", writing: p.slug } : { templateId: `page:${p.slug}` };

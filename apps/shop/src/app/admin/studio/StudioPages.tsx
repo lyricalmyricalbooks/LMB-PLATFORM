@@ -28,6 +28,7 @@ import { SectionFieldEditor } from "../ThemeEditorExtensions";
 import { BackPill, TopicRow, type MoreGroup } from "./StudioMoreChoices";
 import { useConfirm } from "../riso/components";
 import { friendlyError } from "./friendlyError";
+import { noteSearchWords } from "../searchFixes";
 import { useWaysOn } from "../waysApi";
 
 const btn = "rp-btn rp-btn-secondary rp-btn-sm";
@@ -44,7 +45,7 @@ const asIs = (title: string) => title;
 const dateWords = (d: string) => { const t = new Date(`${d}T12:00:00`); return Number.isNaN(t.getTime()) ? d : t.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); };
 
 /** Custom storefront pages, managed inside the Studio editor (Pages tab). Pages save immediately — they are not part of the theme draft. */
-export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest, newPageRequest, onNewPage, blogOff = false, membershipsOn: membershipsProp }: {
+export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest, newPageRequest, onNewPage, onComments, blogOff = false, membershipsOn: membershipsProp }: {
   pages: Page[]; setPages: (fn: (p: Page[]) => Page[]) => void; say: Say; onEditSections: (slug: string) => void;
   /** A saved page moved from /page/<from> to /page/<to>: Studio repoints menu links and forwards the old address. */
   onAddressChange?: (from: string, to: string, wasPublished: boolean) => Promise<string | void> | string | void;
@@ -71,6 +72,8 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   /** The shop's tab-title format (Text & labels › Site & sharing › Other pages' tab title), so search
    *  titles are measured and previewed as shoppers' browsers and Google receive them. */
   formatTitle?: (title: string) => string;
+  /** Opens where readers' comments wait (Reviews), from a saved post that takes them. */
+  onComments?: (slug: string) => void;
   /** Changing nonce = run "Fill in missing search listings" (Studio's Find anything command). */
   fillSeoRequest?: number;
 }) {
@@ -180,6 +183,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
       if (isNew) { next = await adminApi.createPage(captured); setPages((prev) => [...prev, next]); setIsNew(false); setSlugEdited(true); if (next.slug) onShow?.(next.slug); }
       else { next = await adminApi.updatePage(captured.id!, captured); setPages((prev) => prev.map((p) => (p.id === next.id ? next : p))); }
       const before = isNew ? null : JSON.parse(original || "null");
+      if (before) noteSearchWords(next.kind === "post" ? "post" : "page", next.id!, next, before);
       setEditing(current => reconcileSavedPage(current, sent, next)); setOriginal(JSON.stringify(next));
       const moved = before?.slug && next.slug && before.slug !== next.slug;
       const followUp = moved ? await Promise.resolve(onAddressChange?.(before.slug, next.slug!, before.status === "published")).catch(() =>
@@ -228,6 +232,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
         const patch = missingSeo(p, formatTitle);
         try {
           await adminApi.updatePage(p.id, { title: p.title, ...patch });
+          noteSearchWords(p.kind === "post" ? "post" : "page", p.id, patch, p);
           setPages((prev) => prev.map((x) => (x.id === p.id ? { ...x, ...patch } : x)));
           done++;
         } catch { /* counted below; the rest still run */ }
@@ -301,6 +306,8 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
         Choose from library
       </button>
     );
+    // As it was saved: Reviews lists comments once a post on the website takes them.
+    const saved: Partial<Page> = isNew || !original ? {} : JSON.parse(original);
     const live = editing.status === "published" || editing.status === "members" || editing.status === "password";
     const reads = editing.status === "members" ? "members" : editing.status === "password" ? "password" : "published";
     const placed = LINK_PLACEMENTS.find((x) => x.id === linkPlacement(editing))!;
@@ -422,8 +429,9 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
           </div>
           <div className="studio-page-switches">
             <SectionFieldEditor field={{ key: "published", label: "Published", kind: "toggle" }} value={live} onChange={(v) => set({ status: v ? (reads === "published" ? "published" : reads) : "draft" })} />
-            {post ? <SectionFieldEditor field={{ key: "commentsOn", label: "Let readers comment (each comment waits for you in Reviews › Blog comments)", kind: "toggle" }} value={!!editing.commentsOn} onChange={(v) => set({ commentsOn: v })} />
+            {post ? <SectionFieldEditor field={{ key: "commentsOn", label: "Let readers comment (each one waits for your yes)", kind: "toggle" }} value={!!editing.commentsOn} onChange={(v) => set({ commentsOn: v })} />
               : <SectionFieldEditor field={{ key: "listsPosts", label: "List your blog posts on this page (newest first, under the page's words)", kind: "toggle" }} value={!!editing.listsPosts} onChange={(v) => set({ listsPosts: v })} />}
+            {post && saved.commentsOn && saved.slug && editing.commentsOn && onComments && <button type="button" className="studio-settings-link" data-open-comments onClick={() => onComments(saved.slug!)}>Read the comments</button>}
           </div>
           <div className="studio-topics">{topics.map((t) => <section key={t.id}><TopicRow data-page-row={t.id} group={t} onClick={() => setTopic(t.id)} /></section>)}</div>
         </div>

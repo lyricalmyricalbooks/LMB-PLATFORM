@@ -12,6 +12,22 @@ export function whenDrawn(id: string, then: (el: HTMLElement) => void, tries = 1
 }
 const quietly = (el: HTMLElement) => el.focus({ preventScroll: true });
 export const focusOn = (id: string) => whenDrawn(id, quietly);
+/** Moves to a box and brings it into view, its price ready to type over. A page that has just opened is put at its top once
+    its address settles (riso/pageScroll.ts), which can come after this, so for half a second the box is brought back. */
+export const goTo = (id: string) => whenDrawn(id, (el) => {
+  quietly(el);
+  if (el instanceof HTMLInputElement) el.select();
+  const until = performance.now() + 500;
+  let moved = false;
+  const own = () => { moved = true; }, acts = ["wheel", "touchstart", "keydown", "pointerdown"];
+  acts.forEach((a) => addEventListener(a, own, { once: true, passive: true }));
+  const hold = () => {
+    const r = el.getBoundingClientRect(), out = r.top < 80 || r.bottom > innerHeight - 100;
+    if (!moved && document.activeElement === el && out) el.scrollIntoView?.({ block: "center" });
+    if (!moved && el.isConnected && performance.now() < until) requestAnimationFrame(hold); else acts.forEach((a) => removeEventListener(a, own));
+  };
+  el.scrollIntoView?.({ block: "center" }); hold();
+});
 /** A box for an amount, a weight or a few words. An amount tidies itself when you leave it: "12" reads 12.00. */
 export function Amount({ id, label, value, onChange, unit = "money", note, placeholder, error, wide, invalid }: {
   id?: string; label: string; value: unknown; onChange: (v: string) => void; unit?: "money" | "g" | "%" | "words" | "count"; note?: ReactNode; placeholder?: string; error?: string; wide?: boolean; invalid?: boolean;

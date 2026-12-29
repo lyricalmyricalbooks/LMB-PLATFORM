@@ -87,3 +87,35 @@ export function photoWordsChange(shop: ReturnType<typeof searchSample>, items: a
   ];
   return { id: "cphotos", action: "photo.describe", summary: `Describe ${changes.length} photos`, status: "proposed", createdAt: "2026-12-23T15:00:00Z", appliedAt: "", undoneAt: "", changes, make: null, skipped: [] };
 }
+
+/** Google's own figures for this shop (`&searched=`): each day of both periods, and which words led to which page. */
+export function searchFigures(range: { startDate: string; endDate: string; prevStartDate: string }) {
+  const row = (key: string, impressions: number, clicks: number, position = 8) => ({ key, clicks, impressions, ctr: (clicks / impressions) * 100, position });
+  const DAY = 86_400_000, start = Date.parse(`${range.prevStartDate}T12:00:00Z`), end = Date.parse(`${range.endDate}T12:00:00Z`), half = Date.parse(`${range.startDate}T12:00:00Z`);
+  const days: { key: string; clicks: number; impressions: number }[] = [];
+  for (let at = start, i = 0; at <= end; at += DAY, i++) {
+    const weekend = [0, 6].includes(new Date(at).getUTCDay()), now = at >= half, wave = [0, 1, -1, 2, 0, 1, -2][i % 7];
+    const clicks = Math.max(0, Math.round((now ? 3.6 + ((at - half) / Math.max(DAY, end - half)) * 3.2 : 3.9) + wave + (weekend ? 1.5 : 0)));
+    days.push({ key: new Date(at).toISOString().slice(0, 10), clicks, impressions: Math.round((now ? 138 : 116) + wave * 14 + (weekend ? 22 : 0)) });
+  }
+  const total = (from: number, to: number) => days.filter((d) => { const at = Date.parse(`${d.key}T12:00:00Z`); return at >= from && at < to; }).reduce((t, d) => ({ clicks: t.clicks + d.clicks, impressions: t.impressions + d.impressions, ctr: 0, position: 8.2 }), { clicks: 0, impressions: 0, ctr: 0, position: 8.2 });
+  const shop = (path: string) => `https://shop.example/${path}`;
+  const said = (page: string, words: string, impressions: number, clicks: number) => ({ page: shop(page), words, impressions, clicks });
+  return {
+    totals: { current: total(half, end + 1), previous: total(start, half) }, days,
+    queries: [row("handmade stoneware mug", 540, 38, 4), row("pottery halifax", 410, 31, 3), row("pottery class halifax", 290, 22, 5), row("linen napkins canada", 210, 14, 7), row("beeswax pillar candle", 150, 11, 6), row("moss green mug", 96, 9, 2), row("nesting bowls", 180, 6, 11),
+      row("speckled dinner plates", 140, 5, 12), row("pottery shop near me", 120, 4, 9), row("gift for a tea drinker", 80, 2, 14), row("stoneware bowls canada", 71, 1, 16), row("how is a mug made", 66, 0, 18)],
+    inAnswers: { totals: { clicks: 9, impressions: 210 }, pages: [] },
+    pages: [row(shop(""), 900, 60, 4), row(shop("books/nesting-bowls"), 620, 4), row(shop("books/linen-napkins"), 410, 3), row(shop("page/stockists"), 180, 1), row(shop("books/moss-mug"), 400, 30), row(shop("books/speckled-plates"), 330, 5), row(shop("collections/for-the-table"), 260, 12), row(shop("book/wheel-lesson"), 310, 24), row(shop("page/how-a-mug-is-made"), 96, 6), row(shop("page/about"), 88, 7)],
+    pageWords: [said("books/nesting-bowls", "nesting bowls", 180, 2), said("books/nesting-bowls", "stoneware bowls canada", 71, 1), said("books/nesting-bowls", "stacking serving bowls", 64, 0), said("books/nesting-bowls", "salad bowl set", 52, 1), said("books/nesting-bowls", "handmade bowls", 41, 0),
+      said("books/linen-napkins", "linen napkins canada", 210, 2), said("books/linen-napkins", "washed linen napkins", 60, 1), said("books/moss-mug", "handmade stoneware mug", 240, 18), said("books/moss-mug", "moss green mug", 96, 9),
+      said("books/speckled-plates", "speckled dinner plates", 140, 5), said("page/how-a-mug-is-made", "how is a mug made", 66, 0), said("book/wheel-lesson", "pottery class halifax", 290, 22), said("books/pillar-candle", "beeswax pillar candle", 150, 11), said("", "pottery shop near me", 120, 4), said("", "pottery halifax", 410, 31)],
+    queriesBefore: [row("handmade stoneware mug", 410, 20, 6), row("pottery halifax", 390, 27, 3), row("pottery class halifax", 250, 14, 8), row("linen napkins canada", 200, 15, 6), row("beeswax pillar candle", 140, 9, 6), row("moss green mug", 70, 5, 5), row("nesting bowls", 150, 2, 15), row("speckled dinner plates", 90, 1, 17)],
+  };
+}
+/** Pages whose words were changed, and what each change brought. */
+export function searchFixesSample(now = Date.now()) {
+  const day = (back: number) => new Date(now - back * 86_400_000).toISOString().slice(0, 10);
+  const one = (key: string, name: string, back: number, before: number | null, after: number | null) => ({ key, name, day: day(back), ready: day(back - 31), before, after });
+  return [one("product:s1", "Moss mug", 44, 11, 30), one("service:wheel", "Wheel lesson", 38, 9, 24), one("page:pg3", "How a mug is made", 34, 7, 6), one("product:s5", "Speckled plates", 12, null, null)];
+}
