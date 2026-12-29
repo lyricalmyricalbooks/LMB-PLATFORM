@@ -1311,7 +1311,7 @@ export function Dashboard() {
         {activeTab === "linkPage" ? <LinkPageEditor settings={settings} onSaved={(linkPage) => setSettings((prev: any) => prev && ({ ...prev, linkPage }))} onOpen={(page) => { if (page === "social") { setActiveTab("settings"); setSettingsTab("general"); } else void goTo(page); }} /> : <CampaignLinks settings={settings} />}
       </>;
       case "tellFriend": return settings ? <TellFriend settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
-      case "searchCheck": return settings ? <SearchPage settings={settings} subTab={subTab} onSubTabChange={openSubTab} onOpenBook={(id, at) => openBookById.current(id, at)}
+      case "searchCheck": return settings ? <SearchPage classic={features.off.includes("onesearch")} settings={settings} subTab={subTab} onSubTabChange={openSubTab} onOpenBook={(id, at) => openBookById.current(id, at)}
         onConnectGoogle={() => { setActiveTab("settings"); setSettingsTab("google"); }} onOpenServices={() => goTo("bookings")} onOpenCollections={() => goTo("collections")} onOpenEvents={() => goTo("events")}
         onOpenStudio={(at) => { setStudioLocation(at ? { ...at, key: Date.now() } : null); setActiveTab("settings"); setSettingsTab("designer"); }}
         onOpenSettings={() => { setActiveTab("settings"); setSettingsTab("general"); }}

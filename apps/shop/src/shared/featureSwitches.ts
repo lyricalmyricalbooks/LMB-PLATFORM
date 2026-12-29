@@ -90,6 +90,8 @@ export const FEATURE_SWITCHES = {
   ads: { pages: ["ads"], settings: (s) => ({ ...s, extras: { ...s.extras, ads: false } }) },
   channels: { pages: ["channels"] },
   searchcheck: { pages: ["searchCheck"] },
+  // Dashboard.tsx passes `classic`: Marketing › Search goes back to its two views.
+  onesearch: {},
   stockists: { pages: ["stockroom/consignment"] },
   invoices: { pages: ["stockroom/invoices", "stockroom/quotes", "stockroom/recurring"] },
   suppliers: { pages: ["reorder"] },

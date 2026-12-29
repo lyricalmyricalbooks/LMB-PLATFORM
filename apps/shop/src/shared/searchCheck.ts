@@ -32,6 +32,8 @@ export type SearchCheck = {
   ready: number;
   /** Only the pages with something to show, things to fix first. */
   items: CheckItem[];
+  /** Every page checked, the finished ones too. */
+  every: CheckItem[];
   /** How many pages have each problem (photo descriptions: how many photos). */
   counts: Record<ProblemId, number>;
   /** Pages "Fill in the missing text" can help. */
@@ -226,6 +228,7 @@ export function searchCheck(books: any[], pages: any[], options: { siteName?: st
     checked: items.length,
     ready: items.filter((item) => !needsFix(item)).length,
     items: shown,
+    every: items,
     counts,
     fillable: items.filter((item) => item.fill).length,
   };
