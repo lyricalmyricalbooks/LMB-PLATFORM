@@ -7,6 +7,7 @@
 // Invariant: Pure helper library — UI rendering and DOM bindings remain in feature modules.
 // Includes offline-first de minimis estimates when network/API is unavailable.
 
+import { isBookTariff } from './customs-defaults.js';
 import { getSavedSheetsUrl } from './sheets-url.js';
 
 export const ZONOS_GRAPHQL_ENDPOINT = 'https://api.zonos.com/graphql';
@@ -453,12 +454,13 @@ export function estimateOfflineLandedCost({
   destCountryCode = 'US',
   declaredValueCad = 25.00,
   shippingCostCad = 15.00,
-  _hsCode = '490199'
+  hsCode = '490199'
 }) {
   const dest = String(destCountryCode || 'US').toUpperCase();
   const value = Math.max(0, parseFloat(declaredValueCad || 0));
   const shipping = Math.max(0, parseFloat(shippingCostCad || 0));
   const totalShipmentCad = value + shipping;
+  const books = isBookTariff(hsCode);
 
   const rule = DESTINATION_DE_MINIMIS[dest] || (dest.match(/^(AT|BE|BG|HR|CY|CZ|DK|EE|FI|FR|DE|GR|HU|IE|IT|LV|LT|LU|MT|NL|PL|PT|RO|SK|SI|ES|SE)$/) ? DESTINATION_DE_MINIMIS.EU : null);
 
@@ -475,17 +477,21 @@ export function estimateOfflineLandedCost({
       taxesAmount: 0.00,
       feesAmount: 0.00,
       totalLandedCost: 0.00,
-      isDutyFree: true,
-      isTaxFree: true,
+      // Only print is duty-free by its code. What anything else owes isn't known without a live quote.
+      dutyUnknown: !books,
+      isDutyFree: books,
+      isTaxFree: books,
       prepaymentRequired: withinPrepayRange,
-      deMinimisNote: withinPrepayRange
+      deMinimisNote: withinPrepayRange && !books
+        ? 'The U.S. duty depends on the tariff code. It is worked out when you get the Declaration ID.'
+        : withinPrepayRange
         ? 'Printed books (HS 4901) are duty-free, but U.S. duty prepayment is still required — a Declaration ID must accompany the parcel.'
         : 'Above the $2,500 USD postal prepayment ceiling — this parcel needs formal customs entry rather than postal prepayment.',
       recommendedIncoterm: 'DDP'
     };
   }
 
-  if (dest === 'GB') {
+  if (dest === 'GB' && books) {
     // UK zero-rates printed books (0% VAT & 0% Duty under HS 490199)
     return {
       isOfflineEstimate: true,

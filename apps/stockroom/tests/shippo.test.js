@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { appSource } from './helpers/extract-decl.js';
 import { resolveCountryCode } from '../src/lib/countries.js';
+import { customsDefaults } from '../src/lib/customs-defaults.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -57,13 +58,13 @@ describe('Shippo Customs & Country Helpers', () => {
       incotermMatch[0] + '\nreturn resolveShippoIncoterm(destCountryCode);'
     );
 
-    buildShippoCustomsDeclaration = new Function('$', 'normalizeCountryCode', 'readShippoCustomsValue', 'params',
+    buildShippoCustomsDeclaration = new Function('customsDefaults', '$', 'normalizeCountryCode', 'readShippoCustomsValue', 'params',
       `const { sfName, sfCountryCode, stCountryCode, spWeight, spWeightUnit } = params;\n` +
       incotermMatch[0] + '\n' +
       netWeightMatch[0] + '\n' +
       declMatch[0] + '\n' +
       `return buildShippoCustomsDeclaration({ sfName, sfCountryCode, stCountryCode, spWeight, spWeightUnit });`
-    );
+    ).bind(null, customsDefaults);
   });
 
   describe('normalizeCountryCode', () => {

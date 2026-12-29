@@ -23,7 +23,7 @@
 //                              senders?: [{ from, rule }], turnedDown?: [{ from, n }] }
 //   receiptInbox/{messageId} { from, subject, receivedAt, text, facts, looksLike, hasFile, fileName, fileType, createdAt, state,
 //                              skip?, order?, link?, drive?, missed?, said?, batch?, of? }
-// `missed` names the files that couldn't be kept: [{ name, why: "big" | "type" }]. The owner looks at each one.
+// `missed` names the files that couldn't be kept: [{ name, why: "big" | "type" | "more" }], more being a second PDF beside the one kept. The owner looks at each one.
 //
 // Receipt finder (28 December 2026): one email can bring many receipts (`batch`, `of`). Each waits as its own; the email is
 // binned when the last of them is dealt with, so a done one stays hidden here until then and is never read again.
@@ -140,7 +140,7 @@ function receiptInboxActions({ url, shopId, serviceKey, requireAdmin, db, readEm
     const { isReceipt, ...found } = facts || {};
     const order = email.order && typeof email.order === "object" ? email.order : null;
     const said = file ? saidTotal(email.text) : "";
-    const missed = (Array.isArray(email.missed) ? email.missed : []).slice(0, 5).map((f) => ({ name: String(f?.name || "attachment").slice(0, 120), why: f?.why === "big" ? "big" : "type" }));
+    const missed = (Array.isArray(email.missed) ? email.missed : []).slice(0, 5).map((f) => ({ name: String(f?.name || "attachment").slice(0, 120), why: ["big", "more"].includes(f?.why) ? f.why : "type" }));
     await drafts().doc(email.id).set({
       from: String(email.from || "").slice(0, 200), subject: String(email.subject || "").slice(0, 200), receivedAt: String(email.receivedAt || ""),
       text: String(email.text || "").slice(0, TEXT_KEPT), facts: filledFacts(facts ? found : null, order), looksLike: isReceipt !== "no",

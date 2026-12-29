@@ -61,23 +61,43 @@ export function receiptAddress(base, shopId, code) {
   return name && domain && CODE.test(code ?? "") ? `${name}+${shopId}.${code}@${domain}` : "";
 }
 
+// Papers that come with a receipt and aren't one, in English and French. An invoice and a receipt side by side are the
+// two papers of one payment (card companies send both), so only a second of the same kind is another cost.
+const plain = (name) => String(name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ");
+const BESIDE = /\b(terms|conditions|termes|cgv|policy|politique|warranty|garantie|manual|guide|instructions?|brochure|catalogu?e|flyer|returns?|retours?|packing|bordereau|waybill|label|etiquette|certificate|certificat|quote|quotation|devis|w9)\b/;
+const kindOf = (name) => (/\b(receipt|recu)/.test(plain(name)) ? "receipt" : /\b(invoice|facture|bill)/.test(plain(name)) ? "invoice" : "");
+
+/** The other PDFs that may be costs of their own, beside the one kept. Pure. */
+export function extraReceipts(files = [], kept = null) {
+  if (kept?.type !== "application/pdf") return [];
+  const one = kindOf(kept.name);
+  const rest = files.filter((f) => f.type === "application/pdf" && !(f.size > FILE_MAX_BYTES) && !BESIDE.test(plain(f.name)));
+  const at = rest.findIndex((f) => f.name === kept.name);
+  if (at >= 0) rest.splice(at, 1);
+  // The kept one's other half, once: two invoices with a receipt each are still two costs.
+  const half = one ? rest.findIndex((f) => kindOf(f.name) && kindOf(f.name) !== one) : -1;
+  if (half >= 0) rest.splice(half, 1);
+  return one && rest.some((f) => kindOf(f.name) === one) ? rest.filter((f) => !kindOf(f.name) || kindOf(f.name) === one) : rest;
+}
+
 /** The file worth keeping as the receipt: a PDF first, else the largest photo (a logo in a signature is small). One too big to keep never hides one that fits. Pure. */
 export function bestFile(files = []) {
   const fits = files.filter((f) => !(f.size > FILE_MAX_BYTES));
-  const pdf = fits.find((f) => f.type === "application/pdf");
-  if (pdf) return pdf;
+  const pdfs = fits.filter((f) => f.type === "application/pdf");
+  if (pdfs.length) return pdfs.find((f) => !BESIDE.test(plain(f.name))) ?? pdfs[0];
   const photos = fits.filter((f) => f.size >= 20_000).sort((a, b) => b.size - a.size);
   return photos[0] ?? null;
 }
 
 /**
- * The files a shop can't have, so the owner hears about them: [{ name, why: "big" | "type" }]. One of a kind we can't
+ * The files a shop can't have, so the owner hears about them: [{ name, why: "big" | "type" | "more" }]. More is a second PDF that may be another cost. One of a kind we can't
  * open isn't mentioned beside a PDF, which is the receipt then; a photo kept may only be a logo. Pure.
  */
 export function missedFiles({ files = [], unreadable = [] }, kept = null) {
   const missed = [
     ...files.filter((f) => f.size > FILE_MAX_BYTES).map((f) => ({ name: f.name, why: "big" })),
     ...(kept?.type === "application/pdf" ? [] : unreadable.map((f) => ({ name: f.name, why: "type" }))),
+    ...extraReceipts(files, kept).map((f) => ({ name: f.name, why: "more" })),
   ];
   return missed.slice(0, 5).map((f) => ({ ...f, name: String(f.name).slice(0, 120) }));
 }

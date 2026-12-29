@@ -69,7 +69,7 @@ export function batchCustomsDeclaration({ signer, originCountry = 'CA', destCoun
     certify: true,
     certify_signer: signer,
     contents_type: 'MERCHANDISE',
-    contents_explanation: 'Printed books',
+    contents_explanation: description || 'Printed books',
     non_delivery_option: 'RETURN',
     incoterm: destCountry === 'US' ? 'DDP' : 'DDU',
     eel_pfc: 'NOEEI_30_37_a',

@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fakeRegistry } from "../../setup/fakes.js";
 import { hashServiceKey } from "../email/http.js";
-import { createReceiptMail } from "./index.js";
+import { bestFile, createReceiptMail, missedFiles } from "./index.js";
 import { attachedEmails, parseMessage } from "./mailbox.js";
 import { headerText, parseEmailFile } from "./mime.js";
 import { orderFacts, receiptLink, sentThroughDrive, skipReason } from "./signals.js";
@@ -173,4 +173,17 @@ test("a photo we can't open, sent along with forwarded emails, is still mentione
   w.google.add(gmailBatch({ id: "18f00000000000c9", to: w.address, emails: [receipt(1)], files: [heic] }));
   const { emails } = await w.pull();
   assert.deepEqual(emails.map((e) => [e.id, e.missed]), [["18f00000000000c9_0", [{ name: "IMG_1.heic", why: "type" }]], ["18f00000000000c9_1", undefined]]);
+});
+
+test("a second PDF that may be another cost is named; terms, and an invoice beside its receipt, are not", () => {
+  const pdf = (name, size = 1000) => ({ name, type: "application/pdf", size });
+  const more = (...names) => { const files = names.map((n) => pdf(n)), kept = bestFile(files); return [kept.name, ...missedFiles({ files }, kept).map((f) => `${f.why}:${f.name}`)]; };
+  assert.deepEqual(more("INV-1.pdf", "INV-2.pdf"), ["INV-1.pdf", "more:INV-2.pdf"]);
+  assert.deepEqual(more("invoice.pdf", "invoice.pdf"), ["invoice.pdf", "more:invoice.pdf"]);
+  assert.deepEqual(more("Invoice-A1.pdf", "Receipt-77.pdf"), ["Invoice-A1.pdf"]);
+  assert.deepEqual(more("Facture_12.pdf", "Reçu_12.pdf"), ["Facture_12.pdf"]);
+  assert.deepEqual(more("Invoice-1.pdf", "Receipt-1.pdf", "Invoice-2.pdf", "Receipt-2.pdf"), ["Invoice-1.pdf", "more:Invoice-2.pdf"]);
+  assert.deepEqual(more("Terms_and_Conditions.pdf", "Invoice-9.pdf", "packing slip.pdf"), ["Invoice-9.pdf"]);
+  assert.deepEqual(more("Terms.pdf"), ["Terms.pdf"]);
+  assert.deepEqual(missedFiles({ files: [pdf("a.pdf"), { name: "logo.png", type: "image/png", size: 50_000 }] }, pdf("a.pdf")), []);
 });

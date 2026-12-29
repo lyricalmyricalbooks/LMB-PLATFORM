@@ -2,6 +2,7 @@
 // never paid for twice, never bought for details other than the ones priced,
 // and never refunded in another label's place.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { customsDefaults, productCustoms } from '../src/lib/customs-defaults.js';
 import { buildHarness, extractDecl } from './helpers/extract-decl.js';
 import { normalizeShippingOrderNumber, persistManualShippingLink } from '../src/lib/shipping-reconciliation.js';
 import { findOrderInAnyBook } from '../src/lib/ship-queue.js';
@@ -277,7 +278,7 @@ function canadaPost({ confirm = async () => true, buyLabel, settings = {}, save 
     names: ['buyCanadaPostLabelHandler', 'setCanadaPostPurchaseBusy', 'readCanadaPostParcel', 'canadaPostQuoteKey', 'calculateCanadaPostRatesHandler', 'voidCanadaPostLabelAction', 'shopCurrency', 'valueInShopMoney'],
     deps: {
       $, TAX_CENTER, states, ...pending, normalizeShippingOrderNumber, findOrderInAnyBook, hasNoPostalCodes,
-      showToast: m => toasts.push(m), normalizeCountryCode: c => c,
+      showToast: m => toasts.push(m), normalizeCountryCode: c => c, customsDefaults, readShippoCustomsValue: (id, fallback) => $(id)?.value || fallback,
       resolveCanadaPostCredentials: () => ({ apiKey: 'k', apiSecret: 's', customerNumber: '0007654321', contractId: '' }),
       validateCanadaPostAccount: () => ({ ok: true, errors: [], customerNumber: '0007654321' }),
       currentLiveReadiness: () => ({ blockers: [] }), renderLiveReadinessChecklist: noop, currentDutyPrepaymentRoute: () => ({}),
@@ -550,7 +551,7 @@ it('a batch parcel uses the tariff code saved on the item', async () => {
   const fetchBatchRates = buildHarness({
     names: ['fetchBatchRates'],
     deps: {
-      BOOKS: { mug: { shipHsCode: '691200' } }, scaledParcel, batchCustomsDeclaration, normalizeCountryCode: c => c, getFallbackShippingPhone: v => v,
+      productCustoms, BOOKS: { mug: { shipHsCode: '691200' } }, scaledParcel, batchCustomsDeclaration, normalizeCountryCode: c => c, getFallbackShippingPhone: v => v,
       resolveBookPresetSpecs: () => ({ specs: { length: 1, width: 1, height: 1, weight: 1 } }),
     },
     returns: 'fetchBatchRates',
