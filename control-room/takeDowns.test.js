@@ -252,3 +252,33 @@ test("with more taken down than one day's look can hold, every one still gets it
   assert.ok((await w.store.list()).every((one) => one.lookedAt));
   assert.deepEqual((await w.desk.waiting()).map((n) => n.id), [id]);
 });
+
+test("a put-back always wins over a press on Take it off again, and one that stopped halfway can be finished", async () => {
+  const w = await world();
+  const { id } = await w.desk.down(ADMIN, down());
+  await w.shopData.set("moth", "books/knife", { title: "Switchblade", status: "published" });
+  const real = w.registry.getShop;
+  let once = true;
+  // The put-back lands while the other press looks the shop up.
+  w.registry.getShop = async (shopId) => { if (once) { once = false; await w.desk.back(ADMIN, { id }); } return real(shopId); };
+  await assert.rejects(w.desk.again(ADMIN, { id }), { status: 409 });
+  w.registry.getShop = real;
+  assert.deepEqual([(await w.book("knife")).status, Object.keys(await w.list())], ["published", []]);
+
+  // And while it is archiving.
+  await w.desk.down(ADMIN, down());
+  await w.shopData.set("moth", "books/knife", { title: "Switchblade", status: "published" });
+  const change = w.shopData.changeField;
+  w.shopData.changeField = async (...args) => { w.shopData.changeField = change; await w.desk.back(ADMIN, { id }); return change(...args); };
+  await assert.rejects(w.desk.again(ADMIN, { id }), { status: 409 });
+  assert.deepEqual([(await w.book("knife")).status, Object.keys(await w.list())], ["published", []]);
+
+  await w.desk.down(ADMIN, down());
+  w.shopData.changeField = async () => { throw new Error("busy"); };
+  await assert.rejects(w.desk.back(ADMIN, { id }));
+  w.shopData.changeField = change;
+  const view = await w.desk.read(ADMIN);
+  assert.deepEqual([standsAt(view.items[0])[1], view.waiting], ["Not back yet", 1]);
+  await w.desk.back(ADMIN, { id });
+  assert.deepEqual([standsAt((await w.desk.read(ADMIN)).items[0])[1], (await w.book("knife")).status], ["Put back", "published"]);
+});
