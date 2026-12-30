@@ -13,16 +13,17 @@ export const REASONS = Object.freeze({
   other: { words: "Something else", en: "", fr: "" },
 });
 
+const ofShop = (name) => `${name}${/s$/i.test(name) ? "’" : "’s"}`;
 /** The letter that goes with it, in the owner's language: what, why, and how to ask us to look again. */
 export function downWords({ title, shop, why, owner = "", me, french = false }) {
   return french
     ? { subject: `Nous avons retiré « ${title} » de votre site`, body: `Bonjour${owner ? ` ${owner}` : ""},\n\nNous avons retiré « ${title} » du site de ${shop}.\n\nPourquoi : ${why}\n\nLe produit est toujours dans votre boutique, et vous pouvez le modifier. Les commandes déjà passées ne changent pas. Tous vos autres produits restent en vente.\n\nSi vous l’avez corrigé, ou si vous pensez que nous avons tort, répondez à ce message en nous disant pourquoi. Nous regarderons de nouveau et nous vous répondrons.\n\n${me}` }
-    : { subject: `We took “${title}” off your website`, body: `Hi${owner ? ` ${owner}` : ""},\n\nWe took “${title}” off ${shop}’s website.\n\nWhy: ${why}\n\nThe product is still in your shop, and you can change it. Orders you already have don’t change. Everything else you sell stays on sale.\n\nIf you’ve put it right, or you think we got this wrong, answer this message and tell us why. We’ll look again and write back.\n\n${me}` };
+    : { subject: `We took “${title}” off your website`, body: `Hi${owner ? ` ${owner}` : ""},\n\nWe took “${title}” off ${ofShop(shop)} website.\n\nWhy: ${why}\n\nThe product is still in your shop, and you can change it. Orders you already have don’t change. Everything else you sell stays on sale.\n\nIf you’ve put it right, or you think we got this wrong, answer this message and tell us why. We’ll look again and write back.\n\n${me}` };
 }
 export function backWords({ title, shop, owner = "", me, french = false }) {
   return french
     ? { subject: `« ${title} » est de retour sur votre site`, body: `Bonjour${owner ? ` ${owner}` : ""},\n\nNous avons regardé de nouveau, et « ${title} » peut être vendu sur le site de ${shop}. Merci de votre patience.\n\n${me}` }
-    : { subject: `“${title}” can go back on your website`, body: `Hi${owner ? ` ${owner}` : ""},\n\nWe looked again, and “${title}” can be sold on ${shop}’s website. Thank you for your patience.\n\n${me}` };
+    : { subject: `“${title}” can go back on your website`, body: `Hi${owner ? ` ${owner}` : ""},\n\nWe looked again, and “${title}” can be sold on ${ofShop(shop)} website. Thank you for your patience.\n\n${me}` };
 }
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -134,7 +135,7 @@ export function createTakeDownsPage({ el, api, host, addButton, day, unread, wai
     const why = el("textarea", { className: "rp-input", rows: 2, maxLength: 400, value: REASONS[picked][lang] });
     const words = () => downWords({ title: product.title, shop: shop.name, why: why.value.trim(), owner, me: mine(), french: shop.french });
     const subject = el("input", { className: "rp-input", maxLength: 140, value: words().subject });
-    const letter = el("textarea", { className: "rp-input", rows: 11, maxLength: 5000, value: words().body });
+    const letter = el("textarea", { className: "rp-input", rows: 15, maxLength: 5000, value: words().body });
     const tell = el("input", { type: "checkbox", checked: !shop.testShop, disabled: shop.testShop });
     const said = trouble();
     const go = el("button", { type: "submit", className: "rp-btn rp-btn-danger" });
@@ -146,7 +147,7 @@ export function createTakeDownsPage({ el, api, host, addButton, day, unread, wai
     const body = el("form", { className: "cr-write", noValidate: true }, productCard(product, shop),
       shop.before ? el("p", { className: "rp-hint", textContent: `${shop.name} had ${plural(shop.before, "product")} taken down in the last year.` }) : null,
       el("div", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "Why?" }), picks({ el }, Object.entries(REASONS).map(([id, one]) => ({ id, words: one.words })), picked, (id) => { picked = id; if (!ownWhy || !why.value.trim()) { why.value = REASONS[id][lang]; ownWhy = false; } show(); if (id === "other") why.focus(); }, "Why")),
-      field("What the owner reads on the product", why), 
+      field("What the owner reads on the product", why),
       el("label", { className: "rp-check" }, tell, el("span", { textContent: shop.testShop ? "A test shop has no owner to write to" : `Write to ${owner || "the owner"}` })), mail,
       el("p", { className: "rp-hint", textContent: "Nobody can buy it from now on, and it leaves the website within minutes. Nothing is deleted, orders already placed stay, and you can put it back." }), said, el("div", { className: "cr-write-foot" }, go));
     body.addEventListener("submit", async (event) => {
@@ -174,7 +175,7 @@ export function createTakeDownsPage({ el, api, host, addButton, day, unread, wai
       item.gone ? null : press("Put it back", "secondary", () => putBack(item)),
     ] : [];
     openDrawer(item.title, null, [
-      facts({ el }, [["Shop", item.shopName], ["Now", words], ["Why", item.why], ["Its page", link(item.address, item.address ? "Open it" : "Has no website yet")], item.state === "back" && item.back?.onSale === false ? ["On sale", "Not yet: it wasn’t on sale before, or the owner changed it since"] : null]),
+      facts({ el }, [["Shop", item.shopName], ["Now", words], ["Why", item.why], item.address ? ["Its page", link(item.address, "Open it")] : null, item.state === "back" && item.back?.onSale === false ? ["On sale", "Not yet: it wasn’t on sale before, or the owner changed it since"] : null]),
       el("ul", { className: "cr-steps-taken" }, ...steps.map((words) => el("li", { textContent: words }))),
       said, el("div", { className: "cr-card-actions" }, ...actions, press(`See ${item.shopName}`, "ghost", () => { closeDrawer(); openShop(item.shopId); })),
     ]).classList.add("cr-fix");

@@ -213,6 +213,7 @@
 .rp.cl .cr-product p { margin: 0; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .rp.cl .cr-product-photo { width: 48px; height: 48px; flex: none; object-fit: cover; border-radius: var(--rp-corner-s); }
 .rp.cl .cr-product > .cr-product-photo { width: 76px; height: 76px; }
+.rp.cl :is(.cr-product, .cr-row-facts) a { color: inherit; text-underline-offset: 3px; }
 .rp.cl .cr-write-part { display: grid; gap: 16px; }
 .rp.cl .cr-write-part[hidden] { display: none; }
 .rp.cl .cr-steps-taken { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 6px; font-size: 14px; color: var(--rp-text-muted); }
