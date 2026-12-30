@@ -111,6 +111,22 @@ test("a shop that comes back pays running costs from that day, not for its close
   assert.deepEqual((await long.billing.billRunningCosts({ month: "2027-03", costs: { moth: 300 } })).billed, [{ shopId: "moth", cents: 300 }], "a whole month back is paid in full");
 });
 
+test("the days a shop paid for before it closed are still billed when it comes back", async () => {
+  const w = world({ start: "2026-10-01T00:00:00Z" });
+  const fern = await w.start("fern");
+  await w.addCard("fern");
+  w.at("2026-11-20T00:00:00Z");
+  await w.event("customer.subscription.updated", w.stripe.payMonth(fern.subscriptionId));
+  w.at("2026-12-20T00:00:00Z");
+  await w.billing.endPlan({ shopId: "fern" });
+  w.at("2027-01-01T00:00:00Z");
+  await w.billing.reopen({ shopId: "fern" });
+  await w.addCard("fern");
+  w.at("2027-01-03T12:00:00Z");
+  // 19 of December's 31 days.
+  assert.deepEqual((await w.billing.billRunningCosts({ month: "2026-12", costs: { fern: 3100 } })).billed, [{ shopId: "fern", cents: 1900 }]);
+});
+
 test("a brand-new second shop, with no trial, pays its whole measured month", async () => {
   const w = world({ start: "2026-12-01T00:00:00Z" });
   await w.start("one");

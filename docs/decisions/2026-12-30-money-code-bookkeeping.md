@@ -14,3 +14,10 @@ Part one is `2026-12-30-money-code.md`. Same way of working: a wrong figure firs
 - **One way to round.** Money pages use `roundCents` and `toCents` from the stockroom; a test fails on a private copy.
 - **Still open:** tax on stockroom invoices is not in the return. The books don't know where that customer is, so it needs a
   decision first.
+
+## Corrections to the first round (#1843)
+
+- A shop that closes and comes back still pays running costs for the days it was open before closing. The closed days are
+  kept in `stoppedTimes`, like days paused for not paying (`services/billing/runningCost.js`).
+- An order priced again after its discount ended forgets what that discount took off each line.
+- The checkout page shares a capped buy-some-get-some saving between paper and digital goods exactly like the server.

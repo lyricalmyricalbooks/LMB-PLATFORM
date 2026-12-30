@@ -222,6 +222,16 @@ export function fromSubscription(sub) {
 }
 
 /**
+ * Back after its plan had ended: the days it paid for before it closed still count, never the old free trial. The closed
+ * time is in `stoppedTimes`; a plan that ended before that was kept counts from today.
+ */
+export function paidFromWhenBack(row, today) {
+  if (!row.stoppedTimes?.length || row.stoppedTimes.at(-1).to) return today;
+  const from = [row.trialEnd, row.paidFrom].filter(Boolean).sort().at(-1) ?? null;
+  return from && from > today ? today : from;
+}
+
+/**
  * The record of apps a plan change dropped with the month's end still to come (so the press could change their mind):
  * each `{ app, at, keptAt, closedAt }`, oldest first, the last 20 kept. The control room counts how many were kept
  * (control-room/appsClosing.js). An app already waiting to close isn't dropped twice.
@@ -329,8 +339,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
   }
 
   /**
-   * The part of `month` this shop pays running costs for: not its trial, nor the time it was paused for not paying, nor
-   * anything before `paidFrom`, the day a plan that had ended was started again.
+   * The part of `month` this shop pays running costs for: not its trial, nor the time it was closed or paused for not
+   * paying, nor anything before `paidFrom` (kept when a plan that had ended is started again).
    */
   const shareOf = (row, month) => paidShare({ month, paidFrom: [row.trialEnd, row.paidFrom].filter(Boolean).sort().at(-1), pauses: stoppedTimes(row, row, at()) });
 
@@ -945,8 +955,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         // The fee this plan started on, which it keeps (ownPrice).
         feeCents,
         seasonPause: null, endsByUs: false,
-        // Back after its plan had ended: running costs count from today, never the closed time or the old free trial.
-        paidFrom: existing?.subscriptionId && !trial ? at() : null,
+        paidFrom: existing?.subscriptionId && !trial ? paidFromWhenBack(existing, at()) : null,
         ...invited,
         // The language is the person's, like setEmailLanguage: one chosen now is the account's; none keeps the account's.
         ...(chosen ? { language: chosen } : languageOf(others, customer.customerId)),

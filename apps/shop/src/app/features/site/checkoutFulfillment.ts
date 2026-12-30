@@ -49,8 +49,11 @@ export function discountedPhysicalSubtotal(items: CatalogFulfillmentItem[], disc
     const units = eligible.flatMap(item => Array.from({ length: item.quantity }, () => ({ price: cents(item.price), physical: item.physical })));
     units.sort((a, b) => b.price - a.price);
     const count = Math.floor(units.length / setSize) * getQty;
-    const physicalDiscount = (count ? units.slice(-count) : []).filter(unit => unit.physical).reduce((sum, unit) => sum + Math.round(unit.price * bogoPercent(discount.getDiscountValue) / 100), 0);
-    return Math.max(0, physicalCents - Math.min(physicalDiscount, discountCents)) / 100;
+    const discountedUnits = count ? units.slice(-count) : [];
+    const worth = (list: typeof units) => list.reduce((sum, unit) => sum + Math.round(unit.price * bogoPercent(discount.getDiscountValue) / 100), 0);
+    const physicalDiscount = worth(discountedUnits.filter(unit => unit.physical)), allDiscount = worth(discountedUnits);
+    // With a limit on the offer, the shelf items carry only their share of it (shared/localFulfillment.ts).
+    return Math.max(0, physicalCents - (allDiscount > discountCents ? Math.round(discountCents * physicalDiscount / allDiscount) : physicalDiscount)) / 100;
   }
   const eligibleCents = eligible.reduce((sum, item) => sum + cents(item.price) * item.quantity, 0);
   const eligiblePhysicalCents = eligible.filter(item => item.physical).reduce((sum, item) => sum + cents(item.price) * item.quantity, 0);

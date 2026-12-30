@@ -1579,7 +1579,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
       }
     }
     // Only fields the browser may describe are kept; everything that prices or ships comes from the catalog.
-    const { components: _c, promoGift: _p, giftCard: _g, giftCardDetails: _d, addOns: _a, bundle: _b, basePrice: _bp, wholesale: _w, memberPrice: _mp, chosenPrice: _cp, amount: _am, earlyGuest: _eg, repeat: _r, ...rest } = requested;
+    const { components: _c, promoGift: _p, giftCard: _g, giftCardDetails: _d, addOns: _a, bundle: _b, basePrice: _bp, wholesale: _w, memberPrice: _mp, chosenPrice: _cp, amount: _am, earlyGuest: _eg, repeat: _r, discountCents: _dc, ...rest } = requested;
     // Each part weighs what its chosen edition weighs (falling back to the book).
     const partWeights = components.map(part => {
       const partBook = booksById[part.id] || {};

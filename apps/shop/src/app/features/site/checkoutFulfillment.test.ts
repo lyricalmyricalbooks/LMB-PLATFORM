@@ -34,3 +34,13 @@ it('mirrors the server for a free gift: only a physical gift line is paid for by
   expect(discountedPhysicalSubtotal(digitalGift, 8, discount, catalog)).toBe(server.discountedPhysicalSubtotal(digitalGift.map(item => ({ ...item, digital: !item.physical })), 8, discount, {}));
   expect(discountedPhysicalSubtotal(digitalGift, 8, discount, catalog)).toBe(20);
 });
+
+it('mirrors the server for a buy-some-get-some offer with a limit: shelf items carry only their share', async () => {
+  const { createRequire } = await import('node:module');
+  const server = createRequire(import.meta.url)('../../../../functions/shared/localFulfillment.js');
+  const items = catalogFulfillmentItems([{ id: 'print', price: 50, quantity: 2 }, { id: 'print', price: 40, quantity: 1 }, { id: 'mixed', variantId: 'epub', price: 40, quantity: 1 }], books)!;
+  const discount = { type: 'bogo', buyQuantity: 1, getQuantity: 1, getDiscountValue: 100, appliesTo: 'all' };
+  // Both 40.00 copies are free, but the offer stops at 10.00: half of it is the paper copy's.
+  expect(discountedPhysicalSubtotal(items, 10, discount, books)).toBe(135);
+  expect(discountedPhysicalSubtotal(items, 10, discount, books)).toBe(server.discountedPhysicalSubtotal(items.map(item => ({ ...item, digital: !item.physical })), 10, discount, {}));
+});

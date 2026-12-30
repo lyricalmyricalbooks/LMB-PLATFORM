@@ -98,18 +98,22 @@ export function paidShare({ month, paidFrom, endedAt, pauses = [] }) {
 }
 
 const UNPAID = new Set(["paused", "incomplete", "unpaid"]);
+const ENDED = new Set(["canceled", "incomplete_expired"]);
 /** Is this plan paused for not paying (or waiting for its first card)? A season's break the press chose is not, while it pays. */
 export const stoppedForPay = (row) => row?.access === "paused" && (!row.seasonPause || UNPAID.has(row.status));
 
+/** Has nothing to pay for: paused for not paying, or its plan has ended. */
+const stopped = (row) => stoppedForPay(row) || ENDED.has(row?.status);
+
 /**
- * When a shop was paused for not paying, oldest first: [{ from, to }], the last with `to: null` while it still is
+ * When a shop was paused for not paying or closed, oldest first: [{ from, to }], the last with `to: null` while it still is
  * (Julian, 28 December 2026: no running costs build up then). `before` is the billing row as it was, `row` as it is
  * saved now. A pause from before this was kept starts at the row's `troubleSince`.
  */
 export function stoppedTimes(before, row, at) {
   const times = before?.stoppedTimes ?? [];
   const running = times.length > 0 && !times.at(-1).to;
-  if (stoppedForPay(row)) return running ? times : [...times, { from: (stoppedForPay(before) && before.troubleSince) || at, to: null }].slice(-24);
+  if (stopped(row)) return running ? times : [...times, { from: (stoppedForPay(before) && before.troubleSince) || at, to: null }].slice(-24);
   if (running) return [...times.slice(0, -1), { ...times.at(-1), to: at }];
   return stoppedForPay(before) && before.troubleSince ? [...times, { from: before.troubleSince, to: at }] : times;
 }
