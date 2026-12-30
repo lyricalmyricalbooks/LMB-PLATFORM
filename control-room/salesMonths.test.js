@@ -2,7 +2,7 @@
 // count, practice and test shops left out, and never two currencies in one sum.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { countSales } from "./sales.js";
+import { countSales, ordersSince } from "./sales.js";
 import { countMonths, monthsBefore, shopSales } from "./salesMonths.js";
 import { besideLast, sheetOf } from "./ui/salesPage.js";
 import { fakeShopData } from "../accounts/fakes.js";
@@ -57,6 +57,15 @@ test("a busy shop's month is never cut short by the next day's count", async () 
   assert.equal(first.sales.months["2026-11"].orders, 5100);
   const next = await count(shopData, first, NOW + DAY);
   assert.equal(next.sales.months["2026-11"].orders, 5100);
+});
+
+test("reading goes on to the last order, and a page that can't move on fails instead of counting short", async () => {
+  const at = (i) => new Date(Date.parse("2026-01-02T00:00:00Z") + i * 60_000).toISOString();
+  const many = Array.from({ length: 61_500 }, (_, i) => ({ id: `o${i}`, data: { paymentStatus: "paid", createdAt: at(i), total: 1 } }));
+  const found = await ordersSince({ find: async (id, path, { where, limit }) => { const start = many.findIndex((one) => one.data.createdAt >= where[0][2]); return many.slice(start, start + limit); } }, "moth", "2026-01-01");
+  assert.equal(found.length, 61_500);
+  const stuck = Array.from({ length: 1000 }, (_, i) => ({ id: `s${i}`, data: { createdAt: at(0) } }));
+  await assert.rejects(ordersSince({ find: async () => stuck }, "moth", "2026-01-01"), /more than 1000 orders/);
 });
 
 test("the page: one currency at a time, the same days of last month, the best first, test shops never", async () => {

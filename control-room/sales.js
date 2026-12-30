@@ -24,7 +24,6 @@ export const SALES_DAYS = SALES_WEEKS * 7;
 /** Days read again each time: an order placed the evening before may have been paid after the last count. */
 const AGAIN_DAYS = 3;
 const PAGE = 1000;
-const MOST_PAGES = 60;
 const FIELDS = ["paymentStatus", "isTest", "sandboxPayment", "source", "createdAt", "total"];
 
 const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -35,18 +34,19 @@ function add(days, day, orders, cents) {
   days[day] = { orders: was.orders + orders, cents: was.cents + cents };
 }
 
-/** Every order since `from` (a day), a page at a time, so a busy shop's count is never cut short. */
+/** Every order since `from` (a day), a page at a time to the very last one: a count is whole or it fails, never cut short. */
 export async function ordersSince(shopData, shopId, from) {
   const seen = new Map();
   let since = `${from}T00:00:00.000Z`;
-  for (let page = 0; page < MOST_PAGES; page += 1) {
+  for (;;) {
     const found = await shopData.find(shopId, "orders", { where: [["createdAt", ">=", since]], orderBy: [["createdAt", "asc"]], limit: PAGE, select: FIELDS });
     const before = seen.size;
     for (const { id, data } of found) seen.set(id, data);
-    if (found.length < PAGE || seen.size === before) break;
+    if (found.length < PAGE) return [...seen.values()];
+    // A whole page of one moment would be read for ever.
+    if (seen.size === before) throw new Error(`more than ${PAGE} orders at ${since}`);
     since = found.at(-1).data.createdAt;
   }
-  return [...seen.values()];
 }
 
 /** A real sale: paid, not practice, not brought over from an old shop. */
