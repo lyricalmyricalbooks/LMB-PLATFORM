@@ -178,7 +178,8 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
   async function keep(item, error) {
     const before = await outbox.get(item.id);
     const next = before ? { ...item, since: before.since, tries: before.tries ?? 0, status: before.status, nextAt: before.status === "held" ? before.nextAt : item.nextAt, ...(before.mayHaveGone ? { mayHaveGone: true } : {}) } : item;
-    await outbox.put(item.id, mayHaveGone(error) ? { ...heldItem(next), mayHaveGone: true } : next);
+    const row = mayHaveGone(error) ? { ...heldItem(next), mayHaveGone: true } : next;
+    await (before ? outbox.back(item.id, row) : outbox.put(item.id, row));
   }
 
   /** Sends one from the line, after taking it for itself. { gone } or { busy } when it isn't there to send. */
@@ -188,7 +189,7 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
     const { sendingUntil, ...item } = taken.item;
     // Its last sender stopped halfway. The sent log says if it got through; if not, nobody knows.
     if (taken.unsure && !asked && (await sentLog.get(id))?.status !== "sent") {
-      await outbox.put(id, { ...heldItem(item), mayHaveGone: true });
+      await outbox.back(id, { ...heldItem(item), mayHaveGone: true });
       return { sent: false, held: true };
     }
     try {
@@ -199,8 +200,8 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
       // The email itself was refused (an address that isn't one): trying again can't help, so a person decides.
       const refused = error?.retryable === false && error?.setup !== true;
       const unsure = mayHaveGone(error);
-      if (refused || unsure || item.status === "held") await outbox.put(id, { ...heldItem(next), ...(unsure ? { mayHaveGone: true } : {}) });
-      else await outbox.put(id, { ...next, nextAt: againAt(asked ? 0 : tries, now().getTime()) });
+      if (refused || unsure || item.status === "held") await outbox.back(id, { ...heldItem(next), ...(unsure ? { mayHaveGone: true } : {}) });
+      else await outbox.back(id, { ...next, nextAt: againAt(asked ? 0 : tries, now().getTime()) });
       return { sent: false, held: refused || unsure, stop: !refused, error };
     }
     await outbox.remove(id);
@@ -218,14 +219,14 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
     if (busy) return { id: null, alreadySent: true };
     if (item && (item.mayHaveGone || unsure) && (await sentLog.get(id))?.status !== "sent") {
       const { sendingUntil, ...rest } = item;
-      await outbox.put(id, { ...heldItem(rest), mayHaveGone: true });
+      await outbox.back(id, { ...heldItem(rest), mayHaveGone: true });
       throw Object.assign(new BadEmailError("This email may have arrived already. It waits for a yes in the control room, under Email."), { retryable: false });
     }
     let answer;
     try { answer = await deliver(message); } catch (error) {
       // Refused for good: a person decides, and it stops being anybody's to send.
       const left = item && error?.retryable === false && error?.setup !== true ? await outbox.get(id) : null;
-      if (left) { const { sendingUntil, ...rest } = left; await outbox.put(id, heldItem({ ...rest, lastError: error.message })); }
+      if (left) { const { sendingUntil, ...rest } = left; await outbox.back(id, heldItem({ ...rest, lastError: error.message })); }
       throw error;
     }
     await outbox.remove(id);
@@ -363,7 +364,7 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
       if (!was || !outbox) return 0;
       if (!to) return takeOff({ to: was });
       const theirs = (await outbox.find({ to: was })).filter((item) => !item.kind.startsWith("recovery-"));
-      for (const item of theirs) await outbox.put(item.id, { ...item, to, toKey: to.toLowerCase() });
+      for (const item of theirs) await outbox.readdress(item.id, to);
       return theirs.length;
     },
 
