@@ -1,6 +1,6 @@
 // The colour bands' pieces (bandLayout.ts says which colour, styles/page-parts.css `.fm-band*` and `.fm-stand*` the look): products
 // standing in a row at the foot of a band, and the Products part drawn as one band.
-import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useCurrency } from "../../CurrencyContext";
 import { bandColours, bandVars, productColour, standSizes } from "./bandLayout";
 import { quickAddChoice } from "./buyable";
@@ -50,10 +50,34 @@ export function StandingProducts({ items, design, sizes, showPrice = true, eager
 /** Letters in the longest line of a giant word, for the size that just fits the page. */
 const lettersOf = (text: string) => Math.max(1, ...text.split("\n").map((l) => Array.from(l.trim()).length));
 
+/** How wide a giant word really is, in em. The letter count is only a guess: "Home" or a wide font runs past it. It is read again
+ *  when the font arrives or the words change, and only ever makes the word smaller (page-looks.css takes the larger of the two). */
+function useWordWidth(text: string) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const word = ref.current;
+    if (!word || typeof ResizeObserver === "undefined") return;
+    let last = 0;
+    const read = () => {
+      const { width, fontSize } = getComputedStyle(word);
+      const em = parseFloat(width) / parseFloat(fontSize);
+      if (!Number.isFinite(em) || Math.abs(em - last) < 0.01) return;
+      last = em;
+      word.style.setProperty("--band-wide", em.toFixed(3));
+    };
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(word);
+    return () => watch.disconnect();
+  }, [text]);
+  return ref;
+}
+
 /** The giant word is a picture of a word: close to its band's colour, so it is never the only place the words are said. */
 export function BandWord({ text, at, style, editable, design }: { text: string; at?: string; style?: CSSProperties; editable?: boolean; design: any }) {
+  const ref = useWordWidth(text);
   const size = { "--band-letters": lettersOf(text), "--band-letter": letterWidth(design?.headingFont) === 0.5 ? 0.42 : 0.56 } as CSSProperties;
-  return <span className="fm-band-word" data-at={at} style={{ ...style, ...size }} aria-hidden="true" data-theme-field={editable ? "title" : undefined}>{text}</span>;
+  return <span ref={ref} className="fm-band-word" data-at={at} style={{ ...style, ...size }} aria-hidden="true" data-theme-field={editable ? "title" : undefined}>{text}</span>;
 }
 
 const CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"];
