@@ -42,8 +42,7 @@
 @media (max-width: 860px) {
   /* One column: the section's form comes first, then Summary (status, schedule, featured), then the checklist. */
   .book-editor-riso .be-body > .be-rail { display: contents; }
-  .book-editor-riso .be-body > .be-rail > .be-rail-card:first-child { order: 1; }
-  .book-editor-riso .be-body > .be-rail > .be-rail-card:last-child { order: 2; }
+    .book-editor-riso .be-body > .be-rail > .be-ready { order: 2; }
   .book-editor-riso .be-rail-summary { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: start; }
   .book-editor-riso .be-rail-cover { width: 76px; }
   .book-editor-riso .be-rail-publish { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
@@ -380,15 +379,18 @@
 
 /* The editor's side list (sizes and colours plan step 11, EditorJumpList.tsx). */
 .book-editor-riso .be-jump-list { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.book-editor-riso .be-jump-list button { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; border: 0; border-radius: var(--rp-corner-s); background: none; color: var(--rp-text-muted); font: inherit; font-size: var(--rp-text-sm); text-align: left; cursor: pointer; }
-.book-editor-riso .be-jump-list button:hover { background: var(--rp-surface-sunken); color: var(--rp-text); }
-.book-editor-riso .be-jump-list button:focus-visible { outline: 3px solid var(--rp-primary); outline-offset: 1px; }
-.book-editor-riso .be-jump-list button[aria-current="true"] { background: var(--rp-surface-sunken); color: var(--rp-text); font-weight: 700; }
+.book-editor-riso .be-jump-part { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; border: 0; border-radius: var(--rp-corner-s); background: none; color: var(--rp-text-muted); font: inherit; font-size: var(--rp-text-sm); text-align: left; cursor: pointer; }
+.book-editor-riso .be-jump-part:hover { background: var(--rp-surface-sunken); color: var(--rp-text); }
+.book-editor-riso .be-jump-part:focus-visible { outline: 3px solid var(--rp-primary); outline-offset: 1px; }
+.book-editor-riso .be-jump-part[aria-current="true"] { background: var(--rp-surface-sunken); color: var(--rp-text); font-weight: 700; }
 .book-editor-riso .be-jump-mark { flex: none; width: 18px; height: 18px; border-radius: 999px; display: grid; place-items: center; border: 1.5px solid var(--rp-border-strong); color: var(--rp-on-primary); }
 .book-editor-riso .be-jump-list [data-state="done"] .be-jump-mark { background: var(--rp-primary); border-color: var(--rp-primary); }
 .book-editor-riso .be-jump-list [data-state="optional"] .be-jump-mark { border-style: dashed; border-color: var(--rp-border); }
 .book-editor-riso .be-jump-label { min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 1100px) { .book-editor-riso .be-jump { display: none; } }
+/* What a part still needs sits under it. A finished check is said by its part's tick, so it shows only on phones. */
+.book-editor-riso .be-jump-list .be-check { margin: 0 0 2px; padding-left: 28px; }
+@media (min-width: 1101px) { .book-editor-riso .be-jump-list .be-check li.is-ok { display: none; } }
+@media (max-width: 1100px) { .book-editor-riso .be-jump-part, .book-editor-riso .be-jump-list > li[data-empty] { display: none; } .book-editor-riso .be-jump-list .be-check { padding-left: 0; } }
 
 /* Search and sharing previews and counters (sizes and colours plan step 12). */
 .book-editor-riso .be-count { margin: 6px 0 0; text-align: right; font: 600 var(--rp-text-xs) var(--rp-font-body); color: var(--rp-text-subtle); font-variant-numeric: tabular-nums; }

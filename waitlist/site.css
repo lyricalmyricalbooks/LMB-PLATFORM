@@ -160,7 +160,10 @@ main:focus { outline: 0; }
 .same thead th { border: 0; font-weight: 600; } .same td:last-child { font-weight: 600; }
 .same + p { margin-top: 20px; max-width: 62ch; color: var(--soft); }
 .own { margin-top: 12px; }
-.own summary { width: fit-content; padding: 20px 0 8px; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; cursor: pointer; }
+.own summary { width: fit-content; padding: 20px 0 8px; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; cursor: pointer; list-style: none; }
+.own summary::-webkit-details-marker { display: none; }
+.own summary::after { content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 0 3px 10px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.own details[open] > summary::after, .own[open] > summary::after { margin-bottom: 0; transform: rotate(-135deg); }
 .own .fields, .own .cost-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; align-items: end; margin: 20px 0; }
 .own label { display: grid; gap: 6px; font-size: 16px; font-weight: 500; }
 .own input, .own select { width: 100%; min-height: 52px; padding: 0 16px; border: 1px solid #8b867b; border-radius: 14px; background: #fff; color: var(--ink); font: 400 18px Archivo, "Helvetica Neue", Arial, sans-serif; }

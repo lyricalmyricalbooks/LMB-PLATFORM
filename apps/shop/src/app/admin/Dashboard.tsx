@@ -1403,16 +1403,14 @@ export function Dashboard() {
     : hiddenPages.has(activePageId) ? ADMIN_MENU : menuWithout(ADMIN_MENU, hiddenPages));
   const activeItem = railItems.find((n) => n.id === activeItemId);
   const sections = activeItem?.children ? itemSections(railMenu, activeItemId, activeItem.children) : null;
-  // Shipping follows Julian's handoff (5 December 2026): its own tab row under the title, no settings column above or beside it.
-  const ownPage = activeTab === "settings" && settingsTab === "shipping";
-  const settingsColumn = !ownPage && !showEditor && !selectedOrder && !!sections && (activeItem?.children?.length ?? 0) > 1;
+  // Shipping keeps the settings column beside it like every other settings page (30 December 2026), with its own tab row.
+  const settingsColumn = !showEditor && !selectedOrder && !!sections && (activeItem?.children?.length ?? 0) > 1;
   // A page's own counts (Bookkeeping's tabs: bank lines, costs to check, receipts missing), on its other tabs.
   const pageTabs = !showEditor && activeItem?.children && activeItem.children.length > 1 ? (
     <PageTabs label={`${activeItem.label} pages`} column={!!sections} current={tabPageId} onPick={(page) => { void openMenuPage(page); }}
       // The open page's own tab carries no count: the page's tiles show it (calmer admin, never the same number twice).
       groups={(sections ?? rowGroups(railMenu, activeItemId, activeItem.children) ?? [{ pages: activeItem.children }]).map((g) => ({ ...g, pages: g.pages.map((p) => (p.id !== activePageId ? { ...p, ...pageLook(p.id, p.label), badge: p.badge || pageCounts[p.id] || 0 } : {
         ...p, ...pageLook(p.id, p.label), badge: 0,
-        // Shipping's sections sit under it in the column on a laptop (calmer admin plan), not as a second tab row.
       })) }))}
       searchable={activeItemId === SETTINGS_ITEM_PREFIX + "general" ? { placeholder: "Find a setting…", match: matchesSettingsQuery } : undefined} />
   ) : null;
@@ -1578,7 +1576,7 @@ export function Dashboard() {
         />}
         {/* Settings lists its pages in a column on the left, under headings (redesign); other items show pills above. */}
         <div className="rp-page-body" data-layout={settingsColumn ? "column" : undefined} data-sub={headOverride ? "" : undefined}>
-          {!selectedOrder && !ownPage && pageTabs}
+          {!selectedOrder && pageTabs}
           <div className="rp-page-main">
           {!ownMasthead && pageAlerts}
           <div style={{ background: "transparent", minHeight: 480 }}>

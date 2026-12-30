@@ -163,7 +163,7 @@ export function createMarketingPage({ el, api, money, askYes, openDrawer, closeD
       view = await api("GET", "/control/marketing");
       if (mine !== turn) return;
       const now = Date.now();
-      for (const line of document.querySelectorAll("[data-marketing-line]")) line.textContent = monthLine(view.growth.joined, now);
+      for (const line of document.querySelectorAll("[data-marketing-line]")) line.textContent = `${monthLine(view.growth.joined, now).replace(/[.]$/, "")}.`;
       const one = at === "campaigns" && id ? view.campaigns.find((c) => c.id === id) : null;
       if (at === "campaigns" && id && !one) { history.replaceState(null, "", "#campaigns"); }
       draw(host, Boolean(one), one ? renderCampaign({ el, view, campaign: one, money, now, on: onCampaign(one) })
