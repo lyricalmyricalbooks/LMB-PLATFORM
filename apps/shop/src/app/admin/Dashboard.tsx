@@ -1404,6 +1404,7 @@ export function Dashboard() {
   const activeItem = railItems.find((n) => n.id === activeItemId);
   const sections = activeItem?.children ? itemSections(railMenu, activeItemId, activeItem.children) : null;
   // Shipping keeps the settings column beside it like every other settings page (30 December 2026), with its own tab row.
+  // Narrow screens leave it out there (data-own-tabs): a second sliding row above Shipping's tabs broke the page budget.
   const settingsColumn = !showEditor && !selectedOrder && !!sections && (activeItem?.children?.length ?? 0) > 1;
   // A page's own counts (Bookkeeping's tabs: bank lines, costs to check, receipts missing), on its other tabs.
   const pageTabs = !showEditor && activeItem?.children && activeItem.children.length > 1 ? (
@@ -1575,7 +1576,8 @@ export function Dashboard() {
           onHelp={activeTab !== "help" && !headOverride && !selectedOrder ? () => { if (helpForPage) setPageHelp({ mode: "panel" }); else void goTo("help"); } : undefined}
         />}
         {/* Settings lists its pages in a column on the left, under headings (redesign); other items show pills above. */}
-        <div className="rp-page-body" data-layout={settingsColumn ? "column" : undefined} data-sub={headOverride ? "" : undefined}>
+        <div className="rp-page-body" data-layout={settingsColumn ? "column" : undefined} data-sub={headOverride ? "" : undefined}
+          data-own-tabs={activeTab === "settings" && settingsTab === "shipping" ? "" : undefined}>
           {!selectedOrder && pageTabs}
           <div className="rp-page-main">
           {!ownMasthead && pageAlerts}

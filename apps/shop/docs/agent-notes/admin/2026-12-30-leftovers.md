@@ -10,3 +10,5 @@
 - Platform pages: small print uses the page's type, not the typewriter face (`shared/admin-look/platform-pages.css`).
 - Control room lines under a title end with a full stop (`sentence` in `control-room/app.js`).
 - Plan & billing: before the first count, the two usage lines are left out rather than each saying "Pending".
+
+On narrow screens (under 1024px) Shipping leaves the settings row out, so the page keeps one tab row (page budget).
