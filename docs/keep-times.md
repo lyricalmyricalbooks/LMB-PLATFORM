@@ -13,6 +13,7 @@ to keep personal data longer than it needs it. This is the list the code follows
 | Control room activity (what platform staff did) | one year | deleted | `services/retention/` (nightly) |
 | Server error reports and error codes (email and home addresses, phone numbers and keys are taken out) | 30 days after the last time | deleted | `services/retention/` (nightly) |
 | What Autopilot did (which job, which shop, when, and what came of it) | one year | deleted | `services/retention/` (nightly) |
+| Platform emails that couldn't go out | until they go, or about a month (at least a week after they start waiting for a person) | deleted | `services/email/waiting.js` (every five minutes, with email on or off); an account that is deleted takes its own along |
 | Account recovery requests | two years | deleted | `services/retention/` (nightly) |
 | Shop history on the platform (events recorded about a shop) | two years | deleted | `services/retention/` (nightly) |
 | Setup step history (what the shop maker did, step by step) | two years | deleted | `services/retention/` (nightly) |

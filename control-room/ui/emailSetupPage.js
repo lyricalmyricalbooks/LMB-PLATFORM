@@ -22,15 +22,17 @@ export function emailSteps({ on, checked, tested = false }) {
   const lines = checked?.lines ?? [];
   const missing = lines.filter((line) => line.state === "missing");
   const allowed = said === "good";
+  // Google let Colophon in as the mailbox, and only Gmail itself is still off.
+  const nearly = said === "gmail-off";
   return [
     // Before the permission is there, Google won't say whether the mailbox is.
-    { id: "mailbox", title: "Make Colophon’s mailbox", done: allowed, state: allowed ? "good" : said === "no-mailbox" ? "warn" : "todo",
-      words: allowed ? "It’s there" : said === "no-mailbox" ? "Google can’t find it" : said ? "Not known yet" : "" },
+    { id: "mailbox", title: "Make Colophon’s mailbox", done: allowed || nearly, state: allowed || nearly ? "good" : said === "no-mailbox" ? "warn" : "todo",
+      words: allowed || nearly ? "It’s there" : said === "no-mailbox" ? "Google can’t find it" : said ? "Not known yet" : "" },
     { id: "lines", title: "Add the domain’s four lines", done: lines.length > 0 && !missing.length && lines.every((line) => line.state === "good"),
       state: missing.length ? "warn" : lines.length && lines.every((line) => line.state === "good") ? "good" : "todo",
       words: !lines.length ? "" : missing.length ? `${lines.length - missing.length} of ${lines.length} there` : lines.some((line) => line.state === "unread") ? "Couldn’t be read" : "All there" },
-    { id: "allow", title: "Let Colophon send from it", done: allowed, state: allowed ? "good" : said === "not-allowed" ? "warn" : "todo",
-      words: allowed ? "Google says yes" : said === "not-allowed" ? "Google says not yet" : said === "account" ? "Colophon’s side needs a look" : said === "unread" ? "Google didn’t answer" : "" },
+    { id: "allow", title: "Let Colophon send from it", done: allowed, state: allowed ? "good" : said === "not-allowed" || nearly ? "warn" : "todo",
+      words: allowed ? "Google says yes" : nearly ? "One switch left" : said === "not-allowed" ? "Google says not yet" : said === "account" ? "Colophon’s side needs a look" : said === "unread" ? "Google didn’t answer" : "" },
     { id: "switch", title: "Switch email on", done: on, state: on ? "good" : "todo", words: on ? "On" : "Off", locked: !on && !allowed },
     { id: "test", title: "Send yourself one", done: tested, state: tested ? "good" : "todo", words: tested ? "Sent" : "", locked: !on },
   ];
@@ -41,7 +43,7 @@ export function emailLead({ on, waiting }) {
   const held = waiting.filter((one) => one.state === "held").length;
   if (!on) return `Nobody gets sign-in codes, bills or answers from Colophon until this is on.${waiting.length ? ` ${plural(waiting.length, "email waits", "emails wait")} for it.` : ""}`;
   if (held) return `${plural(held, "older email needs", "older emails need")} your yes before going out.`;
-  return waiting.length ? `${plural(waiting.length, "email")} didn’t go the first time and ${waiting.length === 1 ? "is" : "are"} tried again by ${waiting.length === 1 ? "itself" : "themselves"}.` : "Every email has gone out.";
+  return waiting.length ? `${plural(waiting.length, "email")} didn’t go the first time and ${waiting.length === 1 ? "is" : "are"} tried again by ${waiting.length === 1 ? "itself" : "themselves"}.` : "No emails are waiting to go.";
 }
 
 export function createEmailSetupPage({ el, api, host, unread, waiting, say, askYes, when, changed = () => {} }) {
@@ -89,6 +91,10 @@ export function createEmailSetupPage({ el, api, host, unread, waiting, say, askY
           paste(`Name, for a ${line.type} line`, copy(line.name, "the name")), line.value ? paste("Value", copy(line.value, "the value")) : null,
         line.now ? el("p", { textContent: "There’s a line like this already. Change it to the one above: a domain can only have one." }) : null].filter(Boolean) : null,
       })), { label: "The domain’s lines" }) : null].filter(Boolean);
+    if (step.id === "allow" && checked?.permission?.state === "gmail-off") return [
+      el("p", { textContent: "Google said yes to the mailbox. Gmail itself is still off for Colophon in Google Cloud. It’s free." }),
+      how("Open the page below and press Enable.", "Wait two minutes, then come back and press Look again."),
+      el("div", { className: "cr-actions" }, out(`https://console.cloud.google.com/apis/library/gmail.googleapis.com${checked.project ? `?project=${encodeURIComponent(checked.project)}` : ""}`, "Turn Gmail on", "primary"))];
     if (step.id === "allow") return [
       el("p", { textContent: "One yes from you in Google Admin. It lets Colophon send from this mailbox and nothing else: it can’t read any mail." }),
       how("Open the page below and press Add new.", checked?.number ? ["Paste this as the Client ID:", copy(checked.number, "the client ID")] : "The Client ID couldn’t be read from Google. Press Look again in a minute.",
@@ -99,9 +105,9 @@ export function createEmailSetupPage({ el, api, host, unread, waiting, say, askY
     if (step.id === "switch") {
       if (view.bySetting) return [el("p", { textContent: "It’s on in the server’s own settings." })];
       const gaps = (checked?.lines ?? []).filter((line) => line.state === "missing").length;
-      const soon = view.waiting.length;
+      const soon = view.waiting.filter((one) => one.state !== "held").length;
       return [
-        el("p", { textContent: view.on ? "Switching it off stops every email from Colophon, sign-in codes too." : step.locked ? "This opens once Google lets Colophon use the mailbox." : `Sign-in codes, bills and answers start going out.${soon ? ` ${plural(soon, "email")} waiting from the last three days ${soon === 1 ? "goes" : "go"} within five minutes; older ones ask you first.` : ""}` }),
+        el("p", { textContent: view.on ? "Switching it off stops every email from Colophon, sign-in codes too." : step.locked ? "This opens once Google lets Colophon use the mailbox." : `Sign-in codes, bills and answers start going out.${soon ? ` ${plural(soon, "waiting email")} ${soon === 1 ? "goes" : "go"} too, over the next few minutes, unless ${soon === 1 ? "it’s" : "they’re"} too old, which asks you first.` : ""}` }),
         said,
         el("div", { className: "cr-actions" }, view.on
           ? press("Switch email off", "secondary", async (b) => { if (await askYes("Switch every email from Colophon off? People can’t sign in with a code while it’s off.", { yes: "Switch it off" })) await trying(said, async () => { view = await api("POST", "/control/email-setup/switch", { on: false }); draw(); changed(); })(b); })
@@ -154,8 +160,8 @@ export function createEmailSetupPage({ el, api, host, unread, waiting, say, askY
     const row = (one) => ({
       mark: "mail", tint: one.state === "held" ? "apricot" : "sky", title: one.subject || one.name, sub: `To ${one.to}, ${when(one.since)}`,
       words: one.state === "held" ? "Needs your yes" : view.on ? "Tried again soon" : "Waits for email", level: one.state === "held" ? "warn" : "none",
-      more: [one.error && view.on ? el("p", { textContent: `Last time: ${one.error}` }) : el("p", { textContent: `${one.name}.` }),
-        el("div", { className: "cr-actions" }, view.on ? press("Send it now", "secondary", (b) => send([one], b)) : null, press("Let it go", "ghost", (b) => drop([one], b)))],
+      more: [one.mayHaveGone ? el("p", { textContent: "Google stopped answering halfway, so this may have arrived already. Send it again only if they say it didn’t." }) : null, one.error && view.on ? el("p", { textContent: `Last time: ${one.error}` }) : el("p", { textContent: `${one.name}.` }),
+        el("div", { className: "cr-actions" }, view.on ? press("Send it now", "secondary", (b) => send([one], b)) : null, press("Let it go", "ghost", (b) => drop([one], b)))].filter(Boolean),
     });
     return board({ el }, { title: "Didn’t go out yet", lead: old.length && view.on ? "The older ones wait for you, since an old email out of nowhere can puzzle people." : view.on ? "Each is tried again by itself for up to three days." : "They’re kept until email is on.",
       aside: view.waiting.length > 1 ? el("span", { className: "cr-walk-tools" }, view.on ? press("Send all", "secondary", (b) => send(view.waiting, b)) : null, press("Let all go", "ghost", (b) => drop(view.waiting, b))) : null },

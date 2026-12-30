@@ -7,7 +7,11 @@
 //      which server/deploy.js already gives, covers it.
 //   3. The permission: the same token swap every send begins with (gmail.js delegatedMailToken). Google says
 //      unauthorized_client while the account isn't allowed in Google Admin, and invalid_grant when there is no such mailbox.
+//   4. Whether Gmail itself is on for Colophon's Google Cloud project, which Google says only when Gmail is asked something.
+//      It is asked for the mailbox's profile, which the send-only permission can't read: "you may not" means Gmail is on.
 import { GMAIL_SEND_SCOPE, delegatedMailToken, jsonOf } from "./gmail.js";
+
+const PROFILE_URL = "https://gmail.googleapis.com/gmail/v1/users/me/profile";
 
 const ID_TOKEN_URL = (account) => `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${encodeURIComponent(account)}:generateIdToken`;
 const NONE = new Set(["ENOTFOUND", "ENODATA", "NXDOMAIN"]);
@@ -50,10 +54,17 @@ export async function accountNumber({ fetch, token, account, audience }) {
   } catch { return null; }
 }
 
-/** What Google says about using the mailbox: "good", "not-allowed", "no-mailbox", "account" (Colophon's own side) or "unread". */
+/** What Google says about using the mailbox: "good", "not-allowed", "no-mailbox", "gmail-off", "account" (Colophon's own side) or "unread". */
 export async function mailboxAnswer({ fetch, token, account, mailbox }) {
   try {
-    await delegatedMailToken({ fetch, token, account, mailbox })();
+    const access = await delegatedMailToken({ fetch, token, account, mailbox })();
+    const response = await fetch(PROFILE_URL, { headers: { Authorization: `Bearer ${access}` } });
+    const { error } = await jsonOf(response);
+    const why = `${error?.errors?.[0]?.reason ?? ""} ${(error?.details ?? []).map((one) => one?.reason ?? "").join(" ")} ${error?.status ?? ""}`;
+    const said = String(error?.message ?? `Google answered ${response.status}`).slice(0, 300);
+    if (/accessNotConfigured|SERVICE_DISABLED/.test(why)) return { state: "gmail-off", said };
+    if (/failed_?precondition/i.test(why)) return { state: "no-mailbox", said };
+    if (response.status === 401 || response.status === 429 || response.status >= 500) return { state: "unread", said };
     return { state: "good" };
   } catch (error) {
     const said = String(error?.message ?? error).slice(0, 300);
@@ -72,5 +83,6 @@ export async function checkSending({ fetch, token, account, mailbox, resolver, r
     mailboxAnswer({ fetch, token, account, mailbox }),
     domainLines({ domain, resolver, reports }),
   ]);
-  return { mailbox, domain, account, number, scope: GMAIL_SEND_SCOPE, permission, lines };
+  const project = /@([a-z0-9-]+)\.iam\.gserviceaccount\.com$/.exec(String(account))?.[1] ?? null;
+  return { mailbox, domain, account, project, number, scope: GMAIL_SEND_SCOPE, permission, lines };
 }

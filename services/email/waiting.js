@@ -8,20 +8,37 @@
 // - It goes by itself for three days (less where the words go stale sooner). After that a person decides, on the Email page:
 //   an old email arriving out of nowhere is worse than none.
 // - While sending is off nothing is tried, and no try is counted.
+// - One that may already have arrived (the line to Google dropped halfway, or the server stopped mid-send) is never tried
+//   again by itself: it waits for a person, who is told so.
+// - One whose news has been overtaken leaves the line: "your shop will close" never arrives after "you're staying".
 import { NO_COPY, PAUSABLE_KINDS, emailEntry } from "./catalog.js";
 
 export const WAITING = "emailWaiting";
 /** Letters have their own line and their own tries. */
 const LETTERS = new Set(["shop-news", "waitlist-news", "shop-notice"]);
+/**
+ * Whatever sends these takes its own step back when the email fails, so a copy going later would say what isn't so; a
+ * message to shops (control-room/messages.js) is tried again by its own hourly round, which knows if it has ended.
+ */
+const TAKEN_BACK = new Set(["story-ask", "report-decided", "press-message"]);
 export const waits = (kind) => {
   const entry = emailEntry(kind);
-  return Boolean(entry) && entry.to !== "you" && !NO_COPY.has(kind) && !PAUSABLE_KINDS.has(kind) && !LETTERS.has(kind);
+  return Boolean(entry) && entry.to !== "you" && !NO_COPY.has(kind) && !PAUSABLE_KINDS.has(kind) && !LETTERS.has(kind) && !TAKEN_BACK.has(kind);
 };
+
+/** Sending the first makes the others, waiting for the same shop, untrue. */
+const OVERTAKES = Object.freeze({
+  "cancel-undone": ["subscription-cancelled", "subscription-ended"], "bill-paid": ["payment-failed", "payment-needs-confirming"],
+  "payment-received": ["payment-failed", "payment-needs-confirming"], "bill-let-go": ["payment-failed", "payment-needs-confirming"], "card-changed": ["card-needed", "card-expiring"],
+  "shop-reopened": ["shop-closed", "shop-deletion-warning", "subscription-ended"], "season-pause-ended": ["season-pause-started"], "season-pause-started": ["season-pause-ended"],
+  "work-off": ["work-planned"], "problem-fixed": ["problem-started"], "domain-live": ["domain-not-pointing", "domain-unfinished"],
+});
+export const overtakenBy = (kind) => OVERTAKES[kind] ?? [];
 
 const HOURS = 3_600_000;
 /** How long each may still go by itself. */
 export const GOES_FOR_HOURS = 72;
-const SOONER = Object.freeze({ "trial-ending": 24, "work-planned": 12, "work-off": 12, "problem-started": 6, "problem-fixed": 24, "new-device": 24, "app-download-ending": 24, "setup-ending": 48, "domain-not-pointing": 24, "card-needed": 48 });
+const SOONER = Object.freeze({ "payment-failed": 24, "payment-needs-confirming": 24, "trial-ending": 24, "work-planned": 12, "work-off": 12, "problem-started": 6, "problem-fixed": 24, "new-device": 24, "app-download-ending": 24, "setup-ending": 48, "domain-not-pointing": 24, "card-needed": 48 });
 export const goesUntil = (kind, since) => new Date(Date.parse(since) + (SOONER[kind] ?? GOES_FOR_HOURS) * HOURS).toISOString();
 /** One nobody decided about goes after a month; its copy leaves with it. */
 export const KEPT_DAYS = 30;
@@ -29,6 +46,15 @@ export const KEPT_DAYS = 30;
 export const TRY_AGAIN_MINUTES = Object.freeze([5, 15, 60, 180, 720]);
 /** At most this many a run (every five minutes), so sign-in codes and orders always have room in Google's day. */
 export const PER_RUN = 20;
+/** Whoever is sending one has it to themselves for this long. Still held after that: the server stopped halfway. */
+export const CLAIM_MINUTES = 10;
+
+/** What claiming comes to: { item } to send, { busy } while another has it, { item, unsure } when its sender vanished. */
+export function claimed(item, ms) {
+  if (!item) return { gone: true };
+  if (item.sendingUntil && Date.parse(item.sendingUntil) > ms) return { busy: true };
+  return { item: { ...item, sendingUntil: new Date(ms + CLAIM_MINUTES * 60_000).toISOString() }, unsure: Boolean(item.sendingUntil) };
+}
 
 export const againAt = (tries, ms) => new Date(ms + TRY_AGAIN_MINUTES[Math.min(tries, TRY_AGAIN_MINUTES.length - 1)] * 60_000).toISOString();
 
@@ -36,6 +62,7 @@ export const againAt = (tries, ms) => new Date(ms + TRY_AGAIN_MINUTES[Math.min(t
 export const waitingRow = (item) => ({
   id: item.id, kind: item.kind, name: emailEntry(item.kind)?.name ?? item.kind, to: item.to, shopId: item.shopId ?? null,
   subject: item.parts?.subject ?? "", since: item.since, state: item.status, tries: item.tries ?? 0, nextAt: item.nextAt ?? null, error: item.lastError ?? null,
+  ...(item.mayHaveGone ? { mayHaveGone: true } : {}),
 });
 
 /** emailWaiting/<key>: the line, in the platform's own records. One range filter, so no extra index. */
@@ -45,6 +72,18 @@ export function firestoreWaiting(firestore) {
     get: (id) => firestore.get(path(id)),
     put: (id, item) => firestore.set(path(id), item),
     remove: (id) => firestore.remove(path(id)),
+    /** One at a time: two servers, or a press during the five-minute job, never send the same one. */
+    claim: (id, ms) => firestore.transaction(async (tx) => {
+      const answer = claimed(await tx.get(path(id)), ms);
+      if (answer.item) tx.set(path(id), answer.item);
+      return answer;
+    }),
+    /** Off the line, unless it's going out right now. True when it's gone. */
+    drop: (id, ms) => firestore.transaction(async (tx) => {
+      const { busy } = claimed(await tx.get(path(id)), ms);
+      if (!busy) tx.remove(path(id));
+      return !busy;
+    }),
     listDue: async (iso, limit = PER_RUN) => (await firestore.query(WAITING, { where: [["nextAt", "<=", iso]], limit })).map((row) => row.data),
     list: async (limit = 500) => (await firestore.query(WAITING, { limit })).map((row) => row.data),
   };
@@ -57,6 +96,8 @@ export function memoryWaiting() {
     get: async (id) => structuredClone(items.get(id) ?? null),
     put: async (id, item) => void items.set(id, structuredClone(item)),
     remove: async (id) => void items.delete(id),
+    claim: async (id, ms) => { const answer = claimed(structuredClone(items.get(id) ?? null), ms); if (answer.item) items.set(id, structuredClone(answer.item)); return answer; },
+    drop: async (id, ms) => { const { busy } = claimed(items.get(id), ms); if (!busy) items.delete(id); return !busy; },
     listDue: async (iso, limit = PER_RUN) => [...items.values()].filter((item) => item.nextAt <= iso).slice(0, limit).map((item) => structuredClone(item)),
     list: async (limit = 500) => [...items.values()].slice(0, limit).map((item) => structuredClone(item)),
   };

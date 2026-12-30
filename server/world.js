@@ -562,7 +562,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
       const row = await stores.accounts.findByEmail(address);
       return row ? { accountId: row.accountId } : null;
     },
-    applyRecovery: (() => { const invitesAgain = moveInvites({ invites: accountStores.invites, memberships: accountStores.memberships, registry, log: teamLog({ registry, auditLog, now }), sendInvite: async ({ invite, secret, row }) => email.sendPlatform(inviteEmail({ invite, secret, pressName: row.pressName ?? row.shopId, platformUrl: settings.platformUrl, days: Math.max(1, Math.ceil((Date.parse(invite.expiresAt) - now().getTime()) / 86400_000)) })) }); const calendars = { forgetAccount: async (shopId, address) => googleLink?.link?.service.forgetAccount(shopId, address) }; const move = createAccountMove({ registry, invites: invitesAgain, calendars, shopData, stockroomData, support: supportStore, apps: appStore, accounts: stores.accounts, memberships: accountStores.memberships, signups: stores.signups, presses, billing, storesOf, needsRecord: true, now }); return ({ accountId, ...rest }) => move({ ...rest, fromAccountId: accountId }); })(),
+    applyRecovery: (() => { const invitesAgain = moveInvites({ invites: accountStores.invites, memberships: accountStores.memberships, registry, log: teamLog({ registry, auditLog, now }), sendInvite: async ({ invite, secret, row }) => email.sendPlatform(inviteEmail({ invite, secret, pressName: row.pressName ?? row.shopId, platformUrl: settings.platformUrl, days: Math.max(1, Math.ceil((Date.parse(invite.expiresAt) - now().getTime()) / 86400_000)) })) }); const calendars = { forgetAccount: async (shopId, address) => googleLink?.link?.service.forgetAccount(shopId, address) }; const move = createAccountMove({ waitingEmails: (from, to) => email.moveWaiting(from, to), registry, invites: invitesAgain, calendars, shopData, stockroomData, support: supportStore, apps: appStore, accounts: stores.accounts, memberships: accountStores.memberships, signups: stores.signups, presses, billing, storesOf, needsRecord: true, now }); return ({ accountId, ...rest }) => move({ ...rest, fromAccountId: accountId }); })(),
   });
 
   // The business side, the timeline, the jobs page, notes, messages to presses, costs and a press's data.
@@ -736,7 +736,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     "dropped-apps": () => billing.closeDroppedApps(),
     "every-app": () => billing.giveEveryApp(),
     "terms-notice": () => termsNotice.sweep(),
-    letters: () => letters.tick(), "press-messages": async () => ({ opened: await letters.noteOpened() && true, letters: await letters.run(), month: await letters.monthDraft(), messages: await pressMessages.sweep(), starters: await starterSites.sweep() }),
+    letters: async () => ({ waited: await email.drainOutbox(), letters: await letters.tick() }), "press-messages": async () => ({ opened: await letters.noteOpened() && true, letters: await letters.run(), month: await letters.monthDraft(), messages: await pressMessages.sweep(), starters: await starterSites.sweep() }),
     "starter-scores": () => starterScores.run(),
     "search-watch": () => searchWatch.run(),
     "phone-speed": () => phoneSpeed.run(),

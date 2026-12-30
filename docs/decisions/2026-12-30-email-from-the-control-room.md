@@ -10,9 +10,18 @@ deploy log and in a setting on GitHub, and nothing said whether any of them had 
   lines only warn: emails still go without them, some to spam.
 - **The number to paste comes from Google itself**, so nobody reads a deploy log. It is a name, not a secret.
 - **An email that can't go out is kept.** Before, a bill's receipt or "your shop is starting" that failed was gone, though
-  the Emails page said it was tried again. It waits under its own key, so it can never go twice.
+  the Emails page said it was tried again. It waits under its own key, and whoever sends
+  it takes it for ten minutes first, so two servers or a press during the round never send the same one.
 - **After three days a person decides.** An old email out of nowhere puzzles people, and switching email on after weeks must
   not send weeks of them at once. News of a problem or a trial's last days goes stale sooner.
 - **Never kept:** codes, sign-in links and invites (they carry a way in and end in minutes), notes to Julian, tips, and
   letters, which keep their own line.
 - **Twenty a run, every five minutes,** and a run stops at Google's first "slow down", so codes and orders have room.
+- **One that may have arrived asks a person.** If the line to Google drops halfway, or the server stops mid-send, nobody
+  knows whether it went. It never goes again by itself.
+- **Overtaken news leaves the line:** paying takes off "your payment failed", staying takes off "your shop will close",
+  calling planned work off takes off its notice. A deleted account's emails go with it; a moved one's follow it.
+- **Gmail itself is checked** by asking for the mailbox's profile, which the send-only permission can't read: "you may
+  not" means Gmail is on in the Google Cloud project, and anything else is said on the page.
+- **Live charging still needs `GMAIL_SENDING` in the server's settings.** The server checks it as it starts, before it can
+  read the switch, and that check stays as strict as it was. The Launch page says so on its live step.

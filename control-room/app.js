@@ -4890,7 +4890,7 @@ async function loadEmails() {
       : el("div", { className: "cr-banner cr-email-off", role: "status" },
         el("div", { className: "cr-grow" },
           el("p", { className: "cr-banner-title", textContent: "Colophon's emails aren't going out yet" }),
-          el("p", { className: "cr-banner-words", textContent: "Switch on the notifications mailbox. Sign-in codes and bills wait until then." })),
+          el("p", { className: "cr-banner-words", textContent: "Switch on the notifications mailbox. Nobody can sign in with a code, and bills wait, until then." })),
         el("a", { className: "rp-btn rp-btn-primary rp-btn-sm", href: "#email-setup", textContent: "How to switch it on" })));
     lineOf("emails", !page.sending ? "Nothing goes out until the mailbox is on" : page.totals.failed ? `${plural(page.totals.failed, "email")} didn’t go out this month${page.waiting ? `. ${page.waiting} still ${page.waiting === 1 ? "waits" : "wait"}` : ""}` : `${plural(page.totals.sent, "email")} went out in ${page.days} days`);
     todayExtras.emails = moreNeeds({ emails: page, when }).emails;

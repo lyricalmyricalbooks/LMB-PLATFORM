@@ -42,7 +42,7 @@ export function launchChecks(launch, testShops) {
   add("Internal setup", "test-purchase", "Test purchases and refunds", checkoutReady, message || (versions.size > 1 ? "Bring all test shops to the same version and repeat checkout." : "Run the checkout checks on all test shops."));
   if (checkoutReady) checks.at(-1).proof = tests.map(shop => [shop.shopId, shop.checkout.version, shop.checkout.verifiedAt].filter(Boolean).join(" · ")).join(" / ");
   add("Internal setup", "shop-making", "Automatic shop creation", launch.shopMaking, "Connect the shared shop project and address.");
-  add("Production payments", "live", "Live checkout and billing", launch.mode === "live" && launch.livePayments, "Verify the approved live deployment.");
+  add("Production payments", "live", "Live checkout and billing", launch.mode === "live" && launch.livePayments, "Verify the approved live deployment. Its server settings need GMAIL_SENDING: \"on\", even once email is switched on here.");
   add("Public registration", "services", "Services registration", launch.servicesOpen, "Enable services in Settings after booking tests pass.");
   add("Public registration", "markets", "Canada and the US", ["CA", "US"].every(c => launch.countries?.includes(c)), "Configure both launch countries.");
   for (const [id, label, action] of [

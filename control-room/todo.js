@@ -217,7 +217,7 @@ export function moreNeeds({ testShops = null, emails = null, asks = null, when, 
   const last = testShops?.[0]?.lastUpdate;
   return {
     update: last && !last.ok ? { kind: "update", words: `Last update to shops failed: ${last.version ?? "the newest update"} didn't pass on the test shops`, go: "#updates" } : null,
-    emails: emails?.stopped ? [{ kind: "emails", words: `Colophon's emails have stopped going out: ${plural(emails.stopped.failed, "email")} didn't go out since ${when(emails.stopped.since)}`, go: "#email-setup" }]
+    emails: emails?.stopped ? [{ kind: "emails", words: `Colophon's emails have stopped going out: ${plural(emails.stopped.failed, "email")} didn't go out since ${when(emails.stopped.since)}`, go: emails.waiting ? "#email-setup" : "#deliverability" }]
       : emails && !emails.sending && emails.waiting ? [{ kind: "emails", off: emails.waiting, words: `Colophon’s emails are off: ${plural(emails.waiting, "email")} ${emails.waiting === 1 ? "waits" : "wait"} for it`, go: "#email-setup" }]
       : emails?.held ? [{ kind: "emails", held: emails.held, words: `${plural(emails.held, "older email")} from Colophon ${emails.held === 1 ? "waits" : "wait"} for your yes`, go: "#email-setup" }] : [],
     approvals: (asks ?? []).map((a) => ({ kind: "approval", shopId: a.shopId, words: a.typeId

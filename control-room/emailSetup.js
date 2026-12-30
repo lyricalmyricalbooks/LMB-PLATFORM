@@ -11,7 +11,7 @@
 // Clients passed in:
 //   email       the email service: settings, sendPlatform, sendWaitingNow(id)
 //   emailSwitch services/email/switch.js
-//   waiting     services/email/waiting.js store: list(), get(id), remove(id)
+//   waiting     services/email/waiting.js store: list(), get(id), drop(id, ms)
 //   check       () => services/email/setupCheck.js checkSending(...)
 //   state       the platform's small records
 import { ControlError, adminOf } from "./controlRoom.js";
@@ -29,7 +29,7 @@ export function createEmailSetup({ admins, email, emailSwitch, waiting, check, s
     return checked;
   };
   const view = async (checked) => {
-    const [on, record, items] = await Promise.all([emailSwitch.isOn(), emailSwitch.record().catch(() => null), waiting.list()]);
+    const [on, record, items] = await Promise.all([emailSwitch.isOn({ fresh: true }), emailSwitch.record().catch(() => null), waiting.list()]);
     return {
       on, bySetting: emailSwitch.bySetting, since: !emailSwitch.bySetting && record?.on === on ? record?.at ?? null : null,
       mailbox: email.settings.senderEmail, support: email.settings.supportEmail,
@@ -53,7 +53,7 @@ export function createEmailSetup({ admins, email, emailSwitch, waiting, check, s
       const by = adminOf(claims, admins, now().getTime());
       if (typeof on !== "boolean") throw new ControlError(400, "Choose on or off.");
       if (emailSwitch.bySetting) throw new ControlError(409, "Email is on in the server's own settings, so it can't be switched here.");
-      if (on === (await emailSwitch.isOn())) return view();
+      if (on === (await emailSwitch.isOn({ fresh: true }))) return view();
       let checked;
       if (on) {
         checked = await look();
@@ -66,7 +66,7 @@ export function createEmailSetup({ admins, email, emailSwitch, waiting, check, s
 
     async test(claims) {
       const by = adminOf(claims, admins, now().getTime());
-      if (!(await emailSwitch.isOn())) throw new ControlError(409, "Switch email on first. Nothing goes out until then.");
+      if (!(await emailSwitch.isOn({ fresh: true }))) throw new ControlError(409, "Switch email on first. Nothing goes out until then.");
       try {
         await email.sendPlatform({
           kind: "press-message", to: by, test: true, language: "en", idempotencyKey: `test/setup/${by}/${now().toISOString()}`,
@@ -83,14 +83,24 @@ export function createEmailSetup({ admins, email, emailSwitch, waiting, check, s
       const by = adminOf(claims, admins, now().getTime());
       if (!["send", "drop"].includes(what)) throw new ControlError(400, "Choose to send them or let them go.");
       if (!Array.isArray(ids) || !ids.length || ids.length > AT_ONCE || ids.some((id) => typeof id !== "string" || !id || id.length > 300)) throw new ControlError(400, `Choose up to ${AT_ONCE} at a time.`);
-      if (what === "send" && !(await emailSwitch.isOn())) throw new ControlError(409, "Switch email on first. They wait until then.");
+      if (what === "send" && !(await emailSwitch.isOn({ fresh: true }))) throw new ControlError(409, "Switch email on first. They wait until then.");
       let done = 0;
       const failed = [];
       for (const id of new Set(ids)) {
         const item = await waiting.get(id);
         if (!item) continue;
-        if (what === "drop") { await waiting.remove(id); done += 1; continue; }
-        try { await email.sendWaitingNow(id); done += 1; } catch (error) { failed.push({ id, to: item.to, why: String(error?.message ?? error).slice(0, 240) }); }
+        if (what === "drop") {
+          if (await waiting.drop(id, now().getTime())) done += 1;
+          else failed.push({ id, to: item.to, why: "It’s going out right now." });
+          continue;
+        }
+        try {
+          if ((await email.sendWaitingNow(id)).sent) done += 1;
+        } catch (error) {
+          failed.push({ id, to: item.to, why: String(error?.message ?? error).slice(0, 240) });
+          // Google is busy or refuses the mailbox: the rest would only hear the same.
+          if (error?.stop) break;
+        }
       }
       if (done) await note(by, what === "send" ? "waiting-emails-sent" : "waiting-emails-dropped", { count: done });
       return { done, failed, ...(await view()) };

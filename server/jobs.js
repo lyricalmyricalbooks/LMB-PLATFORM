@@ -83,8 +83,11 @@ export const RUNNERS = Object.freeze({
   },
   // Emails that couldn't go out earlier are tried again here too (services/email/waiting.js).
   letters: ({ letters, parts }) => async () => {
-    const waited = await parts?.email?.drainOutbox?.();
+    let broke = null;
+    const waited = await Promise.resolve().then(() => parts?.email?.drainOutbox?.()).catch((error) => { broke = error; });
     const sent = letters ? await letters.tick() : { idle: true };
+    // Said after the letters went: one line's trouble never holds up the other.
+    if (broke) throw broke;
     return waited && Object.values(waited).some(Boolean) ? { ...sent, waited } : sent;
   },
   // Colophon's own apps are put (back) on the store first, so their alerts always have a listing to go to.

@@ -8,7 +8,7 @@
 // - For the platform itself (`sendPlatform`): billing, sign-up and invites, signed with the product's name, replies to
 //   settings.supportEmail.
 //
-// There is no sending key: with GMAIL_SENDING=on, the server's own Google account signs in as the mailbox through
+// There is no sending key: with GMAIL_SENDING=on or the control room's switch on (switch.js), the server's own Google account signs in as the mailbox through
 // the mail account (GMAIL_ACCOUNT, default platform-mail@<project>), which the Workspace admin allows to send as it.
 //
 // Every email has an idempotency key. The sent log remembers each one, so a retry (a setup step re-run, a webhook sent
@@ -50,7 +50,7 @@ import { streamOf } from "./streams.js";
 import { NO_COPY, PAUSABLE_KINDS } from "./catalog.js";
 import { LINE_KINDS, withOwnWords } from "./ownWords.js";
 import { NewsletterPausedError } from "./reputation.js";
-import { KEPT_DAYS, PER_RUN, againAt, goesUntil, waits } from "./waiting.js";
+import { KEPT_DAYS, PER_RUN, againAt, goesUntil, overtakenBy, waits } from "./waiting.js";
 
 const EMAIL = /^[^@\s<>"',;]+@[^@\s<>"',;]+\.[^@\s<>"',;]+$/;
 const KIND = /^[a-z][a-z0-9-]{1,40}$/;
@@ -68,7 +68,7 @@ const tag = (name, value) => ({ name, value: String(value).replace(/[^A-Za-z0-9_
 
 /**
  * The email service. `env` holds GMAIL_SENDING and the platform settings (services/settings.js); nothing is sent
- * until GMAIL_SENDING is "on". `token` is the server's own Google token (default: Cloud Run's, server/metadata.js).
+ * until GMAIL_SENDING is "on" or `sending` says so. `token` is the server's own Google token (default: Cloud Run's, server/metadata.js).
  */
 /**
  * A platform template's words in `language` (templatesFr.js mailLanguage): its French twin, French then English, or
@@ -138,47 +138,82 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
     ...(NO_COPY.has(kind) ? { copy: "withheld" } : { text: String(parts?.text ?? "").slice(0, MAX_COPY) }),
   });
 
+  /** The sent log's word that one went. The email is on its way already, so a record that won't write never fails it. */
+  const noteSent = async (key, row) => {
+    for (let tries = 0; tries < 3; tries += 1) {
+      try { return await sentLog.put(key, row); } catch (failure) { if (tries === 2) console.error(`the ${row.kind} email went, but its record couldn't be written:`, failure?.message ?? failure); }
+    }
+  };
+
   const deliver = async ({ shopId, kind, stream = "orders", to, idempotencyKey, from, replyTo, parts, platform = false, test = false, inLine = false }) => {
     const done = await sentLog.get(idempotencyKey);
     if (done?.status === "sent") return { id: done.id, alreadySent: true };
     const at = now().toISOString();
+    let sent;
     try {
-      const { id } = await (await mailer()).send({
+      sent = await (await mailer()).send({
         from, to, replyTo, idempotencyKey, ...parts,
         tags: [tag("kind", kind), ...(shopId ? [tag("shop", shopId)] : []), tag("stream", stream)],
       });
-      await sentLog.put(idempotencyKey, { shopId, kind, stream, to, id, status: "sent", at, ...(platform ? { platform: true, ...copyOf(kind, parts) } : {}), ...(test ? { test: true } : {}) });
-      return { id, alreadySent: false };
     } catch (error) {
       const retryable = error.retryable !== false;
       await sentLog.put(idempotencyKey, { shopId, kind, stream, to, status: "failed", error: error.message, retryable, at, ...(platform ? { platform: true, ...copyOf(kind, parts) } : {}), ...(test ? { test: true } : {}) });
       // Kept when the email itself is fine: Google was busy, or sending isn't set up or allowed yet (gmail.js `setup`).
       if ((retryable || error.setup === true) && platform && !test && !inLine && outbox && waits(kind)) {
-        await outbox.put(idempotencyKey, { id: idempotencyKey, shopId, kind, stream, to, from, replyTo, parts, since: at, tries: 0, nextAt: againAt(0, now().getTime()), status: "waiting", lastError: error.message })
+        await keep({ id: idempotencyKey, shopId, kind, stream, to, from, replyTo, parts, since: at, tries: 0, nextAt: againAt(0, now().getTime()), status: "waiting", lastError: error.message }, error)
           .catch((failure) => console.error(`the ${kind} email couldn't be kept:`, failure?.message ?? failure));
       }
       throw error;
     }
+    await noteSent(idempotencyKey, { shopId, kind, stream, to, id: sent.id, status: "sent", at, ...(platform ? { platform: true, ...copyOf(kind, parts) } : {}), ...(test ? { test: true } : {}) });
+    return { id: sent.id, alreadySent: false };
   };
 
   /** One a person decides about. It leaves by itself after a month (never within a week of being put aside). */
   const heldItem = (item) => ({ ...item, status: "held", nextAt: item.status === "held" ? item.nextAt : new Date(Math.max(Date.parse(item.since) + KEPT_DAYS * 86_400_000, now().getTime() + 7 * 86_400_000)).toISOString() });
+  /** The line dropped after the email left: Google may have it, so only a person says whether it goes again. */
+  const mayHaveGone = (error) => error?.code === "network";
 
-  async function sendWaiting(item, { asked = false } = {}) {
+  /** Puts one in line. One that's there already keeps its first time and, if a person was asked about it, its place. */
+  async function keep(item, error) {
+    const before = await outbox.get(item.id);
+    const next = before ? { ...item, since: before.since, tries: before.tries ?? 0, status: before.status, nextAt: before.status === "held" ? before.nextAt : item.nextAt, ...(before.mayHaveGone ? { mayHaveGone: true } : {}) } : item;
+    await outbox.put(item.id, mayHaveGone(error) ? { ...heldItem(next), mayHaveGone: true } : next);
+  }
+
+  /** Sends one from the line, after taking it for itself. { gone } or { busy } when it isn't there to send. */
+  async function sendWaiting(id, { asked = false } = {}) {
+    const taken = await outbox.claim(id, now().getTime());
+    if (!taken.item) return taken;
+    const { sendingUntil, ...item } = taken.item;
+    // Its last sender stopped halfway. The sent log says if it got through; if not, nobody knows.
+    if (taken.unsure && !asked && (await sentLog.get(id))?.status !== "sent") {
+      await outbox.put(id, { ...heldItem(item), mayHaveGone: true });
+      return { sent: false, held: true };
+    }
     try {
-      await deliver({ shopId: item.shopId, kind: item.kind, stream: item.stream, to: item.to, idempotencyKey: item.id, from: item.from, replyTo: item.replyTo, parts: item.parts, platform: true, inLine: true });
-      await outbox.remove(item.id);
-      return { sent: true };
+      await deliver({ shopId: item.shopId, kind: item.kind, stream: item.stream, to: item.to, idempotencyKey: id, from: item.from, replyTo: item.replyTo, parts: item.parts, platform: true, inLine: true });
     } catch (error) {
       const tries = (item.tries ?? 0) + 1;
       const next = { ...item, tries, lastError: error?.message ?? String(error) };
       // The email itself was refused (an address that isn't one): trying again can't help, so a person decides.
       const refused = error?.retryable === false && error?.setup !== true;
-      if (refused || item.status === "held") await outbox.put(item.id, heldItem(next));
-      else await outbox.put(item.id, { ...next, nextAt: againAt(asked ? 0 : tries, now().getTime()) });
-      return { sent: false, held: refused, stop: !refused, error };
+      const unsure = mayHaveGone(error);
+      if (refused || unsure || item.status === "held") await outbox.put(id, { ...heldItem(next), ...(unsure ? { mayHaveGone: true } : {}) });
+      else await outbox.put(id, { ...next, nextAt: againAt(asked ? 0 : tries, now().getTime()) });
+      return { sent: false, held: refused || unsure, stop: !refused, error };
     }
+    await outbox.remove(id);
+    return { sent: true };
   }
+
+  /** Takes emails off the line that `gone` picks. A line that can't be read never holds up what is being sent. */
+  const takeOff = async (gone) => {
+    if (!outbox) return 0;
+    let count = 0;
+    for (const item of await outbox.list()) if (gone(item) && (await outbox.drop(item.id, now().getTime()))) count += 1;
+    return count;
+  };
 
   const checkCommon = ({ kind, to, idempotencyKey }) => {
     if (!KIND.test(kind ?? "")) throw new BadEmailError("The email has no kind");
@@ -261,6 +296,8 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
       const parts = withIdentity(body, signed);
       // A test from the control room (Emails › Send a test to me): the real email with sample words, marked as a test.
       if (message.test === true) parts.subject = `[Test] ${parts.subject}`;
+      const overtaken = message.shopId && !message.test ? overtakenBy(message.kind) : [];
+      if (overtaken.length) await takeOff((item) => item.shopId === message.shopId && overtaken.includes(item.kind)).catch((failure) => console.error("the line of waiting emails couldn't be read:", failure?.message ?? failure));
       return deliver({
         shopId: message.shopId ?? null, kind: message.kind, to: message.to.trim(), idempotencyKey: message.idempotencyKey,
         from: fromLine(settings.platformName, settings.senderEmail), replyTo: settings.supportEmail, parts, platform: true, test: message.test === true,
@@ -268,36 +305,51 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
     },
 
     /**
-     * Sends what waits and is due (waiting.js), at most `limit`. One past its time waits for a person instead. Stops at
-     * Google's first "slow down" or a refusal of the whole mailbox: the rest would only hear the same.
+     * Sends what waits and is due (waiting.js), at most `limit`. One past its time waits for a person instead, and one
+     * nobody decided about leaves after its month, whether sending is on or off. Stops at Google's first "slow down" or
+     * a refusal of the whole mailbox: the rest would only hear the same.
      */
     async drainOutbox(limit = PER_RUN) {
       const counts = { sent: 0, retry: 0, held: 0, gone: 0 };
-      if (!outbox || !(await sending())) return counts;
-      for (const item of await outbox.listDue(now().toISOString(), limit)) {
+      if (!outbox) return counts;
+      const on = await sending();
+      const at = () => now().toISOString();
+      for (const item of await outbox.listDue(at(), limit)) {
         if (item.status !== "waiting") {
-          counts.gone += 1;
-          await outbox.remove(item.id);
-          continue;
-        }
-        if (goesUntil(item.kind, item.since) <= now().toISOString()) {
+          if (await outbox.drop(item.id, now().getTime())) counts.gone += 1;
+        } else if (goesUntil(item.kind, item.since) <= at()) {
           await outbox.put(item.id, heldItem(item));
           counts.held += 1;
-          continue;
+        } else if (on) {
+          const answer = await sendWaiting(item.id);
+          if (answer.gone || answer.busy) continue;
+          counts[answer.sent ? "sent" : answer.held ? "held" : "retry"] += 1;
+          if (answer.stop) break;
         }
-        const answer = await sendWaiting(item);
-        counts[answer.sent ? "sent" : answer.held ? "held" : "retry"] += 1;
-        if (answer.stop) break;
       }
       return counts;
     },
 
+    /** Emails whose news isn't so any more, by how their keys start: they leave the line. */
+    dropWaiting: (start) => takeOff((item) => item.id.startsWith(start)),
+
+    /** A deleted account's waiting emails leave with it; a moved one's go to the new address. */
+    async moveWaiting(from, to = null) {
+      const was = String(from ?? "").trim().toLowerCase();
+      if (!was || !outbox) return 0;
+      if (!to) return takeOff((item) => item.to.toLowerCase() === was);
+      const theirs = (await outbox.list()).filter((item) => item.to.toLowerCase() === was && !item.kind.startsWith("recovery-"));
+      for (const item of theirs) await outbox.put(item.id, { ...item, to });
+      return theirs.length;
+    },
+
     /** Sends one that waits, now, because a person asked. Throws what Google said when it doesn't go. */
     async sendWaitingNow(id) {
-      const item = await outbox?.get(id);
-      if (!item) return { gone: true };
-      const answer = await sendWaiting(item, { asked: true });
-      if (!answer.sent) throw answer.error;
+      if (!(await outbox?.get(id))) return { gone: true };
+      const answer = await sendWaiting(id, { asked: true });
+      if (answer.gone) return { gone: true };
+      if (answer.busy) throw new BadEmailError("It's going out right now. Look again in a minute.");
+      if (!answer.sent) throw Object.assign(answer.error, { stop: answer.stop });
       return { sent: true };
     },
   };

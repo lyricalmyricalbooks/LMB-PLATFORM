@@ -47,11 +47,11 @@ test("while email is off nothing is tried and no try is counted; switched on, re
   await assert.rejects(w.bill("billing/old"), /isn't set up yet/);
   w.clock.ms += (GOES_FOR_HOURS + 1) * HOUR;
   await assert.rejects(w.bill("billing/new"));
-  assert.deepEqual(await w.email.drainOutbox(), { sent: 0, retry: 0, held: 0, gone: 0 });
+  assert.deepEqual(await w.email.drainOutbox(), { sent: 0, retry: 0, held: 1, gone: 0 }, "too old to go by itself, on or off");
   assert.equal(w.outbox.items.get("billing/old").tries, 0);
   w.on = true;
   w.clock.ms += 10 * 60_000;
-  assert.deepEqual(await w.email.drainOutbox(), { sent: 1, retry: 0, held: 1, gone: 0 });
+  assert.deepEqual(await w.email.drainOutbox(), { sent: 1, retry: 0, held: 0, gone: 0 });
   assert.equal(w.outbox.items.get("billing/old").status, "held");
   // The next run leaves the older one for a person, however long email had been off.
   w.clock.ms += 6 * 24 * HOUR;
@@ -139,4 +139,110 @@ test("the switch: the server's setting wins, else the control room's record, and
   assert.equal(await s.isOn(), false);
   await s.set(true, { by: "me@example.com", at: "2026-12-29T00:00:00.000Z" });
   assert.equal(await s.isOn(), true);
+});
+
+const busy = { status: 503, body: {} };
+const threeBusy = [busy, busy, busy];
+
+test("an email that may have arrived is never sent again by itself", async () => {
+  const w = make({ answers: ["network"] });
+  await assert.rejects(w.bill());
+  const kept = w.outbox.items.get("billing/one");
+  assert.equal(kept.status, "held");
+  assert.equal(waitingRow(kept).mayHaveGone, true);
+  w.clock.ms += 24 * HOUR;
+  assert.deepEqual(await w.email.drainOutbox(), { sent: 0, retry: 0, held: 0, gone: 0 });
+  assert.equal(w.google.requests.length, 1);
+});
+
+test("an email that went counts as sent even when its record can't be written", async () => {
+  const w = make();
+  const put = w.sentLog.put;
+  let broken = 3;
+  w.sentLog.put = async (...args) => { if (broken-- > 0) throw new Error("the database is away"); return put(...args); };
+  assert.equal((await w.bill()).alreadySent, false);
+  assert.equal(w.outbox.items.size, 0);
+  assert.equal(w.google.delivered.length, 1);
+});
+
+test("two senders at once send one, and one being sent can't be let go", async () => {
+  const w = make({ answers: threeBusy });
+  await assert.rejects(w.bill());
+  w.clock.ms += HOUR;
+  let open;
+  const gate = new Promise((done) => { open = done; });
+  const fetch = w.google.fetch;
+  w.google.fetch = async (...args) => { await gate; return fetch(...args); };
+  const round = w.email.drainOutbox();
+  await new Promise((done) => setTimeout(done, 5));
+  await assert.rejects(w.email.sendWaitingNow("billing/one"), /going out right now/);
+  assert.equal(await w.outbox.drop("billing/one", w.clock.ms), false);
+  open();
+  assert.equal((await round).sent, 1);
+  assert.equal(w.google.delivered.length, 1);
+});
+
+test("one whose sender stopped halfway waits for a person", async () => {
+  const w = make({ answers: threeBusy });
+  await assert.rejects(w.bill());
+  await w.outbox.claim("billing/one", w.clock.ms);
+  w.clock.ms += HOUR;
+  assert.equal((await w.email.drainOutbox()).held, 1);
+  assert.equal(w.google.delivered.length, 0);
+  assert.deepEqual(await w.email.sendWaitingNow("billing/one"), { sent: true });
+});
+
+test("Gmail refusing the whole mailbox keeps the email and stops the round after one", async () => {
+  for (const no of [{ status: 401, body: {} }, { status: 403, body: { error: { errors: [{ reason: "accessNotConfigured" }] } } }, { status: 400, body: { error: { errors: [{ reason: "failedPrecondition" }] } } }]) {
+    const w = make({ answers: [no, no, no] });
+    await assert.rejects(w.bill("billing/a"));
+    await assert.rejects(w.bill("billing/b"));
+    w.clock.ms += HOUR;
+    assert.deepEqual(await w.email.drainOutbox(), { sent: 0, retry: 1, held: 0, gone: 0 });
+    w.clock.ms += HOUR;
+    assert.equal((await w.email.drainOutbox()).sent, 2);
+  }
+});
+
+test("news that has been overtaken leaves the line", async () => {
+  const w = make({ answers: threeBusy });
+  await assert.rejects(w.bill("billing/failed", { kind: "payment-failed", shopId: "shop-1" }));
+  await w.outbox.put("work-planned/w1/shop-1", { ...w.outbox.items.get("billing/failed"), id: "work-planned/w1/shop-1", kind: "work-planned" });
+  await w.bill("billing/paid", { shopId: "shop-1" });
+  assert.deepEqual([...w.outbox.items.keys()], ["work-planned/w1/shop-1"]);
+  assert.equal(await w.email.dropWaiting("work-planned/w1/"), 1);
+});
+
+test("a deleted account's emails leave the line, and a moved one's follow it", async () => {
+  const w = make({ answers: [...threeBusy, ...threeBusy] });
+  await assert.rejects(w.bill("billing/a"));
+  assert.equal(await w.email.moveWaiting("Owner@example.com", "new@example.com"), 1);
+  assert.equal(w.outbox.items.get("billing/a").to, "new@example.com");
+  assert.equal(await w.email.moveWaiting("new@example.com"), 1);
+  assert.equal(w.outbox.items.size, 0);
+});
+
+test("the same email failing again keeps its first time and its question", async () => {
+  const w = make({ on: false });
+  await assert.rejects(w.bill());
+  const since = w.outbox.items.get("billing/one").since;
+  w.clock.ms += (GOES_FOR_HOURS + 1) * HOUR;
+  await assert.rejects(w.bill());
+  assert.equal(w.outbox.items.get("billing/one").since, since);
+  // The line is tidied with email off too.
+  w.clock.ms += 10 * 60_000;
+  assert.equal((await w.email.drainOutbox()).held, 1);
+  await assert.rejects(w.bill());
+  assert.equal(w.outbox.items.get("billing/one").status, "held");
+  w.clock.ms += 40 * 24 * HOUR;
+  assert.equal((await w.email.drainOutbox()).gone, 1);
+});
+
+test("one server's switch is another's at once when somebody presses", async () => {
+  const records = new Map();
+  const state = { get: async (id) => structuredClone(records.get(id) ?? null), set: async (id, row) => void records.set(id, row) };
+  const [a, b] = [createEmailSwitch({ state }), createEmailSwitch({ state })];
+  assert.equal(await b.isOn(), false);
+  await a.set(true, { by: "a", at: "2026-12-30T00:00:00Z" });
+  assert.equal(await b.isOn({ fresh: true }), true);
 });

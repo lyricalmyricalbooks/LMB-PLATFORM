@@ -5,9 +5,10 @@ import { GMAIL_SEND_URL } from "./gmail.js";
 
 const answer = (status, body) => ({ ok: status < 300, status, json: async () => body });
 const jwt = (claims) => `h.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.s`;
-function google({ swap = answer(200, { access_token: "t", expires_in: 3600 }), id = answer(200, { token: jwt({ sub: "104815162342108151623" }) }), sign = answer(200, { signedJwt: "s" }) } = {}) {
+const mayNot = answer(403, { error: { status: "PERMISSION_DENIED", errors: [{ reason: "insufficientPermissions" }] } });
+function google({ profile = mayNot, swap = answer(200, { access_token: "t", expires_in: 3600 }), id = answer(200, { token: jwt({ sub: "104815162342108151623" }) }), sign = answer(200, { signedJwt: "s" }) } = {}) {
   const urls = [];
-  return { urls, fetch: async (url) => { urls.push(url); return url.endsWith(":generateIdToken") ? id : url.endsWith(":signJwt") ? sign : swap; } };
+  return { urls, fetch: async (url) => { urls.push(url); return url.endsWith(":generateIdToken") ? id : url.endsWith(":signJwt") ? sign : url.endsWith("/profile") ? profile : swap; } };
 }
 const none = Object.assign(new Error("none"), { code: "ENODATA" });
 const zone = (records) => ({
@@ -36,6 +37,10 @@ test("Google's answers about the mailbox, told apart", async () => {
   assert.equal(await said({ swap: answer(400, { error: "invalid_grant", error_description: "Invalid email or User ID" }) }), "no-mailbox");
   assert.equal(await said({ sign: answer(403, { error: { status: "PERMISSION_DENIED" } }) }), "account");
   assert.equal(await said({ swap: answer(503, {}) }), "unread");
+  // The permission is there, and the email would still be refused: Gmail off in the project, or a user with no Gmail.
+  assert.equal(await said({ profile: answer(403, { error: { status: "PERMISSION_DENIED", errors: [{ reason: "accessNotConfigured" }], details: [{ reason: "SERVICE_DISABLED" }] } }) }), "gmail-off");
+  assert.equal(await said({ profile: answer(400, { error: { status: "FAILED_PRECONDITION", errors: [{ reason: "failedPrecondition" }] } }) }), "no-mailbox");
+  assert.equal(await said({ profile: answer(500, {}) }), "unread");
   assert.equal((await mailboxAnswer({ ...about, fetch: async () => { throw new Error("offline"); } })).state, "unread");
 });
 

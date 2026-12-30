@@ -57,6 +57,8 @@ export function createPlannedWork({ admins, registry, state, email, settings, re
     }
     return told;
   }
+  /** A shop whose "planned work" email is still waiting to go never hears of work that is over or called off. */
+  const forget = (id) => Promise.resolve().then(() => email.dropWaiting?.(`work-planned/${id}/`)).catch((error) => console.error("a waiting planned-work email couldn't be taken off:", error?.message ?? error));
   const openShops = async () => (await registry.listShops()).filter((row) => row?.status === "live" && row.ownerEmail && row.testShop !== true && !shopEnded(row));
 
   async function change(claims, id, what, work) {
@@ -109,10 +111,12 @@ export function createPlannedWork({ admins, registry, state, email, settings, re
     },
     async done(claims, { id } = {}) {
       await change(claims, id, "work-done", (i) => ({ ...i, endsAt: at() }));
+      await forget(id);
       return { id };
     },
     async off(claims, { id } = {}) {
       const item = await change(claims, id, "work-off", (i) => ({ ...i, off: at() }));
+      await forget(id);
       const told = item.told.length ? await send("work-off", item, (await openShops()).filter((row) => item.told.includes(row.shopId))) : [];
       return { id, told: told.length };
     },
