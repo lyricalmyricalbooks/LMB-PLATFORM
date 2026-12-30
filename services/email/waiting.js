@@ -113,6 +113,13 @@ export function firestoreWaiting(firestore) {
       if (next) tx.set(path(id), plain(next));
       else tx.remove(path(id));
     }),
+    /** Put aside for a person, as it is now and not as it was when the list was read. False when somebody is sending it or it left. */
+    hold: (id, ms, held) => firestore.transaction(async (tx) => {
+      const item = await tx.get(path(id));
+      if (!item || item.status !== "waiting" || claimed(item, ms).busy) return false;
+      tx.set(path(id), plain(held(item)));
+      return true;
+    }),
     /** A new address, whether it's going out this moment or not. */
     readdress: (id, to) => firestore.transaction(async (tx) => {
       const item = await tx.get(path(id));
@@ -135,6 +142,7 @@ export function memoryWaiting() {
     claim: async (id, ms) => { const answer = claimed(structuredClone(items.get(id) ?? null), ms); if (answer.item) items.set(id, structuredClone(answer.item)); return answer; },
     drop: async (id, ms) => { const { busy } = claimed(items.get(id), ms); if (busy) items.set(id, { ...items.get(id), leaves: true }); else items.delete(id); return !busy; },
     back: async (id, item) => { const next = putBack(items.get(id), structuredClone(item)); if (next) items.set(id, plain(next)); else items.delete(id); },
+    hold: async (id, ms, held) => { const item = items.get(id); if (!item || item.status !== "waiting" || claimed(structuredClone(item), ms).busy) return false; items.set(id, plain(held(structuredClone(item)))); return true; },
     readdress: async (id, to) => { if (items.has(id)) items.set(id, { ...items.get(id), to, toKey: to.toLowerCase() }); },
     find: async ({ to, shopId, start }) => [...items.values()].filter((item) => (to ? item.toKey === to : shopId ? item.shopId === shopId : item.id.startsWith(start))).map((item) => structuredClone(item)),
     listDue: async (iso, limit = PER_RUN) => [...items.values()].filter((item) => item.nextAt <= iso).slice(0, limit).map((item) => structuredClone(item)),
