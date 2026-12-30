@@ -1,0 +1,4 @@
+[{"name":"delete","hash":"privacy/walkprivacy2","tall":1000,"steps":[{"eval":"1","wait":1200}]},
+{"name":"deleted","hash":"privacy/walkprivacy2","tall":1000,"steps":[{"eval":"(()=>{const i=[...document.querySelectorAll('input')].find(i=>i.placeholder==='comics@example.com');if(!i)return;i.value='comics@example.com';[...document.querySelectorAll('button')].find(b=>b.textContent==='Delete them').click()})()","wait":900},{"eval":"(()=>{const b=[...document.querySelectorAll('dialog[open] button, [role=dialog] button')].filter(b=>b.textContent==='Delete them');b.at(-1)?.click()})()","wait":1500}]},
+{"name":"google","hash":"connections/meta","tall":1100,"steps":[{"eval":"1","wait":900}]},
+{"name":"sales","hash":"money/sales","tall":1300}]
