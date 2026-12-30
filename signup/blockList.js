@@ -1,6 +1,6 @@
 // Who can't start a shop (control room › Shops › People): single addresses, and every address at one domain. Asked where a
 // shop begins: signed in at the front door (frontDoor.js), sign-up's own start (signup.js) and invites from the waiting
-// list (control-room/peopleDesk.js). A shop somebody already has is never touched here: pausing or closing it is on its page.
+// list (control-room/platformControls.js). A shop somebody already has is never touched here: pausing or closing it is on its page.
 //
 // Kept as platformState/blockedPeople: { items: [{ id, what: "address" | "domain", value, why, at, by }] }
 import { createHash } from "node:crypto";
@@ -21,12 +21,18 @@ export function readBlock(typed) {
   return DOMAIN.test(domain) ? { what: "domain", value: domain } : null;
 }
 export const blockId = ({ what, value }) => createHash("sha256").update(`${what} ${value}`).digest("hex").slice(0, 16);
+/** One inbox, however it's written: "sam+2@…" is sam's too, and Gmail reads no dots. */
+export function inboxOf(email) {
+  const [name = "", domain = ""] = String(email ?? "").trim().toLowerCase().split("@");
+  const plain = name.replace(/\+.*$/, "") || name;
+  return `${/^(gmail|googlemail)\.com$/.test(domain) ? plain.replace(/\./g, "") : plain}@${domain}`;
+}
 /** The line that shuts this address out, or null. A domain takes its own subdomains with it. */
 export const blockFor = (items, email) => {
   const address = String(email ?? "").trim().toLowerCase();
   const domain = address.split("@")[1] ?? "";
   if (!domain) return null;
-  return items.find((item) => (item.what === "address" ? item.value === address : domain === item.value || domain.endsWith(`.${item.value}`))) ?? null;
+  return items.find((item) => (item.what === "address" ? inboxOf(item.value) === inboxOf(address) : domain === item.value || domain.endsWith(`.${item.value}`))) ?? null;
 };
 
 export function createBlockList({ state, supportEmail = "", now = () => new Date() }) {
@@ -42,8 +48,9 @@ export function createBlockList({ state, supportEmail = "", now = () => new Date
       }
       return blockFor(held.items, email);
     },
-    async save(items) {
-      await state.set(BLOCKED_RECORD, { items: items.slice(0, MOST_BLOCKED) });
+    /** Changed in one step, so two people at the same moment never undo each other. */
+    async change(fn) {
+      const { items } = await state.change(BLOCKED_RECORD, (was) => ({ items: fn(was?.items ?? []).slice(0, MOST_BLOCKED) }));
       held = { items, until: now().getTime() + KEPT_MS };
     },
     /** What the person at the door is told when this address may not start a shop, or null. */

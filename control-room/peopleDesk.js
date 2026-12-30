@@ -23,7 +23,7 @@ import { kindWords } from "./shopEmails.js";
 import { shopEnded } from "./closure.js";
 import { EVERYBODYS, MOST_BLOCKED, blockFor, blockId, readBlock } from "../signup/blockList.js";
 import { waitingRow, waits } from "../services/email/waiting.js";
-import { MAX_COPY } from "../services/email/index.js";
+import { HIDDEN, MAX_COPY } from "../services/email/index.js";
 
 const ADDRESS = /^[^\s@<>"',;/]+@[^\s@<>"',;/]+\.[^\s@<>"',;/]+$/;
 export const MOST_NOTES = 50;
@@ -120,7 +120,7 @@ export function createPeopleDesk({ admins, registry, accounts, memberships, team
   }
 
   /** Only a plain email of Colophon's own whose words were kept whole, about something that happened. */
-  const canGoAgain = (entry) => entry?.platform === true && !entry.test && waits(entry.kind) && typeof entry.text === "string" && entry.text.length < MAX_COPY && Boolean(entry.subject);
+  const canGoAgain = (entry) => entry?.platform === true && !entry.test && waits(entry.kind) && typeof entry.text === "string" && entry.text.length < MAX_COPY && !entry.text.includes(HIDDEN) && Boolean(entry.subject);
 
   return {
     async list(claims) {
@@ -165,7 +165,7 @@ export function createPeopleDesk({ admins, registry, accounts, memberships, team
       const items = await blockList.list();
       if (!items.some((one) => one.id === id)) {
         if (items.length >= MOST_BLOCKED) throw new ControlError(409, `${MOST_BLOCKED} is the most.`);
-        await blockList.save([item, ...items]);
+        await blockList.change((now) => (now.some((one) => one.id === id) ? now : [item, ...now]));
         await record(by, "person-blocked", { value: asked.value, reason });
       }
       return { id };
@@ -175,7 +175,7 @@ export function createPeopleDesk({ admins, registry, accounts, memberships, team
       const by = mine(claims);
       const items = await blockList.list();
       const item = items.find((one) => one.id === id);
-      if (item) { await blockList.save(items.filter((one) => one.id !== id)); await record(by, "person-unblocked", { value: item.value }); }
+      if (item) { await blockList.change((now) => now.filter((one) => one.id !== id)); await record(by, "person-unblocked", { value: item.value }); }
       return { id: id ?? null };
     },
 
@@ -194,6 +194,7 @@ export function createPeopleDesk({ admins, registry, accounts, memberships, team
       const by = mine(claims);
       const entry = typeof id === "string" && id.length <= 300 && emailLog ? await emailLog.get(id) : null;
       if (!canGoAgain(entry)) throw new ControlError(404, "That email can’t be sent again from here.");
+      if (await waiting?.get?.(id)) throw new ControlError(409, "It’s still waiting to go. See it under Set up, Email.");
       let answer;
       try { answer = await email.sendAgain(id, entry); } catch (error) { throw new ControlError(502, `It didn’t go. ${String(error?.message ?? error).slice(0, 240)}`); }
       if (answer.alreadySent) throw new ControlError(409, "It was sent again within the hour. Give them a little time to find it.");

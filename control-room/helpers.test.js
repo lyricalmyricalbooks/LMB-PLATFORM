@@ -84,6 +84,7 @@ test("every route a job names is real, and looking changes nothing", async () =>
   const kim = as(w, "kim@help.example");
   const before = (await w.activity.list()).length;
   const mail = w.email.sent.size;
+  const shops = JSON.stringify(await w.registry.listShops());
   for (const route of JOBS_HERE.viewer.routes) {
     const { status } = await ask(w, kim, route, { shopId: "test-goods", id: "none", email: "a@b.example", kind: "bill-paid", typed: "x" });
     assert.notEqual(status, 401, route);
@@ -91,5 +92,28 @@ test("every route a job names is real, and looking changes nothing", async () =>
   }
   assert.equal((await w.activity.list()).length, before, "nothing was written in the history");
   assert.equal(w.email.sent.size, mail, "nothing was sent");
+  assert.equal(JSON.stringify(await w.registry.listShops()), shops, "no shop's record changed");
   assert.ok(ADMIN_EMAIL);
+});
+
+test("the backup person's sealed way in is never this list's to shut", async () => {
+  const NOW = Date.parse("2026-12-30T12:00:00Z");
+  const claims = (email) => ({ uid: email, email, email_verified: true, auth_time: NOW / 1000 - 60, firebase: { sign_in_provider: "google.com" } });
+  const state = fakePlatformState();
+  await state.set("controlTeam", { people: [{ email: "alex@example.com", role: "viewer" }] });
+  const helpers = createHelpers({ admins: ["owner@example.com"], state, backupPerson: () => "alex@example.com", now: () => new Date(NOW) });
+  await assert.rejects(helpers.save(claims("owner@example.com"), { email: "alex@example.com", role: "support" }), { status: 409 });
+  const open = helpers.door({ "POST /api/control/emergency/open": async (seen) => seen[HELPER] ?? "as themselves" })["POST /api/control/emergency/open"];
+  assert.equal(await open(claims("alex@example.com")), "as themselves");
+});
+
+test("a helper's page may ask for many things at once; nobody else's calls get past the counter", async () => {
+  const w = platformWorld();
+  const NOW = w.clock.ms();
+  const state = fakePlatformState();
+  await state.set("controlTeam", { people: [{ email: "kim@help.example", role: "viewer" }] });
+  const helpers = createHelpers({ admins: [], state, now: () => new Date(NOW) });
+  assert.equal(await helpers.isHelper("GET /api/control/today", as(w, "kim@help.example")), true);
+  assert.equal(await helpers.isHelper("POST /api/signup", as(w, "kim@help.example")), false);
+  assert.equal(await helpers.isHelper("GET /api/control/today", as(w, "sam@help.example")), false);
 });

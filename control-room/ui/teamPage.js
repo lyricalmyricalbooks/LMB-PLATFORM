@@ -4,9 +4,9 @@ import { board, rows } from "./rows.js";
 import { face } from "./tiles.js";
 
 export const JOBS = Object.freeze({
-  viewer: ["Can look", "Sees every page. Changes nothing."],
+  viewer: ["Can look", "Sees the pages here, money too. Changes nothing."],
   support: ["Answers shops", "Answers questions, writes help pages, keeps notes and sends an email again. Can’t touch money, prices or updates."],
-  billing: ["Looks after money", "Gives money back, lengthens a trial, settles a bill and keeps the books. Can’t change prices or write to every shop."],
+  billing: ["Looks after money", "Gives money back or free months, lengthens a trial, settles a bill and keeps the books. Can’t end a plan, change prices or write to every shop."],
   owner: ["Owner", "Does everything here: money, prices, updates and adding people."],
   backup: ["Backup person", "Opens only the Emergency page, if you can’t."],
 });
@@ -41,7 +41,7 @@ export function createTeamPage({ el, api, host, day, unread, waiting, say, askYe
         picture: face({ el }, m.email), title: mine ? `${m.email} (you)` : m.email,
         sub: [JOBS[m.job][1], m.lastDidAt ? `Last did something ${day(m.lastDidAt)}.` : m.addedAt ? `Added ${day(m.addedAt)}, nothing done yet.` : null].filter(Boolean).join(" "),
         ...(pick ? { action: el("span", { className: "cr-team-tools" }, pick, press("Take off", "ghost", async (b) => {
-          if (await askYes(`Take ${m.email} off? They can’t open the control room from their next press.`, { yes: "Take them off" })) await trying(said, async () => { view = await api("POST", "/control/team/remove", { email: m.email }); draw(); say(`${m.email} is off your team.`); })(b);
+          if (await askYes(`Take ${m.email} off? They can’t open the control room any more, starting now.`, { yes: "Take them off" })) await trying(said, async () => { view = await api("POST", "/control/team/remove", { email: m.email }); draw(); say(`${m.email} is off your team.`); })(b);
         })) } : { tag: el("span", { className: "cr-fact-chip", textContent: JOBS[m.job][0] }) }),
       };
     }), { label: "Who can open the control room" });

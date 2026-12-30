@@ -367,7 +367,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   });
   const inviteStore = fakeInviteStore();
   const waitlistInvites = createInvites({ invites: inviteStore, email, settings, live, promised: async (id) => { const row = (await waitlist.list()).find((one) => inviteId(one.email) === id); const go = goOf(row); return go ? { go, days: await marketing.trialOf(go, row.lastSignedUpAt ?? row.firstSignedUpAt ?? row.at) } : null; }, now: clock.date });
-  const controls = createPlatformControls({ openShops: async () => ({ project: "lmb-test-shop", ready: true }),
+  const controls = createPlatformControls({ blockList, openShops: async () => ({ project: "lmb-test-shop", ready: true }),
     admins, settingsStore: platformState, env: settingsEnv, activity, waitlist, signups: stores.signups, now: clock.date,
     // Every key is pretend here, so the Launch page shows them all in place.
     keyEnv: { ...Object.fromEntries([...PAYMENTS_SECRETS, ...BILLING_SECRETS].map((key) => [key.env, "practice"])), [EMAIL_SETTING.env]: EMAIL_SETTING.value },

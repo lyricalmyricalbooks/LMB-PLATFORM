@@ -16,7 +16,7 @@ import { TERMS_VERSION } from "../terms/terms.js";
 const press = (n) => ({ uid: `uid-${n}`, email: `press${n}@example.com`, email_verified: true, name: `Press ${n}` });
 const details = (n) => ({ pressName: `Press number ${n}`, plan: "shop", country: "CA", termsAccepted: true, termsVersion: TERMS_VERSION });
 
-function make({ cap = 2, invited = [] } = {}) {
+function make({ cap = 2, invited = [], blockList = null } = {}) {
   let clock = Date.parse("2026-10-28T15:00:00Z"); // 11:00 in Toronto
   const now = () => new Date(clock);
   const stores = fakeSignupStores();
@@ -25,7 +25,7 @@ function make({ cap = 2, invited = [] } = {}) {
   const trials = [];
   const settings = { cap };
   const signup = createSignup({
-    ...stores, registry: fakeRegistry(), email, auth: fakeAuth(), settings: platformSettings({}), now, invites, suffix: () => "abcde",
+    blockList, ...stores, registry: fakeRegistry(), email, auth: fakeAuth(), settings: platformSettings({}), now, invites, suffix: () => "abcde",
     billing: { startTrial: async (args) => (trials.push(args.shopId), { status: "trialing", trialEnd: null }) },
     live: async () => ({ signupOpen: true, signupDailyCap: settings.cap }),
   });
@@ -144,4 +144,19 @@ test("the page tells a press in line the same words and keeps checking", () => {
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   assert.ok(app.includes(`"in-line": "${IN_LINE_WORDS}"`));
   assert.match(app, /"in-line"\)\) following = setTimeout\(follow/);
+});
+
+test("somebody blocked while they wait keeps their place and nothing starts", async () => {
+  const { createBlockList } = await import("./blockList.js");
+  const rows = new Map();
+  const blockList = createBlockList({ state: { get: async (id) => rows.get(id) ?? null, change: async (id, fn) => { rows.set(id, fn(rows.get(id) ?? null)); return rows.get(id); } } });
+  const w = make({ cap: 0, blockList });
+  const { shopId } = await w.signup.start(press(1), details(1));
+  await blockList.change(() => [{ id: "x", what: "domain", value: "example.com", why: "spam" }]);
+  w.settings.cap = 5;
+  w.tick(24 * 60);
+  assert.deepEqual(await w.signup.admitFromLine(), []);
+  assert.deepEqual([w.trials.length, w.stores.signups.rows.get(shopId).status], [0, "in-line"]);
+  await blockList.change(() => []);
+  assert.deepEqual(await w.signup.admitFromLine(), [shopId]);
 });

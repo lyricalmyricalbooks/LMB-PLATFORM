@@ -60,7 +60,7 @@ const MAX_TODAY_NOTES = 200;
 
 const reasonOf = noteOf;
 
-export function createPlatformControls({ admins, settingsStore, env = process.env, activity, waitlist, invites, signups, project = null, testShops = async () => [], shopMaking = true, keyEnv = env, openShops = null, emailOn = null, now = () => new Date() }) {
+export function createPlatformControls({ blockList = null, admins, settingsStore, env = process.env, activity, waitlist, invites, signups, project = null, testShops = async () => [], shopMaking = true, keyEnv = env, openShops = null, emailOn = null, now = () => new Date() }) {
   const at = () => now().toISOString();
   const record = async (entry) => (activity ? activity.record(activityEntry({ at: at(), ...entry })) : null);
 
@@ -196,6 +196,8 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
     async invite(claims, { email } = {}) {
       const by = adminOf(claims, admins, now().getTime());
       if (!invites) throw new ControlError(503, "Invites aren't set up here, so nobody was invited.");
+      const shut = await blockList?.blocks(email);
+      if (shut) throw new ControlError(409, `${shut.what === "domain" ? `Everyone at ${shut.value} is` : "They’re"} blocked from starting a shop. Let them back in on People first.`);
       let result;
       try {
         result = await invites.invite({ by, to: email });

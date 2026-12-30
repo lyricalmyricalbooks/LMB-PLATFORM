@@ -99,6 +99,9 @@ export function platformWords(kind, data, context, language) {
 
 export { NO_COPY };
 export const MAX_COPY = 8000;
+/** Stands where a link's own key was: some links work with no sign-in (the plan email's "Keep it"), so no copy keeps one. */
+export const HIDDEN = "••••••";
+const withoutKeys = (text) => text.replace(/([?&](?:t|k|token|key|code)=)[\w.%~-]{12,}/g, `$1${HIDDEN}`);
 
 export function createEmailService({ env = process.env, fetch = globalThis.fetch, token = null, registry, sentLog, outbox = null, reputation = null, bulkPaused = null, paused = null, ownWords = null, gmailSend = null, shopStart = null, mailingAddress = null, sending = () => hasEmailSending(env), now = () => new Date(), sleep } = {}) {
   if (!registry?.getShop) throw new Error("The email service needs the shop registry");
@@ -137,7 +140,7 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
   const copyOf = (kind, parts) => ({
     // A code is in its own subject line too.
     subject: (NO_COPY.has(kind) ? String(parts?.subject ?? "").replace(/\b\d{6}\b/g, "••••••") : String(parts?.subject ?? "")).slice(0, 300),
-    ...(NO_COPY.has(kind) ? { copy: "withheld" } : { text: String(parts?.text ?? "").slice(0, MAX_COPY) }),
+    ...(NO_COPY.has(kind) ? { copy: "withheld" } : { text: withoutKeys(String(parts?.text ?? "")).slice(0, MAX_COPY) }),
   });
 
   /** The sent log's word that one went. The email is on its way already, so a record that won't write never fails it. */
@@ -147,7 +150,7 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
     }
   };
 
-  const deliver = async ({ shopId, kind, stream = "orders", to, idempotencyKey, from, replyTo, parts, platform = false, test = false, inLine = false, about = null }) => {
+  const deliver = async ({ shopId, kind, stream = "orders", to, idempotencyKey, from, replyTo, parts, platform = false, test = false, inLine = false, about = null, againOf = null }) => {
     const done = await sentLog.get(idempotencyKey);
     if (done?.status === "sent") return { id: done.id, alreadySent: true };
     const at = now().toISOString();
@@ -159,7 +162,7 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
       });
     } catch (error) {
       const retryable = error.retryable !== false;
-      await sentLog.put(idempotencyKey, { shopId, kind, stream, to, status: "failed", error: error.message, retryable, at, ...(platform ? { platform: true, ...copyOf(kind, parts) } : {}), ...(test ? { test: true } : {}) });
+      await sentLog.put(idempotencyKey, { shopId, kind, stream, to, status: "failed", error: error.message, retryable, at, ...(platform ? { platform: true, ...copyOf(kind, parts) } : {}), ...(test ? { test: true } : {}), ...(againOf ? { againOf } : {}) });
       // Kept when the email itself is fine: Google was busy, or sending isn't set up or allowed yet (gmail.js `setup`).
       if ((retryable || error.setup === true) && platform && !test && !inLine && outbox && waits(kind)) {
         await keep({ id: idempotencyKey, shopId, kind, stream, to, toKey: to.toLowerCase(), ...(about ? { about } : {}), from, replyTo, parts, since: at, tries: 0, nextAt: againAt(0, now().getTime()), status: "waiting", lastError: error.message }, error)
@@ -167,7 +170,7 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
       }
       throw error;
     }
-    await noteSent(idempotencyKey, { shopId, kind, stream, to, id: sent.id, status: "sent", at, ...(platform ? { platform: true, ...copyOf(kind, parts) } : {}), ...(test ? { test: true } : {}) });
+    await noteSent(idempotencyKey, { shopId, kind, stream, to, id: sent.id, status: "sent", at, ...(platform ? { platform: true, ...copyOf(kind, parts) } : {}), ...(test ? { test: true } : {}), ...(againOf ? { againOf } : {}) });
     return { id: sent.id, alreadySent: false };
   };
 
@@ -364,7 +367,9 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
     async sendAgain(key, entry) {
       if (entry?.platform !== true || !waits(entry.kind) || !entry.text || !entry.subject) throw new BadEmailError("This email can't be sent again");
       return deliver({
-        shopId: entry.shopId ?? null, kind: entry.kind, stream: entry.stream, to: entry.to, idempotencyKey: `again/${createHash("sha256").update(key).digest("hex").slice(0, 32)}/${now().toISOString().slice(0, 13)}`,
+        // Never kept in line: whoever pressed is told, and the first one may be there already.
+        inLine: true, againOf: entry.againOf ?? key,
+        shopId: entry.shopId ?? null, kind: entry.kind, stream: entry.stream, to: entry.to, idempotencyKey: `again/${createHash("sha256").update(entry.againOf ?? key).digest("hex").slice(0, 32)}/${now().toISOString().slice(0, 13)}`,
         from: fromLine(settings.platformName, settings.senderEmail), replyTo: settings.supportEmail, parts: { subject: entry.subject, text: entry.text }, platform: true,
       });
     },

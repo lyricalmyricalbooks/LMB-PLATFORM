@@ -332,6 +332,8 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
         .sort((a, b) => String(a.linedUpAt ?? a.createdAt).localeCompare(String(b.linedUpAt ?? b.createdAt)) || a.shopId.localeCompare(b.shopId));
       const admitted = [];
       for (const waiting of line) {
+        // Shut out while they waited (control room › People): they keep their place and nothing starts.
+        if (await blockList?.refusal(waiting.ownerEmail)) continue;
         // Each one takes a place from the same count as sign-up, so the two together never go over the cap.
         if (!(await takeSlot(today, signupDailyCap))) break;
         let row;

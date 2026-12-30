@@ -129,3 +129,33 @@ test("the list's words, and finding somebody", () => {
   assert.deepEqual(peopleRows(people, { typed: "fern", show: "all" }).map((p) => p.email), ["ada@fern.example"]);
   assert.deepEqual(peopleRows(people, { typed: "", show: "waiting" }).map((p) => p.email), ["sam@new.example"]);
 });
+
+test("sending again never leaves a copy in line, and a copy of a copy counts as the same email", async () => {
+  const w = await world();
+  const busy = { status: 503, body: {} };
+  const google = fakeGmailFetch([busy, busy, busy, busy, busy, busy]);
+  const { createEmailService: make } = await import("../services/email/index.js");
+  const email = make({ env: pretendEmailEnv(), fetch: google.fetch, registry: { getShop: async () => null }, sentLog: w.sentLog, outbox: w.outbox, now: () => new Date(NOW), sleep: async () => {} });
+  const desk = w.with({ email });
+  const bill = { kind: "bill-paid", to: "ada@fern.example", language: "en", idempotencyKey: "billing/2", data: { price: "$7.40", number: "C-1", paidOn: "1 December", from: "1", to: "2", tax: "$1", bill: "https://a.example", link: "https://a.example", planName: "Shop" } };
+  await assert.rejects(email.sendPlatform(bill));
+  await assert.rejects(desk.sendAgain(admin, { id: "billing/2" }), { status: 409 }, "it's in line already");
+  await w.outbox.remove("billing/2");
+  await assert.rejects(desk.sendAgain(admin, { id: "billing/2" }), { status: 502 });
+  assert.equal(w.outbox.items.size, 0);
+  await desk.sendAgain(admin, { id: "billing/2" });
+  const copy = (await w.sentLog.listByAddress("ada@fern.example")).find((row) => row.againOf === "billing/2" && row.status === "sent");
+  await assert.rejects(desk.sendAgain(admin, { id: copy.key }), { status: 409 });
+  assert.equal(google.delivered.length, 1);
+});
+
+test("one inbox, however it's written, and a link's own key never stays in a copy", async () => {
+  const at = (name) => [name, "gmail.com"].join("@");
+  assert.equal(blockFor([{ what: "address", value: at("bad") }], at("b.a.d+shop2"))?.value, at("bad"));
+  assert.equal(blockFor([{ what: "address", value: "bad@x.example" }], "b.ad@x.example"), null);
+  const w = await world();
+  await w.email.sendPlatform({ kind: "press-message", to: "ada@fern.example", language: "en", idempotencyKey: "m/1", data: { pressName: "Fern", words: "See https://a.example/keep.html?shop=fern&t=abcdefghijklmnop1234", link: null } });
+  const row = await w.sentLog.get("m/1");
+  assert.equal(row.text.includes("abcdefghijklmnop1234"), false);
+  assert.equal(w.google.delivered.at(-1).text.includes("abcdefghijklmnop1234"), true);
+});
