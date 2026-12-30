@@ -14,3 +14,6 @@ starter: its own sample shop hides these faults.
 - Colour bands on a phone have no set height: the giant word stands in the flow there (absolute only from 768px), so the band
   follows its real size, line height and lines, and the products cover a third of it. Never go back to a height in `svh` there:
   three products side by side are small on a phone, and the rest of the band stood empty.
+- The giant word's size starts from its letter count and is capped by its measured width (`useWordWidth` writes `--band-wide`,
+  in em). Letter counts can't know "Home", capitals, Chinese or a wide font. Its tight letter spacing makes the last letter stick
+  out `.055em` past its box, so words on the right keep that much more room.

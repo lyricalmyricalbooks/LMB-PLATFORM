@@ -3,12 +3,12 @@
 .fm-band { position: relative; background: var(--band); color: var(--band-ink); }
 .fm-band-in { container-type: inline-size; position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: clamp(560px, 82svh, 680px); padding: 88px var(--page-side, 20px) 24px; overflow: hidden; }
 .fm-band[data-tall="short"] .fm-band-in { min-height: clamp(420px, 62svh, 520px); }
-.fm-band-word { position: absolute; z-index: 0; left: var(--page-side, 20px); top: 44px; font-family: var(--heading-font); font-weight: var(--rp-heading-weight, 700); font-size: min(560px, calc((100cqi - 16px) / (var(--band-letters, 6) * var(--band-letter, .56)))); line-height: .8; letter-spacing: -.055em; white-space: pre; color: var(--band-word); pointer-events: none; user-select: none; }
+.fm-band-word { position: absolute; z-index: 0; left: var(--page-side, 20px); top: 44px; font-family: var(--heading-font); font-weight: var(--rp-heading-weight, 700); font-size: min(560px, calc((100cqi - 16px) / max(var(--band-letters, 6) * var(--band-letter, .56), var(--band-wide, 0) + .055))); line-height: .8; letter-spacing: -.055em; white-space: pre; color: var(--band-word); pointer-events: none; user-select: none; }
 /* In the designer the words over a picture or a colour take a click, so they can be typed in place. */
 html[data-studio-mode="edit"] .fm-band-in > .fm-stand { pointer-events: none; }
 html[data-studio-mode="edit"] .fm-band-in > .fm-stand > * { pointer-events: auto; }
 html[data-studio-mode="edit"] .fm-band-word[data-theme-field], html[data-studio-mode="edit"] .fm-scene-words [data-theme-field] { pointer-events: auto; user-select: auto; }
-.fm-band-word[data-at$="right"] { left: auto; right: var(--page-side, 20px); }
+.fm-band-word[data-at$="right"] { left: auto; right: max(var(--page-side, 20px), .055em + 6px); }
 .fm-band-word[data-at^="bottom"] { top: auto; bottom: 104px; }
 .fm-band-note { position: relative; z-index: 2; display: grid; gap: 4px; max-width: 300px; margin-bottom: auto; font-size: 17px; line-height: 1.45; }
 .fm-band-note p { margin: 0; }
@@ -38,7 +38,7 @@ html[data-studio-mode="edit"] .fm-band-word[data-theme-field], html[data-studio-
   .fm-band.fm-band .fm-band-in { min-height: 0; padding-top: 0; }
   .fm-band .fm-band-in:not(:has(> .fm-band-word)) { padding-top: var(--word-top); }
   .fm-band .fm-band-in > .fm-band-word[data-at] { position: relative; inset: auto; align-self: flex-start; margin: var(--word-top) 0 var(--word-lift); }
-  .fm-band .fm-band-in > .fm-band-word[data-at$="right"] { align-self: flex-end; }
+  .fm-band .fm-band-in > .fm-band-word[data-at$="right"] { align-self: flex-end; margin-right: max(0px, .055em + 6px - var(--page-side, 20px)); }
   .fm-band-in[data-at] .fm-band-note { margin: 0; }
   /* A photo's shape isn't known before it loads: its frame keeps a set height, less than twice its width, so nothing jumps. */
   .fm-band .fm-stand-photo img { --stand-w: calc((100vw - 2 * var(--page-side, 20px) - (var(--stand-n, 3) - 1) * var(--stand-gap)) / var(--stand-n, 3)); height: min(calc(var(--stand-h) * var(--stand, 1)), calc(var(--stand-w) * 1.9)); }
@@ -47,7 +47,7 @@ html[data-studio-mode="edit"] .fm-band-word[data-theme-field], html[data-studio-
   .fm-band-in { min-height: clamp(620px, 100svh, 900px); padding: 104px var(--page-side, 28px) 44px; }
   .fm-band[data-tall="short"] .fm-band-in { min-height: clamp(520px, 72svh, 640px); }
   .fm-band-word { top: 64px; left: var(--page-side, 28px); }
-  .fm-band-word[data-at$="right"] { right: var(--page-side, 28px); }
+  .fm-band-word[data-at$="right"] { right: max(var(--page-side, 28px), .055em + 6px); }
   .fm-band[data-opening] .fm-band-word[data-at^="top"] { top: 96px; }
   .fm-band-word[data-at^="bottom"] { bottom: 88px; }
   .fm-stand { --stand-h: clamp(360px, 62svh, 560px); --stand-gap: 32px; }
@@ -126,7 +126,7 @@ html[data-studio-mode="edit"] .fm-band-word[data-theme-field], html[data-studio-
 [data-pdp-layout="band"] .fm-pdp-frame.fm-pdp-frame { width: 100%; height: clamp(330px, 52svh, 460px); border: 0; box-shadow: none; background: none; aspect-ratio: auto; }
 [data-pdp-layout="band"] .fm-pdp-frame img.object-contain { object-position: bottom; }
 [data-pdp-layout="band"] .fm-gp-behind { position: absolute; inset: 0; container-type: inline-size; pointer-events: none; }
-[data-pdp-layout="band"] .fm-gp-behind .fm-band-word { left: 50%; right: auto; top: 84px; translate: -50% 0; font-size: min(640px, calc((100cqi - 24px) / (var(--band-letters, 3) * var(--band-letter, .56)))); }
+[data-pdp-layout="band"] .fm-gp-behind .fm-band-word { left: 50%; right: auto; top: 84px; translate: -50% 0; font-size: min(640px, calc((100cqi - 24px) / max(var(--band-letters, 3) * var(--band-letter, .56), var(--band-wide, 0) + .055))); }
 [data-pdp-layout="band"] .fm-pdp-record.fm-pdp-record { margin: 0; font-size: 15px; line-height: 1.5; border: 0; }
 [data-pdp-layout="band"] .fm-pdp-record.fm-pdp-record :is(dt, dd) { padding-block: 9px; font-size: 15px; letter-spacing: 0; text-transform: none; color: inherit; border-color: color-mix(in srgb, currentColor 22%, transparent); }
 [data-pdp-layout="band"] .fm-gp-buy button { font-size: 17px; }
