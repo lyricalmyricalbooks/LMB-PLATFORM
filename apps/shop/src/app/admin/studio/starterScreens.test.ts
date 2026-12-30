@@ -45,7 +45,8 @@ describe("the starter screen list", () => {
 
   it("leaves out a screen the starter turns off", () => {
     expect(screensFor("products", "desktop", { showQuickView: false }).map((s) => s.id)).not.toContain("quick-view");
-    expect(screensFor("products", "desktop", { headerLayout: "minimal" }).map((s) => s.id)).not.toContain("shop-menu");
+    for (const headerLayout of ["minimal", "boxes", "tabs", "notice"]) expect(screensFor("products", "desktop", { headerLayout }).map((s) => s.id), headerLayout).not.toContain("shop-menu");
+    for (const headerLayout of ["giant", "islands", "dock"]) expect(screensFor("products", "desktop", { headerLayout }).map((s) => s.id), headerLayout).toContain("shop-menu");
   });
 
   it("fully checks only starters that exist", () => {

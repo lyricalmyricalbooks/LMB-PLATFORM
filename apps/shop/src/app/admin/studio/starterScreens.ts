@@ -110,7 +110,8 @@ export const STARTER_SCREENS: StarterScreen[] = [
   { id: "filter", group: "Frame", name: "Filter panel", kinds: ["products", "both"], whenOn: "showCatalogControls", steps: [{ go: "/collections/all" }, { click: { label: "filterToggle" } }], shows: { opened: true } },
   { id: "photo", group: "Frame", name: "Photo enlarged", kinds: ["products", "both"], steps: [{ go: "product" }, { click: { label: "ariaEnlargePhoto" } }], shows: { dialog: true } },
   { id: "footer", group: "Frame", name: "Footer", steps: [{ go: "/" }], shows: { region: "footerPanel" } },
-  { id: "shop-menu", group: "Frame", name: "Shop drop-down menu", size: "desktop", kinds: ["products", "both"], unless: { headerLayout: "minimal", navShopLink: ["link", "only", "off"] }, steps: [{ go: "/" }, { hover: { label: "navShopLabel" } }], shows: { css: "[data-nav-dropdown-panel]" } },
+  // Boxes, tabs and the noticeboard show the categories themselves, so they have no Shop drop-down (headerShapes.ts shapeLinks).
+  { id: "shop-menu", group: "Frame", name: "Shop drop-down menu", size: "desktop", kinds: ["products", "both"], unless: { headerLayout: ["minimal", "boxes", "tabs", "notice"], navShopLink: ["link", "only", "off"] }, steps: [{ go: "/" }, { hover: { label: "navShopLabel" } }], shows: { css: "[data-nav-dropdown-panel]" } },
   { id: "announcement", group: "Frame", name: "Announcement bar", whenSet: "showAnnouncement", steps: [{ go: "/" }], shows: { css: ".fm-announce" } },
 
   // Pages and sign-ups
