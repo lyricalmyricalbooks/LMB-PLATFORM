@@ -5,7 +5,7 @@ import { m, useMotionValue, useSpring } from "motion/react";
 import { needsChoice as hasChoices, quickAddChoice } from "../features/site/buyable";
 import { notForSale } from "../features/site/comingSoon";
 import { displayPrice, showsSale } from "../features/site/displayPrice";
-import { type CSSProperties, type ReactNode, createContext, lazy, Suspense, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, type ReactNode, createContext, lazy, Suspense, useContext, useEffect, useId, useRef, useState } from "react";
 import { Send, ChevronLeft, ChevronRight, MapPin, Clock, Users, Navigation, Eye } from "lucide-react";
 import CardHoverPhoto from "../features/site/CardHoverPhoto.tsx";
 import { cardHoverPhoto } from "../features/site/cardHoverPhoto";
@@ -46,6 +46,8 @@ import { slugify } from "../features/site/storeMenu";
 import { followInPage, keepPreviewParam, productCardHref, siteHref } from "../features/site/siteHref";
 import { productHref, productSlugOf } from "../lib/productHref";
 import { fittedColumns, pickBook, sectionBookQuery, selectBooks } from "../features/site/merchandising";
+import { useDesigning } from "../features/site/designing";
+import { wrappedAttrs } from "../features/site/openingDay";
 import { aspectRatioValue } from "../features/site/imageAspect";
 import { ResponsiveImage } from "./ResponsiveImage";
 import { mediaKey, phonePhoto } from "../features/site/mediaRef";
@@ -2304,8 +2306,12 @@ const productSlug = (book: any) => book?.slug || book?.title?.toLowerCase?.().re
 // newest / on sale / pre-orders, plus sort). The shop's categories come from the page design.
 function useSectionBooks(books: any[], settings: any): any[] {
   const design = useSectionDesign();
-  return selectBooks(books, sectionBookQuery(settings, design?.categories));
+  // A row of a shop that is still opening already has its products, wrapped things among them (openingDay.ts).
+  return Array.isArray(settings.__row) ? settings.__row : selectBooks(books, sectionBookQuery(settings, design?.categories));
 }
+
+/** What a product's card carries: its place for the designer, and for a wrapped thing that it can't be pressed. */
+const productAttrs = (book: any, idx: number) => ({ ...blockEditAttrs({ id: book.id || productSlug(book) }, idx), ...wrappedAttrs(book) });
 
 // Inline-SVG film grain (fractal noise) — self-contained data URI, safe under
 // the GitHub Pages sub-path since no asset request is made.
@@ -2385,7 +2391,7 @@ export function ProductGridHeaderSection({ settings, books, onProductClick, enab
                 <a
                   href={productCardHref(book)}
                   onClick={(e) => followInPage(e, () => onProductClick?.(book))}
-                  {...blockEditAttrs({ id: book.id || productSlug(book) }, idx)}
+                  {...productAttrs(book, idx)}
                   className="fm-card group block w-full min-w-0 text-left"
                 >
                   <div className="relative overflow-hidden bg-white/5" style={{ aspectRatio: aspect }}>
@@ -2568,11 +2574,6 @@ function cardSizes(book: any): string {
   return size ? size.values.slice(0, 8).join("\u2002") : "";
 }
 
-/** The page is being designed: not a picture of it, and not while the owner sees it as a shopper. */
-const onDesignMode = (told: () => void) => { window.addEventListener("studio:mode", told); return () => window.removeEventListener("studio:mode", told); };
-const designingNow = () => typeof window !== "undefined" && inStudioPreview() && !(window as any).__studioPreviewOnly && document.documentElement.dataset.studioMode !== "browse";
-const useDesigning = () => useSyncExternalStore(onDesignMode, designingNow, designingNow);
-
 /** Says why a row shows the newest products: the shop has none of what the starter's row asks for. */
 function StandInNote({ waiting }: { waiting: unknown }) {
   if (!useDesigning()) return null;
@@ -2661,32 +2662,32 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
   if (settings.gridStyle === "wall") return items.length ? (
     <ProductWallSection settings={settings} products={found} allProducts={books} design={design} hrefOf={productCardHref} linkHref={siteHref} onOpen={openBook} follow={followInPage}
       viewLabel={(title) => sc("sectionViewBook", { title })} headStyle={hStyle(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
-      attrsOf={(book, idx) => blockEditAttrs({ id: book.id || productSlug(book) }, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
+      attrsOf={(book, idx) => productAttrs(book, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
   ) : <EmptyProductRow settings={settings} />;
   // "Colour band" (29 December 2026): the row is one full-width band of colour, a large word behind standing products (ColourBands.tsx).
   if (settings.gridStyle === "band") return items.length ? (
     <ColourBandSection settings={settings} products={found} design={design} hrefOf={productCardHref} linkHref={siteHref} onOpen={openBook} follow={followInPage}
       viewLabel={(title) => sc("sectionViewBook", { title })} headStyle={hStyle(settings)} spacing={spacingStyle(settings)}
-      attrsOf={(book, idx) => blockEditAttrs({ id: book.id || productSlug(book) }, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
+      attrsOf={(book, idx) => productAttrs(book, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
   ) : <EmptyProductRow settings={settings} />;
   // "Big list" (29 December 2026): one ruled line per product, its name very large, the photo breaking out of the line (ProductRows.tsx).
   if (settings.gridStyle === "rows") return items.length ? (
     <ProductRowsSection settings={settings} products={found} allProducts={books} design={design} hrefOf={productCardHref} linkHref={siteHref} onOpen={openBook} follow={followInPage}
       viewLabel={(title) => sc("sectionViewBook", { title })} headStyle={hStyle(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
-      attrsOf={(book, idx) => blockEditAttrs({ id: book.id || productSlug(book) }, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
+      attrsOf={(book, idx) => productAttrs(book, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
   ) : <EmptyProductRow settings={settings} />;
   // "On one line" (29 December 2026): the products side by side on one floor, to one scale where they say their size (RoomScene.tsx).
   if (settings.gridStyle === "line") return items.length ? (
     <ProductLineSection settings={settings} products={found} design={design} hrefOf={productCardHref} linkHref={siteHref} onOpen={openBook} follow={followInPage}
       viewLabel={(title) => sc("sectionViewBook", { title })} headStyle={hStyle(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
-      attrsOf={(book, idx) => blockEditAttrs({ id: book.id || productSlug(book) }, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
+      attrsOf={(book, idx) => productAttrs(book, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
   ) : <EmptyProductRow settings={settings} />;
   // "Half and half" (29 December 2026): a picture on one half, the products as ruled rows on the other (Halves.tsx).
   if (settings.gridStyle === "halves") return items.length ? (
     <HalfListSection settings={settings} products={found} design={design} hrefOf={productCardHref} linkHref={siteHref} onOpen={openBook} follow={followInPage}
       viewLabel={(title) => sc("sectionViewBook", { title })} headStyle={hStyle(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
       picture={settings.leadImageUrl ? <div className="fm-hv-side"><StyledImage src={settings.leadImageUrl} settings={settings} fieldKey="leadImageUrl" loading={settings.__nearTop ? "eager" : "lazy"} fetchPriority={settings.__nearTop ? "high" : undefined} decoding="async" sizes="(min-width: 768px) 50vw, 100vw" alt={settings.leadImageAlt || ""} /></div> : null}
-      attrsOf={(book, idx) => blockEditAttrs({ id: book.id || productSlug(book) }, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
+      attrsOf={(book, idx) => productAttrs(book, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
   ) : <EmptyProductRow settings={settings} />;
   // "Names" (24 December 2026): the products as a list of large names and prices, beside one photo. CSS `.fm-names*`.
   if (settings.gridStyle === "names") {
@@ -2701,7 +2702,7 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
             {settings.title && <h2 className="fm-names-head" style={hStyle(settings)} data-theme-field={settings.__standIn ? undefined : "title"}>{settings.title}</h2>}
             <ul className="fm-names-list">
               {items.map((book: any, idx: number) => (
-                <li key={book.id || idx} {...blockEditAttrs({ id: book.id || productSlug(book) }, idx)}>
+                <li key={book.id || idx} {...productAttrs(book, idx)}>
                   <a href={productCardHref(book)} onClick={(e) => followInPage(e, () => openBook(book))} className="fm-names-row">
                     <span className="fm-names-name">{book.title}</span>
                     {settings.showPrices !== false && <span className="fm-names-price">{formatBookPrice(book)}</span>}
@@ -2762,7 +2763,7 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
                 {/* The card's link lies over the whole card, so the card opens the product, can be opened in a new tab and is
                     followed by search engines; the "+" button sits above it (a button can't sit inside a link). */}
                 <div
-                  {...blockEditAttrs({ id: book.id || productSlug(book) }, idx)}
+                  {...productAttrs(book, idx)}
                   className="fm-card group relative min-w-0"
                 >
                   <a
@@ -5630,6 +5631,7 @@ export function ShoppablePhotoSection({ settings, books, onProductClick, enableA
     <div className={side ? "space-y-4" : lead ? "fm-shop-lead-words" : "mb-8 max-w-2xl space-y-3"}>
       {title && <Title className="text-3xl md:text-4xl tracking-tight" style={hStyle(settings)} data-theme-field="title">{title}</Title>}
       {settings.body && <p className="fm-muted leading-relaxed" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
+      {settings.__button?.text && <a className="fm-scene-btn store-btn-primary" href={settings.__button.url}>{settings.__button.text}</a>}
     </div>
   ) : null;
   const frame = <ShoppableFrame image={image} alt={settings.imageAlt || ""} dots={dots} aspect={settings.aspect} settings={settings} type="ShoppablePhotoSection" lead={lead} onProductClick={onProductClick} fieldKey={settings.imageUrl ? "imageUrl" : undefined} />;

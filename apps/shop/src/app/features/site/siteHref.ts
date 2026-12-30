@@ -17,7 +17,7 @@ export function siteHref(url: string | undefined | null): string | undefined {
 
 /** A product card's real address, so shoppers can open it in a new tab and search engines can follow it from the page. */
 export function productCardHref(book: any): string | undefined {
-  return siteHref(productHref(book?.slug || slugify(book?.title || "")));
+  return book?.wrapped === true ? undefined : siteHref(productHref(book?.slug || slugify(book?.title || "")));
 }
 
 /**

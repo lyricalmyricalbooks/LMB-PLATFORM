@@ -63,6 +63,7 @@ const spread = (text: string) => Array.from(text).reduce((n, c) => (n * 31 + c.c
 
 /** A product's colour: its category's, or one that always stays the same for it while the shop has fewer than two categories. */
 export function productBand(design: any, product: any): number {
+  if (product?.wrapped === true) return Number(product.band) % 4 || 0;
   if (bandCategories(design).length > 1) {
     for (const name of product?.categories || (product?.category ? [product.category] : [])) { const n = categoryBand(design, name); if (n >= 0) return n; }
   }

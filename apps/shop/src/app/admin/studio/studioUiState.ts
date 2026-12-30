@@ -17,6 +17,8 @@ export type StudioUiState = {
   wholeSite?: boolean;
   /** The starter's sample products were hidden (standInProducts.ts). */
   samplesOff?: boolean;
+  /** The one-time welcome of a new shop's website was answered (StudioWelcome.tsx). */
+  welcomed?: boolean;
 };
 
 const TABS = new Set(["essentials", "sections", "style", "text", "menus", "pages", "media"]);
@@ -42,6 +44,7 @@ export function parseUiState(raw: string | null): StudioUiState {
       phoneBeside: v.phoneBeside === false ? false : undefined,
       wholeSite: v.wholeSite === true ? true : undefined,
       samplesOff: v.samplesOff === true ? true : undefined,
+      welcomed: v.welcomed === true ? true : undefined,
     };
   } catch { return {}; }
 }

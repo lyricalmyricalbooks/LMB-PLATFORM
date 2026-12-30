@@ -13,7 +13,7 @@ const PART_PAGES: Record<string, string> = {
 };
 const WORD_PAGES: Record<string, ShowsOn> = {
   "Product page": { template: "productPage" }, Reviews: { template: "productPage" }, Checkout: { template: "cartPage" }, Cart: { overlay: "cart" },
-  "Catalog & empty states": { template: "storefront" }, "Search & filters": { template: "storefront" }, "Collection & wishlist pages": { template: "collectionPage" },
+  "Before your first products": { template: "heroPage" }, "Catalog & empty states": { template: "storefront" }, "Search & filters": { template: "storefront" }, "Collection & wishlist pages": { template: "collectionPage" },
   "Customer account": { template: "accountPage" }, "Order tracking": { template: "trackingPage" }, "Bookings page": { template: "bookingsPage" },
   "Events page": { template: "eventsPage" }, "Classes page": { template: "classesPage" }, "Support page": { template: "supportPage" },
   "Membership page": { template: "membershipPage" }, "Rentals page": { template: "rentalsPage" }, "Pick a set page": { template: "setsPage" },

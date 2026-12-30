@@ -24,6 +24,8 @@ import { SectionDesignContext, useSectionPage } from "./sectionCopy";
 import { HTML_SETTING_KEYS, resolveDynamicSettings } from "../features/site/dynamicSources";
 import { shopName } from "../features/site/shopIdentity";
 import { withProductsOnHome, withTurns } from "../features/site/merchandising";
+import { openingSections, type Opening } from "../features/site/openingDay";
+import { TellMeWhen } from "../features/site/TellMeWhen";
 import { getCopy } from "../features/site/storeCopy";
 import { sectionsSurface } from "../features/site/templateAlternates";
 import { SectionPriorityContext, sectionHasPriority } from "./ResponsiveImage";
@@ -287,6 +289,8 @@ export type SectionListProps = {
   sharedBlocks?: any[];
   /** The page design, so renderers can read shopper-facing helper words via getCopy. */
   design?: any;
+  /** A new shop before its first products (openingDay.ts): the home page's empty places and sample words change. */
+  opening?: Opening | null;
 };
 
 /** Sections from this position on are drawn when shoppers scroll near them (the first screens render at once). */
@@ -317,12 +321,13 @@ export function SectionList({
   dataSection = "homepage",
   sharedBlocks = [],
   design,
+  opening,
 }: SectionListProps) {
   const preview = typeof window !== "undefined" && window.location.search.includes("preview=true");
   useSectionSchedule(sections);
   const live = (sections || []).filter((section: any) => section.visible !== false && sectionInWindow(section) && (preview || !sampleBanner(section)));
   const shown = withTurns(live, books, design?.categories, shopName(design));
-  const list = dataSection === "homepage"
+  const list = opening ? openingSections(shown, books, opening, design) : dataSection === "homepage"
     ? withProductsOnHome(shown, books, design?.categories, { title: getCopy(design, "searchNewInLabel"), link: getCopy(design, "headerButtonLabel") })
     : shown;
   const page = useSectionPage();
@@ -440,6 +445,7 @@ export function SectionList({
           </div>
         );
       })}
+      {opening?.signUp && <TellMeWhen design={design} />}
     </div>
     </SectionDesignContext.Provider>
   );

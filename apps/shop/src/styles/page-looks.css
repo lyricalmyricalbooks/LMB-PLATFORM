@@ -429,6 +429,8 @@ html[data-studio-mode="edit"] .fm-band-word[data-theme-field], html[data-studio-
 .fm-scene-in > :not(.fm-scene-spot), .fm-scene-in img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .fm-scene-words { position: absolute; z-index: 1; left: var(--page-side, 20px); right: var(--page-side, 20px); top: 22px; pointer-events: none; }
 .fm-scene-title.fm-scene-title { max-width: 14ch; margin: 0; font-family: var(--heading-font); font-weight: var(--rp-heading-weight, 600); line-height: 1; letter-spacing: -.045em; white-space: pre-line; font-size: clamp(40px, 5.3vw, 92px); }
+.fm-scene-btn { display: inline-flex; align-items: center; border-radius: var(--btn-radius, 0); background: var(--btn-bg, #111); color: var(--btn-text, #fff); min-height: 48px; margin-top: 20px; padding: 0 26px; font-size: 16px; font-weight: 600; pointer-events: auto; }
+.fm-shop-lead-words .fm-scene-btn { margin-top: 0; }
 .fm-scene-words p { max-width: 34ch; margin: 14px 0 0; font-size: 17px; line-height: 1.45; }
 .fm-scene[data-words="under"] .fm-scene-words { position: static; margin-bottom: 18px; pointer-events: auto; }
 .fm-scene[data-words="under"] .fm-scene-title.fm-scene-title { font-size: clamp(32px, 4.2vw, 60px); max-width: none; }

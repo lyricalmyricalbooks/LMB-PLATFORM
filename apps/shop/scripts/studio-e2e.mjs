@@ -81,6 +81,8 @@ async function runCheck({ name, viewport, run, query, prepare }) {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   try {
+    // A new shop's one-time welcome is answered as it comes, except in the check about it.
+    if (!name.includes("welcome")) await page.addLocatorHandler(page.locator("[data-studio-welcome]"), box => box.getByRole("button", { name: "Look around first" }).click().catch(() => {}));
     if (prepare) await prepare(page);
     await page.goto(`${base}/studio-fixture.html${startAt(query)}`);
     await page.waitForSelector("[data-studio-editor]", { timeout: 30000 });
@@ -5371,8 +5373,42 @@ for (const [where, viewport] of [["computer", { width: 1440, height: 900 }], ["p
     await page.locator("[data-studio-editor]").getByRole("button", { name: /shopper/i }).first().click();
     await frame.locator("html[data-studio-mode=browse]").waitFor({ state: "attached" });
     await page.waitForTimeout(800);
-    if (await frame.locator(".fm-card").count()) throw new Error("a shopper would see the samples");
+    if (await frame.locator(".fm-card:not([data-wrapped])").count()) throw new Error("a shopper would see the samples");
   }, "?starter=starter-denim&sells=clothing&empty=1#designer");
+
+// The first visit (30 December 2026): a welcome once, a place for the first product, and opening-day words for shoppers.
+for (const [where, viewport] of [["computer", { width: 1440, height: 900 }], ["phone", { width: 390, height: 844, touch: true }]])
+  await check(`a new shop's welcome, first product and opening day (${where})`, viewport, async page => {
+    const frame = page.frameLocator("[data-studio-editor] iframe").first(), welcome = page.locator("[data-studio-welcome]");
+    await welcome.waitFor({ timeout: 20000 });
+    await welcome.getByRole("button", { name: "Add your first product" }).click();
+    const box = page.locator("[data-studio-add-here]");
+    await box.waitFor();
+    await box.getByRole("button", { name: "Close" }).click();
+    if (await welcome.count()) throw new Error("the welcome came back");
+    const place = frame.locator("[data-studio-first-card]");
+    await place.scrollIntoViewIfNeeded();
+    await frame.locator("[data-studio-sample-line]").first().waitFor({ state: "attached" });
+    if (await frame.locator("[data-studio-sample-line]").count() !== 1) throw new Error("the samples are not explained once");
+    await place.click({ position: { x: 60, y: 90 } });
+    await box.waitFor();
+    await box.getByRole("button", { name: "Close" }).click();
+    if (where === "phone") return;
+    await page.locator("[data-studio-editor]").getByRole("button", { name: /shopper/i }).first().click();
+    await frame.getByRole("heading", { name: /opens soon/ }).first().waitFor({ timeout: 10000 });
+    if (!await frame.locator("[data-wrapped]").count()) throw new Error("no wrapped things for shoppers");
+    if (await frame.locator("[data-wrapped]:not([inert])").count()) throw new Error("a wrapped thing can be pressed");
+    await frame.getByRole("link", { name: "Tell me when" }).first().click();
+    const tell = frame.getByRole("dialog");
+    await tell.getByRole("textbox").fill("reader@example.com");
+    await tell.getByRole("button", { name: "Tell me when" }).click();
+    await tell.getByRole("status").waitFor();
+    await tell.getByRole("button", { name: "Close" }).click();
+    await page.getByRole("button", { name: "Back to editing" }).click();
+    await page.reload();
+    await place.waitFor({ timeout: 20000 });
+    if (await welcome.count()) throw new Error("the welcome shows a second time");
+  }, "?starter=starter-homeware&sells=other&empty=1#designer");
 
 // The same for a salon's price list, its classes and its team (28 December 2026).
 for (const [where, viewport] of [["computer", { width: 1440, height: 900 }], ["phone", { width: 390, height: 844, touch: true }]])

@@ -1053,6 +1053,24 @@ a.fm-tile:focus-visible { outline: 3px solid var(--fg); outline-offset: -6px; }
 .fm-shop-soon { display: grid; gap: 12px; padding: 24px 0 96px; }
 .fm-shop-soon-title { max-width: 24ch; font-family: var(--heading-font); font-size: clamp(24px, 2.4vw, 34px); line-height: 1.2; font-weight: 600; text-wrap: balance; }
 .fm-shop-soon > p + p { max-width: 48ch; font-size: 16px; line-height: 1.5; }
+/* A new shop before its first products (openingDay.ts). A wrapped thing says one short line: no price, no button, no badge. */
+[data-wrapped] { cursor: default; }
+[data-wrapped] :is(.fm-card-price-wrap, .fm-names-price, .fm-hv-end, button, a > .fm-row-add, a.fm-row-add) { display: none !important; }
+[data-wrapped] :is(img, .fm-photo-frame) { transform: none !important; }
+[data-wrapped] .fm-photo-frame.fm-photo-frame { background: none; }
+/* A floor full of wrapped things, smaller than the products it is made for, so the row reads as one. */
+.fm-line .fm-stand.fm-stand:has([data-wrapped]) { --stand-h: clamp(170px, 32svh, 290px); }
+.fm-tell { width: min(92vw, 480px); margin: auto; padding: 0; border: 0; border-radius: 20px; background: var(--bg-color, #fff); color: rgb(var(--fg-rgb, 17, 17, 17)); font-family: var(--body-font); overflow: visible; }
+.fm-tell::backdrop { background: rgb(0 0 0 / .45); }
+.fm-tell-in { position: relative; display: grid; gap: 14px; padding: 40px 36px 36px; text-align: left; font-size: 16px; line-height: 1.5; }
+.fm-tell-title { max-width: 14ch; font-family: var(--heading-font); font-size: clamp(28px, 4vw, 38px); line-height: 1.08; font-weight: 600; text-wrap: balance; }
+.fm-tell form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 8px; }
+.fm-tell input { min-width: 0; min-height: 52px; padding: 0 18px; border: 1.5px solid rgba(var(--fg-rgb, 17, 17, 17), .55); border-radius: min(var(--btn-radius, 12px), 26px); background: transparent; color: inherit; font-size: 16px; }
+.fm-tell input::placeholder { color: rgba(var(--fg-rgb, 17, 17, 17), .62); }
+.fm-tell form > button { min-height: 52px; padding: 0 22px; border-radius: min(var(--btn-radius, 12px), 26px); background: var(--btn-bg, #111); color: var(--btn-text, #fff); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.fm-tell-close { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 99px; }
+.fm-tell-wrong { color: var(--danger, #b3261e); }
+@media (max-width: 480px) { .fm-tell-in { padding: 36px 24px 24px; } .fm-tell form { grid-template-columns: minmax(0, 1fr); } }
 /* One product alone in a row (computers): its photo on one side, its name and price large at the foot of the other. The
    starters set their own card lines, so these say so plainly. */
 @media (min-width: 1024px) {

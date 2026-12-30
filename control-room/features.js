@@ -56,6 +56,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("wallview", "See it on your wall", "A print at its real size, on a shopper’s wall.", "image", "The button leaves every product page. The sizes owners filled in are kept.", { starts: "off", asked: true }),
     f("shopcard", "Shop card", "A card on their phone, scanned at the till.", "card", "The card leaves customers’ accounts and the till. Every card made is kept.", { starts: "off", asked: true }),
     f("starterproducts", "Starting with no products", "Samples in the designer, bigger cards when few.", "box", "Samples were never in a shop. Products added from the designer stay."),
+    f("openingday", "Opening day look", "Wrapped things until a shop has products.", "box", "Products, words and pictures the shop made stay as they are."),
     f("wishlist", "Wishlist", "Shoppers keep things for later.", "heart"),
     f("backinstock", "Back in stock emails", "Tell people when it returns.", "bell", "The names already waiting are kept."),
     f("nearyou", "In stock near you", "Google shows people nearby what is on the shelf.", "pin", "", { needs: "google" }),

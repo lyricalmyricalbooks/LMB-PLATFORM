@@ -109,6 +109,8 @@ import { CategoryHeader, ScopePill, SettingsHome, type HomeHeading } from "./Stu
 import { WordTopics } from "./StudioWordTopics";
 import { textSubsectionsFor, topicOfWord } from "./wordTopics";
 import { StudioTour } from "./StudioTour";
+import { StudioWelcome } from "./StudioWelcome";
+import { shopName } from "../../../shared/shopIdentity";
 
 import { type Workspace } from "../themeStore";
 import { writeDesignValue } from "../../features/site/designModel";
@@ -355,6 +357,8 @@ const FOOTER_LISTS: typeof HEADER_LISTS = [{ id: "main", label: "Layout and colo
 /** "Show announcement bar" for "announcement": the switch that turns on what was searched for. */
 const switchFor = (field: { kind?: string; label?: string }, query: string) => field.kind === "toggle" && String(field.label).toLowerCase().replace(/^(show|turn on|use) (the )?/, "").startsWith(query.trim().toLowerCase());
 
+/** The place for the first product has the shape of the starter's own tiles, where the drawing (not the page) gives them one. */
+const FIRST_SHAPE: Record<string, string> = { "starter-homeware": "999px 999px 0 0", "starter-larder": "50%", "starter-toolroom": "50%" };
 const NO_SAMPLES: any[] = [];
 
 export function StudioEditor({ settings, onExit, onPersisted, appearance = "light", workspace: openedWorkspace, initialLocation, beforeShop = false, helper, onOpenAdmin, findElsewhere, keptIn }: {
@@ -530,9 +534,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Before the first products, the starter's samples fill the pages being designed (standInProducts.ts). `books` stays the
   // shop's own: what shoppers get, what is checked and published, and what the pickers offer.
   const [samplesOff, setSamplesOff] = useState(remembered.samplesOff === true), [booksRead, setBooksRead] = useState(false);
+  const [welcomed, setWelcomed] = useState(remembered.welcomed === true);
   const mayStandIn = !beforeShop && booksRead && features.states.starterproducts === "on";
   const allSamples = useMemo(() => (mayStandIn ? standInProducts(design, books, shopSells) : []), [mayStandIn, design?.themeBase, books, shopSells]); // eslint-disable-line react-hooks/exhaustive-deps
-  const samples = samplesOff ? NO_SAMPLES : allSamples;
+  const samples = samplesOff ? NO_SAMPLES : allSamples, openingLook = features.states.openingday === "on";
   const stageBooks = useMemo(() => (samples.length ? [...books, ...samples] : books), [books, samples]);
   const productSlug = booksRead ? shownProduct(stageBooks, askedProduct) : askedProduct, sampleProduct = samples.find(s => s.slug === productSlug);
   const [collectionSlug, setCollectionSlug] = useState(remembered.collectionSlug || "publications");
@@ -1122,8 +1127,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   useEffect(() => {
     saveUiState(uiKey, { leftTab, templateId, showGlobal, globalGroup, device, desktopWidth, productSlug, collectionSlug,
-      workbenchOpen: workbench.open, workbenchTab: workbench.tab, ...(phoneSeen ? { phoneSeen } : {}), ...(lookSeen ? { lookSeen } : {}), ...(phoneBeside ? {} : { phoneBeside }), ...(wholeSite ? { wholeSite } : {}), ...(samplesOff ? { samplesOff } : {}) });
-  }, [uiKey, leftTab, templateId, showGlobal, globalGroup, device, desktopWidth, productSlug, collectionSlug, workbench, phoneSeen, lookSeen, phoneBeside, wholeSite, samplesOff]);
+      workbenchOpen: workbench.open, workbenchTab: workbench.tab, ...(phoneSeen ? { phoneSeen } : {}), ...(welcomed ? { welcomed } : {}), ...(lookSeen ? { lookSeen } : {}), ...(phoneBeside ? {} : { phoneBeside }), ...(wholeSite ? { wholeSite } : {}), ...(samplesOff ? { samplesOff } : {}) });
+  }, [uiKey, leftTab, templateId, showGlobal, globalGroup, device, desktopWidth, productSlug, collectionSlug, workbench, phoneSeen, lookSeen, phoneBeside, wholeSite, samplesOff, welcomed]);
   useEffect(() => { if (device === "mobile") setPhoneSeen(true); }, [device]);
 
   // ── preview wiring ──
@@ -1385,9 +1390,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     },
   }), [samplesHidden, stageBooks, productSlug]);
   // The bridge puts "Sample" on the starter's products and says where a clicked one is.
-  const sampleSlugs = useMemo(() => samples.map(s => String(s.slug)), [samples]), sampleSlugsRef = useRef(sampleSlugs);
-  sampleSlugsRef.current = sampleSlugs;
-  useEffect(() => { postPreview({ type: "SAMPLE_PRODUCTS", slugs: sampleSlugs }); }, [sampleSlugs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sampleSlugs = useMemo(() => samples.map(s => String(s.slug)), [samples]);
+  // Said once beside the first row, with a place for the first product, unless the control room keeps the older stickers.
+  const noProducts = booksRead && ownProducts(books).length === 0;
+  const sampleMessage = { type: "SAMPLE_PRODUCTS", slugs: sampleSlugs, ...(openingLook ? { look: "line", ...(noProducts ? { first: [shopWords("Your first book"), "A photo, a name and a price", FIRST_SHAPE[String(design?.themeBase?.id)] || ""] } : {}) } : {}) };
+  const sampleMessageRef = useRef(sampleMessage);
+  sampleMessageRef.current = sampleMessage;
+  useEffect(() => { postPreview(sampleMessageRef.current); }, [sampleSlugs, openingLook, noProducts]); // eslint-disable-line react-hooks/exhaustive-deps
   const sampleBookings = useMemo(() => [...bookings.services.map(s => s.id), ...bookings.people], [bookings.services, bookings.people]), sampleBookingsRef = useRef(sampleBookings);
   sampleBookingsRef.current = sampleBookings;
   useEffect(() => { postPreview({ type: "SAMPLE_BOOKINGS", ids: sampleBookings }); }, [sampleBookings]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1779,7 +1788,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const take = (d: any) => {
       if (d.type === "PREVIEW_ERROR") frameReady.current = false;
       if (d.type === "PREVIEW_ERROR") say("err", `The preview hit an error: ${String(d.message).slice(0, 200)}`);
-      if (d.type === "PREVIEW_READY") { frameReady.current = true; setPreviewStatus("ready"); sendPreviewState(); if (sampleRef.current) postPreview({ type: "PRODUCT_SAMPLE", sample: sampleRef.current }); postPreview({ type: "SAMPLE_PRODUCTS", slugs: sampleSlugsRef.current }); postPreview({ type: "SAMPLE_BOOKINGS", ids: sampleBookingsRef.current }); sendCopyMap(); highlight(selectedId); iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); if (typeHere.current) postPreview(typeHere.current); }
+      if (d.type === "PREVIEW_READY") { frameReady.current = true; setPreviewStatus("ready"); sendPreviewState(); if (sampleRef.current) postPreview({ type: "PRODUCT_SAMPLE", sample: sampleRef.current }); postPreview(sampleMessageRef.current); postPreview({ type: "SAMPLE_BOOKINGS", ids: sampleBookingsRef.current }); sendCopyMap(); highlight(selectedId); iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); if (typeHere.current) postPreview(typeHere.current); }
       if (d.type === "TYPE_HERE_DONE") { typeHere.current = null; typedForPrompt.current = true; }
       // Not words the page can type in (a logo picture, a part that hides its heading): its settings open instead.
       if (d.type === "TYPE_HERE_MISSED" && typeHere.current) {
@@ -3193,6 +3202,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const yours = useMemo(() => yoursItems({ design, live: starterLive ? published : null, words: shopWords, lookSeen, service: servicesShop,
     product: beforeShop || features.states.starterproducts !== "on" ? undefined : servicesShop ? (bookings.settings ? bookings.own > 0 : undefined) : booksRead ? ownProducts(books).length > 0 : undefined }), [design, starterLive, published, shopWords, lookSeen, beforeShop, booksRead, books, servicesShop, bookings.settings, bookings.own, features.states.starterproducts]);
   const yoursLeft = yours.some(i => !i.done);
+  // The first time a new shop's website opens with its samples in it: what they are, and the first thing to do.
+  const welcome = !welcomed && openingLook && previewStatus === "ready" && mode === "edit" && !addHere
+    && (servicesShop ? bookings.services.length > 0 && bookings.own === 0 : samples.length > 0 && noProducts);
   // On a phone the settings take the lower half: what is being changed moves up into the half that is left.
   const sheetOpen = narrow && mobilePanel === "settings" && (!!selectedId || !!selectedElement);
   useEffect(() => {
@@ -4165,7 +4177,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         onLook={addHere.clicked ? () => { setAddHere(null); setMobilePanel("settings"); } : null}
         onHide={allSamples.length && !samplesOff ? hideSamples : null} />}
       <MediaPickerDialog lib={mediaLib} />
-      <StudioTour restart={tipsNonce} hold={makeIt || guided} />
+      {welcome && <StudioWelcome shop={shopName(design)} service={servicesShop} words={shopWords} narrow={narrow} onAdd={() => { setWelcomed(true); askToAdd(servicesShop); }} onClose={() => setWelcomed(true)} />}
+      <StudioTour restart={tipsNonce} hold={makeIt || guided || welcome} />
 
       <Dialog open={!!moveDialog} onClose={() => setMoveDialog(null)}
         title={moveDialog?.kind === "block" ? "Move block to another section" : `Move ${moveDialog?.kind === "sections" && moveDialog.ids.length > 1 ? `${moveDialog.ids.length} sections` : "section"} to another page`}

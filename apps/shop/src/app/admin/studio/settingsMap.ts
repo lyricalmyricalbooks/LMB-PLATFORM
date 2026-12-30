@@ -131,7 +131,7 @@ export const CATEGORY_ICONS: Record<string, TopicIcon> = {
   "Site & sharing": "link", Header: "menu", Footer: "layout", Newsletter: "mail", "Cookie banner": "eye", Sections: "list",
   "Catalog & empty states": "card", "Collection & wishlist pages": "star", "Search & filters": "search", "Product page": "photo", Reviews: "star",
   Cart: "button", Checkout: "price", "Order tracking": "move", "Bookings page": "clock", "Link page": "link", "Events page": "tag", "Classes page": "order", "Support page": "star", "Membership page": "tag", "Rentals page": "clock", "Pick a set page": "card", "Customer account": "inside",
-  "Blog page": "lines", "Custom pages & 404": "soldOut", "Loading screen": "move", "Under construction": "clock", "Maintenance page": "clock",
+  "Blog page": "lines", "Before your first products": "star", "Custom pages & 404": "soldOut", "Loading screen": "move", "Under construction": "clock", "Maintenance page": "clock",
 };
 
 /** The first few things in a category, so the right one is found without opening each: "Layout, colours". */
@@ -178,7 +178,7 @@ export const TEXT_HEADINGS: { id: string; title: string; groups: string[] }[] = 
   { id: "everywhere", title: "Across the whole shop", groups: ["Site & sharing", "Header", "Footer", "Newsletter", "Cookie banner", "Sections"] },
   { id: "shop", title: "Shop and product pages", groups: ["Catalog & empty states", "Collection & wishlist pages", "Search & filters", "Product page", "Reviews"] },
   { id: "buy", title: "Bag, checkout & accounts", groups: ["Cart", "Checkout", "Order tracking", "Bookings page", "Events page", "Classes page", "Support page", "Membership page", "Rentals page", "Pick a set page", "Customer account"] },
-  { id: "special", title: "Special pages & messages", groups: ["Link page", "Blog page", "Custom pages & 404", "Loading screen", "Under construction", "Maintenance page"] },
+  { id: "special", title: "Special pages & messages", groups: ["Link page", "Blog page", "Before your first products", "Custom pages & 404", "Loading screen", "Under construction", "Maintenance page"] },
 ];
 
 export const TEXT_BLURBS: Record<string, string> = {
@@ -206,6 +206,7 @@ export const TEXT_BLURBS: Record<string, string> = {
   "Pick a set page": "The shelf of an offer like Any three for $60, and its lines in the bag and on product pages.",
   "Customer account": "Sign-in, account pages and their messages.",
   "Blog page": "The page that lists your posts, and each post.",
+  "Before your first products": "What shoppers read while your shop has fewer than four products. See it as a shopper with the eye at the top.",
   "Custom pages & 404": "Missing-page message and custom-page helper words.",
   "Loading screen": "Words on the loading splash.",
   "Under construction": "The 'coming soon' page.",

@@ -3304,6 +3304,7 @@ export default {
 "writeall",
 "insights",
 "starterproducts",
+"openingday",
 "trywebsites",
 "newmenus",
 "newstart",
@@ -3477,6 +3478,11 @@ export default {
 },
 {
 "id": "starterproducts",
+"scope": "all",
+"except": {}
+},
+{
+"id": "openingday",
 "scope": "all",
 "except": {}
 },

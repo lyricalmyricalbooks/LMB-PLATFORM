@@ -49,6 +49,7 @@ export type StudioFeatureKey =
   | "apps"
   | "backinstock"
   | "starterproducts"
+  | "openingday"
   | "linkpage";
 
 export type StudioFeatures = {
@@ -122,7 +123,7 @@ const WAY_LIVE_HINT: Partial<Record<WayId, string>> = {
 
 const PLATFORM_KEYS = [
   "blog", "reviews", "launches", "newsletter", "wishlist", "accounts", "discounts", "pickthree",
-  "giftcards", "collections", "filters", "questions", "friend", "apps", "backinstock", "starterproducts", "linkpage",
+  "giftcards", "collections", "filters", "questions", "friend", "apps", "backinstock", "starterproducts", "openingday", "linkpage",
 ] as const satisfies readonly (FeatureId & StudioFeatureKey)[];
 
 const EXTRA_KEYS = ["repeats", "trade", "points", "countries", "languages"] as const satisfies readonly (ExtraId & StudioFeatureKey)[];

@@ -156,6 +156,8 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   };
 
   const formatBookPrice = (book: any, ignoreSale: boolean = false) => {
+    // A wrapped thing in a shop that is still opening (features/site/openingDay.ts) is not for sale.
+    if (book?.wrapped === true) return "";
     const price = getBookPrice(book, ignoreSale);
     // Sold by the metre or the gram: the stored price is one step's, so shoppers see it per metre or per 100 g.
     const amount = soldAmount(book);
