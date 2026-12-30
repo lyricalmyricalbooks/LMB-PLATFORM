@@ -15,9 +15,19 @@ describe("settings another choice decides", () => {
   });
 
   it("stays silent on a website that decides nothing itself", () => {
-    const loud = FIELDS.filter(f => !["logoHeight", "phoneNameSide", "hideNewsletter", "risoGrain", "navLineMode", "navLinkActiveColor", "showRecentlyViewed", "shopWallLarge", "shopWallWords", "shopWallWordsAfter", "footerNameLast", "shopFilterBarPick", "shopFilterBarPickName", "headerNameWidth", "headerCategoryColours", "headerBarLook", "showHeaderHours"].includes(f.key) && quietSetting(f.key, { catalogLayoutStyle: "modern" })).map(f => f.key);
+    const loud = FIELDS.filter(f => !["logoHeight", "phoneNameSide", "hideNewsletter", "risoGrain", "navLineMode", "navLinkActiveColor", "showRecentlyViewed", "shopWallLarge", "shopWallWords", "shopWallWordsAfter", "footerNameLast", "shopFilterBarPick", "shopFilterBarPickName", "headerNameWidth", "headerCategoryColours", "headerBarLook", "showHeaderHours", "footerPictureSide", "footerPaperColor", "footerMovingSpeed"].includes(f.key) && quietSetting(f.key, { catalogLayoutStyle: "modern" })).map(f => f.key);
     expect(loud).toEqual([]);
     expect(quietSetting("logoHeight", { logoUrl: "/logo.png" })).toBeNull();
+  });
+
+  it("says which footer a setting is for, and what the six shaped footers decide themselves", () => {
+    for (const [key, own] of [["footerPictureSide", "picture"], ["footerPaperColor", "ticket"], ["footerMovingSpeed", "moving"]]) {
+      expect(quietSetting(key, { footerDesign: "" })?.way?.value, key).toBe(own);
+      expect(quietSetting(key, { footerDesign: own }), key).toBeNull();
+    }
+    for (const key of ["footerColumns", "footerBrandAlign", "footerLinksAlign", "showFooterDividers", "footerSocialPlace"]) expect(quietSetting(key, { footerDesign: "boxes" })?.id, key).toBe("footer-shape");
+    for (const key of ["footerTextSize", "footerPaddingY", "footerBg", "footerGiantSize"]) expect(quietSetting(key, { footerDesign: "boxes" }), key).toBeNull();
+    expect(quietSetting("hideNewsletter", { footerDesign: "tiles" })).toBeNull();
   });
 
   it("says which header a setting is for, and what the six shaped headers decide themselves", () => {

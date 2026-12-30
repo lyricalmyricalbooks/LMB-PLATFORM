@@ -1915,6 +1915,42 @@ select.studio-field-input { appearance: none; padding-right: 28px; background-im
   .studio-footer-art[data-art=sides] > i:nth-of-type(1) { top: 13px; width: 36%; height: 9px; }
   .studio-footer-art[data-art=sides] > i:nth-of-type(2), .studio-footer-art[data-art=sides] > i:nth-of-type(3) { top: 13px; height: 14px; }
   .studio-footer-art[data-art=sides] > i:nth-of-type(4) { bottom: 0; right: 5px; width: auto; height: 17px; opacity: 1; }
+  /* The six that are built differently from columns over a bar (30 December 2026). */
+  .studio-footer-art[data-art=boxes] > b { height: 7px; }
+  .studio-footer-art[data-art=boxes]::before { content: ""; position: absolute; inset: 12px 0 0; background: linear-gradient(var(--rp-text-subtle), var(--rp-text-subtle)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--rp-text-subtle), var(--rp-text-subtle)) 0 50% / 100% 1px no-repeat, linear-gradient(var(--rp-text-subtle), var(--rp-text-subtle)) 50% 0 / 1px 100% no-repeat, linear-gradient(var(--rp-text-subtle), var(--rp-text-subtle)) 75% 0 / 1px 100% no-repeat, linear-gradient(var(--rp-text-subtle), var(--rp-text-subtle)) 0 100% / 100% 1px no-repeat; }
+  .studio-footer-art[data-art=boxes] > i:nth-of-type(1) { top: 18px; width: 30%; height: 6px; }
+  .studio-footer-art[data-art=boxes] > i:nth-of-type(2) { top: 17px; right: 30%; height: 10px; }
+  .studio-footer-art[data-art=boxes] > i:nth-of-type(3) { top: 17px; height: 10px; }
+  .studio-footer-art[data-art=boxes] > i:nth-of-type(4) { bottom: 5px; width: 38%; height: 10px; opacity: 1; }
+  .studio-footer-art[data-art=links] > b { height: 7px; }
+  .studio-footer-art[data-art=links] > i:nth-of-type(1) { inset: 13px 5px auto; width: auto; height: 7px; border-radius: 0; background: linear-gradient(90deg, var(--rp-text-subtle) 0 44%, transparent 44% 95%, var(--rp-text-subtle) 95%); opacity: 1; }
+  .studio-footer-art[data-art=links] > i:nth-of-type(2) { inset: 24px 5px auto; width: auto; height: 7px; border-radius: 0; background: linear-gradient(90deg, var(--rp-text-subtle) 0 30%, transparent 30% 95%, var(--rp-text-subtle) 95%); opacity: 1; }
+  .studio-footer-art[data-art=links] > i:nth-of-type(3) { inset: 35px 5px auto; width: auto; height: 7px; border-radius: 0; background: linear-gradient(90deg, var(--rp-text-subtle) 0 52%, transparent 52% 95%, var(--rp-text-subtle) 95%); opacity: 1; }
+  .studio-footer-art[data-art=links] > i:nth-of-type(4) { inset: 46px 5px auto; width: auto; height: 7px; border-radius: 0; background: linear-gradient(90deg, var(--rp-text-subtle) 0 36%, transparent 36% 95%, var(--rp-text-subtle) 95%); opacity: 1; }
+  .studio-footer-art[data-art=tiles] > b { height: 7px; }
+  .studio-footer-art[data-art=tiles] > i:nth-of-type(1) { top: 13px; left: 0; width: 48%; height: 18px; border-radius: 6px; opacity: 1; }
+  .studio-footer-art[data-art=tiles] > i:nth-of-type(2) { top: 13px; right: 26%; width: 23%; height: 18px; border-radius: 6px; opacity: 1; background: var(--rp-border-strong); }
+  .studio-footer-art[data-art=tiles] > i:nth-of-type(3) { top: 13px; right: 0; width: 23%; height: 18px; border-radius: 6px; opacity: 1; background: var(--rp-border-strong); }
+  .studio-footer-art[data-art=tiles] > i:nth-of-type(4) { bottom: 1px; left: 26%; right: 0; width: auto; height: 18px; border-radius: 6px; opacity: 1; }
+  .studio-footer-art[data-art=tiles]::after { content: ""; position: absolute; bottom: 1px; left: 0; width: 23%; height: 18px; border-radius: 6px; background: var(--rp-tile-mint, var(--rp-border-strong)); }
+  .studio-footer-art[data-art=picture] > b { height: 7px; }
+  .studio-footer-art[data-art=picture]::before { content: ""; position: absolute; inset: 12px 50% 0 0; background: radial-gradient(circle at 68% 30%, var(--rp-surface, transparent) 0 5px, transparent 5.5px), linear-gradient(145deg, transparent 58%, var(--rp-text-subtle) 58.5%), var(--rp-border-strong); }
+  .studio-footer-art[data-art=picture] > i:nth-of-type(1) { top: 15px; left: 56%; width: 38%; height: 8px; }
+  .studio-footer-art[data-art=picture] > i:nth-of-type(2) { top: 31px; right: 25%; height: 10px; }
+  .studio-footer-art[data-art=picture] > i:nth-of-type(3) { top: 31px; height: 10px; }
+  .studio-footer-art[data-art=picture] > i:nth-of-type(4) { left: 56%; }
+  .studio-footer-art[data-art=ticket] > b { height: 7px; }
+  .studio-footer-art[data-art=ticket]::before { content: ""; position: absolute; inset: 13px 2px 14px; background: radial-gradient(circle at 0 50%, transparent 3px, var(--rp-border-strong) 3.5px) 0 0 / 51% 9px repeat-y, radial-gradient(circle at 100% 50%, transparent 3px, var(--rp-border-strong) 3.5px) 100% 0 / 51% 9px repeat-y; }
+  .studio-footer-art[data-art=ticket] > i:nth-of-type(1) { top: 22px; left: 12%; width: 30%; height: 9px; }
+  .studio-footer-art[data-art=ticket] > i:nth-of-type(2) { top: 21px; right: 32%; height: 10px; }
+  .studio-footer-art[data-art=ticket] > i:nth-of-type(3) { top: 21px; right: 11%; height: 10px; }
+  .studio-footer-art[data-art=ticket] > i:nth-of-type(4) { bottom: 1px; left: 28%; width: 44%; height: 8px; border-radius: 999px; opacity: 1; }
+  .studio-footer-art[data-art=moving] > b { height: 7px; }
+  .studio-footer-art[data-art=moving] > i:nth-of-type(1) { top: 14px; left: 0; width: 100%; height: 11px; border-radius: 0; background: linear-gradient(90deg, var(--rp-text-subtle) 0 40%, transparent 40% 47%, var(--rp-text-subtle) 47% 87%, transparent 87% 94%, var(--rp-text-subtle) 94%); }
+  .studio-footer-art[data-art=moving] > i:nth-of-type(2) { top: 35px; right: auto; left: 5px; height: 10px; }
+  .studio-footer-art[data-art=moving] > i:nth-of-type(3) { top: 35px; right: auto; left: 25%; height: 10px; }
+  .studio-footer-art[data-art=moving] > i:nth-of-type(4) { top: 36px; bottom: auto; left: 52%; width: 44%; height: 8px; opacity: 1; }
+  .studio-footer-art[data-art=moving]::after { content: ""; position: absolute; inset: 29px 0 auto; height: 2px; background: var(--rp-text-subtle); }
   .studio-layout-tile[aria-pressed=true] > .studio-footer-art { --rp-text-subtle: var(--rp-primary); }
   /* A footer group: its heading, its links, and what can be done with the whole group. */
   .studio-footer-groups { display: grid; gap: 12px; }

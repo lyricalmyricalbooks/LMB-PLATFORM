@@ -10,6 +10,7 @@ import { framingStyle } from "./photoFraming";
 import { photoSrcSet } from "./photoSources";
 import { PhotoToneDefs } from "./PhotoToneDefs";
 import { aspectRatioValue } from "./imageAspect";
+import { headerLayout } from "./headerLayout";
 import { headerOnPhoto, openingPhoto } from "./headerOnPhoto";
 import { getCopy } from "./storeCopy";
 import { letterWidth } from "./wallLayout";
@@ -91,7 +92,7 @@ export function ColourBandSection({ settings, products, design, hrefOf, linkHref
   const colour = String(settings.bgColor || "").trim() || (settings.__turn === undefined ? productColour(design, shown[0]) : bandColours(design)[settings.__turn % 4]);
   const at = CORNERS.includes(settings.bandWordAt) ? settings.bandWordAt : "top-left";
   // The first band with the header lying on it keeps its word clear of the logo and the menu.
-  const opening = !!settings.__sectionId && openingPhoto(design)?.id === settings.__sectionId && !!headerOnPhoto(design?.storefront ?? design);
+  const opening = !!settings.__sectionId && openingPhoto(design)?.id === settings.__sectionId && (!!headerOnPhoto(design?.storefront ?? design) || headerLayout(design?.storefront ?? design) === "islands");
   return (
     <section className="fm-band" data-opening={opening ? "" : undefined} data-tall={settings.bandHeight === "short" ? "short" : undefined} style={bandVars(colour, design, settings.bandWordColor)}>
       <div className="fm-band-in" data-studio-spacing="" data-at={at} style={spacing}>

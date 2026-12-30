@@ -9,7 +9,7 @@ import { resolveHref, isExternal, type MenuItem } from "../features/site/storeMe
 // Drop-down menus sets their colours (`headerMenuPanel*`; unset = the look below, unchanged).
 const linkCls = "text-[10px] tracking-[0.2em] text-current opacity-50 hover:opacity-100 transition-opacity uppercase whitespace-nowrap";
 
-function MenuLink({ item, className, copyKey, style }: { item: MenuItem; className?: string; copyKey?: string; style?: CSSProperties }) {
+export function MenuLink({ item, className, copyKey, style }: { item: MenuItem; className?: string; copyKey?: string; style?: CSSProperties }) {
   const href = resolveHref(item);
   if (isExternal(item)) {
     return (

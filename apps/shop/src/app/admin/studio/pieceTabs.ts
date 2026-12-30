@@ -28,6 +28,9 @@ const ELSEWHERE = /^quickAdd/;
 
 export type PieceTabs = { tabs: ElementTabs; first: PickedField[] };
 
+/** One setting by its key, for a part that places it itself. */
+export const pieceField = (key: string): PickedField | undefined => FIELDS.find(x => x.field.key === key);
+
 export function pieceTabs(id: string, device: RegionDevice, design: any): PieceTabs {
   const spec = PIECE_SETTINGS[id] || { first: [], more: /^$/ };
   const base = elementTabs({ key: `piece:${id}`, label: "", target: spec.target || "copy:Product page", region: spec.region }, device, design);

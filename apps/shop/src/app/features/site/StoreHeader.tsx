@@ -691,7 +691,8 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   // A see-through header lies over the home page's first photo when that photo asks for the whole screen (Photo opening ›
   // Height). Anything else keeps its place under the header, and so does a part every page shows between the two.
   const opening = (design?.heroPage?.sections || []).find((x: any) => x?.visible !== false);
-  const islandsOver = shape === "islands" && isHome && !!openingPhoto(design);
+  // Two photos side by side keep a margin of their own, and the islands would hide what is at their top.
+  const islandsOver = shape === "islands" && isHome && !!openingPhoto(design) && opening?.settings?.layout !== "pair";
   const overPhoto = !!photoInk || islandsOver || !!seeThrough && isHome && !isReferenceCatalog && !groupSections(design, "headerSections").length && opening?.type === "PhotoOpeningSection" && opening.settings?.height === "full" && !!opening.settings?.imageUrl && opening.settings?.layout !== "words" && opening.settings?.layout !== "pair";
   const overHeight = useHeight(headerRef, overPhoto);
   // "Colour bands" (bandLayout.ts): on a page that has a colour of its own the header takes that colour too.
@@ -853,6 +854,8 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
         data-hdr-half={half ? half.side : undefined}
         data-hdr-floating={floatingHeader ? "" : undefined}
         style={{ ...(half ? { "--hdr-own": sf?.headerColor || storefrontText, ...Object.fromEntries(Object.entries(half.vars).map(([k, v]) => [k === "--half" ? "--half-first" : "--half-ink-first", v])) } as CSSProperties : {}), ...(sticky && stickTop ? { top: stickTop } : {}),
+          // On an opening photo the bottom bar's name takes the ink picked for that photo; the bar keeps its own.
+          ...(shape === "dock" && photoInk && isHeaderTransparent ? { "--hx-top": headerTextColor } : {}),
           ...(shape ? shapeVars({ shape, design: sf, bg: shapeBg, ink: shapeInk, line: sf?.hideHeaderLine === true && shape !== "boxes" ? shapeBg : String(sf?.headerLineColor || shapeInk), hair: headerBorderColor,
             button: { bg: buttonStyle === "solid" ? buttonBg : openFace(sf), ink: buttonStyle === "solid" ? buttonText : buttonBg, radius: buttonRadius } }) : {}), ...(overPhoto && overHeight ? { marginBottom: -overHeight } : {}), transitionProperty: "color, background-color, border-color, transform, opacity", backgroundColor: floatingHeader ? "transparent" : shape === "islands" ? (overPhoto || scrolled ? "transparent" : bandColour || "transparent") : shape && !isHeaderTransparent ? shapeBg : headerBgColor, color: half ? undefined : headerTextColor, borderColor: half ? "transparent" : floatingHeader ? "transparent" : headerBorderColor }}
       >

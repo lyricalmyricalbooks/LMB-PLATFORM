@@ -73,7 +73,7 @@ export function websiteItems(settings: any, pages: any[], words: WebsiteWords, s
     for (const key of SECTION_GROUP_KEYS) sections(design[key], put);
   });
   add("menus", "Menus", (put) => {
-    const links = (list: any) => { for (const item of Array.isArray(list) ? list : []) { if (item?.hidden) continue; put(item?.label, "Menu link", "label"); put(item?.featuredTitle, "Menu photo", "featuredTitle"); links(item?.children); } };
+    const links = (list: any) => { for (const item of Array.isArray(list) ? list : []) { if (item?.hidden) continue; put(item?.label, "Menu link", "label"); put(item?.featuredTitle, "Menu photo", "featuredTitle"); put(item?.note, "Words beside a link", "note"); links(item?.children); } };
     for (const own of Object.values(design.navLinkOverrides || {}) as any[]) if (!own?.hidden) put(own?.label, "Menu link", "label");
     links(design.menus?.header); links(design.menus?.footer);
   });
