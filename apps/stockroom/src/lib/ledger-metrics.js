@@ -20,8 +20,8 @@ export function ledgerMetrics(rows) {
     if (!isOperatingRow(row)) continue;
     if (!row.isIncome) { expenses += cents; continue; }
     sales += cents;
-    // Shipping and tips contribute to receipts without creating another sale.
-    if (COUNTED_SALES.has(row.sourceType)) txnCount++;
+    // Shipping and tips contribute to receipts without creating another sale; a refund's own line takes money off, never adds a sale.
+    if (COUNTED_SALES.has(row.sourceType) && !row.refund) txnCount++;
     if (row.sourceType === 'sale') unitsSold += Number(row.qty) || 0;
   }
   return { grossSales: fromCents(sales), operatingExpenses: fromCents(expenses),
