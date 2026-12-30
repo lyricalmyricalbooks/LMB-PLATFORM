@@ -50,12 +50,10 @@ export function StandingProducts({ items, design, sizes, showPrice = true, eager
 /** Letters in the longest line of a giant word, for the size that just fits the page. */
 const lettersOf = (text: string) => Math.max(1, ...text.split("\n").map((l) => Array.from(l.trim()).length));
 
-/** How big the giant word is drawn, and in how many lines (page-looks.css `.fm-band-word`). */
-const wordSize = (text: string, design: any) => ({ "--band-letters": lettersOf(text), "--band-letter": letterWidth(design?.headingFont) === 0.5 ? 0.42 : 0.56, "--band-lines": text.split("\n").length }) as CSSProperties;
-
 /** The giant word is a picture of a word: close to its band's colour, so it is never the only place the words are said. */
 export function BandWord({ text, at, style, editable, design }: { text: string; at?: string; style?: CSSProperties; editable?: boolean; design: any }) {
-  return <span className="fm-band-word" data-at={at} style={{ ...style, ...wordSize(text, design) }} aria-hidden="true" data-theme-field={editable ? "title" : undefined}>{text}</span>;
+  const size = { "--band-letters": lettersOf(text), "--band-letter": letterWidth(design?.headingFont) === 0.5 ? 0.42 : 0.56 } as CSSProperties;
+  return <span className="fm-band-word" data-at={at} style={{ ...style, ...size }} aria-hidden="true" data-theme-field={editable ? "title" : undefined}>{text}</span>;
 }
 
 const CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"];
@@ -71,7 +69,7 @@ export function ColourBandSection({ settings, products, design, hrefOf, linkHref
   // The first band with the header lying on it keeps its word clear of the logo and the menu.
   const opening = !!settings.__sectionId && openingPhoto(design)?.id === settings.__sectionId && !!headerOnPhoto(design?.storefront ?? design);
   return (
-    <section className="fm-band" data-opening={opening ? "" : undefined} data-tall={settings.bandHeight === "short" ? "short" : undefined} style={{ ...bandVars(colour, design, settings.bandWordColor), ...(settings.title ? wordSize(String(settings.title), design) : { "--band-lines": 0 }) } as CSSProperties}>
+    <section className="fm-band" data-opening={opening ? "" : undefined} data-tall={settings.bandHeight === "short" ? "short" : undefined} style={bandVars(colour, design, settings.bandWordColor)}>
       <div className="fm-band-in" data-studio-spacing="" data-at={at} style={spacing}>
         {settings.title && <h2 className="sr-only">{settings.title}</h2>}
         {settings.title && <BandWord text={String(settings.title)} at={at} style={headStyle} editable={!settings.__standIn} design={design} />}

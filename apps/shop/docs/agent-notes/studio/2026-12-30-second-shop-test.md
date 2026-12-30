@@ -11,6 +11,6 @@ starter: its own sample shop hides these faults.
 - On `data-thanks-look="rows"` the page takes the button colour, so its main button takes the band's ink.
 - `text-[10px]` on a card's old price is forced to a fixed size by a global rule; page designs that size prices themselves leave
   the class out (`MainSite.tsx`).
-- Colour bands on a phone have no set height: `.fm-band-in::before` holds the word's own height (from the same `--band-letters`,
-  `--band-letter` and `--band-lines` that size the word, set on the band), minus the part the products cover. Never go back to a
-  height in `svh` there: three products side by side are small on a phone, and the rest of the band stood empty.
+- Colour bands on a phone have no set height: the giant word stands in the flow there (absolute only from 768px), so the band
+  follows its real size, line height and lines, and the products cover a third of it. Never go back to a height in `svh` there:
+  three products side by side are small on a phone, and the rest of the band stood empty.
