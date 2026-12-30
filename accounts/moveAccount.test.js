@@ -60,6 +60,7 @@ async function assertMoved(w) {
   assert.deepEqual({ ownerEmail, accountId, language }, { ownerEmail: NEW, accountId: "uid-new", language: "fr" });
   assert.deepEqual((await w.memberships.listByEmail(OLD)), []);
   assert.deepEqual((await w.memberships.listByEmail(NEW)).map((m) => [m.shopId, m.role, m.title]).sort(), [["fern", "staff", "kept"]]);
+  assert.ok((await w.memberships.listByEmail(NEW)).every((m) => m.accountId === "uid-new"), "the place names the new sign-in, never the lost one");
   assert.equal((await w.shopData.get("fern", `members/${NEW}`)).role, "staff", "somebody else's shop: the same role, never owner");
   assert.equal(await w.shopData.get("fern", `members/${OLD}`), null);
   assert.equal((await w.registry.getShop("fern")).ownerEmail, "bea@fern.example");

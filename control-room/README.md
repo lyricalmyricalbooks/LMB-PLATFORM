@@ -802,6 +802,13 @@ or them?** and the next update in short; Updates has it in full. `neighbours.js`
 public status pages and keeps only trouble with parts shops use: a new part Colophon stands on gets its name in the lists at
 the top. Why: `docs/decisions/2026-12-28-behind-the-scenes-board.md`.
 
+## Sales (`salesMonths.js`, `ui/salesPage.js`, 30 December 2026)
+
+Money › Sales adds up what every shop sells, a month at a time. `row.sales.months` keeps each month's two totals for good; the
+daily look adds a month up again from the 84 days `sales.js` keeps, for as long as all of it is among them, so it costs no
+reads after a shop's first count. Before refunds: the terms name two totals a day, so counting refunds is the owner's to
+decide (`docs/decisions/2026-12-30-shop-sales-by-month.md`).
+
 ## Taken down (`takeDowns.js`, `ui/takeDownsPage.js`, 30 December 2026)
 
 Inbox › Reports › Taken down takes one product off a shop's website, tells its owner why and puts it back. The decision is in
@@ -822,3 +829,20 @@ Why: `docs/decisions/2026-12-30-one-page-for-each-person.md`.
 Set up › Your team. `helpers.door(routes)` wraps every `/api/control/` route in both worlds. To let a helper use a new
 route, add it to `LOOK`, `SUPPORT` or `MONEY` there; until then only an owner can. A route may go on `LOOK` only when it
 writes nothing. Kept as `platformState/controlTeam`. Why: `docs/decisions/2026-12-30-helpers-by-one-door.md`.
+
+## Privacy requests (`privacyDesk.js`, `everythingAbout.js`, `personCopy.js`, `forgetPerson.js`, `ui/privacyPage.js`, 30 December 2026)
+
+Inbox › Privacy. Somebody asks for a copy of what Colophon holds about them, to have it put right, to be deleted, or to get no more news. Colophon's terms promise an answer within 30 days, so each request has its day: on Today in its last week, in Coming up always. One drawer takes it from start to answered.
+
+- **The copy** is read by `everythingAbout.js`, one part at a time, and written by `personCopy.js` in English or French. A part that couldn't be read says so. Why somebody is blocked is never in it. The email that carries it is never kept in the list of sent emails (`NO_COPY`).
+- **Deleting** is `forgetPerson.js`: `plan` says what goes, what stays and what is in the way; `run` does it, the sign-in last. Everything is found by the address, so somebody with a sign-up and no account is deleted too. It stops for the only owner of a shop, a shop still in their name, and anybody who helps run the control room or makes apps. Pressing again finishes one that stopped partway.
+- **No more news** stops it for each of their shops and on the waiting list. The ready answer is written only once the step was really done.
+- Two years after the answer the person's address and words are taken off the request (`privacy.forget` in the nightly look).
+
+## Connections (`connections.js`, `ui/connectionsPage.js`, 30 December 2026)
+
+Behind the scenes › Set up › Connections. Every outside company Colophon can be signed up with: what it gives, whether it's connected, how many shops use it, and what is left to do, in order. The server says only whether each key is there, never its value. A new company is a line in `COMPANIES` and its words in `WORDS` (a test keeps them level).
+
+## A shop's name and the language we write in (`shopBasics.js`, 30 December 2026)
+
+A shop's Setup tab. The name changes in Colophon's own copies: the lists, the sender's name on the shop's emails, and its plan. The name on its website is the owner's. Not while the shop is still being made, because the shop maker writes the same record.

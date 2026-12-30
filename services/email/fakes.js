@@ -8,6 +8,7 @@ export function fakeSentLog() {
     entries,
     get: async (key) => (entries.has(key) ? { ...entries.get(key) } : null),
     put: async (key, entry) => void entries.set(key, { ...entry }),
+    remove: async (key) => void entries.delete(key),
     findSent: async (shopId, kind) => [...entries.values()].find((e) => e.shopId === shopId && e.kind === kind && e.status === "sent") ?? null,
     countSince: async (shopId, since, stream) => [...entries.values()].filter((e) => e.shopId === shopId && e.status === "sent" && e.at >= since && (!stream || (e.stream ?? "orders") === stream)).length,
     listSince: async (since) => [...entries.values()].filter((e) => typeof e.at === "string" && e.at >= since).map((e) => ({ ...e })),

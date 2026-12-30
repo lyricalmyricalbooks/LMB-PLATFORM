@@ -14,7 +14,7 @@ export const SUBJECT_KINDS = Object.freeze(new Set(["owner-welcome", "shop-start
 const LINE_SECTIONS = new Set(["signing-up", "bills", "address", "closing", "tips"]);
 const NEVER = new Set([
   "sign-in-link", "sign-in-code", "invite", "bills-for-bookkeeper", "data-export-ready", "account-deleted",
-  "support-reply", "support-note", "report-received", "report-decided", "shop-news", "waitlist-news",
+  "support-reply", "support-note", "report-received", "report-decided", "privacy-answer", "shop-news", "waitlist-news",
 ]);
 export const LINE_KINDS = Object.freeze(new Set(PLATFORM_EMAILS.filter((e) => LINE_SECTIONS.has(e.section) && e.to !== "you" && !NEVER.has(e.kind)).map((e) => e.kind)));
 

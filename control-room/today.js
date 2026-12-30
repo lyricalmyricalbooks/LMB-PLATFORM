@@ -93,7 +93,7 @@ export function incomeByCurrency(shops, settings) {
   return out;
 }
 
-export function todaySummary({ rows, settings, profiles = {}, checks = {}, open = {}, support = [], letters = [], recoveries = [], making = [], opening = [], parcels = [], toReach = [], ownDates = [], reports = [], takeDowns = [], bankDisputes = [], platform = [], errors = [], autopilot = [], now = new Date() }) {
+export function todaySummary({ rows, settings, profiles = {}, checks = {}, open = {}, support = [], letters = [], recoveries = [], making = [], opening = [], parcels = [], toReach = [], ownDates = [], reports = [], takeDowns = [], privacy = [], bankDisputes = [], platform = [], errors = [], autopilot = [], now = new Date() }) {
   const shops = rows.filter((row) => row.testShop !== true);
   const counts = {
     shops: shops.length,
@@ -191,6 +191,8 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
   for (const d of ownDates) needs.push({ kind: "date", pressId: d.id, words: d.title, note: d.note ?? "", on: d.on, go: `#ahead/${d.id}` });
   // Reports about a shop nobody has looked at (reports.js), and shops about to miss their bank's deadline (disputes.js).
   for (const r of reports) needs.push({ kind: "report", pressId: r.id, words: `${r.name}: reported`, name: r.name, about: r.kind, at: r.at, go: `#reports/${r.id}` });
+  // A privacy request with a week left or less (privacyDesk.js).
+  for (const r of privacy) needs.push({ kind: "privacy", pressId: r.id, words: `A privacy request is due ${r.on}`, what: r.what, left: r.left, at: `${r.on}T12:00:00.000Z`, go: `#privacy/${r.id}` });
   // A product taken down that is on sale again (takeDowns.js, the daily look).
   for (const t of takeDowns) needs.push({ kind: "take-down", pressId: t.id, words: `${t.name}: ${t.title} is on sale again`, name: t.name, title: t.title, at: t.at, go: `#take-downs/${t.id}` });
   for (const d of bankDisputes) needs.push({ kind: "bank", pressId: d.id, words: `${d.name}: a bank is waiting`, name: d.name, cents: d.cents, currency: d.currency, dueAt: d.dueAt, go: "#disputes" });

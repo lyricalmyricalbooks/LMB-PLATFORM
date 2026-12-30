@@ -18,6 +18,7 @@
 //   firestoreMarketing          campaigns|shopStories|peopleToReach/<id> control-room/lettersFakes.js
 //   firestoreShopReports        shopReports/<id>                         control-room/lettersFakes.js
 //   firestoreTakeDowns          takeDowns/<shopId>_<hash of the product> control-room/lettersFakes.js
+//   firestorePrivacyRequests    privacyRequests/<id>                     control-room/lettersFakes.js
 //   firestoreOwnCosts           ownCosts/<id>                            control-room/lettersFakes.js
 //   firestoreShopIdeas          shopIdeas/<id>                           control-room/lettersFakes.js
 //   firestoreHelpPages          helpPages/, helpLooks/, helpVotes/<id>   control-room/lettersFakes.js
@@ -133,6 +134,7 @@ export function firestoreFrontDoorStores(firestore) {
       /** Every setup record, for the control room's Setting up page (control-room/setupPresses.js). */
       list: async () => rowsOf(await firestore.query("presses", { limit: 5000 })),
       update: (id, change) => inTransaction(firestore, `presses/${safe(id)}`, change),
+      remove: async (id) => void (await firestore.remove(`presses/${safe(id)}`)),
     },
     codes: {
       get: (key) => firestore.get(`signInCodes/${safe(key)}`),
@@ -249,6 +251,7 @@ export function firestoreAccountStores(firestore) {
     invites: {
       get: (id) => firestore.get(`teamInvites/${safe(id)}`),
       set: (id, row) => firestore.set(`teamInvites/${safe(id)}`, row),
+      remove: async (id) => void (await firestore.remove(`teamInvites/${safe(id)}`)),
       listByShop: async (shopId) => rowsOf(await firestore.query("teamInvites", { where: [["shopId", "==", shopId]], limit: 1000 })),
       listByEmail: async (email) => rowsOf(await firestore.query("teamInvites", { where: [["email", "==", email]], limit: 1000 })),
     },
@@ -301,6 +304,8 @@ export const firestoreLetters = (firestore) => rowStore(firestore, "shopLetters"
 export const firestoreMarketing = (firestore) => ({ campaigns: rowStore(firestore, "campaigns"), stories: rowStore(firestore, "shopStories"), reach: rowStore(firestore, "peopleToReach") });
 /** Reports about a shop (control-room/reports.js) and banks taking a payment back (control-room/disputes.js). */
 export const firestoreShopReports = (firestore) => rowStore(firestore, "shopReports");
+/** Privacy requests (control-room/privacyDesk.js): the proof that each was answered in time. */
+export const firestorePrivacyRequests = (firestore) => rowStore(firestore, "privacyRequests");
 /** Products taken off a shop's website (control-room/takeDowns.js). */
 export const firestoreTakeDowns = (firestore) => rowStore(firestore, "takeDowns");
 /** What Colophon itself spends (control-room/books.js). */

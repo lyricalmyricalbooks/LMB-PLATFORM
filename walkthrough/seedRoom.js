@@ -3,7 +3,9 @@
 // dealt with, and a few things in the activity log. Every step goes through the platform's own code (sign-up, the shop
 // maker, billing on the pretend Stripe, the repair queue, the support inbox, recovery, the breach register), so what
 // the control room shows is what those parts would really write. Made-up people and money only.
+import { monthsBefore } from "../control-room/salesMonths.js";
 import { takeDownId } from "../control-room/takeDowns.js";
+import { dueAfter } from "../control-room/privacyDesk.js";
 import { createErrorBook } from "../services/errors/errorBook.js";
 import { readFile } from "node:fs/promises";
 import { adminClaims, person } from "./world.js";
@@ -329,6 +331,15 @@ export async function seedRoom(world) {
     await world.shopData.set("paper-wasp", "firstWeek/start", { ...(world.doc("paper-wasp", "firstWeek/start") ?? {}), welcome: { at: daysAgo(10) }, bring: { at: daysAgo(6) } });
   }
   await world.driftWatch.sweep();
+  // A year of months for Money › Sales (salesMonths.js): two shops that have been here a while.
+  const monthly = async (shopId, from, step, price) => {
+    const row = await world.registry.getShop(shopId);
+    if (!row?.sales?.months) return;
+    const past = Object.fromEntries(Array.from({ length: 11 }, (_, i) => { const orders = Math.max(0, Math.round(from + i * step + (i % 3) * 2)); return [monthsBefore(world.clock.date().toISOString().slice(0, 7), 11 - i), { orders, cents: orders * price }]; }));
+    await world.registry.updateShop(shopId, { sales: { ...row.sales, months: { ...past, ...Object.fromEntries(Object.entries(row.sales.months).filter(([, m]) => m.orders)) }, monthsFrom: Object.keys(past)[0] } });
+  };
+  await monthly("kestrel", 4, 1.6, 2900);
+  await monthly("fieldnote", 9, 2.1, 4300);
   // The website each shop wears, as the daily look keeps it (control-room/driftWatch.js), for its picture. One has none.
   for (const [shopId, starter, style] of [["lantern-zines", "aurel-editorial", "sand"], ["kestrel", "juniper-slow-season", "night"], ["fieldnote", "juniper-catalogue", "acid"], ["moth-press", "juniper-catalogue", "night"], ["paper-wasp", "juniper-slow-season", "ochre"], ["paper-lantern", "starter-gallery", "linen"], ["test-shop", "juniper-catalogue", "crimson"], ["test-goods", "starter-larder", "harvest"]]) {
     if (await world.registry.getShop(shopId)) await world.registry.updateShop(shopId, { website: { starter, style } });
@@ -445,9 +456,9 @@ export async function seedRoom(world) {
   ].entries()) await world.costStore.create(`walk-cost-${i + 1}`, { id: `walk-cost-${i + 1}`, what, kind, other: "", cents, on: dayOf(days), every: every || null, until: until ? dayOf(until) : null, note: "", at: daysAgo(days), by: "admin@example.com" });
   const work = new Date(Date.parse(daysAgo(-5))); work.setUTCHours(11, 0, 0, 0);
   await world.plannedWork.save(admin(), { what: "admin", startsAt: work.toISOString(), minutes: 60 });
-  // Your own dates (control-room/ahead.js): none is due yet, so Today stays as it was.
-  await world.platformState.set("own-dates", { dates: [["salestax", "File the sales tax return", "Everything it needs is in Money, Sales tax.", 5, "quarter"], ["fair", "Makers’ fair, a table for Colophon", "Bring the QR cards.", 19, ""], ["insurance", "Renew the business insurance", "", 46, "year"]]
-    .map(([id, title, note, ahead, every]) => ({ id: `walk-${id}`, title, note, on: dayOf(-ahead), every, savedAt: daysAgo(8), by: "admin@example.com" })) });
+  // Your own dates (control-room/ahead.js): one with no day, on Today's list now, and three to come.
+  await world.platformState.set("own-dates", { dates: [["any", "Call the printer about the new boxes", "", null, ""], ["salestax", "File the sales tax return", "Everything it needs is in Money, Sales tax.", 5, "quarter"], ["fair", "Makers’ fair, a table for Colophon", "Bring the QR cards.", 19, ""], ["insurance", "Renew the business insurance", "", 46, "year"]]
+    .map(([id, title, note, ahead, every]) => ({ id: `walk-${id}`, title, note, on: ahead === null ? "" : dayOf(-ahead), every, savedAt: daysAgo(8), by: "admin@example.com" })) });
   await world.morning.run();
   // On your phone: one phone, and two troubles that were put right (services/ownerAlerts).
   await world.platformState.set("ownerAlerts", { phones: [{ id: "walk-phone", label: "iPhone", email: "admin@example.com", addedAt: daysAgo(12), endpoint: "https://web.push.apple.com/walk", keys: {} }] });
@@ -542,6 +553,14 @@ async function seedReportsAndDisputes(world, { daysAgo }) {
     { shopId: "fieldnote", productId: "walk-map", title: "Hand-drawn city map", reason: "copied", why: "Somebody told us this is their work, and that you don’t have their permission to sell it.", at: daysAgo(31), state: "back", back: { at: daysAgo(27), by, onSale: true }, history: [{ at: daysAgo(31), by, what: "down" }, { at: daysAgo(27), by, what: "back" }] },
   ]) await world.takeDownStore.create(takeDownId(row.shopId, row.productId), { id: takeDownId(row.shopId, row.productId), ...down, ...row });
   await world.shopData.set("kestrel", "platform/takenDown", { items: { "walk-knife": { at: daysAgo(2), why: "Switchblades can’t be sold on Colophon. Our terms list what can’t." } } });
+  // Two people waiting for an answer about their details, and one answered (privacyDesk.js).
+  const asked = (days) => { const askedOn = daysAgo(days).slice(0, 10); return { askedOn, dueOn: dueAfter(askedOn), savedAt: daysAgo(days) }; };
+  for (const row of [
+    { id: "walkprivacy1", email: "wes@example.com", name: "Wes Vesper", what: "copy", how: "account", note: "Could you send me everything you have on me? I’m tidying up my accounts.", ...asked(26) },
+    { id: "walkprivacy2", email: "comics@example.com", name: "Marco", what: "delete", how: "email", note: "Please take me off your list and delete my details.", ...asked(9) },
+    { id: "walkprivacy4", email: "ana@example.com", name: "", what: "stop", how: "email", note: "", ...asked(3) },
+    { id: "walkprivacy3", email: "theo@example.com", name: "Theo", what: "shopper", how: "email", shopId: "moth-press", ...asked(70), state: "done", answer: { at: daysAgo(66), by, words: "You bought from Moth Press, and it decides what is kept about its shoppers. We’ve passed your request on to it.", told: true } },
+  ]) await world.privacyStore.create(row.id, { other: "", note: "", shopId: null, state: "open", copiedAt: null, erased: null, answer: null, history: [{ at: row.savedAt, by, what: "came" }], ...row });
   const bank = (shopId, id, cents, reason, state, opened, due, closed = null) => ({ id: `${shopId}_${id}`, shopId, cents, currency: "CAD", reason, state, asking: false, openedAt: daysAgo(opened), dueAt: due === null ? null : daysAgo(-due), closedAt: closed === null ? null : daysAgo(closed), newsAt: daysAgo(closed ?? opened) });
   for (const row of [
     bank("kestrel", "dp_walk1", 6400, "product_not_received", "answer", 4, 11), bank("fieldnote", "dp_walk2", 2850, "fraudulent", "waiting", 16, null),

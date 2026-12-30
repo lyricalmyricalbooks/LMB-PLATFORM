@@ -48,7 +48,7 @@ export async function stoppedConnections({ platform, registry }) {
   }
   for (const row of social) {
     const c = row.data ?? {};
-    if (c.shopId && c.network && !c.disconnectedAt) found.push({ shopId: c.shopId, app: "social", name: NETWORK_NAMES[c.network] ?? c.network, since: c.lostAt ?? null });
+    if (c.shopId && c.network && !c.disconnectedAt) found.push({ shopId: c.shopId, app: "social", network: c.network, name: NETWORK_NAMES[c.network] ?? c.network, since: c.lostAt ?? null });
   }
   const shops = new Map();
   await eachInTurn([...new Set(found.map((f) => f.shopId))], 5, async (shopId) => {

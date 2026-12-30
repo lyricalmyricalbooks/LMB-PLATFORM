@@ -9,8 +9,8 @@
 import { TEMPLATES, withIdentity } from "./templates.js";
 import { TEMPLATES_FR } from "./templatesFr.js";
 
-/** Emails whose words carry a way in: only the subject is ever kept (the sent log), and they never wait (waiting.js). */
-export const NO_COPY = Object.freeze(new Set(["sign-in-link", "sign-in-code", "invite", "waitlist-invite", "data-export-ready", "recovery-approved", "recovery-applied", "support-access-request"]));
+/** Emails whose words carry a way in, or everything held about somebody: only the subject is ever kept (the sent log), and they never wait (waiting.js). */
+export const NO_COPY = Object.freeze(new Set(["sign-in-link", "sign-in-code", "invite", "waitlist-invite", "data-export-ready", "recovery-approved", "recovery-applied", "support-access-request", "privacy-answer"]));
 
 export const SECTIONS = Object.freeze([
   ["signing-up", "Signing up"],
@@ -122,6 +122,7 @@ const ROWS = [
   ["support-received", "Support: we have your question", "tips", "Someone writes to support", "person", { ticketId: "T-88", subject: "Shipping to the US", body: "How do I add US shipping?" }],
   ["report-received", "Report: we have it", "tips", "Someone reports a shop", "person", {}],
   ["report-decided", "Report: what we decided", "tips", "You close a report in the Inbox", "person", { words: "We asked the shop, and it has taken the picture down." }],
+  ["privacy-answer", "Privacy: our answer", "tips", "You answer a privacy request in the Inbox", "person", { words: "Here is everything we hold about you. It’s all below.", copy: ["What Colophon holds about you:", "Your account", "• An account, since 2026-02-03", "• Your name: Alex Moth"] }],
   ["support-reply", "Support: our answer", "tips", "You answer from the Inbox", "person", { ticketId: "T-88", subject: "Shipping to the US", body: "Go to Settings, then Shipping, and add a zone." }],
   ["support-note", "Support: a note from us", "tips", "You write to a shop's owner from the control room", "owner", { subject: "Your web address", body: "Your web address ran out on Monday. Renew it where you bought it and it comes back by itself." }],
   ["story-ask", "Can we show your shop?", "tips", "You ask a shop from Marketing, Shop stories", "owner", { pressName: "Moth Press", orders: 100, link: L }],

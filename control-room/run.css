@@ -78,7 +78,14 @@
 /* Inbox › Reports: what somebody said, in the side panel */
 .rp.cl .cr-report-words { margin: 0 0 18px; padding: 18px 20px; border-radius: var(--rp-corner-m); background: var(--rp-canvas); font-size: 16px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rp.cl .cr-report-shop { margin: 4px 0 18px; }
-.rp.cl .cr-drawer .cr-row-facts, .rp.cl .cr-fix .cr-row-facts { margin-bottom: 18px; }
+.rp.cl .cr-drawer .cr-row-facts, .rp.cl .cr-fix .cr-row-facts { grid-template-columns: fit-content(45%) minmax(0, 1fr); margin-bottom: 18px; }
+.rp.cl .cr-fix-what > .cr-card-actions, .rp.cl .cr-fix-what > div > .cr-card-actions, .rp.cl .cr-fix-also ~ .cr-card-actions { margin-top: 14px; }
+.rp.cl .cr-fix-what :is(.cr-copy, .cr-how > li::before) { background: var(--rp-surface); }
+.rp.cl .cr-fix-what > .cr-how { margin-top: 12px; }
+.rp.cl .cr-fix-what .rp-input { background: var(--rp-surface); }
+.rp.cl .cr-fix-what .rp-field { margin: 14px 0 0; }
+.rp.cl .cr-fix-what + .cr-card-actions { margin-top: 14px; }
+.rp.cl .cr-fix-what .cr-row-facts:last-child { margin-bottom: 0; }
 /* A page of tiles under each other, with three figures on top */
 .rp.cl .cr-desk { display: grid; gap: 16px; }
 .rp.cl .cr-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -217,3 +224,5 @@
 .rp.cl .cr-write-part { display: grid; gap: 16px; }
 .rp.cl .cr-write-part[hidden] { display: none; }
 .rp.cl .cr-steps-taken { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 6px; font-size: 14px; color: var(--rp-text-muted); }
+.rp.cl .cr-board-tile .cr-row-more .rp-select { background-color: var(--rp-surface); }
+@media (max-width: 480px) { .rp.cl .cr-todo-top { flex-wrap: wrap; } .rp.cl .cr-todo-top h2 { white-space: nowrap; } }

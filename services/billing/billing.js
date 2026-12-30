@@ -1338,6 +1338,12 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       return { changed: true, emailLanguage: { choice: language, sends: mailLanguage({ ...row, language: language === "auto" ? null : language }) } };
     },
 
+    /** The shop's name as its plan's emails say it, put right from the control room (control-room/shopBasics.js). */
+    async setShopName({ shopId, name }) {
+      const row = await subscriptions.get(shopId);
+      if (row && row.pressName !== name) await save(shopId, { pressName: name }, null);
+    },
+
     /**
      * "Keep it": the press changes their mind about an app their plan change will close at the end of the paid month.
      * The plan goes back to one with every app open now (a plan change like any other, so Stripe, the registry and the

@@ -105,11 +105,14 @@ export function fakeActivity() {
 /** Waitlist invites' store and the waitlist itself, in memory (clients/stores.js `firestoreInvites`, `firestoreWaitlist`). */
 export function fakeInviteStore() {
   const rows = new Map();
-  return { rows, get: async (id) => structuredClone(rows.get(id) ?? null), set: async (id, row) => void rows.set(id, structuredClone(row)),
+  return { rows, get: async (id) => structuredClone(rows.get(id) ?? null), set: async (id, row) => void rows.set(id, structuredClone(row)), remove: async (id) => void rows.delete(id),
     since: async (at, field = "at") => structuredClone([...rows.values()].filter((row) => row[field] && row[field] >= at)) };
 }
 
-export const fakeWaitlist = (rows = []) => ({ list: async () => structuredClone(rows) });
+export const fakeWaitlist = (rows = []) => ({
+  list: async () => structuredClone(rows),
+  async removeByEmail(email) { const was = rows.length; rows.splice(0, was, ...rows.filter((row) => row.email !== email)); return was - rows.length; },
+});
 
 /**
  * Support-access requests (accessRequests.js, plan 19.6), in memory. `update` reads and writes with nothing awaited in

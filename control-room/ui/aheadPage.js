@@ -2,7 +2,7 @@
 // days carry a dot for each thing. Pressing a day shows only that day. Your own dates are added, changed, done and taken
 // off in the side panel. Pure DOM through the `el` the page passes in.
 import { shopPicture } from "../shopPicture.js";
-import { picks } from "./rows.js";
+import { board, picks, rows } from "./rows.js";
 import { icon } from "./todayUi.js";
 
 const DAY = 86_400_000;
@@ -17,7 +17,7 @@ const longDay = (key) => dateOf(key).toLocaleDateString("en", { weekday: "long",
 /** kind: [icon, tint, the words of its key]. */
 export const KINDS = Object.freeze({
   own: ["flag", "ink", "Your own dates"], trial: ["clock", "apricot", "Trials ending"], leaving: ["shop", "apricot", "Shops closing"], address: ["globe", "apricot", "Web addresses"],
-  renewal: ["card", "mint", "Renewals"], work: ["clock", "sky", "Planned work"], bank: ["card", "apricot", "Banks waiting"], back: ["shop", "mint", "Back from a break"], bill: ["card", "mint", "Bills going out"], letter: ["mail", "sky", "Your emails"],
+  privacy: ["people", "apricot", "Privacy requests"], renewal: ["card", "mint", "Renewals"], work: ["clock", "sky", "Planned work"], bank: ["card", "apricot", "Banks waiting"], back: ["shop", "mint", "Back from a break"], bill: ["card", "mint", "Bills going out"], letter: ["mail", "sky", "Your emails"],
   reminder: ["bell", "lilac", "Reminders"], reach: ["people", "lilac", "People to reach"], delete: ["bin", "paper", "Closed shops"],
 });
 
@@ -71,6 +71,7 @@ export function createAheadPage({ el, api, host, addButton, askYes, openDrawer, 
       draw();
       const own = id && view.dates.find((d) => d.id === id);
       if (own) dateForm(own);
+      if (id === "new") dateForm(null, "");
     } catch (failure) {
       if (mine === turn) unread(host, "What’s coming up couldn’t be read", failure, () => open(id));
     }
@@ -81,6 +82,15 @@ export function createAheadPage({ el, api, host, addButton, askYes, openDrawer, 
     say(words);
     changed();
     await open();
+  }
+
+  /** What has no day: it stands on Today's list until it's done. */
+  function anytime() {
+    const some = view.dates.filter((d) => !d.on);
+    return some.length ? board({ el }, { title: "Any time", lead: "These stay on your to-do list until they’re done." }, rows({ el }, some.map((d) => ({
+      mark: "flag", tint: "lilac", title: d.title, open: () => dateForm(d), sub: d.note || null,
+      action: press("Done", "secondary", async (b) => { b.disabled = true; try { await act("done", { id: d.id }, `Done. ${d.title} is off the list.`); } catch (failure) { say(failure.message); b.disabled = false; } }, { ariaLabel: `Done: ${d.title}` }),
+    })), { label: "Any time" })) : null;
   }
 
   function line(item) {
@@ -147,7 +157,7 @@ export function createAheadPage({ el, api, host, addButton, askYes, openDrawer, 
 
   function draw(focus = null) {
     const items = gather(view.items, today());
-    host.replaceChildren(el("div", { className: "cr-ahead" }, el("div", { className: "cr-ahead-side" }, calendar(items)), list(items)),
+    host.replaceChildren(el("div", { className: "cr-ahead" }, el("div", { className: "cr-ahead-side" }, calendar(items)), el("div", { className: "cr-boards-stack" }, anytime(), list(items))),
       ...(view.missing.length ? [el("p", { className: "cr-foot-note", textContent: `Couldn’t read ${view.missing.join(" and ")} just now, so they’re not shown.` })] : []));
     if (focus) host.querySelector(focus)?.focus({ preventScroll: true });
   }
@@ -155,30 +165,36 @@ export function createAheadPage({ el, api, host, addButton, askYes, openDrawer, 
   /** Add or change one of your own dates. */
   function dateForm(date = null, on = null) {
     const title = el("input", { className: "rp-input", maxLength: 90, value: date?.title ?? "", placeholder: "For example: file the sales tax return" });
-    const day = el("input", { className: "rp-input", type: "date", value: date?.on ?? on ?? plusDays(today(), 7) });
+    const day = el("input", { className: "rp-input", type: "date", value: date?.on || on || plusDays(today(), 7) });
+    let dated = date ? Boolean(date.on) : on !== "";
     const note = el("input", { className: "rp-input", maxLength: 200, value: date?.note ?? "" });
     let every = date?.every ?? "";
     const again = picks({ el }, [["", "Once"], ["month", "Monthly"], ["quarter", "Every 3 months"], ["year", "Yearly"]].map(([id, words]) => ({ id, words })), every, (to) => { every = to; }, "How often");
     const field = (words, control) => el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: words }), control);
     const said = el("p", { className: "cr-fix-said", role: "alert" });
     const save = el("button", { type: "submit", className: "rp-btn rp-btn-primary", textContent: date ? "Save" : "Add it" });
+    const whenBox = el("div", { className: "cr-write-part" }, field("Which day", day), el("div", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "How often" }), again));
+    const hint = el("p", { className: "rp-hint" });
+    const show = () => { whenBox.hidden = !dated; hint.textContent = dated ? "It comes to your to-do list that day." : "It’s on your to-do list until you press Done."; };
+    const kind = picks({ el }, [{ id: "day", words: "On a day" }, { id: "any", words: "Any time" }], dated ? "day" : "any", (to) => { dated = to === "day"; show(); }, "When");
+    show();
     const off = date ? press("Take it off", "ghost", async (b) => {
       if (date.every && !(await askYes(`Take off ${date.title} for good? It won’t come back next time.`, { yes: "Take it off", danger: true }))) return;
       b.disabled = true;
       try { await act("remove", { id: date.id }, `${date.title} is off the list.`); closeDrawer(); } catch (failure) { said.textContent = failure.message; b.disabled = false; }
     }) : null;
-    const form = el("form", { className: "cr-write", noValidate: true }, field("What it’s for", title), field("Which day", day),
-      el("div", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "How often" }), again), field("A note to yourself, if you like", note),
-      el("p", { className: "rp-hint", textContent: "It comes to your to-do list that day." }), said, el("div", { className: "cr-write-foot" }, off, save));
+    const form = el("form", { className: "cr-write", noValidate: true }, field("What to do", title),
+      el("div", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "When" }), kind), whenBox, field("A note to yourself, if you like", note),
+      hint, said, el("div", { className: "cr-write-foot" }, off, save));
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       save.disabled = true; said.textContent = "";
       try {
-        await act("save", { ...(date ? { id: date.id } : {}), title: title.value, on: day.value, note: note.value, every }, `${title.value.trim()} is on your calendar for ${longDay(day.value)}.`);
+        await act("save", { ...(date ? { id: date.id } : {}), title: title.value, on: dated ? day.value : "", note: note.value, every: dated ? every : "" }, dated ? `${title.value.trim()} is on your calendar for ${longDay(day.value)}.` : `${title.value.trim()} is on your to-do list.`);
         closeDrawer();
       } catch (failure) { said.textContent = failure.message; save.disabled = false; }
     });
-    openDrawer(date ? "Your date" : "Add a date", null, [form]).classList.add("cr-fix");
+    openDrawer(date ? "Yours" : "Add something to do", null, [form]).classList.add("cr-fix");
     title.focus({ preventScroll: true });
   }
 

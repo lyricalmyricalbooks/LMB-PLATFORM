@@ -74,8 +74,10 @@ export const SETTINGS_PAGE = `${REPO}/settings/variables/actions/SERVER_SETTINGS
 export const SHARED_SYSTEM_PAGE = `${REPO}/actions/workflows/shared-system.yml`;
 export const DEPLOY_PAGE = `${REPO}/actions/workflows/deploy.yml`;
 export const TEST_SHOP_PAGE = `${REPO}/actions/workflows/test-shop.yml`;
+/** How a key gets in, from having it to it being on (also the Connections page). */
+export const secretsPageOf = (project) => `https://console.cloud.google.com/security/secret-manager${project ? `?project=${encodeURIComponent(project)}` : ""}`;
 const REPO_NAME = REPO.split("/").at(-1);
-const DEPLOY_STEP = { text: "Back here, press Run Deploy the platform and wait for it to finish (about 5 minutes).", href: DEPLOY_PAGE, linkWords: "Run Deploy the platform" };
+export const DEPLOY_STEP = { text: "Back here, press Run Deploy the platform and wait for it to finish (about 5 minutes).", href: DEPLOY_PAGE, linkWords: "Run Deploy the platform" };
 
 // Stripe's events each endpoint must send: the ones services/payments and services/billing handle.
 // Memberships (M1) added the four subscription and invoice events; the shop re-reads members anyway, so a missed one
@@ -188,7 +190,7 @@ function settingStep(key) {
  * launch back. Each step: { id, title, why, done, how, action, details }.
  */
 export function launchSteps(launch, testShops) {
-  const secretsPage = launch.project ? `https://console.cloud.google.com/security/secret-manager?project=${encodeURIComponent(launch.project)}` : "https://console.cloud.google.com/security/secret-manager";
+  const secretsPage = secretsPageOf(launch.project);
   const ctx = { secretsPage };
   const keyStep = (key) => ({
     id: key.id, done: key.ready, optional: Boolean(key.optional),

@@ -52,7 +52,10 @@ import { createEmailSetupPage } from "./ui/emailSetupPage.js";
 import { createHelpPagesPage } from "./ui/helpPagesPage.js";
 import { createPlannedWorkBoard } from "./ui/plannedWorkUi.js";
 import { createReportsPage } from "./ui/reportsPage.js";
+import { createSalesPage } from "./ui/salesPage.js";
 import { createTakeDownsPage } from "./ui/takeDownsPage.js";
+import { createPrivacyPage } from "./ui/privacyPage.js";
+import { createConnectionsPage } from "./ui/connectionsPage.js";
 import { createBillCareUi } from "./ui/billCareUi.js";
 import { createLaunchSignUi } from "./ui/launchSignUi.js";
 import { dayMonth, momentTile, renderCard, renderWeek } from "./ui/weekUi.js";
@@ -885,6 +888,28 @@ function feeForm(record) {
   return form;
 }
 
+/** The shop's name, and the language Colophon writes to it in (shopBasics.js). */
+function shopNameForm(record, onChanged) {
+  const name = el("input", { className: "rp-input", name: "name", maxLength: 80, required: true, value: record.pressName ?? "", autocomplete: "off" });
+  return basicsForm(record, onChanged, [el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "Name" }), name),
+    el("p", { className: "rp-hint", textContent: "It’s here, on its plan’s emails, and on the emails its customers get. The name on its website is the owner’s to change." })], "Change the name", () => ({ name: name.value }), (done) => `It’s ${done.name} now.`);
+}
+function shopLanguageForm(record, onChanged) {
+  const pick = el("select", { className: "rp-select", name: "language" }, ...[["en", "English"], ["fr", "French"], ["auto", "Automatic: French then English in Quebec"]].map(([value, textContent]) => el("option", { value, textContent })));
+  pick.value = record.emailLanguage === "fr+en" ? "auto" : record.emailLanguage === "fr" ? "fr" : "en";
+  return basicsForm(record, onChanged, [el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "Language" }), pick)], "Change the language", () => ({ language: pick.value }), () => "Colophon’s next email goes in that language.");
+}
+function basicsForm(record, onChanged, parts, words, read, saidWords) {
+  const form = el("form", { className: "cr-form" }, ...parts, el("div", {}, el("button", { type: "submit", className: "rp-btn rp-btn-secondary", textContent: words })));
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submit = form.querySelector("button");
+    submit.disabled = true;
+    try { const done = await api("POST", "/control/shop-basics", { shopId: record.shopId, ...read() }); status.textContent = saidWords(done); await onChanged(); } catch (failure) { status.textContent = failure.message; submit.disabled = false; }
+  });
+  return form;
+}
+
 // The shop's own clock: its day, sale and release dates, the end day of its codes and its morning emails.
 /** The zones the control room offers: this browser's list, with the shop's own and the usual North American ones. */
 function timeZoneChoices(current) {
@@ -1417,12 +1442,15 @@ const errorsPage = createErrorsPage({ ...deskTools, host: $("#errors") });
 const autopilotPage = createAutopilotPage({ ...deskTools, host: $("#autopilot") });
 const takeDownsPage = createTakeDownsPage({ ...deskTools, host: $("#take-downs"), addButton: $("#take-down"), ownerOf: (shopId) => lastToday?.owners?.[shopId] ?? "", openTicket: (id) => { location.hash = `ticket/${id}`; } });
 const reportsPage = createReportsPage({ ...deskTools, host: $("#reports"), takeDown: (about) => takeDownsPage.find(about) });
-const peoplePage = createPeoplePage({ ...deskTools, host: $("#people"), personHost: $("#person"), when: (iso) => when(iso), openTicket: (id) => { location.hash = `ticket/${id}`; } });
+const peoplePage = createPeoplePage({ ...deskTools, host: $("#people"), personHost: $("#person"), when: (iso) => when(iso), openTicket: (id) => { location.hash = `ticket/${id}`; }, askedPrivacy: (about) => privacyPage.start(about) });
+const privacyPage = createPrivacyPage({ ...deskTools, host: $("#privacy"), addButton: $("#privacy-new"), openPerson: (email) => { location.hash = `person/${encodeURIComponent(email)}`; } });
+const connectionsPage = createConnectionsPage({ ...deskTools, host: $("#connections") });
 const teamPage = createTeamPage({ ...deskTools, host: $("#team"), address: () => `${location.host}${location.pathname}` });
 const ideasPage = createIdeasPage({ ...deskTools, host: $("#ideas"), addButton: $("#idea-add") });
 const helpPagesPage = createHelpPagesPage({ ...deskTools, host: $("#help-pages") });
 const stayingPage = createStayingPage({ ...deskTools, host: $("#staying"), writeTo: (shopIds) => lettersPage.begin("new", null, shopIds) });
 const emailSetupPage = createEmailSetupPage({ ...deskTools, host: $("#email-setup"), when: (iso) => when(iso), changed: () => { loadToday().catch(() => {}); loadLaunch(); } });
+const salesPage = createSalesPage({ ...deskTools, host: $("#shop-sales"), moreSlot: $("#shop-sales-more"), moreMenu, downloadCsv });
 const booksPage = createBooksPage({ ...deskTools, host: $("#books"), addButton: $("#book-add"), moreSlot: $("#book-more"), moreMenu, downloadCsv });
 const plannedWork = createPlannedWorkBoard({ ...deskTools, host: $("#planned-work") });
 const disputesPage = createDisputesPage({ ...deskTools, host: $("#disputes") });
@@ -1801,6 +1829,7 @@ function renderToday() {
   const count = (kinds) => needs.filter((n) => kinds.includes(n.kind)).reduce((sum, n) => sum + (n.count ?? 1), 0);
   setBadge("today", items.length);
   setBadge("reports", count(["report", "take-down"]));
+  setBadge("privacy", count(["privacy"]));
   setBadge("disputes", count(["bank"]));
   if (allShops.length) showShops();
   paintTrouble();
@@ -2104,7 +2133,7 @@ function setupTab(shop, page, recordPart, forget, address, [left, right]) {
   const paint = () => {
     const top = recordPart((record) => {
       const again = () => { forget(); return paint(); };
-      const about = renderAbout({ el, record, shop, day: dateOnly, languages: EMAIL_LANGUAGE_WORDS, clock: timeZoneForm(record, again), google: record.google ? googleView(record, again) : null, sample: emailSampleView(record.emailSample), updates: updatePick(shop), facts: [
+      const about = renderAbout({ el, record, shop, day: dateOnly, languages: EMAIL_LANGUAGE_WORDS, clock: timeZoneForm(record, again), name: shopNameForm(record, again), language: shopLanguageForm(record, again), google: record.google ? googleView(record, again) : null, sample: emailSampleView(record.emailSample), updates: updatePick(shop), facts: [
         ["Shop id", shop.shopId], ["Status", shop.closed ? `Closed by ${shop.closed.by}` : shop.status ?? "?"], ["Version", record.version ?? shop.version ?? "None yet"],
         shop.paymentsMoved ? ["Cards moved", PAYMENT_WORDS[shop.paymentsMoved.to]] : null,
         shop.healthScore ? ["Health score", `${shop.healthScore.score} of 100${shop.healthScore.deductions?.length ? `: ${shop.healthScore.deductions.map((d) => d.reason).join(", ")}` : ""}`] : null,
@@ -3172,7 +3201,7 @@ const settingWords = (path) => PRICE_TILES.map((t) => t.fields[path]?.[0]).find(
 
 // ── History (plan 9.9): read only. ──
 const ACTIVITY_WORDS = {
-  "settings-changed": "changed the platform settings", "emails-sent-again": "sent the shop's stuck emails again", "waitlist-invite": "invited someone from the waitlist", "payment-reminder": "sent a payment reminder", "saved-replies": "changed the saved replies", "first-sale-tips": "sent first-sale tips", "today-note": "wrote a note on Today", "switch-set": "set a switch", "time-zone-set": "changed a shop's time zone",
+  "settings-changed": "changed the platform settings", "shop-renamed": "renamed a shop", "shop-language": "changed the language Colophon writes to a shop in", "emails-sent-again": "sent the shop's stuck emails again", "waitlist-invite": "invited someone from the waitlist", "payment-reminder": "sent a payment reminder", "saved-replies": "changed the saved replies", "first-sale-tips": "sent first-sale tips", "today-note": "wrote a note on Today", "switch-set": "set a switch", "time-zone-set": "changed a shop's time zone",
   "act-as": "opened the shop's admin as support", "two-step-reset": "turned off two-step sign-in for someone", "test-shop-reset": "reset the test shop's sample data", "test-shop-scenario": "switched the test shop's mode", "google-run-again": "ran a Google step again", "shop-closed": "closed the shop", "shop-reopened": "opened the shop again",
   "newsletter-resumed": "turned the newsletter back on", "fee-change-scheduled": "changed the fee on each order (starts in 30 days)",
   "fee-change-cancelled": "cancelled a waiting fee change", "new-shop-switch": "changed what new shops start with", "signup-retry": "tried making the shop again", "plan-change-retry": "tried the plan change again",
@@ -3187,6 +3216,7 @@ const ACTIVITY_WORDS = {
   "today-snoozed": "put a line on Today aside", "today-woken": "put a line back on Today", "reminder-set": "set a reminder", "cost-kept": "added a cost to the books", "cost-stopped": "stopped a cost", "cost-removed": "took a cost out of the books", "idea-kept": "kept an idea", "idea-moved": "moved an idea along", "idea-told": "told shops an idea is here", "idea-removed": "took an idea off", "help-page-written": "wrote a help page", "help-page-changed": "changed a help page", "help-page-out": "took a page out of Help", "help-page-back": "put a page back in Help", "help-page-told": "told shops an answer is in Help", "help-page-removed": "removed a help page", "work-planned": "told shops about planned work", "work-longer": "gave planned work more time", "work-done": "finished planned work", "work-off": "called planned work off", "report-asked": "asked a shop about a report", "report-closed": "closed a report", "report-opened": "opened a report again", "trial-longer": "made a shop’s free trial longer", "free-months-given": "gave a shop free months", "money-back": "sent money back on a bill", "plan-kept": "kept a shop’s plan going", "plan-ended": "ended a shop’s plan", "card-tried-again": "tried a shop’s card again", "bill-let-go": "cancelled a bill a shop hadn’t paid", "reminder-cleared": "took a reminder off",
   "job-paused": "paused a job that runs by itself", "job-started": "started a paused job again", autopilot: "did a job on Autopilot", "autopilot-on": "turned on a job on Autopilot", "autopilot-off": "turned off a job on Autopilot", "autopilot-paused": "paused Autopilot", "autopilot-resumed": "started Autopilot again", "autopilot-number": "changed a job on Autopilot", "autopilot-stopped": "stopped a job on Autopilot", "autopilot-again": "started a job on Autopilot again", "autopilot-seen": "took something off Autopilot’s list",
   "product-taken-down": "took a product off a shop’s website", "product-put-back": "put a product back on a shop’s website",
+  "privacy-asked": "added a privacy request", "privacy-copied": "looked at everything held about somebody", "privacy-erased": "deleted somebody who asked for it", "privacy-answered": "answered a privacy request", "privacy-opened": "opened a privacy request again",
   "error-fixed": "marked an error as fixed", "error-open": "opened an error again",
   "run-asked": "started one of Colophon’s own runs", "run-back-asked": "took the test shops back a version", "run-cancelled": "took back a run before it started",
   "update-send-asked": "sent the next update to every shop", "update-back-asked": "took every shop back one update", "update-send-cancelled": "took back an update before it left",
@@ -3434,7 +3464,7 @@ function route() {
 }
 // A question belongs to the page it was asked on: Back is a no.
 window.addEventListener("hashchange", () => { dropQuestion?.(); route(); });
-const ON_OPEN = { team: () => teamPage.open(), people: () => peoplePage.open(), person: () => { const id = routeId(location.hash); if (id.startsWith("person/")) peoplePage.openPerson(id.slice("person/".length)); else location.replace("#people"); }, "messages-auto": () => messagesDesk.openAutos(), "messages-readers": () => messagesDesk.openReaders(), "messages-site": () => siteLinePage.open(), flags: () => openFeatures(), live: () => openLive(), day: () => { dayPage.open(); if (mail.tickets.status !== "open") readOpenTickets().then(() => dayPage.update()).catch(() => {}); }, ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), "help-pages": () => helpPagesPage.open(), staying: () => stayingPage.open(), "email-setup": () => emailSetupPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), "take-downs": () => takeDownsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
+const ON_OPEN = { team: () => teamPage.open(), people: () => peoplePage.open(), person: () => { const id = routeId(location.hash); if (id.startsWith("person/")) peoplePage.openPerson(id.slice("person/".length)); else location.replace("#people"); }, "messages-auto": () => messagesDesk.openAutos(), "messages-readers": () => messagesDesk.openReaders(), "messages-site": () => siteLinePage.open(), flags: () => openFeatures(), live: () => openLive(), day: () => { dayPage.open(); if (mail.tickets.status !== "open") readOpenTickets().then(() => dayPage.update()).catch(() => {}); }, ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), "shop-sales": () => salesPage.open(), "help-pages": () => helpPagesPage.open(), staying: () => stayingPage.open(), "email-setup": () => emailSetupPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), "take-downs": () => takeDownsPage.open(location.hash.split("/")[1] ?? null), connections: () => connectionsPage.open(location.hash.split("/")[1] ?? null), privacy: () => privacyPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 

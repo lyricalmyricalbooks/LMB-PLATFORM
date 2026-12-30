@@ -29,6 +29,7 @@ export const GROUPS = [
     { words: "Questions", pages: [["support"]] },
     { words: "Ideas", pages: [["ideas"]] },
     { words: "Reports", pages: [["reports", "About a shop"], ["take-downs", "Taken down"]] },
+    { words: "Privacy", pages: [["privacy"]] },
     { words: "Lost access", pages: [["recovery"]] },
     { words: "Help pages", pages: [["help-pages"]] },
   ] },
@@ -40,6 +41,7 @@ export const GROUPS = [
   ] },
   { id: "money", name: "Money", tabs: [
     { words: "This month", pages: [["money"]] },
+    { words: "Sales", pages: [["shop-sales"]] },
     { words: "Bills", pages: [["bills"]] },
     { words: "Disputes", pages: [["disputes"]] },
     { words: "Books", pages: [["books"]] },
@@ -68,7 +70,7 @@ export const GROUPS = [
     { words: "By itself", pages: [["autopilot", "Autopilot"], ["automatic", "Daily jobs"]] },
     { words: "Updates", pages: [["updates"]] },
     { words: "Safety", pages: [["backups", "Backups"], ["domains-watch", "Web addresses"], ["errors", "Errors"], ["runbook", "Emergency"], ["payments", "Move card payments", "runbook"], ["breaches", "Privacy breaches", "runbook"], ["activity", "History"]] },
-    { words: "Set up", pages: [["launch", "Launch steps"], ["email-setup", "Email"], ["team", "Your team"]] },
+    { words: "Set up", pages: [["launch", "Launch steps"], ["connections", "Connections"], ["email-setup", "Email"], ["team", "Your team"]] },
   ] },
 ].map((group) => ({ ...group, pages: group.tabs.flatMap((tab) => tab.pages.map(([id]) => id)) }));
 
@@ -103,6 +105,8 @@ export const PLACES = Object.freeze([
   { words: "Help pages", go: "help-pages", group: "Inbox", keywords: "write answer article looked for not found search missing did not help faq guide" },
   { words: "Ideas shops ask for", go: "ideas", group: "Inbox", keywords: "feature request wish wanted vote roadmap suggestion missing feedback" },
   { words: "Reports about a shop", go: "reports", group: "Inbox", keywords: "report abuse complaint copied copyright stolen scam fake illegal banned order never arrived" },
+  { words: "Connections", go: "connections", group: "Behind the scenes", keywords: "keys secrets api integrations stripe google quickbooks facebook instagram pinterest tiktok shippo klaviyo mailchimp slack discord ebay amazon plaid twilio github connected accounts" },
+  { words: "Privacy requests", go: "privacy", group: "Inbox", keywords: "copy of what we hold data access delete me erase forget correct personal information 30 days gdpr law 25 pipeda ccpa officer rights unsubscribe" },
   { words: "Take a product down", go: "take-downs", group: "Inbox", keywords: "hide remove unpublish product off sale banned copied stolen fake illegal unsafe appeal warning put back can't be sold flagged" },
   { words: "Colophon’s own books", go: "books", group: "Money", keywords: "bookkeeping profit loss expenses spending income year accounts accountant insurance domain subscription export spreadsheet" },
   { words: "Payments banks took back", go: "disputes", group: "Money", keywords: "dispute chargeback bank refund fraud stripe lost won evidence" },
@@ -113,6 +117,7 @@ export const PLACES = Object.freeze([
   { words: "Write to your shops", go: "messages", group: "Messages", keywords: "emails and news question survey bar banner stop every message waiting list sent drafts unfinished results pressed month monthly write announcement banner email notice brands 30 days terms" },
   { words: "Money this month", go: "money", group: "Money", keywords: "income over time revenue mrr arr fees payouts stripe" },
   { words: "Fair till by month", go: "fair-months", group: "Money", keywords: "pos fair till sales checkout" },
+  { words: "What shops sell", go: "shop-sales", group: "Money", keywords: "sales every shop gmv turnover volume orders by month year this month last month best shop top sellers growth average order revenue export spreadsheet" },
   { words: "Every bill", go: "bills", group: "Money", keywords: "invoices paid unpaid pdf receipts what shops were charged" },
   { words: "Turn AI on or off for every shop", go: "costs", group: "Money", keywords: "ai helper switch stop all off kill spending chat" },
   { words: "What shops cost", go: "costs", group: "Money", keywords: "costs google bill usage budget credits helper ceiling limit expensive" },

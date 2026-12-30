@@ -27,31 +27,10 @@ import { SOCIAL_SECRETS } from "../services/social/config.js";
 import { MARKETPLACE_SECRETS } from "../services/marketplaces/config.js";
 import { BANK_FEED_SECRETS } from "../services/bankfeed/config.js";
 import { TEXTS_SECRETS } from "../services/texts/config.js";
+import { SHIPPO_SECRETS, SIGN_IN_SECRETS } from "./secretNames.js";
 import { GITHUB_START_SECRETS } from "../services/release-runner/githubRuns.js";
 
-/**
- * Connect Shippo (services/shippo/link.js): Colophon's Shippo partner registration. Optional: until both are there,
- * every shop's Live rates and labels card says it opens soon. SHIPPO_UTM_SOURCE (Shippo's tracking word) is plain settings.
- */
-export const SHIPPO_SECRETS = Object.freeze([
-  { env: "SHIPPO_CLIENT_ID", secret: "shippo-client-id", api: true, jobs: false },
-  { env: "SHIPPO_CLIENT_SECRET", secret: "shippo-client-secret", api: true, jobs: false },
-]);
-
-/**
- * Colophon's own registrations with Klaviyo, Mailchimp, Discord and Slack, for "Continue with Klaviyo" and the like
- * (services/connectors/signIn.js). Optional: until they're there, those apps are connected by pasting. The nightly and
- * ten-minute jobs renew Klaviyo's pass, so they need its two as well.
- */
-export const SIGN_IN_SECRETS = Object.freeze([
-  { env: "KLAVIYO_CLIENT_ID", secret: "klaviyo-client-id", api: true, jobs: true },
-  { env: "KLAVIYO_CLIENT_SECRET", secret: "klaviyo-client-secret", api: true, jobs: true },
-  { env: "MAILCHIMP_CLIENT_ID", secret: "mailchimp-client-id", api: true, jobs: false },
-  { env: "MAILCHIMP_CLIENT_SECRET", secret: "mailchimp-client-secret", api: true, jobs: false },
-  { env: "SLACK_CLIENT_ID", secret: "slack-client-id", api: true, jobs: false },
-  { env: "SLACK_CLIENT_SECRET", secret: "slack-client-secret", api: true, jobs: false },
-  { env: "DISCORD_CLIENT_ID", secret: "discord-client-id", api: true, jobs: false },
-]);
+export { SHIPPO_SECRETS, SIGN_IN_SECRETS };
 
 /** The Firebase command line, pinned like the waitlist's README. */
 export const FIREBASE_TOOLS = "firebase-tools@15.32.1";

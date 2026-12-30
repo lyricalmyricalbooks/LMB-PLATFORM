@@ -112,6 +112,11 @@ test("signing somebody out everywhere, never yourself", async () => {
   await platformAuthUsers({ token: async () => "t", projectId: "p", fetch: async (url, init) => { asked = [url, JSON.parse(init.body)]; return { ok: true, status: 200, json: async () => ({}), text: async () => "{}", headers: new Headers() }; } }).signOut("u1", new Date(NOW));
   assert.match(asked[0], /projects\/p\/accounts:update$/);
   assert.deepEqual(asked[1], { localId: "u1", validSince: String(NOW / 1000) });
+  const looking = (answer) => platformAuthUsers({ token: async () => "t", projectId: "p", fetch: async (url, init) => { asked = [url, JSON.parse(init.body)]; return { ok: true, status: 200, json: async () => answer, text: async () => JSON.stringify(answer), headers: new Headers() }; } });
+  assert.deepEqual(await looking({ users: [{ localId: "u1", email: "Ada@fern.example" }] }).find({ email: "ada@fern.example" }), [{ uid: "u1", email: "ada@fern.example" }]);
+  assert.match(asked[0], /accounts:lookup$/);
+  assert.deepEqual(await looking({ kind: "x" }).find({ uid: "u9" }), []);
+  assert.deepEqual(asked[1], { localId: ["u9"] });
 });
 
 test("private notes are kept with the person and their words stay out of the history", async () => {

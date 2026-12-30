@@ -10,6 +10,8 @@ export function firestoreSentLog(firestore) {
   return {
     get: (key) => firestore.get(`emailSent/${id(key)}`),
     put: (key, entry) => firestore.set(`emailSent/${id(key)}`, entry),
+    /** One email's copy, for somebody who asked to be deleted (control-room/forgetPerson.js). `key` as the lists give it. */
+    remove: async (key) => void (await firestore.remove(`emailSent/${id(key)}`)),
     async findSent(shopId, kind) {
       const rows = await firestore.query("emailSent", { where: [["shopId", "==", shopId], ["kind", "==", kind], ["status", "==", "sent"]], limit: 1 });
       return rows[0]?.data ?? null;
@@ -344,7 +346,15 @@ export function firestoreActivity(firestore) {
 
 /** waitlist/<id>: the waitlist page's sign-ups (waitlist/signup.js), read by the control room only. */
 export function firestoreWaitlist(firestore) {
-  return { list: async () => (await firestore.query("waitlist", { limit: 5000 })).map((row) => row.data) };
+  return {
+    list: async () => (await firestore.query("waitlist", { limit: 5000 })).map((row) => row.data),
+    /** Somebody who asked to be forgotten (control-room/privacyDesk.js). Says how many rows went. */
+    async removeByEmail(email) {
+      const rows = await firestore.query("waitlist", { where: [["email", "==", email]], limit: 20 });
+      for (const row of rows) await firestore.remove(row.path);
+      return rows.length;
+    },
+  };
 }
 
 /** invites/<id>: waitlist invites (waitlist/invites.js, plan 9.5). */
@@ -352,6 +362,7 @@ export function firestoreInvites(firestore) {
   return {
     get: (id) => firestore.get(`invites/${id}`),
     set: (id, row) => firestore.set(`invites/${id}`, row),
+    remove: async (id) => void (await firestore.remove(`invites/${id}`)),
     since: async (at, field = "at") => (await firestore.query("invites", { where: [[field, ">=", at]], limit: 500 })).map((row) => row.data),
   };
 }

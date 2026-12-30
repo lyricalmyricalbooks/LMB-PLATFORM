@@ -20,7 +20,7 @@ const LETTERS = new Set(["shop-news", "waitlist-news", "shop-notice"]);
  * Whatever sends these takes its own step back when the email fails, so a copy going later would say what isn't so; a
  * message to shops (control-room/messages.js) is tried again by its own hourly round, which knows if it has ended.
  */
-const TAKEN_BACK = new Set(["story-ask", "report-decided", "press-message"]);
+const TAKEN_BACK = new Set(["story-ask", "report-decided", "privacy-answer", "press-message"]);
 export const waits = (kind) => {
   const entry = emailEntry(kind);
   return Boolean(entry) && entry.to !== "you" && !NO_COPY.has(kind) && !PAUSABLE_KINDS.has(kind) && !LETTERS.has(kind) && !TAKEN_BACK.has(kind);

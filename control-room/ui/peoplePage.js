@@ -31,7 +31,7 @@ export function peopleRows(people, { typed = "", show = "all" }) {
   return people.filter((p) => fits(p) && words.every((word) => `${p.email} ${p.name} ${p.shops.map((shop) => shop.name).join(" ")}`.toLowerCase().includes(word)));
 }
 
-export function createPeoplePage({ el, api, host, personHost, addButton, day, when, unread, waiting, say, askYes, openDrawer, closeDrawer, openShop, writeTo, openTicket }) {
+export function createPeoplePage({ el, api, host, personHost, addButton, day, when, unread, waiting, say, askYes, openDrawer, closeDrawer, openShop, writeTo, openTicket, askedPrivacy = null }) {
   let view = null;
   let show = "all";
   let typed = "";
@@ -122,7 +122,8 @@ export function createPeoplePage({ el, api, host, personHost, addButton, day, wh
         p.hasAccount && p.blockable ? press("Sign them out everywhere", "secondary", async (b) => {
           if (await askYes(`Sign ${p.name || p.email} out of Colophon on every device? Use it when a phone is lost or somebody else got in. They sign in again with their email. A page that’s open now closes within the hour, and their shop’s admin has its own sign-in.`, { yes: "Sign them out" })) await trying(said, async () => { await call("sign-out", { email: p.email }); say("They’re signed out."); })(b);
         }) : null,
-        !p.blockable ? null : block ? (block.what === "address" ? press("Let back in", "secondary", async (b) => trying(said, async () => { await call("unblock", { id: block.id }); await again(); })(b)) : null) : press("Block", "ghost", () => blockForm(p.email))));
+        !p.blockable ? null : block ? (block.what === "address" ? press("Let back in", "secondary", async (b) => trying(said, async () => { await call("unblock", { id: block.id }); await again(); })(b)) : null) : press("Block", "ghost", () => blockForm(p.email)),
+        p.blockable && askedPrivacy ? press("Add a privacy request", "ghost", () => askedPrivacy({ email: p.email, name: p.name })) : null));
 
     const notes = el("textarea", { className: "rp-textarea", rows: 2, maxLength: 1000, ariaLabel: "A private note", placeholder: "Met at the fair, wants to call in March" });
     const noteSaid = trouble();

@@ -6,7 +6,7 @@
 // to Today's list when their day is here.
 //
 //   GET  /api/control/ahead               { items: [{ id, kind, at | on, title, words, shopId?, name?, website?, go? }], dates }
-//   POST /api/control/ahead/save          { id?, title, on, note?, every? }   every: "", month, quarter or year
+//   POST /api/control/ahead/save          { id?, title, on, note?, every? }   every: "", month, quarter or year; on "" is any time
 //   POST /api/control/ahead/done          { id }   gone, or moved on to its next turn when it repeats
 //   POST /api/control/ahead/remove        { id }
 import { randomBytes } from "node:crypto";
@@ -34,7 +34,7 @@ export function nextTurn({ on, every, first = on }) {
 }
 
 /** Everything ahead of `nowMs`, soonest first. `at` is a moment, `on` a plain day: the page puts both on your calendar. */
-export function comingUp({ rows = [], letters = [], people = [], disputes = [], planned = [], renewals = [], dates = [], nowMs }) {
+export function comingUp({ rows = [], letters = [], people = [], disputes = [], planned = [], renewals = [], privacy = [], dates = [], nowMs }) {
   const until = nowMs + AHEAD_DAYS * DAY;
   const items = [];
   const moment = (value) => { const ms = Date.parse(value ?? ""); return ms >= nowMs - DAY && ms <= until ? new Date(ms).toISOString() : null; };
@@ -60,12 +60,13 @@ export function comingUp({ rows = [], letters = [], people = [], disputes = [], 
   for (const p of planned) add("work", p.startsAt, moment(p.startsAt), { title: "Planned work", words: p.words, go: "runbook" });
   for (const d of disputes) add("bank", d.id, moment(d.dueAt), { title: `${d.name} has to answer a bank`, words: "A shopper asked their bank for the money back.", go: "disputes" });
   for (const p of people) if (p.remindOn) add("reach", p.id, day(p.remindOn), { title: `Write to ${p.name}`, words: p.note || "From People to reach.", go: "reach" });
+  for (const r of privacy) add("privacy", r.id, day(r.on), { title: "Answer a privacy request", words: "The last of its 30 days.", go: `privacy/${r.id}` });
   for (const d of dates) add("own", d.id, day(d.on), { title: d.title, words: d.note || (d.every ? { month: "Every month", quarter: "Every three months", year: "Every year" }[d.every] : ""), own: d.id });
   const key = (item) => item.on ?? item.at;
   return items.sort((a, b) => key(a).localeCompare(key(b)) || a.title.localeCompare(b.title));
 }
 
-export function createAhead({ admins, registry, state, letters = null, people = null, disputes = null, planned = null, renewals = null, now = () => new Date() }) {
+export function createAhead({ admins, registry, state, letters = null, people = null, disputes = null, planned = null, renewals = null, privacy = null, now = () => new Date() }) {
   const nowMs = () => now().getTime();
   const read = async () => (await state.get(DOC))?.dates ?? [];
   const write = (dates) => state.set(DOC, { dates });
@@ -83,23 +84,26 @@ export function createAhead({ admins, registry, state, letters = null, people = 
   return {
     async list(claims) {
       adminOf(claims, admins, nowMs());
-      const [rows, dates, sending, reach, banks, work, costs] = await Promise.all([registry.listShops(), read(), quietly(letters), quietly(people), quietly(disputes), quietly(planned), quietly(renewals)]);
-      const missing = [sending === null ? "your emails" : null, reach === null ? "people to reach" : null, banks === null ? "bank disputes" : null, work === null ? "planned work" : null, costs === null ? "your renewals" : null].filter(Boolean);
-      return { items: comingUp({ rows, letters: sending ?? [], people: reach ?? [], disputes: banks ?? [], planned: work ?? [], renewals: costs ?? [], dates, nowMs: nowMs() }), dates, missing };
+      const [rows, dates, sending, reach, banks, work, costs, asks] = await Promise.all([registry.listShops(), read(), quietly(letters), quietly(people), quietly(disputes), quietly(planned), quietly(renewals), quietly(privacy)]);
+      const missing = [sending === null ? "your emails" : null, reach === null ? "people to reach" : null, banks === null ? "bank disputes" : null, work === null ? "planned work" : null, costs === null ? "your renewals" : null, asks === null ? "privacy requests" : null].filter(Boolean);
+      return { items: comingUp({ rows, letters: sending ?? [], people: reach ?? [], disputes: banks ?? [], planned: work ?? [], renewals: costs ?? [], privacy: asks ?? [], dates, nowMs: nowMs() }), dates, missing };
     },
     async save(claims, { id = null, title, on, note = "", every = "" } = {}) {
       const by = adminOf(claims, admins, nowMs());
       const words = oneLine(title, 90);
       if (!words) throw new ControlError(400, "Write what the date is for.");
-      if (!isDay(on)) throw new ControlError(400, "Pick a day.");
+      // No day: it stands on Today's list from now until it's done.
+      const anytime = on === "" || on === null;
+      if (!anytime && !isDay(on)) throw new ControlError(400, "Pick a day.");
       if (every && !Object.hasOwn(EVERY, every)) throw new ControlError(400, "Pick how often again.");
+      if (anytime && every) throw new ControlError(400, "Pick the first day, so it knows when to come back.");
       const dates = await read();
       const was = id ? dates.find((d) => d.id === id) : null;
       if (id && !was) throw new ControlError(404, "That date isn't there any more.");
       if (!was && dates.length >= MOST_DATES) throw new ControlError(409, `${MOST_DATES} dates is the most. Take off some you no longer need.`);
       // The words of a date changed while it stands on a shorter month's last day: it still goes back to the 31st.
       const first = was && was.on === on && (was.every ?? "") === every ? was.first ?? on : on;
-      const date = { id: was?.id ?? randomBytes(6).toString("hex"), title: words, note: oneLine(note, 200), on, every: every || null, first, by, savedAt: now().toISOString() };
+      const date = { id: was?.id ?? randomBytes(6).toString("hex"), title: words, note: oneLine(note, 200), on: anytime ? "" : on, every: every || null, first: anytime ? "" : first, by, savedAt: now().toISOString() };
       await write(was ? dates.map((d) => (d === was ? date : d)) : [...dates, date]);
       return { date };
     },
@@ -111,9 +115,9 @@ export function createAhead({ admins, registry, state, letters = null, people = 
       return [{ ...d, on }];
     }),
     remove: (claims, { id } = {}) => change(claims, id, () => []),
-    /** For Today's list: your own dates whose day is here. */
+    /** For Today's list: your own dates whose day is here, and what has no day. */
     async due() {
-      return (await read()).filter((d) => started(d.on, nowMs())).map(({ id, title, note, on, every }) => ({ id, title, note, on, every }));
+      return (await read()).filter((d) => !d.on || started(d.on, nowMs())).map(({ id, title, note, on, every }) => ({ id, title, note, on, every }));
     },
   };
 }

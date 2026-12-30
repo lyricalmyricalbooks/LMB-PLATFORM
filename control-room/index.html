@@ -229,7 +229,7 @@
               <div class="rp-page-header" hidden></div>
               <div id="street"></div>
               <div class="cr-now">
-                <div class="cr-tile cr-todo-tile"><div class="cr-todo-top"><h2 id="todo-title">To do</h2><a class="rp-btn rp-btn-primary cr-day-start" id="day-start" href="#day" hidden>Go through them</a></div><div id="needs"></div></div>
+                <div class="cr-tile cr-todo-tile"><div class="cr-todo-top"><h2 id="todo-title">To do</h2><div class="cr-card-actions"><a class="rp-btn rp-btn-ghost" href="#ahead/new">Add your own</a><a class="rp-btn rp-btn-primary cr-day-start" id="day-start" href="#day" hidden>Go through them</a></div></div><div id="needs"></div></div>
                 <div id="today-side"></div>
               </div>
             </section>
@@ -284,7 +284,7 @@
 
             <section data-page="ahead" aria-labelledby="h-ahead" hidden>
               <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-ahead">Coming up</h1><p class="rp-page-desc">The next three months, in one place.</p></div>
-                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" id="date-new">Add a date</button></div></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" id="date-new">Add something</button></div></div>
               <div id="ahead"></div>
             </section>
 
@@ -314,6 +314,12 @@
               </details>
             </section>
 
+            <section data-page="shop-sales" aria-labelledby="h-shop-sales" hidden>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-shop-sales">Money</h1><p class="rp-page-desc">What every shop sells through Colophon.</p></div>
+                <div class="rp-page-actions"><span id="shop-sales-more"></span></div></div>
+              <div id="shop-sales" class="cr-boards-stack"></div>
+            </section>
+
             <section data-page="bills" aria-labelledby="h-bills" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-bills">Money</h1><p class="rp-page-desc">Every bill Colophon sent, newest first.</p></div>
@@ -332,6 +338,11 @@
               <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-leaving">Shops</h1><p class="rp-page-desc">Shops that have gone quiet, can’t pay, or have a plan about to end.</p></div></div>
               <div id="might-leave" class="cr-boards-stack"></div>
               <div id="leaving" class="cr-boards-stack"></div>
+            </section>
+
+            <section data-page="connections" aria-labelledby="h-connections" hidden>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-connections">Behind the scenes</h1><p class="rp-page-desc">The companies Colophon works with, and which are connected.</p></div></div>
+              <div id="connections" class="cr-boards-stack"></div>
             </section>
 
             <section data-page="email-setup" aria-labelledby="h-email-setup" hidden>
@@ -539,6 +550,12 @@
               <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-reports">Inbox</h1><p class="rp-page-desc">What people say is wrong with a shop.</p></div>
                 <div class="rp-page-actions"><a class="rp-btn rp-btn-secondary" href="/report/" target="_blank" rel="noopener">See the form</a></div></div>
               <div id="reports"></div>
+            </section>
+
+            <section data-page="privacy" aria-labelledby="h-privacy" hidden>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-privacy">Inbox</h1><p class="rp-page-desc">People who ask for a copy of what you hold about them, or to be deleted. Each has 30 days.</p></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" id="privacy-new">Add a request</button></div></div>
+              <div id="privacy" class="cr-boards-stack"></div>
             </section>
 
             <section data-page="take-downs" aria-labelledby="h-take-downs" hidden>
