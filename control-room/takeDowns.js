@@ -90,7 +90,12 @@ export function createTakeDowns({ admins, registry, shopData, auditLog, store, i
       return held ? { ...rest, [item.productId]: { at: item.at, why: item.why } } : was ? rest : null;
     });
   }
-  const archive = (item) => shopData.changeField(item.shopId, `books/${item.productId}`, "status", (status) => (status === "archived" || status === "draft" ? null : "archived"));
+  /** Says whether this is what took it off sale. */
+  const archive = async (item) => {
+    let mine = false;
+    await shopData.changeField(item.shopId, `books/${item.productId}`, "status", (status) => { mine = status !== "archived" && status !== "draft"; return mine ? "archived" : null; });
+    return mine;
+  };
 
   /** The letter goes out as a conversation. One that couldn't be sent never undoes what was done: `told` says which. */
   async function letter(claims, item, step, { subject, body }) {
@@ -127,13 +132,21 @@ export function createTakeDowns({ admins, registry, shopData, auditLog, store, i
 
   const need = async (id) => (typeof id === "string" && id ? await store.get(id) : null) ?? (() => { throw new ControlError(404, "That product isn't on the list any more."); })();
 
-  /** Puts a missing line back on the shop's list, unless the product was put back while this look was going on. */
-  async function holdAgain(item) {
+  /**
+   * Holds a product off sale: its line on the shop's list and, with `off`, the product itself. False when it was put
+   * back while this ran, and then what this did is undone: a put-back always wins.
+   */
+  async function hold(item, { off = true } = {}) {
     const isDown = async () => (await store.get(item.id))?.state === "down";
-    if (!(await isDown())) return;
+    if (!(await isDown())) return false;
     await writeLine(item, true);
-    if (!(await isDown())) await writeLine(item, false);
+    const archived = off && await archive(item);
+    if (await isDown()) return true;
+    await writeLine(item, false);
+    if (archived && item.was === "published") await shopData.changeField(item.shopId, `books/${item.productId}`, "status", (status) => (status === "archived" ? "published" : null));
+    return false;
   }
+  const putBackMeanwhile = () => new ControlError(409, "Somebody put it back a moment ago, so it stays on sale.");
 
   return {
     async read(claims) {
@@ -151,7 +164,7 @@ export function createTakeDowns({ admins, registry, shopData, auditLog, store, i
         key: flag.key, shopId: row.shopId, shopName: row.pressName ?? row.shopId, website: row.website ?? null, productId: flag.productId, title: flag.title, at: row.bannedScan.at ?? null,
         found: (flag.found ?? []).map((group) => `${group.group}: ${group.words.join(", ")}`).join("; "),
       })));
-      return { items, look, waiting: items.filter((item) => item.onSale || item.copy || item.answered).length + look.length };
+      return { items, look, waiting: items.filter((item) => item.onSale || item.copy || item.answered || item.back?.done === false).length + look.length };
     },
 
     /** The product somebody means: by its page's address, or by its name inside one shop. */
@@ -206,8 +219,7 @@ export function createTakeDowns({ admins, registry, shopData, auditLog, store, i
         ticketId: null, reportId: typeof reportId === "string" ? reportId : null, logged: false, again: null, copy: null, back: null, history: [...(was?.history ?? []), { at: at(), by, what: "down" }].slice(-40),
       } : was;
       if (fresh) await store.update(id, () => item);
-      await writeLine(item, true);
-      await archive(item);
+      if (!(await hold(item))) throw putBackMeanwhile();
       // Written down once, however many presses it took to finish.
       if (!item.logged) {
         if ((row.bannedScan?.flags ?? []).some((flag) => flag.productId === productId)) await registry.updateShop(shopId, { bannedScan: { ...row.bannedScan, flags: row.bannedScan.flags.filter((flag) => flag.productId !== productId) } });
@@ -246,8 +258,7 @@ export function createTakeDowns({ admins, registry, shopData, auditLog, store, i
       const item = await need(id);
       if (item.state !== "down") throw new ControlError(409, "You put that product back, so it can be on sale.");
       await shopOf(item.shopId);
-      await writeLine(item, true);
-      await archive(item);
+      if (!(await hold(item))) throw putBackMeanwhile();
       await store.update(id, (now) => ({ ...now, again: null, history: [...(now.history ?? []), { at: at(), by, what: "again" }].slice(-40) }));
       await log(item.shopId, "product-taken-down", { by, productId: item.productId, title: item.title, again: true });
       return { id, state: "down" };
@@ -269,7 +280,7 @@ export function createTakeDowns({ admins, registry, shopData, auditLog, store, i
         try {
           await store.update(item.id, (now) => (now?.state === "down" ? { ...now, lookedAt: at() } : null));
           if (!selling.has(item.shopId)) selling.set(item.shopId, await shopData.find(item.shopId, "books", { where: [["status", "==", "published"]], limit: PRODUCTS_READ, select: ["title", "slug", "status"] }));
-          if (!Object.hasOwn((await shopData.get(item.shopId, TAKEN_DOWN_DOC))?.items ?? {}, item.productId)) await holdAgain(item);
+          if (!Object.hasOwn((await shopData.get(item.shopId, TAKEN_DOWN_DOC))?.items ?? {}, item.productId)) await hold(item, { off: false });
           const { onSale: back } = await standing(item);
           const twin = selling.get(item.shopId).find((book) => book.id !== item.productId && sameTitle(book.data?.title) === sameTitle(item.title));
           const copy = twin ? { productId: twin.id, title: line(twin.data.title, 160) } : null;
