@@ -179,7 +179,7 @@ try {
     }),
     visit("many", COMPUTER, "delivery=many&savefail=1", async ({ page, shot, tidy, tab, press, check }) => {
       await shot("1-overview"); await tab("Profiles"); await tidy("lots of profiles", ".shn"); await shot("2-profiles");
-      await page.getByRole("searchbox").fill("stool"); await seen(page, "Oak stool is on this one"); await shot("3-found");
+      await page.getByRole("searchbox", { name: "Find a profile or product" }).fill("stool"); await seen(page, "Oak stool is on this one"); await shot("3-found");
       await press("Open Heavy and large"); await page.locator(".shn-zone input").first().fill("30"); await press("Save");
       await seen(page, "Your changes are still here."); await tidy("a save that failed", ".shn"); await shot("4-failed");
       await press("Try again"); await page.locator(".shn-rows li[data-hit]").waitFor(); check(true, "trying again saves it");
