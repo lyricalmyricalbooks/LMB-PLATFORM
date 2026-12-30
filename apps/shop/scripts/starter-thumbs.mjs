@@ -88,6 +88,9 @@ async function take(starter, style, size) {
     for (let i = 0; i < 3 && !(await walk()); i++);
     // A line of words that never stops moving is held at its start, or no two pictures would match.
     await page.evaluate(() => { for (const a of document.getAnimations()) if (a.effect?.getTiming().iterations === Infinity) { a.pause(); a.currentTime = 0; } });
+    // The mouse rests in the top corner, where a boxed header has the shop's name: move it off the page, or the name
+    // is sometimes pictured in the colour it takes under a mouse.
+    await page.mouse.move(-10, -10);
     // The picture is taken when two in a row are the same.
     const click = () => page.screenshot({ type: "jpeg", quality: 74, fullPage: true, clip: { x: 0, y: 0, width: size.view.width, height: size.tall } });
     let shot = await click();

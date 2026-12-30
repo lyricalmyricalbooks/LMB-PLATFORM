@@ -9,7 +9,7 @@ export const STYLE_TOPICS: Record<string, TopicSpec[]> = {
   // ── Top of every page ──
   header: [
     topic("layout", "Layout", "layout",
-      set("Where things sit", "headerLayout=Layout", "logoPosition=Logo sits", "navAroundLogo=Links on both sides of the logo", "headerNameWidth=Width of an edge to edge name", "headerBarLook=Colours of the bottom bar", "showHeaderHours=Opening hours on the noticeboard", "showSecondaryNavigation=Second row of links"),
+      set("Where things sit", "headerLayout=Layout", "logoPosition=Logo sits", "navAroundLogo=Links on both sides of the logo", "headerNameWidth=Width of an edge to edge name", "headerNameHomeOnly=Edge to edge name on the home page only", "headerBarLook=Colours of the bottom bar", "showHeaderHours=Opening hours on the noticeboard", "showSecondaryNavigation=Second row of links"),
       set("Size", "headerRowHeight=Height of the header", "logoHeight=Height of the logo", "headerWordsSize=Size of the words", "hideHeaderLine=No line under it", "headerLineColor=Colour of that line"),
       set("Links", "navStyle=Style", "navShopLink=“Shop” link", "showStoreChromeOnUtilityPages=Also on small pages")),
     topic("colours", "Colours", "colour", set("", "headerBg=Background", "headerColor=Words"), set("Your categories’ colours", "headerPageColour=The header takes the page’s colour", "headerDots=A dot for each category", "headerCategoryColours=Boxes and tabs in their colours")),

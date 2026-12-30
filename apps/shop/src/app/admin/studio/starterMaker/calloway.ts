@@ -16,7 +16,7 @@ export const CALLOWAY: Recipe = {
   bestFor: ["A list people read from top to bottom", "Names worth reading out loud", "Shops with few photos, or none"],
   colours: { paper: "#b3241a", ink: "#fff4e0", soft: "#991b12", muted: "#ffe3c8", line: "#e06a50", accent: "#ffd25e", onAccent: "#5e120b", footer: "#b3241a", onFooter: "#fff4e0", footerMuted: "#ffe3c8" },
   fonts: { heading: "Young Serif", headingWeight: 400, body: "Nunito Sans" },
-  frame: { header: ["modern"], product: ["counter"], card: [""], shop: ["rows"], footer: ["wordmark"], bag: ["page"] },
+  frame: { header: ["tabs"], product: ["counter"], card: [""], shop: ["rows"], footer: ["ticket"], bag: ["page"] },
   shape: { corners: 0, photo: "4:5", columns: 3 },
   notice: "", shopHeading: "Everything", shopIntro: "",
   products: [
@@ -39,7 +39,7 @@ export const CALLOWAY: Recipe = {
   ],
   pages: {
     heroPage: [
-      { type: "ProductShowcaseGridSection", settings: { gridStyle: "rows", title: "", note: "Bread, buns and tarts, baked through the night and gone by about two.", linkText: "", productSource: "manual", productSort: "picked", manualSlugs: "country-sourdough, seeded-rye, sesame-plait, croissants, cinnamon-knots, burnt-cheesecake, lemon-meringue, apple-and-rhubarb, bread-flour", productLimit: 9, overlayOpacity: 0 } },
+      { type: "ProductShowcaseGridSection", settings: { gridStyle: "rows", showBar: false, title: "", note: "Bread, buns and tarts, baked through the night and gone by about two.", linkText: "", productSource: "manual", productSort: "picked", manualSlugs: "country-sourdough, seeded-rye, sesame-plait, croissants, cinnamon-knots, burnt-cheesecake, lemon-meringue, apple-and-rhubarb, bread-flour", productLimit: 9, overlayOpacity: 0 } },
       { type: "MulticolumnSection", settings: { cardStyle: "notes", bgColor: "#ffd25e", headingColor: "#5e120b", bodyColor: "#5e120b", title: "What's baked when", subtitle: "", columns: 4, align: "left", headingSize: 64, paddingTop: 80, paddingBottom: 56, mobilePaddingTop: 50, mobilePaddingBottom: 44, imageUrl: at("baker"), imageAlt: "A baker carrying three loaves on a board", items: [
         { title: "Monday", body: "Closed. We sleep." }, { title: "Tuesday to Thursday", body: "All the bread, plus knots" }, { title: "Friday", body: "Bread, buns and the babka" }, { title: "Saturday", body: "Everything on this page" },
       ] } },
@@ -64,17 +64,18 @@ export const CALLOWAY: Recipe = {
     footerGroups: [{ id: "explore", heading: "" }, { id: "help", heading: "" }],
   },
   extra: {
+    bandColor1: "#f6e6c4", bandColor2: "#ffd35c", bandColor3: "#eb9c44", bandColor4: "#f3b8a0", showHeaderHours: false,
     showQuickAdd: true, quickAddStyle: "round", cardLine1: "size", stickyHeader: false,
     catalogImageFit: "contain", productImageFit: "contain", photosNoBackdrop: true, sentenceWords: true, headingTracking: -0.02, wordmarkTracking: -0.01, wordmarkSize: 1.7, wordmarkSizePhone: 22, wordmarkWeight: 400, logoColor: "#fff4e0", surfaceRaisedColor: "#991b12", overlayColor: "#3a0a05", cartDrawerMuted: "#ffe3c8", dangerColor: "#ffdc85", successColor: "#c9f2d8", warningColor: "#ffd25e", lowInventoryColor: "#ffd25e", pageWidth: "full", baseFontSize: 17,
     pageGrid: true, pageGridSide: 44, pageGridSidePhone: 20, pageGridGap: 28, pageGridRow: 48, pageGridSpace: 88,
     pageTitleSizePx: 104, pageTitleSizePxMobile: 54, pageTitleWeight: "400", pageTextWidthPx: 640, pageBodySize: "lg", pageShowEyebrow: false, pageShowRule: false, utilityPagesDesign: "open",
     hideHeaderLine: true, headerActionsAsWords: true, headerWordsSize: 17, hideHeaderAccount: true, phoneHeaderBagOnly: true, navLinkSize: 17, navLinkWeight: "600", navLinkOpacity: 1, navGap: 28, navPlacement: "inline",
     mobileNavStyle: "icon", phoneMenuFullScreen: true, phoneMenuWord: true, phoneMenuLinkSize: 52,
-    catalogHeadingSize: 160, catalogHeadingSizeMobile: 76, showCollectionMeta: false, showCatalogControls: false, showShopFilterBar: false, showCategoryChips: true,
+    catalogHeadingSize: 160, catalogHeadingSizeMobile: 76, showCollectionMeta: false, showCatalogControls: false, showShopFilterBar: false, showCategoryChips: false,
     cardTitleSize: 17, cardTitleWeight: "400", cardPriceSize: 17, cardPriceWeight: "400", showCardCreator: false, showQuickView: false, showCardWishlist: false,
     productDetailsLayout: "sections", productDetailsLayoutPhone: "accordions", pdpDescriptionFirst: true, pdpTitleSize: 206, pdpTitleSizeMobile: 68, pdpPriceSize: 44, pdpDescSize: 17, pdpMetaSize: 17, pdpThumbPosition: "hidden", showQtyStepper: true,
     pdpStickyBar: false, showPdpTaxNote: false, showPdpWishlist: false, pdpShowBreadcrumb: false, pdpShowStock: false, pdpShowTag: false, relatedLook: "rows", relatedLimit: 3,
-    hideFooterBrand: true, showFooterAccentLine: false, hideNewsletter: true, footerTextSize: 17, footerPaddingY: 64, footerPaddingYMobile: 44, showPaymentBadges: false, showSocialInFooter: false, showFooterDividers: false, showFooterLegalHeading: false,
+    showFooterHours: true, showFooterAccentLine: false, hideNewsletter: true, footerTextSize: 17, footerPaddingY: 64, footerPaddingYMobile: 44, showPaymentBadges: false, showSocialInFooter: false, showFooterDividers: false, showFooterLegalHeading: false,
     cardPriceFont: "Young Serif",
     accountPage: { pagePhotoPlace: "right", pagePhotoUrl: at("croissants2"), pagePhotoAlt: "A croissant, close up" },
     trackingPage: { pagePhotoPlace: "right", pagePhotoUrl: at("baker2"), pagePhotoAlt: "A baker carrying three loaves on a board" },

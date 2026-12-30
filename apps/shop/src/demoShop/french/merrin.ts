@@ -33,4 +33,5 @@ export const MERRIN_FRENCH: Record<string, string> = {
   "Move your place or get a refund up to two days before.": "Déplacez votre place ou faites-vous rembourser jusqu’à deux jours avant.", "Ask about an evening, an order or a pot that arrived in two. We answer within one working day.": "Écrivez-nous au sujet d’une soirée, d’une commande ou d’un pot arrivé en deux morceaux. Nous répondons en un jour ouvrable.",
   "This one didn't survive the kiln": "Celui-ci n’a pas survécu au four",
   "An evening out": "Une sortie", "Drinks": "Les boissons", "Food": "Les repas", "Flowers": "Les fleurs", "Plants": "Les plantes",
+  "Come and see it being made": "Venez voir comment c’est fait",
 };

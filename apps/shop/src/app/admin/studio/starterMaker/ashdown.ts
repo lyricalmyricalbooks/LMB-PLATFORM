@@ -20,7 +20,7 @@ export const ASHDOWN: Recipe = {
   bestFor: ["Pictures that show several things together", "Selling a whole look, not one piece", "Few words and large photos"],
   colours: { paper: "#fdfdfb", ink: "#1b2436", soft: "#eef0f3", muted: "#586173", line: "#d6dae1", accent: "#1b2436", onAccent: "#ffffff", footer: "#1b2436", onFooter: "#ffffff", footerMuted: "#c6ccd8" },
   fonts: { heading: "Outfit", headingWeight: 500, body: "DM Sans" },
-  frame: { header: ["own"], product: ["scene"], card: [""], shop: ["line"], footer: [""], bag: ["full", "right"] },
+  frame: { header: ["islands"], product: ["scene"], card: [""], shop: ["line"], footer: ["moving"], bag: ["full", "right"] },
   shape: { corners: 12, photo: "4:5", columns: 4 },
   notice: "", shopHeading: "Everything", shopIntro: "",
   products: [

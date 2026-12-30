@@ -49,3 +49,19 @@ Layouts `boxes`, `links` ("Big links"), `tiles`, `picture` ("Picture beside"), `
   is `position: sticky` inside that box, so a sibling below it (the colour dots) stayed on screen instead of the menu and the bag.
 - "Picture beside" is tall only when it has a picture, or the name standing in for one (`.fm-fx:has(>.fm-fx-pic)`).
 - Try every header with `headerDots` on (Spectrum) and scrolled with "Stays at the top" on, not only at the top of the page.
+
+## The pairs the five new starters arrive with (30 December, the owner's yes)
+
+| Starter | Header | Footer |
+| --- | --- | --- |
+| Spectrum | `giant`, big name on the home page only | `tiles` |
+| Roster | `tabs` | `ticket` |
+| Tableau | `islands` | `moving` |
+| Duo | `dock` | `picture` |
+| Mural | `boxes` | `links` |
+
+- The sample's opening hours, moving sentence, invitation and footer photo sit in the starter's words and `menus`, so only the sample shop has them.
+- `headerNameHomeOnly` (Edge to edge › Pages with the big name): the name took half of a product page's first screen.
+- Roster's tabs show the categories, so its home page and shop page no longer repeat them as words. Each of its colour versions has its own
+  `bandColor1` to `4`; the first is never the accent, because an open "shop" tab takes the accent and stood beside it.
+- A link in the small row above the tabs takes the header's colours; only a tab takes a tab's (it was dark words on red).

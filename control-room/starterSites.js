@@ -50,11 +50,11 @@ export const STARTERS = Object.freeze([
   { id: "starter-denim", name: "Denim", version: 2, styles: [{ id: "indigo", name: "Indigo" }, { id: "leather", name: "Brown" }, { id: "forest", name: "Green" }, { id: "black", name: "Black" }] },
   { id: "starter-photobooks", name: "Photo books", version: 2, styles: [{ id: "orange", name: "Orange" }, { id: "blue", name: "Blue" }, { id: "pink", name: "Pink" }, { id: "black", name: "Black" }] },
   { id: "starter-riso", name: "Riso Press", version: 2, styles: [{ id: "black", name: "Black" }, { id: "cream", name: "Cream" }, { id: "blue", name: "Blue" }, { id: "pink", name: "Pink" }] },
-  { id: "starter-mural", name: "Mural", version: 1, styles: [{ id: "red", name: "Red" }, { id: "blue", name: "Blue" }, { id: "green", name: "Green" }, { id: "pink", name: "Pink" }] },
-  { id: "starter-spectrum", name: "Spectrum", version: 1, styles: [{ id: "candy", name: "Candy" }, { id: "mineral", name: "Mineral" }, { id: "citrus", name: "Citrus" }, { id: "night", name: "Night" }] },
-  { id: "starter-roster", name: "Roster", version: 1, styles: [{ id: "red", name: "Red" }, { id: "blue", name: "Blue" }, { id: "green", name: "Green" }, { id: "cream", name: "Cream" }] },
-  { id: "starter-tableau", name: "Tableau", version: 1, styles: [{ id: "pastel", name: "Pastel" }, { id: "clay", name: "Clay" }, { id: "mint", name: "Mint" }, { id: "evening", name: "Evening" }] },
-  { id: "starter-duo", name: "Duo", version: 1, styles: [{ id: "forest", name: "Forest" }, { id: "cobalt", name: "Cobalt" }, { id: "plum", name: "Plum" }, { id: "night", name: "Night" }] },
+  { id: "starter-mural", name: "Mural", version: 2, styles: [{ id: "red", name: "Red" }, { id: "blue", name: "Blue" }, { id: "green", name: "Green" }, { id: "pink", name: "Pink" }] },
+  { id: "starter-spectrum", name: "Spectrum", version: 2, styles: [{ id: "candy", name: "Candy" }, { id: "mineral", name: "Mineral" }, { id: "citrus", name: "Citrus" }, { id: "night", name: "Night" }] },
+  { id: "starter-roster", name: "Roster", version: 2, styles: [{ id: "red", name: "Red" }, { id: "blue", name: "Blue" }, { id: "green", name: "Green" }, { id: "cream", name: "Cream" }] },
+  { id: "starter-tableau", name: "Tableau", version: 2, styles: [{ id: "pastel", name: "Pastel" }, { id: "clay", name: "Clay" }, { id: "mint", name: "Mint" }, { id: "evening", name: "Evening" }] },
+  { id: "starter-duo", name: "Duo", version: 2, styles: [{ id: "forest", name: "Forest" }, { id: "cobalt", name: "Cobalt" }, { id: "plum", name: "Plum" }, { id: "night", name: "Night" }] },
 ]);
 /**
  * New starters wait for the owner's yes: with no saved record they show as

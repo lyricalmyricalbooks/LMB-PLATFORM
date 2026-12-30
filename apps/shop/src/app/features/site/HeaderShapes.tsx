@@ -88,7 +88,7 @@ function usePast(ref: RefObject<HTMLElement | null>, on: boolean, above: number,
 }
 
 export type ShapeParts = {
-  shape: HeaderShape; design: any; sf: any; logo: any; items: NavItem[];
+  shape: HeaderShape; /** Edge to edge: whether this page shows the name across it. */ bigName?: boolean; design: any; sf: any; logo: any; items: NavItem[];
   /** The links, drawn as the shop's links are everywhere; `name` says what a second list of them is for screen readers. */
   nav: (items: NavItem[], className: string, name?: string, many?: boolean) => ReactNode;
   /** Search, account and whatever else the owner put in the header; the bag is drawn here. */
@@ -98,7 +98,7 @@ export type ShapeParts = {
   under?: ReactNode;
 };
 
-export function HeaderShapes({ shape, design, sf, logo, items, nav, actions, search, menu, showBag, bagLabel, sticky, above, keepRef, slimRef, onPast, under }: ShapeParts) {
+export function HeaderShapes({ shape, bigName = true, design, sf, logo, items, nav, actions, search, menu, showBag, bagLabel, sticky, above, keepRef, slimRef, onPast, under }: ShapeParts) {
   const words = sf?.headerActionsAsWords === true;
   const bag = showBag && <ShapeBag design={design} label={bagLabel} words={words} />;
   const acts = <div className="fm-hx-acts" data-hdr-fixed="" {...HEADER_TARGET}>{search}{actions}</div>;
@@ -115,10 +115,10 @@ export function HeaderShapes({ shape, design, sf, logo, items, nav, actions, sea
       case "giant": return <>
         <div ref={keepRef} className="fm-hx-keep" style={stays}>
           <div className="flex min-w-0">{button}{nav(items, "")}</div>
-          <ShopName logo={logo} className="fm-hx-small" home={past} />
+          <ShopName logo={logo} className="fm-hx-small" home={past || !bigName} />
           <div className="fm-hx-end">{acts}{bag}</div>
         </div>
-        <GiantName logo={logo} scale={headerNameScale(sf)} rowRef={rest} />
+        {bigName && <GiantName logo={logo} scale={headerNameScale(sf)} rowRef={rest} />}
       </>;
       case "boxes": return <div className="fm-hx-row">
         <div ref={keepRef} className="fm-hx-keep" style={stays}>

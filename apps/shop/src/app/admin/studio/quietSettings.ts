@@ -46,7 +46,7 @@ const RULES: Rule[] = [
   { id: "header-own", match: /^(navPlacement|navCentred|logoPosition|phoneNameSide)$/, when: v => v("headerLayout") === "own",
     say: "You placed the header's pieces yourself. Click the header, then Layout, to move this one." },
   // The six headers of 30 December 2026 (site/headerShapes.ts) place everything themselves, and each has one or two settings of its own.
-  { id: "name-wide", match: /^headerNameWidth$/, when: v => v("headerLayout") !== "giant", say: "This is for the “Edge to edge” header. Click the header, then Layout, to pick it." },
+  { id: "name-wide", match: /^headerName(Width|HomeOnly)$/, when: v => v("headerLayout") !== "giant", say: "This is for the “Edge to edge” header. Click the header, then Layout, to pick it." },
   { id: "own-colours", match: /^headerCategoryColours$/, when: v => !["boxes", "tabs"].includes(v("headerLayout")), say: "This is for the “Boxes” and “Tabs” headers. Click the header, then Layout, to pick one." },
   { id: "bar-look", match: /^headerBarLook$/, when: v => v("headerLayout") !== "dock", say: "This is for the “Bottom bar” header. Click the header, then Layout, to pick it." },
   { id: "board-hours", match: /^showHeaderHours$/, when: v => v("headerLayout") !== "notice", say: "This is for the “Noticeboard” header. Click the header, then Layout, to pick it." },
