@@ -5,6 +5,7 @@
 //   npm run samples        (needs Playwright; about a minute; nothing leaves this computer)
 //
 // samples.test.js fails when the file no longer matches what the platform answers.
+import { MADE_AT } from "./steady.mjs"; // first: it holds the clock and the made-up ids still
 import { createRequire } from "node:module";
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -85,6 +86,7 @@ async function record(walk) {
   const browser = await playwright().chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   try {
     const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: "UTC" })).newPage();
+    await page.clock.setFixedTime(MADE_AT);
     await page.route("**/*", (route) => (route.request().url().startsWith(walk.url) ? route.continue() : route.abort()));
     page.on("response", async (response) => {
       const { pathname, search } = new URL(response.url());
@@ -131,16 +133,18 @@ try {
   // Live makes its own orders as the day goes on (samples.js). Growth says how far these shops really got: the ones added
   // above are open and selling, which the walkthrough's own order lists don't know about.
   answers["POST /control/live"].sales = [];
+  answers["GET /control/phone-alerts"].publicKey = "sample";
   const reached = { open: 7, sold: 6 };
   for (const step of answers["GET /control/marketing"].growth.steps) step.count = reached[step.id] ?? step.count;
-  let text = JSON.stringify({ madeAt: new Date().toISOString(), answers: Object.fromEntries(Object.entries(answers).sort(([a], [b]) => a.localeCompare(b))) });
+  let text = JSON.stringify({ madeAt: MADE_AT, answers: Object.fromEntries(Object.entries(answers).sort(([a], [b]) => a.localeCompare(b))) });
   for (const [from, to] of WORDS) text = text.replaceAll(from, to);
   text = text.replaceAll('"kestrel"', '"marchmount"').replaceAll('\\"kestrel\\"', '\\"marchmount\\"').replace(/\bkestrel(?=[~.@/_-])/g, "marchmount").replace(/(?<=[#/~=])kestrel(?![a-z])/g, "marchmount");
   // No real person's address, and no shop address that could be somebody's.
   text = text.replace(/[\w.+-]+@gmail\.com/g, "owner@example.com").replace(/\b(?!lmb-)([a-z0-9-]+)\.web\.app\b/g, "$1.example");
-  JSON.parse(text);
-  writeFileSync(join(HERE, "shops.js"), `// Made by make.mjs from the walkthrough: change that, not this.\nexport default ${text.replace(/,"((?:GET|POST) \/control)/g, ',\n"$1')};\n`);
-  console.log(`${Object.keys(answers).length} answers kept, ${Math.round(text.length / 1024)} KB`);
+  // One value to a line, so two changes that each add something to the samples can be put together by themselves.
+  const lines = JSON.stringify(JSON.parse(text), null, 1).replace(/\n +/g, "\n");
+  writeFileSync(join(HERE, "shops.js"), `// Made by make.mjs from the walkthrough: change that, not this.\nexport default ${lines};\n`);
+  console.log(`${Object.keys(answers).length} answers kept, ${Math.round(lines.length / 1024)} KB`);
 } finally {
   await walk.close();
 }

@@ -110,6 +110,8 @@ Several threads change this repository at once. These rules come from replaying 
 
 - **Before starting on a screen, look at what the open pull requests change** (`gh api repos/{owner}/{repo}/pulls`, then
   each one's `/files`). If one changes the same file, build on its branch or wait until it merges.
+- **Lists stay one entry to a line** (menu pages, page ids, icons, what a save leaves alone), and a new page goes beside its
+  own kind, not at the end. Two threads adding a page then never clash. Never fold such a list back onto one line.
 - **A new note is a new file, never an addition to a shared one.** Feature notes: `apps/shop/docs/agent-notes/<area>/YYYY-MM-DD-<topic>.md`
   (area: `admin`, `studio`, `site` or `functions`), or
   `apps/stockroom/docs/agent-notes/YYYY-MM-DD-<topic>.md`. Decisions: `docs/decisions/YYYY-MM-DD-<topic>.md`. The file name is the
