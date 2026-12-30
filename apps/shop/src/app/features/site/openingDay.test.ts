@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { wrappedPictures } from "../../../../scripts/build-wrapped.mjs";
 import { THEME_LIBRARY } from "../../admin/studio/themeLibrary";
 import { presetSections } from "../../admin/studio/presetContent";
-import { SERVICES_ANNOUNCEMENT } from "../../admin/sells";
+import { SERVICES_ABOUT, SERVICES_ANNOUNCEMENT } from "../../admin/sells";
 import { neverTookBookings, withoutEarlyBanner } from "./servicesStorefront";
 import { FULL_FROM, OPENING_PICTURES, SIGNS, TELL_ME_WHEN, filled, isWrapped, openingSections, openingState, spreadWords, wrappedAttrs, wrappedThing } from "./openingDay";
 
@@ -136,6 +136,7 @@ describe("a website that sells time", () => {
   it("doesn't say Book online any time meanwhile", () => {
     const shop = (more: any = {}) => ({ design: design("starter-salon", { announcementText: SERVICES_ANNOUNCEMENT }), ...more });
     expect(withoutEarlyBanner(shop(), false).design.announcementText).toBe("");
+    expect(withoutEarlyBanner({ design: design("starter-salon", { copy: { footerAbout: SERVICES_ABOUT } }) }, false).design.copy.footerAbout).toBe("");
     expect(withoutEarlyBanner(shop({ bookingsLive: true }), false).design.announcementText).toBe(SERVICES_ANNOUNCEMENT);
     expect(withoutEarlyBanner({ design: design("starter-salon", { announcementText: "Closed in May" }) }, false).design.announcementText).toBe("Closed in May");
   });

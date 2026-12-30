@@ -2,7 +2,7 @@
 // wishlist or currency picker, no "Shop" or "Track your order" footer links and no shipping or returns policy links.
 // Pure; useSiteData applies it to the settings shoppers read. The stored settings are never changed.
 import { sellsServices } from "../../../shared/shopSells";
-import { SERVICES_ANNOUNCEMENT } from "../../admin/sells";
+import { SERVICES_ABOUT, SERVICES_ANNOUNCEMENT } from "../../admin/sells";
 import { SIGNS } from "./openingDay";
 
 /** The header switches a services website starts with; an owner who sets one in Studio is followed. */
@@ -44,11 +44,13 @@ export function withServicesStorefront<T extends Record<string, any>>(settings: 
 export const neverTookBookings = (settings: Record<string, any> | null | undefined, preview: boolean): boolean =>
   preview ? settings?.previewBookings?.unopened === true : settings?.bookingsLive == null;
 
-/** The starting banner says "Book online any time": it waits while the "Booking opens soon" sign is out. An owner's words stay. */
+/** The starting banner and footer say "book online, any time": both wait while the "Booking opens soon" sign is out. An owner's
+ *  own words stay. */
 export function withoutEarlyBanner<T extends Record<string, any>>(settings: T, preview: boolean): T {
   const design = settings?.design;
-  if (design?.announcementText !== SERVICES_ANNOUNCEMENT || design.openingDay === false || !Object.hasOwn(SIGNS, String(design.themeBase?.id || "")) || !neverTookBookings(settings, preview)) return settings;
-  return { ...settings, design: { ...design, announcementText: "" } };
+  const banner = design?.announcementText === SERVICES_ANNOUNCEMENT, about = design?.copy?.footerAbout === SERVICES_ABOUT;
+  if ((!banner && !about) || design.openingDay === false || !Object.hasOwn(SIGNS, String(design.themeBase?.id || "")) || !neverTookBookings(settings, preview)) return settings;
+  return { ...settings, design: { ...design, ...(banner && { announcementText: "" }), ...(about && { copy: { ...design.copy, footerAbout: "" } }) } };
 }
 
 /**

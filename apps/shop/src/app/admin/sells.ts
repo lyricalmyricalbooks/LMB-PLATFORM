@@ -95,11 +95,14 @@ const WRITTEN: Record<string, string> = {
   searchNoBooks: "No products match.",
 };
 
+/** The line under the shop's name in a services shop's footer. */
+export const SERVICES_ABOUT = "See our services and book a time online, any time.";
+
 /** A services shop's starter words where a goods shop's would talk about made things (bookings plan 4, fix 2). */
 const SERVICES_WRITTEN: Record<string, string> = {
   siteDefaultTitle: "{name} — Book online",
   siteDefaultDescription: "{name}: see our services and book a time online.",
-  footerAbout: "See our services and book a time online, any time.",
+  footerAbout: SERVICES_ABOUT,
   newsletterHeading: "Stay in touch",
   newsletterText: "News, openings and offers — now and then.",
 };
