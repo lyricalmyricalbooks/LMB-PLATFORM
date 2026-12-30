@@ -82,6 +82,7 @@ export function createPeoplePage({ el, api, host, personHost, addButton, day, wh
       })), { label: "Can’t start a shop", shown: 10 }) : nothing({ el }, "Nobody is blocked"));
   }
 
+  /** `value` is the person whose page is open, or "" from the list: the screen they are looking at is the one read again. */
   function blockForm(value) {
     const said = trouble();
     const who = el("input", { className: "rp-input", value, autocomplete: "off", placeholder: "name@example.com, or example.com" });
@@ -91,7 +92,7 @@ export function createPeoplePage({ el, api, host, personHost, addButton, day, wh
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const b = form.querySelector("[type=submit]");
-      await trying(said, async () => { await call("block", { value: who.value, why: why.value }); closeDrawer(); say(`${who.value.trim()} can’t start a shop.`); await (person ? openPerson(person.email) : open()); })(b);
+      await trying(said, async () => { await call("block", { value: who.value, why: why.value }); closeDrawer(); say(`${who.value.trim()} can’t start a shop.`); await (value ? openPerson(value) : open()); })(b);
     });
     openDrawer("Block somebody", null, [form]);
     (value ? why : who).focus();
