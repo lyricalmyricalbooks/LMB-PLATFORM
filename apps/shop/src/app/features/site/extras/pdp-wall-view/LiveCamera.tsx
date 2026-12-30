@@ -1,4 +1,4 @@
-// The live camera way of "See it on your wall". Only loaded on a phone that can (liveCamera.ts), when the shopper opens
+// The live camera way of "See it on your wall". Only loaded on a phone that can (phoneCan.ts), when the shopper opens
 // "My own wall": it makes the picture as a small 3D file here, and Google's open-source viewer hands it to the phone.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { facePart, FACE_PIXELS, pictureModel } from "./model";

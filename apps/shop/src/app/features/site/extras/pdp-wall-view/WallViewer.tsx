@@ -8,7 +8,7 @@ import { smallPhotoUrl } from "../../photoSources";
 import { Art, Measure, PAINTS, Room, ROOM_IDS, useBox } from "./rooms";
 import { DOOR, frameOf, fromUnit, inUnit, keepIn, lengthText, pixelsPerCm, sheetOf, sizeText, wallSize, type RoomId } from "./wall";
 import type { WallStripProps } from "./WallStrip";
-import { hasLiveCamera } from "./liveCamera";
+import { hasLiveCamera } from "./phoneCan";
 
 const LiveCamera = lazy(() => import("./LiveCamera"));
 

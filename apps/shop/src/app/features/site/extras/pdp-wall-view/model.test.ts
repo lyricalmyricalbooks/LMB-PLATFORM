@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { hasLiveCamera } from "./liveCamera";
+import { hasLiveCamera } from "./phoneCan";
 import { facePart, pictureModel } from "./model";
 import { WHOLE } from "./wall";
 
