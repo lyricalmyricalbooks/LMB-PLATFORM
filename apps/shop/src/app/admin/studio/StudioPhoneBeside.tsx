@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { Smartphone, X } from "lucide-react";
 import { mobileNavStyle } from "../../features/site/MobileStorefrontNav";
-import { headerLayout } from "../../features/site/headerLayout";
+import { headerLayout, headerShape } from "../../features/site/headerLayout";
 import { PREVIEW_BRIDGE_SOURCE } from "./previewBridge";
 import { deliverPreviewState, type buildPreviewState } from "./studioWorkflow";
 
@@ -26,7 +26,7 @@ export function useRoomBeside(): boolean {
 }
 
 /** Whether phones get a menu that opens; the row of links across the top has nothing to open. */
-export const phoneMenuOpens = (look: any): boolean => headerLayout(look) === "minimal" || (look?.showMobileNavigation !== false && (mobileNavStyle(look) === "menu" || (mobileNavStyle(look) === "icon" && headerLayout(look) !== "classic")));
+export const phoneMenuOpens = (look: any): boolean => headerLayout(look) === "minimal" || !!headerShape(headerLayout(look)) || (look?.showMobileNavigation !== false && (mobileNavStyle(look) === "menu" || (mobileNavStyle(look) === "icon" && headerLayout(look) !== "classic")));
 
 export function StudioPhoneBeside({ ref, src, look, part, latest, onClose }: {
   ref: Ref<PhoneBesideHandle>; src: string; look: any; part: "header" | "footer";

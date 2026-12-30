@@ -15,9 +15,19 @@ describe("settings another choice decides", () => {
   });
 
   it("stays silent on a website that decides nothing itself", () => {
-    const loud = FIELDS.filter(f => !["logoHeight", "phoneNameSide", "hideNewsletter", "risoGrain", "navLineMode", "navLinkActiveColor", "showRecentlyViewed", "shopWallLarge", "shopWallWords", "shopWallWordsAfter", "footerNameLast", "shopFilterBarPick", "shopFilterBarPickName"].includes(f.key) && quietSetting(f.key, { catalogLayoutStyle: "modern" })).map(f => f.key);
+    const loud = FIELDS.filter(f => !["logoHeight", "phoneNameSide", "hideNewsletter", "risoGrain", "navLineMode", "navLinkActiveColor", "showRecentlyViewed", "shopWallLarge", "shopWallWords", "shopWallWordsAfter", "footerNameLast", "shopFilterBarPick", "shopFilterBarPickName", "headerNameWidth", "headerCategoryColours", "headerBarLook", "showHeaderHours"].includes(f.key) && quietSetting(f.key, { catalogLayoutStyle: "modern" })).map(f => f.key);
     expect(loud).toEqual([]);
     expect(quietSetting("logoHeight", { logoUrl: "/logo.png" })).toBeNull();
+  });
+
+  it("says which header a setting is for, and what the six shaped headers decide themselves", () => {
+    for (const [key, own] of [["headerNameWidth", "giant"], ["headerCategoryColours", "tabs"], ["headerBarLook", "dock"], ["showHeaderHours", "notice"]]) {
+      expect(quietSetting(key, { headerLayout: "split" })?.say, key).toBeTruthy();
+      expect(quietSetting(key, { headerLayout: own }), key).toBeNull();
+    }
+    for (const key of ["logoPosition", "phoneNameSide", "navPlacement", "navCentred", "mobileNavStyle", "mobileNavTabSize", "showSecondaryNavigation", "headerFloating", "transparentHeader"])
+      expect(quietSetting(key, { headerLayout: "boxes" })?.say, key).toBeTruthy();
+    expect(quietSetting("transparentHeader", { headerLayout: "dock" })).toBeNull();
   });
 
   it("each way back brings the setting back", () => {

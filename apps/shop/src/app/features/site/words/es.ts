@@ -599,6 +599,7 @@ export const WORDS: Record<string, string> = {
   navSearch: "Buscar",
   ariaSearch: "Buscar",
   searchPrompt: "Buscar",
+  headerMoreHeading: "Más",
   headerButtonLabel: "Ver todo",
   supportNavLink: "Apoyar",
   supportEyebrow: "Apoyar",

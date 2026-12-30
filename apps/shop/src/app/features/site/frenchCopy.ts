@@ -542,6 +542,8 @@ export const FRENCH_COPY: Record<string, string> = {
   navMenuCloseWord: "Fermer",
   navMenuClose: "Fermer le menu",
   navShopLabel: "Boutique",
+  headerLine: "",
+  headerMoreHeading: "Plus",
   headerButtonLabel: "Tout voir",
   navSearch: "Recherche",
   bookTimeNavLink: "Prendre rendez-vous",

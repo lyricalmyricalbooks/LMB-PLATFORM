@@ -19,13 +19,18 @@
  *                On phones it draws like "modern".
  *   - "split":   the links on the left, the logo in the middle and the search and bag on the right, in one bar on every
  *                page (Gallery's Limestone Plinth, 2 December 2026). On phones: menu button, logo, bag.
+ *   - "giant", "boxes", "islands", "dock", "tabs", "notice": built differently from a row (headerShapes.ts, 30 December 2026).
  *
  * Left empty (every existing shop), the header follows the shop page layout exactly as it did before: Modern draws
  * the modern header, anything else the classic one. Choosing a layout here never changes the shop page grid.
  */
 
-export const HEADER_LAYOUTS = ["classic", "modern", "centered", "minimal", "rail", "market", "shelf", "split", "own"] as const;
+export const HEADER_LAYOUTS = ["classic", "modern", "centered", "minimal", "rail", "market", "shelf", "split", "own", "giant", "boxes", "islands", "dock", "tabs", "notice"] as const;
 export type HeaderLayout = (typeof HEADER_LAYOUTS)[number];
+/** The ones that aren't one straight row: HeaderShapes.tsx draws them. */
+export const HEADER_SHAPES = ["giant", "boxes", "islands", "dock", "tabs", "notice"] as const satisfies readonly HeaderLayout[];
+export type HeaderShape = (typeof HEADER_SHAPES)[number];
+export const headerShape = (layout: unknown): HeaderShape | "" => ((HEADER_SHAPES as readonly unknown[]).includes(layout) ? (layout as HeaderShape) : "");
 
 /** The Studio choices for Header layout; the empty value keeps following the shop page layout. */
 export const HEADER_LAYOUT_OPTIONS: { value: "" | HeaderLayout; label: string }[] = [
@@ -39,6 +44,12 @@ export const HEADER_LAYOUT_OPTIONS: { value: "" | HeaderLayout; label: string }[
   { value: "shelf", label: "Search beside the bag: logo and links on the left, a search box and bag on the right" },
   { value: "split", label: "Split: links on the left, logo in the middle, search and bag on the right" },
   { value: "own", label: "Your own: you choose what sits left, in the middle, on the right and in a row below" },
+  { value: "giant", label: "Edge to edge: your name across the whole page, a slim bar once shoppers scroll" },
+  { value: "boxes", label: "Boxes: your name, each link, search and the bag in ruled boxes" },
+  { value: "islands", label: "Islands: three rounded pieces floating over the page" },
+  { value: "dock", label: "Bottom bar: your name at the top, everything else in a bar at the bottom of the screen" },
+  { value: "tabs", label: "Tabs: your categories as folder tabs" },
+  { value: "notice", label: "Noticeboard: your name, a line about the shop, links in columns and your opening hours" },
 ];
 
 /** Computers wide enough for the side menu; below this the "rail" header draws as the one-bar header. */

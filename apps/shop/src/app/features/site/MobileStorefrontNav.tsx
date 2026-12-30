@@ -30,7 +30,7 @@ import { ThemeToggle } from "../../components/theme/ThemeToggle";
 import { useShopSocial } from "./shopSocial";
 import type { SocialLink } from "./socialAccounts";
 
-export function MobileStorefrontNav({ design, pages, onSearch, showThemeToggle = false, everywhere = false }: { design: any; pages: any[]; onSearch: () => void; showThemeToggle?: boolean; everywhere?: boolean }) {
+export function MobileStorefrontNav({ design, pages, onSearch, showThemeToggle = false, everywhere = false, asWord = false }: { design: any; pages: any[]; onSearch: () => void; showThemeToggle?: boolean; everywhere?: boolean; /** The button is the word alone, in the type of the header around it (headerShapes.ts). */ asWord?: boolean }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const { pathname } = useLocation();
   const bookings = useBookingsLive();
@@ -95,11 +95,11 @@ export function MobileStorefrontNav({ design, pages, onSearch, showThemeToggle =
   </>; };
   // Style › Header layout › "Menu button opens a full-screen panel": the whole screen, big links (Shopify and
   // Squarespace phone menus), instead of the small box under the button.
-  if (everywhere && d.phoneMenuFullScreen === true) return <PhonePanelMenu design={design} links={links} />;
+  if (everywhere && d.phoneMenuFullScreen === true) return <PhonePanelMenu design={design} links={links} asWord={asWord} />;
   return <details ref={ref} className={everywhere ? "relative shrink-0" : "md:hidden"} data-ga-menu="phone" data-studio-target="style:header|menus:categories|copy:Header" data-studio-label="Mobile navigation"
     onKeyDown={e => { if (e.key === "Escape") { close(); ref.current?.querySelector("summary")?.focus(); } }}>
-    <summary className={everywhere ? "flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] [&::-webkit-details-marker]:hidden" : "min-h-11 cursor-pointer px-6 py-3 font-semibold"}>
-      {everywhere && <MenuIcon size={18} aria-hidden="true" />}{everywhere ? <span className="max-md:sr-only">{getCopy(design, "navMenu")}</span> : getCopy(design, "navMenu")}
+    <summary className={asWord ? "flex min-h-11 cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden" : everywhere ? "flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] [&::-webkit-details-marker]:hidden" : "min-h-11 cursor-pointer px-6 py-3 font-semibold"}>
+      {everywhere && !asWord && <MenuIcon size={18} aria-hidden="true" />}{everywhere && !asWord ? <span className="max-md:sr-only">{getCopy(design, "navMenu")}</span> : getCopy(design, "navMenu")}
     </summary>
     <nav aria-label={getCopy(design, "ariaMainNavigation")} className={everywhere ? "absolute left-0 top-full z-50 mt-2 w-72 max-w-[85vw] border border-current/20 pb-4 shadow-lg" : "border-t border-current/20 pb-4"}
       style={everywhere ? { backgroundColor: "var(--bg-color, var(--background))" } : undefined}>
@@ -126,7 +126,7 @@ type BigLink = { className: string; style: CSSProperties; every?: boolean };
  * The full-screen phone menu. It sits on the page itself (a portal): the header's blur would otherwise squeeze a
  * fixed panel into the header's own box. The page behind stops scrolling while it is open.
  */
-function PhonePanelMenu({ design, links }: { design: any; links: (close: () => void, big?: BigLink) => ReactNode }) {
+function PhonePanelMenu({ design, links, asWord = false }: { asWord?: boolean; design: any; links: (close: () => void, big?: BigLink) => ReactNode }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -144,7 +144,7 @@ function PhonePanelMenu({ design, links }: { design: any; links: (close: () => v
   const d = layerDesign(design, design?.storefront);
   // Style › Header layout › the full-screen menu's own choices (24 December 2026): the button as a word, larger links, the
   // footer's colours, your drawing in its corner.
-  const word = phoneMenuWord(d);
+  const word = phoneMenuWord(d), plainButton = asWord || word;
   const size = Number(d.phoneMenuLinkSize) || 0;
   const asFooter = d.phoneMenuFooterColours === true;
   const drawing = drawingIn(d, "phoneMenuDrawing");
@@ -153,8 +153,8 @@ function PhonePanelMenu({ design, links }: { design: any; links: (close: () => v
   const big: BigLink = { every: word && size > 0, className: `block min-h-12 px-6 ${size ? "" : "py-2.5 text-[1.75rem] leading-tight"} hover:opacity-70`, style: { fontFamily: "var(--heading-font, inherit)", paddingInline: "var(--page-side, 24px)", ...(size ? { fontSize: size, lineHeight: 1.18, letterSpacing: "-.035em", fontWeight: "var(--rp-heading-weight, 600)" as any } : {}) } };
   return <div className="relative shrink-0" data-ga-menu="phone" data-studio-target="style:header|menus:categories|copy:Header" data-studio-label="Mobile navigation">
     <button ref={button} type="button" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(true)}
-      className={word ? "fm-hdr-word flex min-h-11 cursor-pointer items-center text-[length:inherit]" : "flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em]"}>
-      {!word && <MenuIcon size={18} aria-hidden="true" />}<span className={word ? "" : "max-md:sr-only"}>{getCopy(design, "navMenu")}</span>
+      className={plainButton ? "fm-hdr-word flex min-h-11 cursor-pointer items-center text-[length:inherit]" : "flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em]"}>
+      {!plainButton && <MenuIcon size={18} aria-hidden="true" />}<span className={plainButton ? "" : "max-md:sr-only"}>{getCopy(design, "navMenu")}</span>
     </button>
     {open && typeof document !== "undefined" && createPortal(
       <div ref={panel} role="dialog" aria-modal="true" aria-label={getCopy(design, "navMenu")} data-fm-store="" data-plain={word && size ? "" : undefined}

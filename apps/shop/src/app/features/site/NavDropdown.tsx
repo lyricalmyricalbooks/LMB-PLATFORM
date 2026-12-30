@@ -83,7 +83,7 @@ export function NavDropdown({ design, copyDesign, label, linkStyle, className, a
   photos?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number } | null>(null);
   const [inherited, setInherited] = useState<CSSProperties>({});
   const [gaMenu, setGaMenu] = useState<string | undefined>(undefined);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -113,7 +113,9 @@ export function NavDropdown({ design, copyDesign, label, linkStyle, className, a
       const vw = typeof window !== "undefined" ? window.innerWidth : 1200;
       const desiredLeft = Math.max(8, r.left - 12);
       const maxLeft = isWide ? Math.max(8, vw - Math.min(panelWidth, vw - 16) - 8) : Math.max(8, vw - 220);
-      setPos({ top: r.bottom + 10, left: Math.min(desiredLeft, maxLeft) });
+      // A link in a bar at the bottom of the screen opens upwards.
+      const up = r.top > window.innerHeight / 2;
+      setPos({ ...(up ? { bottom: window.innerHeight - r.top + 14 } : { top: r.bottom + 10 }), left: Math.min(desiredLeft, maxLeft) });
     }
     if (btnRef.current) setInherited(headerInheritance(btnRef.current, Boolean(headerScheme)));
     setGaMenu(wrapRef.current?.closest("[data-ga-menu]")?.getAttribute("data-ga-menu") || undefined);
@@ -180,7 +182,7 @@ export function NavDropdown({ design, copyDesign, label, linkStyle, className, a
   const panelRadius = design?.headerMenuPanelRadius != null ? `${Math.max(0, Math.min(32, Number(design.headerMenuPanelRadius)))}px` : undefined;
   const panelStyle: CSSProperties = {
     position: "fixed",
-    top: pos?.top ?? 0,
+    ...(pos?.bottom != null ? { bottom: pos.bottom } : { top: pos?.top ?? 0 }),
     left: pos?.left ?? 0,
     zIndex: 70,
     minWidth: isWide ? Math.min(540, panelWidth) : 180,
