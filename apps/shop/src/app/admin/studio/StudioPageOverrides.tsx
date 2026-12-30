@@ -24,6 +24,8 @@ export function shown(value: any) {
   if (value === false) return "Off";
   if (typeof value === "object") return Array.isArray(value) ? `${value.length} item${value.length === 1 ? "" : "s"}` : "custom";
   const text = String(value);
+  // A raw web address means nothing to a shop owner.
+  if (/^https?:\/\//i.test(text)) return /firebasestorage|\.(png|jpe?g|webp|svg|gif)(\?|$)/i.test(text) ? "a picture" : "a web address";
   return text.length > 28 ? text.slice(0, 27) + "…" : text;
 }
 

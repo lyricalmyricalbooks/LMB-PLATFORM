@@ -36,8 +36,10 @@ function documentCss() {
         ".doc-press{font-size:13px;color:#55524b}.doc-press strong{display:block;font-size:17px;color:#1f1e1b;margin-bottom:2px}",
         ".doc-title{font:700 28px/1.1 Archivo,'Helvetica Neue',Arial,sans-serif;letter-spacing:-.01em;margin:0;text-align:right}",
         ".doc-ref{display:inline-block;white-space:nowrap;float:right;clear:both;font:12px/1 'DM Mono',ui-monospace,monospace;background:#1f1e1b;color:#ffffff;border-radius:999px;padding:6px 12px;margin-top:10px}",
-        ".doc-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}",
-        ".doc-details>div{border:1px solid #e4e1da;border-radius:16px;padding:12px 14px;break-inside:avoid}",
+        ".doc-details{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}",
+        ".doc-details>div{flex:1 1 130px;min-width:0;border:1px solid #e4e1da;border-radius:16px;padding:12px 14px;break-inside:avoid}",
+        // A name and address takes the room of two or three short facts, so an email address stays on one line.
+        ".doc-details>div:has(br){flex:3 1 240px}",
         ".doc-details dt{font:11px 'DM Mono',ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em;color:#67635b;margin-bottom:4px}",
         ".doc-details dd{margin:0;font-weight:600;overflow-wrap:anywhere}",
         "table.doc-table{width:100%;border-collapse:separate;border-spacing:0;margin-top:8px}",

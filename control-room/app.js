@@ -2351,7 +2351,7 @@ let answersIn = null;
 function sayWaiting(key, n) {
   waitingFor[key] = n;
   if (Object.values(waitingFor).includes(null)) return;
-  for (const line of document.querySelectorAll("[data-inbox-line]")) line.textContent = waitingLine(waitingFor.tickets + waitingFor.recoveries) + (line.id === "support-line" ? speedWords(answersIn) : "");
+  for (const line of document.querySelectorAll("[data-inbox-line]")) line.textContent = sentence(waitingLine(waitingFor.tickets + waitingFor.recoveries) + (line.id === "support-line" ? speedWords(answersIn) : ""));
 }
 
 /** Draws one of the two. Left alone while nothing changed, so a refresh never takes the words out from under you. */
@@ -2446,7 +2446,9 @@ const APP_EMPTY = { "in-review": ["No app is waiting", "An app shows here as soo
 /** The website a shop wears, for its picture. */
 const websiteOf = (shopId) => allShops.find((s) => s.shopId === shopId)?.website;
 /** Sets the line under a page's title. */
-const lineOf = (page, words) => { document.querySelector(`[data-page="${page}"] .rp-page-desc`).textContent = words; };
+/** Every line under a title ends like a sentence. */
+const sentence = (words) => !words.trim() || /[.!?…]$/.test(words.trim()) ? words : `${words}.`;
+const lineOf = (page, words) => { document.querySelector(`[data-page="${page}"] .rp-page-desc`).textContent = sentence(words); };
 
 async function loadApps() {
   const slot = $("#apps");
@@ -3052,7 +3054,7 @@ async function loadStarting(fresh = false) {
     const [board, { people }] = await Promise.all([api("GET", "/control/getting-started"), api("GET", "/control/waitlist")]);
     const waiting = people.filter((person) => !person.invited);
     const coming = board.setup.length;
-    $("#starting-line").textContent = coming ? `${plural(coming, "shop")} on ${coming === 1 ? "its" : "their"} way to opening` : "Nobody is on their way to opening right now";
+    $("#starting-line").textContent = coming ? `${plural(coming, "shop")} on ${coming === 1 ? "its" : "their"} way to opening.` : "Nobody is on their way to opening right now.";
     fill(host, renderBoard({ el, button, waiting, board,
       onInvite: async (person, clicked) => { await invite(person.email, clicked); loadStarting(true); },
       onHelp: (card) => writeTo(card, (owner, me) => ({ subject: "Can I help you open your shop?", body: `Hi${owner ? ` ${owner}` : ""},\n\nYou’re part-way through setting up ${card.name}. Is anything in the way? Tell me where you’re stuck and I’ll help you get it open.\n\n${me}` })) }),
@@ -3816,7 +3818,7 @@ async function loadMoney() {
 }
 function paintMoney() {
   if (!lastMonth) return;
-  $("#money-line").textContent = keepLine(lastMonth, money);
+  $("#money-line").textContent = sentence(keepLine(lastMonth, money));
   fill($("#income-figures"), ...renderMonth({ el, money, month: lastMonth, months: monthBars(lastIncome, lastMonth), onOpen: inspectShop }));
   paintMoneyNumbers();
 }

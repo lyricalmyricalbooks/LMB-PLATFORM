@@ -32,3 +32,7 @@
 @media (hover: hover) and (pointer: fine) {
   :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings-own-tabs .rp-tabs .rp-tab { min-height: 31px; padding: 0 16px; font-size: 13px; }
 }
+
+/* The settings list takes some of a laptop's width: when the delivery places lose the room, their drawing steps aside. */
+.shp-ov .rp-btile[data-media] { container-type: inline-size; }
+@container (max-width: 560px) { .shp-ov .rp-btile-media { display: none; } }
