@@ -90,9 +90,9 @@ if (new URLSearchParams(location.search).has("audit")) Object.assign(fixture.set
   const waysChosen = new Set<WayId>(audit ? WAY_IDS : []);
   const extras: Record<string, boolean> = {};
   if (audit) for (const id of EXTRA_IDS) extras[id] = true;
-  const live: Record<LiveKey, boolean> = {
-    // `&closed=bookings` on top: bookings are there, and shoppers can't book yet.
-    bookingsLive: audit || (params.has("bookings") && !splitList("closed").includes("bookings")),
+  const live: Record<LiveKey, boolean | null> = {
+    // `&closed=bookings` on top: bookings are there, and shoppers have never been able to book (null, as in a new shop).
+    bookingsLive: audit || (splitList("closed").includes("bookings") ? null : params.has("bookings")),
     eventsLive: audit || params.has("events"),
     classesLive: audit || params.has("classes"),
     givingLive: audit || params.has("support"),

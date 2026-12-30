@@ -76,6 +76,7 @@ import { categoryTemplateSurface, previewTemplate } from "../features/site/templ
 import { regionProps, regionVisible } from "../features/site/storefrontRegions";
 import { fittedColumns } from "../features/site/merchandising";
 import { inStudioPreview, useDesigning } from "../features/site/designing";
+import { leadsWithBooking, neverTookBookings, withoutEarlyBanner } from "../features/site/servicesStorefront";
 import { eachColour, filled, isWrapped, openingState, wrappedAttrs } from "../features/site/openingDay";
 import { featureOn } from "../../shared/featureSwitches";
 import { NewsletterBox } from "../features/site/NewsletterBox";
@@ -190,7 +191,7 @@ function useThemePreview(settings: any) {
   }, [isPreview]);
 
   return useMemo(
-    () => (designOverride ? withShopStartFor({ ...(settings || {}), design: designOverride }).design : initialDesign),
+    () => (designOverride ? withoutEarlyBanner(withShopStartFor({ ...(settings || {}), design: designOverride }), true).design : initialDesign),
     [designOverride, settings, initialDesign],
   );
 }
@@ -351,6 +352,9 @@ function collectionCategory(collectionSlug: string, categories: any[], collectio
   if (collectionSlug === "all") return "ALL";
   return routeCollection(collectionSlug, categories, collections) ?? "ALL";
 }
+
+/** A card's link on the shop page. A wrapped thing (openingDay.ts) has no page, so nothing for a search engine to follow. */
+const ShopCardLink = ({ to, children }: { to: string; children: React.ReactNode }) => (to ? <Link to={to}>{children}</Link> : <a>{children}</a>);
 
 /** How many places the shop page fills while the shop is opening (openingDay.ts), by its layout; two rows of cards otherwise. */
 const OPEN_SHELF: Record<string, number> = { wall: 12, rows: 9, band: 8, line: 8, halves: 7 };
@@ -599,8 +603,9 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   // or a search's results, and never in the designer, which shows its own samples there.
   // A shop whose products couldn't be read is not a new one; the designer hands over its own list, so its shopper view doesn't mind.
   const designing = useDesigning();
-  const opening = loading || (loadError && !inStudioPreview()) || designing ? null : openingState(activeDesign, books, { signUp: featureOn(settings, "newsletter"), services: (settings as any)?.servicesStorefront === true });
-  const openShelf = !!opening && filteredItems.length === publishedBooks.length && !filtersActive(catalogFilters, searchQuery, inStockOnly, catalogView);
+  const opening = loading || (loadError && !inStudioPreview()) || designing ? null : openingState(activeDesign, books, { signUp: featureOn(settings, "newsletter"), services: (settings as any)?.servicesStorefront === true,
+    unopened: neverTookBookings(settings, inStudioPreview()) && leadsWithBooking(settings, books.length) });
+  const openShelf = !!opening && !opening.sign && filteredItems.length === publishedBooks.length && !filtersActive(catalogFilters, searchQuery, inStockOnly, catalogView);
   const shownItems = openShelf ? filled(sampledItems, OPEN_SHELF[shopPageLayout(storefrontDesign)] ?? storefrontDesktopColumns * (storefrontDesktopColumns === 2 ? 3 : 2), opening, activeDesign, 0, shopPageLayout(storefrontDesign) === "band" ? eachColour : undefined) : sampledItems;
   // Studio › Shop page › A photo among the products: only while the whole range shows, so a filter or search is just its results.
   const gridPhotoFrom = shopGridPhotoOn(storefrontDesign, shownItems.length) && filteredItems.length === baseFilteredItems.length && !searchQuery
@@ -1101,7 +1106,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                         <Heart size={13} fill={wished ? "currentColor" : "none"} />
                       </button>
                       )}
-                      <Link to={productHref(slug)}>
+                      <ShopCardLink to={isWrapped(item) ? "" : productHref(slug)}>
                         <div data-no-photo={item.photos?.[0]?.url ? undefined : ""} className={`relative fm-surface fm-photo-frame mb-4 overflow-hidden ${isReferenceCatalog || cardStyle === "minimal" ? "" : "border border-white/5 shadow-2xl"}`} style={edgeToEdge ? undefined : { borderRadius: storefrontCardRadius, aspectRatio: imageAspectStyle }}>
                           <SkeletonImage
                             src={item.photos?.[0]?.url || placeholderImage(activeDesign, item)}
@@ -1275,7 +1280,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                             <CardSwatches product={item} design={activeDesign} centered={storefrontDesign?.cardDesign === "centred"} />
                           )}
                         </div>
-                      </Link>
+                      </ShopCardLink>
                       {showQuickAdd && !isOutOfStock && !isWrapped(item) && (() => {
                         // A book with several editions, extras or a gift-card amount needs a choice first: send it to its page.
                         const needsChoice = (Array.isArray(item.variants) && item.variants.length > 1) || (Array.isArray(item.addOns) && item.addOns.length > 0) || item.productType === "giftCard" || (Array.isArray(item.bundleItems) && item.bundleItems.length > 0);

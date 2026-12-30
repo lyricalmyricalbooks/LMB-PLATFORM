@@ -1725,6 +1725,7 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
             </li>
           ))}
         </ul>
+        {settings.__button?.text && <a className="fm-names-more" href={settings.__button.url}>{settings.__button.text}</a>}
       </Halves>
     );
   }

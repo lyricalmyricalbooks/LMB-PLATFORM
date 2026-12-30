@@ -7,7 +7,7 @@ import { PAGE_FOLDERS } from "./sync.mjs";
 // A redesign changes text sizes and spacing in adminThemes.css. A size typed into a style sheet would stay behind.
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const sheets = ["apps/shop/src/app/admin", "control-room", "join", "shared/admin-look", ...PAGE_FOLDERS].flatMap((folder) =>
-  readdirSync(root + folder, { recursive: true }).filter((f) => /\.(css|html)$/.test(f) && !f.includes("node_modules") && !/(^|\/)look\//.test(f)).map((f) => `${folder}/${f}`));   // look/ folders are copies, checked at their source
+  readdirSync(root + folder, { recursive: true }).map((f) => f.replaceAll("\\", "/")).filter((f) => /\.(css|html)$/.test(f) && !f.includes("node_modules") && !/(^|\/)look\//.test(f)).map((f) => `${folder}/${f}`));   // look/ folders are copies, checked at their source
 
 /** A sheet's declarations on screen: no comments, no printed pages. In a web page, only its <style> blocks. */
 function screenCss(sheet) {

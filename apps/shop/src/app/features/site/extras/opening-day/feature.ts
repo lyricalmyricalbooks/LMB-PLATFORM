@@ -7,7 +7,7 @@ export default {
   style: {
     group: "products", after: "fitFewProducts",
     fields: [
-      { key: "openingDay", label: "Wrapped things in the empty places while your shop has fewer than four products (words: Text & labels › Before your first products)", kind: "toggle", defaultValue: true },
+      { key: "openingDay", label: "Wrapped things in the empty places while your shop has fewer than four products, or has never taken bookings (words: Text & labels › Before your first products)", kind: "toggle", defaultValue: true },
     ],
   },
   copy: {
@@ -31,6 +31,10 @@ export default {
       { key: "openingCards", label: "Words under the wrapped things, one on each line", default: "Being wrapped\nOn its way\nNot long now\nWorth the wait\nAlmost there\nNearly ready\nJust a bit\nAny day now\nVery soon", multiline: true },
       { key: "openingStepsTitle", label: "What happens next: title", default: "What's next" },
       { key: "openingSteps", label: "What happens next: one step on each line", default: "Now: We wrap the first things.\nSoon: The doors open.\nThen: You hear about it first.\nAfter: New things, all year.", multiline: true, hint: "A short word, a colon and what happens." },
+      { key: "openingSignLine", label: "Websites that take bookings: line under the headline", default: "The last things are going in. Leave your email and hear the moment you can book.", multiline: true, hint: "Shoppers see it until you first take bookings." },
+      { key: "openingSignLineOnly", label: "Websites that take bookings: the same line while your newsletter is off", default: "The last things are going in. Come back and see." },
+      { key: "openingSignTitle", label: "Sign in the price list's place: title", default: "Booking opens soon" },
+      { key: "openingSignSteps", label: "Sign in the price list's place: one step on each line", default: "Now: We are getting the place ready.\nSoon: The price list goes up and booking opens.\nThen: You hear about it first.", multiline: true, hint: "A short word, a colon and what happens." },
       { key: "openingBoxTitle", label: "“Tell me when” window: title", default: "Be the first to see it" },
       { key: "openingBoxLine", label: "“Tell me when” window: line", default: "Leave your email and we'll write when we open.", multiline: true },
       { key: "openingBoxClose", label: "“Tell me when” window: close (read aloud)", default: "Close" },

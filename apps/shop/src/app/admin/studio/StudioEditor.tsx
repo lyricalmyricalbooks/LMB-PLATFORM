@@ -111,6 +111,7 @@ import { textSubsectionsFor, topicOfWord } from "./wordTopics";
 import { StudioTour } from "./StudioTour";
 import { StudioWelcome } from "./StudioWelcome";
 import { shopName } from "../../../shared/shopIdentity";
+import { withFeaturesOff } from "../../../shared/featureSwitches";
 
 import { type Workspace } from "../themeStore";
 import { writeDesignValue } from "../../features/site/designModel";
@@ -1178,7 +1179,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // What every preview and picture gets beside the design: the owner's own product details, bookings, and open feature page data.
   const bookingEngineOn = features.states.bookings === "on" || features.states.classes === "on";
   const bookings = useDesignerBookings({ sells: shopSells, live: bookingEngineOn && effectiveSettings?.bookingsLive === true, starter: String(design?.themeBase?.id || ""),
-    standIn: bookingEngineOn && !beforeShop && features.states.starterproducts === "on", hidden: samplesOff });
+    standIn: bookingEngineOn && !beforeShop && features.states.starterproducts === "on", hidden: samplesOff, opened: withFeaturesOff(effectiveSettings)?.bookingsLive != null });
   const featurePreviewData = useDesignerFeatureData(template.id, features);
   const [previewSettings, shopperSettings] = useMemo(() => {
     const base = previewSettingsWithFeatures(effectiveSettings, features);

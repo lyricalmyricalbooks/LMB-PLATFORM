@@ -49,8 +49,9 @@ export type DesignerBookings = {
 type Setup = { services: BookingService[]; settings: BookingSettings };
 
 /** `setup` is null until the shop's own services are read: nothing is called a sample before that. Pure. */
-export function standInBookings({ setup, info, live, trade, hidden }: {
+export function standInBookings({ setup, info, live, trade, hidden, opened }: {
   setup: Setup | null; info: BookingInfo | null; /** Shoppers can book. */ live: boolean; trade?: PreviewBookings; /** The owner hid the samples. */ hidden: boolean;
+  /** Shoppers could book at some time. */ opened?: boolean;
 }): DesignerBookings {
   if (!setup) { const shown = ownBookings(info, trade); return { stage: shown, shopper: shown, services: [], people: [], waiting: 0, waitingPeople: 0, own: 0 }; }
   // The website's own answer when it has one (with tax and people's prices), else what the admin keeps.
@@ -70,14 +71,14 @@ export function standInBookings({ setup, info, live, trade, hidden }: {
   const services = hidden ? [] : left, shownPeople = hidden ? [] : people;
   return {
     stage: { ...real, services: [...own, ...services], staff: team ?? shownPeople, ...(info?.reviews?.length ? { reviews: info.reviews } : {}) },
-    shopper: { ...real, reviews: info?.reviews ?? [], ...(live && own.length ? {} : { off: true }) },
+    shopper: { ...real, reviews: info?.reviews ?? [], ...(live && own.length ? {} : { off: true, ...(opened ? {} : { unopened: true }) }) },
     services, people: shownPeople.map(p => p.id), waiting: left.length, waitingPeople: people.length, own: own.length,
   };
 }
 
 /** `standIn` is the control room's switch; off, the samples show as they always did, unmarked and in the shopper's view too. */
-export function useDesignerBookings({ sells, live, starter, standIn, hidden }: {
-  sells: string | null | undefined; live: boolean; starter?: string | null; standIn: boolean; hidden: boolean;
+export function useDesignerBookings({ sells, live, starter, standIn, hidden, opened }: {
+  sells: string | null | undefined; live: boolean; starter?: string | null; standIn: boolean; hidden: boolean; opened?: boolean;
 }): DesignerBookings & { settings: BookingSettings | null; reload: () => Promise<void> } {
   const [info, setInfo] = useState<BookingInfo | null>(null), [setup, setSetup] = useState<Setup | null>(null);
   const readInfo = useCallback(async () => {
@@ -103,7 +104,7 @@ export function useDesignerBookings({ sells, live, starter, standIn, hidden }: {
     if (next) setSetup(next);
     setInfo(answer);
   }, [live, readInfo]);
-  const shown = useMemo(() => standInBookings({ setup, info, live, trade: tradeSamples(sells, starter), hidden }), [setup, info, live, sells, starter, hidden]);
+  const shown = useMemo(() => standInBookings({ setup, info, live, trade: tradeSamples(sells, starter), hidden, opened }), [setup, info, live, sells, starter, hidden, opened]);
   return useMemo(() => ({ ...shown, settings: setup?.settings ?? null, reload }), [shown, setup, reload]);
 }
 

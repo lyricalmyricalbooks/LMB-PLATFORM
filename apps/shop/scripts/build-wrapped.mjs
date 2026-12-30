@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AFLOAT, STARTERS, place, sheet } from "./wrapped/starters.mjs";
 import { THINGS } from "./wrapped/things.mjs";
+import { SIGNS } from "./wrapped/signs.mjs";
 
 const OUT = fileURLToPath(new URL("../public/starters/wrapped/", import.meta.url));
 
@@ -26,6 +27,7 @@ export function wrappedPictures() {
     });
     for (const [name, svg] of Object.entries(pictures)) files[`${id}/${name}.svg`] = svg;
   }
+  for (const [id, svg] of Object.entries(SIGNS)) files[`${id}/sign.svg`] = svg;
   // The owner's welcome in the designer (admin/studio/StudioWelcome.tsx).
   const red = { p: "#e4513a", d: "#b83c2a", r: "#ffd966", t: "#fff8ea", k: "#1f1e1b" };
   files["welcome.svg"] = sheet(520, 210, `<rect width="520" height="210" fill="#a9e8c6"/><path d="M0 178H520V210H0Z" fill="#7fd0a6"/>`

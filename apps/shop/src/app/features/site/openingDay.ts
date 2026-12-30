@@ -33,16 +33,22 @@ export const OPENING_PICTURES: Record<string, Pictures> = {
   "starter-duo": { opening: 3 },
 };
 
+/** The websites that sell time: a clock sign stands where the price list goes until the shop first takes bookings. `tint`: in the
+ *  colours of the page's own big tile, so it follows the colours the owner picks. */
+export const SIGNS: Record<string, { tint?: boolean }> = { "starter-salon": {}, "starter-workshop": { tint: true } };
+
 /** From this many products of its own a shop looks as its starter does. */
 export const FULL_FROM = 4;
 /** Where "Tell me when" leads: TellMeWhen.tsx opens on it, so every starter's own button and link can carry it. */
 export const TELL_ME_WHEN = "#tell-me-when";
 
-export type Opening = { starter: string; own: number; signUp: boolean };
+/** `sign`: the shop waits for its first bookings, not its first products. */
+export type Opening = { starter: string; own: number; signUp: boolean; sign?: true };
 
 /** Whether the shop still has empty places to fill, and what for. Null: the page is drawn as it always was. */
-export function openingState(design: any, books: any[] | null | undefined, shop: { signUp: boolean; services?: boolean }): Opening | null {
+export function openingState(design: any, books: any[] | null | undefined, shop: { signUp: boolean; services?: boolean; unopened?: boolean }): Opening | null {
   const starter = String(design?.themeBase?.id || "");
+  if (Object.hasOwn(SIGNS, starter)) return shop.unopened && design?.openingDay !== false ? { starter, own: selectBooks(books || []).length, signUp: shop.signUp, sign: true } : null;
   if (!Object.hasOwn(OPENING_PICTURES, starter) || design?.openingDay === false || shop.services) return null;
   if ((books || []).some((b) => b?.sample)) return null;
   const own = selectBooks(books || []).length;
@@ -59,7 +65,8 @@ export function spreadWords(text: string, places: number): string[] {
   return Array.from({ length: places }, (_, i) => words.slice(at, (at += each + (i >= places - more ? 1 : 0))).join(" "));
 }
 
-const picture = (starter: string, name: string | number) => `/starters/wrapped/${starter}/${name}.svg`;
+const BASE = (import.meta.env.BASE_URL || "/").replace(/\/?$/, "/");
+const picture = (starter: string, name: string | number) => `${BASE}starters/wrapped/${starter}/${name}.svg`;
 export const isWrapped = (product: any): boolean => product?.wrapped === true;
 /** Marks a wrapped thing's card: it can't be pressed, reached with the keyboard or read as a product. */
 export const wrappedAttrs = (product: any): Record<string, any> => (isWrapped(product) ? { inert: true, "data-wrapped": "" } : {});
@@ -94,11 +101,36 @@ function withPicture(settings: any, field: string, url: string): any {
 }
 
 /**
+ * The Home page of a website that sells time, before the shop first takes bookings: the opening says so over its own picture, the
+ * clock sign stands in the price list's place, and the parts about the sample shop wait. A row of products stays once it has some.
+ */
+function signSections(sections: any[], { starter, own, signUp }: Opening, design: any): any[] {
+  const say = (key: string) => getCopy(design, key, { shop: shopName(design) });
+  const button = signUp ? { text: say("openingButton"), url: TELL_ME_WHEN } : { text: "", url: "" };
+  const tile = SIGNS[starter].tint ? sections.flatMap((s) => s.settings?.items || []).find((item: any) => item?.size === "big" && item.tileColor) : null;
+  const tint = tile ? { bgColor: tile.tileColor, headingColor: tile.tileTextColor, bodyColor: tile.tileTextColor } : {};
+  let signs = 0;
+  return sections.map((s, i) => {
+    if (s.sample !== true || (own > 0 && s.type === "ProductShowcaseGridSection")) return s;
+    if (i === 0) return { ...s, settings: { ...s.settings, eyebrow: "", title: say("openingTitle"), body: say(signUp ? "openingSignLine" : "openingSignLineOnly"), ctaText: button.text, ctaUrl: button.url, secondaryCtaText: "", secondaryCtaUrl: "" } };
+    if ((s.type !== "ServiceMenuSection" && s.type !== "BookTimeSection") || signs++) return null;
+    return { ...s, type: "MulticolumnSection", settings: {
+      cardStyle: "halves", textTransform: "none", customClass: "fm-sign", ...tint, imageUrl: picture(starter, "sign"), imageAlt: "",
+      title: say("openingSignTitle"), items: stepsOf(say("openingSignSteps")), __button: button.text ? button : undefined,
+    } };
+  }).filter(Boolean);
+}
+
+/** "Now: We wrap the first things." on each line, as a short word and what happens. */
+const stepsOf = (text: string) => linesOf(text).map((line) => { const cut = line.indexOf(":"); return cut > 0 ? { title: line.slice(0, cut).trim(), body: line.slice(cut + 1).trim() } : { title: line, body: "" }; });
+
+/**
  * The Home page's parts while the shop is opening. Parts still marked `sample` say the opening's words over drawn pictures; the
  * ones only about the sample shop (its questions, its team, its other collages) wait. Every product row shares one run of
  * products: the shop's own first, then wrapped things, so each product added takes the place of the next wrapped one.
  */
 export function openingSections(sections: any[], books: any[] | null | undefined, opening: Opening, design: any): any[] {
+  if (opening.sign) return signSections(sections, opening, design);
   const { starter, own: count, signUp } = opening, has = OPENING_PICTURES[starter], started = count > 0;
   const say = (key: string) => getCopy(design, key, { shop: shopName(design) });
   const title = say(started ? "openingStartedTitle" : "openingTitle");
@@ -159,7 +191,7 @@ export function openingSections(sections: any[], books: any[] | null | undefined
       return { ...s, settings: { ...withPicture(set, "imageUrl", openingPicture(at)), ...words, eyebrow: "", imageAlt: "", items: [], blocks: [] } };
     }
     if (s.type === "MulticolumnSection" && (set.cardStyle === "notes" || set.cardStyle === "halves") && (has.steps || starter === "starter-duo") && !started && !between++) {
-      const steps = linesOf(say("openingSteps")).map((text) => { const cut = text.indexOf(":"); return cut > 0 ? { title: text.slice(0, cut).trim(), body: text.slice(cut + 1).trim() } : { title: text, body: "" }; });
+      const steps = stepsOf(say("openingSteps"));
       return steps.length ? { ...s, settings: { ...withPicture(set, "imageUrl", has.steps ? draw("steps") : openingPicture(1)), title: say("openingStepsTitle"), subtitle: "", imageAlt: "", items: steps, blocks: undefined } } : null;
     }
     if (first) return openingPart(s, set);
