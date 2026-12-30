@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { wrappedPictures } from "../../../../scripts/build-wrapped.mjs";
 import { THEME_LIBRARY } from "../../admin/studio/themeLibrary";
 import { presetSections } from "../../admin/studio/presetContent";
-import { FULL_FROM, OPENING_PICTURES, TELL_ME_WHEN, filled, isWrapped, openingSections, openingState, spreadWords, wrappedAttrs, wrappedThing } from "./openingDay";
+import { SERVICES_ANNOUNCEMENT } from "../../admin/sells";
+import { neverTookBookings, withoutEarlyBanner } from "./servicesStorefront";
+import { FULL_FROM, OPENING_PICTURES, SIGNS, TELL_ME_WHEN, filled, isWrapped, openingSections, openingState, spreadWords, wrappedAttrs, wrappedThing } from "./openingDay";
 
 const FOLDER = "public/starters/wrapped/";
 const book = (n: number, more: any = {}) => ({ id: `b${n}`, slug: `b${n}`, title: `Mug ${n}`, status: "published", retailPrice: 10 + n, stockLevel: 3, photos: [{ url: `/m${n}.jpg` }], ...more });
@@ -94,6 +96,47 @@ describe("a part the owner made theirs", () => {
     const [after] = page("starter-homeware", [book(1)], true, [row]);
     expect(after.settings.title).toBe("Mugs");
     expect(after.settings.__row.map(isWrapped)).toEqual([false, true, true, true]);
+  });
+});
+
+describe("a website that sells time", () => {
+  const signed = (id: string, books: any[] = [], signUp = true, sections = home(id)) => openingSections(sections, books, openingState(design(id), books, { signUp, services: true, unopened: true })!, design(id));
+  it("has its clock sign out until the shop first takes bookings", () => {
+    for (const id of Object.keys(SIGNS)) {
+      expect(openingState(design(id), [], { signUp: true, services: true, unopened: true })?.sign).toBe(true);
+      expect(openingState(design(id), [], { signUp: true, services: true })).toBeNull();
+      expect(openingState(design(id, { openingDay: false }), [], { signUp: true, unopened: true })).toBeNull();
+    }
+    expect(neverTookBookings({}, false)).toBe(true);
+    // A shop that closed for a while has opened before.
+    expect(neverTookBookings({ bookingsLive: false }, false)).toBe(false);
+    expect(neverTookBookings({ previewBookings: { services: [] } }, true)).toBe(false);
+    expect(neverTookBookings({ previewBookings: { services: [], unopened: true } }, true)).toBe(true);
+  });
+  it("opens with the shop's name, keeps its own picture and puts the sign where the price list goes", () => {
+    for (const id of Object.keys(SIGNS)) {
+      const before = home(id), [first, sign, ...rest] = signed(id);
+      expect(first.settings.title).toBe("Fern & Kiln opens soon");
+      expect(first.settings.imageUrl).toBe(before[0].settings.imageUrl);
+      expect(first.settings.ctaUrl).toBe(TELL_ME_WHEN);
+      expect(sign.settings).toMatchObject({ title: "Booking opens soon", cardStyle: "halves" });
+      expect(sign.settings.items).toHaveLength(3);
+      expect(() => readFileSync(`public${sign.settings.imageUrl}`)).not.toThrow();
+      expect(rest).toEqual([]);
+      expect(JSON.stringify(signed(id, [], false))).not.toContain(TELL_ME_WHEN);
+      expect(before).toEqual(home(id));
+    }
+  });
+  it("keeps the owner's own parts, and a row once there is something to sell", () => {
+    const mine = { id: "mine", type: "RichTextSection", settings: { title: "We throw every pot" } };
+    expect(signed("starter-workshop", [], true, [...home("starter-workshop"), mine]).at(-1)).toBe(mine);
+    expect(signed("starter-workshop", [book(1)]).map((s) => s.type)).toContain("ProductShowcaseGridSection");
+  });
+  it("doesn't say Book online any time meanwhile", () => {
+    const shop = (more: any = {}) => ({ design: design("starter-salon", { announcementText: SERVICES_ANNOUNCEMENT }), ...more });
+    expect(withoutEarlyBanner(shop(), false).design.announcementText).toBe("");
+    expect(withoutEarlyBanner(shop({ bookingsLive: true }), false).design.announcementText).toBe(SERVICES_ANNOUNCEMENT);
+    expect(withoutEarlyBanner({ design: design("starter-salon", { announcementText: "Closed in May" }) }, false).design.announcementText).toBe("Closed in May");
   });
 });
 

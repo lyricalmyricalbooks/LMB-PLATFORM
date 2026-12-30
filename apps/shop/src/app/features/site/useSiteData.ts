@@ -43,7 +43,7 @@ import { isPost } from "./blogPosts";
 import { withTryout } from "./tryout";
 import { featureOn, soldHere, withFeaturesOff } from "../../../shared/featureSwitches";
 import { withShopStartFor, withShopWordsFor } from "../../admin/sells";
-import { leadsWithBooking, withServicesStorefront } from "./servicesStorefront";
+import { leadsWithBooking, withServicesStorefront, withoutEarlyBanner } from "./servicesStorefront";
 import { shopProfile } from "../../../lib/shopProfile";
 import { setProductSells } from "../../lib/productHref";
 
@@ -334,7 +334,7 @@ export function useSiteData() {
   const sells = (settings as any)?.sells as string | undefined;
   // Product links read /products/<slug> in a shop that doesn't sell books (lib/productHref.ts).
   setProductSells(sells);
-  const started = useMemo(() => withShopStartFor(settings, shopProfile.name), [settings]);
+  const started = useMemo(() => withoutEarlyBanner(withShopStartFor(settings, shopProfile.name), isPreviewUrl()), [settings]);
   const wordedDesign = started.design;
   // The header, phone menu and footer show "Book a time" while the shop takes bookings (bookingsLive.ts).
   const bookingsLive = (settings as any)?.bookingsLive === true;

@@ -611,9 +611,14 @@ html[data-studio-mode="edit"] .fm-band-word[data-theme-field], html[data-studio-
 [data-out] > .fm-hv-row { color: var(--muted, inherit); }
 a.fm-hv-row { transition: padding .2s; } a.fm-hv-row:hover .fm-card-title { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 a.fm-hv-row:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+/* "Booking opens soon" (openingDay.ts): the clock sign's quiet lines, its link under them. */
+.fm-sign .fm-hv { --duo-line: 1px solid color-mix(in srgb, currentColor 22%, transparent); --duo-pad: 72px; } .fm-sign .fm-hv-words { gap: 32px; padding-block: 44px 52px; }
+.fm-sign .fm-hv-title.fm-hv-title { max-width: 11ch; font-size: clamp(38px, 4.2vw, 60px); letter-spacing: -.02em; } .fm-sign .fm-hv-label { font-size: 17px; } .fm-sign .fm-hv-text { font-size: 17px; }
+.fm-sign .fm-hv-words > .fm-names-more { align-self: flex-start; margin-top: -12px; font-weight: 500; }
 .fm-hv-more { align-self: flex-start; display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border-radius: var(--btn-radius, 999px); background: var(--text-color, #111); color: var(--bg-color, #fff); font-weight: 600; }
 @media (min-width: 768px) {
   .fm-hv { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: clamp(620px, 100svh, 960px); }
+  .fm-sign .fm-hv { min-height: 640px; }
   .fm-hv-side { height: auto; } .fm-hv[data-side="right"] > .fm-hv-side { order: 2; }
   .fm-hv-side[data-whole] img, .fm-hv-side img.object-contain { padding: 9vh 5vw; }
   .fm-hv-words { gap: 44px; padding: 120px var(--duo-pad) 72px; }

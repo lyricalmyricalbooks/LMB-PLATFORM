@@ -38,7 +38,7 @@ function previewState(): any {
 /** What the designer sends along (admin/studio/designerBookings.ts): the shop's own services, or samples from its trade. */
 export type PreviewBookings = Pick<BookingInfo, "services" | "staff" | "hours" | "reviews" | "cancelHours"> & {
   /** Nothing is filled in with samples: an empty list stays empty. `off`: the shop isn't taking bookings, as shoppers would find it. */
-  exact?: boolean; off?: boolean;
+  exact?: boolean; off?: boolean; /** It never has: shoppers see "Booking opens soon" (openingDay.ts). */ unopened?: boolean;
 };
 export function previewBookings(state: any = previewState()): PreviewBookings | null {
   const sent = state?.settings?.previewBookings;

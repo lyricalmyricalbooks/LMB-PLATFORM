@@ -76,6 +76,7 @@ import { categoryTemplateSurface, previewTemplate } from "../features/site/templ
 import { regionProps, regionVisible } from "../features/site/storefrontRegions";
 import { fittedColumns } from "../features/site/merchandising";
 import { inStudioPreview, useDesigning } from "../features/site/designing";
+import { leadsWithBooking, neverTookBookings, withoutEarlyBanner } from "../features/site/servicesStorefront";
 import { eachColour, filled, isWrapped, openingState, wrappedAttrs } from "../features/site/openingDay";
 import { featureOn } from "../../shared/featureSwitches";
 import { NewsletterBox } from "../features/site/NewsletterBox";
@@ -190,7 +191,7 @@ function useThemePreview(settings: any) {
   }, [isPreview]);
 
   return useMemo(
-    () => (designOverride ? withShopStartFor({ ...(settings || {}), design: designOverride }).design : initialDesign),
+    () => (designOverride ? withoutEarlyBanner(withShopStartFor({ ...(settings || {}), design: designOverride }), true).design : initialDesign),
     [designOverride, settings, initialDesign],
   );
 }
@@ -602,8 +603,9 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   // or a search's results, and never in the designer, which shows its own samples there.
   // A shop whose products couldn't be read is not a new one; the designer hands over its own list, so its shopper view doesn't mind.
   const designing = useDesigning();
-  const opening = loading || (loadError && !inStudioPreview()) || designing ? null : openingState(activeDesign, books, { signUp: featureOn(settings, "newsletter"), services: (settings as any)?.servicesStorefront === true });
-  const openShelf = !!opening && filteredItems.length === publishedBooks.length && !filtersActive(catalogFilters, searchQuery, inStockOnly, catalogView);
+  const opening = loading || (loadError && !inStudioPreview()) || designing ? null : openingState(activeDesign, books, { signUp: featureOn(settings, "newsletter"), services: (settings as any)?.servicesStorefront === true,
+    unopened: neverTookBookings(settings, inStudioPreview()) && leadsWithBooking(settings, books.length) });
+  const openShelf = !!opening && !opening.sign && filteredItems.length === publishedBooks.length && !filtersActive(catalogFilters, searchQuery, inStockOnly, catalogView);
   const shownItems = openShelf ? filled(sampledItems, OPEN_SHELF[shopPageLayout(storefrontDesign)] ?? storefrontDesktopColumns * (storefrontDesktopColumns === 2 ? 3 : 2), opening, activeDesign, 0, shopPageLayout(storefrontDesign) === "band" ? eachColour : undefined) : sampledItems;
   // Studio › Shop page › A photo among the products: only while the whole range shows, so a filter or search is just its results.
   const gridPhotoFrom = shopGridPhotoOn(storefrontDesign, shownItems.length) && filteredItems.length === baseFilteredItems.length && !searchQuery
