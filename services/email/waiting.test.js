@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createEmailService } from "./index.js";
 import { fakeGmailFetch, fakeSentLog, pretendEmailEnv } from "./fakes.js";
-import { GOES_FOR_HOURS, firestoreWaiting, goesUntil, memoryWaiting, waitingRow, waits } from "./waiting.js";
+import { GOES_FOR_HOURS, firestoreWaiting, goesUntil, memoryWaiting, waitingRow, waits, overtakes } from "./waiting.js";
 import { createEmailSwitch } from "./switch.js";
 import { PLATFORM_EMAILS } from "./catalog.js";
 
@@ -307,4 +307,8 @@ test("news of something that is over leaves instead of going, and one that went 
   assert.deepEqual([counts.gone, counts.sent], [1, 1]);
   assert.equal(await w.email.went("work/2"), true);
   assert.equal(await w.email.went("work/1"), false);
+});
+
+test("calling off one planned work leaves the news of another in the line", () => {
+  for (const [over, first] of [["work-off", "work-planned"], ["problem-fixed", "problem-started"]]) assert.equal(overtakes({ kind: over, shopId: "a" }, { kind: first, shopId: "a" }), false);
 });
