@@ -66,16 +66,17 @@ function addedHtml(added: any[], shop: SlipShop = {}, allow = true): string {
  return paid.map(a => {
   const id = escape(a.orderId || a.id);
   const title = shop.fr ? "Ajout (" + id + ") à emballer dans ce colis" : "Added later (" + id + "), pack in this parcel";
-  return "<h3>" + title + "</h3>" + packingTable(itemsToPack(a), shop, a);
+  return "<h3>" + title + "</h3>" + packingTable(itemsToPack(a), shop, a, id);
  }).join("") + (waiting.length ? '<p class="note hold">' + (shop.fr
   ? "Ajouts en attente de paiement (" + waiting.length + "). Ne pas les emballer."
   : (waiting.length === 1 ? "One more order of added items is" : waiting.length + " more orders of added items are") + " waiting for payment. Don't pack " + (waiting.length === 1 ? "it" : "them") + " yet.") + "</p>" : "")
  + (skipped ? '<p class="note">' + (shop.fr ? "Ajouts exclus de ce colis" : "Added orders excluded from this parcel") + " (" + skipped + ")</p>" : "");
 }
 
-function packingTable(items: any[], shop: SlipShop, order?: any) {
+/** `ref`: the order number, in the column heading so it repeats on a slip's second page. */
+function packingTable(items: any[], shop: SlipShop, order?: any, ref = "") {
  return documentTable(
-  [{ label: itemHeading(shop) }, { label: shop.fr ? "Quantité" : "Quantity", narrow: true }, { label: shop.fr ? "Emballé" : "Packed", narrow: true }],
+  [{ label: ref ? `${itemHeading(shop)} · ${ref}` : itemHeading(shop) }, { label: shop.fr ? "Quantité" : "Quantity", narrow: true }, { label: shop.fr ? "Emballé" : "Packed", narrow: true }],
   items.map(i => [docRaw(`<strong>${escape(i.title)}</strong>${i.variantName ? `, ${escape(i.variantName)}` : ""}${i.sku ? `<br><small>${escape(i.sku)}</small>` : ""}${details(i, order, shop.fr)}`), String(i.quantity ?? ""), BOX]),
  );
 }
@@ -101,7 +102,7 @@ export function packingSlipHtml(o: any, shop: SlipShop = {}, added: any[] = []):
  return documentFrame({
   press, title: shop.fr ? "Bon de préparation" : "Packing slip", reference: String(o.orderId || o.id),
   details: [...(o.poNumber ? [{ label: shop.fr ? "Votre numéro de commande" : "Your order number", value: String(o.poNumber) }] : []), ...(shipTo ? [{ label: shop.fr ? "Destinataire" : "Ship to", value: docRaw(shipTo) }] : []), { label: shop.fr ? "Articles à emballer" : "Items to pack", value: docRaw(`<span class="count">${count}</span>`) }],
-  body: giftHtml + packingTable(items, shop, o) + addedHtml(added, shop, !o.paymentStatus || packingStatus(o) === "ready")
+  body: giftHtml + packingTable(items, shop, o, String(o.orderId || o.id)) + addedHtml(added, shop, !o.paymentStatus || packingStatus(o) === "ready")
    + answersNote(o, !!shop.fr)
    + (o.orderNote ? `<div class="note"><strong>${shop.fr ? "Note ou message cadeau du client" : "Note / gift message from the customer"}</strong><p>${escape(o.orderNote)}</p></div>` : "")
    + (thanks ? `<p class="thanks">${escape(thanks)}</p>` : ""),

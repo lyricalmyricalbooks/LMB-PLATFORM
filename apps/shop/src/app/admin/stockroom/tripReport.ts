@@ -4,6 +4,7 @@
 // print as thumbnails; PDFs and receipts kept in a folder on the computer are listed by name, as the old report did
 // when it couldn't draw one (rasterising PDFs needed pdf.js, which the admin doesn't carry).
 import { deductibleAmount, deductibleRate } from "@stockroom/deductibility.js";
+import { fmtD } from "@stockroom/money.js";
 
 type Row = Record<string, any>;
 export type TripReportInput = {
@@ -46,7 +47,7 @@ export function tripReportHtml(t: TripReportInput): string {
   const items = [...t.items].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
   const meta = [
     rec.destination ? ["Destination", rec.destination] : null,
-    rec.startDate || rec.endDate ? ["Dates", [rec.startDate, rec.endDate].filter(Boolean).join(" – ")] : null,
+    rec.startDate || rec.endDate ? ["Dates", [rec.startDate, rec.endDate].filter(Boolean).map(fmtD).join(" to ")] : null,
     rec.purpose ? ["Business purpose", rec.purpose] : null,
     ["Expenses", `${items.length} item${items.length === 1 ? "" : "s"}`],
     drives.length ? ["Drives", `${drives.length} drive${drives.length === 1 ? "" : "s"}`] : null,
@@ -59,16 +60,16 @@ export function tripReportHtml(t: TripReportInput): string {
     <td class="r">${t.total > 0 ? ((amt / t.total) * 100).toFixed(1) : "0.0"}%</td><td class="r">${esc(money(amt, cur))}</td>
     <td class="r">${esc(money(deductibleAmount(cat, amt), cur))}${deductibleRate(cat) < 1 ? ` <small>(${Math.round(deductibleRate(cat) * 100)}% limit)</small>` : ""}</td></tr>`).join("")
     || `<tr><td colspan="4" class="empty">No expenses assigned to this trip.</td></tr>`;
-  const rows = items.map((i) => `<tr><td>${esc(i.date || "—")}</td><td>${esc(i.desc)}</td><td>${esc(i.cat)}</td>
+  const rows = items.map((i) => `<tr><td class="day">${esc(fmtD(i.date))}</td><td>${esc(i.desc)}</td><td>${esc(i.cat)}</td>
     <td class="r">${esc(money(Number(i.origAmount || 0), i.origCurrency || cur))}</td><td class="r">${esc(money(Number(i.baseAmount || 0), cur))}</td></tr>`).join("")
     || `<tr><td colspan="5" class="empty">No expenses assigned to this trip yet.</td></tr>`;
   const dist = (n: number, unit: string) => `${(Math.round(n * 10) / 10).toLocaleString("en-CA")} ${unit}`;
   const drivePart = drives.length ? `<h2>Drives</h2><table><thead><tr><th>Date</th><th>Route</th><th>Why</th><th class="r">Distance</th><th class="r">Deduction</th></tr></thead>
-<tbody>${drives.map((d) => `<tr><td>${esc(d.date)}</td><td>${esc(d.from ? `${d.from} to ${d.to}` : d.to)}${d.roundTrip ? " and back" : ""}</td><td>${esc(d.purpose || "")}</td>
+<tbody>${drives.map((d) => `<tr><td class="day">${esc(fmtD(d.date))}</td><td>${esc(d.from ? `${d.from} to ${d.to}` : d.to)}${d.roundTrip ? " and back" : ""}</td><td>${esc(d.purpose || "")}</td>
 <td class="r">${esc(dist(d.total, d.unit))}</td><td class="r">${esc(money(d.deduction, cur))}</td></tr>`).join("")}</tbody>
 <tfoot><tr><td colspan="4">Mileage deduction</td><td class="r">${esc(money(mileage, cur))}</td></tr></tfoot></table>` : "";
   const receipts = tripReceipts(items);
-  const pictures = receipts.filter((r) => r.picture).map((r) => `<figure><img src="${esc(r.url)}" alt="${esc(r.desc || r.name)}"><figcaption>${esc([r.date, r.desc].filter(Boolean).join(" · "))}</figcaption></figure>`).join("");
+  const pictures = receipts.filter((r) => r.picture).map((r) => `<figure><img src="${esc(r.url)}" alt="${esc(r.desc || r.name)}"><figcaption>${esc([r.date && fmtD(r.date), r.desc].filter(Boolean).join(" · "))}</figcaption></figure>`).join("");
   const named = receipts.filter((r) => !r.picture);
   const receiptPart = receipts.length ? `<h2>Receipts</h2>${pictures ? `<div class="thumbs">${pictures}</div>` : ""}${named.length
     ? `<p class="note">Kept as files, not shown here: ${named.map((r) => esc(r.name)).join(", ")}</p>` : ""}` : "";
@@ -79,7 +80,7 @@ export function tripReportHtml(t: TripReportInput): string {
 h1{margin:6px 0 2px;font-size:21pt}.sub,.note,.foot,figcaption{color:#555}.sub{font-size:9.5pt}.total{font-size:20pt;font-weight:800;margin:16px 0 4px}
 .budget{font-weight:700}h2{font-size:11pt;letter-spacing:.06em;text-transform:uppercase;margin:22px 0 8px}table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #ddd;vertical-align:top}thead th{font-size:8.5pt;text-transform:uppercase;border-bottom:1.5px solid #111}
-.r{text-align:right}.empty{text-align:center;font-style:italic}tfoot td{font-weight:800;border-top:1.5px solid #111;border-bottom:0}.meta th{width:34%}
+.r{text-align:right}.day{white-space:nowrap}.empty{text-align:center;font-style:italic}tfoot td{font-weight:800;border-top:1.5px solid #111;border-bottom:0}.meta th{width:34%}
 .notes{margin-top:10px;padding:10px 12px;border-left:3px solid #111}.thumbs{display:flex;flex-wrap:wrap;gap:10px}figure{margin:0;width:30%;break-inside:avoid}
 img{width:100%;border:1px solid #ddd}figcaption{font-size:8pt}.foot{margin-top:26px;padding-top:10px;border-top:1px solid #ddd;font-size:8.5pt}tr{break-inside:avoid}
 </style></head><body>

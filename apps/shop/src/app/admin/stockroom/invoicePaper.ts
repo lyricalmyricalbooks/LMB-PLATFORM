@@ -33,7 +33,8 @@ export function invoicePaperHtml(inv: Rec, settings: InvoiceSettings, today: str
   const totals: DocTotal[] = [{ label: "Subtotal", value: money(inv.subtotal) }];
   if (Number(inv.discount) > 0) totals.push({ label: `Discount${inv.discountType === "percent" && inv.discountRate ? ` (${inv.discountRate}%)` : ""}`, value: `−${money(inv.discount)}` });
   if (Number(inv.taxRate) > 0) totals.push({ label: `Tax (${inv.taxRate}%)`, value: money(inv.tax) });
-  totals.push({ label: opts.quote ? "Total" : "Total due", value: money(inv.total), strong: true });
+  const settled = inv.status === "paid" || inv.status === "cancelled";
+  totals.push({ label: opts.quote || settled ? "Total" : "Total due", value: money(inv.total), strong: true });
 
   const billed = lines(inv.storeName || "—", inv.storeContact, inv.storeEmail, inv.storePhone, inv.storeAddress,
     lines(inv.storeCity, inv.storeRegion, inv.storePostal).join(", "), inv.storeCountry);
@@ -42,7 +43,7 @@ export function invoicePaperHtml(inv: Rec, settings: InvoiceSettings, today: str
   const status = opts.quote
     ? (expired ? "Expired" : inv.status === "accepted" ? "Accepted" : inv.status === "declined" ? "Declined" : inv.status === "draft" ? "Draft" : "")
     : overdue ? "Overdue" : inv.status === "paid" ? "Paid" : inv.status === "cancelled" ? "Cancelled" : inv.status === "draft" ? "Draft" : "";
-  const owing = !opts.quote && inv.status !== "paid" && inv.status !== "cancelled";
+  const owing = !opts.quote && !settled;
   const card = owing ? cardUrlOf(inv) : "";
   const cardBox = card ? documentPay({ title: "Pay by card", note: opts.code ? "Scan with a phone, or press the button." : "Press the button to pay.", button: `Pay ${money(inv.total)}`, url: card, code: opts.code }) : "";
   const link = owing ? ownPayOf(inv) : "";
@@ -69,7 +70,7 @@ export function invoicePaperHtml(inv: Rec, settings: InvoiceSettings, today: str
       { label: "Billed to", value: docRaw(billed.map(escape).join("<br>")) },
       { label: "Issue date", value: fmtD(inv.date) },
       ...(inv.dueDate ? [{ label: "Due", value: fmtD(inv.dueDate) }] : []),
-      { label: "Amount due", value: inv.status === "paid" ? `${money(inv.total)} (paid)` : money(inv.total) },
+      { label: settled ? "Amount" : "Amount due", value: inv.status === "paid" ? `${money(inv.total)} (paid)` : money(inv.total) },
     ],
     body: lead + documentTable(columns, rows) + documentTotals(totals) + cardBox + pay
       + block("Notes", String(inv.notes || "")) + block("Terms", String(inv.terms || "")) + (opts.quote ? "" : block("Bank transfer", settings.bank)),

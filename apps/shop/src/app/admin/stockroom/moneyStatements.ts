@@ -6,6 +6,7 @@
 import { chargesBetween, normalizeRecurring, recurringStatus } from "@stockroom/recurring.js";
 import { receiptRefsOf } from "@stockroom/receipt-storage.js";
 import { toCsv } from "@stockroom/csv.js";
+import { fmtD } from "@stockroom/money.js";
 
 import { documentFrame, documentPage, documentTable, documentTotals } from "../../../shared/documentKit";
 
@@ -465,5 +466,5 @@ export function balanceSheetPage(sheet: BalanceSheet, pressName: string, money: 
     "<h2 style=\"font-size:15px;margin:18px 0 6px\">What you owe</h2>", documentTable(cols, rows(sheet.liabilities)),
     documentTotals([{ label: "Total owed", value: money(sheet.totalLiabilities), strong: true }, { label: "Your share of the business", value: money(sheet.equity), strong: true }]),
   ].join("");
-  return documentPage(`Balance sheet ${sheet.asOf}`, documentFrame({ press: { name: pressName }, title: "Balance sheet", reference: `As of ${sheet.asOf}`, body, footer: sheet.notes.join(" ") }));
+  return documentPage(`Balance sheet ${sheet.asOf}`, documentFrame({ press: { name: pressName }, title: "Balance sheet", reference: `As of ${fmtD(sheet.asOf)}`, body, footer: sheet.notes.join(" ") }));
 }

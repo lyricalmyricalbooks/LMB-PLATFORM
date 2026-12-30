@@ -24,13 +24,11 @@ function buildStockistReceipt(input, { shopName = "" } = {}) {
   if (!amount) throw new ReceiptProblem(400, "The receipt needs the amount paid.");
   const note = String(input?.note ?? "").replace(/\r\n?/g, "\n").trim().slice(0, 1000);
   const subject = cleanSubject(`Payment received${invoiceNum ? ` for ${invoiceNum}` : ""} — ${shopName}`);
-  const html = `
-      <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;line-height:1.55;">
+  const html = shell(shopName, `
         <p style="margin:0 0 16px;">Hi ${esc(name || "there")},</p>
-        <p style="margin:0 0 16px;">Thank you — we received your payment of <strong>${esc(amount)}</strong>${invoiceNum ? ` for invoice <strong>${esc(invoiceNum)}</strong>` : ""}${paidOn ? ` on ${esc(paidOn)}` : ""}. It is marked paid.</p>
+        <p style="margin:0 0 16px;">Thank you, we received your payment of <strong>${esc(amount)}</strong>${invoiceNum ? ` for invoice <strong>${esc(invoiceNum)}</strong>` : ""}${paidOn ? ` on ${esc(paidOn)}` : ""}. It is marked paid.</p>
         ${note ? `<p style="white-space:pre-wrap;margin:0 0 16px;">${esc(note)}</p>` : ""}
-        <p style="margin:0;">— ${esc(shopName)}</p>
-      </div>`;
+        <p style="margin:0;">${esc(shopName)}</p>`);
   return { to: to[0], subject, html };
 }
 
@@ -82,12 +80,22 @@ function buildStockistNote(input, { shopName = "", payBase = "" } = {}) {
   const paras = asParas(text);
   const bill = input?.bill && typeof input.bill === "object" ? input.bill : null;
   if (bill) return { to: to[0], subject, html: billHtml(bill, { paras, asParas, shopName: String(shopName || "").trim() || pressName(null), payBase }) };
-  return { to: to[0], subject, html: `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;line-height:1.55;">${paras}</div>` };
+  return { to: to[0], subject, html: shell(String(shopName || "").trim() || pressName(null), paras) };
+}
+
+const FONT = "font-family:Archivo,'Helvetica Neue',Arial,sans-serif;color:#1f1e1b;";
+
+/** The shop's look around any words to a business: its name on the mint tile, then a white card. */
+function shell(shopName, inner) {
+  return `<div style="background:#efede8;padding:24px 12px;"><div style="${FONT}max-width:560px;margin:0 auto;font-size:16px;line-height:1.55;">
+    <div style="background:#a9e8c6;border-radius:24px;padding:22px 28px;font-size:19px;font-weight:700;">${esc(shopName)}</div>
+    <div style="background:#ffffff;border-radius:24px;padding:28px;margin-top:12px;">${inner}
+    </div></div></div>`;
 }
 
 /** The bill's layout: tables and inline styles, so every mail app draws it. */
 function billHtml(bill, { paras, asParas, shopName, payBase }) {
-  const font = "font-family:Archivo,'Helvetica Neue',Arial,sans-serif;color:#1f1e1b;";
+  const font = FONT;
   const pair = (v) => [line(v?.[0], 300), line(v?.[1], 40)];
   const row = ([label, value], strong) => `<tr><td style="${font}font-size:16px;line-height:1.4;padding:14px 12px 14px 0;border-top:1px solid #e4e1da;${strong ? "font-weight:700;" : ""}">${esc(label)}</td><td align="right" style="${font}font-size:16px;line-height:1.4;padding:14px 0;border-top:1px solid #e4e1da;white-space:nowrap;vertical-align:top;${strong ? "font-weight:700;" : ""}">${esc(value)}</td></tr>`;
   const rows = (Array.isArray(bill.rows) ? bill.rows : []).slice(0, 200).map(pair).filter(([label]) => label).map((r) => row(r, false)).join("");
@@ -99,22 +107,19 @@ function billHtml(bill, { paras, asParas, shopName, payBase }) {
     : /^https:\/\/[^\s"'<>]{4,500}$/i.test(url) ? asParas(`${line(bill.pay?.label, 60) || "Pay by card"}: ${url}`) : "";
   const more = String(bill.more ?? "").replace(/\r\n?/g, "\n").trim().slice(0, 4000);
   const title = line(bill.title, 120);
-  return `<div style="background:#efede8;padding:24px 12px;"><div style="${font}max-width:560px;margin:0 auto;font-size:16px;line-height:1.55;">
-    <div style="background:#a9e8c6;border-radius:24px;padding:22px 28px;font-size:19px;font-weight:700;">${esc(shopName)}</div>
-    <div style="background:#ffffff;border-radius:24px;padding:28px;margin-top:12px;">
+  return shell(shopName, `
       ${title ? `<h1 style="${font}font-size:28px;line-height:1.2;letter-spacing:-.02em;font-weight:700;margin:0 0 16px;">${esc(title)}</h1>` : ""}
       ${paras}
       ${rows || total ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0 4px;border-bottom:1px solid #e4e1da;">${rows}${total}</table>` : ""}
       ${button}
       ${more ? `<div style="margin-top:20px;">${asParas(more)}</div>` : ""}
-      <p style="margin:18px 0 0;font-size:14px;color:#67635b;">Questions? Reply to this email and it reaches ${esc(shopName)}.</p>
-    </div></div></div>`;
+      <p style="margin:18px 0 0;font-size:14px;color:#67635b;">Questions? Reply to this email and it reaches ${esc(shopName)}.</p>`);
 }
 
 async function handleStockistNote(reqBody, { db, sendEmail, secret, setupName = "", siteUrl = "" }) {
   let email;
   try {
-    email = buildStockistNote(reqBody, reqBody?.bill ? { shopName: await readShopName(db, setupName), payBase: siteUrl ? `${siteUrl}/track?invoicePay=` : "" } : {});
+    email = buildStockistNote(reqBody, { shopName: await readShopName(db, setupName), payBase: siteUrl ? `${siteUrl}/track?invoicePay=` : "" });
   } catch (err) {
     if (err instanceof ReceiptProblem) return { status: err.status, json: { error: err.message } };
     throw err;
@@ -127,4 +132,4 @@ async function handleStockistNote(reqBody, { db, sendEmail, secret, setupName = 
   return { status: 200, json: { sent: true, to: email.to } };
 }
 
-module.exports = { buildStockistReceipt, handleStockistReceipt, buildStockistNote, handleStockistNote, ReceiptProblem };
+module.exports = { shell, buildStockistReceipt, handleStockistReceipt, buildStockistNote, handleStockistNote, ReceiptProblem };

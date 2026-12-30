@@ -124,7 +124,7 @@ async function receiptPdf(facts) {
   put(w.total, 360, { font: bold, size: 13 }); put(facts.total, R, { font: bold, size: 13, right: true }); y -= 22;
   if (facts.refunded) { put(w.refunded, 360, { color: soft }); put(`-${facts.refunded}`, R, { right: true }); }
   const pages = doc.getPages();
-  if (pages.length > 1) pages.forEach((p, i) => { page = p; put(`${w.page} ${i + 1} / ${pages.length}`, R, { size: 9, color: soft, right: true, at: 34 }); });
+  if (pages.length > 1) pages.forEach((p, i) => { page = p; put(`${facts.number} · ${w.page} ${i + 1} / ${pages.length}`, R, { size: 9, color: soft, right: true, at: 34 }); });
   return Buffer.from(await doc.save());
 }
 
