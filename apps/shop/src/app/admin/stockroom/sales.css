@@ -38,14 +38,14 @@
 .rp-qr-link { font-size: var(--rp-text-sm); color: var(--rp-text-muted); overflow-wrap: anywhere; text-align: center; }
 
 /* Stockroom › Sheets: a row's control that isn't an input (a link, a switch) sits in the row's control column. */
-.rp-formrows > .rp-field > .rp-field-control { grid-area: control; justify-self: end; display: flex; align-items: center; gap: 8px; }
+.rp-formrows > .rp-field > .rp-field-control { grid-area: control; justify-self: end; display: flex; align-items: center; gap: var(--rp-gap-4); }
 @media (max-width: 767px) { .rp-formrows > .rp-field > .rp-field-control { justify-self: start; } }
-.rp:not(.studio-editor) .rp-sheet-title { margin: 0; padding: 20px 24px 8px; font: 600 15px/1.35 var(--rp-font-body); letter-spacing: -0.01em; }
+.rp:not(.studio-editor) .rp-sheet-title { margin: 0; padding: var(--rp-gap-9) var(--rp-gap-10) var(--rp-gap-4); font: 600 var(--rp-type-body)/1.35 var(--rp-font-body); letter-spacing: -0.01em; }
 /* All sales tiles (design polish, 18 November 2026): three across from a laptop up, the figures sized to their tile so a
    sum never breaks in the middle ("CA$4,990.0 / 0"), and each currency on a line of its own. */
 .rp-sr > .rp-tiles { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 .rp-sr > .rp-tiles > .rp-tile { container-type: inline-size; }
-.rp-sr > .rp-tiles .rp-tile-value { font-size: clamp(24px, 14cqi, 28px); overflow-wrap: normal; }
+.rp-sr > .rp-tiles .rp-tile-value { font-size: clamp(var(--rp-type-heading), 14cqi, var(--rp-type-display)); overflow-wrap: normal; }
 .rp-sr-amounts { display: flex; flex-wrap: wrap; column-gap: .4em; font-size: min(1em, 14cqi); }
 .rp-sr-amounts > span + span::before { content: "+ "; }
 .rp-sr-amounts[data-many] { font-size: min(.75em, 14cqi); }
@@ -54,12 +54,12 @@
 .rp-sr > .rp-tiles .rp-tile-value[data-words] { font-size: var(--rp-text-xl, 22px); line-height: 1.2; }
 /* Calmer admin (choice E): on a phone the stockroom's tiles are one row you swipe sideways. */
 @media (max-width: 767px) {
-  .rp-sr > .rp-tiles { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
-    margin-inline: calc(-1 * var(--rp-gutter, 20px)); padding: 2px var(--rp-gutter, 20px); scroll-padding-inline: var(--rp-gutter, 20px); }
+  .rp-sr > .rp-tiles { display: flex; gap: var(--rp-gap-4); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--rp-gutter, 20px)); padding: var(--rp-gap-1) var(--rp-gutter, 20px); scroll-padding-inline: var(--rp-gutter, 20px); }
   .rp-sr > .rp-tiles::-webkit-scrollbar { display: none; }
   .rp-sr > .rp-tiles > .rp-tile { flex: 0 0 auto; min-width: 150px; max-width: 78%; scroll-snap-align: start; }
-  .rp-sr > .rp-tiles .rp-tile-value { font-size: 22px; }
-  .rp-sr > .rp-tiles .rp-tile-value[data-words] { font-size: 18px; }
+  .rp-sr > .rp-tiles .rp-tile-value { font-size: var(--rp-type-heading); }
+  .rp-sr > .rp-tiles .rp-tile-value[data-words] { font-size: var(--rp-type-title); }
   .rp-sr > .rp-tiles .rp-tile-sub { font-size: var(--rp-text-xs); line-height: 1.35; }
 }
 
@@ -70,7 +70,7 @@
 .rp-btile-big .rp-sr-amounts { font-size: 1em; }
 .rp-btile-big .rp-sr-amounts[data-many] { font-size: .62em; line-height: 1.15; }
 /* The bar's colour as a small block, then the place in plain words: a column of filled pills shouted over the sales. */
-.rp-place { display: inline-flex; align-items: center; gap: 9px; color: var(--rp-text); font: 400 14px/1.3 var(--rp-font-body); white-space: nowrap; }
+.rp-place { display: inline-flex; align-items: center; gap: var(--rp-gap-5); color: var(--rp-text); font: 400 var(--rp-type-body)/1.3 var(--rp-font-body); white-space: nowrap; }
 .rp-place::before { content: ""; flex: none; width: 12px; height: 12px; border-radius: 4px; background: var(--rp-chart-mint, var(--rp-tile-mint)); }
 .rp-place[data-tone="sky"]::before { background: var(--rp-chart-sky, var(--rp-tile-sky)); }
 .rp-place[data-tone="apricot"]::before { background: var(--rp-chart-apricot, var(--rp-tile-apricot)); }
@@ -78,23 +78,23 @@
 .rp-sr-table .rp-sr-photo { width: 84px; padding-right: 0; }
 .rp-sr-table .rp-num { width: 150px; }
 .rp-sr-table .rp-sr-quiet { color: var(--rp-text-muted); }
-.rp-listcard > .rp-sr-more { padding: 14px 24px 8px; }
+.rp-listcard > .rp-sr-more { padding: var(--rp-gap-7) var(--rp-gap-10) var(--rp-gap-4); }
 @media (max-width: 767px) {
   .rp-sr-table .rp-sr-photo { width: 66px; }
   .rp-sr-table .rp-num { width: auto; }
 }
 .rp-sheet-when { display: none; }
 @media (max-width: 767px) {
-  .rp-sheet-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .rp-sheet-figures > div { padding: 12px; }
-  .rp-sheet-figures strong { font-size: 24px; }
+  .rp-sheet-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rp-gap-4); }
+  .rp-sheet-figures > div { padding: var(--rp-gap-6); }
+  .rp-sheet-figures strong { font-size: var(--rp-type-heading); }
   /* A phone keeps the name and the total: the date, where it sold and how many go under the name. */
   .rp-sheet-latest .rp-table { min-width: 0; }
   .rp-sheet-latest :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(4)) { display: none; }
-  .rp:not(.studio-editor) .rp-sheet-latest .rp-table-wrap { margin: 0; padding: 0 18px 8px; }
+  .rp:not(.studio-editor) .rp-sheet-latest .rp-table-wrap { margin: 0; padding: 0 var(--rp-gap-8) var(--rp-gap-4); }
   .rp:not(.studio-editor) .rp-sheet-latest .rp-table :is(th, td) { padding-left: 0; padding-right: 0; }
   .rp-sheet-when { display: block; margin-top: 2px; font-size: var(--rp-text-sm); font-weight: 400; color: var(--rp-text-muted); }
-  .rp:not(.studio-editor) .rp-sheet-title { padding: 18px 18px 4px; }
+  .rp:not(.studio-editor) .rp-sheet-title { padding: var(--rp-gap-8) var(--rp-gap-8) var(--rp-gap-2); }
 }
-.rp .rp-qr-detail { padding: 28px 20px; border-radius: var(--rp-corner-l); background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
+.rp .rp-qr-detail { padding: var(--rp-gap-11) var(--rp-gap-9); border-radius: var(--rp-corner-l); background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
 .rp .rp-qr-detail .rp-qr-link { color: inherit; }

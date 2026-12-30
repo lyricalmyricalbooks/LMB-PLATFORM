@@ -1,17 +1,17 @@
 /* Who someone is, beside their order or their message (CustomerBrief.tsx). Tokens only. */
-.cb { display: grid; gap: 12px; min-width: 0; }
+.cb { display: grid; gap: var(--rp-gap-6); min-width: 0; }
 .rp .cb p { margin: 0; }
-.rp .cb-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; font-size: 14px; line-height: 1.4; }
-.cb-line strong { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.rp .cb-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--rp-gap-1) var(--rp-gap-6); font-size: var(--rp-type-body); line-height: 1.4; }
+.cb-line strong { font-size: var(--rp-type-lead); font-weight: 600; letter-spacing: -0.01em; }
 .cb-line span { color: var(--rp-text-muted); }
-.cb-last { display: flex; align-items: center; gap: 12px; width: 100%; padding: 0; border: 0; background: none; color: var(--rp-text); font: 400 var(--rp-text-sm)/1.4 var(--rp-font-body); text-align: left; cursor: pointer; }
+.cb-last { display: flex; align-items: center; gap: var(--rp-gap-6); width: 100%; padding: 0; border: 0; background: none; color: var(--rp-text); font: 400 var(--rp-text-sm)/1.4 var(--rp-font-body); text-align: left; cursor: pointer; }
 .cb-last > span:last-child { min-width: 0; }
-.cb-last strong { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.cb-last strong { display: block; font-size: var(--rp-type-body); font-weight: 600; overflow-wrap: anywhere; }
 .cb-last span span { color: var(--rp-text-muted); }
 .cb-last:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-.cb-note { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--rp-corner-m); background: var(--rp-tile-lilac); color: var(--rp-on-tile); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.cb-note { display: grid; gap: var(--rp-gap-4); padding: var(--rp-gap-6) var(--rp-gap-7); border-radius: var(--rp-corner-m); background: var(--rp-tile-lilac); color: var(--rp-on-tile); font-size: var(--rp-type-body); line-height: 1.45; overflow-wrap: anywhere; }
 .rp .cb-note > p:not(.cb-tags) { white-space: pre-wrap; color: inherit; }
-.rp .cb-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; }
-.cb-tags span { padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, currentColor 12%, transparent); font-size: 13px; font-weight: 500; }
-.cb-page { display: inline-flex; align-items: center; justify-self: start; gap: 6px; min-height: 24px; color: var(--rp-text); font-size: 14px; font-weight: 600; text-underline-offset: 3px; }
+.rp .cb-tags { display: flex; flex-wrap: wrap; gap: var(--rp-gap-2) var(--rp-gap-3); }
+.cb-tags span { padding: var(--rp-gap-2) var(--rp-gap-5); border-radius: 999px; background: color-mix(in srgb, currentColor 12%, transparent); font-size: var(--rp-type-small); font-weight: 500; }
+.cb-page { display: inline-flex; align-items: center; justify-self: start; gap: var(--rp-gap-3); min-height: 24px; color: var(--rp-text); font-size: var(--rp-type-body); font-weight: 600; text-underline-offset: 3px; }
 .cb :is(.cb-last, .cb-page):focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 3px; border-radius: var(--rp-corner-s); }

@@ -26,6 +26,20 @@
 :root {
   --rp-corner-s: 12px; --rp-corner-m: 16px; --rp-corner-l: 22px;
 }
+/* Text sizes and spacing, in one place, read the same way as the corners above. Figures over 36px (the big numbers and
+   hero lines), marks under 9px, 1px nudges and layout gaps over 32px stay as written. sizes.test.js fails on a typed one. */
+:root {
+  --rp-type-tiny: 11px;    /* stamps, badges, uppercase labels */
+  --rp-type-small: 13px;   /* captions, hints, table notes */
+  --rp-type-body: 15px;    /* the admin's ordinary words and buttons */
+  --rp-type-lead: 17px;    /* row titles and leading lines */
+  --rp-type-title: 20px;   /* card and dialog titles */
+  --rp-type-heading: 24px; /* section headings and tile figures */
+  --rp-type-display: 28px; /* page titles */
+  --rp-type-hero: 34px;    /* the largest headline */
+  --rp-gap-1: 2px; --rp-gap-2: 4px; --rp-gap-3: 6px; --rp-gap-4: 8px; --rp-gap-5: 10px; --rp-gap-6: 12px;
+  --rp-gap-7: 14px; --rp-gap-8: 16px; --rp-gap-9: 20px; --rp-gap-10: 24px; --rp-gap-11: 28px; --rp-gap-12: 32px;
+}
 :root {
   --rp-page-light: #faf6ec;
   --rp-page-dark: #262624;

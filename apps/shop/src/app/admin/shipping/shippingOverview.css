@@ -1,28 +1,28 @@
 /* Settings › Shipping › Overview (handoff frame 1a). Admin tokens only. */
-.shp-ov { display: grid; gap: 16px; min-width: 0; }
-.shp-issues { border-radius: var(--rp-corner-l); padding: 20px 26px; display: grid; gap: 12px; background: var(--rp-tile-apricot); color: var(--rp-on-tile, var(--rp-text)); }
+.shp-ov { display: grid; gap: var(--rp-gap-8); min-width: 0; }
+.shp-issues { border-radius: var(--rp-corner-l); padding: var(--rp-gap-9) var(--rp-gap-10); display: grid; gap: var(--rp-gap-6); background: var(--rp-tile-apricot); color: var(--rp-on-tile, var(--rp-text)); }
 .shp-issues[data-tone="look"] { background: var(--rp-surface); color: var(--rp-text); }
-.shp-issues h2 { margin: 0; font: 600 18px/1.25 var(--rp-font-body); letter-spacing: -.01em; }
-.shp-issues ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.shp-issues li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 14px; border-radius: var(--rp-corner-m); background: color-mix(in srgb, var(--rp-surface) 55%, transparent); font-size: 14px; line-height: 1.4; }
+.shp-issues h2 { margin: 0; font: 600 var(--rp-type-title)/1.25 var(--rp-font-body); letter-spacing: -.01em; }
+.shp-issues ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--rp-gap-4); }
+.shp-issues li { display: flex; align-items: center; justify-content: space-between; gap: var(--rp-gap-6); padding: var(--rp-gap-5) var(--rp-gap-5) var(--rp-gap-5) var(--rp-gap-7); border-radius: var(--rp-corner-m); background: color-mix(in srgb, var(--rp-surface) 55%, transparent); font-size: var(--rp-type-body); line-height: 1.4; }
 .shp-issues[data-tone="look"] li { background: var(--rp-canvas); }
-.shp-issues li small { font-size: 13px; color: inherit; opacity: .8; }
-.shp-issues li .spw-pill { padding: 7px 14px; font-size: 13px; }
-.shp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
-.shp-head h2 { margin: 0; font: 600 20px/1.2 var(--rp-font-body); letter-spacing: -.02em; }
-.shp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
-.shp-card { display: grid; gap: 4px; align-content: start; text-align: left; border: 0; border-radius: var(--rp-radius-lg); padding: 8px 8px 20px; background: var(--rp-surface); color: var(--rp-text); font: inherit; cursor: pointer; }
-.shp-card > * { padding-inline: 14px; }
-.shp-card .rp-photostack { gap: 6px; margin-bottom: 12px; padding: 0; }
+.shp-issues li small { font-size: var(--rp-type-small); color: inherit; opacity: .8; }
+.shp-issues li .spw-pill { padding: var(--rp-gap-4) var(--rp-gap-7); font-size: var(--rp-type-small); }
+.shp-head { display: flex; align-items: center; justify-content: space-between; gap: var(--rp-gap-6); margin-top: 4px; }
+.shp-head h2 { margin: 0; font: 600 var(--rp-type-title)/1.2 var(--rp-font-body); letter-spacing: -.02em; }
+.shp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--rp-gap-8); }
+.shp-card { display: grid; gap: var(--rp-gap-2); align-content: start; text-align: left; border: 0; border-radius: var(--rp-radius-lg); padding: var(--rp-gap-4) var(--rp-gap-4) var(--rp-gap-9); background: var(--rp-surface); color: var(--rp-text); font: inherit; cursor: pointer; }
+.shp-card > * { padding-inline: var(--rp-gap-7); }
+.shp-card .rp-photostack { gap: var(--rp-gap-3); margin-bottom: 12px; padding: 0; }
 .shp-card .rp-photostack .rp-photo { flex: 1 1 0; width: auto; height: 128px; margin: 0; border-radius: var(--rp-corner-m); box-shadow: none; }
-.shp-card b { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; letter-spacing: -.015em; }
-.shp-card small { font: 400 13px/1.4 var(--rp-font-body); color: var(--rp-text-subtle); }
-.shp-card span { font-size: 13px; color: var(--rp-text-muted); overflow-wrap: anywhere; }
-.shp-card strong { font-size: 15px; font-weight: 600; margin-top: 2px; }
+.shp-card b { display: flex; align-items: center; gap: var(--rp-gap-4); font-size: var(--rp-type-title); font-weight: 600; letter-spacing: -.015em; }
+.shp-card small { font: 400 var(--rp-type-small)/1.4 var(--rp-font-body); color: var(--rp-text-subtle); }
+.shp-card span { font-size: var(--rp-type-small); color: var(--rp-text-muted); overflow-wrap: anywhere; }
+.shp-card strong { font-size: var(--rp-type-body); font-weight: 600; margin-top: 2px; }
 .shp-card:hover { box-shadow: inset 0 0 0 1.5px var(--rp-border-strong); }
 .shp-card:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 @media (max-width: 900px) {
-  .shp-issues { padding: 16px 18px; }
+  .shp-issues { padding: var(--rp-gap-8) var(--rp-gap-8); }
   .shp-issues li { flex-direction: column; align-items: stretch; }
   .shp-issues li .spw-pill { align-self: flex-start; min-height: 40px; }
 }
@@ -30,7 +30,7 @@
 /* Shipping's own tabs sit where other pages' sub-page pills sit, so on a laptop they take those pills' size
    (31px, 13px type, 16px sides) instead of the larger in-page tabs (8 December 2026 polish). Touch screens keep 44px. */
 @media (hover: hover) and (pointer: fine) {
-  :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings-own-tabs .rp-tabs .rp-tab { min-height: 31px; padding: 0 16px; font-size: 13px; }
+  :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings-own-tabs .rp-tabs .rp-tab { min-height: 31px; padding: 0 var(--rp-gap-8); font-size: var(--rp-type-small); }
 }
 
 /* The settings list takes some of a laptop's width: when the delivery places lose the room, their drawing steps aside. */

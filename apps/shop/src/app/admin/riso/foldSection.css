@@ -11,7 +11,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--rp-space-3);
-  padding: 20px;
+  padding: var(--rp-gap-9);
   border-radius: var(--rp-radius-lg);
   background: var(--rp-surface);
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -21,12 +21,12 @@
   min-width: 0;
   flex: 1 1 240px;
   display: grid;
-  gap: 2px;
+  gap: var(--rp-gap-1);
 }
 
 .rp-fold-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--rp-type-title);
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: -0.02em;
@@ -36,7 +36,7 @@
 
 .rp-fold-summary {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--rp-type-small);
   line-height: 1.45;
   color: var(--rp-text-muted);
   text-wrap: pretty;
@@ -51,7 +51,7 @@
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--rp-gap-3);
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -83,6 +83,6 @@
 }
 
 /* Among a card's own fields the closed row gets the fields' ground, so it reads as one thing to open. */
-.rp-card .rp-stack > .rp-fold > .rp-fold-row { padding: 14px 16px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
-.rp-card .rp-stack > .rp-fold .rp-fold-title { font-size: 15px; letter-spacing: -0.01em; }
+.rp-card .rp-stack > .rp-fold > .rp-fold-row { padding: var(--rp-gap-7) var(--rp-gap-8); border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
+.rp-card .rp-stack > .rp-fold .rp-fold-title { font-size: var(--rp-type-body); letter-spacing: -0.01em; }
 .rp:not(.studio-editor) .rp-card .rp-stack > .rp-fold > .rp-fold-row .rp-fold-toggle { background: var(--rp-surface); }

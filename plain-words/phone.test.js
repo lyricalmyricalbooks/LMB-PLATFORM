@@ -15,7 +15,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const file = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+// Sheets name their text sizes and spacing (adminThemes.css); the checks below read the sizes behind the names.
+const SIZES = Object.fromEntries([...file("shared/admin-look/adminThemes.css").matchAll(/(--rp-(?:type|gap)-[a-z0-9]+):\s*(\d+px)/g)].map((m) => [m[1], m[2]]));
+const read = (path) => file(path).replace(/var\((--rp-(?:type|gap)-[a-z0-9]+)\)/g, (name, size) => SIZES[size] ?? name);
 
 const PAGES = {
   "sign-up": { html: "signup/index.html", scripts: ["signup/app.js"] },
