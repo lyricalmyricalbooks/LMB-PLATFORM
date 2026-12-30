@@ -27,10 +27,20 @@ html[data-studio-mode="edit"] .fm-band-word[data-theme-field], html[data-studio-
 .fm-stand-words > .fm-card-price-wrap.fm-card-price-wrap { font-family: var(--body-font); font-size: inherit; font-weight: 400; color: inherit; }
 .fm-stand-words .fm-card-price-old { margin-right: 6px; opacity: max(.75, var(--fg-faint, 0)); }
 @media (max-width: 767px) {
-  .fm-band-in[data-at^="top"] .fm-band-note { margin: auto 0 14px; }
-  .fm-band[data-opening] .fm-band-word[data-at^="top"] { top: 116px; }
-  /* On a phone the products fill the foot of the band from side to side: a word down there would be behind them. */
-  .fm-band-word[data-at^="bottom"] { top: 44px; bottom: auto; }
+  /* On a phone three products side by side are small: the band is as tall as its word and its products, never an empty block
+     between them. A photo's shape isn't known before it loads, so its frame keeps a set height (less than twice its width, and
+     nothing jumps) and the frames start behind the word, as on a computer. A third
+     of the word is covered at most, and more only when the owner picks Short; a line of words under it always stays clear. */
+  .fm-band { --word-top: 44px; --word-lift: .33; }
+  .fm-band[data-opening] { --word-top: 116px; }
+  .fm-band[data-tall="short"] { --word-lift: .6; }
+  .fm-band.fm-band .fm-band-in { min-height: 0; padding-top: 0; }
+  .fm-band .fm-band-in::before { --word-h: calc(var(--band-lines, 1) * .8 * min(560px, (100cqi - 16px) / (var(--band-letters, 6) * var(--band-letter, .56)))); content: ""; flex: none; height: calc(var(--word-top) + var(--word-h) + var(--word-room, calc(-1 * var(--word-lift) * var(--word-h)))); }
+  .fm-band:has(.fm-band-note) { --word-room: 20px; }
+  .fm-band-in[data-at] .fm-band-note { margin: 0; }
+  .fm-band .fm-stand-photo img { --stand-w: calc((100vw - 2 * var(--page-side, 20px) - (var(--stand-n, 3) - 1) * var(--stand-gap)) / var(--stand-n, 3)); height: min(calc(var(--stand-h) * var(--stand, 1)), calc(var(--stand-w) * 1.9)); }
+  /* The products fill the foot of the band from side to side: a word down there would be behind them. */
+  .fm-band > .fm-band-in > .fm-band-word[data-at] { top: var(--word-top); bottom: auto; }
 }
 @media (min-width: 768px) {
   .fm-band-in { min-height: clamp(620px, 100svh, 900px); padding: 104px var(--page-side, 28px) 44px; }
