@@ -156,7 +156,7 @@
 .rp-page-tab-name { display: inline-flex; align-items: center; gap: var(--rp-gap-4); }
 .rp-page-tabs:not([data-layout="column"]) .rp-page-tab { min-height: 42px; padding: 0 var(--rp-gap-8) 0 var(--rp-gap-7); font-size: var(--rp-type-body); }
 /* Six to eight tabs on a laptop: a little closer together, so the last one doesn't drop to a row of its own. */
-@media (min-width: 1024px) and (max-width: 1399.98px) {
+@media (min-width: 1024px) and (max-width: 1599.98px) {
   .rp-page-tabs:not([data-layout="column"]) .rp-page-tabs-group:has(> .rp-page-tab:nth-child(6)) { gap: var(--rp-gap-3); }
   .rp-page-tabs:not([data-layout="column"]) .rp-page-tabs-group:has(> .rp-page-tab:nth-child(6)) .rp-page-tab { padding: 0 var(--rp-gap-6) 0 var(--rp-gap-5); }
 }
