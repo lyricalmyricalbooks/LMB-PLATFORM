@@ -1953,6 +1953,50 @@ await check("Footer: each of the six layouts redraws the footer and keeps the sa
   await page.locator("[data-piece-row=brand]").waitFor({ timeout: 5000 });
 });
 
+await check("Footer: the six shaped footers keep every link, and each one's own setting changes it", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openFooterPanel(page);
+  const preview = page.frames().find(f => /preview=true/.test(f.url())), own = page.locator("[data-footer-own]");
+  const read = (selector, prop) => preview.evaluate(([s, k]) => { const e = document.querySelector(s); return e ? k ? getComputedStyle(e)[k] : e.textContent : ""; }, [selector, prop]);
+  const until = async (get, before, why) => { for (let i = 0; i < 40; i++) { if (await get() !== before) return; await page.waitForTimeout(150); } throw new Error(why); };
+  const pick = async tile => {
+    await page.locator(`[data-footer-layout-choice=${tile}]`).click();
+    await page.locator(`[data-footer-layout-choice=${tile}][aria-pressed=true]`).waitFor({ timeout: 5000 });
+    await preview.waitForFunction(t => document.querySelector("footer")?.dataset.footerShape === t, tile, { timeout: 10000 });
+    if (shots) { await page.waitForTimeout(500); await page.screenshot({ path: `${shots}/footer-${tile}.png` }); }
+    const words = (await read("footer")).toLowerCase();
+    for (const link of ["about", "contact"]) if (!words.includes(link)) throw new Error(`${tile} lost the link "${link}"`);
+    if (await preview.evaluate(() => document.querySelector("footer").scrollWidth > innerWidth + 1)) throw new Error(`${tile} is wider than the page`);
+  };
+  for (const tile of ["boxes", "tiles", "ticket"]) await pick(tile);
+  if (!await read("footer .fm-footer-signup")) throw new Error("the ticket has no sign-up");
+  await pick("picture");
+  const left = () => preview.evaluate(() => document.querySelector("footer .fm-fx-pic").getBoundingClientRect().left);
+  const before = await left();
+  await own.locator("[data-studio-pills=picture-side] [data-pill=right]").click();
+  await until(left, before, "the picture stayed on the left");
+  await own.locator("[data-copy-key=footerInviteHeading] :is(input,textarea)").fill("Come and see us");
+  await preview.locator("footer").getByText("Come and see us").waitFor({ timeout: 10000 });
+  await pick("moving");
+  await own.locator("[data-copy-key=footerMovingLine] :is(input,textarea)").fill("Made slowly");
+  await until(() => read("footer .fm-fx-line .sr-only"), "Your Press", "the line kept the name");
+  await pick("links");
+  await page.locator("[data-piece-row=links] .studio-tree-label").click();
+  await page.getByRole("button", { name: /^About/ }).first().click();
+  await page.locator("[data-footer-note]").fill("Who we are");
+  await preview.locator("footer .fm-fx-row small").getByText("Who we are").waitFor({ timeout: 10000 });
+  await page.locator("[data-studio-pills=link-strong] [data-pill=strong]").click();
+  await preview.locator("footer .fm-fx-row[data-strong]").waitFor({ timeout: 10000 });
+  const design = await savedDraft(page);
+  if ((design.storefront?.footerDesign ?? design.footerDesign) !== "links") throw new Error("the picked footer was not saved");
+  await settingsBack(page).click();
+  await settingsBack(page).click();
+  await pick("moving");
+  // Last, because a click on the page also opens the settings of what was clicked.
+  await preview.locator("footer .fm-fx-pause").click();
+  if (await read("footer .fm-fx-run", "animationPlayState") !== "paused") throw new Error("the line can't be stopped");
+});
+
 await check("Footer: opening hours are added, typed and taken out, and the sign-up moves into the footer", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openFooterPanel(page);

@@ -22,3 +22,23 @@ Layouts `giant` (tile "Edge to edge"; "Big name" was taken by the classic header
 **A fault found on the way:** "Stays at the top" did nothing on the home, shop and category pages of every website: `MainSite`'s wrapper had
 `overflow-y-auto`, which makes it the thing that scrolls for `position: sticky`. It is `overflow-x-clip` now. Never put `overflow: auto` or
 `hidden` on a parent of the header.
+
+**And another:** in the designer, opening the header scrolls to it, and a header that stays put is always in sight, so nothing moved and an
+opening photo stayed out of view. `reveal` in `previewBridge.ts` goes to the top of the page for a part inside such a header.
+
+## Footers
+
+Layouts `boxes`, `links` ("Big links"), `tiles`, `picture` ("Picture beside"), `ticket`, `moving` ("Moving line"): values of the same
+`footerDesign` setting (`features/site/footerStyle.ts`; `FOOTER_SHAPES` in `footerShapes.ts`).
+
+- `footerShapes.ts` (pure: places, colours, all the CSS) and `FooterShapes.tsx` (the drawing). `StoreFooter` still makes every piece once
+  (sign-up, hours, policies, small print) and hands them over; never fetch or build a piece there.
+- Boxes and Tiles: `placeCells` packs whatever the shop shows, four across and two on phones, and the calmest one in a row grows, so there
+  is never a hole. The test goes through every combination.
+- Boxes, Tiles, Ticket and Moving line hold the sign-up AND the name; the older Card, Sign-up first and Side by side put it in the name's place.
+- Tiles take the shop's four `bandColor` colours (shared with categories). The photo (`footerPhotoUrl`) has a place of its own in Tiles and
+  Picture beside, and lies behind the others.
+- Own settings: `footerPictureSide`, `footerPaperColor`, `footerMovingSpeed`; words `footerInviteHeading`, `footerInviteText`,
+  `footerMovingLine`, `footerMovingMark`. A link can say a few words beside itself and stand out (`MenuItem.note`, `.strong`; Big links only).
+- What they place themselves (columns, alignment, dividers, where the icons sit) is one rule in `quietSettings.ts` (`FOOTER_PLACED`).
+- Moving line stands still for people who turned motion off, has a pause button, and is read out once.

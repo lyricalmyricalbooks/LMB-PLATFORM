@@ -33,6 +33,7 @@ export const TEXT_SUBSECTIONS: Record<string, WordTopic[]> = {
   Footer: all(
     ["About & headings", "lines", /^footer(About|ExploreHeading|ConnectHeading|NavHeading|Wordmark|LegalHeading)$/],
     ["Address & opening hours", "clock", /^footer(Location|Hours)/],
+    ["Picture beside and Moving line", "lines", /^footer(Invite|Moving)/],
     ["Links", "link", /^(footer(Link|\w+Aria|Admin)|\w+FooterLink$)/],
     ["Policy links", "list", /^policyTitle/],
     ["Prices drop-down", "price", /^footerCurrency/],

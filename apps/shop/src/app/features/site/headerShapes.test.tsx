@@ -41,6 +41,8 @@ describe("which links", () => {
     expect(kids({})).toEqual(["Tall mugs"]);
     expect(kids({ label: "Tall ones" })).toEqual(["Tall ones"]);
     expect(kids({ hidden: true })).toEqual([]);
+    const photos = { ...design, navOneList: true, navLinkOverrides: { "cat:mugs": { photos: true } } };
+    expect((shapeLinks("boxes", photos, headerNav(photos, categories, pages, "Shop"), categories).find((i) => i.key === "cat:mugs") as any).photos).toBe(true);
     expect(kids({ phoneOnly: true })).toEqual([]);
   });
   it("gives the list under a coloured box the header's words, not the box's", () => {

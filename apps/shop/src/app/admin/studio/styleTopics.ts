@@ -237,9 +237,9 @@ export const STYLE_TOPICS: Record<string, TopicSpec[]> = {
   ],
   // ── Bottom of every page ──
   footer: [
-    topic("layout", "Layout", "layout", set("", "footerDesign=Design", "footerLayout=Columns", "footerColumns=Several columns", "footerNavigationLayout=Links set out as", "footerCardRadius=Round corners"),
+    topic("layout", "Layout", "layout", set("", "footerDesign=Design", "footerLayout=Columns", "footerColumns=Several columns", "footerNavigationLayout=Links set out as", "footerCardRadius=Round corners", "footerPictureSide=Side of the picture", "footerMovingSpeed=Speed of the moving line"),
       set("Space", "footerPaddingY=Around the links", "footerPaddingYMobile=Around the links, phones", "footerLinksSpace=Above the links", "footerColumnGap=Between groups", "footerLinkGap=Between links", "footerBarPaddingY=Around the bottom row")),
-    topic("colours", "Colours", "colour", set("", "footerBg=Background", "footerTextColor=Words and links", "footerLinkHoverColor=Links when pointed at", "footerHeadingColor=Headings"), set("Photo behind it", "footerPhotoUrl=Photo", "footerPhotoShade=Colour over it"), sw("showFooterDividers=Thin lines", "footerDividerColor=Colour"),
+    topic("colours", "Colours", "colour", set("", "footerBg=Background", "footerTextColor=Words and links", "footerLinkHoverColor=Links when pointed at", "footerHeadingColor=Headings", "footerPaperColor=Paper of the ticket"), set("Photo", "footerPhotoUrl=Photo", "footerPhotoShade=Colour over it"), sw("showFooterDividers=Thin lines", "footerDividerColor=Colour"),
       set("Accent", "footerAccentColor=Colour", "footerGroupHeadingsAccent=Bright headings"), sw("showFooterAccentLine=Coloured line on top", "footerAccentLineWidth=Thickness")),
     topic("logo", "Logo and name", "logo", set("Logo", "footerLogo=Which logo", "footerLogoUrl=Its own picture", "footerLogoWidth=Width"), set("Name", "footerBigName=Large at the foot", "footerGiantSize=Big name size", "footerNameFit=Edge to edge", "footerNameLast=At the very bottom"),
       set("Where they sit", "footerBrandAlign=Side", "footerBrandVAlign=Height", "footerBrandCenterMobile=In the middle on phones", "showFooterBrandDivider=Line beside them")),
