@@ -27,8 +27,11 @@ export function backWords({ title, shop, owner = "", me, french = false }) {
 }
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** A put-back that stopped halfway: it is finished by pressing it again. */
+const halfBack = (item) => item.state === "back" && item.back?.done === false;
 /** Where one stands, as [level, words]. */
 export function standsAt(item) {
+  if (halfBack(item)) return ["warn", "Not back yet"];
   if (item.state === "back") return ["good", "Put back"];
   if (item.gone) return ["none", "The owner deleted it"];
   if (item.onSale) return ["bad", "On sale again"];
@@ -62,9 +65,9 @@ export function createTakeDownsPage({ el, api, host, addButton, day, unread, wai
   }
 
   function draw() {
-    const groups = { down: view.items.filter((item) => item.state === "down"), back: view.items.filter((item) => item.state === "back") };
+    const groups = { down: view.items.filter((item) => item.state === "down" || halfBack(item)), back: view.items.filter((item) => item.state === "back" && !halfBack(item)) };
     if (!groups[shown].length) shown = groups.down.length || !groups.back.length ? "down" : "back";
-    const order = (item) => (item.onSale || item.copy ? 0 : item.answered ? 1 : 2);
+    const order = (item) => (item.onSale || item.copy || halfBack(item) ? 0 : item.answered ? 1 : 2);
     const list = el("div", {});
     const fill = () => list.replaceChildren(groups[shown].length ? rows({ el }, [...groups[shown]].sort((a, b) => order(a) - order(b) || b.at.localeCompare(a.at)).map((item) => {
       const [level, words] = standsAt(item);
@@ -181,9 +184,9 @@ export function createTakeDownsPage({ el, api, host, addButton, day, unread, wai
       !item.ticketId && !item.testShop && !item.gone ? press("Tell the owner why", "secondary", () => tellOwner(item)) : null,
       item.ticketId ? press(item.answered ? "Read their answer" : "See your email", item.answered && !item.onSale ? "primary" : "secondary", () => { closeDrawer(); openTicket(item.ticketId); }) : null,
       item.gone ? null : press("Put it back", "secondary", () => putBack(item)),
-    ] : [];
+    ] : halfBack(item) ? [press("Finish putting it back", "primary", () => putBack(item))] : [];
     openDrawer(item.title, null, [
-      facts({ el }, [["Shop", item.shopName], ["Now", words], ["Why", item.why], item.address ? ["Its page", link(item.address, "Open it")] : null, item.state === "back" && item.back?.onSale === false ? ["On sale", "Not yet: it wasn’t on sale before, or the owner changed it since"] : null]),
+      facts({ el }, [["Shop", item.shopName], ["Now", words], ["Why", item.why], item.address ? ["Its page", link(item.address, "Open it")] : null, item.state === "back" && !halfBack(item) && item.back?.onSale === false ? ["On sale", "Not yet: it wasn’t on sale before, or the owner changed it since"] : null]),
       el("ul", { className: "cr-steps-taken" }, ...steps.map((words) => el("li", { textContent: words }))),
       said, el("div", { className: "cr-card-actions" }, ...actions, press(`See ${item.shopName}`, "ghost", () => { closeDrawer(); openShop(item.shopId); })),
     ]).classList.add("cr-fix");
