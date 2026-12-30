@@ -742,7 +742,8 @@ function eventActions({
     try {
       // The owner just flipped the Events switch (Settings › Ways to sell): the website's links follow, on or off.
       if (op === "hint") return res.status(200).json({ ok: true, eventsLive: (await tellWebsite()) === true });
-      if (!(await featureOn())) return fail(res, 403, "Events aren't turned on for this shop.", "off");
+      // The books read past sales whether the way is on or off: money that came in stays in the reports and tax returns.
+      if (op !== "payments" && !(await featureOn())) return fail(res, 403, "Events aren't turned on for this shop.", "off");
       const nowMs = now().getTime();
       if (op === "list") {
         const list = await readEvents();
@@ -789,6 +790,16 @@ function eventActions({
         const list = snap.docs.map((d) => adminOrder(d.id, d.data())).filter((o) => o.status === "paid" || o.status === "refunded")
           .sort((a, b) => Number(a.status === "refunded") - Number(b.status === "refunded") || String(b.paidAt).localeCompare(String(a.paidAt)));
         return res.status(200).json({ orders: list });
+      }
+      if (op === "payments") {
+        // Every paid ticket order, for Bookkeeping and the Tax centre (no names or emails: the books never need them).
+        const snap = await orders().where("paidAt", ">", "").orderBy("paidAt", "desc").limit(5000).get();
+        const payments = snap.docs.map((d) => [d.id, d.data()]).filter(([, o]) => o.chargedMinor > 0).map(([id, o]) => ({
+          id, name: o.eventTitle || "", chargedMinor: o.chargedMinor, refundedMinor: o.refundedMinor || 0, taxMinor: o.taxMinor || 0, taxLines: o.taxLines || [],
+          refunds: (o.refunds || []).filter((r) => r.amountMinor > 0).map((r) => ({ at: r.at, amountMinor: r.amountMinor })),
+          currency: o.currency || currency(), paidAt: o.paidAt, test: o.mode === "test",
+        }));
+        return res.status(200).json({ payments });
       }
       if (op === "writeGuests") {
         // The owner's own words to everyone with a ticket (or the orders in `orderIds`), a few per call: ownerMessage.js.

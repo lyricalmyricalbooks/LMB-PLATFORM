@@ -3,6 +3,7 @@
 // moneyReports.ts, stock value in stockValue.ts, invoices in invoiceMake.ts, sales tax in taxPeriods.ts, artist shares in
 // ArtistPayouts.tsx, the year report in yearReport.ts), so a number here is the number those pages show. The page is
 // ReportsView.tsx; nothing here writes anything.
+import { roundCents as cents } from "@stockroom/money.js";
 import { chargesBetween, normalizeRecurring, recurringStatus } from "@stockroom/recurring.js";
 import { receiptRefsOf } from "@stockroom/receipt-storage.js";
 import { toCsv } from "@stockroom/csv.js";
@@ -30,7 +31,6 @@ type Row = Record<string, any>;
 const pad = (n: number) => String(n).padStart(2, "0");
 export const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const addDays = (key: string, n: number) => { const d = new Date(`${key}T12:00:00`); d.setDate(d.getDate() + n); return dayKey(d); };
-const cents = (n: number) => Math.round(n * 100) / 100;
 const msDay = (ms: number) => dayKey(new Date(ms));
 const lastOfMonth = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 

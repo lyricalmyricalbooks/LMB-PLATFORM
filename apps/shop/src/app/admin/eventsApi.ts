@@ -31,7 +31,7 @@ export type CancelAnswer = { ok: true; done: number; amountMinor: number; failed
 /** What a refund answers: the money sent back and the order as it now stands (`already`: a second tap, nothing new). */
 export type MoveAnswer = { ok: true; told: boolean; order: TicketOrder };
 export type RefundAnswer = { ok: true; already?: boolean; amountMinor: number; order: TicketOrder };
-export type EventsAdminOp = "list" | "saveEvent" | "deleteEvent" | "orders" | "resendTickets" | "hint" | "checkIn" | "refund" | "cancelEvent" | "moveOrder" | "writeGuests";
+export type EventsAdminOp = "list" | "saveEvent" | "deleteEvent" | "orders" | "resendTickets" | "hint" | "checkIn" | "refund" | "cancelEvent" | "moveOrder" | "writeGuests" | "payments";
 /** What the door hears back for one code: whose ticket it is, and whether it was already used. */
 export type DoorAnswer = {
   ok: true; already: boolean; arrived: number;

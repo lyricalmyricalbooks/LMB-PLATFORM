@@ -4,7 +4,7 @@ import { roundCents } from "@stockroom/money.js";
 import { csvRow } from "@stockroom/csv.js";
 import { fileStem } from "@stockroom/shop-profile.js";
 import { mileageYear } from "./mileage";
-import { MEMBERSHIP_SOURCE, SERVICE_SOURCE, serviceLedgerRows } from "./serviceSales";
+import { OTHER_SALES, SERVICE_SOURCE, serviceLedgerRows } from "./serviceSales";
 import type { TaxSeasonInput } from "./taxSeason";
 import { SHOP_CURRENCY } from "../moneySign";
 
@@ -37,12 +37,13 @@ export function figuresWithServices(input: TaxSeasonInput, y: string, period: Re
     r.services = revenue;
     r.bookStats.push({ title: "Bookings", units: visits.length, revenue, unitCost: 0, cogs: 0, shares: 0, net: revenue });
   }
-  // Memberships: each payment is revenue (no cost of goods, no artist share).
-  const paid = serviceLedgerRows(input.serviceSales, y, SHOP_CURRENCY).filter((row) => row.sourceType === MEMBERSHIP_SOURCE);
-  if (paid.length) {
+  // Memberships, tickets and rentals: each payment is revenue (no cost of goods, no artist share).
+  for (const way of OTHER_SALES) {
+    const paid = serviceLedgerRows(input.serviceSales, y, SHOP_CURRENCY).filter((row) => row.sourceType === way.source);
+    if (!paid.length) continue;
     const revenue = paid.reduce((sum, row) => sum + row.baseAmount, 0);
     r.revenue += revenue;
-    r.bookStats.push({ title: "Memberships", units: paid.length, revenue, unitCost: 0, cogs: 0, shares: 0, net: revenue });
+    r.bookStats.push({ title: way.name, units: paid.filter((row) => !row.refund).length, revenue, unitCost: 0, cogs: 0, shares: 0, net: revenue });
   }
   r.revenue = roundCents(r.revenue);
   r.profit = roundCents(r.revenue - r.cogs - r.opex - r.shares);
@@ -68,10 +69,10 @@ export function yearReportCsv(input: TaxSeasonInput, year: number | string): { t
     }
   }
   for (const row of serviceLedgerRows(input.serviceSales, y, SHOP_CURRENCY)) {
-    if (row.sourceType !== SERVICE_SOURCE && row.sourceType !== MEMBERSHIP_SOURCE) continue;
+    const other = OTHER_SALES.find((way) => way.source === row.sourceType);
+    if (row.sourceType !== SERVICE_SOURCE && !other) continue;
     const gross = row.baseAmount.toFixed(2);
-    const member = row.sourceType === MEMBERSHIP_SOURCE;
-    csv += csvRow([row.date, member ? "Membership" : "Booking", member ? "Memberships" : "Bookings", "Sale", row.desc, "", gross, 0, 0, 0, gross]) + "\n";
+    csv += csvRow([row.date, other ? other.one : "Booking", other ? other.name : "Bookings", "Sale", row.desc, "", gross, 0, 0, 0, gross]) + "\n";
   }
   // Business drives, one line each. They cost no money by themselves, so they stay out of the profit; what they are
   // worth on the tax return is the line after the summary (mileage.ts).

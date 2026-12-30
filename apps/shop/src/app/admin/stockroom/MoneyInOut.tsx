@@ -74,7 +74,7 @@ export function MoneyInOut({ records, rows, orders, currency, span, spanText, to
   const live = canChange && view ? () => { if (view.addOn.on) void another(); else window.location.hash = "#settings/plan"; } : undefined;
   const stuck = view?.banks.find((b) => b.needsSignIn);
   const open = accounts.find((a) => a.id === account) || null;
-  const came = rows.reduce((t, r) => (counts(r) && r.isIncome ? t + (Number(r.baseAmount) || 0) : t), 0), went = rows.reduce((t, r) => (counts(r) && !r.isIncome ? t + (Number(r.baseAmount) || 0) : t), 0);
+  const came = rows.reduce((t, r) => (counts(r) && isIn(r) ? t + (Number(r.baseAmount) || 0) : t), 0), went = rows.reduce((t, r) => (counts(r) && !isIn(r) ? t + (r.refund ? -1 : 1) * (Number(r.baseAmount) || 0) : t), 0);
   const bookDays = useMemo(() => ledgerDays(rows, ...spanDays(span, today, rows)), [rows, span, today]);
 
   return (
@@ -105,6 +105,8 @@ export function MoneyInOut({ records, rows, orders, currency, span, spanText, to
 }
 
 const sure = ({ suggestion: s }: { suggestion: { kind: string } }) => s.kind !== "none" && s.kind !== "new";
+/** A refund on a ticket or a rental is income below zero in the books, and money out here. */
+const isIn = (r: Row) => !!r.isIncome && !r.refund;
 const counts = (r: Row) => !r.voided && r.affectsCashFlow !== false && r.type !== "Transfer";
 /** The days the books' own chart covers: the picked period up to today, at most its last three months with something in them. */
 function spanDays(span: string, today: string, rows: Row[]): [string, string] {

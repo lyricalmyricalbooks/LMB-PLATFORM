@@ -2,20 +2,19 @@
 // owner's to use, what each way of selling keeps, the money put aside for income tax, the jobs to do next and each month's
 // checks. Pure; MoneyOverview.tsx draws them. Profit is always yearReport.ts `yearFigures`, never worked out again here.
 import { saleCadAmounts } from "@stockroom/sale-fx.js";
-import { getBookCurrencyCode, fmt } from "@stockroom/money.js";
+import { getBookCurrencyCode, fmt, roundCents as cents } from "@stockroom/money.js";
 
 import type { ClosedMonth } from "./closedMonths";
 import { inMoneyPeriod } from "./moneyPeriod";
 import type { MonthFlow } from "./moneyReports";
 import type { Need, NeedKind } from "./needsYouList";
 import { channelLabel } from "./sales";
-import { MEMBERSHIP_SOURCE, SERVICE_SOURCE, serviceLedgerRows } from "./serviceSales";
+import { OTHER_SALES, SERVICE_SOURCE, serviceLedgerRows } from "./serviceSales";
 import type { TaxSeasonInput } from "./taxSeason";
 import { SHOP_CURRENCY } from "../moneySign";
 import type { YearFigures } from "./yearReport";
 
 type Row = Record<string, any>;
-const cents = (n: number) => Math.round(n * 100) / 100;
 
 export type ProfitStep = { key: "sold" | "shares" | "making" | "running" | "fees" | "profit" | "tax" | "yours"; label: string; value: number;
   /** Where the block starts and ends on the money line, low to high. */ from: number; to: number; look: "total" | "off" | "tax" };
@@ -80,7 +79,8 @@ export function channelProfit(input: TaxSeasonInput, year: string, f: YearFigure
   }
   for (const r of serviceLedgerRows(input.serviceSales, year, SHOP_CURRENCY)) {
     if (r.sourceType === SERVICE_SOURCE) line("Bookings").sold += r.baseAmount;
-    if (r.sourceType === MEMBERSHIP_SOURCE) line("Memberships").sold += r.baseAmount;
+    const other = OTHER_SALES.find((way) => way.source === r.sourceType);
+    if (other) line(other.name).sold += r.baseAmount;
   }
   const site = by.get("Website");
   if (site) site.off += f.fees;

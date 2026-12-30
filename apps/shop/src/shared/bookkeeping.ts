@@ -40,6 +40,8 @@ export type BookkeepingOrder = {
   tax?: Money;
   tip?: Money;
   taxLines?: TaxLine[];
+  /** The "Why this tax?" lines (taxShipping.ts): each tax's rate and place. */
+  taxWhy?: { name?: string; rate?: number; place?: string; cents?: number }[];
   total?: Money;
   giftCardAmount?: Money;
   exchangeRate?: Money;
@@ -80,6 +82,9 @@ export type BookkeepingDay = {
   currency: string;
 };
 
+/** One tax on an order with the rate and place it was charged at (both missing on orders placed before those were kept). */
+export type TaxedPart = { name: string; rate?: number; place?: string; cents: number };
+
 /** One sale or refund of one order. `feeCents`, `payoutId` and `payoutDate` are null when not recorded. */
 export type BookkeepingOrderLine = Omit<BookkeepingDay, "feesCents"> & {
   orderId: string;
@@ -93,6 +98,10 @@ export type BookkeepingOrderLine = Omit<BookkeepingDay, "feesCents"> & {
   taxBack?: Record<string, number>;
   /** On a refund: the part of it that was sales (after discounts, without delivery or tips), counted as a sale's own are. */
   salesBackCents?: number;
+  /** On a refund: the part of it that was delivery. */
+  shippingBackCents?: number;
+  /** Each tax with its rate and place (on a refund, the part given back): what the tax returns are worked out from. */
+  taxed?: TaxedPart[];
 };
 
 export type BookkeepingPayout = {
@@ -146,6 +155,25 @@ function taxesOf(order: BookkeepingOrder): Record<string, number> {
     out[UNNAMED_TAX] = cents(order.tax);
   }
   return out;
+}
+
+/** `taxesOf` with each tax's rate and place. The cents are `taxesOf`'s: a cent the "Why" lines rounded away is put back. */
+function taxedOf(order: BookkeepingOrder): TaxedPart[] {
+  const why = Array.isArray(order.taxWhy) ? order.taxWhy : [];
+  return Object.entries(taxesOf(order)).flatMap(([name, total]) => {
+    const parts = new Map<string, TaxedPart>();
+    for (const w of why) {
+      if (!w || w.name !== name || !whole(w.cents)) continue;
+      const rate = Number(w.rate) || 0, place = String(w.place || ""), key = `${rate}|${place}`;
+      const seen = parts.get(key) || { name, ...(rate ? { rate } : {}), ...(place ? { place } : {}), cents: 0 };
+      seen.cents += whole(w.cents) || 0;
+      parts.set(key, seen);
+    }
+    const list = [...parts.values()];
+    if (!list.length) return [{ name, cents: total }];
+    list.reduce((big, p) => (p.cents > big.cents ? p : big)).cents += total - list.reduce((sum, p) => sum + p.cents, 0);
+    return list;
+  });
 }
 
 /** Refunds of an order as [day, cents in the shop's currency]. */
@@ -221,7 +249,7 @@ function orderLines(orders: BookkeepingOrder[], options: Omit<BookkeepingOptions
         giftCardsSoldCents: soldCards,
         giftCardsUsedCents: cents(order.giftCardAmount),
         refundsCents: 0,
-        taxes: taxesOf(order),
+        taxes: taxesOf(order), taxed: taxedOf(order),
         totalCents, feeCents,
         // The service's `net` already has refunds off; refunds are their own lines here, so net is total − fee.
         netCents: totalCents - (feeCents || 0),
@@ -232,7 +260,7 @@ function orderLines(orders: BookkeepingOrder[], options: Omit<BookkeepingOptions
     // partial refunds, even in different years, must reverse each tax only once.
     const paid = cents(order.total) + cents(order.giftCardAmount);
     const sold = cents(order.subtotal) - giftCardsSold(order) - cents(order.discount);
-    const taxes = taxesOf(order);
+    const taxes = taxesOf(order), taxed = taxedOf(order);
     let returned = 0;
     for (const [day, amount] of refundsOf(order, currency, timeZone).sort(([a], [b]) => a.localeCompare(b))) {
       const before = returned;
@@ -241,12 +269,13 @@ function orderLines(orders: BookkeepingOrder[], options: Omit<BookkeepingOptions
       const reversed = (part: number) => paid > 0
         ? Math.round(part * returned / paid) - Math.round(part * before / paid) : 0;
       const taxBack = Object.fromEntries(Object.entries(taxes).map(([name, tax]) => [name, reversed(tax)]).filter(([, tax]) => tax));
-      const salesBackCents = reversed(sold);
+      const salesBackCents = reversed(sold), shippingBackCents = reversed(cents(order.shipping));
+      const backParts = taxed.map((p) => ({ ...p, cents: reversed(p.cents) })).filter((p) => p.cents);
       out.push({
         date: day, orderId, kind: "Refund",
         salesCents: 0, shippingCents: 0, tipsCents: 0, discountsCents: 0, giftCardsSoldCents: 0, giftCardsUsedCents: 0,
         refundsCents: amount, taxes: {}, totalCents: 0, feeCents: null, netCents: -amount,
-        payoutId: null, payoutDate: null, currency, salesBackCents, ...(Object.keys(taxBack).length ? { taxBack } : {}),
+        payoutId: null, payoutDate: null, currency, salesBackCents, shippingBackCents, taxed: backParts, ...(Object.keys(taxBack).length ? { taxBack } : {}),
       });
     }
   }

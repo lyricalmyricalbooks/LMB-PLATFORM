@@ -1,12 +1,12 @@
 // Money in and out › What is this?: what sorting a bank line writes in the books. Pure changes to the Tax centre record,
 // for saveTaxCenter.ts. Each one carries ids fixed before the first try, so a second press or a retry writes nothing twice.
+import { roundCents as round } from "@stockroom/money.js";
 import { payBill } from "./bills";
 import { addBusinessExpense, baseCurrencyOf, EXPENSE_CATEGORIES, type ExpenseForm } from "./taxExpense";
 import { expenseToForm, editExpense } from "./taxLedger";
 import { addRule } from "./taxRules";
 
 type Row = Record<string, any>;
-const round = (n: number) => Math.round(n * 100) / 100;
 const costs = (tc: Row | null): Row[] => (Array.isArray(tc?.businessExpenses) ? tc!.businessExpenses : []);
 
 /** One part of a bank line: its share and where it goes. `personal`: not the shop's, so it never enters the books. */

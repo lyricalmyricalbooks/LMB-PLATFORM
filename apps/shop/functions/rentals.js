@@ -503,7 +503,8 @@ function rentalActions({
     const by = adminUser.email || "admin";
     try {
       if (op === "hint") return res.status(200).json({ ok: true, rentalsLive: (await tellWebsite()) === true });
-      if (!(await featureOn())) return fail(res, 403, "Rentals aren't turned on for this shop.", "off");
+      // The books read past sales whether the way is on or off: money that came in stays in the reports and tax returns.
+      if (op !== "payments" && !(await featureOn())) return fail(res, 403, "Rentals aren't turned on for this shop.", "off");
       const nowMs = now().getTime();
       if (op === "list") {
         const list = await readItems();
@@ -515,6 +516,21 @@ function rentalActions({
         const all = [...new Map([...later.docs, ...out.docs].map((d) => [d.id, d])).values()].map((d) => adminRental(d.id, d.data())).filter((r) => r.status !== "cancelled" || r.refundedMinor > 0 || r.paidAt);
         const coming = all.filter((r) => r.endMs > nowMs - 86_400_000 || r.status === "out").sort((a, b) => a.startMs - b.startMs);
         return res.status(200).json({ zone: zone(), currency: currency(), items: list, rentals: coming.slice(0, 300) });
+      }
+      if (op === "payments") {
+        // Every paid rental, the fees charged on it and what was paid by link, each on its own day, for Bookkeeping and the
+        // Tax centre (no names or emails: the books never need them). Fees and links carry no sales tax.
+        const snap = await rentals().where("paidAt", ">", "").orderBy("paidAt", "desc").limit(5000).get();
+        const payments = snap.docs.flatMap((d) => {
+          const r = d.data(), common = { name: r.itemName || "", currency: r.currency || currency(), test: r.mode === "test" };
+          const more = (list, kind) => (list || []).map((x, i) => ({ ...common, id: `${d.id}-${kind}${i + 1}`, chargedMinor: x.amountMinor || 0, refundedMinor: 0, taxMinor: 0, taxLines: [], paidAt: x.at }));
+          return [
+            { ...common, id: d.id, chargedMinor: r.chargedMinor || 0, refundedMinor: r.refundedMinor || 0, taxMinor: r.taxMinor || 0, taxLines: r.taxLines || [], paidAt: r.paidAt,
+              refunds: r.refundedMinor > 0 && r.refundedAt ? [{ at: r.refundedAt, amountMinor: r.refundedMinor }] : [] },
+            ...more(r.fees, "fee"), ...more(r.extrasPaid, "link"),
+          ].filter((p) => p.chargedMinor > 0);
+        });
+        return res.status(200).json({ payments });
       }
       if (op === "saveItem") {
         const id = ID.test(String(req.body?.item?.id || "")) ? req.body.item.id : randomId();

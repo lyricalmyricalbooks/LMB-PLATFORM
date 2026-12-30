@@ -1,5 +1,6 @@
 // Tax & Bookkeeping › Money in and out: the ledger as people read a statement. One entry per thing that happened: a day's
 // sales on one channel are one line that opens to each sale; every cost, booking day and maker payment is its own. Pure.
+import { roundCents as cents } from "@stockroom/money.js";
 import { dateFormat } from "../../../shared/dateFormats";
 import { channelLabel } from "./sales";
 import type { StockroomRecords } from "./stockroomData";
@@ -44,9 +45,9 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const INCOME: Record<string, { one: string; many: string; cat: string; dot: Dot }> = {
   booking: { one: "booking", many: "bookings", cat: "Bookings", dot: "lilac" }, bookingTip: { one: "tip", many: "tips", cat: "Tips", dot: "mint" },
   gift: { one: "gift", many: "gifts", cat: "Gifts", dot: "mint" }, membership: { one: "membership payment", many: "membership payments", cat: "Memberships", dot: "sky" },
+  ticket: { one: "ticket order", many: "ticket orders", cat: "Event tickets", dot: "sky" }, rental: { one: "rental payment", many: "rental payments", cat: "Rentals", dot: "lilac" },
 };
-const plain = (desc: string) => desc.replace(/ \((booking|membership)\)$/i, "").replace(/^(?:Tip|Gift) \((.+)\)$/, "$1");
-const cents = (n: number) => Math.round(n * 100) / 100;
+const plain = (desc: string) => desc.replace(/ \((booking|membership|tickets|rental)\)$/i, "").replace(/^(?:Tip|Gift) \((.+)\)$/, "$1");
 const base = (r: Row) => Number(r.baseAmount) || 0;
 /** "Stoneware mug, Linen napkins and 7 more" */
 export function namesWords(names: string[], shown = 2): string {
@@ -67,6 +68,9 @@ export function moneyEntries(rows: Row[], look: SaleLook, homeCode: string): Mon
       const channel = look.channelOf(String(r.sourceId), String(r.itemId).replace(source === "shippingIncome" ? /-shipping-income$/ : /$^/, ""));
       const g = `${day}|sale|${channel}`;
       put(g, r);
+    } else if (INCOME[source] && r.refund) {
+      // Money given back on a ticket or a rental: money out, on the day it went back.
+      out.push({ key, day, way: "out", title: plain(String(r.desc || "Refund")), note: "Money given back", cat: INCOME[source].cat, dot: INCOME[source].dot, amount: -base(r), pics: [], source });
     } else if (INCOME[source]) {
       const g = `${day}|${source}`;
       put(g, r);

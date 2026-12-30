@@ -1,6 +1,7 @@
 // Tax & Bookkeeping › Expenses (round two, 24 December 2026): every cost of a period as one line, whatever it was logged on,
 // and what each category came to beside the limit the owner set for the year. The lines are the ledger's own rows, so the
 // total here is the total everywhere else. Limits live in the Tax centre's `costLimits` ({ "2026": { "Travel": 2000 } }).
+import { roundCents as cents } from "@stockroom/money.js";
 import { deductibleRate } from "@stockroom/deductibility.js";
 
 import { bigOf, type BigPurchase } from "./bigPurchases";
@@ -9,7 +10,6 @@ import type { ExpenseLine } from "./moneyReports";
 import { receiptsOf } from "./taxLedger";
 
 type Row = Record<string, any>;
-const cents = (n: number) => Math.round(n * 100) / 100;
 
 export type CostLine = {
   key: string; id: string; /** "business" lines can change here; a product's own live on the product; "auto" (card fees) count by themselves. */

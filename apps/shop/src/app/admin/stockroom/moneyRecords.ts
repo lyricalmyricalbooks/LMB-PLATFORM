@@ -8,17 +8,20 @@ import { bookingsAdmin, readBookingsBetween, type PackRow } from "../bookingsApi
 import { SHOP_CURRENCY } from "../moneySign";
 import { shopDayKey } from "../../lib/shopDay";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
-import { giftSales, membershipSales, packSales, serviceSales, withPackSales, type ServiceSale } from "./serviceSales";
+import { giftSales, membershipSales, packSales, serviceSales, waySales, withPackSales, type ServiceSale, type WayPayment } from "./serviceSales";
 import { givingAdmin, type GivingList } from "../givingApi";
 import { membersAdmin, type MemberPayment } from "../membersApi";
+import { eventsAdmin } from "../eventsApi";
+import { rentalsAdmin } from "../rentalsApi";
 import { stockroomApi, type StockroomRecords } from "./stockroomData";
 
 /** Bookings are read from this day on (before Bookings existed). */
 const FIRST_DAY = "2026-01-01T00:00:00.000Z";
 
-export async function readServiceSales(now = Date.now(), readPacks: () => Promise<PackRow[]> = loadPacks, readGifts: () => Promise<GivingList["gifts"]> = loadGifts, readMemberPayments: () => Promise<MemberPayment[]> = loadMemberPayments): Promise<ServiceSale[]> {
+export async function readServiceSales(now = Date.now(), readPacks: () => Promise<PackRow[]> = loadPacks, readGifts: () => Promise<GivingList["gifts"]> = loadGifts, readMemberPayments: () => Promise<MemberPayment[]> = loadMemberPayments,
+  readTickets: () => Promise<WayPayment[]> = loadTickets, readRentals: () => Promise<WayPayment[]> = loadRentals): Promise<ServiceSale[]> {
   const today = shopDayKey(now);
-  const [visits, packs, gifts, members] = await Promise.all([
+  const [visits, packs, gifts, members, tickets, rentals] = await Promise.all([
     readBookingsBetween(FIRST_DAY, new Date(now + 2 * 86_400_000).toISOString())
       .then((rows) => serviceSales(rows, shopTimeZone(), today, SHOP_CURRENCY))
       .catch((error) => { console.warn("Bookings could not be read for the money pages", error); return [] as ServiceSale[]; }),
@@ -31,25 +34,39 @@ export async function readServiceSales(now = Date.now(), readPacks: () => Promis
     readMemberPayments()
       .then((rows) => membershipSales(rows, shopTimeZone(), today, SHOP_CURRENCY))
       .catch(() => [] as ServiceSale[]),
+    readTickets()
+      .then((rows) => waySales("ticket", rows, shopTimeZone(), today, SHOP_CURRENCY))
+      .catch(() => [] as ServiceSale[]),
+    readRentals()
+      .then((rows) => waySales("rental", rows, shopTimeZone(), today, SHOP_CURRENCY))
+      .catch(() => [] as ServiceSale[]),
   ]);
-  return withPackSales(visits, [...packs, ...gifts, ...members]);
+  return withPackSales(visits, [...packs, ...gifts, ...members, ...tickets, ...rentals]);
 }
 
-/** Membership payments (server-only records, read through the Members admin op; refused while Memberships is off). */
+/** Membership payments (server-only records, read through the Members admin op, whether Memberships is on or off). */
 async function loadMemberPayments(): Promise<MemberPayment[]> {
   const answer = await membersAdmin<{ payments?: MemberPayment[] }>("payments");
   return answer.payments || [];
 }
 
-/** Gifts from the Support page (server-only records, read through the Donations admin op; refused while Donations is off). */
+/** Tickets sold and rentals paid (server-only records, read through each admin op, whether that way is on or off). */
+async function loadTickets(): Promise<WayPayment[]> {
+  return (await eventsAdmin<{ payments?: WayPayment[] }>("payments")).payments || [];
+}
+async function loadRentals(): Promise<WayPayment[]> {
+  return (await rentalsAdmin<{ payments?: WayPayment[] }>("payments")).payments || [];
+}
+
+/** Gifts from the Support page (server-only records, read through the Donations admin op, whether Donations is on or off). */
 async function loadGifts(): Promise<GivingList["gifts"]> {
-  const answer = await givingAdmin<Partial<GivingList>>("list");
+  const answer = await givingAdmin<Partial<GivingList>>("list", { books: true });
   return answer.gifts || [];
 }
 
-/** Packs of visits sold (server-only records, read through the Bookings admin op; none when Bookings is off). */
+/** Packs of visits sold (server-only records, read through the Bookings admin op, whether Bookings is on or off). */
 async function loadPacks(): Promise<PackRow[]> {
-  const answer = await bookingsAdmin<{ packs?: PackRow[] }>("packs");
+  const answer = await bookingsAdmin<{ packs?: PackRow[] }>("packs", { books: true });
   return answer.packs || [];
 }
 

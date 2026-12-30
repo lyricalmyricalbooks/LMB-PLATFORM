@@ -138,6 +138,11 @@ describe('through index.js', () => {
     expect(friend.discount).toBe(2);
     expect(friend.appliedDiscount).toMatchObject({ id: 'referral', automatic: true, title: 'From a friend' });
     expect((await priceOrder(cart(ANN))).discount).toBe(0);
+    // Priced again once a saving has ended (PayPal does): what it took off each line last time is gone too, or a refund would come up short.
+    expect(friend.items[0].discountCents).toBe(200);
+    const again = await priceOrder({ ...cart(ANN), items: friend.items });
+    expect(again.discount).toBe(0);
+    expect(again.items[0].discountCents).toBeUndefined();
   });
 
   it('emails the sharer once, and a full refund switches the card off', async () => {

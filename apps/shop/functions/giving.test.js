@@ -277,6 +277,9 @@ describe("the owner", () => {
     await t.db.collection("firstWeek").doc("start").set({ ways: { giving: false } });
     expect((await t.adm({ op: "hint" })).body.givingLive).toBe(false);
     expect((await t.doc("settings", "website")).givingLive).toBe(false);
+    // The page says it is off; the books still read past gifts.
+    expect((await t.adm({ op: "list" })).statusCode).toBe(403);
+    expect((await t.adm({ op: "list", books: true })).body.gifts).toEqual([]);
   });
   test("lists paid gifts with totals that leave out test ones, and the tries blocked", async () => {
     const t = setup();

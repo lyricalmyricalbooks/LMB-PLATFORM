@@ -3,8 +3,9 @@
 // that keeps sales on this device until they are stored. The page is TillPage.tsx; every save goes through
 // stockroomWrite.ts (WRITING.md). A sale is recorded the moment it is charged: it waits here, never lost, when the
 // connection drops, and is stored when it comes back.
+import { toCents } from "@stockroom/cents.js";
 import { bookCurrencyCode } from "@stockroom/currency-migration.js";
-import { fmt } from "@stockroom/money.js";
+import { fmt, roundCents as cents } from "@stockroom/money.js";
 import { localDay } from "@stockroom/calendar-day.js";
 
 import type { BookState } from "./planSave";
@@ -47,12 +48,12 @@ export function cashChange(total: number, given: string): { covered: boolean; am
   if (!text) return null;
   const n = Number(text);
   if (!Number.isFinite(n) || n < 0) return null;
-  const diff = Math.round((n - total) * 100) / 100;
+  const diff = cents(n - total);
   return diff >= 0 ? { covered: true, amount: diff } : { covered: false, amount: -diff };
 }
 
 /** The till works in decimal money; tips, split payments and the drawer work in cents. This is the one crossing. */
-export const toCents = (amount: number) => Math.round(amount * 100);
+export { toCents };
 
 /** One part of a split payment, as kept on the sale (cash is what stayed in the drawer, after change). */
 export type TillTender = { method: "Cash" | "Card" | "Stripe QR" | "Bank Transfer" | "Store credit" | "Gift card"; cents: number };
@@ -116,7 +117,6 @@ export function findItems(items: TillItem[], query: string): TillItem[] {
 export type Cart = Record<string, number>;
 export type CartLine = { id: string; title: string; qty: number; price: number; cur: string; amount: number };
 
-const cents = (n: number) => Math.round(n * 100) / 100;
 
 export function cartLines(cart: Cart, items: TillItem[]): CartLine[] {
   const byId = new Map(items.map((i) => [i.id, i]));

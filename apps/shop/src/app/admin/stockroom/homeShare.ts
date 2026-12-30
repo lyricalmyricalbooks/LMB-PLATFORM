@@ -6,10 +6,10 @@
 // (hours a week over 168). US: the same share, or the simple way, US$5 for each square foot up to 300, and the room must be
 // only the shop's. Neither may turn the year into a loss; the part left out waits for next year (not in the US simple way).
 // Checked 24 December 2026.
+import { roundCents as cents } from "@stockroom/money.js";
 import { SHOP_CURRENCY } from "../moneySign";
 
 type Row = Record<string, any>;
-const cents = (n: number) => Math.round(n * 100) / 100;
 const num = (v: unknown) => { const n = typeof v === "number" ? v : parseFloat(String(v ?? "").replace(/,/g, "")); return Number.isFinite(n) && n > 0 ? n : 0; };
 
 export type HomeUnit = "rooms" | "sqft" | "sqm";

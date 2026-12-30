@@ -43,7 +43,7 @@ export type MembersAdminOp = "list" | "savePlan" | "endNow" | "refresh" | "hint"
 /** A post for members (M5b): `planIds` empty means every plan. */
 export type MemberPost = { id: string; title: string; body: string; planIds: string[]; publishedAt: string; updatedAt: string; emailedTo: number; emailedAt: string };
 /** One membership payment, for the money pages (no names or emails). */
-export type MemberPayment = { id: string; membershipId: string; plan: string; amountMinor: number; currency: string; paidAt: string; test: boolean };
+export type MemberPayment = { id: string; membershipId: string; plan: string; amountMinor: number; currency: string; paidAt: string; test: boolean; /** The sales tax inside `amountMinor`. */ taxMinor?: number; taxLines?: { name: string; cents: number }[] };
 
 /** One object so the admin fixture (src/adminFixture/main.ts) can swap in sample members. */
 export const membersData = {

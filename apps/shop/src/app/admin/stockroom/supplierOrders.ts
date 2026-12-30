@@ -8,6 +8,7 @@
 // number on hand is worked out from) and the order (`recordDelivery`). The count goes first and remembers the delivery's
 // id on the item, so a save that stopped half way can be pressed again and never adds the same boxes twice. A product
 // only the website counts is added with `inventoryApi.adjustStock` under the same id (its history row's name).
+import { roundCents as cents } from "@stockroom/money.js";
 import { deriveOnHand } from "@stockroom/inventory.js";
 
 import { buildInventory } from "../inventoryInsights";
@@ -19,7 +20,6 @@ export const SUPPLIER_ORDERS_KEY = "supplierOrders";
 type Row = Record<string, any>;
 const text = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v)).trim();
 const whole = (v: unknown) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? Math.min(n, 1_000_000) : 0; };
-const cents = (n: number) => Math.round(n * 100) / 100;
 const price = (v: unknown): number | null => { if (v == null || v === "") return null; const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : null; };
 
 export type Supplier = { id: string; name: string; email: string };

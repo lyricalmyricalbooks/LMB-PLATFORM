@@ -72,7 +72,7 @@ export function SalesTaxReturnsCard({ settings, orders, ledgerRows, states, taxC
       return lines.length ? { text: lines.map((l) => `${l.name}: ${nexusAmount(l, money)}${l.over ? ", you may need a permit there" : ""}`).join(" · ") } : null;
     }
     if (!setup?.registered) {
-      const quarters = pastQuarters(4, now).reverse().map((p) => taxPeriodModel({ orders: orders as Row[], ledgerRows, states, period: p, currency }).salesCents);
+      const quarters = pastQuarters(4, now).reverse().map((p) => { const m = taxPeriodModel({ orders: orders as Row[], ledgerRows, states, period: p, currency }); return m.salesCents + m.deliveryCents; });
       const w = smallSupplierWatch(quarters);
       const share = Math.min(100, Math.round((w.cents / w.limit) * 100));
       return { share, text: w.over ? `Your sales in the last four quarters are ${money(w.cents)}, over ${fmtWhole(30000, currency)}. You need to register and charge GST/HST.`
