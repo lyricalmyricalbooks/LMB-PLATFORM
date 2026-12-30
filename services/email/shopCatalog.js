@@ -259,6 +259,7 @@ const ROWS = [
   ["order-shipped-copy", "Order shipped (copy)", "team", "An order is marked sent", "team", { alert: "shipped", kinds: ["shop-shipped"] }],
   ["daily-orders", "Daily orders", "team", "Each morning, yesterday's orders", "team", { alert: "dailyOrderDigest", kinds: ["daily-orders"] }],
   ["weekly-summary", "Weekly summary", "team", "Each week", "team", { alert: "weeklySummary", kinds: ["weekly-summary"] }],
+  ["monthly-search", "Last month on Google", "team", "Early each month, once people found the shop on Google", "team", { alert: "monthlySearch", kinds: ["monthly-search"] }],
   ["fair-day", "Fair day summary", "team", "After a day of selling in person", "team", { alert: "fairDaySummary", kinds: ["fair-day"] }],
   ["shop-helper", "Shop helper", "team", "The helper made a change by itself, or something is waiting and the owner asked for email", "team", { kinds: ["helper-routine"] }],
   ["low-stock", "Low stock", "team", "A product drops under its alert", "team", { alert: "lowStock", kinds: ["inventory-alert"] }],

@@ -107,15 +107,21 @@ export function searchFigures(range: { startDate: string; endDate: string; prevS
   const said = (page: string, words: string, impressions: number, clicks: number) => ({ page: shop(page), words, impressions, clicks });
   return {
     totals: { current: total(half, end + 1), previous: total(start, half) }, days,
-    queries: [row("handmade stoneware mug", 540, 38, 4), row("pottery halifax", 410, 31, 3), row("pottery class halifax", 290, 22, 5), row("linen napkins canada", 210, 14, 7), row("beeswax pillar candle", 150, 11, 6), row("moss green mug", 96, 9, 2), row("nesting bowls", 180, 6, 11),
+    queries: [row("handmade stoneware mug", 540, 38, 4), row("harbour clay", 88, 61, 1), row("pottery halifax", 410, 31, 3), row("pottery class halifax", 290, 22, 5), row("linen napkins canada", 210, 14, 7), row("beeswax pillar candle", 150, 11, 6), row("moss green mug", 96, 9, 2), row("nesting bowls", 180, 6, 11),
       row("speckled dinner plates", 140, 5, 12), row("pottery shop near me", 120, 4, 9), row("gift for a tea drinker", 80, 2, 14), row("stoneware bowls canada", 71, 1, 16), row("how is a mug made", 66, 0, 18)],
     inAnswers: { totals: { clicks: 9, impressions: 210 }, pages: [] },
     pages: [row(shop(""), 900, 60, 4), row(shop("books/nesting-bowls"), 620, 4), row(shop("books/linen-napkins"), 410, 3), row(shop("page/stockists"), 180, 1), row(shop("books/moss-mug"), 400, 30), row(shop("books/speckled-plates"), 330, 5), row(shop("collections/for-the-table"), 260, 12), row(shop("book/wheel-lesson"), 310, 24), row(shop("page/how-a-mug-is-made"), 96, 6), row(shop("page/about"), 88, 7)],
     pageWords: [said("books/nesting-bowls", "nesting bowls", 180, 2), said("books/nesting-bowls", "stoneware bowls canada", 71, 1), said("books/nesting-bowls", "stacking serving bowls", 64, 0), said("books/nesting-bowls", "salad bowl set", 52, 1), said("books/nesting-bowls", "handmade bowls", 41, 0),
-      said("books/linen-napkins", "linen napkins canada", 210, 2), said("books/linen-napkins", "washed linen napkins", 60, 1), said("books/moss-mug", "handmade stoneware mug", 240, 18), said("books/moss-mug", "moss green mug", 96, 9),
+      said("books/linen-napkins", "linen napkins canada", 210, 2), said("books/linen-napkins", "washed linen napkins", 60, 1), said("books/moss-mug", "handmade stoneware mug", 240, 18), said("journal/how-a-mug-is-made", "handmade stoneware mug", 190, 9), said("books/moss-mug", "moss green mug", 96, 9),
       said("books/speckled-plates", "speckled dinner plates", 140, 5), said("page/how-a-mug-is-made", "how is a mug made", 66, 0), said("book/wheel-lesson", "pottery class halifax", 290, 22), said("books/pillar-candle", "beeswax pillar candle", 150, 11), said("", "pottery shop near me", 120, 4), said("", "pottery halifax", 410, 31)],
-    queriesBefore: [row("handmade stoneware mug", 410, 20, 6), row("pottery halifax", 390, 27, 3), row("pottery class halifax", 250, 14, 8), row("linen napkins canada", 200, 15, 6), row("beeswax pillar candle", 140, 9, 6), row("moss green mug", 70, 5, 5), row("nesting bowls", 150, 2, 15), row("speckled dinner plates", 90, 1, 17)],
+    queriesBefore: [row("harbour clay", 80, 55, 1), row("handmade stoneware mug", 410, 20, 6), row("pottery halifax", 390, 27, 3), row("pottery class halifax", 250, 14, 8), row("linen napkins canada", 200, 15, 6), row("beeswax pillar candle", 140, 9, 6), row("moss green mug", 70, 5, 5), row("nesting bowls", 150, 2, 15), row("speckled dinner plates", 90, 1, 17)],
   };
+}
+/** Paid orders from people who landed on a page from Google. */
+export function searchSalesSample(now = Date.now()) {
+  const order = (id: string, landingPage: string, total: number, back: number, medium = "organic") => ({ id, total, paymentStatus: "paid", createdAt: new Date(now - back * 86_400_000).toISOString(), acquisition: JSON.stringify({ source: "google", medium, landingPage, firstSeenAt: "2026-12-01T12:00:00Z" }) });
+  return [...[2, 4, 5, 9, 11, 14, 17, 20, 23].map((d, i) => order(`m${i}`, "/books/moss-mug", 48, d)), ...[3, 8, 15, 22].map((d, i) => order(`p${i}`, "/products/speckled-plates", 97, d)), ...[6, 12, 19].map((d, i) => order(`b${i}`, "/books/nesting-bowls", 95, d)),
+    order("h1", "/", 64, 7), order("h2", "/", 32, 16), order("c1", "/collections/for-the-table", 58, 10), order("n1", "/books/linen-napkins", 36, 13), order("x1", "/books/gone", 21, 18), order("ad", "/books/moss-mug", 48, 2, "cpc"), order("old", "/books/moss-mug", 48, 40)];
 }
 /** Pages whose words were changed, and what each change brought. */
 export function searchFixesSample(now = Date.now()) {

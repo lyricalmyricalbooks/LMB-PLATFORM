@@ -21,6 +21,7 @@ import { canWrite, sameTitleAs, wordsPage, wordsPatch } from "./googleWords";
 import { SearchWords, type GoogleWords, type WordsPage } from "./SearchWords";
 import { productSegment } from "../lib/productHref";
 import { SearchDesk } from "./SearchDesk";
+import { SearchTable, type WordsChange } from "./SearchTable";
 import { changedToday, wantsWords, wordsFor, type DeskRow } from "./searchOrder";
 import { noteSearchWords } from "./searchFixes";
 import type { SearchConsoleAnswer, SearchFix } from "./googleAnalytics";
@@ -31,6 +32,10 @@ type Props = {
   classic?: boolean;
   /** "Can Google find you?" (control room switch `searchfind`). */
   find?: boolean;
+  /** "Is it working?" (control room switch `searchsales`). */
+  sales?: boolean;
+  /** Edit as a table, and "Also worth a look" (control room switch `searchtable`). */
+  table?: boolean;
   /** The shop settings the admin already holds (name, shop type, the AI tools choice). */
   settings: any;
   /** Opens a product; `at` "seo" goes straight to its search title and summary. */
@@ -66,6 +71,9 @@ const KIND_ICON = { home: [House, "mint"], collection: [LayoutGrid, "lilac"], se
 export const problemText = (item: CheckItem) => (["startingTitle", "startingDescription"].every((id) => item.problems.some((p) => p.id === id))
   ? "Google shows the title and description your shop started with" : item.problems.map((p) => p.text).join(" · "));
 
+/** The table keeps its order while words are saved. */
+const TABLE_ORDER: CheckKind[] = ["product", "page", "post"];
+
 /** The home page's title is changed in Studio; its description in Settings. */
 const HOME_TITLE: ProblemId[] = ["startingTitle", "longTitle"];
 
@@ -74,7 +82,7 @@ const HOME_TITLE: ProblemId[] = ["startingTitle", "longTitle"];
  * with a way to fix each one, "Fill in the missing text" from the shop's own words (no AI, no cost), and the switch for
  * AI tools reading the shop. Its second view, What people searched, is SearchedWordsView.tsx. The rules are in src/shared/searchCheck.ts and src/shared/aiCrawlers.ts.
  */
-export function SearchPage({ classic, find = true, settings, onOpenBook, onOpenStudio, onOpenSettings, onConnectGoogle, onOpenServices, onOpenCollections, onOpenEvents, subTab, onSubTabChange, onSettingsChange }: Props) {
+export function SearchPage({ classic, find = true, sales = true, table = true, settings, onOpenBook, onOpenStudio, onOpenSettings, onConnectGoogle, onOpenServices, onOpenCollections, onOpenEvents, subTab, onSubTabChange, onSettingsChange }: Props) {
   const [view, setView] = useSubTab<SearchView>("search-fix", subTab, onSubTabChange);
   const w = useShopWords();
   const [data, setData] = useState<{ books: any[]; pages: any[]; places: OtherPlaces } | null>(null);
@@ -93,6 +101,9 @@ export function SearchPage({ classic, find = true, settings, onOpenBook, onOpenS
   const [writing, setWriting] = useState<{ pages: WordsPage[]; start: number; /** What people typed to see each page, by its place in the list. */ asked?: ReturnType<typeof wordsFor>[] } | null>(null);
   /** Pages written since the page opened, before the server lists them. */
   const [justChanged, setJustChanged] = useState<SearchFix[]>([]);
+  const [tabling, setTabling] = useState(false);
+  /** What the table last changed, as it was before. */
+  const [lastSave, setLastSave] = useState<WordsChange[]>([]);
   const [figures, setFigures] = useState<SearchConsoleAnswer["report"]>();
   const [kind, setKind] = useState<CheckKind | "all">("all");
 
@@ -181,8 +192,10 @@ export function SearchPage({ classic, find = true, settings, onOpenBook, onOpenS
     setNotice(null);
     if (start >= 0) setWriting({ pages, start, asked: rows && pages.map((p) => wordsFor(rows.find((r) => r.item === p.item)?.key || "", figures, data)) });
   };
-  /** Saves one page's words; answers with what went wrong, or "". */
-  const saveWords = async ({ item }: WordsPage, words: GoogleWords): Promise<string> => {
+  /** Every product, page and post Google can show, with its words, for the table. */
+  const tablePages = useMemo(() => (tabling && check && data ? check.every.filter((i) => i.kind === "product" || i.kind === "page" || i.kind === "post").map((i) => wordsPage(i, data, site)).filter((p): p is WordsPage => !!p).sort((a, b) => TABLE_ORDER.indexOf(a.item.kind) - TABLE_ORDER.indexOf(b.item.kind) || a.item.title.localeCompare(b.item.title)) : []), [tabling, check, data]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Writes one page's words; answers with what went wrong, or "". */
+  const putWords = async ({ item }: WordsPage, words: GoogleWords): Promise<string> => {
     if (!data) return "";
     const patch = wordsPatch(item, words), product = item.kind === "product", list = product ? "books" as const : "pages" as const;
     try {
@@ -194,8 +207,30 @@ export function SearchPage({ classic, find = true, settings, onOpenBook, onOpenS
     } catch (err) { return plainError(err, "Couldn't save that. Try again"); }
     setJustChanged((had) => [changedToday(`${item.kind}:${item.id}`, item.title), ...had.filter((f) => f.key !== `${item.kind}:${item.id}`)]);
     setData((d) => d && { ...d, [list]: d[list].map((x: any) => (String(x.id) === item.id ? { ...x, ...patch } : x)) });
+    return "";
+  };
+  const saveWords = async (page: WordsPage, words: GoogleWords): Promise<string> => {
+    const wrong = await putWords(page, words);
+    if (wrong) return wrong;
     setNotice({ tone: "success", text: `Saved. Google shows new words once it reads the page again, usually within a few days.${figures ? " In about a month, this page shows whether more people opened it." : ""}` });
     return "";
+  };
+
+  /** The table's save: one page at a time, and what each one said before, for "Undo the last save". */
+  const saveTable = async (list: WordsChange[]) => {
+    const failed: WordsPage[] = [], done: WordsChange[] = [];
+    let problem = "";
+    for (const { page, words } of list) {
+      const wrong = await putWords(page, words);
+      if (wrong) { failed.push(page); problem = wrong; } else done.push({ page, words: page.saved });
+    }
+    if (done.length) setLastSave(done);
+    return { failed, problem };
+  };
+  const undoTable = async () => {
+    const { failed, problem } = await saveTable(lastSave);
+    setLastSave(lastSave.filter((c) => failed.includes(c.page)));
+    return failed.length ? `${failed.length === 1 ? "One page" : `${failed.length} pages`} couldn't be put back. ${problem}` : "";
   };
 
   const showOnGoogle = async (item: CheckItem) => {
@@ -256,10 +291,12 @@ export function SearchPage({ classic, find = true, settings, onOpenBook, onOpenS
         {confirmNode}
         {writing && <SearchWords pages={writing.pages} start={writing.start} site={site.name} asked={writing.asked} onClose={() => setWriting(null)} onSave={saveWords}
           sameTitle={(page, title) => sameTitleAs(page, title, data!)} onOpen={(page) => { setWriting(null); if (page.item.kind === "product") onOpenBook(page.item.id, "seo"); else open(page.item); }} />}
+        {tabling && <SearchTable pages={tablePages} canUndo={lastSave.length > 0} onSave={saveTable} onUndo={undoTable} onClose={() => setTabling(false)} />}
         <SearchDesk check={check} data={data} settings={settings} site={site} photoOf={photoOf} writable={writable} busy={busy} notice={notice} onNotice={setNotice} aiOn={aiOn} onFigures={setFigures} justChanged={justChanged}
           onUndo={(list) => void undo(list)} onFillAll={() => void fillAll()} onHelper={() => void askHelper()} onAi={(on) => void setAi(on)} onShow={(item) => void showOnGoogle(item)}
           onWrite={(row, rows) => { const list = among(rows, row); write(row.item, list.map((r) => r.item), list); }} onOpen={open} onOpenHome={(row) => (row.item.problems.some((p) => p.level === "fix" && !HOME_TITLE.includes(p.id)) && !row.item.problems.some((p) => HOME_TITLE.includes(p.id)) ? onOpenSettings() : openHomeTitle())} onGoogleSettings={onConnectGoogle}
-          find={find} onMenus={() => onOpenStudio({ leftTab: "sections", menu: "bottom" })} onChanged={again} />
+          find={find} sales={sales} more={table} onTable={table && check?.every.some((i) => i.kind === "product" || i.kind === "page" || i.kind === "post") ? () => { setNotice(null); setTabling(true); } : undefined}
+          onIdeas={() => { if (helper) void import("./helper/chat").then((chat) => chat.showIdeasInChat()); else onOpenStudio({ leftTab: "pages" }); }} onMenus={() => onOpenStudio({ leftTab: "sections", menu: "bottom" })} onChanged={again} />
       </div>
     );
   }

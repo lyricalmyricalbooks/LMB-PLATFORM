@@ -14,7 +14,7 @@ const EMAILS = {
 };
 const ALERTS = {
   new_order: ["newOrder", "New order email"], shipped_copy: ["shipped", "Shipped copy"], orders_needing_you: ["dailyOrderDigest", "Orders needing you"], running_low: ["lowStock", "Running low"], sales_tax_permit: ["salesTaxPermit", "Sales tax permit"], tax_dates: ["taxDates", "Tax dates"],
-  monday_summary: ["weeklySummary", "Monday summary"], fair_day_summary: ["fairDaySummary", "Fair day summary"], post_failed: ["socialPostFailed", "Post didn't go out"],
+  monday_summary: ["weeklySummary", "Monday summary"], google_each_month: ["monthlySearch", "Google each month"], fair_day_summary: ["fairDaySummary", "Fair day summary"], post_failed: ["socialPostFailed", "Post didn't go out"],
 };
 const card = (title, run, args, also) => ({ tab: "settings/notifications", title, button: "Open Emails", prefill: {}, rows: [], finish: { run, args, ...(also ? { also } : {}) } });
 function which(request) {

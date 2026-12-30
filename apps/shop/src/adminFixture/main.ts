@@ -2448,13 +2448,20 @@ if (new URLSearchParams(location.search).get("page") === "search-check") {
   const { searchFigures, searchFixesSample } = await import("./searchSample");
   const google = q.get("searched") || "";
   const none = { clicks: 0, impressions: 0, ctr: 0, position: 0 };
-  googleConnectApi.status = async () => readGoogleStatus({ enabled: google !== "soon", connected: !["off", "soon"].includes(google), needsReconnect: google === "again" });
+  googleConnectApi.status = async () => readGoogleStatus({ enabled: google !== "soon", connected: !["off", "soon"].includes(google), needsReconnect: google === "again", steps: google ? [] : [{ step: "merchantCenter", state: "done" }] });
   googleConnectApi.connectLink = async (extras: any) => { calls.push(["connectLink", extras]); return "#marketing/search"; };
+  // "Also worth a look": `&look=fine` has nothing to put right, `none` no visits yet.
+  const look = q.get("look");
+  googleConnectApi.shoppingProblems = async () => ({ available: true, problems: look === "fine" ? [] : ["pillar-candle", "napkins"].map((offerId) => ({ offerId, title: offerId, issues: [] })) });
+  api.getDailyAnalyticsBetween = async (from: string) => look === "none" ? [] : [{ id: from, date: from, noResults: look === "fine" ? {} : { teapot: 11, "cake stand": 3 }, vitals: { phone_ggg: 210, phone_ogg: 40, phone_pgg: 12 } }];
   googleAnalyticsApi.searchConsoleReport = async (range) => google === "loading" ? new Promise<never>(() => {}) : google === "busy" ? { connected: false, code: "quota" }
     : ["off", "soon", "again", "linking"].includes(google) ? { connected: false, code: "use_connect_google" }
     : google === "new" || google === "quiet" ? { connected: true, report: { totals: { current: none, previous: google === "quiet" ? { ...none, impressions: 80 } : none }, queries: [], pages: [] } }
     : { connected: true, report: searchFigures(range) };
   googleAnalyticsApi.searchFixes = async () => ({ pages: q.get("fixes") === "none" ? [] : searchFixesSample() });
+  // "Is it working?": `&sales=none` before the first sale from Google, `loading`, `busy` when orders can't be read.
+  const { searchSalesSample } = await import("./searchSample");
+  api.getOrders = async () => q.get("sales") === "loading" ? new Promise<never>(() => {}) : q.get("sales") === "busy" ? Promise.reject(new Error("busy")) : q.get("sales") === "none" ? [] : searchSalesSample();
   // "Can Google find you?": `&find=clean` has nothing to fix, `loading`, `busy` when it can't be read.
   const { findingSample } = await import("./searchSample");
   if (q.get("find") === "clean") { (shop.settings.collections as any[])[0].productIds = books.map((b) => b.id); for (const p of pages) p.showInFooter = true; }

@@ -73,3 +73,9 @@ describe("which pages Google lists", () => {
     expect((await kept()).pages.map((p) => p.url)).toEqual([`${SITE}/`]);
   });
 });
+
+it("is given the shop's own address when the page asks for the first time", async () => {
+  // adminReports.js reads it off shopConfig; read one level too high it was undefined, and the first visit found nothing.
+  const { readFileSync } = await import("node:fs");
+  expect(readFileSync(new URL("./adminReports.js", import.meta.url), "utf8")).toContain('site: require("./shopConfig").shopConfig.siteUrl');
+});
