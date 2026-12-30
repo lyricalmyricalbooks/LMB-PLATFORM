@@ -34,6 +34,8 @@ async function visit(name, size, query, steps) {
   // How `box` is laid out: nothing cut off, nothing over anything else, every word readable. The log lists where each
   // thing sits, so a change can be read without its picture.
   const tidy = async (what, box) => {
+    // A button still fading from day to night reads as unreadable for a moment on a busy machine: let fades end first.
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {}))));
     const { list, bad } = await page.locator(box).first().evaluate((root) => {
       const seen = (el) => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.opacity !== "0"; };
       const rgb = (c) => { const x = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data]; };
