@@ -31,7 +31,7 @@ import { personOf, SignupError } from "../signup/signup.js";
 const CLOSED = new Set(["closed", "deleted", "deleting"]);
 const normal = (email) => String(email ?? "").trim().toLowerCase();
 
-export function createAccountDeletion({ accounts, memberships, registry, shopData, auditLog, signups, devices, authUsers, email = null, now = () => new Date() }) {
+export function createAccountDeletion({ accounts, memberships, registry, shopData, auditLog, signups, devices, authUsers, email = null, forget = null, now = () => new Date() }) {
   const at = () => now().toISOString();
 
   async function log(shopId, what, detail) {
@@ -124,6 +124,8 @@ export function createAccountDeletion({ accounts, memberships, registry, shopDat
 
     // Emails to them that hadn't gone out yet (services/email/waiting.js).
     await email?.moveWaiting?.(person.email);
+    // The control room's private notes about them (control-room/peopleDesk.js).
+    await forget?.(person.email);
     await devices.remove(person.accountId);
     await accounts.remove(person.accountId);
     // Last: until this succeeds the person can sign in again and retry; every step above is safe to repeat.

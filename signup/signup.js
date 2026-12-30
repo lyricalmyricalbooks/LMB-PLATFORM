@@ -80,7 +80,7 @@ export function personOf(claims) {
 /** The shop whose invite was opened (Refer a shop), when it is a shop id at all; billing checks that it is a real, open one. */
 const fromOf = (input) => (typeof input?.from === "string" && SHOP_ID.test(input.from) ? { from: input.from } : {});
 
-export function createSignup({ accounts, signups, registry, billing, email, auth, throttle, settings, invites = null, admins = [], live = () => liveSettings(), now = () => new Date(), suffix = randomSuffix }) {
+export function createSignup({ accounts, signups, registry, billing, email, auth, throttle, settings, invites = null, blockList = null, admins = [], live = () => liveSettings(), now = () => new Date(), suffix = randomSuffix }) {
   const at = () => now().toISOString();
   const isOpenCountry = (country) => (settings.openCountries ?? ["CA", "US"]).includes(country);
 
@@ -197,6 +197,8 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
         throw new SignupError(409, error.message, { terms: error.message });
       }
 
+      const shut = await blockList?.refusal(person.email);
+      if (shut) throw new SignupError(403, shut);
       const mine = await signups.listByAccount(person.accountId);
       // The same press signed up again (a double click, a lost answer): the same shop, carried on from where it stopped,
       // with the first agreement to the terms kept.

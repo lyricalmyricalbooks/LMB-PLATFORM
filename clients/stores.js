@@ -41,6 +41,11 @@ export function firestoreSentLog(firestore) {
       // Only what the platform sent for the shop: not the press's own Gmail, not the platform's emails about the shop.
       return rows.filter((row) => String(row.data.at ?? "").slice(0, 7) === month && row.data.via !== "gmail" && row.data.platform !== true).length;
     },
+    // Every platform email to one address, newest first, each with its `key` (control room › People).
+    async listByAddress(to, { limit = 50 } = {}) {
+      const rows = await firestore.query("emailSent", { where: [["to", "==", to], ["platform", "==", true]], limit: 2000 });
+      return rows.map((row) => ({ ...row.data, key: row.id })).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, limit);
+    },
     // Every email logged since a time (control room › Emails: each kind's sends over 30 days). One range filter on `at`,
     // which needs no extra index.
     async listSince(since, { limit = 20000 } = {}) {
@@ -487,6 +492,15 @@ export function firestoreSiteVisits(firestore) {
 }
 
 /** shopNotes/<shopId>: the control room's private notes and tags on a shop (control-room/notes.js, plan 19.13). */
+/** personNotes/<hash of the address>: the control room's private notes about a person (control-room/peopleDesk.js). */
+export function firestorePersonNotes(firestore) {
+  return {
+    get: (id) => firestore.get(`personNotes/${id}`),
+    set: (id, doc) => firestore.set(`personNotes/${id}`, doc),
+    remove: async (id) => void (await firestore.remove(`personNotes/${id}`)),
+  };
+}
+
 export function firestoreShopNotes(firestore) {
   return {
     get: (shopId) => firestore.get(`shopNotes/${shopId}`),

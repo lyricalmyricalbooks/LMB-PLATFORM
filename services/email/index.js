@@ -330,6 +330,18 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
       return counts;
     },
 
+    /**
+     * One of the platform's own emails again, in the words it had (its plain text; the sent log keeps no more), to the
+     * address it went to. At most once an hour. Who may ask and which kinds: control-room/peopleDesk.js.
+     */
+    async sendAgain(key, entry) {
+      if (entry?.platform !== true || !waits(entry.kind) || !entry.text || !entry.subject) throw new BadEmailError("This email can't be sent again");
+      return deliver({
+        shopId: entry.shopId ?? null, kind: entry.kind, stream: entry.stream, to: entry.to, idempotencyKey: `again/${createHash("sha256").update(key).digest("hex").slice(0, 32)}/${now().toISOString().slice(0, 13)}`,
+        from: fromLine(settings.platformName, settings.senderEmail), replyTo: settings.supportEmail, parts: { subject: entry.subject, text: entry.text }, platform: true,
+      });
+    },
+
     /** Emails whose news isn't so any more, by how their keys start: they leave the line. */
     dropWaiting: (start) => takeOff((item) => item.id.startsWith(start)),
 

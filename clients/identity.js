@@ -255,5 +255,13 @@ export function platformAuthUsers({ fetch, token, projectId }) {
         throw error;
       }
     },
+    /**
+     * Ends every sign-in this person has: Firebase gives no new pass to one made before now (what the Admin SDK's
+     * revokeRefreshTokens sends). A pass already in a browser runs out within the hour.
+     */
+    async signOut(uid, at = new Date()) {
+      if (typeof uid !== "string" || !uid) throw new Error("Which sign-in?");
+      await call("POST", `${IDENTITY}/projects/${projectId}/accounts:update`, { body: { localId: uid, validSince: String(Math.floor(at.getTime() / 1000)) } });
+    },
   };
 }
