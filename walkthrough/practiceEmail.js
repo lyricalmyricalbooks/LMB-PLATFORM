@@ -41,6 +41,15 @@ export function practicePlatformEmail({ env = {}, registry, inbox = createPracti
       await waiting.remove(id);
       return { sent: true };
     },
+    /** The same, for the line's own keeping (services/email/index.js). */
+    async moveWaiting(from, to = null) {
+      const theirs = (await waiting?.list() ?? []).filter((item) => item.to === from);
+      for (const item of theirs) await (to ? waiting.put(item.id, { ...item, to }) : waiting.remove(item.id));
+      return theirs.length;
+    },
+    async dropWaiting(start) {
+      for (const item of await waiting?.list() ?? []) if (item.id.startsWith(start)) await waiting.remove(item.id);
+    },
     /** The emails about one shop, newest first, as the email service's sent log answers. */
     emailLog: {
       get: async key => sentLog.has(key) ? { ...sentLog.get(key), to: recorded.sent.get(key)?.to } : null,
