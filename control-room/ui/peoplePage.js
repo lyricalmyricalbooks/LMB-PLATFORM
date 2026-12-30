@@ -3,7 +3,6 @@
 // here says so.
 import { blank, board, nothing, pair, picks, rows } from "./rows.js";
 import { cardHead, chips, face } from "./tiles.js";
-import { icon } from "./todayUi.js";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const listed = (names) => (names.length < 3 ? names.join(" and ") : `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`);
@@ -51,7 +50,7 @@ export function createPeoplePage({ el, api, host, personHost, addButton, day, wh
   const go = (email) => { location.hash = hrefOf(email).slice(1); };
 
   function draw() {
-    if (!view.people.length) return host.replaceChildren(blank({ el }, { art: "people", tint: "sky", title: "Nobody yet", words: "Everybody who signs up, helps in a shop or joins the waiting list shows here." }), shut());
+    if (!view.people.length) return host.replaceChildren(blank({ el }, { art: "leaving", tint: "sky", title: "Nobody yet", words: "Everybody who signs up, helps in a shop or joins the waiting list shows here." }), shut());
     const list = el("div", {});
     const fill = () => {
       const some = peopleRows(view.people, { typed, show });
@@ -131,7 +130,7 @@ export function createPeoplePage({ el, api, host, personHost, addButton, day, wh
         mark: "pencil", tint: "lilac", title: note.words, sub: day(note.at),
         action: press("Take off", "ghost", trying(noteSaid, async () => { ({ person } = await call("note", { email: p.email, off: note.id })); drawPerson(); }), { ariaLabel: `Take off the note from ${day(note.at)}` }),
       })), { label: "Your notes", shown: 5 }) : null,
-      notes, noteSaid, el("div", { className: "cr-actions" }, press("Keep note", "secondary", (b) => trying(noteSaid, async () => { ({ person } = await call("note", { email: p.email, words: notes.value })); drawPerson(); })(b))));
+      el("div", { className: "cr-people-note" }, notes), noteSaid, el("div", { className: "cr-actions" }, press("Keep note", "secondary", (b) => trying(noteSaid, async () => { ({ person } = await call("note", { email: p.email, words: notes.value })); drawPerson(); })(b))));
 
     const shops = section("Their shops", p.shops, (list) => rows({ el }, list.map((shop) => ({
       shop: { name: shop.name, website: shop.website, off: !shop.open }, title: shop.name, open: () => openShop(shop.shopId), sub: `${ROLES[shop.role] ?? shop.role}${shop.test ? ", a test shop" : ""}`, level: shop.open ? "good" : "none", words: shop.open ? "Open" : "Closed",
@@ -151,7 +150,7 @@ export function createPeoplePage({ el, api, host, personHost, addButton, day, wh
     const invites = section("Invited to a team", p.invites, (list) => rows({ el }, list.map((one) => ({ mark: "people", tint: "sky", title: one.name, open: () => openShop(one.shopId), sub: `${ROLES[one.role] ?? one.role}${one.by ? `, asked by ${one.by}` : ""}`, words: `Until ${day(one.until)}` })), { label: "Invited to a team" }));
     const moves = section("Lost access", p.recoveries, (list) => rows({ el }, list.map((r) => ({ mark: "key", tint: "apricot", title: r.to ? `Wants the account of ${r.other} moved here` : `${r.other} wants this account`, open: () => { location.hash = "recovery"; }, sub: day(r.at), level: r.status === "waiting" ? "warn" : "none", words: RECOVERY[r.status] ?? r.status })), { label: "Lost access" }));
 
-    personHost.replaceChildren(el("a", { className: "cr-back-link", href: "#people" }, icon("back", 18), "People"), head, moves ?? "", pair({ el }, "even", shops, noteTile), emails ?? "", pair({ el }, "even", questions, devices), invites ?? "");
+    personHost.replaceChildren(head, moves ?? "", shops ? pair({ el }, "even", shops, noteTile) : noteTile, emails ?? "", questions && devices ? pair({ el }, "even", questions, devices) : questions ?? devices ?? "", invites ?? "");
   }
 
   addButton?.addEventListener("click", () => blockForm(""));

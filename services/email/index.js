@@ -50,6 +50,7 @@ import { streamOf } from "./streams.js";
 import { NO_COPY, PAUSABLE_KINDS } from "./catalog.js";
 import { LINE_KINDS, withOwnWords } from "./ownWords.js";
 import { NewsletterPausedError } from "./reputation.js";
+import { createHash } from "node:crypto";
 import { KEPT_DAYS, PER_RUN, againAt, goesUntil, overtakenBy, waits } from "./waiting.js";
 
 const EMAIL = /^[^@\s<>"',;]+@[^@\s<>"',;]+\.[^@\s<>"',;]+$/;
@@ -134,7 +135,8 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
    * Emails that carry a way in (a sign-in link or code, an invitation, a download link) keep only their subject.
    */
   const copyOf = (kind, parts) => ({
-    subject: String(parts?.subject ?? "").slice(0, 300),
+    // A code is in its own subject line too.
+    subject: (NO_COPY.has(kind) ? String(parts?.subject ?? "").replace(/\b\d{6}\b/g, "••••••") : String(parts?.subject ?? "")).slice(0, 300),
     ...(NO_COPY.has(kind) ? { copy: "withheld" } : { text: String(parts?.text ?? "").slice(0, MAX_COPY) }),
   });
 

@@ -7,8 +7,8 @@ const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
 
 test("the find bar reaches every page of the control room", () => {
   const pages = [...page.matchAll(/data-page="([^"]+)"/g)].map((m) => m[1]);
-  // One shop's page has no place of its own: the find bar lists every shop instead.
-  for (const id of pages.filter((id) => id !== "shop")) assert.ok(PLACES.some((p) => p.go === id), `the find bar goes to #${id}`);
+  // One shop's page has no place of its own: the find bar lists every shop instead. A person is found by their address.
+  for (const id of pages.filter((id) => !["shop", "person"].includes(id))) assert.ok(PLACES.some((p) => p.go === id), `the find bar goes to #${id}`);
   for (const place of PLACES) assert.ok(page.includes(`data-page="${place.go}"`) || page.includes(`id="${place.go}"`), `#${place.go} is on the page`);
 });
 

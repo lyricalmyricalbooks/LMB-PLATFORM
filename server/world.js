@@ -615,7 +615,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const shopLooks = createShopLooks({ admins, registry, shopData, now });
   const starterSites = createStarterSites({ admins, settingsStore: platformState, registry, auditLog, shopData, activity, now });
   emailsDesk = createEmailsDesk({ admins, sentLog, email, sending: () => emailSwitch.isOn(), waiting: waitingEmails, state: platformState, registry, auditLog, shopData, activity, now });
-  const people = createPeopleDesk({
+  const peopleDesk = createPeopleDesk({
     admins, registry, accounts: stores.accounts, memberships: accountStores.memberships, teamInvites: accountStores.invites, signups: stores.signups, presses: firestoreFrontDoorStores(platform).presses,
     waitlist, invites, support: supportStore, recoveries: recoveryStore, devices: firestoreDevices(platform), emailLog: sentLog, waiting: waitingEmails, email, authUsers: platformAuthUsers({ fetch, token, projectId }),
     blockList, notes: personNotes, platformDomain: settings.senderEmail.split("@")[1] ?? "", activity, now,
@@ -847,7 +847,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...starterSitesRoutes(starterSites),
     ...emailsDeskRoutes(emailsDesk),
     ...emailSetupRoutes(emailSetup),
-    ...peopleRoutes(people),
+    ...peopleRoutes(peopleDesk),
     ...starterScoresRoutes(starterScores),
     ...searchWatchRoutes(searchWatch),
     ...phoneSpeedRoutes(phoneSpeed),

@@ -8,7 +8,7 @@ export function fakeSignupStores() {
   const days = new Map();
   const hits = new Map();
   return {
-    accounts: { rows: accounts, get: async (id) => (accounts.has(id) ? structuredClone(accounts.get(id)) : null), set: async (id, row) => void accounts.set(id, structuredClone(row)), remove: async (id) => void accounts.delete(id) },
+    accounts: { rows: accounts, get: async (id) => (accounts.has(id) ? structuredClone(accounts.get(id)) : null), set: async (id, row) => void accounts.set(id, structuredClone(row)), remove: async (id) => void accounts.delete(id), findByEmail: async (email) => structuredClone([...accounts.values()].find((a) => a.email === email) ?? null) },
     signups: {
       rows: signups,
       get: async (id) => (signups.has(id) ? structuredClone(signups.get(id)) : null),

@@ -801,3 +801,10 @@ Five tabs: Right now, By itself, Updates, Safety, Launch. Right now is eight til
 or them?** and the next update in short; Updates has it in full. `neighbours.js` reads Stripe's, Google's and GitHub's own
 public status pages and keeps only trouble with parts shops use: a new part Colophon stands on gets its name in the lists at
 the top. Why: `docs/decisions/2026-12-28-behind-the-scenes-board.md`.
+
+## People (`peopleDesk.js`, `ui/peoplePage.js`, `signup/blockList.js`, 30 December 2026)
+
+Shops › People: everybody Colophon knows by their address, put together as the page opens, and a page for each
+(`#person/<address>`; typing a whole address in the find bar leads there). Notes are `personNotes/<hash of the address>`.
+Blocked addresses and domains are `platformState/blockedPeople`, asked by `signup/frontDoor.js` and `signup/signup.js`.
+Why: `docs/decisions/2026-12-30-one-page-for-each-person.md`.

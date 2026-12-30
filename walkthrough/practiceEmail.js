@@ -31,7 +31,7 @@ export function practicePlatformEmail({ env = {}, registry, inbox = createPracti
       const key = message?.idempotencyKey ?? `${message?.kind}-${sentLog.size}`;
       try {
         await real.sendPlatform(message);
-        if (!sentLog.has(key)) sentLog.set(key, { shopId: message?.shopId ?? null, kind: message?.kind, status: "sent", to: message?.to, at: now().toISOString(), platform: true, ...(NO_COPY.has(message?.kind) ? { subject: said.subject, copy: "withheld" } : said), ...(message?.test === true ? { test: true } : {}) });
+        if (!sentLog.has(key)) sentLog.set(key, { shopId: message?.shopId ?? null, kind: message?.kind, status: "sent", to: message?.to, at: now().toISOString(), platform: true, ...(NO_COPY.has(message?.kind) ? { subject: said.subject?.replace(/\b\d{6}\b/g, "••••••"), copy: "withheld" } : said), ...(message?.test === true ? { test: true } : {}) });
       } catch (error) {
         if (!sentLog.has(key)) sentLog.set(key, { shopId: message?.shopId ?? null, kind: message?.kind, status: "failed", error: String(error?.message ?? error), at: now().toISOString(), platform: true });
         log(`practice inbox: couldn't write the ${message?.kind} email (${error?.message ?? error})`);

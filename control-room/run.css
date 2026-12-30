@@ -182,3 +182,9 @@
 .rp.cl .cr-step-no[data-state="warn"] { background: var(--cl-apricot); color: var(--cl-on-tile); }
 .rp.cl .cr-paste { display: grid; gap: 6px; }
 .rp.cl .cr-row-more .cr-row-more { padding: 0 0 6px; background: none; }
+
+/* Shops › People (ui/peoplePage.js) */
+.rp.cl .cr-people-find { display: grid; gap: 12px; margin: 12px 0 8px; }
+.rp.cl .cr-people-note { margin-top: 12px; }
+.rp.cl .cr-people-find > .rp-input { max-width: 420px; min-height: 44px; }
+.rp.cl .cr-people-find > .cr-picks { margin: 0; }

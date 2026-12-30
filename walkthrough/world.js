@@ -438,7 +438,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   // Practice email is on, switched from the control room; the checks answer as a mailbox that is nearly all set up.
   void platformState.set("emailSending", { on: true, at: clock.date().toISOString(), by: ADMIN_EMAIL });
   const emailSwitch = createEmailSwitch({ env: {}, state: platformState, now: clock.date });
-  const people = createPeopleDesk({
+  const peopleDesk = createPeopleDesk({
     admins, registry, accounts: stores.accounts, memberships: accountStores.memberships, teamInvites: accountStores.invites, signups: stores.signups, presses: frontDoorStores.presses,
     waitlist, invites: waitlistInvites, support: supportStore, recoveries: recoveryStore, devices: deviceStore, emailLog: email.emailLog, waiting: waitingEmails, email, authUsers, blockList, notes: personNotes, activity, now: clock.date,
   });
@@ -638,7 +638,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...starterSitesRoutes(starterSites),
     ...emailsDeskRoutes(emailsDesk),
     ...emailSetupRoutes(emailSetup),
-    ...peopleRoutes(people),
+    ...peopleRoutes(peopleDesk),
     ...starterScoresRoutes(starterScores),
     ...searchWatchRoutes(searchWatch),
     ...phoneSpeedRoutes(phoneSpeed),

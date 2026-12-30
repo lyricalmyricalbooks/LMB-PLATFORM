@@ -18,6 +18,7 @@ export const GROUPS = [
   ] },
   { id: "shops", name: "Shops", tabs: [
     { words: "All shops", hub: true, pages: [["shops", "All shops"], ["shop", "One shop"]] },
+    { words: "People", hub: true, pages: [["people", "People"], ["person", "One person"]] },
     { words: "This morning", pages: [["morning"]] },
     { words: "Getting started", hub: true, pages: [["starting", "Getting started"], ["signups", "Joining"], ["setting-up", "Setting up"]] },
     { words: "Might leave", pages: [["brands-leaving"]] },
@@ -85,6 +86,8 @@ export const PLACES = Object.freeze([
   { words: "Live", go: "live", group: "Today", keywords: "orders now today sales wall screen full screen just sold card payments" },
   { words: "The week", go: "week", group: "Today", keywords: "monday weekly summary best moments first sale congratulations card shop of the week milestones" },
   { words: "All shops", go: "shops", group: "Shops", keywords: "brands search filter dns domain custom address ssl stripe square" },
+  { words: "People", go: "people", group: "Shops", keywords: "person owner customer user account email address who helper staff team look up find somebody note sign out everywhere devices send an email again resend receipt" },
+  { words: "Who can’t start a shop", go: "people", group: "Shops", keywords: "block blocked ban banned spam abuse domain shut out let back in" },
   { words: "Every shop this morning", go: "morning", group: "Shops", keywords: "daily health line last sale last email backup stuck waiting quiet send again" },
   { words: "Shops getting started", go: "starting", group: "Shops", keywords: "board new waitlist setting up open first sale stuck onboarding" },
   { words: "New shops joining", go: "signups", group: "Shops", keywords: "onboarding sign-ups waitlist invite signup new shop" },
@@ -186,6 +189,8 @@ export function findResults(typed, { shops = [], tags = {}, recent = [], mode = 
   if (mode === "shops") return shopRows;
   // The code a person is shown when something goes wrong (signup/api.js errorRef) leads straight to what happened.
   const code = /^[0-9a-f]{8}$/i.test(words) ? [{ kind: "action", go: `errors/code-${words.toLowerCase()}`, words: `See what code ${words.toLowerCase()} is about`, detail: "Errors" }] : [];
+  // A whole address leads to that person's page (ui/peoplePage.js), known to Colophon or not.
+  const person = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(words) ? [{ kind: "action", go: `person/${encodeURIComponent(words.toLowerCase())}`, words: `Look up ${words.toLowerCase()}`, detail: "People" }] : [];
   // A question goes to the Ask panel, as it was typed.
   const question = words.length > 7 && (words.endsWith("?") || /^(who|which|what|when|why|how|is|are|did|does|has|have)\s/i.test(words)) ? [{ kind: "ask", run: "ask", words, detail: "Ask", question: words }] : [];
   if (!words) {
@@ -205,5 +210,5 @@ export function findResults(typed, { shops = [], tags = {}, recent = [], mode = 
   }
   const actions = ACTIONS.filter((a) => has(`${a.words} ${a.keywords ?? ""}`, words)).map((a) => ({ kind: "action", ...a }));
   const places = PLACES.filter((p) => has(`${p.words} ${p.group} ${p.keywords ?? ""}`, words)).map((p) => ({ kind: "place", ...p, detail: p.group }));
-  return [...code, ...question, ...shopRows, ...actions, ...places];
+  return [...code, ...person, ...question, ...shopRows, ...actions, ...places];
 }
