@@ -740,8 +740,11 @@ Customers, Invoices, SEO, Shipping.
 - Shop admin: "On your website" has the corners and no outline of the cards above it, one link fills its row, and the AI words on SEO no longer end on a lone word.
 
 **Noticed, left for later**
-- Messages: the ready-made replies take two rows at 1440. One row means fewer on show, with the rest in the menu.
-- Coming up lists several "Answer a privacy request" lines without saying whose.
 - Today: the To do tile has room to spare at its foot. Shop admin Home, "Tidy up": "Wrong Stripe key" is technical.
 - A shop's page opened from its address draws the keyboard ring round the shop's name. Kept: `look.test.js` allows no ring to be removed.
-- No logo in the kit for GitHub, Shippo, Amazon, Klaviyo, Slack, Plaid and Twilio.
+- No logo in the kit for Shippo, Klaviyo, Slack, Plaid and Twilio: each needs its owner's own file and terms. Amazon stays out on purpose (`shared/brand-logos/README.md`).
+
+**Later the same day**
+- Messages: ready-made replies stay on one row at every width. "All replies" is always there and lists every one, with the link to their order.
+- Coming up says whose privacy request is due, to the owner only: a helper can open Coming up but not the requests.
+- GitHub's logo joined the kit.

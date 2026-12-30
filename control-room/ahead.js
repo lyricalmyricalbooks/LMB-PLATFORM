@@ -10,7 +10,7 @@
 //   POST /api/control/ahead/done          { id }   gone, or moved on to its next turn when it repeats
 //   POST /api/control/ahead/remove        { id }
 import { randomBytes } from "node:crypto";
-import { ControlError, adminOf } from "./controlRoom.js";
+import { ControlError, adminOf, adminRoleOf } from "./controlRoom.js";
 import { clockWords, ownerOf } from "./todo.js";
 
 const DAY = 86_400_000;
@@ -60,7 +60,7 @@ export function comingUp({ rows = [], letters = [], people = [], disputes = [], 
   for (const p of planned) add("work", p.startsAt, moment(p.startsAt), { title: "Planned work", words: p.words, go: "runbook" });
   for (const d of disputes) add("bank", d.id, moment(d.dueAt), { title: `${d.name} has to answer a bank`, words: "A shopper asked their bank for the money back.", go: "disputes" });
   for (const p of people) if (p.remindOn) add("reach", p.id, day(p.remindOn), { title: `Write to ${p.name}`, words: p.note || "From People to reach.", go: "reach" });
-  for (const r of privacy) add("privacy", r.id, day(r.on), { title: "Answer a privacy request", words: "The last of its 30 days.", go: `privacy/${r.id}` });
+  for (const r of privacy) add("privacy", r.id, day(r.on), { title: r.who ? `Answer a privacy request from ${r.who}` : "Answer a privacy request", words: "The last of its 30 days.", go: `privacy/${r.id}` });
   for (const d of dates) add("own", d.id, day(d.on), { title: d.title, words: d.note || (d.every ? { month: "Every month", quarter: "Every three months", year: "Every year" }[d.every] : ""), own: d.id });
   const key = (item) => item.on ?? item.at;
   return items.sort((a, b) => key(a).localeCompare(key(b)) || a.title.localeCompare(b.title));
@@ -86,7 +86,8 @@ export function createAhead({ admins, registry, state, letters = null, people = 
       adminOf(claims, admins, nowMs());
       const [rows, dates, sending, reach, banks, work, costs, asks] = await Promise.all([registry.listShops(), read(), quietly(letters), quietly(people), quietly(disputes), quietly(planned), quietly(renewals), quietly(privacy)]);
       const missing = [sending === null ? "your emails" : null, reach === null ? "people to reach" : null, banks === null ? "bank disputes" : null, work === null ? "planned work" : null, costs === null ? "your renewals" : null, asks === null ? "privacy requests" : null].filter(Boolean);
-      return { items: comingUp({ rows, letters: sending ?? [], people: reach ?? [], disputes: banks ?? [], planned: work ?? [], renewals: costs ?? [], privacy: asks ?? [], dates, nowMs: nowMs() }), dates, missing };
+      // Privacy requests are the owner's alone (helpers.js), so a helper sees that one is due and never whose it is.
+      return { items: comingUp({ rows, letters: sending ?? [], people: reach ?? [], disputes: banks ?? [], planned: work ?? [], renewals: costs ?? [], privacy: adminRoleOf(claims, admins, nowMs()).role !== "super-admin" ? (asks ?? []).map(({ who: _, ...ask }) => ask) : asks ?? [], dates, nowMs: nowMs() }), dates, missing };
     },
     async save(claims, { id = null, title, on, note = "", every = "" } = {}) {
       const by = adminOf(claims, admins, nowMs());

@@ -174,7 +174,7 @@ export function createPrivacyDesk({ admins, registry, store, everything, forget,
     },
 
     /** For Coming up: every open one, on its last day. */
-    async due() { return (await store.list()).filter((row) => row.state === "open").map((row) => ({ id: row.id, on: row.dueOn, what: row.what })); },
+    async due() { return (await store.list()).filter((row) => row.state === "open").map((row) => ({ id: row.id, on: row.dueOn, what: row.what, who: row.name || row.email })); },
     /** For Today: the ones with a week left or less. */
     async waiting() { return (await store.list()).filter((row) => row.state === "open" && daysLeft(row) <= SOON_DAYS).map((row) => ({ id: row.id, what: row.what, on: row.dueOn, left: daysLeft(row) })); },
     /** The daily look: who asked is forgotten KEEP_DAYS after the answer. */
