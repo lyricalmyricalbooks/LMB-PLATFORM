@@ -5,11 +5,12 @@
 //
 //   row.sales.months = { "2026-12": { orders, cents } }
 //   row.sales.monthsFrom = "2026-01"                      the first month that was counted
+//   row.sales.monthsAt                                    when they were last added up without a failure
 //
 // A month is added up again from its days for as long as all of it is among the 84, and then stands: no reads at all. Only
 // the first count of a shop, and one after a long gap, reads its orders, once, from the start of the month it needs.
 //
-//   countMonths({ row, sales, shopData, hist, nowMs }) -> { months, monthsFrom }, to keep beside `sales`
+//   countMonths({ row, sales, shopData, hist, nowMs }) -> { months, monthsFrom, monthsAt }, to keep beside `sales`
 //   shopSales({ rows, nowMs }) -> what the page draws, one part for each currency
 import { adminOf } from "./controlRoom.js";
 import { SALES_DAYS, fairByDay, ordersSince, soldOnce } from "./sales.js";
@@ -33,7 +34,8 @@ export async function countMonths({ row, sales, shopData, hist = null, nowMs }) 
   const today = dayOf(nowMs);
   const oldest = dayOf(nowMs - (SALES_DAYS - 1) * DAY);
   const prev = row.sales?.months ? row.sales : null;
-  const counted = Date.parse(row.sales?.at ?? "");
+  // Its own day, not the daily count's: a gap that couldn't be read is tried again tomorrow.
+  const counted = Date.parse(row.sales?.monthsAt ?? row.sales?.at ?? "");
   const gap = prev && nowMs - counted > GAP_DAYS * DAY;
   let first;
   let lists = [sales.days, sales.fair];
@@ -52,7 +54,7 @@ export async function countMonths({ row, sales, shopData, hist = null, nowMs }) 
     for (const list of lists) for (const [day, { orders = 0, cents = 0 }] of Object.entries(list ?? {})) if (monthOf(day) === month) { total.orders += orders; total.cents += cents; }
     months[month] = total;
   }
-  return { months, monthsFrom: prev?.monthsFrom ?? first };
+  return { months, monthsFrom: prev?.monthsFrom ?? first, monthsAt: new Date(nowMs).toISOString() };
 }
 
 /** One currency at a time, since money in two is never added up. The one most shops use comes first. */

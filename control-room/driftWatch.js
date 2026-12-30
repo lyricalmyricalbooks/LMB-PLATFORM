@@ -229,7 +229,7 @@ export function createDriftWatch({ registry, shopData, stockroomData = null, sho
     const hist = await tillOf(row);
     const sales = await countSales({ row, shopData: shop, hist, nowMs });
     // Each month's totals, for good (salesMonths.js). If that can't be read, the months stand as they were.
-    const kept = await countMonths({ row, sales, shopData: shop, hist, nowMs }).catch((failure) => { console.error(`the months of ${row.shopId} weren't counted:`, failure?.message ?? failure); return { months: row.sales?.months, monthsFrom: row.sales?.monthsFrom }; });
+    const kept = await countMonths({ row, sales, shopData: shop, hist, nowMs }).catch((failure) => { console.error(`the months of ${row.shopId} weren't counted:`, failure?.message ?? failure); return { months: row.sales?.months, monthsFrom: row.sales?.monthsFrom, monthsAt: row.sales?.monthsAt ?? row.sales?.at }; });
     await registry.updateShop(row.shopId, { sales: { ...sales, ...(kept.months ? kept : {}) } });
   }
 

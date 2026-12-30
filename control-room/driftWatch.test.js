@@ -262,3 +262,24 @@ test("each live shop's website look is kept on its row for its picture; a shop w
   assert.deepEqual((await w.registry.getShop("trial")).website, { starter: "aurel-editorial", style: null });
   assert.equal((await w.registry.getShop("wasp")).website ?? null, null);
 });
+
+test("months that couldn't be read after a long gap are read the next night, not lost", async () => {
+  const registry = fakeRegistry();
+  const shopData = fakeShopData();
+  await registry.createShop("moth", { shopId: "moth", pressName: "Moth Press", ownerEmail: "moth@example.com", status: "live", createdAt: "2025-01-04T00:00:00Z", billing: { status: "trialing" },
+    sales: { at: "2025-12-22T12:00:00.000Z", days: {}, fair: {}, months: { "2025-12": { orders: 4, cents: 8000 } }, monthsFrom: "2025-12", monthsAt: "2025-12-22T12:00:00.000Z" } });
+  await shopData.set("moth", "orders/feb", { paymentStatus: "paid", createdAt: "2026-02-10T12:00:00.000Z", total: 20 });
+  let at = Date.parse("2026-05-20T12:00:00Z");
+  let down = true;
+  // The months' own read goes back furthest: only that one fails.
+  const flaky = { ...shopData, find: async (id, path, query) => { if (down && path === "orders" && String(query?.where?.[0]?.[2]).startsWith("2025-12")) throw new Error("busy"); return shopData.find(id, path, query); } };
+  const watch = createDriftWatch({ registry, shopData: flaky, shopAccess: fakeShopAccess(), settings, admins: ["admin@example.com"], email: null, now: () => new Date(at) });
+  await watch.sweep();
+  let { sales } = await registry.getShop("moth");
+  assert.deepEqual([sales.at.slice(0, 10), sales.monthsAt.slice(0, 10), sales.months["2026-02"]], ["2026-05-20", "2025-12-22", undefined]);
+  down = false;
+  at += DAY;
+  await watch.sweep();
+  ({ sales } = await registry.getShop("moth"));
+  assert.deepEqual([sales.months["2026-02"], sales.monthsAt.slice(0, 10)], [{ orders: 1, cents: 2000 }, "2026-05-21"]);
+});
