@@ -351,8 +351,7 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
           // What it was about is over: late news of it helps nobody.
           if (await outbox.drop(item.id, now().getTime())) counts.gone += 1;
         } else if (goesUntil(item.kind, item.since) <= at()) {
-          await outbox.put(item.id, heldItem(item));
-          counts.held += 1;
+          if (await outbox.hold(item.id, now().getTime(), heldItem)) counts.held += 1;
         } else if (on) {
           const answer = await sendWaiting(item.id);
           if (answer.gone || answer.busy) continue;

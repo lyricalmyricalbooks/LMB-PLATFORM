@@ -327,3 +327,15 @@ test("a web address going live takes only its own older news out of the line, an
   assert.equal(overtakes({ kind: "domain-live", shopId: "a", about: "other.example" }, item), false);
   assert.equal(overtakes({ kind: "card-changed", shopId: null }, { kind: "card-needed", shopId: null }), false);
 });
+
+test("a run that read the line first never takes an email out of the hands of the person sending it", async () => {
+  const w = make({ answers: threeBusy });
+  await assert.rejects(w.bill());
+  w.clock.ms += 80 * HOUR;
+  // The run has its list; before it puts the late one aside, somebody presses Send now and Google is slow.
+  const listDue = w.outbox.listDue;
+  w.outbox.listDue = async (...args) => { const due = await listDue(...args); await w.outbox.claim("billing/one", w.clock.ms); return due; };
+  assert.deepEqual(await w.email.drainOutbox(), { sent: 0, retry: 0, held: 0, gone: 0 });
+  assert.ok(w.outbox.items.get("billing/one").sendingUntil, "it is still theirs");
+  assert.equal((await w.outbox.claim("billing/one", w.clock.ms)).busy, true);
+});
