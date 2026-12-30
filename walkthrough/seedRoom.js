@@ -557,7 +557,7 @@ async function seedReportsAndDisputes(world, { daysAgo }) {
   const asked = (days) => { const askedOn = daysAgo(days).slice(0, 10); return { askedOn, dueOn: dueAfter(askedOn), savedAt: daysAgo(days) }; };
   for (const row of [
     { id: "walkprivacy1", email: "wes@example.com", name: "Wes Vesper", what: "copy", how: "account", note: "Could you send me everything you have on me? I’m tidying up my accounts.", ...asked(26) },
-    { id: "walkprivacy2", email: "ines@example.com", name: "Ines Roy", what: "delete", how: "email", note: "Please take me off your list and delete my details.", ...asked(9) },
+    { id: "walkprivacy2", email: "comics@example.com", name: "Marco", what: "delete", how: "email", note: "Please take me off your list and delete my details.", ...asked(9) },
     { id: "walkprivacy3", email: "theo@example.com", name: "Theo", what: "shopper", how: "email", shopId: "moth-press", ...asked(70), state: "done", answer: { at: daysAgo(66), by, words: "You bought from Moth Press, and it decides what is kept about its shoppers. We’ve passed your request on to it.", told: true } },
   ]) await world.privacyStore.create(row.id, { other: "", note: "", shopId: null, state: "open", copiedAt: null, erased: null, answer: null, history: [{ at: row.savedAt, by, what: "came" }], ...row });
   const bank = (shopId, id, cents, reason, state, opened, due, closed = null) => ({ id: `${shopId}_${id}`, shopId, cents, currency: "CAD", reason, state, asking: false, openedAt: daysAgo(opened), dueAt: due === null ? null : daysAgo(-due), closedAt: closed === null ? null : daysAgo(closed), newsAt: daysAgo(closed ?? opened) });

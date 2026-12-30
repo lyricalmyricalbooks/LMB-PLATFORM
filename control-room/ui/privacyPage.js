@@ -92,7 +92,7 @@ export function createPrivacyPage({ el, api, host, addButton, day, unread, waiti
       event.preventDefault();
       trying(said, async () => { const { id } = await call("save", { id: row.id, email: email.value, name: name.value, what: what.value, other: other.value, shopId: shop.value || null, how: how.value, askedOn: askedOn.value, note: note.value }); say("The request is saved."); await again(id); })(box.querySelector("[type=submit]"));
     });
-    openDrawer(row.id ? "Change the request" : "Add a request", null, [box]);
+    openDrawer(row.id ? "Change the request" : "Add a request", null, [box]).classList.add("cr-fix");
     email.focus();
   }
 
