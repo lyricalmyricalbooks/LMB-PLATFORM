@@ -59,7 +59,8 @@ export function spreadWords(text: string, places: number): string[] {
   return Array.from({ length: places }, (_, i) => words.slice(at, (at += each + (i >= places - more ? 1 : 0))).join(" "));
 }
 
-const picture = (starter: string, name: string | number) => `/starters/wrapped/${starter}/${name}.svg`;
+const BASE = (import.meta.env.BASE_URL || "/").replace(/\/?$/, "/");
+const picture = (starter: string, name: string | number) => `${BASE}starters/wrapped/${starter}/${name}.svg`;
 export const isWrapped = (product: any): boolean => product?.wrapped === true;
 /** Marks a wrapped thing's card: it can't be pressed, reached with the keyboard or read as a product. */
 export const wrappedAttrs = (product: any): Record<string, any> => (isWrapped(product) ? { inert: true, "data-wrapped": "" } : {});

@@ -352,6 +352,9 @@ function collectionCategory(collectionSlug: string, categories: any[], collectio
   return routeCollection(collectionSlug, categories, collections) ?? "ALL";
 }
 
+/** A card's link on the shop page. A wrapped thing (openingDay.ts) has no page, so nothing for a search engine to follow. */
+const ShopCardLink = ({ to, children }: { to: string; children: React.ReactNode }) => (to ? <Link to={to}>{children}</Link> : <a>{children}</a>);
+
 /** How many places the shop page fills while the shop is opening (openingDay.ts), by its layout; two rows of cards otherwise. */
 const OPEN_SHELF: Record<string, number> = { wall: 12, rows: 9, band: 8, line: 8, halves: 7 };
 
@@ -1101,7 +1104,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                         <Heart size={13} fill={wished ? "currentColor" : "none"} />
                       </button>
                       )}
-                      <Link to={productHref(slug)}>
+                      <ShopCardLink to={isWrapped(item) ? "" : productHref(slug)}>
                         <div data-no-photo={item.photos?.[0]?.url ? undefined : ""} className={`relative fm-surface fm-photo-frame mb-4 overflow-hidden ${isReferenceCatalog || cardStyle === "minimal" ? "" : "border border-white/5 shadow-2xl"}`} style={edgeToEdge ? undefined : { borderRadius: storefrontCardRadius, aspectRatio: imageAspectStyle }}>
                           <SkeletonImage
                             src={item.photos?.[0]?.url || placeholderImage(activeDesign, item)}
@@ -1275,7 +1278,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                             <CardSwatches product={item} design={activeDesign} centered={storefrontDesign?.cardDesign === "centred"} />
                           )}
                         </div>
-                      </Link>
+                      </ShopCardLink>
                       {showQuickAdd && !isOutOfStock && !isWrapped(item) && (() => {
                         // A book with several editions, extras or a gift-card amount needs a choice first: send it to its page.
                         const needsChoice = (Array.isArray(item.variants) && item.variants.length > 1) || (Array.isArray(item.addOns) && item.addOns.length > 0) || item.productType === "giftCard" || (Array.isArray(item.bundleItems) && item.bundleItems.length > 0);
