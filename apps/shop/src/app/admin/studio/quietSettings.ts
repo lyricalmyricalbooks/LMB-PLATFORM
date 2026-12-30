@@ -3,14 +3,15 @@
 // broken. The designer now says in one line what decides it, and offers the way back where there is one. Found by trying every
 // setting on the Denim starter (`AUDIT_STARTER` in scripts/studio-control-audit.mjs). Switches that a setting waits for
 // are styleSchema.ts › NEEDS. Pure.
-import { headerLayout } from "../../features/site/headerLayout";
+import { headerLayout, HEADER_SHAPES } from "../../features/site/headerLayout";
 type Way = { key: string; value: any; label: string };
 export type Quiet = { id: string; say: string; way?: Way };
 type Rule = { id: string; match: RegExp; when: (v: (key: string) => any) => boolean; say: string; way?: Way };
 
 /** Header layouts that put the logo in a place of their own (StoreHeader). */
-const LOGO_PLACED = ["split", "rail", "centered", "market"];
+const LOGO_PLACED = ["split", "rail", "centered", "market", ...HEADER_SHAPES];
 const classic = (v: (key: string) => any) => headerLayout({ headerLayout: v("headerLayout"), catalogLayoutStyle: v("catalogLayoutStyle") }) === "classic";
+const shaped = (v: (key: string) => any) => HEADER_SHAPES.includes(v("headerLayout"));
 const LOGO_SAY = "Your header's layout decides where the logo goes. Pick another layout to move it.";
 const LINKS_SAY = "Your header's layout decides where the links go. Pick another layout to move them.";
 const RULES: Rule[] = [
@@ -41,18 +42,27 @@ const RULES: Rule[] = [
     say: "A photo lies behind your footer, so your drawing stays out of it.", way: { key: "footerPhotoUrl", value: "", label: "Take the photo away" } },
   { id: "header-own", match: /^(navPlacement|navCentred|logoPosition|phoneNameSide)$/, when: v => v("headerLayout") === "own",
     say: "You placed the header's pieces yourself. Click the header, then Layout, to move this one." },
+  // The six headers of 30 December 2026 (site/headerShapes.ts) place everything themselves, and each has one or two settings of its own.
+  { id: "name-wide", match: /^headerNameWidth$/, when: v => v("headerLayout") !== "giant", say: "This is for the “Edge to edge” header. Click the header, then Layout, to pick it." },
+  { id: "own-colours", match: /^headerCategoryColours$/, when: v => !["boxes", "tabs"].includes(v("headerLayout")), say: "This is for the “Boxes” and “Tabs” headers. Click the header, then Layout, to pick one." },
+  { id: "bar-look", match: /^headerBarLook$/, when: v => v("headerLayout") !== "dock", say: "This is for the “Bottom bar” header. Click the header, then Layout, to pick it." },
+  { id: "board-hours", match: /^showHeaderHours$/, when: v => v("headerLayout") !== "notice", say: "This is for the “Noticeboard” header. Click the header, then Layout, to pick it." },
+  { id: "shape-phone", match: /^mobileNav(Style|TabSize)$/, when: shaped, say: "Your header's layout has its own phone menu. Pick another layout to use this." },
+  { id: "shape-second-row", match: /^showSecondaryNavigation$/, when: shaped, say: "Your header's layout shows every link together, the small row's too. Pick another layout for a row of its own." },
+  { id: "shape-floating", match: /^headerFloating$/, when: shaped, say: "Your header's layout decides how it sits on the page. For pieces that float, pick “Islands”." },
+  { id: "shape-photo", match: /^transparentHeader$/, when: v => shaped(v) && v("headerLayout") !== "dock", say: "Your header's layout stays above the opening photo. Pick another layout to lay it over the photo." },
   { id: "classic-name", match: /^wordmark/, when: classic, say: "The Classic header shows your name as one large line. Pick another layout to use these at the top of your pages." },
   { id: "classic-header", match: /^(cartLabel|navPlacement|navCentred|navShopLink|headerActionsAsWords|phoneHeaderBagOnly)$/, when: classic,
     say: "The Classic header has its own row of links and its own bag. Pick another layout to use this." },
   { id: "logo-placed", match: /^logoPosition$/, when: v => LOGO_PLACED.includes(v("headerLayout")), say: LOGO_SAY },
-  { id: "logo-placed", match: /^phoneNameSide$/, when: v => ["rail", "market"].includes(v("headerLayout")), say: LOGO_SAY },
+  { id: "logo-placed", match: /^phoneNameSide$/, when: v => ["rail", "market", ...HEADER_SHAPES].includes(v("headerLayout")), say: LOGO_SAY },
   { id: "name-side", match: /^phoneNameSide$/, when: v => !LOGO_PLACED.includes(v("headerLayout")) && v("logoPosition") !== "center",
     say: "This is for a header with the logo in the middle. Yours is at the side." },
   { id: "footer-logo-side", match: /^(footerBrandVAlign|footerBrandCenterMobile)$/, when: v => v("footerBrandAlign") === "start",
     say: "This is for a logo in the middle of the footer. Yours is at the side.", way: { key: "footerBrandAlign", value: "center", label: "Put it in the middle" } },
-  { id: "links-placed", match: /^navPlacement$/, when: v => ["split", "rail", "centered", "market"].includes(v("headerLayout")) || (v("navAroundLogo") === true && v("logoPosition") === "center"),
+  { id: "links-placed", match: /^navPlacement$/, when: v => LOGO_PLACED.includes(v("headerLayout")) || (v("navAroundLogo") === true && v("logoPosition") === "center"),
     say: LINKS_SAY },
-  { id: "links-placed", match: /^navCentred$/, when: v => ["split", "centered"].includes(v("headerLayout")), say: LINKS_SAY },
+  { id: "links-placed", match: /^navCentred$/, when: v => ["split", "centered", ...HEADER_SHAPES].includes(v("headerLayout")), say: LINKS_SAY },
   { id: "links-middle", match: /^navCentred$/, when: v => !!v("logoPosition") && v("logoPosition") !== "left", say: "This needs the logo on the left.", way: { key: "logoPosition", value: "left", label: "Put it on the left" } },
   { id: "links-fit", match: /^navLineMode$/, when: () => true, say: "You see this only when the links are too many for one line." },
   // Settings that always need a moment the preview may not be showing.
@@ -82,7 +92,8 @@ const RULES: Rule[] = [
   { id: "only-joined", match: /^shopFilterBarPick/, when: v => v("shopFilterBarLook") !== "joined", say: "This is for the joined row.", way: { key: "shopFilterBarLook", value: "joined", label: "Use the joined row" } },
   { id: "only-joined", match: /^shopFilterBarBorderColor$/, when: v => v("shopFilterBarLook") === "joined", say: "The joined row uses the colour of your words for its lines." },
   { id: "name-last", match: /^footerNameLast$/, when: v => v("footerDesign") !== "wordmark", say: "This is for the Big name footer.", way: { key: "footerDesign", value: "wordmark", label: "Use Big name" } },
-  { id: "no-header-line", match: /^headerLineColor$/, when: v => v("hideHeaderLine") === true, say: "The line is left out now.", way: { key: "hideHeaderLine", value: false, label: "Show the line" } },
+  { id: "boxes-lines", match: /^hideHeaderLine$/, when: v => v("headerLayout") === "boxes", say: "The “Boxes” header is made of its lines, so they stay. Their colour is yours to pick." },
+  { id: "no-header-line", match: /^headerLineColor$/, when: v => v("hideHeaderLine") === true && v("headerLayout") !== "boxes", say: "The line is left out now.", way: { key: "hideHeaderLine", value: false, label: "Show the line" } },
   { id: "riso-only", match: /^risoGrain$/, when: v => v("themeStyle") !== "riso", say: "Only the Riso Press template draws this texture." },
   { id: "groups-own", match: /^footerGroupHeadingsAccent$/, when: v => !!v("footerHeadingColor"),
     say: "The headings have a colour of their own now.", way: { key: "footerHeadingColor", value: undefined, label: "Use the accent instead" } },

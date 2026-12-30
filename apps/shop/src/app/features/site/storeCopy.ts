@@ -542,6 +542,8 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "navMenuClose", label: "Phone menu panel: close button (read aloud)", default: "Close menu" },
       { key: "navShopLabel", label: "Shop link (Style › Header layout › Shop link in the menu)", default: "Shop" },
       { key: "navSearch", label: "Nav: Search", default: "Search" },
+      { key: "headerLine", label: "Noticeboard header: the line under your name", default: "", hint: "Empty = the words about your shop from the footer, once you have written some." },
+      { key: "headerMoreHeading", label: "Noticeboard and Tabs headers: heading over your other links", default: "More" },
       { key: "headerButtonLabel", label: "Button in the header (Style › Header & announcement bar › Button in the header)", default: "Shop all" },
       { key: "bookTimeNavLink", label: "Book a time (calendar icon and phone menu; shows while you take bookings)", default: "Book a time" },
       { key: "eventsNavLink", label: "Events (ticket icon and phone menu; shows while you have events coming up)", default: "Events" },

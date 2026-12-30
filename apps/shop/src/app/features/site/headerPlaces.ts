@@ -32,9 +32,9 @@ export function placesLike(look: any, logoSide: string = resolveLogoPosition(loo
   const layout: HeaderLayout = headerLayout(look);
   if (layout === "own") return headerPlaces(look);
   const rest = PLACED_PIECES.filter(id => id !== "logo" && id !== "links");
-  const middleLogo = layout === "split" || layout === "centered" || (layout !== "rail" && layout !== "market" && logoSide === "center");
+  const middleLogo = layout === "split" || layout === "dock" || layout === "giant" || layout === "centered" || (layout !== "rail" && layout !== "market" && logoSide === "center");
   const rightLogo = !middleLogo && layout !== "rail" && layout !== "market" && logoSide === "right";
-  const linksBelow = layout === "centered" || layout === "market" || layout === "classic" || look?.navPlacement === "below";
+  const linksBelow = layout === "centered" || layout === "market" || layout === "classic" || layout === "tabs" || look?.navPlacement === "below";
   const linksMiddle = !middleLogo && !linksBelow && look?.navCentred === true;
   const boxMiddle = layout === "market";
   return {

@@ -4,7 +4,7 @@
 import { accountsEnabled } from "../../features/site/customerAccounts";
 import { layerDesign, writeDesignValue } from "../../features/site/designModel";
 import { headerSearchLook, storefrontCategories, type HeaderSearchLook } from "../../features/site/headerPieces";
-import { headerLayout, type HeaderLayout } from "../../features/site/headerLayout";
+import { headerLayout, headerShape, type HeaderLayout } from "../../features/site/headerLayout";
 import { HEADER_SPOTS, headerPlaces, movePiece, placesLike, spotOf, type HeaderPlaces, type HeaderSpot, type PlacedPiece } from "../../features/site/headerPlaces";
 import { isBilingual } from "../../features/site/shopLanguage";
 import { catName, childCategories, headerNav, menuKey, oneListItems, pageKey, referenceNavCategories, shopLinkMode, splitNavigation, type NavItem, type NavLinkOverride } from "../../features/site/navItems";
@@ -22,11 +22,13 @@ export const headerLook = (design: any): any => layerDesign(design, design?.stor
 export const HEADER_TILES = [
   { id: "bar", label: "One bar" }, { id: "middle", label: "Logo in the middle" }, { id: "rows", label: "Two rows" },
   { id: "name", label: "Big name" }, { id: "button", label: "Menu button" }, { id: "side", label: "Side menu" },
+  { id: "giant", label: "Edge to edge" }, { id: "boxes", label: "Boxes" }, { id: "islands", label: "Islands" }, { id: "dock", label: "Bottom bar" },
+  { id: "tabs", label: "Tabs" }, { id: "notice", label: "Noticeboard" },
   { id: "own", label: "Your own" },
 ] as const;
 export type HeaderTile = (typeof HEADER_TILES)[number]["id"];
-const TILE_OF: Record<HeaderLayout, HeaderTile> = { modern: "bar", shelf: "bar", split: "middle", centered: "rows", market: "rows", classic: "name", minimal: "button", rail: "side", own: "own" };
-const LAYOUT_OF: Record<HeaderTile, HeaderLayout> = { bar: "modern", middle: "split", rows: "centered", name: "classic", button: "minimal", side: "rail", own: "own" };
+const TILE_OF: Record<HeaderLayout, HeaderTile> = { modern: "bar", shelf: "bar", split: "middle", centered: "rows", market: "rows", classic: "name", minimal: "button", rail: "side", own: "own", giant: "giant", boxes: "boxes", islands: "islands", dock: "dock", tabs: "tabs", notice: "notice" };
+const LAYOUT_OF: Record<HeaderTile, HeaderLayout> = { bar: "modern", middle: "split", rows: "centered", name: "classic", button: "minimal", side: "rail", own: "own", giant: "giant", boxes: "boxes", islands: "islands", dock: "dock", tabs: "tabs", notice: "notice" };
 
 const logoSide = (design: any) => resolveLogoPosition(design?.storefront, [design?.heroPage, design]);
 export function headerTile(design: any): HeaderTile {
@@ -62,6 +64,9 @@ export function pickHeaderTile(from: any, tile: HeaderTile, pages: any[]): any {
   if (announcementOn(next) !== bar) next = all(next, { showAnnouncement: bar });
   return next;
 }
+
+/** The choices a layout has of its own, under the drawings. */
+export const tileShape = (design: any) => headerShape(headerLayout(headerLook(design)));
 
 // ── Your own: what sits left, in the middle, on the right and in a row below ──────────────────────
 export const SPOT_NAMES: Record<HeaderSpot, string> = { left: "Left", middle: "Middle", right: "Right", below: "Row below" };

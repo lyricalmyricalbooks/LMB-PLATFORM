@@ -5484,7 +5484,7 @@ export function StickyAddToBagSection({ settings }: any) {
     <section aria-label={book.title} className={settings.showOnPhonesOnly ? "lg:hidden" : ""}>
       <div
         ref={show ? roomForBar : undefined}
-        className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 transition-transform duration-300 ${show ? "translate-y-0" : "translate-y-full"}`}
+        className={`fm-stick-bar fixed inset-x-0 bottom-0 z-40 border-t border-white/10 transition-transform duration-300 ${show ? "translate-y-0" : "translate-y-full"}`}
         style={{ background: "var(--bg-color, Canvas)", ...bgStyle(settings) }}
         aria-hidden={!show || undefined}
       >

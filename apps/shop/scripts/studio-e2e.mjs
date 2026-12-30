@@ -1750,6 +1750,37 @@ await check("Header and menu: each layout redraws the header and keeps the same 
   if (!links) throw new Error("no links in the header");
 });
 
+await check("Header and menu: the six shaped headers draw every link, and each one's own setting changes it", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openHeaderPanel(page);
+  const preview = page.frames().find(f => /preview=true/.test(f.url()));
+  const shown = () => preview.evaluate(() => [...new Set([...document.querySelectorAll("header .fm-hx-links a, header .fm-hx-links button")].map(e => e.textContent.trim().toLowerCase()).filter(Boolean))]);
+  const look = (selector, prop) => preview.evaluate(([s, k]) => { const e = document.querySelector(s); return e ? getComputedStyle(e)[k] : ""; }, [selector, prop]);
+  const until = (read, before, why) => (async () => { for (let i = 0; i < 40; i++) { if (await read() !== before) return; await page.waitForTimeout(150); } throw new Error(why); })();
+  for (const [tile, pills, choice, read] of [
+    ["giant", "name-width", "50", () => look("header .fm-hx-giant p", "fontSize")],
+    ["boxes", "category-colours", "off", () => preview.evaluate(() => [...document.querySelectorAll("header .fm-hx-links a, header .fm-hx-links button")].map(e => getComputedStyle(e).backgroundColor).join())],
+    ["islands"], ["dock", "bar-look", "plain", () => look("header .fm-hx-dock", "backgroundColor")],
+    ["tabs"], ["notice"]]) {
+    await page.locator(`[data-header-layout-choice=${tile}]`).click();
+    await preview.waitForFunction(l => document.querySelector("[data-fm-header]")?.dataset.hdrLayout === l, tile, { timeout: 10000 });
+    await page.locator(`[data-header-layout-choice=${tile}][aria-pressed=true]`).waitFor({ timeout: 5000 });
+    await page.waitForTimeout(400);
+    if (shots) await page.screenshot({ path: `${shots}/header-${tile}.png` });
+    const links = await shown();
+    if (!links.some(l => l.includes("about"))) throw new Error(`${tile} lost a link: ${links.join(", ")}`);
+    const ask = page.locator("[data-header-needs-categories] button");
+    if (await ask.count()) { await ask.click(); await until(async () => (await shown()).length, links.length, `${tile}: the categories didn't come into the menu`); await page.waitForTimeout(300); }
+    if (!pills) continue;
+    const before = await read();
+    await page.locator(`[data-studio-pills=${pills}] [data-pill="${choice}"]`).click();
+    await until(read, before, `${tile}: "${pills}" changed nothing`);
+  }
+  await page.locator("[data-studio-panel] input, [data-studio-element-inspector] input, [data-studio-element-inspector] textarea").first().waitFor({ timeout: 5000 });
+  const design = await savedDraft(page);
+  if ((design.storefront?.headerLayout ?? design.headerLayout) !== "notice") throw new Error("the picked header was not saved");
+});
+
 await check("Header and menu: search shows as a word, an icon or a box, hides from its eye, and a piece can be added and taken out", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openHeaderPanel(page);
@@ -4293,7 +4324,8 @@ await check("editing on a phone: a tap on words types in them, a tap on a part s
   await title.tap();
   await frame.locator("[contenteditable=true],[contenteditable=plaintext-only]").first().waitFor({ timeout: 5000 });
   if (await page.locator(".studio-left-col").count()) throw new Error("the tap on words opened the settings");
-  if (await page.locator("[data-studio-nav]").isVisible()) throw new Error("the tools stay under the typing bar");
+  // The page tells the designer that typing began, so the tools go a moment after the words open.
+  await page.locator("[data-studio-nav]").waitFor({ state: "hidden", timeout: 5000 }).catch(() => { throw new Error("the tools stay under the typing bar"); });
   const bar = await frame.getByRole("toolbar", { name: "Edit preview text" }).evaluate(el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.top > innerHeight / 2; });
   if (!bar) throw new Error("the bar isn't along the bottom of the page");
   await page.keyboard.press("Escape");

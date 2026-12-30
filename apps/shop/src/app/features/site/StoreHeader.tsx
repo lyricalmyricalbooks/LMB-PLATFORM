@@ -24,12 +24,14 @@ import { SmartLink } from "./SmartLink";
 import { MobileStorefrontNav, PhoneHeaderMenu, phoneMenuInHeader, phoneMenuWord, SocialIconRow } from "./MobileStorefrontNav";
 import { NavDropdown, selectInPlace, type NavDropdownEntry } from "./NavDropdown";
 import { headerButtonTo, headerSearchLook, SEARCH_BOX_CSS, storefrontCategories, type HeaderSearchLook } from "./headerPieces";
-import { headerLayout, MARKET_HEADER_CSS, RAIL_HEADER_CSS, SHELF_HEADER_CSS } from "./headerLayout";
+import { headerLayout, headerShape, MARKET_HEADER_CSS, RAIL_HEADER_CSS, SHELF_HEADER_CSS } from "./headerLayout";
 import { bookingsLinkShown, useBookingsLead, useBookingsLive } from "./bookingsLive";
 import { eventsLinkShown, useEventsLive } from "./eventsLive";
 import { classesLinkShown, useClassesLive } from "./classesLive";
 import { supportLinkShown, useGivingLive } from "./supportLive";
 import { buildNavItems, catName as nameOf, childCategories, headerNav, navWord, referenceNavCategories, splitNavigation, usesReferenceHeader, type NavItem } from "./navItems";
+import { linkTone, shapeLinks, shapeLinkStyle, shapeVars } from "./headerShapes";
+import { HeaderShapes } from "./HeaderShapes.tsx";
 import { useWideScreen } from "./useWideScreen";
 import { headerPlaces, OWN_HEADER_CSS, phoneLogoSide, type PlacedPiece } from "./headerPlaces";
 import { isExternal, resolveHref, type MenuItem } from "./storeMenu";
@@ -157,7 +159,9 @@ function OwnNavItem({ item, here, design, copyDesign, styleOf, className, photoO
 }
 
 /** The desktop category bar: categories, drop-downs for sub-categories, and in-menu pages. */
-function CategoryBar({ navRef, items, design, copyDesign, color, line, stickers, pageTarget, categoryTarget, childTarget, activeLink, photoOf, plain = false }: {
+function CategoryBar({ navRef, items, design, copyDesign, color, line, stickers, pageTarget, categoryTarget, childTarget, activeLink, photoOf, plain = false, shaped }: {
+  /** One of the headers that aren't a row (headerShapes.ts): its own list class and link look. */
+  shaped?: { className: string; name?: string; many?: boolean; look: (item: NavItem, active: boolean, tint: string) => CSSProperties };
   /** The picture of what an address leads to, for links that open as photo cards. */
   photoOf?: (to: string) => string | undefined;
   /** The big-name header: only the links, in that header's own type; it draws the row (and its Studio hook) itself. */
@@ -175,14 +179,15 @@ function CategoryBar({ navRef, items, design, copyDesign, color, line, stickers,
   /** The address on screen, so the Shop link shows as the current page on every-product listing. */
   activeLink?: string;
 }) {
-  const linkClass = `${plain ? "transition-opacity hover:!opacity-100" : "transition-all hover:!opacity-100 hover-text-accent"} ${stickers ? "fm-sticker-pill" : ""}`;
-  const navLinkStyle = (d: any, active: boolean, tint: string): CSSProperties => (plain
+  const linkClass = shaped ? "" : `${plain ? "transition-opacity hover:!opacity-100" : "transition-all hover:!opacity-100 hover-text-accent"} ${stickers ? "fm-sticker-pill" : ""}`;
+  const linkLook = (item: NavItem) => (d: any, active: boolean, tint: string): CSSProperties => (shaped ? shaped.look(item, active, tint) : plain
     ? { color: tint, fontSize: "inherit", fontWeight: "inherit", opacity: active ? 1 : 0.7, textTransform: "inherit", ...ownNavLinkStyle(d, active) } : barLinkStyle(d, active, tint));
   // The header's page links, the second column of a "Two link columns and one large photo" drop-down.
   const more = design?.navDropdownLayout === "columns"
     ? items.filter((item): item is NavItem & { kind: "page" } => item.kind === "page").map(pageTarget).slice(0, 8)
     : [];
   const links = items.map((item, index) => {
+        const navLinkStyle = linkLook(item);
         // Style › Header layout › "Shop link": a link to every product, or a drop-down of All and each category.
         if (item.kind === "link") {
           const own: Target = { key: item.key, label: item.label, to: item.to, active: !!activeLink && activeLink.endsWith(item.to) };
@@ -233,6 +238,8 @@ function CategoryBar({ navRef, items, design, copyDesign, color, line, stickers,
           style={{ ...navLinkStyle(design, own.active, color), ...(stickers ? stickerPillStyle(design, index, own.active) : {}) }} />;
   });
   if (plain) return <>{links}</>;
+  if (shaped) return items.length ? <nav aria-label={shaped.name || getCopy(copyDesign, "ariaMainNavigation")} data-studio-target="menus:header-order|menus:categories|style:navlinks" data-studio-label="Category bar" data-ga-menu="categories"
+    data-many={shaped.many ? "" : undefined} className={`fm-hx-links ${shaped.className}`}>{links}</nav> : null;
   return (
     <nav
       ref={navRef}
@@ -598,6 +605,11 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const layout = headerLayout(sf);
   const centered = layout === "centered";
   const minimal = layout === "minimal";
+  // Six layouts aren't one straight row: HeaderShapes.tsx places the same links and pieces (30 December 2026).
+  const shape = headerShape(layout);
+  const keepRef = useRef<HTMLDivElement>(null);
+  const slimRef = useRef<HTMLDivElement>(null);
+  const [shapePast, setShapePast] = useState(false);
   // Links split around a centred logo sit inline beside it (each half is short), unless the owner picked "below".
   const splitInline = !centered && sf?.navAroundLogo === true && shop.logoPosition === "center" && (sf?.navPlacement || "auto") === "auto";
   const market = layout === "market";
@@ -612,7 +624,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   // The Classic header lists its links in rows on phones; the owner can fold them into the menu button instead.
   const classicPhoneMenu = phoneMenu && sf?.classicPhoneMenu === true;
   const navBelow = useNavBelow(centered || market || own?.below.includes("links") ? { ...sf, navPlacement: "below" } : own ? { ...sf, navPlacement: "auto" }
-    : splitInline || layout === "rail" || layout === "split" ? { ...sf, navPlacement: "inline" } : sf, headerRowRef, navRef, placed ? JSON.stringify(placed) : "");
+    : splitInline || layout === "rail" || layout === "split" || shape ? { ...sf, navPlacement: "inline" } : sf, headerRowRef, navRef, placed ? JSON.stringify(placed) : "");
   // The side menu always starts with the logo at the top of the rail; the search bar keeps it on the left; Split centres it.
   const logoPosition = centered || layout === "split" ? "center" : layout === "rail" || market ? "left" : own ? phoneLogoSide(own) : shop.logoPosition;
   const navFit = useNavFit(sf, navRef, navBelow);
@@ -623,13 +635,13 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const isHome = /^\/(en|fr)?\/?$/.test(location.pathname) && !location.search.includes("catalog=true") && sf?.showHero !== false;
   const headerScheme = elementScheme(sf, "header");
   // "Half and half" (halfLayout.ts): only a header with its name at the left can lie half on the picture, half on the page.
-  const splits = logoPosition === "left" && !usesReferenceHeader(sf) && !headerScheme;
+  const splits = logoPosition === "left" && !usesReferenceHeader(sf) && !headerScheme && !shape;
   const homeHalf = isHome ? halfOpening(design) : null;
-  const photoInk = isHome && !usesReferenceHeader(sf) && openingPhoto(design) && (!homeHalf || splits) ? headerOnPhoto(sf) : "";
+  const photoInk = isHome && !usesReferenceHeader(sf) && (!shape || shape === "dock") && openingPhoto(design) && (!homeHalf || splits) ? headerOnPhoto(sf) : "";
   const pageHalf = splits && !isHome ? halfColour(design, sf, location.pathname, books as any[]) : "";
   const half = homeHalf && photoInk ? { side: homeHalf, vars: { "--half-ink": photoInk === "light" ? "var(--photo-ink, #fff)" : "var(--hdr-own)" } } : pageHalf ? { side: "left", vars: halfVars(pageHalf, sf) } : null;
   // "Solid on phones" (`phoneHeaderSolid`): the bar keeps its own colour above the photo instead of lying over it.
-  const seeThrough = sf?.transparentHeader && (wide || sf?.phoneHeaderSolid !== true);
+  const seeThrough = !shape && sf?.transparentHeader && (wide || sf?.phoneHeaderSolid !== true);
   const headerLinks = (showCatalog ? sf?.headerLinks : shop.hero?.headerLinks) || {};
   const showBag = !flags?.hideCartButton && (headerLinks.showBag ?? true);
   const showSys = flags?.hideAdminLink === false && (headerLinks.showSys ?? true);
@@ -663,23 +675,30 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const announcementShown = shownMessages.length > 0 && !announcementClosed;
   const headerRef = useRef<HTMLElement>(null);
   // The header sticks right under the announcement bar, however tall its words make it.
-  const sticky = sf?.stickyHeader ?? true;
+  const sticks = sf?.stickyHeader ?? true;
+  // The bottom bar and the noticeboard keep a small bar on screen themselves, so the header above it scrolls away.
+  const sticky = sticks && shape !== "dock" && shape !== "notice";
   const barRef = useRef<HTMLDivElement>(null);
   const barHeight = useHeight(barRef, announcementShown);
-  useHeaderOffset(headerRef, `${sticky}|${announcementShown}|${barHeight}`);
-  const revealOnScrollUp = sticky && sf?.stickyHeaderHideOnScroll === true;
+  // Edge to edge, Boxes on phones and Tabs keep only their first row: the header sticks that much higher up.
+  const folds = sticky && (shape === "giant" || shape === "tabs" || (shape === "boxes" && !wide));
+  const wholeHeight = useHeight(headerRef, folds), keptHeight = useHeight(keepRef, folds);
+  const stickTop = barHeight - (folds && keptHeight ? Math.max(0, wholeHeight - keptHeight) : 0);
+  useHeaderOffset(shape === "notice" && shapePast ? slimRef : headerRef, `${sticky}|${announcementShown}|${stickTop}|${shapePast}`);
+  const revealOnScrollUp = sticky && !folds && sf?.stickyHeaderHideOnScroll === true;
   useHeaderReveal(headerRef, revealOnScrollUp);
 
   // A see-through header lies over the home page's first photo when that photo asks for the whole screen (Photo opening ›
   // Height). Anything else keeps its place under the header, and so does a part every page shows between the two.
   const opening = (design?.heroPage?.sections || []).find((x: any) => x?.visible !== false);
-  const overPhoto = !!photoInk || !!seeThrough && isHome && !isReferenceCatalog && !groupSections(design, "headerSections").length && opening?.type === "PhotoOpeningSection" && opening.settings?.height === "full" && !!opening.settings?.imageUrl && opening.settings?.layout !== "words" && opening.settings?.layout !== "pair";
+  const islandsOver = shape === "islands" && isHome && !!openingPhoto(design);
+  const overPhoto = !!photoInk || islandsOver || !!seeThrough && isHome && !isReferenceCatalog && !groupSections(design, "headerSections").length && opening?.type === "PhotoOpeningSection" && opening.settings?.height === "full" && !!opening.settings?.imageUrl && opening.settings?.layout !== "words" && opening.settings?.layout !== "pair";
   const overHeight = useHeight(headerRef, overPhoto);
   // "Colour bands" (bandLayout.ts): on a page that has a colour of its own the header takes that colour too.
   const bandColour = photoInk || usesReferenceHeader(sf) ? "" : pageColour(design, sf, location.pathname, books as any[]), bandText = bandColour && bandInk(bandColour, sf);
-  const dots = sf?.headerDots === true && !minimal ? headerDots(design) : [];
+  const dots = sf?.headerDots === true && !minimal && (!shape || shape === "giant" || shape === "notice") ? headerDots(design) : [];
   // See-through is for lying over a photo. Where the header has its own place, the colours picked for it show.
-  const isHeaderTransparent = ((seeThrough && (overPhoto || !headerScheme)) || !!photoInk) && !scrolled;
+  const isHeaderTransparent = !islandsOver && ((seeThrough && (overPhoto || !headerScheme)) || !!photoInk) && !scrolled;
 
   // Style › Colour schemes › Header: while the header follows a scheme, its colours replace the header's own
   // (a transparent header stays see-through until the page scrolls). Over the opening photo it takes that photo's words' colour.
@@ -687,14 +706,19 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   // On the opening photo the links take the header's words colour, not their own, or a dark menu would vanish on a dark photo.
   const linkDesign = half || bandColour || photoInk && isHeaderTransparent ? { ...sf, navLinkColor: undefined, navLinkActiveColor: undefined } : sf;
   const headerBgColor = bandColour ? bandColour : isHeaderTransparent ? "transparent" : headerScheme ? "var(--bg-color)" : (sf?.headerBg || see(storefrontBg, (sf?.headerStyle || "minimal") === "full" ? "f5" : "b3"));
+  // Boxes, Tabs and Islands stand on the page's colour in their own; the others take it.
+  const solid = shape && (shape === "boxes" || shape === "tabs" || shape === "islands") ? "" : bandColour;
+  const ownInk = headerScheme ? "var(--text-color)" : sf?.headerColor || storefrontText;
+  const shapeBg = solid || (headerScheme ? "var(--bg-color)" : sf?.headerBg || storefrontBg), shapeInk = solid ? bandText || ownInk : ownInk;
   const headerBorderColor = bandColour || isHeaderTransparent ? "transparent" : sf?.headerLineColor ? String(sf.headerLineColor) : headerScheme ? "var(--border-color)" : see(sf?.headerColor || storefrontText, "1a");
   // A category is current when it is picked in place, or when its page is on screen.
   const activeName = typeof activeCategory === "string" ? activeCategory : activeCategory?.name;
-  const isHere = (name: string) => (pick ? activeName === name : location.pathname.endsWith(collectionPath(name)));
+  // The home page starts on the first category; a tab or box of its own only lights up on that category's page.
+  const isHere = (name: string) => (pick && !(shape && !/\/collections\//.test(location.pathname)) ? activeName === name : location.pathname.endsWith(collectionPath(name)));
   const picks = (category: any) => (pick ? () => pick(category) : undefined);
   // Style › Header layout › "Float the header as a rounded bar" (see the page header above); never over a see-through
   // or masthead header.
-  const floatingHeader = sf?.headerFloating === true && !isHeaderTransparent && !isReferenceCatalog;
+  const floatingHeader = !shape && sf?.headerFloating === true && !isHeaderTransparent && !isReferenceCatalog;
 
   // Studio › Header and menu › Menu links: one list in the owner's order, own links and all (`navOneList`).
   const oneList = design?.navOneList === true;
@@ -709,16 +733,17 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
     const category = categories.find((c: any) => slugify(nameOf(c)) === slug);
     return category && categoryPhoto(category);
   };
-  const barOf = (items: typeof primaryNav, ref: typeof navRef, plain = false) => (
+  const barOf = (items: typeof primaryNav, ref: typeof navRef, plain = false, shaped?: Parameters<typeof CategoryBar>[0]["shaped"]) => (
     <CategoryBar
+      shaped={shaped}
       plain={plain}
       navRef={ref}
       items={items}
       design={linkDesign}
       copyDesign={design}
-      color={headerTextColor}
+      color={shaped ? shapeInk : headerTextColor}
       line={line}
-      stickers={stickers}
+      stickers={stickers && !shaped}
       activeLink={location.pathname}
       photoOf={photoOf}
       pageTarget={(item) => ({ key: item.key, label: item.label, to: `/page/${item.page.slug}`, active: location.pathname.endsWith(`/page/${item.page.slug}`) })}
@@ -726,14 +751,18 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
       childTarget={(k) => ({ key: `cat:${k.id}`, label: navWord(k), to: collectionPath(k.name), active: isHere(k.name), onSelect: picks(categories.find((c: any) => c.id === k.id) || k), photo: k.navImage || categoryPhoto(k), imageUrl: catImages.get(String(k.name || "").trim().toLowerCase()) })}
     />
   );
-  const navBar = barOf(primaryNav, navRef);
+  const navBar = !shape && barOf(primaryNav, navRef);
+  const toneDesign = { ...sf, categories };
+  const shapeNav = (items: typeof primaryNav, className: string, name?: string, many?: boolean) => barOf(items, navRef, false, { className, name, many,
+    look: (item, active, tint) => shapeLinkStyle(solid ? linkDesign : sf, active, tint, shape ? linkTone(shape, toneDesign, item, active, bandColour) : undefined) });
   // Style › Header layout › links on both sides of a centred logo: the first half sits left, the rest right (computers).
   const around = aroundLogo(sf, logoPosition, minimal, navBelow, primaryNav);
   // Style › Navigation › "Links in the middle": a left logo, the links centred between it and the icons (Slow Season).
   const linksMiddle = sf?.navCentred === true && logoPosition === "left" && !minimal;
+  const ownLogo = half || bandColour || headerScheme || (isHeaderTransparent && (photoInk === "light" || (overPhoto && opening.settings.textColor))) ? { ...shop.logoDesign, logoColor: undefined } : shop.logoDesign;
   const logo = (
     <Link to="/" state={HOME_LINK_STATE} style={{ color: headerTextColor }} data-hdr-fixed className="min-w-0 md:shrink-0 text-xs tracking-[0.3em] font-semibold hover:opacity-80 transition-opacity flex items-center">
-      <span className="min-w-0" data-studio-target="style:logo" data-studio-label="Logo"><LogoMark design={half || bandColour || headerScheme || (isHeaderTransparent && (photoInk === "light" || (overPhoto && opening.settings.textColor))) ? { ...shop.logoDesign, logoColor: undefined } : shop.logoDesign} /></span>
+      <span className="min-w-0" data-studio-target="style:logo" data-studio-label="Logo"><LogoMark design={ownLogo} /></span>
     </Link>
   );
   const bookButton = (
@@ -811,20 +840,29 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
       <AnnouncementBar barRef={barRef} design={sf} copyDesign={design} show={showAnnouncement} fallback={shop.announcement} />
       <header
         data-section="navigation"
+        data-hdr-past={shape && shapePast ? "" : undefined}
         data-hdr-layout={layout}
         data-hdr-search={search}
         data-phone-name={logoPosition === "center" && sf?.phoneNameSide === "left" ? "left" : undefined}
         data-studio-target="style:header|menus:header-order|copy:Header" data-studio-label="Header"
         ref={headerRef}
         data-fm-header=""
-        data-hdr-over={overPhoto ? (photoInk ? "photo" : "") : undefined}
+        data-hdr-over={overPhoto ? (photoInk || islandsOver ? "photo" : "") : undefined}
         data-hdr-ink={isHeaderTransparent && photoInk ? photoInk : undefined}
-        className={`${half ? "fm-hdr-half " : ""}${sticky ? "sticky" : "relative"} top-0 z-50 transition-all duration-500 ${isHeaderTransparent ? "border-transparent" : isReferenceCatalog ? "" : sf?.hideHeaderLine === true ? "backdrop-blur-xl" : "backdrop-blur-xl border-b"}`}
+        className={`${half ? "fm-hdr-half " : ""}${sticky ? "sticky" : "relative"} top-0 z-50 transition-all duration-500 ${isHeaderTransparent ? "border-transparent" : isReferenceCatalog ? "" : shape ? (shape !== "giant" && shape !== "notice" || sf?.hideHeaderLine === true ? "" : "border-b") : sf?.hideHeaderLine === true ? "backdrop-blur-xl" : "backdrop-blur-xl border-b"}`}
         data-hdr-half={half ? half.side : undefined}
         data-hdr-floating={floatingHeader ? "" : undefined}
-        style={{ ...(half ? { "--hdr-own": sf?.headerColor || storefrontText, ...Object.fromEntries(Object.entries(half.vars).map(([k, v]) => [k === "--half" ? "--half-first" : "--half-ink-first", v])) } as CSSProperties : {}), ...(sticky && barHeight ? { top: barHeight } : {}), ...(overPhoto && overHeight ? { marginBottom: -overHeight } : {}), transitionProperty: "color, background-color, border-color, transform, opacity", backgroundColor: floatingHeader ? "transparent" : headerBgColor, color: half ? undefined : headerTextColor, borderColor: half ? "transparent" : floatingHeader ? "transparent" : headerBorderColor }}
+        style={{ ...(half ? { "--hdr-own": sf?.headerColor || storefrontText, ...Object.fromEntries(Object.entries(half.vars).map(([k, v]) => [k === "--half" ? "--half-first" : "--half-ink-first", v])) } as CSSProperties : {}), ...(sticky && stickTop ? { top: stickTop } : {}),
+          ...(shape ? shapeVars({ shape, design: sf, bg: shapeBg, ink: shapeInk, line: sf?.hideHeaderLine === true && shape !== "boxes" ? shapeBg : String(sf?.headerLineColor || shapeInk), hair: headerBorderColor,
+            button: { bg: buttonStyle === "solid" ? buttonBg : openFace(sf), ink: buttonStyle === "solid" ? buttonText : buttonBg, radius: buttonRadius } }) : {}), ...(overPhoto && overHeight ? { marginBottom: -overHeight } : {}), transitionProperty: "color, background-color, border-color, transform, opacity", backgroundColor: floatingHeader ? "transparent" : shape === "islands" ? (overPhoto || scrolled ? "transparent" : bandColour || "transparent") : shape && !isHeaderTransparent ? shapeBg : headerBgColor, color: half ? undefined : headerTextColor, borderColor: half ? "transparent" : floatingHeader ? "transparent" : headerBorderColor }}
       >
-        {isReferenceCatalog ? (
+        {shape ? (
+          <HeaderShapes shape={shape} design={design} sf={sf} logo={ownLogo} items={shapeLinks(shape, sf, headerNav({ ...sf, navOrder }, categories, pages || [], getCopy(design, "navShopLabel")), categories)} nav={shapeNav}
+            search={search === "box" && <HeaderSearchBox design={flags} copyDesign={design} onSearch={onSearch} />}
+            actions={<HeaderActions flags={flags} copyDesign={design} color="inherit" search={search} onSearch={onSearch} wishlistCount={wishlistCount} showAdmin={showSys} cartButton={null} bookButton={bookButton} />}
+            menu={<MobileStorefrontNav design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} everywhere asWord />}
+            showBag={showBag} bagLabel={bagLabel} sticky={sticks} above={barHeight} keepRef={keepRef} slimRef={slimRef} onPast={setShapePast} />
+        ) : isReferenceCatalog ? (
           <div className="fm-hdr-in mx-auto px-6 py-6" style={{ maxWidth: headerMaxWidth, color: headerTextColor }}>
             {/* Phone size up to PHONE_MAX, the desktop size above it (a 5vw clamp used to cap the desktop size at ~60px on a 1200px screen). */}
             <style>{`.fm-ref-masthead{font-size:${mastheadMobile}px}@media(min-width:${PHONE_MAX + 1}px){.fm-ref-masthead{font-size:${mastheadDesktop}px}}.fm-ref-catbar{column-gap:${navGapMobile}px}@media(min-width:${PHONE_MAX + 1}px){.fm-ref-catbar{column-gap:${navGapDesktop}px}}`}</style>
@@ -957,7 +995,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
             </div>
           </div>
         )}
-        {!placed && !isReferenceCatalog && navBelow && !minimal && (
+        {!shape && !placed && !isReferenceCatalog && navBelow && !minimal && (
           <div className={`border-t${phoneMenu ? " max-md:hidden" : ""}`} style={{ borderColor: headerBorderColor }}>
             <div className={`fm-hdr-in mx-auto px-6${centered ? " flex justify-center" : ""}`} style={{ maxWidth }}>{navBar}</div>
           </div>
@@ -967,8 +1005,8 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
             {dots.map((dot) => <Link key={dot.name} to={dot.path} aria-label={dot.name} title={dot.name} aria-current={location.pathname.endsWith(dot.path) ? "page" : undefined}><i style={{ background: dot.colour }} /></Link>)}
           </nav>
         )}
-        {!minimal && <MobileStorefrontNav design={linkDesign === sf ? design : { ...design, navLinkColor: undefined, navLinkActiveColor: undefined, headerColor: headerTextColor, storefront: { ...design?.storefront, navLinkColor: undefined, navLinkActiveColor: undefined, headerColor: headerTextColor } }} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} />}
-        <SecondaryStorefrontNav design={design} pages={pages || []} />
+        {!minimal && !shape && <MobileStorefrontNav design={linkDesign === sf ? design : { ...design, navLinkColor: undefined, navLinkActiveColor: undefined, headerColor: headerTextColor, storefront: { ...design?.storefront, navLinkColor: undefined, navLinkActiveColor: undefined, headerColor: headerTextColor } }} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} />}
+        {!shape && <SecondaryStorefrontNav design={design} pages={pages || []} />}
       </header>
     </>
   );

@@ -25,7 +25,7 @@ import { newMenuItem, resolveHref, type MenuItem } from "../../features/site/sto
 import { REGION_DEVICE_LABELS, type RegionDevice } from "../../features/site/storefrontRegions";
 import type { PickedField } from "./elementCatalog";
 import {
-  addablePieces, addableLinks, addOwnLink, editOwnLink, findOwn, findRow, headerLook, headerPieces, headerTile, HEADER_TILES, menuRows,
+  addablePieces, addableLinks, addOwnLink, editOwnLink, findOwn, findRow, headerLook, headerPieces, headerTile, HEADER_TILES, tileShape, menuRows,
   linkPicture, nameLink, opensAs, parentView, phoneOnlyLink, photoParent, pieceSpot, placePiece, setLinkPicture, setOpensAs, setPhoneOnly, shownPlaces, SPOT_NAMES, pickHeaderTile, PIECE_NAMES, placedName, pieceShown, removeLink, reorderLinks, setBagLook, setSearchLook, setSmallRow, setUnderShop, togglePiece,
   type HeaderPieceId, type HeaderView, type MenuOpens, type MenuRow,
 } from "./headerPanel";
@@ -202,7 +202,8 @@ export function StudioHeaderPart(p: HeaderPartProps) {
   };
 
   const main = () => {
-    const tile = headerTile(p.design);
+    const tile = headerTile(p.design), shape = tileShape(p.design);
+    const set = (key: string, value: unknown, label: string) => p.change(d => writeDesignValue(d, key, value, "all"), { label });
     return <>
       <p className="studio-hint studio-piece-intro">The same on every page of your website.</p>
       <h3 className="studio-part-sub" id="studio-header-layout">Layout</h3>
@@ -218,7 +219,22 @@ export function StudioHeaderPart(p: HeaderPartProps) {
           onPlace={(id, spot, before) => p.change(d => placePiece(d, id, spot, before), { label: `Move ${placedName(id)}: ${SPOT_NAMES[spot].toLowerCase()}` })} />
         <p className="studio-hint">Drag a piece where you want it. Phones keep one simple row.</p>
       </>}
-      {openingPhoto(p.design) && tile !== "side" && headerLayout(look) !== "classic" && pills("On your opening photo", "on-photo", [{ id: "off", label: "Above it" }, { id: "light", label: "On it, light" }, { id: "dark", label: "On it, dark" }], headerOnPhoto(look) || "off",
+      {shape === "giant" && pills("How wide your name goes", "name-width", [{ id: "100", label: "Edge to edge" }, { id: "75", label: "Three quarters" }, { id: "50", label: "Half" }], String(look.headerNameWidth ?? 100),
+        next => set("headerNameWidth", Number(next), "Width of the name in the header"))}
+      {(shape === "boxes" || shape === "tabs") && pills("Each category in its own colour", "category-colours", [{ id: "on", label: "Yes" }, { id: "off", label: "No" }], look.headerCategoryColours === false ? "off" : "on",
+        next => set("headerCategoryColours", next === "on", next === "on" ? "Categories in their own colours" : "Categories in one colour"))}
+      {(shape === "boxes" || shape === "tabs" || shape === "notice") && rows.some(r => r.key === "shop") && shopLinkMode(look) !== "menu" && !rows.some(r => r.key.startsWith("cat:")) && <div className="studio-note-row" data-header-needs-categories>
+        <span>This one is made to show your categories. They aren’t in your menu yet.</span>
+        <button type="button" className="studio-text-button" onClick={() => p.change(d => setUnderShop(d, p.pages, true), { label: "Categories in the header" })}>Show them</button></div>}
+      {shape === "dock" && pills("The bar", "bar-look", [{ id: "strong", label: "Stands out" }, { id: "plain", label: "Like the header" }], look.headerBarLook === "plain" ? "plain" : "strong",
+        next => set("headerBarLook", next === "plain" ? "plain" : "", next === "plain" ? "Bottom bar like the header" : "Bottom bar stands out"))}
+      {shape === "notice" && <div className="studio-piece-fields">
+        {word("headerLine", "A line about your shop")}
+        {pills("Your opening hours", "header-hours", [{ id: "on", label: "Show" }, { id: "off", label: "Hide" }], look.showHeaderHours === false ? "off" : "on",
+          next => set("showHeaderHours", next === "on", next === "on" ? "Opening hours in the header" : "No opening hours in the header"))}
+        {look.showHeaderHours !== false && word("footerHours", "When you are open")}
+      </div>}
+      {openingPhoto(p.design) && tile !== "side" && (!shape || shape === "dock") && headerLayout(look) !== "classic" && pills("On your opening photo", "on-photo", [{ id: "off", label: "Above it" }, { id: "light", label: "On it, light" }, { id: "dark", label: "On it, dark" }], headerOnPhoto(look) || "off",
         next => p.change(d => writeDesignValue(d, "headerOnPhoto", next === "off" ? "" : next, "all"), { label: next === "off" ? "Header above the opening photo" : `Header on the opening photo, ${next} words` }))}
       <ColourChoice id="header" settings={placeColours(look, "header")} schemes={p.schemes} design={p.design} onSave={p.onSaveColours}
         onPatch={(patch, meta) => p.change(d => writePlaceColours(d, "header", patch), meta || { label: "Colours of the header" })} />
@@ -262,9 +278,9 @@ export function StudioHeaderPart(p: HeaderPartProps) {
       {rows.some(r => r.key === "shop") && pills(`Under ${shopLabel}`, "under-shop", [{ id: "menu", label: "Categories" }, { id: "link", label: "Nothing" }], mode === "menu" ? "menu" : "link",
         next => p.change(d => setUnderShop(d, p.pages, next === "menu"), { label: next === "menu" ? `Categories under ${shopLabel}` : `Nothing under ${shopLabel}` }))}
       {/* The big-name header has no room for a button beside the name, so phones get a row or a list. */}
-      {tileOf !== "button" && pills("On phones", "phone-links", [{ id: "tabs", label: "A row" }, { id: "menu", label: "A list" }, ...(tileOf === "name" ? [] : [{ id: "icon", label: "Menu button" }])], mobileNavStyle(look),
+      {tileOf !== "button" && !tileShape(p.design) && pills("On phones", "phone-links", [{ id: "tabs", label: "A row" }, { id: "menu", label: "A list" }, ...(tileOf === "name" ? [] : [{ id: "icon", label: "Menu button" }])], mobileNavStyle(look),
         next => p.change(d => writeDesignValue(d, "mobileNavStyle", next, "all"), { label: next === "tabs" ? "Phone menu as a row of links" : next === "menu" ? "Phone menu as a list that opens" : "Phone menu behind a button" }))}
-      {(tileOf === "button" || (tileOf !== "name" && mobileNavStyle(look) === "icon")) && pills("The button opens", "phone-panel", [{ id: "box", label: "A small box" }, { id: "full", label: "The whole screen" }], look.phoneMenuFullScreen === true ? "full" : "box",
+      {(tileOf === "button" || tileShape(p.design) || (tileOf !== "name" && mobileNavStyle(look) === "icon")) && pills("The button opens", "phone-panel", [{ id: "box", label: "A small box" }, { id: "full", label: "The whole screen" }], look.phoneMenuFullScreen === true ? "full" : "box",
         next => p.change(d => writeDesignValue(d, "phoneMenuFullScreen", next === "full", "all"), { label: next === "full" ? "Phone menu fills the screen" : "Phone menu in a small box" }))}
       {pills("Letters", "letters", [{ id: "none", label: "As typed" }, { id: "uppercase", label: "CAPITALS" }], upper ? "uppercase" : "none",
         next => p.change(d => writeDesignValue(d, "navLinkTransform", next, "all"), { label: next === "none" ? "Menu letters as typed" : "Menu letters in capitals" }))}
@@ -289,7 +305,7 @@ export function StudioHeaderPart(p: HeaderPartProps) {
       {own && <LinkPicker ownLink label="Where it goes" value={own.type === "url" ? own.value || "" : resolveHref(own)} onChange={value => edit({ type: "url", value }, "Change where a menu link goes", `menu-to-${link.key}`)} />}
       {problem && <p role="status" className="studio-link-problem">{problem}</p>}
       {external && <p className="studio-hint">Links to another website open in a new tab.</p>}
-      {topPage && pills("Where it sits", "row", [{ id: "main", label: "Main menu" }, { id: "small", label: "Small row" }], link.small ? "small" : "main",
+      {topPage && !tileShape(p.design) && pills("Where it sits", "row", [{ id: "main", label: "Main menu" }, { id: "small", label: "Small row" }], link.small ? "small" : "main",
         next => p.change(d => setSmallRow(d, p.pages, link.key, next === "small"), { label: next === "small" ? "Move a link to the small row" : "Move a link to the main menu" }))}
       {rows.some(r => r.key === link.key) && pills("Where it shows", "phone-only", [{ id: "all", label: "Everywhere" }, { id: "phone", label: "Only in the phone menu" }], phoneOnlyLink(p.design, link.key) ? "phone" : "all",
         next => p.change(d => setPhoneOnly(d, p.pages, link.key, next === "phone"), { label: next === "phone" ? "A menu link only on phones" : "A menu link everywhere" }))}

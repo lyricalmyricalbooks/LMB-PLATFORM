@@ -26,7 +26,7 @@ export const TEXT_SUBSECTIONS: Record<string, WordTopic[]> = {
     ["Phone menu", "phone", /^navMenu/],
     ["Drop-down menus", "list", /^navDropdown/],
     ["Announcement bar", "tag", /^announce/],
-    ["Button, bag & currency", "button", /^(headerButtonLabel|cartLabel|currencyLabel|poweredBy)$/],
+    ["Button, bag & currency", "button", /^(headerButtonLabel|headerLine|headerMoreHeading|cartLabel|currencyLabel|poweredBy)$/],
     ["Icons, read aloud", "eye", /^(aria\w+|logoAlt|secondaryNavigationAria)$/],
     ["When the shop can’t load", "clock", /^catalog/],
   ),
