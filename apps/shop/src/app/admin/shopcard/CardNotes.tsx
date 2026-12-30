@@ -30,7 +30,7 @@ export function NoteTile({ phones, who, on, onSent }: { phones: CardPhones; who:
     : note ? `${note.cameIn ? `${people(note.cameIn)} came in since your last one.` : "It’s on their phones now."}${nextAt ? ` You can write again on ${day(nextAt)}.` : ""}`
       : "A short note, on the lock screen of everyone with your card in Google Wallet.";
   return (
-    <section className="sc-note" aria-labelledby="sc-n">
+    <section className="sc-note" data-phone aria-labelledby="sc-n">
       {note ? <LockNote who={who} text={note.text} when={day(note.at)} /> : <span className="sc-bell" aria-hidden="true"><BellRing size={24} /></span>}
       <div><h2 id="sc-n">Say something</h2><p>{said}</p></div>
       {all > 0 && !nextAt && on && <SecondaryButton onClick={() => setWriting(true)}>Write a note</SecondaryButton>}
@@ -95,7 +95,7 @@ export function CardSpeaksTile({ card, points, location, onChange }: { card: Sho
     ["nearby", MapPin, "They’re nearby", looking ? "Finding your shop…" : "When they pass your shop", near],
   ] as [keyof CardSpeaks, typeof Star, string, string, boolean][];
   return (
-    <section className="sc-self" aria-labelledby="sc-s">
+    <section className="sc-self" data-phone aria-labelledby="sc-s">
       <h2 id="sc-s">It also speaks up by itself</h2>
       <ul>{rows.map(([key, Icon, title, when, on]) => (
         <li key={key}>

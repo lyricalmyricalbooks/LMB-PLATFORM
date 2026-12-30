@@ -47,9 +47,11 @@ export function shopAddressLine(location: any): string {
 }
 
 /** A note to phones: this long at most, and one a week. */
-export const NOTE_MAX = 120, NOTE_EVERY_DAYS = 7;
+export const NOTE_MAX = 120;
+export const NOTE_EVERY_DAYS = 7;
 /** Who a note goes to. "away": no scan at the counter for this many days. */
-export const NOTE_TO = ["all", "nearly", "away"] as const, NOTE_AWAY_DAYS = 60;
+export const NOTE_TO = ["all", "nearly", "away"] as const;
+export const NOTE_AWAY_DAYS = 60;
 export type NoteTo = (typeof NOTE_TO)[number];
 /** Close to a reward: three quarters of the way there. */
 export const nearlyThere = (points: number, rewardPoints: number): boolean => rewardPoints > 0 && points < rewardPoints && points >= rewardPoints * 0.75;

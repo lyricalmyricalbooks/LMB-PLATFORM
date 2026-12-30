@@ -91,6 +91,7 @@ export function ShopCardPage({ settings, has, onSaved }: {
   return (
     <div className="sc-page">
       {card.on && accounts && <PageActions><PrimaryButton icon={<QrCode size={16} aria-hidden />} onClick={() => setSharing(true)}>Share your card</PrimaryButton></PageActions>}
+      <section className="rp-board sc-board" aria-label="Your card so far">
       <section className="sc-main" aria-labelledby="sc-h">
         <div>
           {figures.cards > 0 && <p className="sc-num">{figures.cards.toLocaleString("en-CA")}</p>}
@@ -108,7 +109,8 @@ export function ShopCardPage({ settings, has, onSaved }: {
         <div className="rp-btile-foot"><SecondaryButton onClick={() => { window.location.hash = "stockroom/pos"; }}>Open the till</SecondaryButton></div>
       </BoardTile>
       {figures.phones && <CardSpeaksTile card={card} points={has.points} location={settings?.location} onChange={change} />}
-      <section className="sc-look" aria-labelledby="sc-l">
+      </section>
+      <form className="sc-look" aria-labelledby="sc-l" onSubmit={(e) => e.preventDefault()}>
         <div className="sc-edit">
           <h2 id="sc-l">How it looks</h2>
           <fieldset><legend>Colour</legend>
@@ -130,7 +132,7 @@ export function ShopCardPage({ settings, has, onSaved }: {
           </fieldset>
         </div>
         <div className="sc-prev" role="img" aria-label="Your card as a customer sees it">{pass(card)}</div>
-      </section>
+      </form>
       {sharing && <ShareWindow card={card} shop={shop} icon={icon} link={cardLink(settings)} onChange={change} onClose={() => setSharing(false)} />}
     </div>
   );

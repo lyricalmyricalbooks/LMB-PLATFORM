@@ -39,9 +39,11 @@ function shopAddressLine(location) {
     return part("street") && part("city") ? ["street", "city", "state", "zip", "country"].map(part).filter(Boolean).join(", ") : "";
 }
 /** A note to phones: this long at most, and one a week. */
-exports.NOTE_MAX = 120, exports.NOTE_EVERY_DAYS = 7;
+exports.NOTE_MAX = 120;
+exports.NOTE_EVERY_DAYS = 7;
 /** Who a note goes to. "away": no scan at the counter for this many days. */
-exports.NOTE_TO = ["all", "nearly", "away"], exports.NOTE_AWAY_DAYS = 60;
+exports.NOTE_TO = ["all", "nearly", "away"];
+exports.NOTE_AWAY_DAYS = 60;
 /** Close to a reward: three quarters of the way there. */
 const nearlyThere = (points, rewardPoints) => rewardPoints > 0 && points < rewardPoints && points >= rewardPoints * 0.75;
 exports.nearlyThere = nearlyThere;
