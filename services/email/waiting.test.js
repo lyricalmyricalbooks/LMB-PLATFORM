@@ -312,3 +312,18 @@ test("news of something that is over leaves instead of going, and one that went 
 test("calling off one planned work leaves the news of another in the line", () => {
   for (const [over, first] of [["work-off", "work-planned"], ["problem-fixed", "problem-started"]]) assert.equal(overtakes({ kind: over, shopId: "a" }, { kind: first, shopId: "a" }), false);
 });
+
+test("a card that opens a shop again, a longer trial and an ended plan each take the older news out of the line", () => {
+  const over = (kind, waitingKind) => overtakes({ kind, shopId: "a" }, { kind: waitingKind, shopId: "a" });
+  for (const kind of ["card-needed", "card-expiring", "trial-ending"]) for (const news of ["shop-reopened", "card-changed", "subscription-ended"]) assert.equal(over(news, kind), true, `${news} ${kind}`);
+  assert.equal(over("trial-longer", "trial-ending"), true);
+  assert.equal(over("shop-reopened", "payment-received"), false);
+  assert.equal(overtakes({ kind: "shop-reopened", shopId: "b" }, { kind: "card-needed", shopId: "a" }), false);
+});
+
+test("a web address going live takes only its own older news out of the line, and mail about no shop takes nothing", () => {
+  const item = { kind: "domain-not-pointing", shopId: "a", about: "moth.example" };
+  assert.equal(overtakes({ kind: "domain-live", shopId: "a", about: "moth.example" }, item), true);
+  assert.equal(overtakes({ kind: "domain-live", shopId: "a", about: "other.example" }, item), false);
+  assert.equal(overtakes({ kind: "card-changed", shopId: null }, { kind: "card-needed", shopId: null }), false);
+});
