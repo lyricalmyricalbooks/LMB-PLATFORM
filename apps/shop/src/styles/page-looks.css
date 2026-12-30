@@ -71,6 +71,9 @@ html[data-studio-mode="edit"] .fm-band-word[data-theme-field], html[data-studio-
   .fm-hdr-dots a { width: 38px; height: 44px; }
   .fm-hdr-dots i { width: 22px; height: 22px; }
 }
+/* Under a tall header (Edge to edge, Noticeboard) they keep a row of their own: its middle is where the name and links are. */
+.fm-hx > .fm-hdr-dots { position: static; translate: -8px 0; margin: 0 var(--page-side, clamp(16px, 2vw, 28px)) 12px; padding: 0; }
+.fm-hx > .fm-hdr-dots[data-on-colour] { translate: none; padding: 0 6px; }
 
 /* The shop page in colour bands: every product stands in a cell of its own colour. */
 .fm-shop-main[data-shop-look="band"][data-shop-look="band"] { padding: 0; }

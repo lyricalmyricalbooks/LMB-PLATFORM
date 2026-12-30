@@ -698,6 +698,11 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   // "Colour bands" (bandLayout.ts): on a page that has a colour of its own the header takes that colour too.
   const bandColour = photoInk || usesReferenceHeader(sf) ? "" : pageColour(design, sf, location.pathname, books as any[]), bandText = bandColour && bandInk(bandColour, sf);
   const dots = sf?.headerDots === true && !minimal && (!shape || shape === "giant" || shape === "notice") ? headerDots(design) : [];
+  const dotRow = dots.length > 1 && (
+    <nav className="fm-hdr-dots" data-on-colour={bandColour ? "" : undefined} aria-label={getCopy(design, "navShopLabel")} data-ga-menu="categories" data-studio-target="style:header|menus:categories" data-studio-label="Colour dots">
+      {dots.map((dot) => <Link key={dot.name} to={dot.path} aria-label={dot.name} title={dot.name} aria-current={location.pathname.endsWith(dot.path) ? "page" : undefined}><i style={{ background: dot.colour }} /></Link>)}
+    </nav>
+  );
   // See-through is for lying over a photo. Where the header has its own place, the colours picked for it show.
   const isHeaderTransparent = !islandsOver && ((seeThrough && (overPhoto || !headerScheme)) || !!photoInk) && !scrolled;
 
@@ -864,7 +869,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
             search={search === "box" && <HeaderSearchBox design={flags} copyDesign={design} onSearch={onSearch} />}
             actions={<HeaderActions flags={flags} copyDesign={design} color="inherit" search={search} onSearch={onSearch} wishlistCount={wishlistCount} showAdmin={showSys} cartButton={null} bookButton={bookButton} />}
             menu={<MobileStorefrontNav design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} everywhere asWord />}
-            showBag={showBag} bagLabel={bagLabel} sticky={sticks} above={barHeight} keepRef={keepRef} slimRef={slimRef} onPast={setShapePast} />
+            showBag={showBag} bagLabel={bagLabel} sticky={sticks} above={barHeight} keepRef={keepRef} slimRef={slimRef} onPast={setShapePast} under={dotRow} />
         ) : isReferenceCatalog ? (
           <div className="fm-hdr-in mx-auto px-6 py-6" style={{ maxWidth: headerMaxWidth, color: headerTextColor }}>
             {/* Phone size up to PHONE_MAX, the desktop size above it (a 5vw clamp used to cap the desktop size at ~60px on a 1200px screen). */}
@@ -1003,11 +1008,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
             <div className={`fm-hdr-in mx-auto px-6${centered ? " flex justify-center" : ""}`} style={{ maxWidth }}>{navBar}</div>
           </div>
         )}
-        {dots.length > 1 && (
-          <nav className="fm-hdr-dots" aria-label={getCopy(design, "navShopLabel")} data-ga-menu="categories" data-studio-target="style:header|menus:categories" data-studio-label="Colour dots">
-            {dots.map((dot) => <Link key={dot.name} to={dot.path} aria-label={dot.name} title={dot.name} aria-current={location.pathname.endsWith(dot.path) ? "page" : undefined}><i style={{ background: dot.colour }} /></Link>)}
-          </nav>
-        )}
+        {!shape && dotRow}
         {!minimal && !shape && <MobileStorefrontNav design={linkDesign === sf ? design : { ...design, navLinkColor: undefined, navLinkActiveColor: undefined, headerColor: headerTextColor, storefront: { ...design?.storefront, navLinkColor: undefined, navLinkActiveColor: undefined, headerColor: headerTextColor } }} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} />}
         {!shape && <SecondaryStorefrontNav design={design} pages={pages || []} />}
       </header>

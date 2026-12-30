@@ -94,9 +94,11 @@ export type ShapeParts = {
   /** Search, account and whatever else the owner put in the header; the bag is drawn here. */
   actions: ReactNode; search: ReactNode; menu: ReactNode; showBag: boolean; bagLabel: string;
   sticky: boolean; /** Height of the bar above the header. */ above: number; keepRef: RefObject<HTMLDivElement | null>; slimRef: RefObject<HTMLDivElement | null>; onPast: (past: boolean) => void;
+  /** A row under everything else. It stands inside, because the row that stays can only stay as far as this box reaches. */
+  under?: ReactNode;
 };
 
-export function HeaderShapes({ shape, design, sf, logo, items, nav, actions, search, menu, showBag, bagLabel, sticky, above, keepRef, slimRef, onPast }: ShapeParts) {
+export function HeaderShapes({ shape, design, sf, logo, items, nav, actions, search, menu, showBag, bagLabel, sticky, above, keepRef, slimRef, onPast, under }: ShapeParts) {
   const words = sf?.headerActionsAsWords === true;
   const bag = showBag && <ShapeBag design={design} label={bagLabel} words={words} />;
   const acts = <div className="fm-hx-acts" data-hdr-fixed="" {...HEADER_TARGET}>{search}{actions}</div>;
@@ -160,5 +162,5 @@ export function HeaderShapes({ shape, design, sf, logo, items, nav, actions, sea
       }
     }
   };
-  return <div className="fm-hx"><style>{headerShapeCss(shape, shape === "boxes" ? boxesRowMin({ ...sf, headerSearch: search ? "box" : "" }, nameOf(logo).words, items) : undefined)}</style>{body()}</div>;
+  return <div className="fm-hx"><style>{headerShapeCss(shape, shape === "boxes" ? boxesRowMin({ ...sf, headerSearch: search ? "box" : "" }, nameOf(logo).words, items) : undefined)}</style>{body()}{under}</div>;
 }

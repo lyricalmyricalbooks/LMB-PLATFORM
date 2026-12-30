@@ -55,6 +55,9 @@ describe("each one's own settings", () => {
   it("Picture beside shows the picture on the side picked, and the name where there is none", () => {
     const own = draw({ footerDesign: "picture", footerPhotoUrl: "https://x.example/a.jpg", footerPictureSide: "right", copy: { footerInviteHeading: "Come and see us" } });
     expect(own).toContain("https://x.example/a.jpg"); expect(own).toContain('data-footer-side="right"'); expect(own).toContain("Come and see us");
+    // Only a picture (or the name standing in for it) asks for a tall footer: without either, the links aren't under an empty half.
+    expect(footerShapeCss({ footerDesign: "picture" })).toMatch(/\.fm-fx:has\(>\.fm-fx-pic\)\{[^}]*min-height:min/);
+    expect(draw({ footerDesign: "picture", hideFooterBrand: true })).not.toContain('class="fm-fx-pic"');
     const none = draw({ footerDesign: "picture" });
     expect(none).toMatch(/fm-fx-pic[^>]*>.*Tern/); expect(none).not.toContain("Come and see us");
   });
