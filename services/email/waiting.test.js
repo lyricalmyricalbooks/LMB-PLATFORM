@@ -37,7 +37,7 @@ test("whatever sent it getting through by itself takes it out of the line withou
   await assert.rejects(w.bill());
   await w.bill();
   w.clock.ms += HOUR;
-  assert.equal((await w.email.drainOutbox()).sent, 1);
+  assert.equal((await w.email.drainOutbox()).sent, 0);
   assert.equal(w.google.delivered.length, 1);
   assert.equal(w.outbox.items.size, 0);
 });
@@ -208,9 +208,12 @@ test("Gmail refusing the whole mailbox keeps the email and stops the round after
 
 test("news that has been overtaken leaves the line", async () => {
   const w = make({ answers: threeBusy });
-  await assert.rejects(w.bill("billing/failed", { kind: "payment-failed", shopId: "shop-1" }));
+  await assert.rejects(w.bill("billing/failed", { kind: "payment-failed", shopId: "shop-1", about: "in_b" }));
   await w.outbox.put("work-planned/w1/shop-1", { ...w.outbox.items.get("billing/failed"), id: "work-planned/w1/shop-1", kind: "work-planned" });
-  await w.bill("billing/paid", { shopId: "shop-1" });
+  // Another bill's receipt says nothing about this one.
+  await w.bill("billing/other", { shopId: "shop-1", about: "in_a" });
+  assert.equal(w.outbox.items.has("billing/failed"), true);
+  await w.bill("billing/paid", { shopId: "shop-1", about: "in_b" });
   assert.deepEqual([...w.outbox.items.keys()], ["work-planned/w1/shop-1"]);
   assert.equal(await w.email.dropWaiting("work-planned/w1/"), 1);
 });
@@ -247,4 +250,31 @@ test("one server's switch is another's at once when somebody presses", async () 
   assert.equal(await b.isOn(), false);
   await a.set(true, { by: "a", at: "2026-12-30T00:00:00Z" });
   assert.equal(await b.isOn({ fresh: true }), true);
+});
+
+test("whatever sent it first trying again during the round still sends one", async () => {
+  const w = make({ answers: threeBusy });
+  await assert.rejects(w.bill());
+  w.clock.ms += HOUR;
+  let open;
+  const gate = new Promise((done) => { open = done; });
+  const fetch = w.google.fetch;
+  w.google.fetch = async (...args) => { await gate; return fetch(...args); };
+  const round = w.email.drainOutbox();
+  await new Promise((done) => setTimeout(done, 5));
+  assert.equal((await w.bill()).alreadySent, true);
+  open();
+  await round;
+  assert.equal(w.google.delivered.length, 1);
+});
+
+test("trying again takes it off the line, and one that may have arrived waits for a yes even then", async () => {
+  const w = make({ answers: [...threeBusy, "network"] });
+  await assert.rejects(w.bill("billing/a"));
+  await assert.rejects(w.bill("billing/b"));
+  await w.bill("billing/a");
+  assert.deepEqual([...w.outbox.items.keys()], ["billing/b"]);
+  await assert.rejects(w.bill("billing/b"), /may have arrived/);
+  assert.equal(w.google.delivered.length, 1);
+  assert.deepEqual(await w.email.sendWaitingNow("billing/b"), { sent: true });
 });

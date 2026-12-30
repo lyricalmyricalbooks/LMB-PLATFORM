@@ -111,7 +111,7 @@ export function createShopEndings({ call, rowFor, sync, save, logChange, notify,
       if (invoice.status !== "void") await call("POST", `/v1/invoices/${invoiceId}/void`, { idempotencyKey: `let-go-${invoiceId}-${Math.floor(now() / 60_000)}` });
       const saved = await readAgain(shopId, row);
       const monthly = ["active", "past_due", "trialing"].includes(saved.status) && !planEnding(saved).cancelling;
-      await notify(shopId, "bill-let-go", { amount, billDate: dateText(new Date(invoice.created * 1000).toISOString()), number: invoice.number ?? "", nextBill: monthly }, `${shopId}/let-go/${invoiceId}`);
+      await notify(shopId, "bill-let-go", { amount, billDate: dateText(new Date(invoice.created * 1000).toISOString()), number: invoice.number ?? "", nextBill: monthly }, `${shopId}/let-go/${invoiceId}`, null, invoiceId);
       await logChange(shopId, "bill-let-go", { invoiceId, number: invoice.number ?? "", cents: invoice.amount_remaining ?? invoice.amount_due ?? null, currency: code });
       // Free months that were on it are to come again; a late "failed" event about it is no longer news (billing.js paidAlready).
       const items = new Set((invoice.lines?.data ?? []).map((line) => line.invoice_item ?? line.parent?.invoice_item_details?.invoice_item).filter(Boolean));
