@@ -109,6 +109,9 @@ async function openWindow(size) {
   context.on("request", (r) => { const url = new URL(r.url()); if (url.origin === base) opened.add(url.pathname.slice(1)); });
   return context;
 }
+// How long a press or a pop-up may take before it counts as broken. This check asks whether it works, not how fast (that is
+// speed-check.mjs): with several windows open the right button was found and its press still took over 5 seconds.
+const PATIENCE = 20000;
 const problems = [];
 const pending = new Set();
 // Accessibility of every screen the walk opens (starter playbook part 3): axe-core, WCAG 2.1 A and AA, like a11y-check.mjs,
@@ -476,20 +479,20 @@ async function walkKind(starter, kind) {
             let button = target(step.click);
             // A phone header with only the bag and the menu keeps this button in its menu.
             if (step.inMenu && !(await button.waitFor({ state: "visible", timeout: 5000 }).then(() => true, () => false))) {
-              await page.locator('header [aria-haspopup="dialog"]').filter({ visible: true }).first().click({ timeout: 5000 });
+              await page.locator('header [aria-haspopup="dialog"]').filter({ visible: true }).first().click({ timeout: PATIENCE });
               await page.waitForTimeout(900);
               button = target(step.click);
             }
-            opened = await button.getAttribute("aria-controls", { timeout: 5000 });
-            await button.click({ timeout: 5000 });
+            opened = await button.getAttribute("aria-controls", { timeout: PATIENCE });
+            await button.click({ timeout: PATIENCE });
             await page.waitForTimeout(900);
           } else if ("hover" in step) {
-            await target(step.hover).hover({ timeout: 5000 });
+            await target(step.hover).hover({ timeout: PATIENCE });
             await page.waitForTimeout(600);
           } else if ("fill" in step) {
             const box = target(step.fill);
-            const field = (await box.evaluate((el) => /^(INPUT|TEXTAREA)$/.test(el.tagName), null, { timeout: 5000 })) ? box : box.locator("input,textarea").first();
-            await field.fill(step.text, { timeout: 5000 });
+            const field = (await box.evaluate((el) => /^(INPUT|TEXTAREA)$/.test(el.tagName), null, { timeout: PATIENCE })) ? box : box.locator("input,textarea").first();
+            await field.fill(step.text, { timeout: PATIENCE });
             await page.waitForTimeout(1200);
           } else if ("open" in step) {
             // Asked the way Studio asks (previewBridge.ts): the note it leaves is read by a pop-up that mounts, or mounts
@@ -501,7 +504,7 @@ async function walkKind(starter, kind) {
             await page.waitForTimeout(500);
           }
         }
-        if (!problem) await target(screen.shows).waitFor({ state: "visible", timeout: 6000 }).catch(() => { problem = "not shown after its steps"; });
+        if (!problem) await target(screen.shows).waitFor({ state: "visible", timeout: PATIENCE }).catch(() => { problem = "not shown after its steps"; });
         // A screen that fades in (the order-confirmed card, pop-ups) is visible while still see-through, and the
         // contrast check then reads it half-faded on slow machines: wait until it and its parents stop changing.
         if (!problem) await target(screen.shows).evaluate(async (el) => {

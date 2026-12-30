@@ -13,7 +13,8 @@ machine minutes, on five machines per run, the slowest up to 21 minutes. All thr
   address by itself (`--host-resolver-rules`), so its memory of files keeps working.
 - The same screens, sizes, kinds of shop and accessibility rules are checked. The proof that CI's list of files is complete
   (`listCovers`) now reads which source files are in the scripts the pages asked for.
-- Six starters at once instead of three, on four machines instead of five.
+- Four starters at once instead of three, on four machines instead of five. Six at once left the machine so busy that a press
+  on the right button took over 5 seconds and failed (first run of #1854), so a press may now take up to 20.
 
 **Checked:** `starter-duo`, every screen: 5m00s before, 3m39s after, with a third of the check's own processor time. An unnamed
 button planted in the header and a file missing from CI's list were both still caught.
