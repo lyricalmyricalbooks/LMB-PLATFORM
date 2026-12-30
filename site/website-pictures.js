@@ -39,7 +39,7 @@ async function take(id, style, { suffix, view, width, height }) {
   await page.waitForSelector("[data-fm-store] section", { timeout: 60000 });
   await page.waitForLoadState("networkidle", { timeout: 20000 }).catch(() => {});
   await page.evaluate(() => document.fonts.ready);
-  await page.mouse.move(view.width / 2, view.height - 20); // off the shop's name, which changes colour under the mouse
+  await page.mouse.move(-10, -10); // off the shop's name, which changes colour under the mouse
   await page.waitForTimeout(1500);
   const file = await webp(await page.screenshot(), width, height);
   writeFileSync(new URL(`../waitlist/pictures/website-${id}${suffix}.webp`, import.meta.url), file);
