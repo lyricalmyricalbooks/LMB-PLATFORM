@@ -193,7 +193,6 @@
 /* The drawers. */
 .rp.cl .cr-mk-drawer { display: grid; gap: 18px; }
 .rp.cl .cr-mk-drawer :is(.rp-input, .rp-select, .rp-textarea) { width: 100%; box-sizing: border-box; font-size: 16px; }
-.rp.cl .cr-mk-drawer :is(.rp-input, .rp-select, .rp-textarea) { background-color: var(--rp-surface); }
 .rp.cl .cr-mk-drawer .rp-btn { min-height: 44px; }
 .rp.cl .cr-mk-drawer [hidden] { display: none; }
 .rp.cl .cr-mk-group { display: grid; gap: 16px; min-width: 0; margin: 4px 0; padding: 20px 0; border: solid var(--rp-border); border-width: 1px 0; }

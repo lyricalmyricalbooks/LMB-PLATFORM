@@ -723,3 +723,25 @@ bag, checkout, thank-you, order tracking, sign-in, saved list, search, filters, 
 
 - The list and the open message stand side by side; a phone shows one or the other. It opens on whoever has waited longest.
 - After an answer, "Next" goes to the next person who has had none. The week chart and the answered ring moved under the mailbox.
+
+## 30 December 2026, daily pass (desktop only: 1440, checked at 1280)
+
+**Screens reviewed**: control room Today, People and one person, a shop's page, Privacy, Reports, Taken down, Sales,
+Connections, Email setup, Your team, Coming up, Search, and the panels they open; shop admin Home, Orders, Messages,
+Customers, Invoices, SEO, Shipping.
+
+**Fixed**
+- Every side panel in the control room is the same white, rounded one. "Block somebody", "New campaign", "Who gets it", "Choose a drawing" and Protection still opened as the old cream one, where a box could be the colour of its background.
+- Connections shows each company's logo (`shared/brand-logos`) instead of the same link picture twenty times. A company the kit has no logo for keeps the plain mark, coloured by how it stands.
+- People: the date says what it is ("Last change Dec 30") and lost its empty ring.
+- Dates across the control room leave the year out while it is this year, whatever the browser's language (`control-room/ui/dates.js`).
+- Email setup: "Let it go" could be read as "send it". It says "Throw it away".
+- Privacy said the 30 days twice. "Marketing, Search" says SEO, the page's name now.
+- Shop admin: "On your website" has the corners and no outline of the cards above it, one link fills its row, and the AI words on SEO no longer end on a lone word.
+
+**Noticed, left for later**
+- Messages: the ready-made replies take two rows at 1440. One row means fewer on show, with the rest in the menu.
+- Coming up lists several "Answer a privacy request" lines without saying whose.
+- Today: the To do tile has room to spare at its foot. Shop admin Home, "Tidy up": "Wrong Stripe key" is technical.
+- A shop's page opened from its address draws the keyboard ring round the shop's name. Kept: `look.test.js` allows no ring to be removed.
+- No logo in the kit for GitHub, Shippo, Amazon, Klaviyo, Slack, Plaid and Twilio.
