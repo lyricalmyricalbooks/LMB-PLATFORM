@@ -100,7 +100,10 @@ export function linePricing(item: any): { unit: number; total: number; base: num
 export function chargedOf(order: any): { minor: number; currency: string } {
   const expected = Number(order?.expectedAmountMinor);
   if (Number.isInteger(expected) && expected > 0) return { minor: expected, currency: String(order.expectedCurrency || order.checkoutCurrency || SHOP_CURRENCY).toUpperCase() };
-  return { minor: Math.max(0, Math.round((Number(order?.total) || 0) * 100)), currency: String(order?.checkoutCurrency || SHOP_CURRENCY).toUpperCase() };
+  const currency = String(order?.checkoutCurrency || SHOP_CURRENCY).toUpperCase(), rate = Number(order?.exchangeRate);
+  const total = Math.max(0, Number(order?.total) || 0);
+  if (currency === SHOP_CURRENCY) return { minor: Math.round(total * 100), currency };
+  return rate > 0 ? { minor: Math.round(total * rate * 100), currency } : { minor: Math.round(total * 100), currency: SHOP_CURRENCY };
 }
 export const refundedMinor = (order: any) => Math.max(0, Math.floor(Number(order?.refundedAmountMinor) || 0));
 export const refundableMinor = (order: any) => Math.max(0, chargedOf(order).minor - refundedMinor(order));

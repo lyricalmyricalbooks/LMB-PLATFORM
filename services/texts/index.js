@@ -8,7 +8,7 @@
 // digits. Never the words of the text, never the whole number.
 //
 //   textSent/{shopId}_{key}   { shopId, kind, key, month, at, status: "sent" | "failed", id, parts, micros, currency,
-//                               toEnd, message? }
+//                               toEnd, free?, message? }   free: sent during the shop's free trial, so never billed
 //
 // The shop door: POST /api/texts/shop, `X-Shop-Id` + `Authorization: Bearer <service key>`, body { op, args }.
 //
@@ -129,7 +129,7 @@ export function createTexts({ env = process.env, fetch = globalThis.fetch, regis
       return { ok: false, retryable: true, message: `This shop has sent ${dailyLimit} texts in the last day; the rest wait until tomorrow.` };
     }
     const currency = currencyOf(row);
-    const entry = { shopId, kind, key, month: monthOf(at), at: at.toISOString(), currency, toEnd: to.slice(-4) };
+    const entry = { shopId, kind, key, month: monthOf(at), at: at.toISOString(), currency, toEnd: to.slice(-4), ...(row?.billing?.status === "trialing" ? { free: true } : {}) };
     try {
       const sent = await client.send({ to, body });
       const parts = sent.parts || textParts(body);
@@ -145,7 +145,7 @@ export function createTexts({ env = process.env, fetch = globalThis.fetch, regis
     }
   }
 
-  /** Each shop's sent text parts in `month`: { [shopId]: { texts, parts } }. */
+  /** Each shop's sent text parts in `month`: { [shopId]: { texts, parts, freeParts? } }, the free ones sent in its trial. */
   async function monthTexts(month) {
     const out = {};
     for (const entry of await log.listMonth(month)) {
@@ -153,6 +153,7 @@ export function createTexts({ env = process.env, fetch = globalThis.fetch, regis
       const shop = (out[entry.shopId] ??= { texts: 0, parts: 0 });
       shop.texts += 1;
       shop.parts += Number(entry.parts) || 0;
+      if (entry.free) shop.freeParts = (shop.freeParts ?? 0) + (Number(entry.parts) || 0);
     }
     return out;
   }

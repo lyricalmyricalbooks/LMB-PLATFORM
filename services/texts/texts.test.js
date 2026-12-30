@@ -73,6 +73,15 @@ test("a shop's text goes through Twilio from the platform's number, once per key
   assert.deepEqual(await texts.forShop("fern-comb"), { available: true, month: "2026-11", texts: 1, parts: 1, cents: 2, currency: "CAD" });
 });
 
+test("texts sent during the free trial are marked, so the bill leaves them out", async () => {
+  const { registry, send, texts } = await build();
+  await registry.updateShop("fern-comb", { billing: { status: "trialing", access: "open", currency: "CAD" } });
+  await send({ idempotencyKey: "in-the-trial" });
+  await registry.updateShop("fern-comb", { billing: { status: "active", access: "open", currency: "CAD" } });
+  await send({ idempotencyKey: "after-it" });
+  assert.deepEqual(await texts.monthTexts("2026-11"), { "fern-comb": { texts: 2, parts: 2, freeParts: 1 } });
+});
+
 test("a messaging service sends as itself", async () => {
   const { send, twilio } = await build({ env: { ...ENV, TWILIO_FROM: `MG${"a".repeat(32)}` } });
   await send();

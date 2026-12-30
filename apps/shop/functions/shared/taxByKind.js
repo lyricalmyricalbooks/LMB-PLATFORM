@@ -16,6 +16,7 @@ exports.ratesUseKinds = ratesUseKinds;
 exports.ratesForKind = ratesForKind;
 exports.taxPartsByKind = taxPartsByKind;
 exports.discountedLineValues = discountedLineValues;
+exports.discountByLine = discountByLine;
 //
 // Tax groups (product types plan, round 2, 18 November 2026): a product's type may put it in a tax group (children's
 // clothing, groceries, books, digital items; `traits.taxGroup` in productTypes.ts). A rate may list the group as
@@ -176,5 +177,21 @@ function discountedLineValues(lines, discountAmount, discount, bookOf) {
                     off[index] = discountCents * values[index] / coveredCents;
         }
     }
-    return values.map((value, index) => Math.max(0, value - off[index]) / 100);
+    // A buy-X-get-Y with a limit gives back less than its free copies are worth: the lines share what was really taken off.
+    const worth = off.reduce((sum, cents) => sum + cents, 0);
+    const share = worth > discountCents ? discountCents / worth : 1;
+    return values.map((value, index) => Math.max(0, value - off[index] * share) / 100);
+}
+/**
+ * What the order's discount took off each line, in whole cents that add up to it (saved on the order's lines at
+ * checkout, so taking one off later gives back what was really paid for it).
+ */
+function discountByLine(lines, discountAmount, discount, bookOf) {
+    const after = discountedLineValues(lines, discountAmount, discount, bookOf);
+    const exact = lines.map((line, index) => Math.max(0, centsOf(line.price) * (Number(line.quantity) || 0) - after[index] * 100));
+    const off = exact.map((cents) => Math.round(cents));
+    const drift = Math.round(exact.reduce((sum, cents) => sum + cents, 0)) - off.reduce((sum, cents) => sum + cents, 0);
+    if (drift && off.length)
+        off[exact.indexOf(Math.max(...exact))] += drift;
+    return off;
 }

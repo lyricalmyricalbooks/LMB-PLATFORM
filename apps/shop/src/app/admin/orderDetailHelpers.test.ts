@@ -41,6 +41,7 @@ describe("money", () => {
     expect(linePricing({ price: 25, basePrice: 20, quantity: 2, addOns: [{ label: "Signed", price: 5 }] })).toEqual({ unit: 25, total: 50, base: 20, addOns: [{ label: "Signed", price: 5 }] });
   });
   test("charged amount and what is left to refund", () => {
+    expect(chargedOf({ total: 100, checkoutCurrency: "USD", exchangeRate: 0.73 })).toEqual({ minor: 7300, currency: "USD" });
     expect(chargedOf({ total: 50, expectedAmountMinor: 3700, expectedCurrency: "usd" })).toEqual({ minor: 3700, currency: "USD" });
     expect(refundableMinor({ total: 50, refundedAmountMinor: 1200 })).toBe(3800);
     expect(formatMinor(1240, "CAD")).toContain("12.40");

@@ -5,7 +5,10 @@
 // and no Firebase, decides which of those orders still need an invoice and builds the invoice editor's starting
 // values from one. Nothing is written back to the website: it tracks when the money arrives.
 
+import { toCents } from './cents.js';
 import { roundCents } from './money.js';
+import { HOME_CURRENCY } from './shop-profile.js';
+import { partialRefundHome } from './website-link.js';
 
 const clean = (value) => String(value ?? '').trim();
 const money = (value) => roundCents(Number(value) || 0);
@@ -40,7 +43,6 @@ export function tradeInvoicesToSend(docs = [], invoices = []) {
     .sort((a, b) => (a.dueDay || '9999').localeCompare(b.dueDay || '9999') || a.number.localeCompare(b.number));
 }
 
-const toCents = (value) => Math.round((Number(value) || 0) * 100);
 
 /**
  * The shortest tax rate (in %) that the invoice editor turns back into exactly `taxCents` on `taxableCents`: the
@@ -101,7 +103,7 @@ export function tradeInvoiceDraft(web, { today = '' } = {}) {
   const taxCents = Math.round(Math.max(0, toCents(totals.tax)) * share);
   if (web.refundState === 'partial') {
     // Money refunded beyond the copies that came back (and their tax) is still off the bill.
-    const refundCAD = web.refund && clean(web.refund.currency).toUpperCase() === 'CAD' ? Math.max(0, Math.round(Number(web.refund.amountMinor) || 0)) : 0;
+    const { refundCAD } = partialRefundHome(web);
     const billedBefore = (goodsKept - discountCents) + shipCents + taxCents;
     const owed = Math.max(0, toCents(totals.total) - refundCAD);
     if (refundCAD > 0 && billedBefore > owed) discountCents += billedBefore - owed;
@@ -128,7 +130,7 @@ export function tradeInvoiceDraft(web, { today = '' } = {}) {
     items,
     discount: money(discount),
     taxRate,
-    currencyCode: 'CAD',
+    currencyCode: HOME_CURRENCY,
     terms: `Net ${days}.`,
     dueDate: dayOf(web.invoice.dueAt),
     notes: `Website order ${clean(web.number) || clean(web.orderId)}.`,

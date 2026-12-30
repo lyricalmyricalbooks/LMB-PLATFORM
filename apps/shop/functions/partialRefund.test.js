@@ -15,6 +15,8 @@ test("plans: partial below what is left, full at it, refused above it", () => {
   expect(refundPlan({ ...base, refundedAmountMinor: 1000 }, 5000).kind).toBe("full");
   expect(() => refundPlan({ ...base, refundedAmountMinor: 1000 }, 5001)).toThrow("at most 50.00");
   for (const bad of [0, -5, 1.5, "x"]) expect(() => refundPlan(base, bad)).toThrow();
+  // Paid by hand in another currency: the order's total is in the shop's, so it is turned over at the saved rate.
+  expect(chargedOf({ ...base, total: 100, expectedAmountMinor: null, checkoutCurrency: "USD", exchangeRate: 0.73 })).toEqual({ minor: 7300, currency: "USD" });
   expect(chargedOf({ ...base, expectedAmountMinor: 4400, expectedCurrency: "usd" })).toEqual({ minor: 4400, currency: "USD" });
 });
 

@@ -33,7 +33,7 @@
 //   shopAccess   signInSafety(shopId, emails) -> [{ email, found, lastSignInAt }] (optional; a failure means "not known")
 //   memberships  listByShop(shopId) -> [{ email }] (optional)
 //   email        sendPlatform({ kind, to, data, idempotencyKey, shopId })
-import { PAYING, monthlyCents } from "./today.js";
+import { PAYING, billingCurrency, monthlyCents } from "./today.js";
 import { ControlError, adminOf, noteOf } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
 import { moveOf } from "./broughtOver.js";
@@ -304,18 +304,22 @@ export function createDriftWatch({ registry, shopData, stockroomData = null, sho
   };
 }
 
-/** The paying presses drifting or to watch, most at risk first, with the monthly income they bring in. */
+/**
+ * The paying presses drifting or to watch, most at risk first, with the monthly income they bring in. Each press's
+ * `monthlyCents` is in its own `currency`; `monthlyCents` of the two groups counts the platform's own currency only.
+ */
 export function atRiskSummary(rows, settings, nowMs) {
+  const home = String(settings.currency ?? "CAD").toUpperCase();
   const presses = rows
     .filter((row) => watched(row) && (row.drift?.level === "drifting" || row.drift?.level === "watch"))
     .map((row) => ({
       shopId: row.shopId, pressName: row.pressName ?? row.shopId, ownerEmail: row.ownerEmail ?? null,
       level: row.drift.level, score: row.drift.score ?? 0, reasons: row.drift.reasons ?? [], checkedInAt: row.drift.checkedInAt ?? null,
-      monthlyCents: monthlyCents(row, settings), snoozedUntil: snoozed(row, nowMs) ? row.drift.snoozedUntil : null,
+      monthlyCents: monthlyCents(row, settings), currency: billingCurrency(row, settings), snoozedUntil: snoozed(row, nowMs) ? row.drift.snoozedUntil : null,
     }))
     .sort((a, b) => b.score - a.score || b.monthlyCents - a.monthlyCents);
   const of = (level) => presses.filter((p) => p.level === level);
-  const sum = (list) => list.reduce((n, p) => n + p.monthlyCents, 0);
+  const sum = (list) => list.reduce((n, p) => n + (p.currency === home ? p.monthlyCents : 0), 0);
   return {
     presses,
     drifting: { count: of("drifting").length, monthlyCents: sum(of("drifting")) },

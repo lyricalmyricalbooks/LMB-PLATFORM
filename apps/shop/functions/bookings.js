@@ -97,7 +97,7 @@ const { shopLanguage } = require("./emailFrench");
 const { bookingDiscountMinor, tooSmallForCard, BookingCodeProblem } = require("./bookingDiscount");
 const { emailIdentity } = require("./discountClaims");
 const { findCountry, regionCode } = require("./shared/shippingZones");
-const { calculateDeskCheckout, validateSplitTenders } = require("./shared/bookingCheckout");
+const { calculateDeskCheckout, validateSplitTenders, deskBookingPrice } = require("./shared/bookingCheckout");
 const { memberBookingBenefit } = require("./shared/membershipRules");
 const { watchReads, worthWaiting } = require("./cardPages");
 const { giftCardId, last4, giftCardProblem, availableMinor, withHistory, GIFT_CARD_MESSAGES } = require("./giftCards");
@@ -111,7 +111,7 @@ const FIRST_FREE_DAYS = 60;
  * clients in, marks their own no-shows and (My day, 4.6) takes payment and keeps a note on their own visits.
  */
 const DESK_OPS = Object.freeze({
-  frontDesk: Object.freeze(["times", "freeDays", "create", "edit", "move", "cancel", "accept", "decline", "checkIn", "noShow", "paidAtShop", "deskCheckout", "walkIn", "payLink", "waitlist", "waitlistAdd", "waitlistBook", "removeWaiting", "addBlock", "updateBlock", "removeBlock", "clientForm", "visitNote", "points", "clientSummary", "saveClientRule"]),
+  frontDesk: Object.freeze(["times", "freeDays", "create", "edit", "move", "cancel", "accept", "decline", "checkIn", "noShow", "paidAtShop", "deskCheckout", "deskTax", "walkIn", "payLink", "waitlist", "waitlistAdd", "waitlistBook", "removeWaiting", "addBlock", "updateBlock", "removeBlock", "clientForm", "visitNote", "points", "clientSummary", "saveClientRule"]),
   provider: Object.freeze(["checkIn", "noShow", "paidAtShop", "payLink", "visitNote"]),
 });
 /** A visit note's longest length, as the client card's (src/app/admin/clientVisits.ts MAX_VISIT_NOTE, firestore.rules). */
@@ -4492,6 +4492,12 @@ function bookingActions({
         await bookings().doc(id).set(changes, { merge: true });
         return res.status(200).json({ ok: true });
       }
+      // The desk's add-ons carry the same tax as when booked: the rate as tax on a million cents, so Check out shows the
+      // total the server will ask for.
+      if (op === "deskTax") {
+        const service = (await readServices()).find((s) => s.id === b.serviceId);
+        return res.status(200).json({ taxPpm: (await taxOn(service, 1_000_000))?.taxMinor || 0 });
+      }
       if (op === "deskCheckout") {
         if (b.status !== "confirmed") return fail(res, 409, "Only a confirmed booking can be checked out.");
         if (b.readerOpen) return fail(res, 409, "A payment is on the card reader. Cancel it there first.", "reader_busy");
@@ -4521,6 +4527,8 @@ function bookingActions({
           existingExtraIds.add(eid);
         }
 
+        // Same rule as when booked (one rounding on the whole amount), tax on top of the add-ons' prices.
+        const extrasTax = await taxOn(service, addedExtras.reduce((sum, x) => sum + (x.priceMinor || 0), 0));
         const discountMinor = req.body?.discountMinor === undefined ? 0 : Number(req.body.discountMinor);
         const tipMinor = req.body?.tipMinor === undefined ? 0 : Number(req.body.tipMinor);
         if (!Number.isInteger(discountMinor) || discountMinor < 0) return fail(res, 400, "Enter a valid discount.");
@@ -4565,6 +4573,7 @@ function bookingActions({
             const calc = calculateDeskCheckout({
               serviceDueMinor: balanceDue(fresh),
               addedExtras,
+              extrasTaxMinor: extrasTax?.taxMinor || 0,
               retailItems: resolvedRetail,
               discountMinor,
               tipMinor,
@@ -4588,7 +4597,8 @@ function bookingActions({
               paid: true,
               minutes: nextMinutes,
               end: nextEnd,
-              priceMinor: (fresh.priceMinor || 0) + calc.addedExtrasMinor,
+              // What the visit really cost: the discount's part comes off, so takings, tax and pay count what was paid.
+              ...deskBookingPrice(fresh, calc, extrasTax?.taxLines),
               extras: mergedExtras,
               ...(calc.tipMinor > 0 ? { tip: { amountMinor: (fresh.tip?.amountMinor || 0) + calc.tipMinor, at } } : {}),
               deskCheckout: {
@@ -4597,7 +4607,9 @@ function bookingActions({
                 serviceDueMinor: calc.serviceDueMinor,
                 addedExtrasMinor: calc.addedExtrasMinor,
                 retailSubtotalMinor: calc.retailSubtotalMinor,
+                extrasTaxMinor: calc.extrasTaxMinor,
                 discountMinor: calc.discountMinor,
+                serviceDiscountMinor: calc.serviceDiscountMinor,
                 tipMinor: calc.tipMinor,
                 grandTotalMinor: calc.grandTotalMinor,
                 tenders,
@@ -4632,7 +4644,8 @@ function bookingActions({
                   price: item.priceMinor / 100,
                 })),
                 subtotal: calc.retailSubtotalMinor / 100,
-                total: calc.retailSubtotalMinor / 100,
+                ...(calc.retailDiscountMinor > 0 ? { discount: calc.retailDiscountMinor / 100 } : {}),
+                total: (calc.retailSubtotalMinor - calc.retailDiscountMinor) / 100,
                 note: "Sold during appointment checkout",
               });
             }

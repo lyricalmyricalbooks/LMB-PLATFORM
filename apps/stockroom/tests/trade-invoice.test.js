@@ -92,6 +92,11 @@ describe('the invoice total matches what the website says is owed', () => {
     expect(totalOf(d)).toBe(90);
   });
 
+  it('takes a part refund paid in another currency off at the share it gives back', () => {
+    const order = (refund) => tradeInvoiceDraft(one({ b1: { net: 2, sold: 2, restocked: 0, unitCAD: 40, merchCAD: 80, titles: ['T'] } }, { subtotal: 80, discount: 0, shipping: 0, tax: 0, total: 80 }, { refundState: 'partial', refund, charged: { amountMinor: 6000, currency: 'USD' } }));
+    expect(order({ amountMinor: 1500, currency: 'USD' }).discount).toBe(20);
+    expect(order({ amountMinor: 1500, currency: 'EUR' }).discount).toBe(0);
+  });
   it('does not bill copies a partial refund took back, nor their tax', () => {
     const d = tradeInvoiceDraft(one({ b1: { net: 1, sold: 2, restocked: 1, unitCAD: 40, merchCAD: 80, titles: ['T'] } }, { subtotal: 80, discount: 0, shipping: 0, tax: 10.4, total: 90.4 }, { refundState: 'partial', refund: { amountMinor: 4520, currency: 'CAD' } }));
     expect(d.items).toEqual([{ description: 'T', qty: 1, unitPrice: 40, bookId: 'b1' }]);

@@ -108,12 +108,17 @@ async function worthOf(order, off, taxOf) {
   // A free gift's own price is the whole of its discount; the rest is shared across what was bought.
   const gifts = items.reduce((sum, item) => sum + (item?.promoGift === true ? cents(item.price) * (Number(item.quantity) || 1) : 0), 0);
   const discount = Math.max(0, cents(order.discount) - gifts);
-  const net = goodsOff - Math.round(discount * goodsOff / goods);
+  // Checkout saves what the discount took off each line (a code for some products lowers only theirs). An order from
+  // before that shares the whole discount by value.
+  const known = items.some(item => Number.isInteger(item?.discountCents));
+  const lineOff = i => (items[i]?.promoGift === true || !all[i] ? 0 : (Number(items[i]?.discountCents) || 0) / all[i]);
+  const discountOff = known ? taken.reduce((sum, count, i) => sum + lineOff(i) * count, 0) : discount * goodsOff / goods;
+  const net = goodsOff - Math.round(discountOff);
   const taxPaid = cents(order.tax);
   if (!taxPaid) return net;
   const before = value(left), after = before - goodsOff;
-  const share = part => (goods ? discount * part / goods : 0) / 100;
-  const list = counts => items.map((item, i) => ({ ...item, quantity: counts[i] })).filter(item => item.quantity > 0 && item.promoGift !== true && item.giftCard !== true);
+  const share = part => (goods && !known ? discount * part / goods : 0) / 100;
+  const list = counts => items.map((item, i) => ({ ...item, quantity: counts[i], ...(known ? { price: (cents(item.price) - lineOff(i)) / 100 } : {}) })).filter(item => item.quantity > 0 && item.promoGift !== true && item.giftCard !== true);
   let part = null;
   try {
     // Shipping isn't given back, so its tax isn't either: it counts only in the whole.
