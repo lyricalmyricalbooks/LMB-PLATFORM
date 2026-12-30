@@ -36,6 +36,9 @@ function add(days, day, orders, cents) {
 /** A real sale: paid, not practice, not brought over from an old shop. */
 export const realSale = (order) => order?.paymentStatus === "paid" && !order.isTest && !order.sandboxPayment && order.source !== "import";
 
+/** It was paid once, whatever went back to the shopper since: a sale refunded the next day was still made. */
+export const soldOnce = (order) => realSale(["refunded", "refund_pending"].includes(order?.paymentStatus) ? { ...order, paymentStatus: "paid" } : order);
+
 /** Fair till checkouts by day, one order per sale number, voided ones left out. `hist` is salesChannels.js histOf's answer. */
 export function fairByDay(hist, sinceDay) {
   const days = {};
@@ -64,7 +67,7 @@ export async function countSales({ row, shopData, hist = null, nowMs }) {
   const from = Number.isFinite(counted) ? dayOf(Math.max(startOf(oldest), startOf(dayOf(counted)) - AGAIN_DAYS * DAY)) : oldest;
   const days = Object.fromEntries(Object.entries(before?.days ?? {}).filter(([day]) => day >= oldest && day < from));
   for (const { data } of await shopData.find(row.shopId, "orders", { where: [["createdAt", ">=", `${from}T00:00:00.000Z`]], limit: MAX_ORDERS })) {
-    if (realSale(data)) add(days, String(data.createdAt).slice(0, 10), 1, toCents(data.total));
+    if (soldOnce(data)) add(days, String(data.createdAt).slice(0, 10), 1, toCents(data.total));
   }
   const fair = hist ? fairByDay(hist, oldest) : before?.fair ?? {};
   // Days that fall out of the window join `earlier`, whichever list they were on.

@@ -40,6 +40,7 @@ export const GROUPS = [
   ] },
   { id: "money", name: "Money", tabs: [
     { words: "This month", pages: [["money"]] },
+    { words: "Sales", pages: [["shop-sales"]] },
     { words: "Bills", pages: [["bills"]] },
     { words: "Disputes", pages: [["disputes"]] },
     { words: "Books", pages: [["books"]] },
@@ -113,6 +114,7 @@ export const PLACES = Object.freeze([
   { words: "Write to your shops", go: "messages", group: "Messages", keywords: "emails and news question survey bar banner stop every message waiting list sent drafts unfinished results pressed month monthly write announcement banner email notice brands 30 days terms" },
   { words: "Money this month", go: "money", group: "Money", keywords: "income over time revenue mrr arr fees payouts stripe" },
   { words: "Fair till by month", go: "fair-months", group: "Money", keywords: "pos fair till sales checkout" },
+  { words: "What shops sell", go: "shop-sales", group: "Money", keywords: "sales every shop gmv turnover volume orders by month year this month last month best shop top sellers growth average order revenue export spreadsheet" },
   { words: "Every bill", go: "bills", group: "Money", keywords: "invoices paid unpaid pdf receipts what shops were charged" },
   { words: "Turn AI on or off for every shop", go: "costs", group: "Money", keywords: "ai helper switch stop all off kill spending chat" },
   { words: "What shops cost", go: "costs", group: "Money", keywords: "costs google bill usage budget credits helper ceiling limit expensive" },

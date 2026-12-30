@@ -52,6 +52,7 @@ import { createEmailSetupPage } from "./ui/emailSetupPage.js";
 import { createHelpPagesPage } from "./ui/helpPagesPage.js";
 import { createPlannedWorkBoard } from "./ui/plannedWorkUi.js";
 import { createReportsPage } from "./ui/reportsPage.js";
+import { createSalesPage } from "./ui/salesPage.js";
 import { createTakeDownsPage } from "./ui/takeDownsPage.js";
 import { createBillCareUi } from "./ui/billCareUi.js";
 import { createLaunchSignUi } from "./ui/launchSignUi.js";
@@ -1423,6 +1424,7 @@ const ideasPage = createIdeasPage({ ...deskTools, host: $("#ideas"), addButton: 
 const helpPagesPage = createHelpPagesPage({ ...deskTools, host: $("#help-pages") });
 const stayingPage = createStayingPage({ ...deskTools, host: $("#staying"), writeTo: (shopIds) => lettersPage.begin("new", null, shopIds) });
 const emailSetupPage = createEmailSetupPage({ ...deskTools, host: $("#email-setup"), when: (iso) => when(iso), changed: () => { loadToday().catch(() => {}); loadLaunch(); } });
+const salesPage = createSalesPage({ ...deskTools, host: $("#shop-sales"), moreSlot: $("#shop-sales-more"), moreMenu, downloadCsv });
 const booksPage = createBooksPage({ ...deskTools, host: $("#books"), addButton: $("#book-add"), moreSlot: $("#book-more"), moreMenu, downloadCsv });
 const plannedWork = createPlannedWorkBoard({ ...deskTools, host: $("#planned-work") });
 const disputesPage = createDisputesPage({ ...deskTools, host: $("#disputes") });
@@ -3433,7 +3435,7 @@ function route() {
 }
 // A question belongs to the page it was asked on: Back is a no.
 window.addEventListener("hashchange", () => { dropQuestion?.(); route(); });
-const ON_OPEN = { team: () => teamPage.open(), people: () => peoplePage.open(), person: () => { const id = routeId(location.hash); if (id.startsWith("person/")) peoplePage.openPerson(id.slice("person/".length)); else location.replace("#people"); }, "messages-auto": () => messagesDesk.openAutos(), "messages-readers": () => messagesDesk.openReaders(), "messages-site": () => siteLinePage.open(), flags: () => openFeatures(), live: () => openLive(), day: () => { dayPage.open(); if (mail.tickets.status !== "open") readOpenTickets().then(() => dayPage.update()).catch(() => {}); }, ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), "help-pages": () => helpPagesPage.open(), staying: () => stayingPage.open(), "email-setup": () => emailSetupPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), "take-downs": () => takeDownsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
+const ON_OPEN = { team: () => teamPage.open(), people: () => peoplePage.open(), person: () => { const id = routeId(location.hash); if (id.startsWith("person/")) peoplePage.openPerson(id.slice("person/".length)); else location.replace("#people"); }, "messages-auto": () => messagesDesk.openAutos(), "messages-readers": () => messagesDesk.openReaders(), "messages-site": () => siteLinePage.open(), flags: () => openFeatures(), live: () => openLive(), day: () => { dayPage.open(); if (mail.tickets.status !== "open") readOpenTickets().then(() => dayPage.update()).catch(() => {}); }, ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), "shop-sales": () => salesPage.open(), "help-pages": () => helpPagesPage.open(), staying: () => stayingPage.open(), "email-setup": () => emailSetupPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), "take-downs": () => takeDownsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 

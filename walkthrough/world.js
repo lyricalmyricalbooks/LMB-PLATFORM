@@ -101,6 +101,7 @@ import { createMoneyMonth, moneyMonthRoutes } from "../control-room/moneyMonth.j
 import { createDisputes, disputeRoutes } from "../control-room/disputes.js";
 import { createReports, reportPublicRoutes, reportRoutes } from "../control-room/reports.js";
 import { createTakeDowns, takeDownRoutes } from "../control-room/takeDowns.js";
+import { shopSalesRoutes } from "../control-room/salesMonths.js";
 import { bookRoutes, createBooks } from "../control-room/books.js";
 import { createIdeas, ideaRoutes } from "../control-room/ideas.js";
 import { createStaying, stayingRoutes } from "../control-room/staying.js";
@@ -618,6 +619,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...disputeRoutes(disputes),
     ...reportRoutes(reports),
     ...takeDownRoutes(takeDowns),
+    ...shopSalesRoutes({ registry, admins, now: clock.date }),
     ...ideaRoutes(ideas),
     ...helpPageRoutes(helpPages),
     ...stayingRoutes(createStaying({ admins, registry, now: clock.date })),

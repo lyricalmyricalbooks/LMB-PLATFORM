@@ -38,6 +38,7 @@ import { activityEntry } from "./activity.js";
 import { moveOf } from "./broughtOver.js";
 import { histOf } from "./salesChannels.js";
 import { countSales } from "./sales.js";
+import { countMonths } from "./salesMonths.js";
 import { KEEP_DAYS } from "./live.js";
 import { PLANS } from "../setup/steps.js";
 
@@ -224,8 +225,11 @@ export function createDriftWatch({ registry, shopData, stockroomData = null, sho
     if (row.status !== "live" || row.closure || row.billing?.access === "closed") return;
     const website = (PLANS[row.plan] ?? { shop: true }).shop;
     const shop = website ? shopData : { find: async () => [] };
-    const sales = await countSales({ row, shopData: shop, hist: await tillOf(row), nowMs });
-    await registry.updateShop(row.shopId, { sales });
+    const hist = await tillOf(row);
+    const sales = await countSales({ row, shopData: shop, hist, nowMs });
+    // Each month's totals, for good (salesMonths.js). If that can't be read, the months stand as they were.
+    const kept = await countMonths({ row, sales, shopData: shop, hist, nowMs }).catch((failure) => { console.error(`the months of ${row.shopId} weren't counted:`, failure?.message ?? failure); return { months: row.sales?.months, monthsFrom: row.sales?.monthsFrom }; });
+    await registry.updateShop(row.shopId, { sales: { ...sales, ...(kept.months ? kept : {}) } });
   }
 
   return {
