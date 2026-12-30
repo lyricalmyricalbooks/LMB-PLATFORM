@@ -16,6 +16,8 @@ const { giftCardProblem } = require("./giftCards");
 const { loadStockist } = require("./stockists");
 const { normEmail } = require("./orderAccess");
 
+const { cardFacts, cardOf, liveCard } = require("./customerCards");
+
 const LISTS = "customerLists";
 const MAX_CARDS = 20;
 const MAX_REWARDS = 5;
@@ -36,7 +38,7 @@ function openInvoices(orders) {
     .map((o) => ({ id: o.id, orderId: o.orderId || o.id, dueAt: o.invoice.dueAt || "", total: Number(o.total) || 0, expectedAmountMinor: o.expectedAmountMinor ?? null, expectedCurrency: o.expectedCurrency || null }));
 }
 
-function customerAccountActions({ db, hitLimit, LIMITS, orderRequestIdentity, shopTestMode = async () => false, today, sign = () => "$" }) {
+function customerAccountActions({ wallet = null, db, hitLimit, LIMITS, orderRequestIdentity, shopTestMode = async () => false, today, sign = () => "$" }) {
   const signedIn = async (req) => {
     const who = await orderRequestIdentity(req);
     const email = who?.email_verified === true ? normEmail(who.email) : "";
@@ -100,15 +102,17 @@ function customerAccountActions({ db, hitLimit, LIMITS, orderRequestIdentity, sh
 
   // Action "accountHome": everything the account shows beside the orders.
   const handleAccountHome = action(async ({ uid, email }, body) => {
-    const [lists, profile, cards, testMode, loyal, dealer, done, coming] = await Promise.all([
+    const [lists, profile, cards, testMode, loyal, dealer, done, coming, look] = await Promise.all([
       db.collection(LISTS).doc(uid).get(), db.collection("customers").doc(uid).get(),
       part("gift cards", db.collection("giftCards").where("recipientEmail", "==", email).limit(100).get().then((s) => s.docs.map((d) => d.data())), []),
       Promise.resolve(shopTestMode()).catch(() => false),
       part("points", points(email), null), part("trade", trade(email), null), part("reviews", reviewed(email), []),
       part("deliveries", db.collection("repeats").where("customer.email", "==", email).limit(20).get().then((s) => s.docs.some((d) => d.data().state !== "ended")), false),
+      part("shop card", liveCard(db), null),
     ]);
+    const facts = look && await part("shop card", cardFacts(db, look, email, profile.data()?.name), null);
     const born = await part("birthday", birthday(lists.data(), body.language === "fr"), null);
-    return { ...(born ? { birthday: born } : {}), saved: cleanSaved(lists.data()?.saved), addresses: addressesOf(lists.data(), profile.data()), giftCards: ownCards(cards, { testMode }), points: loyal, trade: dealer, reviewed: done, deliveries: coming };
+    return { ...(born ? { birthday: born } : {}), ...(facts ? { card: facts } : {}), saved: cleanSaved(lists.data()?.saved), addresses: addressesOf(lists.data(), profile.data()), giftCards: ownCards(cards, { testMode }), points: loyal, trade: dealer, reviewed: done, deliveries: coming };
   });
 
   // Action "accountSaved": { add, remove } → the whole list. One device's changes, so two devices never undo each other.
@@ -148,7 +152,30 @@ function customerAccountActions({ db, hitLimit, LIMITS, orderRequestIdentity, sh
     return { birthday: day };
   });
 
-  return { handleAccountHome, handleAccountSaved, handleAccountAddresses, handleAccountBirthday };
+  // Action "accountCard": the code on their shop card, which makes the card the first time (customerCards.js).
+  const handleAccountCard = action(async ({ uid, email }) => {
+    if (!(await liveCard(db))) return { error: "off" };
+    const profile = (await db.collection("customers").doc(uid).get()).data();
+    const code = await cardOf(db, email, profile?.name);
+    return { code, google: Boolean(wallet && (await wallet.open())) };
+  });
+
+  // Action "accountWallet": { words, lang } → { link } to Google's own page, which adds their card (walletCards.js).
+  const handleAccountWallet = action(async ({ uid, email }, body) => {
+    if (!wallet || !(await liveCard(db))) return { error: "off" };
+    const profile = (await db.collection("customers").doc(uid).get()).data();
+    await cardOf(db, email, profile?.name);
+    const link = await wallet.add(email, { words: body.words, lang: body.lang });
+    return link ? { link } : { error: "failed" };
+  });
+
+  /** What someone's card may say about money: their points, and what is left on their gift cards. */
+  const cardMoney = async (email) => {
+    const [loyal, cards, testMode] = await Promise.all([points(email), db.collection("giftCards").where("recipientEmail", "==", email).limit(100).get(), Promise.resolve(shopTestMode()).catch(() => false)]);
+    return { points: loyal, giftMinor: ownCards(cards.docs.map((d) => d.data()), { testMode }).reduce((sum, card) => sum + card.balanceMinor, 0) };
+  };
+
+  return { cardMoney, handleAccountWallet, handleAccountCard, handleAccountHome, handleAccountSaved, handleAccountAddresses, handleAccountBirthday };
 }
 
 module.exports = { customerAccountActions, ownCards, openInvoices, LISTS };

@@ -8,6 +8,7 @@ vi.mock("./stockroomWrite", () => ({
   stockroomWriteApi: { saveBookState: vi.fn(), updateSetting: vi.fn() },
   describeResult: () => ({ tone: "error", text: "Refused." }),
 }));
+import { featuresData } from "../featuresApi";
 import { stockroomApi } from "./stockroomData";
 import { stockroomWriteApi } from "./stockroomWrite";
 import { Till } from "./TillPage";
@@ -73,6 +74,21 @@ describe("a customer at the till", () => {
     expect(tillCounterApi.sold).toHaveBeenCalledWith(sale.key, expect.objectContaining({ email: "priya@example.com", paidMinor: 1400, num: sale.num }));
     const row = (vi.mocked(stockroomWriteApi.saveBookState).mock.results[0].value as Promise<{ state: { hist: Record<string, unknown>[] } }>);
     expect((await row).state.hist[0]).toMatchObject({ email: "priya@example.com", customer: "Priya Shah" });
+  });
+
+  it("a scanned shop card puts its person on the sale, and the shop hears it was a scan", async () => {
+    vi.spyOn(featuresData, "watch").mockImplementation((onChange) => { onChange({ off: [], kept: [], on: ["shopcard"], closed: {} } as never); return () => {}; });
+    tillCounterApi.person = vi.fn(async () => ({ email: "priya@example.com", name: "Priya Shah", can: { ...can, credit: [], rewards: [] } }));
+    await mount();
+    const search = document.querySelector<HTMLInputElement>(".rp-till-search")!;
+    await type(search, "card-23456789abcdefghjklm");
+    await act(async () => { search.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    expect(tillCounterApi.person).toHaveBeenCalledWith("CARD-23456789ABCDEFGHJKLM");
+    expect(document.body.textContent).toContain("Priya Shah");
+    expect(search.value).toBe("");
+    await add("Jam"); await click(document.querySelector(".rp-till-pay button")); await click(named("Card reader")); await click(lastButton());
+    clock.t += 9000; await online();
+    expect(vi.mocked(tillCounterApi.sold).mock.calls[0][1]).toMatchObject({ email: "priya@example.com", scanned: true });
   });
 
   it("a plain no records nothing and keeps the cart", async () => {

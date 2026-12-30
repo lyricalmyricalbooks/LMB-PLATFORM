@@ -11,6 +11,7 @@ import { testStudioDocs } from "./setup/test-studio-data.js";
 const PICTURE_PLACES = [
   "apps/shop/public/starters/", // real photographs, plus the older starters kept for shops still showing them
   "apps/shop/public/samples/", // each file has its licence in LICENSE.md; drawn/ is our own
+  "apps/shop/public/card-art/", // the shop card's own flat drawings and letters, as files because Google Wallet takes no svg
   "waitlist/pictures/", // pictures of real Colophon screens
   "site/mail/", "site/share.png", // email icons, and the card shown when Colophon is shared
   "apps/shop/docs/", // screenshots in the notes

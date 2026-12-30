@@ -58,6 +58,8 @@ exports.FEATURE_SWITCHES = {
     receiptfinder: { asked: true },
     // A product's "See it on your wall" (admin/WallSetting.tsx, features/site/extras/pdp-wall-view; featuresApi.ts `useWallView`).
     wallview: { asked: true, parts: ["productWallView"] },
+    // Customers › Shop card: a card on the customer's phone, scanned at the till (admin/shopcard/ShopCardPage.tsx; functions/shopCard.js).
+    shopcard: { asked: true, pages: ["shopCard"], parts: ["accountShopCard", "checkoutShopCard"], settings: (s) => ({ ...s, shopCard: { ...s.shopCard, on: false } }) },
     // The designer keeps the starter's samples until the shop has products (studio/standInProducts.ts reads this by name).
     starterproducts: { look: { fitFewProducts: false } },
     wishlist: { look: { hideHeaderWishlist: true, showCardWishlist: false, showPdpWishlist: false }, settings: (s) => ({ ...s, accountChoices: { ...s.accountChoices, savedProducts: false } }) },

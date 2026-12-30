@@ -384,6 +384,8 @@ const REGION_FEATURES: Record<string, (f: StudioFeatures) => boolean> = {
   newsletterButton: f => f.states.newsletter === "on",
   newsletterStatus: f => f.states.newsletter === "on",
   constructionSignup: f => f.states.newsletter === "on",
+  checkoutShopCard: f => f.settings?.shopCard?.on === true,
+  accountShopCard: f => f.settings?.shopCard?.on === true,
   checkoutFriend: f => f.states.friend === "on",
   accountFriend: f => f.states.friend === "on",
   accountPoints: f => f.states.points === "on",
@@ -471,6 +473,7 @@ export function isCopyFieldAvailable(f: StudioFeatures, key: string): boolean {
   if (/^coTrade/i.test(key)) return f.states.trade === "on";
   if (/^coAccount/i.test(key)) return f.accountsLive;
   if (/^coDiscount/i.test(key)) return f.states.discounts === "on";
+  if (/^accountShopCard/.test(key)) return f.settings?.shopCard?.on === true;
   if (/^(coFriend|accountFriend)/i.test(key)) return f.states.friend === "on";
   if (/^(accountPoints|accountBirthday|bookTimePoints)/i.test(key)) return f.states.points === "on";
   if (/^accountBookings/i.test(key)) return f.states.bookings === "on";

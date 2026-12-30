@@ -1,0 +1,16 @@
+/* The shop card (ShopPass.tsx). Sizes follow the card's own width. Its colours are the shop's, set on the card itself. */
+.shop-pass{container-type:inline-size;position:relative;overflow:hidden;width:100%;border-radius:18px;font-family:var(--body-font,Inter),system-ui,sans-serif;text-align:left;letter-spacing:-.01em;text-transform:none}
+.shop-pass *{box-sizing:border-box}
+.shop-pass-top{display:flex;align-items:center;gap:3cqw;min-height:20cqw;padding:4cqw 5cqw}
+.shop-pass-top :is(img,i){flex:none;width:11cqw;height:11cqw;border-radius:50%;object-fit:cover}
+.shop-pass-top i{display:grid;place-items:center;font-size:6cqw;font-style:normal;font-weight:600;line-height:1}
+.shop-pass-top b{flex:1;min-width:0;overflow:hidden;font-size:5.4cqw;font-weight:600;line-height:1.15;letter-spacing:-.02em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.shop-pass-top span{font-size:8.4cqw;font-weight:500;line-height:1;text-align:right;font-variant-numeric:tabular-nums}
+.shop-pass small,.shop-pass dt{display:block;margin:0 0 1.3cqw;font-size:max(3.5cqw,11px);font-weight:500;line-height:1.1;opacity:.86}
+.shop-pass-picture{display:block;width:100%;aspect-ratio:375/150}
+.shop-pass dl{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3cqw 6cqw;min-height:16cqw;margin:0;padding:4.5cqw 5cqw 0}
+.shop-pass dl>div{min-width:0;max-width:100%}
+.shop-pass dd{overflow:hidden;margin:0;font-size:5cqw;font-weight:500;line-height:1.25;letter-spacing:-.02em;white-space:nowrap;text-overflow:ellipsis}
+.shop-pass-code{width:50cqw;margin:5cqw auto 6cqw;overflow:hidden;border-radius:3cqw}
+.shop-pass-code :is(svg,span){display:block;width:100%;aspect-ratio:1}
+.shop-pass-code span{border-radius:3cqw;background:color-mix(in srgb,currentColor 16%,transparent)}

@@ -12,7 +12,7 @@ const S = ".fm-acct.fm-track";
 const HAIR = "color-mix(in srgb, currentColor 16%, transparent)";
 
 export const ACCOUNT_CSS = [
-  `${S}{--acct-case:var(--rp-heading-transform, none);padding-bottom:0;font-size:16px;line-height:1.5;}`,
+  `${S}{--acct-case:var(--rp-heading-transform, none);padding-bottom:0;color:rgb(var(--fg-rgb));font-size:16px;line-height:1.5;}`,
   `${S} .fm-acct-wrap{box-sizing:border-box;margin:0 auto;padding:72px 24px 112px;display:grid;grid-template-columns:180px minmax(0,1fr);gap:0 clamp(40px,7vw,104px);align-items:start;}`,
   // The trade order page needs the whole width, so it has a way back instead of the menu.
   `${S} .fm-acct-wrap[data-wide]{display:block;}`,

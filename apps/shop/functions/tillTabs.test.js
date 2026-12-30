@@ -103,3 +103,18 @@ test("only the owner and staff get an answer", async () => {
   expect((await t.ask("spend", { parts: ALL })).code).toBe(403);
   expect(t.left("credit1")).toBe(2000);
 });
+
+test("a scanned shop card finds its person, and counts once when the sale is done", async () => {
+  const { cardKey, cardOf } = require("./customerCards");
+  const t = till(), code = await cardOf(t.db, "priya@example.com", "Priya Shah");
+  const { body } = await t.ask("person", { code });
+  expect(body).toMatchObject({ email: "priya@example.com", name: "Priya Shah", can: { credit: [{ id: "credit1" }] } });
+  expect((await t.ask("person", { code: "CARD-22222222222222222222" })).code).toBe(404);
+  const sale = { paidMinor: 1700, num: "POS-1", name: "Priya Shah", day: "2027-01-04", scanned: true };
+  await t.ask("sold", sale); await t.ask("sold", sale);
+  expect(t.db.store.get("shopCardMonths/2027-01")).toEqual({ scans: 1, salesMinor: 1700 });
+  expect(t.db.store.get(`shopCards/${cardKey("priya@example.com")}`)).toMatchObject({ scans: 1 });
+  // Found by name instead: the sale is theirs, and no scan is counted.
+  await t.ask("sold", { ...sale, key: "pos-def456-xyz789", scanned: undefined });
+  expect(t.db.store.get("shopCardMonths/2027-01").scans).toBe(1);
+});

@@ -2,8 +2,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, PauseCircle, Search, Smile, UserPlus, Users, X } from "lucide-react";
 
+import { cleanCardCode } from "../../../shared/shopCard";
 import { plainError } from "../plainError";
 import { Initials } from "../riso/board";
+import { ScanBarcodeButton } from "../ScanBarcodeButton";
 import { Dialog, PrimaryButton, SecondaryButton, TextField } from "../riso/components";
 import { SHOP_CURRENCY } from "../moneySign";
 import { money } from "./till";
@@ -35,7 +37,7 @@ function Found({ name, query }: { name: string; query: string }) {
   return at < 0 || !query.trim() ? <>{name}</> : <>{name.slice(0, at)}<mark>{name.slice(at, at + query.trim().length)}</mark>{name.slice(at + query.trim().length)}</>;
 }
 
-export function FindCustomer({ online, onClose, onPick }: { online: boolean; onClose: () => void; onPick: (who: TillCustomer, can?: TillCan) => void }) {
+export function FindCustomer({ online, onClose, onPick, onCard }: { online: boolean; onClose: () => void; onPick: (who: TillCustomer, can?: TillCan) => void; /** A shop card was scanned; left out where the shop has no card. */ onCard?: (code: string) => void }) {
   const [people, setPeople] = useState<TillPerson[] | "loading" | "failed">("loading");
   const [query, setQuery] = useState("");
   const [cans, setCans] = useState<Record<string, TillCan>>({});
@@ -78,7 +80,12 @@ export function FindCustomer({ online, onClose, onPick }: { online: boolean; onC
       footer={<SecondaryButton onClick={onClose}>Carry on without a name</SecondaryButton>}>
       <div className="rp-till-find">
         <label className="rp-till-findbox"><Search size={20} aria-hidden /><input type="search" autoFocus autoComplete="off" aria-label="Name, email or phone" placeholder="Name, email or phone" value={query}
-          onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && found.length) onPick({ name: found[0].name, email: found[0].email }, cans[found[0].email]); }} /></label>
+          onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            const card = onCard ? cleanCardCode(query) : "";
+            if (card) onCard?.(card); else if (found.length) onPick({ name: found[0].name, email: found[0].email }, cans[found[0].email]);
+          }} /></label>
+        {onCard && <ScanBarcodeButton label="Scan their card" title="Scan their card" description="Hold the code on their phone inside the picture. Their name fills in by itself." qr={cleanCardCode} onCode={onCard} />}
         {found.length > 0 && (
           <ul>
             {found.map((p) => (

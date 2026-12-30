@@ -16,6 +16,7 @@ import { ACCOUNTING_SECRETS } from "../services/accounting/config.js";
 import { SOCIAL_SECRETS } from "../services/social/config.js";
 import { BANK_FEED_SECRETS, BANK_FEED_SETTING } from "../services/bankfeed/config.js";
 import { TEXTS_SECRETS, TEXTS_SETTING } from "../services/texts/config.js";
+import { WALLET_SETTING } from "../services/wallet/config.js";
 import { MARKETPLACE_SECRETS } from "../services/marketplaces/config.js";
 import { GITHUB_START_SECRETS } from "../services/release-runner/githubRuns.js";
 import { SHIPPO_SECRETS, SIGN_IN_SECRETS } from "../server/secretNames.js";
@@ -60,6 +61,7 @@ export const COMPANIES = Object.freeze([
   { id: "extras", items: [
     { id: "plaid", keys: [...BANK_FEED_SECRETS], settings: [setting(BANK_FEED_SETTING), { env: "PLAID_ENV", value: "production" }] },
     { id: "twilio", keys: [...TEXTS_SECRETS], settings: [setting(TEXTS_SETTING), { env: "TWILIO_FROM" }] },
+    { id: "google-wallet", keys: [], settings: [setting(WALLET_SETTING), { env: "GOOGLE_WALLET_ISSUER" }] },
   ] },
 ]);
 

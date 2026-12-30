@@ -596,6 +596,7 @@ page:searchCheck
 page:security
 page:settings
 page:shipping
+page:shopCard
 page:socialPosts
 page:stockroom/artists
 page:stockroom/backups
@@ -885,6 +886,8 @@ popup:src/app/admin/shipping/ShipPick.tsx#ShipPick/Dialog
 popup:src/app/admin/shipping/ShipPlaces.tsx#ShipPlaces/Dialog[Change the places or Add a place]
 popup:src/app/admin/shipping/ShipWay.tsx#ShipWay/Dialog[Add a way to deliver or Price for *]
 popup:src/app/admin/shipping/ShippingProfilesWorkspace.tsx#NewProfileWizard/Dialog[New shipping profile]
+popup:src/app/admin/shopcard/CardNotes.tsx#NoteWindow/Dialog[Say something]
+popup:src/app/admin/shopcard/ShopCardPage.tsx#ShareWindow/Dialog[Share your card]
 popup:src/app/admin/stockroom/AskPage.tsx#InsightsView/Drawer[Ask about your sales]
 popup:src/app/admin/stockroom/AuthorCopiesCard.tsx#AuthorCopiesCard/Dialog
 popup:src/app/admin/stockroom/AuthorMoneyCard.tsx#AuthorMoneyCard/Dialog

@@ -202,6 +202,7 @@ const LOCKED_LINES: Readonly<Record<string, string>> = Object.freeze({
   repeats: "Things people have sent every few weeks, and what to pack this week.",
   customers: "Everyone who buys from you, what they bought and who comes back.",
   trade: "Shops that resell your products, at prices you set.",
+  shopCard: "A card customers keep on their phone, for you to scan at the counter.",
   points: "Money off for customers who come back, and a birthday treat.",
   countries: "What people pay in other countries: US dollars, euros, pounds and more.",
   languages: "Your shop to read in Spanish, French or German.",

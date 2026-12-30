@@ -21,6 +21,7 @@ import { EMAIL_SETTING } from "../services/email/index.js";
 import { RECEIPT_MAIL_SETTING } from "../services/receipts/index.js";
 import { BANK_FEED_SETTING } from "../services/bankfeed/config.js";
 import { TEXTS_SETTING } from "../services/texts/config.js";
+import { WALLET_SETTING } from "../services/wallet/config.js";
 import { GITHUB_START_SECRETS } from "../services/release-runner/githubRuns.js";
 import { launchChecks } from "./launch.js";
 import { EVIDENCE, evidenceFor } from "./launchEvidence.js";
@@ -47,6 +48,8 @@ const LAUNCH_KEYS = Object.freeze([
     gives: "Shops add the bank feed to their plan and connect their bank through Plaid. Optional: shops see \"Opening soon\" until it is on." },
   { id: "texts", label: "Text-message reminders", optional: true, setting: TEXTS_SETTING, getIt: "https://console.twilio.com/",
     gives: "Services shops send booking reminders by text, billed to each shop at cost. Optional: shops see \"Opening soon\" until it is on." },
+  { id: "google-wallet", label: "Shop cards in Google Wallet", optional: true, setting: WALLET_SETTING, getIt: "https://pay.google.com/business/console",
+    gives: "Customers add a shop's card to Google Wallet on their Android phone. Optional: until it is on, the card opens in their account." },
   { id: "start-now", label: "Start updates at once", optional: true, key: GITHUB_START_SECRETS[0], getIt: "https://github.com/settings/personal-access-tokens/new",
     gives: "The buttons on Updates start in seconds. Without it GitHub picks them up a few times a day." },
 ]);

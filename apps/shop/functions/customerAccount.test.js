@@ -76,6 +76,17 @@ describe("a customer's account", () => {
     expect([off.body.points, off.body.birthday]).toEqual([null, undefined]);
   });
 
+  it("gives them a shop card only while the shop has one", async () => {
+    const on = { "settings/website": { shopCard: { on: true } } };
+    expect((await call("handleAccountHome", {})).body.card).toBeFalsy();
+    expect((await call("handleAccountCard", {})).body).toEqual({ error: "off" });
+    expect((await call("handleAccountHome", { ...on })).body.card).toMatchObject({ visit: "", plan: "" });
+    const code = (await call("handleAccountCard", on)).body.code;
+    expect(code).toMatch(/^CARD-/);
+    expect((await call("handleAccountCard", on)).body.code).toBe(code);
+    expect((await call("handleAccountCard", on, {}, null)).code).toBe(403);
+  });
+
   it("asks for a birthday only while the shop gives a treat, and keeps a day and a month", async () => {
     const docs = { "customerLists/u1": { birthday: "01-09", saved: ["a"] } };
     expect((await call("handleAccountHome", { ...docs })).body.birthday).toBeUndefined();

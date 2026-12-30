@@ -28,7 +28,7 @@ export const BUDGET = { buttons: 1, rows: 3, notes: 1, repeats: 0 };
 // little), so a page fails on rows only when it has two more than allowed. The other three are exact.
 export const SLACK = { buttons: 0, rows: 1, notes: 0, repeats: 0 };
 export const PAGES = [
-  "overview", "orders", "orders/o1", "repeats", "sales", "messages", "catalog", "collections", "filters", "countries", "languages", "launches", "reviews", "customers", "trade", "points", "bookings",
+  "overview", "orders", "orders/o1", "repeats", "sales", "messages", "catalog", "collections", "filters", "countries", "languages", "launches", "reviews", "customers", "trade", "points", "shopCard", "bookings",
   "takePayment", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "linkPage", "ads", "ads/new", "channels", "channels/google", "channels/ebay", "channels/amazon", "socialPosts", "searchCheck", "analytics", "analytics/sales", "analytics/customers", "analytics/checkout", "analytics/reports", "analytics/notes", "design",
   "events", "classes", "giving", "memberships", "rentals",
   "inventory", "reorder", "stockroom/dashboard", "stockroom/history", "stockroom/customers", "stockroom/consignment",
@@ -40,7 +40,7 @@ export const PAGES = [
 ];
 const SIZES = { laptop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } };
 // Every way to sell switched on and the alerts showing, so each page carries its busiest top.
-const QUERY = "alerts=1&ways=events,classes,giving,memberships,rentals";
+const QUERY = "alerts=1&ways=events,classes,giving,memberships,rentals&on=shopcard";
 
 /** Runs in the page: what sits above the first list or form of `main`. */
 export function measureTop() {
