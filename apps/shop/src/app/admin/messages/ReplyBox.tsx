@@ -22,7 +22,15 @@ function useOneRow(key: string) {
   useLayoutEffect(() => {
     const el = row.current;
     if (!el) return;
-    const fit = () => { const kids = [...el.children] as HTMLElement[]; for (const k of kids) k.style.visibility = k.offsetTop > kids[0].offsetTop ? "hidden" : ""; };
+    const fit = () => {
+      const all = [...el.children] as HTMLElement[];
+      for (const k of all) k.style.display = "";
+      // One wider than the whole row steps aside, so shorter ones can take its place.
+      const wide = all.filter((k) => k.offsetWidth > el.offsetWidth);
+      for (const k of wide) k.style.display = "none";
+      const kids = all.filter((k) => !wide.includes(k));
+      for (const k of kids) k.style.visibility = k.offsetTop > kids[0].offsetTop ? "hidden" : "";
+    };
     fit();
     if (typeof ResizeObserver === "undefined") return;
     const watch = new ResizeObserver(fit);
