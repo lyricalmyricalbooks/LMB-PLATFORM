@@ -197,13 +197,13 @@ const NO_BTN_SHADOW = (colour: string) => `calc(${v("btn-shadow", "0")} * ${v("s
 /** Faint words (white/20…/60 classes) never fade below a readable level (/60 was lighter than /50: 4.46:1 on Larder). */
 const FAINT_FLOOR_CSS = `
 ${[["20", 0.7], ["25", 0.7], ["30", 0.7], ["40", 0.72], ["50", 0.75], ["60", 0.75]].map(([n, a]) => `${S} .text-white\\/${n}{color:rgba(var(--fg-rgb), max(${a}, var(--fg-faint, 0)));}`).join("\n")}
-${S} .fm-card-price-old{opacity:.75 !important;}
+${S} .fm-card-price-old{opacity:max(.75, var(--fg-faint, 0)) !important;}
 `;
 const TEMPLATE_BASE_CSS = `${FAINT_FLOOR_CSS}
 ${S} :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--rp-focus);outline-offset:2px;}
 ${S} ::selection{background:var(--accent);color:var(--on-accent);}
 ${S} h1,${S} h2,${S} h3{text-wrap:balance;}
-${S} .fm-card-price-old{opacity:.75 !important;}
+${S} .fm-card-price-old{opacity:max(.75, var(--fg-faint, 0)) !important;}
 ${S} .fm-newsletter-btn{border:var(--template-btn-border) !important;box-shadow:var(--template-btn-shadow) !important;}
 ${S} .fm-search-input{font-family:var(--body-font,inherit) !important;text-transform:none;letter-spacing:0;font-size:clamp(16px,1.6vw,22px);padding:.55rem .9rem;}
 @media (pointer:coarse){${S} .custom-btn{min-height:44px;}}

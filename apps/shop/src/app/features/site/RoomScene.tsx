@@ -3,7 +3,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useCurrency } from "../../CurrencyContext";
 import { StandingProducts } from "./ColourBands";
-import { contrastRatio } from "./colorSchemes";
+import { contrastRatio, WHITE } from "./colorSchemes";
 import { lineSizes } from "./roomLayout";
 
 export type SceneDot = { book: any; x: number; y: number; place?: string };
@@ -12,7 +12,7 @@ type Links = { hrefOf: (product: any) => string | undefined; onOpen: (product: a
 /** Words on a picture are dark whatever the page: the darker of the shop's text and page colours. An owner's heading colour wins. */
 const inkOf = (design: any) => {
   const text = String(design?.textColor || "#111111"), background = String(design?.backgroundColor || "#ffffff");
-  return (contrastRatio(text, "#fff") ?? 0) >= (contrastRatio(background, "#fff") ?? 0) ? text : background;
+  return (contrastRatio(text, WHITE) ?? 0) >= (contrastRatio(background, WHITE) ?? 0) ? text : background;
 };
 
 export function RoomScene({ settings, dots, picture, Title, headStyle, bodyStyle, background, spacing, design, hrefOf, onOpen, follow, viewLabel }: Links & {

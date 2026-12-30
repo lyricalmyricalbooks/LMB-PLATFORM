@@ -120,6 +120,7 @@ export function wantsLightText(bg: string): boolean {
 // ── Defaults (from the Riso Noir tokens: black, white, one flare ink) ────────
 
 const NOIR = { black: "#000000", white: "#ffffff", flare: "#e8402a", ink: "#100f0d", flareHover: "#ff6b55", pressBlue: "#3d5bff", panel: "#0d0d0d" };
+export const WHITE = NOIR.white;
 
 /**
  * Three starter schemes with the same ids (and light / dark / accent roles) the old purple defaults

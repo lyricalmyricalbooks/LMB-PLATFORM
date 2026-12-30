@@ -156,7 +156,13 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
         try {
           await page.keyboard.press("Escape");
           await field.scrollIntoViewIfNeeded({ timeout: 3000 });
-          await field.click({ timeout: 4000 });
+          // Where a person would click: a spot of the words nothing lies over (a giant word stands behind its products).
+          const spot = await field.evaluate(el => {
+            const b = el.getBoundingClientRect(), at = [0.5, 0.25, 0.75, 0.08, 0.92];
+            for (const y of at) for (const x of at) { const hit = document.elementFromPoint(b.left + b.width * x, b.top + b.height * y); if (hit && el.contains(hit)) return { x: b.width * x, y: b.height * y }; }
+            return null;
+          });
+          await field.click({ timeout: 4000, ...(spot ? { position: spot } : {}) });
           await f.locator("[contenteditable]:focus").waitFor({ timeout: 3000 });
         } catch (error) {
           const over = await field.evaluate(el => { const b = el.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return el.contains(hit) || hit?.contains(el) ? "" : `, ${hit?.tagName.toLowerCase()}.${String(hit?.className?.baseVal ?? hit?.className).split(" ")[0]} lies over it`; }).catch(() => "");

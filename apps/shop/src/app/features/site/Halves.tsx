@@ -55,7 +55,7 @@ export function HalfRows({ items, design, showPrice = true, labels = true, attrs
   const { formatBookPrice } = useCurrency();
   return (
     <ul {...attrs} className="fm-hv-rows" data-labels={labels ? "" : undefined}>
-      {items.map(({ product, href, onOpen, label, attrs: own }, i) => {
+      {items.map(({ product, href, onOpen, attrs: own }, i) => {
         const quick = quickAddChoice(product), note = quick.comingSoon ? getCopy(design, "comingSoonBadge") : !quick.inStock ? getCopy(design, "soldOutLabel") : "";
         return (
           <li key={product.id || i} {...own} data-half-at={i} data-out={note ? "" : undefined}>
