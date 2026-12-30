@@ -138,6 +138,12 @@ test("a snoozed line leaves the list until its snooze ends, and only that kind f
   assert.equal(needSnoozed(row, "payment", Date.parse("2026-11-01T00:00:00Z")), false, "ends on the dot");
 });
 
+test("a shop on a season's break counts at the small fee it pays then", () => {
+  const five = platformSettings({});
+  assert.equal(monthlyCents(shop("owl", { plan: "both", status: "active", amount: 500, seasonPause: { feeCents: 100 }, lastRunningCost: { month: "2026-10", cents: 20 } }), five), 120);
+  assert.equal(monthlyCents(shop("owl", { plan: "both", status: "active", amount: 500, seasonPause: null }), five), 500);
+});
+
 test("pay what you use: a paying shop counts its fee plus the running cost last billed, at cost", () => {
   const five = platformSettings({});
   assert.equal(monthlyCents(shop("owl", { plan: "both", status: "active", lastRunningCost: { month: "2026-10", cents: 253 } }), five), 753);

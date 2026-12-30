@@ -70,7 +70,8 @@ export function monthlyCents(row, settings) {
   const plan = billing.plan ?? row.plan;
   // A press billed in US dollars pays the US fee (services/billing/currencies.js); the cents are in its own currency.
   const table = billingCurrency(row, settings) === "USD" && String(settings.currency ?? "CAD").toUpperCase() !== "USD" ? settings.usdPrices ?? settings.prices : settings.prices;
-  const price = Number.isInteger(billing.amount) ? billing.amount : table?.[plan] ?? 0;
+  // On a season's break it pays the small fee instead (services/billing/retention.js).
+  const price = Number.isInteger(billing.seasonPause?.feeCents) ? billing.seasonPause.feeCents : Number.isInteger(billing.amount) ? billing.amount : table?.[plan] ?? 0;
   return price + runningCents(row);
 }
 

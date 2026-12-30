@@ -79,6 +79,8 @@ export function monthBars(income, month, now = new Date()) {
 
 // ── Bills ──
 const BILL = { paid: ["good", "Paid"], unpaid: ["warn", "Not paid yet"], closed: ["none", "Closed, not paid"] };
+/** What a bill brought in: its total, less what was sent back on it. */
+const keptOf = (b) => b.totalCents - Math.min(b.refundedCents ?? 0, b.totalCents);
 /** Every shop's bills, a tile a month, newest first. */
 export function renderBills({ el, money, data, day, onOpen }) {
   if (!data.bills.length) return [blank({ el }, { art: "bill", tint: "mint", title: "No bills yet", words: "A shop’s first bill goes out when its free trial ends. Every one shows here with its PDF." })];
@@ -89,13 +91,13 @@ export function renderBills({ el, money, data, day, onOpen }) {
     for (const bill of list) months.set(bill.date.slice(0, 7), [...(months.get(bill.date.slice(0, 7)) ?? []), bill]);
     host.replaceChildren(...[...months].map(([month, bills]) => {
       const totals = {};
-      for (const b of bills) if (b.state !== "closed") totals[b.currency] = (totals[b.currency] ?? 0) + b.totalCents;
+      for (const b of bills) if (b.state !== "closed") totals[b.currency] = (totals[b.currency] ?? 0) + keptOf(b);
       return board({ el }, { title: monthName(month, "long", true), aside: Object.entries(totals).map(([code, cents]) => money(cents, code)).join(" and ") },
         rows({ el }, bills.map((b) => {
           const link = b.pdfUrl || b.pageUrl;
           return {
             shop: { name: b.name, website: b.website }, title: b.name, open: b.shopId ? () => onOpen(b.shopId) : null,
-            sub: [day(b.date), b.covers ? `for ${b.covers}` : ""].filter(Boolean).join(", "), level: BILL[b.state][0], words: BILL[b.state][1], end: money(b.totalCents, b.currency),
+            sub: [day(b.date), b.covers ? `for ${b.covers}` : "", b.refundedCents ? `${money(Math.min(b.refundedCents, b.totalCents), b.currency)} sent back` : ""].filter(Boolean).join(", "), level: BILL[b.state][0], words: BILL[b.state][1], end: money(b.totalCents, b.currency),
             action: link ? el("a", { className: "rp-btn cr-outline cr-row-btn", href: link, target: "_blank", rel: "noopener", textContent: b.pdfUrl ? "PDF" : "Open", ariaLabel: `The bill for ${b.name}, ${day(b.date)}` }) : null,
           };
         }), { label: `Bills in ${monthName(month, "long", true)}` }));
@@ -111,7 +113,7 @@ export function renderBills({ el, money, data, day, onOpen }) {
 
 /** Two figures over the bills: what is still to come in, and what has, month by month. */
 function billTotals({ el, money, bills }) {
-  const sum = (list) => { const totals = {}; for (const b of list) totals[b.currency] = (totals[b.currency] ?? 0) + b.totalCents; return totals; };
+  const sum = (list) => { const totals = {}; for (const b of list) totals[b.currency] = (totals[b.currency] ?? 0) + keptOf(b); return totals; };
   const say = (totals) => Object.entries(totals).map(([code, cents]) => money(cents, code)).join(" and ") || money(0, "CAD");
   const unpaid = bills.filter((b) => b.state === "unpaid"), paid = bills.filter((b) => b.state === "paid");
   const names = [...new Set(unpaid.map((b) => b.name))];
@@ -123,7 +125,7 @@ function billTotals({ el, money, bills }) {
   return el("div", { className: "cr-cards" },
     figureTile({ el }, { title: "Not paid yet", figure: say(sum(unpaid)), lead: unpaid.length ? `${plural(unpaid.length, "bill")}, for ${names.length > 3 ? `${names.slice(0, 2).join(", ")} and ${names.length - 2} more` : names.join(names.length > 2 ? ", " : " and ")}.` : "Every bill is paid.", tint: unpaid.length ? "apricot" : "sky", art: "card" }),
     figureTile({ el }, { title: "Paid so far", figure: say(sum(paid)), lead: paid.length ? null : "The first one shows here.", tint: "mint" },
-      one ? barLines({ el }, newest.map(([month, list]) => { const cents = list.reduce((n, b) => n + b.totalCents, 0); return { words: monthName(month), n: cents, end: money(cents, list[0].currency) }; }), { tint: "ink", label: "Paid, month by month" }) : null));
+      one ? barLines({ el }, newest.map(([month, list]) => { const cents = list.reduce((n, b) => n + keptOf(b), 0); return { words: monthName(month), n: cents, end: money(cents, list[0].currency) }; }), { tint: "ink", label: "Paid, month by month" }) : null));
 }
 
 // ── Costs ──

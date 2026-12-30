@@ -282,6 +282,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     const base = planPrice(row.plan, settings, cur(row));
     return Number.isInteger(row.feeCents) ? { ...base, amount: row.feeCents, priceText: moneyText(row.feeCents, cur(row)) } : base;
   };
+  /** The fee on this shop's bills right now: the small one while it is on a season's break, else its plan's. */
+  const feeNow = (row) => row.seasonPause?.feeCents ?? (row.plan ? ownPrice(row).amount : 0);
   const at = () => new Date(now()).toISOString();
   const retrying = withRetries((...args) => stripe.call(...args), sleep ? { sleep } : {});
   const call = (method, path, options) => retrying(mode, method, path, options);
@@ -326,8 +328,11 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     return row;
   }
 
-  /** The part of `month` this shop pays running costs for: not its trial, nor the time it was paused for not paying. */
-  const shareOf = (row, month) => paidShare({ month, paidFrom: row.trialEnd, pauses: stoppedTimes(row, row, at()) });
+  /**
+   * The part of `month` this shop pays running costs for: not its trial, nor the time it was paused for not paying, nor
+   * anything before `paidFrom`, the day a plan that had ended was started again.
+   */
+  const shareOf = (row, month) => paidShare({ month, paidFrom: [row.trialEnd, row.paidFrom].filter(Boolean).sort().at(-1), pauses: stoppedTimes(row, row, at()) });
 
   /**
    * The row's copies, on the registry and in the shop. Two changes at the same moment can write their copies in the
@@ -741,6 +746,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
   async function cardNowPays(shopId, card, { key, what, customer = {}, subscription = {} }) {
     const row = await subscriptions.get(shopId);
     await call("POST", `/v1/customers/${row.customerId}`, { params: { invoice_settings: { default_payment_method: card.id }, ...customer }, idempotencyKey: `${key}-customer` });
+    // A saved card made primary brings no address of its own, but the account may have one from an earlier shop.
+    if (!subscription.automatic_tax && (await taxLocated(row))) subscription = { ...subscription, automatic_tax: { enabled: true } };
     let sub = null;
     let reopened = false;
     if (row.subscriptionId && !ENDED.has(row.status)) {
@@ -788,9 +795,10 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
 
   /**
    * Can Stripe Tax place this press? Only with an address on the account's customer (the card's billing address with tax
-   * on, or the billing details): asking for tax without one makes Stripe refuse the whole change.
+   * on, or the billing details): asking for tax without one makes Stripe refuse the whole change. Never with tax off.
    */
   async function taxLocated(row) {
+    if (!tax) return false;
     const customer = await call("GET", `/v1/customers/${row.customerId}`);
     return Boolean(customer?.address?.country || customer?.shipping?.address?.country);
   }
@@ -922,7 +930,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
           payment_settings: { save_default_payment_method: "on_subscription" },
           ...(trial
             ? { trial_period_days: days, trial_settings: { end_behavior: { missing_payment_method: "pause" } } }
-            : { payment_behavior: "default_incomplete" }),
+            // Its first bill is made right now, so tax goes on from the start when the account's address is known.
+            : { payment_behavior: "default_incomplete", ...((await taxLocated(customer)) ? { automatic_tax: { enabled: true } } : {}) }),
         },
         idempotencyKey: `subscription-${shopId}-${starts}`,
       });
@@ -936,6 +945,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         // The fee this plan started on, which it keeps (ownPrice).
         feeCents,
         seasonPause: null, endsByUs: false,
+        // Back after its plan had ended: running costs count from today, never the closed time or the old free trial.
+        paidFrom: existing?.subscriptionId && !trial ? at() : null,
         ...invited,
         // The language is the person's, like setEmailLanguage: one chosen now is the account's; none keeps the account's.
         ...(chosen ? { language: chosen } : languageOf(others, customer.customerId)),
@@ -1119,7 +1130,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
           proration_behavior: move.prorate ? "create_prorations" : "none",
           metadata: { lmb_plan: plan },
           // Only once Stripe Tax can place the press: a card added while tax was off left no address on the customer.
-          ...(tax && row.hasCard && (await taxLocated(row)) ? { automatic_tax: { enabled: true } } : {}),
+          ...(row.hasCard && (await taxLocated(row)) ? { automatic_tax: { enabled: true } } : {}),
         },
         idempotencyKey: `plan-${shopId}-${changes}-${plan}`,
       });
@@ -1524,7 +1535,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     /**
      * Text-message reminders (services/texts, Services plan phase 7): last month's texts go on the shop's next bill as
      * their own line, "Text messages, October 2026", at what they cost the platform. `texts` is { [shopId]: { texts,
-     * parts } }; `cents(currency, parts)` prices them. A trial month and a test shop cost nothing, as with the bank
+     * parts, freeParts? } }; `cents(currency, parts)` prices them. A trial month and a test shop cost nothing, as with the bank
      * feed. After the month, once per shop and month, safe to run every day.
      */
     async billTexts({ month, texts = {}, cents }) {
@@ -1537,7 +1548,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         try {
           const currency = cur(row);
           const paid = !row.trialEnd || Date.parse(row.trialEnd) < end;
-          const amount = paid ? cents(currency, sent.parts) : 0;
+          // What was sent during the free trial stays free, also when the trial ended partway through the month.
+          const amount = paid ? cents(currency, sent.parts - (sent.freeParts ?? 0)) : 0;
           let invoiceItemId = null;
           const made = amount > 0 ? await runningCostLine(row, month, "texts") : null;
           if (made) invoiceItemId = made.id;
@@ -1631,7 +1643,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         if (paced === null && !Number.isInteger(soFar[row.shopId])) continue;
         const limit = Number.isInteger(row.costAlert?.cents) ? row.costAlert.cents : DEFAULT_ALERT_CENTS;
         if (limit <= 0) continue;
-        const fee = row.plan ? ownPrice(row).amount : 0;
+        const fee = feeNow(row);
         const currency = cur(row);
         if (currency !== home && !rates.has(currency)) rates.set(currency, exchange ? await exchange.rate({ from: home, to: currency, month }).catch(() => null) : null);
         const rate = currency === home ? 1 : rates.get(currency);
@@ -1704,7 +1716,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       const before = record ? await meters.get(shopId, monthsBefore(month, 1)[0]).catch(() => null) : null;
       const rate = currency === home ? 1 : exchange ? await exchange.rate({ from: home, to: currency, month }).catch(() => null) : null;
       const alertCents = Number.isInteger(row.costAlert?.cents) ? row.costAlert.cents : DEFAULT_ALERT_CENTS;
-      const fee = row.plan ? ownPrice(row).amount : 0;
+      const fee = feeNow(row);
       const figures = trackerFigures({ month, now: now(), record, history: row.runningCosts ?? {}, feeCents: fee, rate, alertCents, share: shareOf(row, month) });
       return trackerAnswer(figures, {
         currency, money: (cents) => moneyText(cents, currency), plusTax: tax, updatedAt: record?.updatedAt ?? null,
