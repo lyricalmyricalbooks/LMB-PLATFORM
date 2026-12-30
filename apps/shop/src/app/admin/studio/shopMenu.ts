@@ -4,6 +4,7 @@
 // products. Pages (About, Contact…) join the menu by themselves once the owner publishes them.
 import { isExampleProduct } from "../exampleProducts";
 import { shopLinkMode } from "../../features/site/navItems";
+import { STARTING_BOOK_MENUS } from "../../../shared/shopSells";
 
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "category";
 
@@ -20,10 +21,17 @@ export function categoriesFromProducts(books: any[]): any[] {
   });
 }
 
+/** A new shop's starting menu, never touched: only the names it came with, and no product stands under any of them. */
+function untouchedStart(categories: any[], own: any[]): boolean {
+  const names = categories.map((c) => (typeof c === "string" ? c : ""));
+  return STARTING_BOOK_MENUS.some((menu) => menu.length === names.length && menu.every((name, i) => name === names[i]))
+    && !own.some((c) => names.includes(c.name.toUpperCase()));
+}
+
 /** The design with its menu filled from the shop: unchanged when the shop already has categories of its own. */
 export function menuFromShop<T extends Record<string, any>>(design: T, books: any[]): T {
-  if (Array.isArray(design?.categories) && design.categories.length) return design;
-  const own = categoriesFromProducts(books);
+  const own = categoriesFromProducts(books), has = Array.isArray(design?.categories) ? design.categories : [];
+  if (has.length && !(own.length && untouchedStart(has, own))) return design;
   if (own.length) return { ...design, categories: own };
   return shopLinkMode(design) === "off" ? { ...design, navShopLink: "link" } : design;
 }

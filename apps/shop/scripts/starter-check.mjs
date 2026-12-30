@@ -530,6 +530,9 @@ async function walkKind(starter, kind) {
         // A message ("Removed from your bag") stays six seconds and then fades out wherever the check happens to be: on a slow
         // machine its words were read half gone. Hold it at full strength, as a shopper reads it.
         await page.addStyleTag({ content: "[data-rht-toaster] *{animation:none!important;opacity:1!important}" });
+        // The same for a colour that is changing: "Added" fades back to the button's own colour 2.5 seconds after the press, and
+        // a reading inside that third of a second got a colour nobody chose. Colours are read once they have arrived.
+        await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important}" });
         await page.addScriptTag({ path: AXE });
         // `.fm-band-word`: the giant word behind a colour band is a picture of a word (hidden from readers, said in a heading beside it).
         const violations = await page.evaluate(async () => (await window.axe.run({ exclude: [".fm-band-word"] }, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, resultTypes: ["violations"] }))

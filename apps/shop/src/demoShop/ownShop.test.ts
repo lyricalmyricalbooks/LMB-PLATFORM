@@ -50,4 +50,17 @@ describe("the visitor's own shop in a starter", () => {
     expect(shelfWords(["Chairs", "Tables", "Benches"])).toBe("Chairs, tables and benches");
     expect(shelfWords(["Chairs"])).toBe("");
   });
+
+  it("fits the shop's own photos and shelves: a readable name, no list twice, no name twice, no made-up promise", () => {
+    const home = (id: string) => { const { design } = ownShopState(LOOK, id, "") as any; return { design, sections: design.heroPage.sections ?? design.heroPage }; };
+    const duo = home("starter-duo");
+    expect(duo.design.headerOnPhoto).toBe("");
+    expect(duo.design.copy.coSlipFooter).toBe("");
+    expect(duo.sections.filter((s: any) => s.settings.gridStyle === "halves").map((s: any) => s.settings.title)).toEqual([LOOK.about, "Tables"]);
+    const titles = home("starter-tableau").sections.filter((s: any) => s.settings.layout === "scene").map((s: any) => s.settings.title);
+    expect(titles[0]).toBe(LOOK.about);
+    const said = titles.slice(1).filter(Boolean);
+    expect(new Set(said).size).toBe(said.length);
+    expect(LOOK.products.map((p) => p.title)).not.toEqual(expect.arrayContaining(said.length ? said : ["none"]));
+  });
 });
