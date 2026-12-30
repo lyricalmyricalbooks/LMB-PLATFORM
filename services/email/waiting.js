@@ -26,12 +26,13 @@ export const waits = (kind) => {
   return Boolean(entry) && entry.to !== "you" && !NO_COPY.has(kind) && !PAUSABLE_KINDS.has(kind) && !LETTERS.has(kind) && !TAKEN_BACK.has(kind);
 };
 
-/** Sending the first makes the others, waiting for the same shop, untrue. */
+/** Sending the first makes the others, waiting for the same shop, untrue. News of planned work or a problem isn't here:
+ *  a shop can have several at once, so the one that is over takes its own out of the line (index.js dropWaiting). */
 const OVERTAKES = Object.freeze({
   "cancel-undone": ["subscription-cancelled", "subscription-ended"], "bill-paid": ["payment-failed", "payment-needs-confirming"],
   "payment-received": ["payment-failed", "payment-needs-confirming"], "bill-let-go": ["payment-failed", "payment-needs-confirming"], "card-changed": ["card-needed", "card-expiring"],
   "shop-reopened": ["shop-closed", "shop-deletion-warning", "subscription-ended"], "season-pause-ended": ["season-pause-started"], "season-pause-started": ["season-pause-ended"],
-  "work-off": ["work-planned"], "problem-fixed": ["problem-started"], "domain-live": ["domain-not-pointing", "domain-unfinished"],
+  "domain-live": ["domain-not-pointing", "domain-unfinished"],
 });
 /** These are about one bill: only news of that same bill (`about`, its id) overtakes them. */
 const ONE_BILL = new Set(["payment-failed", "payment-needs-confirming"]);
