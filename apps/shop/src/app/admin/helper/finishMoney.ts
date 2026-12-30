@@ -2,7 +2,7 @@
 // sales tax returns, stock value and an author's share, with the pages' own rules. They all live in one record, the Tax
 // centre, so each card says which entries it touches and Undo puts just those back (`books` below).
 import { frequencyLabel, recurringDueCharges } from "@stockroom/recurring.js";
-import { fmt } from "@stockroom/money.js";
+import { fmt, roundCents as cents } from "@stockroom/money.js";
 import { adminApi } from "../api";
 import { getOrdersCached } from "../ordersCache";
 import { currentSells } from "../sells";
@@ -81,7 +81,6 @@ function books(busy: string, plan: (args: Rec, now: { tc: Rec; records: Stockroo
   });
 }
 
-const cents = (v: number) => Math.round(v * 100) / 100;
 const good = (r: { ok: true } | { ok: false; errors: Rec }) => { if (!r.ok) stop(String(Object.values(r.errors)[0])); };
 const sorted = (tc: Rec, what: string, cat: string) => cat || categoryFromRules(tc, what, EXPENSE_CATEGORIES) || "Other";
 /** The day's own rate for another currency, looked up before a save. */

@@ -1,3 +1,4 @@
+import { roundCents as cents } from "@stockroom/money.js";
 import { homeCurrency } from "../moneySign";
 // Tax centre › Log a business expense. The pure rules: what a form must hold, and the row the old stockroom writes for it
 // (same fields as its own "log an expense", so each app reads the other's rows). The save itself is in LogExpense.tsx and
@@ -36,7 +37,6 @@ export function checkExpense(form: ExpenseForm): { ok: true; amount: number } | 
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, amount };
 }
 
-const cents = (n: number) => Math.round(n * 100) / 100;
 
 /** The saved exchange rate for `code` into the base currency, or null when the Tax centre has none yet. */
 export function savedRate(taxCenter: Row | null, code: string, base: string): number | null {

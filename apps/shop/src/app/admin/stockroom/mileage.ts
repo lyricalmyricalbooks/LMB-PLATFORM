@@ -8,6 +8,7 @@
 // car really cost (T2125 line 9281: business km over all km, times gas, insurance, repairs…), not a rate per km; that
 // rate is what a company pays someone back. In the US the standard rate per mile is the usual way. So `mileage.method`
 // is "share" or "rate", starting from the shop's currency, and `carYears[year]` holds the year's whole distance and cost. Pure; the saves go through saveTaxCenter.
+import { roundCents as round2 } from "@stockroom/money.js";
 import { toCsv } from "@stockroom/csv.js";
 import { SHOP_CURRENCY } from "../moneySign";
 
@@ -51,7 +52,6 @@ export const RATE_PRESETS: Array<{ id: string; label: string; country: "CA" | "U
 ];
 
 const num = (v: unknown) => { const n = typeof v === "number" ? v : parseFloat(String(v ?? "")); return Number.isFinite(n) ? n : 0; };
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const asUnit = (v: unknown): Unit => (v === "mi" ? "mi" : "km");
 const convert = (distance: number, from: Unit, to: Unit) => (from === to ? distance : from === "km" ? distance / KM_PER_MILE : distance * KM_PER_MILE);
 
@@ -107,7 +107,7 @@ export function pricedDrives(tc: Row | null, currency: string = SHOP_CURRENCY): 
   const drivenKm: Record<string, number> = {};
   const inYearKm: Record<string, number> = {};
   for (const d of sorted) inYearKm[d.date.slice(0, 4)] = (inYearKm[d.date.slice(0, 4)] || 0) + convert(driveTotal(d), asUnit(d.unit), "km");
-  return sorted.map((d) => {
+  const priced = sorted.map((d) => {
     const unit = asUnit(d.unit);
     const total = driveTotal(d);
     const year = d.date.slice(0, 4);
@@ -133,6 +133,15 @@ export function pricedDrives(tc: Row | null, currency: string = SHOP_CURRENCY): 
     }
     return { ...d, unit, total, deduction: round2(deduction), rate };
   });
+  if (m.method !== "share") return priced;
+  // Each drive is rounded to the cent, so together they can miss the year's claim by a cent or two: the last one takes it.
+  for (const year of Object.keys(inYearKm)) {
+    const own = priced.filter((d) => d.rate && d.date.startsWith(year)), car = carYearOf(tc, year);
+    if (!own.length || !car) continue;
+    const claim = round2(car.costs * Math.min(1, inYearKm[year] / convert(car.total, car.unit, "km")));
+    own[own.length - 1].deduction = round2(claim - own.slice(0, -1).reduce((s, d) => s + d.deduction, 0));
+  }
+  return priced;
 }
 
 /** The year's drives, distance (in the shop's unit) and deduction; `noRate` counts drives before any rate starts. */

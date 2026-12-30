@@ -1,6 +1,7 @@
 // Tax centre › Recurring subscriptions: hosting, software, rent and other costs that repeat. The schedule rules are the
 // stockroom's own (`@stockroom/recurring.js`: cadence, end date, pause, price changes). Pure rules here; the saves are in
 // RecurringSubscriptions.tsx through `updateSetting("taxCenter")` (WRITING.md).
+import { roundCents as cents } from "@stockroom/money.js";
 import { localYmd, newRecurringId, normalizeRecurring, recurringDueCharges, RECURRING_FREQUENCIES } from "@stockroom/recurring.js";
 import { baseCurrencyOf, EXPENSE_CATEGORIES, savedRate } from "./taxExpense";
 
@@ -33,7 +34,6 @@ function chargeLine(tc: Row, sub: Row, charge: { date: string; monthKey: string;
   let rate = savedRate(tc, cur, base);
   // A past charge has no rate of its own day here, so it is flagged for the stockroom to fill in, not booked at today's.
   if (rate && cur !== base && charge.date < today) rate = null;
-  const cents = (n: number) => Math.round(n * 100) / 100;
   return {
     id, desc: `${sub.desc} (Recurring)`, cat: sub.cat, currency: cur, amount: charge.amount, fxRate: rate, baseAmount: rate ? cents(charge.amount * rate) : null,
     ...(rate ? {} : { fxMissing: true }), date: charge.date, ref: "Auto-Injected", recurringId: sub.id || "", recurringPeriod: charge.monthKey, receipt: "",

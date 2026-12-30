@@ -60,6 +60,17 @@ const PAYMENTS_EVERY = 20 * HOUR;
 const MAX_PAYMENTS = 120;
 
 /**
+ * The sales tax inside one payment: a gift keeps its own, a plan's is the share its price was sold with (`plan.taxMinor` on
+ * top of `priceMinor`), so a part payment holds a part of it. None for members who joined before tax was charged.
+ */
+function taxInPayment(m, p) {
+  if (p.taxMinor > 0) return { taxMinor: p.taxMinor, taxLines: p.taxLines || [] };
+  const tax = Number(m.plan?.taxMinor) || 0, full = (Number(m.plan?.priceMinor) || 0) + tax;
+  const taxMinor = tax > 0 && !m.gift ? Math.round((tax * Math.min(p.amountMinor, full)) / full) : 0;
+  return taxMinor > 0 ? { taxMinor, taxLines: m.plan.taxLines || [] } : {};
+}
+
+/**
  * The membership's saved payments with the provider's invoices folded in: only paid invoices with money and a paid time,
  * one per invoice id (the provider's copy wins), oldest first, the newest MAX_PAYMENTS. Pure.
  */
@@ -622,7 +633,8 @@ function membershipActions({
         planId: g.planId, plan: g.plan, customer: { email: g.to.email, name: g.to.name || "", uid: "" }, state: "active", mode: g.mode,
         gift: { id, months: g.months, from: g.buyer.name || "" }, sessions: [], cardSessions: [], locale: g.locale || "en",
         // The one payment, so Bookkeeping counts it with the other membership payments (test ones are left out there).
-        payments: [{ id: `gift-${id}`, amountMinor: g.priceMinor + (Number(g.taxMinor) || 0), currency: String(g.currency || "").toUpperCase(), paidAt: at, periodEnd }],
+        payments: [{ id: `gift-${id}`, amountMinor: g.priceMinor + (Number(g.taxMinor) || 0), currency: String(g.currency || "").toUpperCase(), paidAt: at, periodEnd,
+          ...(g.taxMinor > 0 ? { taxMinor: g.taxMinor, taxLines: g.taxLines || [] } : {}) }],
         startedAt: at, periodEnd, createdAt: at, updatedAt: at, checkAfter: new Date(Date.parse(periodEnd) + MINUTE).toISOString(),
       };
       await members().doc(memberId).set(m);
@@ -1010,7 +1022,7 @@ function membershipActions({
         for (const d of rows.docs) {
           const m = d.data();
           for (const p of Array.isArray(m.payments) ? m.payments : []) {
-            payments.push({ id: p.id, membershipId: d.id, plan: m.plan?.name || "", amountMinor: p.amountMinor, currency: p.currency || currency(), paidAt: p.paidAt, test: m.mode === "test" });
+            payments.push({ ...taxInPayment(m, p), id: p.id, membershipId: d.id, plan: m.plan?.name || "", amountMinor: p.amountMinor, currency: p.currency || currency(), paidAt: p.paidAt, test: m.mode === "test" });
           }
         }
         return res.status(200).json({ currency: currency(), payments });

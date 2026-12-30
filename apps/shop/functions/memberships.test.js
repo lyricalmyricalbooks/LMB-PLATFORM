@@ -178,6 +178,10 @@ describe("memberships (M1)", () => {
     expect((await t.call({ action: "membershipInfo" })).body.plusTax).toBe(true);
     expect(t.db.store.get(`memberships/${join.body.id}`).plan).toMatchObject({ priceMinor: 1500, taxMinor: 195, taxLines: [{ name: "HST ON", cents: 195 }] });
 
+    // The books hear how much of each payment was tax: all of it, and its share of a part payment.
+    t.db.store.set(`memberships/${join.body.id}`, { ...t.db.store.get(`memberships/${join.body.id}`), payments: [{ id: "in_1", amountMinor: 1695, currency: "CAD", paidAt: "2026-11-18T13:00:00Z" }, { id: "in_2", amountMinor: 339, currency: "CAD", paidAt: "2026-12-18T13:00:00Z" }] });
+    expect((await t.admin({ op: "payments" })).body.payments.map((p) => [p.taxMinor, p.taxLines[0].name])).toEqual([[195, "HST ON"], [39, "HST ON"]]);
+
     // No tax collected (or the tax look-up fails): the plan's own price, nothing added.
     for (const shopTax of [async () => null, async () => { throw new Error("down"); }]) {
       const u = setup({ shopTax });

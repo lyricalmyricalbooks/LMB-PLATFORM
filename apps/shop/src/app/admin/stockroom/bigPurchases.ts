@@ -11,10 +11,10 @@
 // and a half times again from 21 November 2018 to 2023 and half before. Computers: whole from 16 April 2024 to the end of 2026.
 // US: Section 179 and 100% bonus depreciation (bought after 19 January 2025) let most of it go in the first year.
 // The owner can always pick another way or type what they really claimed.
+import { roundCents as cents } from "@stockroom/money.js";
 import { SHOP_CURRENCY } from "../moneySign";
 
 type Row = Record<string, any>;
-const cents = (n: number) => Math.round(n * 100) / 100;
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
 export type BigKind = "equipment" | "computer" | "vehicle" | "other";

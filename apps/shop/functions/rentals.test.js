@@ -18,6 +18,7 @@ function fakeDb() {
   const list = (c) => [...store.keys()].filter((k) => k.startsWith(`${c}/`)).map((k) => snapOf(c, k.slice(c.length + 1)));
   const query = (c, filters = [], n = 1000) => ({
     where: (f, op, v) => query(c, [...filters, [f, v, op]], n),
+    orderBy: () => query(c, filters, n),
     limit: (m) => query(c, filters, m),
     async get() { const docs = list(c).filter((d) => filters.every(([f, v, op]) => (op === ">" ? d.data()[f] > v : d.data()[f] === v))).slice(0, n); return { docs, empty: !docs.length }; },
   });
@@ -238,6 +239,11 @@ describe("rentals", () => {
     t.pay(1);
     await t.desk.sweep();
     const after = await t.doc("rentals", started.rentalId);
+    // The books get the rental, each fee and what was paid by link, each on its own day, and no names.
+    const books = await t.adm({ op: "payments" });
+    expect(books.body.payments.map((p) => [p.id.replace(started.rentalId, "r"), p.chargedMinor])).toEqual([["r", r.chargedMinor], ["r-fee1", 3000], ["r-fee2", 1000], ["r-link1", 12000]]);
+    expect(books.body.payments.every((p) => p.paidAt && p.test && p.name)).toBe(true);
+    expect(JSON.stringify(books.body)).not.toContain("example.com");
     expect(after).toMatchObject({ extraOpen: false, extraPages: [], extrasPaid: [{ amountMinor: 12000, note: "New lens cap" }] });
     await t.desk.sweep();
     expect((await t.doc("rentals", started.rentalId)).extrasPaid).toHaveLength(1);

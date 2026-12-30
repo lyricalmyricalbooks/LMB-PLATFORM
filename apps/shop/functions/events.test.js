@@ -20,10 +20,11 @@ function fakeDb() {
   const list = (c) => [...store.keys()].filter((k) => k.startsWith(`${c}/`)).map((k) => snapOf(c, k.slice(c.length + 1)));
   const query = (c, filters = [], n = 1000) => ({
     where: (f, op, v) => query(c, [...filters, [f, v, op]], n),
+    orderBy: () => query(c, filters, n),
     limit: (m) => query(c, filters, m),
     async get() {
       const at = (data, f) => f.split(".").reduce((o, k) => o?.[k], data);
-      const docs = list(c).filter((d) => filters.every(([f, v, op]) => (op === "array-contains" ? (d.data()[f] || []).includes(v) : at(d.data(), f) === v))).slice(0, n);
+      const docs = list(c).filter((d) => filters.every(([f, v, op]) => (op === "array-contains" ? (d.data()[f] || []).includes(v) : op === ">" ? at(d.data(), f) > v : at(d.data(), f) === v))).slice(0, n);
       return { docs, empty: docs.length === 0 };
     },
   });
@@ -741,6 +742,9 @@ describe("discount codes on tickets", () => {
     const one = await t.adm({ op: "refund", orderId: "order0001", codes: ["TCKT-222A"] });
     expect(one.body.amountMinor).toBe(1356);
     expect((await t.doc("discounts", "disc0001")).usageCount).toBe(1);
+    // The books get what was paid, its tax and what went back, and no names.
+    const books = (await t.adm({ op: "payments" })).body;
+    expect(books.payments).toEqual([{ id: "order0001", name: "Autumn launch", chargedMinor: 2712, refundedMinor: 1356, taxMinor: 312, taxLines: [{ name: "HST", cents: 312 }], currency: "CAD", paidAt: expect.any(String), test: true }]);
     const rest = await t.adm({ op: "refund", orderId: "order0001" });
     expect(rest.body.amountMinor).toBe(1356);
     expect((await t.doc("discounts", "disc0001")).usageCount).toBe(0);

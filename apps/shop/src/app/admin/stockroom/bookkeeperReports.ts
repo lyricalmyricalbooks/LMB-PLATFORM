@@ -3,6 +3,7 @@
 // setting `reportsForBookkeeper`, the one more document the bookkeeper's rules open (apps/stockroom/firestore.rules and
 // database.rules.json, next to `taxCentreForBookkeeper`). It holds figures only: no customer names or emails, no
 // receipt links. `day` (not a time) means it is written at most once a day unless a figure changes.
+import { roundCents as round } from "@stockroom/money.js";
 import { balanceSheet, balanceSheetRows, cashForecast, type BalanceSheet, type Forecast, type StatementInput } from "./moneyStatements";
 import { yearFigures } from "./yearReport";
 import { stockroomWriteApi } from "./stockroomWrite";
@@ -15,7 +16,6 @@ export type BookkeeperReports = {
   day: string; pressName: string; currency: string; balance: BalanceSheet; yearEnd: BalanceSheet | null; forecast: Forecast; pl: ProfitAndLoss[];
 };
 
-const round = (n: number) => Math.round(n * 100) / 100;
 
 /** The copy itself: today's balance sheet, last year-end's, the forecast and the profit and loss for this year and last. */
 export function bookkeeperReports(input: StatementInput, pressName: string): BookkeeperReports {

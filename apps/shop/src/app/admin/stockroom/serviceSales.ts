@@ -4,6 +4,7 @@
 // less refunds (`moneyKept`). A tip is its own line: money in, but never a sale and never taxed. Held bookings and
 // bookings that kept nothing are left out. A service that charges sales tax (`chargeTax`) has the tax inside its price;
 // the tax in what was kept is the same share of the booking's tax (`taxIn`), and the ledger row's sale is net of it.
+import { roundCents as round } from "@stockroom/money.js";
 import { dayOf, moneyKept, taxIn, tipTaken } from "../../../shared/bookingTimes";
 import { inMoneyPeriod } from "./moneyPeriod";
 
@@ -29,8 +30,11 @@ export type ServiceSale = {
    * gift from the Support page (Donations & tips): `keptMinor` is what the giver paid, card fee covered included; money
    * in, but never a sale and never taxed.
    */
-  kind?: "pack" | "gift" | "membership";
+  kind?: "pack" | "gift" | OtherSale;
 };
+
+/** Money from another way of selling, each kept apart from bookings on the money pages. */
+export type OtherSale = "membership" | "ticket" | "rental";
 
 type BookingLike = {
   id: string; serviceName?: string; start?: string; status?: string; currency?: string;
@@ -121,11 +125,11 @@ export function giftSales(gifts: readonly GiftLike[], zone: string, today: strin
 }
 
 /** A membership payment as the Members admin's `payments` op gives it (membersApi MemberPayment). */
-type MemberPaymentLike = { id: string; membershipId?: string; plan?: string; amountMinor?: number; currency?: string; paidAt?: string; test?: boolean };
+type MemberPaymentLike = { id: string; membershipId?: string; plan?: string; amountMinor?: number; currency?: string; paidAt?: string; test?: boolean; taxMinor?: number; taxLines?: { name?: string; cents?: number }[] | null };
 
 /**
  * Every membership payment paid by `today`, on the shop day it was paid: what the member paid that period. Test
- * memberships are left out; the member's name never goes into the books.
+ * memberships are left out; the member's name never goes into the books. The tax charged with it is in `taxMinor`.
  */
 export function membershipSales(payments: readonly MemberPaymentLike[], zone: string, today: string, currency: string): ServiceSale[] {
   const out: ServiceSale[] = [];
@@ -139,7 +143,32 @@ export function membershipSales(payments: readonly MemberPaymentLike[], zone: st
     const keptMinor = Math.round(Number(p.amountMinor) || 0);
     if (keptMinor <= 0) continue;
     seen.add(p.id);
-    out.push({ id: `member-${p.id}`, date, serviceName: p.plan || "Membership", keptMinor, tipMinor: 0, taxMinor: 0, taxLines: [], currency: String(p.currency || currency).toUpperCase(), kind: "membership" });
+    const taxMinor = taxIn({ priceMinor: keptMinor, taxMinor: p.taxMinor }, keptMinor);
+    out.push({ id: `member-${p.id}`, date, serviceName: p.plan || "Membership", keptMinor, tipMinor: 0, taxMinor, taxLines: keptTaxLines(p, taxMinor), currency: String(p.currency || currency).toUpperCase(), kind: "membership" });
+  }
+  return out;
+}
+
+/** One order of tickets or one rental (or a fee on it) as the Events and Rentals admins' `payments` op gives it. */
+export type WayPayment = { id: string; name?: string; chargedMinor?: number; refundedMinor?: number; taxMinor?: number; taxLines?: { name?: string; cents?: number }[] | null; currency?: string; paidAt?: string; test?: boolean };
+
+/**
+ * Tickets and rentals paid by `today`, on the shop day they were paid: what the shop kept after refunds, with the same
+ * share of the tax. Test orders are left out; the buyer's name never goes into the books.
+ */
+export function waySales(kind: "ticket" | "rental", payments: readonly WayPayment[], zone: string, today: string, currency: string): ServiceSale[] {
+  const out: ServiceSale[] = [];
+  for (const p of payments) {
+    if (!p || !p.id || p.test || !p.paidAt) continue;
+    const ms = Date.parse(p.paidAt);
+    if (!Number.isFinite(ms)) continue;
+    const date = dayOf(ms, zone);
+    if (date > today) continue;
+    const chargedMinor = Math.round(Number(p.chargedMinor) || 0);
+    const keptMinor = Math.max(0, chargedMinor - Math.round(Number(p.refundedMinor) || 0));
+    if (keptMinor <= 0) continue;
+    const taxMinor = taxIn({ priceMinor: chargedMinor, taxMinor: p.taxMinor }, keptMinor);
+    out.push({ id: `${kind}-${p.id}`, date, serviceName: p.name || (kind === "ticket" ? "Tickets" : "Rental"), keptMinor, tipMinor: 0, taxMinor, taxLines: keptTaxLines(p, taxMinor), currency: String(p.currency || currency).toUpperCase(), kind });
   }
   return out;
 }
@@ -156,6 +185,13 @@ export const TIP_SOURCE = "bookingTip";
 export const GIFT_SOURCE = "gift";
 /** A membership payment: a sale of its own kind, shown apart from shop sales and bookings (counted in gross sales). */
 export const MEMBERSHIP_SOURCE = "membership";
+/** Every way of selling with its own line on the money pages, beside shop sales and bookings. `source` is the ledger row's
+ *  `sourceType` and the sale's `kind`; `one` is the row's type and what follows its name. */
+export const OTHER_SALES: { source: OtherSale; id: string; name: string; one: string }[] = [
+  { source: MEMBERSHIP_SOURCE, id: "memberships", name: "Memberships", one: "Membership" },
+  { source: "ticket", id: "tickets", name: "Event tickets", one: "Tickets" },
+  { source: "rental", id: "rentals", name: "Rentals", one: "Rental" },
+];
 
 /**
  * The ledger rows for a year ('all' or 'YYYY'), shaped like the stockroom's own sale rows. A sale row's amount is what
@@ -173,9 +209,10 @@ export function serviceLedgerRows(sales: readonly ServiceSale[] | undefined, yea
       rows.push({ ...common, sourceId: "giving", type: "Gift", desc: "Gift (Support page)", origAmount: amount, baseAmount: amount, qty: 0, sourceType: GIFT_SOURCE, itemId: s.id });
       continue;
     }
-    if (s.kind === "membership") {
-      const amount = s.keptMinor / 100;
-      rows.push({ ...common, sourceId: "memberships", type: "Membership", desc: `${s.serviceName} (membership)`, origAmount: amount, baseAmount: amount, qty: 1, sourceType: MEMBERSHIP_SOURCE, itemId: s.id, taxAmount: 0, taxes: {} });
+    const other = OTHER_SALES.find((o) => o.source === s.kind);
+    if (other) {
+      const amount = (s.keptMinor - s.taxMinor) / 100;
+      rows.push({ ...common, sourceId: other.id, type: other.one, desc: `${s.serviceName} (${other.one.toLowerCase()})`, origAmount: amount, baseAmount: amount, qty: 1, sourceType: other.source, itemId: s.id, taxAmount: s.taxMinor / 100, taxes: Object.fromEntries(s.taxLines.map((l) => [l.name, l.cents])) });
       continue;
     }
     if (s.keptMinor > 0) {
@@ -201,6 +238,5 @@ export function serviceYear(sales: readonly ServiceSale[] | undefined, year: str
     else if (r.sourceType === MEMBERSHIP_SOURCE) memberships += r.baseAmount;
     else tips += r.baseAmount;
   }
-  const round = (n: number) => Math.round(n * 100) / 100;
   return { count, kept: round(kept), tax: round(tax), tips: round(tips), gifts: round(gifts), memberships: round(memberships) };
 }

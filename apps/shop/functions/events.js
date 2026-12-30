@@ -790,6 +790,15 @@ function eventActions({
           .sort((a, b) => Number(a.status === "refunded") - Number(b.status === "refunded") || String(b.paidAt).localeCompare(String(a.paidAt)));
         return res.status(200).json({ orders: list });
       }
+      if (op === "payments") {
+        // Every paid ticket order, for Bookkeeping and the Tax centre (no names or emails: the books never need them).
+        const snap = await orders().where("paidAt", ">", "").orderBy("paidAt", "desc").limit(5000).get();
+        const payments = snap.docs.map((d) => [d.id, d.data()]).filter(([, o]) => o.chargedMinor > 0).map(([id, o]) => ({
+          id, name: o.eventTitle || "", chargedMinor: o.chargedMinor, refundedMinor: o.refundedMinor || 0, taxMinor: o.taxMinor || 0, taxLines: o.taxLines || [],
+          currency: o.currency || currency(), paidAt: o.paidAt, test: o.mode === "test",
+        }));
+        return res.status(200).json({ payments });
+      }
       if (op === "writeGuests") {
         // The owner's own words to everyone with a ticket (or the orders in `orderIds`), a few per call: ownerMessage.js.
         const message = await readMessage(db, req.body);

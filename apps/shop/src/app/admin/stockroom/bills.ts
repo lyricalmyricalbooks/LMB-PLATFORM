@@ -11,7 +11,7 @@
 // (no bill, no amount). A bill is the real thing: it came in with an amount and a day to pay by. When the bill for a
 // pending note arrives, "From a cost you noted" fills the bill from the note and clears the note in the same save, so
 // the two never count the same cost twice.
-import { fmt, fmtD } from "@stockroom/money.js";
+import { fmt, fmtD, roundCents as cents } from "@stockroom/money.js";
 
 import { addBusinessExpense, baseCurrencyOf, EXPENSE_CATEGORIES, type ExpenseForm } from "./taxExpense";
 import { attachReceipt } from "./taxLedger";
@@ -21,7 +21,6 @@ import { SHOP_CURRENCY } from "../moneySign";
 
 type Row = Record<string, any>;
 const text = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
-const cents = (n: number) => Math.round(n * 100) / 100;
 
 /** How many days before the due day a bill shows as "due soon" and the owner is told. */
 export const REMIND_DAYS = 3;

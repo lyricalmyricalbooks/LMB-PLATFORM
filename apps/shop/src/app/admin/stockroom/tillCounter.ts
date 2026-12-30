@@ -1,6 +1,7 @@
 // The fuller till, its rules (pure): what a customer can pay with, a reward taken off the lines, sales on hold, who is
 // selling, and what this device still has to tell the server. Spending happens on the server (functions/tillTabs.js);
 // the page is TillPage.tsx, its windows TillPeople.tsx, TillPay.tsx and TillDay.tsx.
+import { roundCents as cents } from "@stockroom/money.js";
 import type { RegisterDay } from "@stockroom/fair-mode.js";
 import type { Cart, TillLine, TillTender } from "./till";
 
@@ -174,7 +175,6 @@ export const keepSeller = (name: string, store: Store = disk()) => { try { if (n
 // ── End of day ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 type Totals = Record<string, number>;
-const cents = (n: number) => Math.round(n * 100) / 100;
 const plus = (t: Totals, cur: string, amount: number) => { if (amount) t[cur] = cents((t[cur] || 0) + amount); };
 type DayBook = { hist?: unknown[] };
 const rowsOf = (books: DayBook[], day: string) => books.flatMap((b) => (b.hist || []) as Record<string, any>[])

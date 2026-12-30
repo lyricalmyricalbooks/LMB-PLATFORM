@@ -7,6 +7,7 @@ export function isOperatingRow(row) {
     && row.sourceType !== 'artistPayout' && row.sourceType !== 'artistDebtRecovery';
 }
 
+const COUNTED_SALES = new Set(['sale', 'booking', 'membership', 'ticket', 'rental']);
 export function ledgerMetrics(rows) {
   let sales = 0, expenses = 0, payouts = 0, recovered = 0, adjustment = 0;
   let txnCount = 0, unitsSold = 0;
@@ -20,7 +21,7 @@ export function ledgerMetrics(rows) {
     if (!row.isIncome) { expenses += cents; continue; }
     sales += cents;
     // Shipping and tips contribute to receipts without creating another sale.
-    if (row.sourceType === 'sale' || row.sourceType === 'booking' || row.sourceType === 'membership') txnCount++;
+    if (COUNTED_SALES.has(row.sourceType)) txnCount++;
     if (row.sourceType === 'sale') unitsSold += Number(row.qty) || 0;
   }
   return { grossSales: fromCents(sales), operatingExpenses: fromCents(expenses),

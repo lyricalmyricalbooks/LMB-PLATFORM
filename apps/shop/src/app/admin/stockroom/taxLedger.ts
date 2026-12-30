@@ -1,3 +1,4 @@
+import { roundCents as cents } from "@stockroom/money.js";
 import { SHOP_CURRENCY } from "../moneySign";
 import { isAutoLine } from "./cardFees";
 // Tax centre › Ledger: the changes a line logged as a business expense allows (the old Tax Centre's category picker and
@@ -104,7 +105,6 @@ export function editExpense(tc: Row | null, id: unknown, form: { desc: string; c
   const list = expensesOf(tc);
   const at = list.findIndex((e) => String(e.id) === String(id));
   if (at < 0) return tc || {};
-  const cents = (n: number) => Math.round(n * 100) / 100;
   const amt = cents(amount);
   const next = list.slice();
   const { amountUnknown: _unknown, ...rest } = list[at];

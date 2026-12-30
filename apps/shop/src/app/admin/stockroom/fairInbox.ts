@@ -7,6 +7,7 @@
 // the server first (marked `imported`, refused when the helper undid it), so two of the owner's devices never both
 // bring it in; then each item gets one row numbered with the sale's id, which is skipped when the item holds it already.
 // A claimed sale whose rows couldn't all be stored is kept on this device and finished at the next look.
+import { roundCents as cents } from "@stockroom/money.js";
 import { FAIR_UNDO_MS } from "@stockroom/fair-mode.js";
 import { fairMenu, helperImportPlan, type FairMenu, type HelperSale, type ImportRow } from "@stockroom/fair-helper.js";
 import { bookCurrencyCode } from "@stockroom/currency-migration.js";
@@ -23,7 +24,6 @@ export const BRING_IN_AFTER_MS = FAIR_UNDO_MS + 15_000;
 const UNFINISHED_KEY = "colophon-fair-unfinished";
 
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
-const cents = (n: number) => Math.round(n * 100) / 100;
 
 /** The menu from the records: list price, the item's currency, copies on hand and its cover. */
 export function menuFrom(records: StockroomRecords, at?: string): FairMenu {

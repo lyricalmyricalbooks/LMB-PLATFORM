@@ -8,7 +8,7 @@ import { toCents } from "@stockroom/cents.js";
 // Sources: CRA RC4058 (Quick Method rates, 1% credit, return lines; page dated 21 July 2025), CRA RC4022 (due dates),
 // the states' economic nexus pages (thresholds, 2026).
 import { regionsFor } from "../../../shared/postalRegion";
-import { CA_PROVINCIAL, taxOffices, type SalesTaxSetup } from "../../../shared/salesTaxSetup";
+import { taxOffices, type SalesTaxSetup } from "../../../shared/salesTaxSetup";
 import type { BookkeepingOrder } from "../../../shared/bookkeeping";
 import { shopDayKey } from "../../lib/shopDay";
 import { returnPeriods, type ReturnPeriod } from "../../../shared/returnPeriods";
@@ -17,7 +17,9 @@ import { nextOpenDay } from "../../../shared/taxDates";
 import type { NexusLine } from "../../../shared/usNexus";
 import { nexusAmount } from "../../../shared/usNexus";
 export { NEXUS_DEFAULT_CENTS, US_NEXUS_CENTS, US_NEXUS_ORDERS, nexusAmount, permitWatch, type NexusLine } from "../../../shared/usNexus";
-import { taxPeriodModel, type RateLine, type TaxPeriodModel } from "./taxPeriods";
+import { taxPeriodModel, type TaxPeriodModel } from "./taxPeriods";
+import { splitRateLine, stateOfLine } from "./taxOffices";
+export { HST_RATE, splitRateLine, stateOfLine } from "./taxOffices";
 
 type Row = Record<string, any>;
 
@@ -37,32 +39,6 @@ export function homeProvince(settings: Row | null | undefined): string {
   if (/^[A-Za-z]{2}$/.test(raw)) return raw.toUpperCase();
   return CA_NAMES.get(raw.toLowerCase()) || "";
 }
-const US_NAMES = new Map((regionsFor("United States") || []).map(([code, name]) => [name.toLowerCase(), code]));
-const PROVINCIAL_BY_NAME: Record<string, keyof typeof CA_PROVINCIAL> = { "pst bc": "BC", "pst sk": "SK", "rst mb": "MB", qst: "QC" };
-export const HST_RATE: Record<string, number> = { ON: 13, NS: 14, NB: 15, NL: 15, PE: 15 };
-
-/** One rate line's tax split between offices: CRA's part (GST/HST) and a province's part. Names as taxBooks.ts gives them. */
-export function splitRateLine(name: string): { cra: number; province?: keyof typeof CA_PROVINCIAL; rate: number } {
-  const n = name.trim().toLowerCase();
-  if (n === "gst") return { cra: 1, rate: 5 };
-  const hst = /^hst ([a-z]{2})$/.exec(n);
-  if (hst) return { cra: 1, rate: HST_RATE[hst[1].toUpperCase()] || 13 };
-  if (PROVINCIAL_BY_NAME[n]) return { cra: 0, province: PROVINCIAL_BY_NAME[n], rate: CA_PROVINCIAL[PROVINCIAL_BY_NAME[n]].rate };
-  const both = /^gst \+ (.+)$/.exec(n);
-  if (both && PROVINCIAL_BY_NAME[both[1]] ) {
-    const code = PROVINCIAL_BY_NAME[both[1]];
-    const total = 5 + CA_PROVINCIAL[code].rate;
-    return { cra: 5 / total, province: code, rate: total };
-  }
-  return { cra: 1, rate: 0 };
-}
-
-/** The US state a rate line belongs to ("Sales tax Texas" → TX), or "". */
-export function stateOfLine(name: string): string {
-  const m = /^sales tax (.+)$/i.exec(name.trim());
-  return m ? US_NAMES.get(m[1].toLowerCase()) || "" : "";
-}
-
 // ── Quick Method (RC4058) ─────────────────────────────────────────────────────────────────────────────────────────
 
 /** The rate's column by where the business is: 0 GST provinces, 1 Ontario, 2 Nova Scotia, 3 New Brunswick, Newfoundland, PEI. */
@@ -171,7 +147,7 @@ function finish(key: string, office: OfficeReturn["office"], period: ReturnPerio
 /** The CRA lines for one period. `carriedIn` are earlier filed returns' changes brought into this one (CA only). */
 function craLines(model: TaxPeriodModel, input: Inputs, period: ReturnPeriod, yearBeforeCents: number, carriedIn: number): { lines: ReturnLine[]; salesCents: number } {
   const quick = input.setup.method === "quick";
-  const rates = model.rates.filter((r) => r.taxCents !== 0);
+  const rates = model.taxed.filter((r) => r.taxCents !== 0);
   const craTax = Math.round(sum(rates.map((r) => r.taxCents * splitRateLine(r.name).cra)));
   const costsTax = taxPaidOnCosts(input.taxCenter, period.start, period.end);
   // In Quebec the tax paid on costs is GST and QST together: only the GST part comes back from the CRA.
@@ -179,14 +155,14 @@ function craLines(model: TaxPeriodModel, input: Inputs, period: ReturnPeriod, ye
   const add = Math.max(0, carriedIn);
   const take = Math.max(0, -carriedIn);
   if (!quick) {
-    // What went back to shoppers is off both the sales and the tax.
-    const sold = model.salesCents - model.salesBackCents;
+    // What went back to shoppers is off both the sales and the tax. Delivery customers paid for is a sale here too.
+    const sold = model.salesCents - model.salesBackCents + model.deliveryCents;
     const collected = craTax;
     const net = collected + add - itc - take;
     return {
       salesCents: sold,
       lines: [
-        { id: "sales", label: "Sales and other money in", line: "101", cents: sold, hint: "Before tax. Every sale, taxed or not, less refunds." },
+        { id: "sales", label: "Sales and other money in", line: "101", cents: sold, hint: "Before tax. Every sale and delivery charge, taxed or not, less refunds." },
         { id: "collected", label: "GST/HST you charged", line: "103", cents: collected },
         ...(add ? [{ id: "add", label: "Changes added from an earlier return", line: "104", cents: add }] : []),
         { id: "itc", label: "GST/HST you paid on costs", line: "106", cents: itc, hint: "From the expenses where you entered the tax." },
@@ -199,12 +175,12 @@ function craLines(model: TaxPeriodModel, input: Inputs, period: ReturnPeriod, ye
   const kind = input.services ? "services" : "goods";
   const col = quickColumn(input.home);
   let included = 0, collected = 0, credit0 = 0;
-  for (const r of rates as RateLine[]) {
+  for (const r of rates) {
     const split = splitRateLine(r.name);
     const supply = split.province ? 5 : split.rate;
     const table = QUICK_RATES[kind][supply as 5 | 13 | 14 | 15];
     if (!table || !split.cra) continue;
-    const withTax = r.netCents + Math.round(r.taxCents * split.cra);
+    const withTax = r.baseCents + Math.round(r.taxCents * split.cra);
     included += withTax;
     collected += withTax * table[col] / 100;
     if (kind === "goods" && supply === 5) credit0 += withTax * QUICK_GOODS_CREDIT[col] / 100;
@@ -230,11 +206,18 @@ function craLines(model: TaxPeriodModel, input: Inputs, period: ReturnPeriod, ye
   };
 }
 
-/** Earlier filed CRA returns whose figures changed after filing and that no later return has carried yet. */
-function carriedInto(all: Record<string, SavedReturn>, changes: Record<string, number>, key: string): Record<string, number> {
-  const taken = new Set(Object.values(all).flatMap((s) => Object.keys(s.carried || {})));
+/**
+ * What changed on earlier filed CRA returns, less what later returns already took in: a return can change again after its
+ * first change was carried (another late receipt), and only the new part goes forward, even when that undoes the first.
+ * `waiting` is what older returns not filed yet already show, so two open returns never both count it.
+ */
+function carriedInto(all: Record<string, SavedReturn>, changes: Record<string, number>, waiting: Record<string, number>, key: string): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const [k, cents] of Object.entries(changes)) if (cents && k < key && !taken.has(k) && !all[k]?.correctedAt) out[k] = cents;
+  for (const [k, cents] of Object.entries(changes)) {
+    if (k >= key || all[k]?.correctedAt) continue;
+    const left = cents - sum(Object.values(all).map((s) => (s.filedAt && Number(s.carried?.[k])) || 0)) - (waiting[k] || 0);
+    if (left) out[k] = left;
+  }
   return out;
 }
 
@@ -264,7 +247,7 @@ export function salesTaxReturns(input: Inputs, count = 6): OfficeReturn[] {
       .map((p) => ({ ...p, named: p.due, due: nextOpenDay(p.due, setup.country === "US" ? "US" : "CA") }));
     if (office.id === "ca-cra") {
       // Oldest first, so a change found on an older filed return is carried into the next one not filed yet.
-      const changes: Record<string, number> = {};
+      const changes: Record<string, number> = {}, waiting: Record<string, number> = {};
       const done: OfficeReturn[] = [];
       for (const period of [...periods].reverse()) {
         const key = `${office.id}:${period.id}`;
@@ -274,11 +257,12 @@ export function salesTaxReturns(input: Inputs, count = 6): OfficeReturn[] {
         const fiscalStart = yearStart <= period.start ? yearStart : `${Number(period.start.slice(0, 4)) - 1}${yearStart.slice(4)}`;
         const before = setup.method === "quick" && fiscalStart < period.start
           ? craLines(modelFor({ id: "before", start: fiscalStart, end: prevDay(period.start) }), { ...input, setup: { ...setup, method: "quick" } }, period, ONE_PERCENT_ON_CENTS, 0).salesCents : 0;
-        const carried = s.filedAt ? s.carried || {} : carriedInto(saved, changes, key);
+        const carried = s.filedAt ? s.carried || {} : carriedInto(saved, changes, waiting, key);
+        if (!s.filedAt) for (const [k, cents] of Object.entries(carried)) waiting[k] = (waiting[k] || 0) + cents;
         const carriedIn = sum(Object.values(carried));
         const { lines, salesCents } = craLines(model, input, cut(period), before, carriedIn);
         const r = finish(key, office, period, lines, salesCents, setup.method === "quick", s, today, carried);
-        if (r.changedCents) changes[key] = r.changedCents;
+        if (s.filedAt) changes[key] = r.changedCents;
         const lastYear = done[done.length - 1];
         if (setup.frequency === "yearly" && r.period.open && lastYear) r.instalments = instalmentsFor(r.period, lastYear.saved.netCents ?? lastYear.netCents);
         done.push(r);
@@ -289,9 +273,9 @@ export function salesTaxReturns(input: Inputs, count = 6): OfficeReturn[] {
     for (const period of periods) {
       const key = `${office.id}:${period.id}`;
       const model = modelFor(period);
-      const mine = model.rates.filter((r) => r.taxCents !== 0 && (us ? `us-${stateOfLine(r.name)}` === office.id : `ca-${splitRateLine(r.name).province}` === office.id));
+      const mine = model.taxed.filter((r) => r.taxCents !== 0 && (us ? `us-${stateOfLine(r.name)}` === office.id : `ca-${splitRateLine(r.name).province}` === office.id));
       const tax = Math.round(sum(mine.map((r) => us ? r.taxCents : r.taxCents * (1 - splitRateLine(r.name).cra))));
-      const sales = sum(mine.map((r) => r.netCents));
+      const sales = sum(mine.map((r) => r.baseCents));
       const lines: ReturnLine[] = [
         { id: "sales", label: us ? "Taxable sales into the state" : "Taxable sales", cents: sales },
         { id: "collected", label: `${office.tax} you charged`, cents: tax },

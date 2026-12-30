@@ -2,10 +2,10 @@
 // last day of the year, item by item, against what the books say. Its value is the return's closing stock and next year's
 // opening stock, and what is missing is a cost of the year. Kept in the Tax centre at `stockCounts[year]`. A count never
 // changes the stock itself: that stays on the product's own page. Pure.
+import { roundCents as cents } from "@stockroom/money.js";
 import { stockValue } from "./stockValue";
 
 type Row = Record<string, any>;
-const cents = (n: number) => Math.round(n * 100) / 100;
 
 export type StockCount = { at: string; /** Counted, at what each cost to make. */ value: number; /** What the books said then, the same way. */ expected: number; /** Typed when last year has no count of its own. */ opening: number | null; items: Record<string, number> };
 export function stockCountOf(tc: Row | null | undefined, year: string): StockCount | null {

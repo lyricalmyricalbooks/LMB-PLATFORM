@@ -5,7 +5,9 @@
 // figure with no source says so.
 import { bookkeepingLinesBetween, type BookkeepingOrder, type BookkeepingOrderLine } from "../../../shared/bookkeeping";
 import { SHOP_TZ, shopDayKey } from "../../lib/shopDay";
-import { MEMBERSHIP_SOURCE, SERVICE_SOURCE } from "./serviceSales";
+import { MEMBERSHIP_SOURCE, OTHER_SALES, SERVICE_SOURCE } from "./serviceSales";
+import { addTaxed, taxedMoney, type TaxedMoney } from "./taxOffices";
+import { toCents } from "@stockroom/cents.js";
 
 type Row = Record<string, any>;
 
@@ -133,10 +135,18 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency }:
   }
 
   // A refund gives its tax back too (its share of the order's own tax), in the period the money went back.
-  let taxBackCents = 0, salesBackCents = 0;
+  let taxBackCents = 0, salesBackCents = 0, deliveryCents = 0;
+  // What each tax was charged on, for the returns (the rows above count a sale once, under its first tax).
+  const taxed = new Map<string, TaxedMoney>();
+  for (const l of sales) {
+    deliveryCents += l.shippingCents;
+    addTaxed(taxed, taxedMoney(l.taxed || [], net(l) + l.shippingCents));
+  }
   for (const l of refunds) {
     const back = l.salesBackCents || 0, taxes = Object.entries(l.taxBack || {});
     salesBackCents += back;
+    deliveryCents -= l.shippingBackCents || 0;
+    addTaxed(taxed, taxedMoney(l.taxed || [], back + (l.shippingBackCents || 0)), -1);
     if (!taxes.length) {
       noTax ||= { id: "none", name: "No tax charged", note: "Website", netCents: 0, taxCents: 0, orders: 0 };
       noTax.netCents -= back;
@@ -159,56 +169,52 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency }:
     if (r.sourceType !== "sale" || r.voided || !r.date || r.date < period.start || r.date > period.end) continue;
     const channel = channelOf(entries.get(`${r.sourceId}:${r.itemId}`));
     if (!channel) continue;
-    channels[channel].salesCents += Math.round(Number(r.baseAmount || 0) * 100);
+    channels[channel].salesCents += toCents(r.baseAmount);
     channels[channel].sales += 1;
   }
   const inPerson = Object.values(channels).filter((c) => c.sales);
-  // Bookings (serviceSales.ts): each visit's takings on its day, net of any sales tax the service charges.
-  const bookings: ChannelLine = { id: "bookings", name: "Bookings", salesCents: 0, taxCents: 0, sales: 0 };
-  const bookingRates = new Map<string, RateLine>();
-  let bookingsNoTax: RateLine | null = null;
-  for (const r of ledgerRows) {
-    if (r.sourceType !== SERVICE_SOURCE || r.voided || !r.date || r.date < period.start || r.date > period.end) continue;
-    const netCents = Math.round(Number(r.baseAmount || 0) * 100);
-    bookings.salesCents += netCents;
-    bookings.sales += 1;
-    const names = Object.entries((r.taxes || {}) as Record<string, number>).filter(([, c]) => c > 0);
-    if (!names.length) {
-      bookingsNoTax ||= { id: "chan:bookings", name: "Bookings", note: "No tax charged", netCents: 0, taxCents: 0, orders: 0 };
-      bookingsNoTax.netCents += netCents; bookingsNoTax.orders += 1;
-      continue;
-    }
-    names.forEach(([name, cents], i) => {
-      const line = bookingRates.get(name) || { id: `booking-tax:${name}`, name, note: "Bookings", netCents: 0, taxCents: 0, orders: 0 };
-      if (i === 0) line.netCents += netCents;
-      line.taxCents += cents; line.orders += 1;
-      bookings.taxCents = (bookings.taxCents || 0) + cents;
-      bookingRates.set(name, line);
-    });
-  }
-  // Memberships (serviceSales.ts `membershipSales`): each payment on the day it was paid. No tax is charged on them yet.
-  const members: ChannelLine = { id: "memberships", name: "Memberships", salesCents: 0, taxCents: 0, sales: 0 };
-  for (const r of ledgerRows) {
-    if (r.sourceType !== MEMBERSHIP_SOURCE || r.voided || !r.date || r.date < period.start || r.date > period.end) continue;
-    members.salesCents += Math.round(Number(r.baseAmount || 0) * 100);
-    members.sales += 1;
-  }
+  // Bookings, memberships, tickets and rentals (serviceSales.ts): what was kept, net of the sales tax charged on it.
+  const ways = [{ source: SERVICE_SOURCE, id: "bookings", name: "Bookings", taxId: "booking-tax" }, ...OTHER_SALES.map((o) => ({ source: o.source, id: o.id, name: o.name, taxId: `${o.id}-tax` }))]
+    .map((way) => {
+      const line: ChannelLine = { id: way.id, name: way.name, salesCents: 0, taxCents: 0, sales: 0 };
+      const taxedRates = new Map<string, RateLine>();
+      let untaxed: RateLine | null = null;
+      for (const r of ledgerRows) {
+        if (r.sourceType !== way.source || r.voided || !r.date || r.date < period.start || r.date > period.end) continue;
+        const netCents = toCents(r.baseAmount);
+        line.salesCents += netCents; line.sales += 1;
+        const names = Object.entries((r.taxes || {}) as Record<string, number>).filter(([, c]) => c > 0);
+        if (!names.length) {
+          untaxed ||= { id: `chan:${way.id}`, name: way.name, note: "No tax charged", netCents: 0, taxCents: 0, orders: 0 };
+          untaxed.netCents += netCents; untaxed.orders += 1;
+          continue;
+        }
+        addTaxed(taxed, taxedMoney(names.map(([name, cents]) => ({ name, cents })), netCents));
+        names.forEach(([name, cents], i) => {
+          const rate = taxedRates.get(name) || { id: `${way.taxId}:${name}`, name, note: way.name, netCents: 0, taxCents: 0, orders: 0 };
+          if (i === 0) rate.netCents += netCents;
+          rate.taxCents += cents; rate.orders += 1;
+          line.taxCents = (line.taxCents || 0) + cents;
+          taxedRates.set(name, rate);
+        });
+      }
+      return { source: way.source, line, rates: [...[...taxedRates.values()].sort((a, b) => b.taxCents - a.taxCents), ...(untaxed ? [untaxed as RateLine] : [])], untaxed: (untaxed as RateLine | null)?.orders || 0 };
+    }).filter((way) => way.line.sales);
+  const waysSum = (f: (line: ChannelLine) => number) => ways.reduce((sum, way) => sum + f(way.line), 0);
 
   const websiteTaxCents = sales.reduce((sum, l) => sum + Object.values(l.taxes).reduce((a, b) => a + b, 0), 0) - taxBackCents;
-  const taxCents = websiteTaxCents + (bookings.taxCents || 0);
+  const taxCents = websiteTaxCents + waysSum((l) => l.taxCents || 0);
   const refundsCents = refunds.reduce((sum, l) => sum + l.refundsCents, 0);
   const fees = sales.filter((l) => l.feeCents !== null);
   const feesCents = fees.reduce((sum, l) => sum + (l.feeCents || 0), 0);
   const unpaidOut = sales.filter((l) => !l.payoutId).length;
-  const salesCents = sales.reduce((sum, l) => sum + net(l), 0) + inPerson.reduce((sum, c) => sum + c.salesCents, 0) + bookings.salesCents + members.salesCents;
-  const salesCount = sales.length + inPerson.reduce((sum, c) => sum + c.sales, 0) + bookings.sales + members.sales;
+  const salesCents = sales.reduce((sum, l) => sum + net(l), 0) + inPerson.reduce((sum, c) => sum + c.salesCents, 0) + waysSum((l) => l.salesCents);
+  const salesCount = sales.length + inPerson.reduce((sum, c) => sum + c.sales, 0) + waysSum((l) => l.sales);
 
   const rates = [...byName.values()].sort((a, b) => b.taxCents - a.taxCents);
   if (noTax) rates.push(noTax);
   for (const c of inPerson) rates.push({ id: `chan:${c.id}`, name: c.name, note: "No tax recorded", netCents: c.salesCents, taxCents: 0, orders: c.sales });
-  rates.push(...[...bookingRates.values()].sort((a, b) => b.taxCents - a.taxCents));
-  if (bookingsNoTax) rates.push(bookingsNoTax);
-  if (members.sales) rates.push({ id: "chan:memberships", name: "Memberships", note: "No tax charged", netCents: members.salesCents, taxCents: 0, orders: members.sales });
+  for (const way of ways) rates.push(...way.rates);
 
   const website: ChannelLine = { id: "website", name: "Website", salesCents: sales.reduce((s, l) => s + net(l), 0), taxCents: websiteTaxCents, sales: sales.length };
   const checks: CheckLine[] = [
@@ -223,12 +229,13 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency }:
       : { id: "payouts", text: "Fees matched to payouts", done: true },
   ];
   if (inPerson.length) checks.push({ id: "in-person", text: "Fair and stockist sales have no tax recorded", done: false });
-  if (members.sales) checks.push({ id: "memberships", text: "Membership payments have no tax charged on them", done: false });
+  const members = ways.find((way) => way.source === MEMBERSHIP_SOURCE);
+  if (members?.untaxed) checks.push({ id: "memberships", text: members.untaxed === members.line.sales ? "Membership payments have no tax charged on them" : `${members.untaxed} membership ${members.untaxed === 1 ? "payment has" : "payments have"} no tax charged`, done: false });
 
   return {
-    taxCents, taxBackCents, salesBackCents, salesCents, salesCount, refundsCents, refunds: refunds.length,
+    taxCents, taxBackCents, salesBackCents, salesCents, deliveryCents, taxed: [...taxed.values()], salesCount, refundsCents, refunds: refunds.length,
     feesCents, feesKnown: fees.length > 0, unpaidOut,
-    rates, channels: [website, ...inPerson, ...(bookings.sales ? [bookings] : []), ...(members.sales ? [members] : [])], checks,
+    rates, channels: [website, ...inPerson, ...ways.map((way) => way.line)], checks,
   };
 }
 
