@@ -42,3 +42,10 @@ Layouts `boxes`, `links` ("Big links"), `tiles`, `picture` ("Picture beside"), `
   `footerMovingLine`, `footerMovingMark`. A link can say a few words beside itself and stand out (`MenuItem.note`, `.strong`; Big links only).
 - What they place themselves (columns, alignment, dividers, where the icons sit) is one rule in `quietSettings.ts` (`FOOTER_PLACED`).
 - Moving line stands still for people who turned motion off, has a pause button, and is read out once.
+
+## Found on the live demo (30 December)
+
+- Anything drawn after the shaped header's own box must go in `HeaderShapes`' `under`, never beside it: the row that stays on screen
+  is `position: sticky` inside that box, so a sibling below it (the colour dots) stayed on screen instead of the menu and the bag.
+- "Picture beside" is tall only when it has a picture, or the name standing in for one (`.fm-fx:has(>.fm-fx-pic)`).
+- Try every header with `headerDots` on (Spectrum) and scrolled with "Stays at the top" on, not only at the top of the page.

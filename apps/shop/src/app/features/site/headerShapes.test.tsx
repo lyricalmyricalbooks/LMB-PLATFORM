@@ -92,8 +92,8 @@ describe("colours and sizes", () => {
 });
 
 describe("in the shop's header", () => {
-  const draw = (headerLayout: string) => renderToStaticMarkup(h(MemoryRouter, null, h(CurrencyProvider, null, h(CartProvider, null, h(StoreHeader, {
-    design: { categories, storefront: { ...design, headerLayout, siteName: "Osler" } }, settings: {}, pages, books: [] } as any)))));
+  const draw = (headerLayout: string, more: any = {}) => renderToStaticMarkup(h(MemoryRouter, null, h(CurrencyProvider, null, h(CartProvider, null, h(StoreHeader, {
+    design: { categories, storefront: { ...design, headerLayout, siteName: "Osler", ...more } }, settings: {}, pages, books: [] } as any)))));
   it("all six are layouts of their own", () => {
     for (const shape of HEADER_SHAPES) { expect(HEADER_LAYOUTS as readonly string[]).toContain(shape); expect(headerShape(shape as any)).toBe(shape); }
     expect(headerShape("split" as any)).toBeFalsy();
@@ -107,5 +107,13 @@ describe("in the shop's header", () => {
       expect(html, shape).toContain("About");
     }
     expect(draw("split")).not.toContain("fm-hx");
+  });
+  it("the colour dots stand on a row inside a tall header, so its first row can still stay on screen", () => {
+    for (const shape of ["giant", "notice"]) {
+      const html = draw(shape, { headerDots: true });
+      expect(/<nav class="fm-hdr-dots"((?!<\/nav>).)*<\/nav><\/div><\/header>/s.test(html), shape).toBe(true);
+      expect(html.match(/fm-hdr-dots/g)?.length, shape).toBe(1);
+    }
+    expect(draw("islands", { headerDots: true })).not.toContain("fm-hdr-dots");
   });
 });
