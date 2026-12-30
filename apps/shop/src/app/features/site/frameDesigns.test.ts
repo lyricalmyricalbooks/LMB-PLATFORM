@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FOOTER_DESIGN_OPTIONS, FOOTER_DESIGNS, footerDesign, footerDesignCss, giantNameSize } from "./footerStyle";
 import { HEADER_LAYOUT_OPTIONS, HEADER_LAYOUTS, headerLayout, MARKET_HEADER_CSS, RAIL_HEADER_CSS } from "./headerLayout";
 import { SEARCH_BOX_CSS } from "./headerPieces";
-import { PDP_LAYOUT_OPTIONS, PDP_LAYOUTS, productPageLayout, productPageLayoutCss } from "./productPageStyle";
+import { PDP_LAYOUT_OPTIONS, PDP_LAYOUTS, drawnLayout, productPageLayout, productPageLayoutCss } from "./productPageStyle";
 import { CARD_DESIGN_OPTIONS, CARD_DESIGNS, cardDesign, cardDesignCss, SHOP_PAGE_LAYOUT_OPTIONS, SHOP_PAGE_LAYOUTS, shopPageLayout, shopPageLayoutCss } from "./cardTypography";
 
 describe("frame designs: header and footer", () => {
@@ -55,6 +55,13 @@ describe("frame designs: product page, cards, shop page and bag", () => {
     expect(PDP_LAYOUT_OPTIONS.map(o => o.value)).toEqual([...PDP_LAYOUTS]);
     expect(CARD_DESIGN_OPTIONS.map(o => o.value)).toEqual([...CARD_DESIGNS]);
     expect(SHOP_PAGE_LAYOUT_OPTIONS.map(o => o.value)).toEqual([...SHOP_PAGE_LAYOUTS]);
+  });
+  it("a full-width product page steps aside when the details go under one big photo", () => {
+    for (const pdpLayout of ["band", "counter", "scene", "halves"]) {
+      expect(drawnLayout({ pdpLayout })).toBe(pdpLayout);
+      expect(drawnLayout({ pdpLayout, productContentPosition: "below" })).toBe("");
+    }
+    expect(drawnLayout({ pdpLayout: "gallery", productContentPosition: "below" })).toBe("gallery");
   });
   it("gives every design its own rules", () => {
     const sets: [readonly string[], (v: string) => string][] = [

@@ -49,6 +49,6 @@ export function FulfillmentMethodPicker({ method, optionId, onSelect, shippingQu
           <span className="fm-co-choice-price">{choice.price === 0 ? words.free : formatPrice(choice.price)}</span>
         </label>)}
       </div> : <p className="fm-co-empty">{method !== 'shipping' ? words.addressPrompt || words.unavailable : words.unavailable}</p>}
-    {!optionId && <p role="status" className="fm-co-note" style={{ color: 'var(--warning, #b45309)' }}>{words.review}</p>}
+    {!optionId && <p role="status" className="fm-co-note" style={{ color: 'inherit', fontWeight: 600 }}>{words.review}</p>}
   </div>;
 }

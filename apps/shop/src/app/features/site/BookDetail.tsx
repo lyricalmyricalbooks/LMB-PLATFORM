@@ -133,7 +133,7 @@ import { lineSizes, roomVars } from "./roomLayout";
 import { ProductRows } from "./ProductRows";
 import { HalfPicture, HalfRows } from "./Halves";
 import { nameFit } from "./rowLayout";
-import { productPageCss, productPageFontNames, photosOnTop, productPageLayout, panelsOn, groupedLayout, photosFromEdge, titleFitSize } from "./productPageStyle";
+import { productPageCss, productPageFontNames, photosOnTop, productPageLayout, panelsOn, groupedLayout, drawnLayout, photosFromEdge, titleFitSize } from "./productPageStyle";
 import { roomForBar } from "./roomForBar";
 import { softSignupBoxCss } from "./softPagesStyle";
 import { contrastRatio, schemeButtonColors } from "./colorSchemes";
@@ -1878,7 +1878,7 @@ export default function BookDetail() {
       <main className="relative z-10">
         <SectionPageContext.Provider value={sectionPage}>
         <ProductPartsContext.Provider value={{ ProductMainSection: (
-        <div className="mx-auto px-6 pt-2 pb-12 lg:pb-20" data-pdp-page={productPageLayout(tokenSource) || undefined} style={{ maxWidth: galleryLayout || pageWide ? undefined : pageMaxWidth }}>
+        <div className="mx-auto px-6 pt-2 pb-12 lg:pb-20" data-pdp-page={drawnLayout(tokenSource) || undefined} style={{ maxWidth: galleryLayout || pageWide ? undefined : pageMaxWidth }}>
           {/* ── back link (Studio › Style › Product page · "Show Back link") ── */}
           {pdpShowBackLink && (
             <button
@@ -1913,7 +1913,7 @@ export default function BookDetail() {
           )}
 
           {/* Style › Product page › Product page design (frame designs): empty is the boxed buy card. */}
-          <div ref={pageWide ? trackStart : undefined} style={grouped === "band" ? bandVars(productColour(settings?.design, book), tokenSource, tokenSource.bandWordColor) : grouped === "counter" ? { ...accentPanel(tokenSource, tokenSource.pdpBarColor), ...nameFit(tokenSource, book?.title) } : grouped === "halves" ? bandVars(productColour(settings?.design, book), tokenSource) : grouped === "scene" ? roomVars(tokenSource, book, tokenSource.pdpWallColor) : undefined} data-pdp-layout={productPageLayout(tokenSource) || undefined} className={`fm-pdp-grid mt-8 lg:mt-10 grid grid-cols-1 ${onTop ? "" : "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"} gap-10 xl:gap-14 items-start ${
+          <div ref={pageWide ? trackStart : undefined} style={grouped === "band" ? bandVars(productColour(settings?.design, book), tokenSource, tokenSource.bandWordColor) : grouped === "counter" ? { ...accentPanel(tokenSource, tokenSource.pdpBarColor), ...nameFit(tokenSource, book?.title) } : grouped === "halves" ? bandVars(productColour(settings?.design, book), tokenSource) : grouped === "scene" ? roomVars(tokenSource, book, tokenSource.pdpWallColor) : undefined} data-pdp-layout={drawnLayout(tokenSource) || undefined} className={`fm-pdp-grid mt-8 lg:mt-10 grid grid-cols-1 ${onTop ? "" : "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"} gap-10 xl:gap-14 items-start ${
             productContentPosition === "left" ? "lg:[&>*:first-child]:order-2 lg:[&>*:last-child]:order-1" : ""
           }`}>
 

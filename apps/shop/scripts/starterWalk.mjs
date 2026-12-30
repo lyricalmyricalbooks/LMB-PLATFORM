@@ -157,15 +157,20 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
           await page.keyboard.press("Escape");
           await field.scrollIntoViewIfNeeded({ timeout: 3000 });
           // Where a person would click: a spot of the words nothing lies over (a giant word stands behind its products).
-          const spot = await field.evaluate(async el => {
-            // Photos above it can still be loading: wait until it stands still.
+          // The photos around it are loaded first, and it is looked for again if the page still moved under the click.
+          const spot = () => field.evaluate(async el => {
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            await Promise.race([Promise.all([...(el.closest("[data-fm-section]")?.querySelectorAll("img") || [])].map(i => { i.loading = "eager"; return i.decode().catch(() => {}); })), wait(4000)]);
             let b = el.getBoundingClientRect();
-            for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, 100)); const now = el.getBoundingClientRect(), still = now.top === b.top && now.width === b.width; b = now; if (still) break; }
+            for (let i = 0; i < 20; i++) { await wait(100); const now = el.getBoundingClientRect(), still = now.top === b.top && now.width === b.width; b = now; if (still) break; }
             const at = [0.5, 0.25, 0.75, 0.08, 0.92];
             for (const y of at) for (const x of at) { const hit = document.elementFromPoint(b.left + b.width * x, b.top + b.height * y); if (hit && el.contains(hit)) return { x: b.width * x, y: b.height * y }; }
             return null;
           });
-          await field.click({ timeout: 4000, ...(spot ? { position: spot } : {}) });
+          for (let go = 1; ; go++) {
+            const position = await spot();
+            try { await field.click({ timeout: 4000, ...(position ? { position } : {}) }); break; } catch (error) { if (go === 3) throw error; }
+          }
           await f.locator("[contenteditable]:focus").waitFor({ timeout: 3000 });
         } catch (error) {
           const over = await field.evaluate(el => { const b = el.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return el.contains(hit) || hit?.contains(el) ? "" : `, ${hit?.tagName.toLowerCase()}.${String(hit?.className?.baseVal ?? hit?.className).split(" ")[0]} lies over it`; }).catch(() => "");

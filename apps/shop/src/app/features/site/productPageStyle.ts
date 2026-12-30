@@ -579,6 +579,8 @@ export const panelsOn = (d: any): boolean => productPageLayout(d) === "panels" &
 /** The full-width designs whose parts are drawn in named groups (BookDetail.tsx › groupedParts), their look in styles/page-looks.css. */
 const GROUPED = ["band", "counter", "scene", "halves"];
 export const groupedLayout = (d: any): string => (GROUPED.includes(productPageLayout(d)) && !photosOnTop(d) ? productPageLayout(d) : "");
+/** The design the page is drawn in: a grouped one steps aside when the owner puts the details under one big photo. */
+export const drawnLayout = (d: any): string => (GROUPED.includes(productPageLayout(d)) ? groupedLayout(d) : productPageLayout(d));
 
 /** The lines are the gaps between the panels, the line colour showing through (as on the wall, styles/page-parts.css). */
 function panelsCss(d: any): string {

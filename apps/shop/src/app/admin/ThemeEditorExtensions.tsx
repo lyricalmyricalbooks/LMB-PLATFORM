@@ -2321,7 +2321,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "columns", label: "Columns", kind: "range", min: 2, max: 6 },
     { key: "align", label: "Alignment", kind: "select", options: ALIGN_OPTIONS },
     { key: "cardStyle", label: "Look", kind: "select", options: [{ value: "", label: "Round photos" }, { value: "plain", label: "Photos on top, no boxes" }, { value: "cards", label: "Cards with a photo on top" }, { value: "ruled", label: "Columns between thin lines, numbers large in the accent colour" }, { value: "lead", label: "First card filled with your second colour, its links as round buttons" }, { value: "split", label: "Photo beside the words, the first card's words on your accent colour" }, { value: "notes", label: "Short notes: words only, side by side" }, { value: "halves", label: "Two halves: a photo on one side, each card a line on the other" }] },
-    { key: "imageUrl", label: "One photo for the whole part (Short notes and Two halves)", kind: "image" },
+    { key: "imageUrl", label: "One photo for the whole part (Short notes and Two halves; empty = no photo)", kind: "image" },
     { key: "imageAlt", label: "What that photo shows (for people who can't see it)", kind: "text" },
     { key: "leadSide", label: "That photo's side (Two halves)", kind: "select", options: [{ value: "", label: "Left" }, { value: "right", label: "Right" }] },
     { key: "photoShape", label: "Photo shape (photos on top only)", kind: "select", options: PHOTO_RATIO_OPTIONS },
