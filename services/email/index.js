@@ -51,7 +51,7 @@ import { NO_COPY, PAUSABLE_KINDS } from "./catalog.js";
 import { LINE_KINDS, withOwnWords } from "./ownWords.js";
 import { NewsletterPausedError } from "./reputation.js";
 import { createHash } from "node:crypto";
-import { KEPT_DAYS, PER_RUN, againAt, goesUntil, overtakenBy, waits } from "./waiting.js";
+import { KEPT_DAYS, PER_RUN, againAt, canOvertake, goesUntil, overtakes, waits } from "./waiting.js";
 
 const EMAIL = /^[^@\s<>"',;]+@[^@\s<>"',;]+\.[^@\s<>"',;]+$/;
 const KIND = /^[a-z][a-z0-9-]{1,40}$/;
@@ -147,7 +147,7 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
     }
   };
 
-  const deliver = async ({ shopId, kind, stream = "orders", to, idempotencyKey, from, replyTo, parts, platform = false, test = false, inLine = false }) => {
+  const deliver = async ({ shopId, kind, stream = "orders", to, idempotencyKey, from, replyTo, parts, platform = false, test = false, inLine = false, about = null }) => {
     const done = await sentLog.get(idempotencyKey);
     if (done?.status === "sent") return { id: done.id, alreadySent: true };
     const at = now().toISOString();
@@ -162,7 +162,7 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
       await sentLog.put(idempotencyKey, { shopId, kind, stream, to, status: "failed", error: error.message, retryable, at, ...(platform ? { platform: true, ...copyOf(kind, parts) } : {}), ...(test ? { test: true } : {}) });
       // Kept when the email itself is fine: Google was busy, or sending isn't set up or allowed yet (gmail.js `setup`).
       if ((retryable || error.setup === true) && platform && !test && !inLine && outbox && waits(kind)) {
-        await keep({ id: idempotencyKey, shopId, kind, stream, to, from, replyTo, parts, since: at, tries: 0, nextAt: againAt(0, now().getTime()), status: "waiting", lastError: error.message }, error)
+        await keep({ id: idempotencyKey, shopId, kind, stream, to, toKey: to.toLowerCase(), ...(about ? { about } : {}), from, replyTo, parts, since: at, tries: 0, nextAt: againAt(0, now().getTime()), status: "waiting", lastError: error.message }, error)
           .catch((failure) => console.error(`the ${kind} email couldn't be kept:`, failure?.message ?? failure));
       }
       throw error;
@@ -209,11 +209,36 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
     return { sent: true };
   }
 
-  /** Takes emails off the line that `gone` picks. A line that can't be read never holds up what is being sent. */
-  const takeOff = async (gone) => {
+  /**
+   * One of the platform's own, sent by whoever it is about. If the same email already waits, it is taken from the line
+   * first: the five-minute round and the one who sent it first can both try at the same moment.
+   */
+  async function sendOwn(message) {
+    const id = message.idempotencyKey;
+    if (!outbox || message.test || !waits(message.kind) || !(await outbox.get(id))) return deliver(message);
+    const { busy, item, unsure } = await outbox.claim(id, now().getTime());
+    if (busy) return { id: null, alreadySent: true };
+    if (item && (item.mayHaveGone || unsure) && (await sentLog.get(id))?.status !== "sent") {
+      const { sendingUntil, ...rest } = item;
+      await outbox.put(id, { ...heldItem(rest), mayHaveGone: true });
+      throw Object.assign(new BadEmailError("This email may have arrived already. It waits for a yes in the control room, under Email."), { retryable: false });
+    }
+    let answer;
+    try { answer = await deliver(message); } catch (error) {
+      // Refused for good: a person decides, and it stops being anybody's to send.
+      const left = item && error?.retryable === false && error?.setup !== true ? await outbox.get(id) : null;
+      if (left) { const { sendingUntil, ...rest } = left; await outbox.put(id, heldItem({ ...rest, lastError: error.message })); }
+      throw error;
+    }
+    await outbox.remove(id);
+    return answer;
+  }
+
+  /** Takes emails off the line: `where` finds them, `gone` picks. */
+  const takeOff = async (where, gone = () => true) => {
     if (!outbox) return 0;
     let count = 0;
-    for (const item of await outbox.list()) if (gone(item) && (await outbox.drop(item.id, now().getTime()))) count += 1;
+    for (const item of await outbox.find(where)) if (gone(item) && (await outbox.drop(item.id, now().getTime()))) count += 1;
     return count;
   };
 
@@ -298,10 +323,9 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
       const parts = withIdentity(body, signed);
       // A test from the control room (Emails › Send a test to me): the real email with sample words, marked as a test.
       if (message.test === true) parts.subject = `[Test] ${parts.subject}`;
-      const overtaken = message.shopId && !message.test ? overtakenBy(message.kind) : [];
-      if (overtaken.length) await takeOff((item) => item.shopId === message.shopId && overtaken.includes(item.kind)).catch((failure) => console.error("the line of waiting emails couldn't be read:", failure?.message ?? failure));
-      return deliver({
-        shopId: message.shopId ?? null, kind: message.kind, to: message.to.trim(), idempotencyKey: message.idempotencyKey,
+      if (message.shopId && !message.test && canOvertake(message.kind)) await takeOff({ shopId: message.shopId }, (item) => overtakes(message, item)).catch((failure) => console.error("the line of waiting emails couldn't be read:", failure?.message ?? failure));
+      return sendOwn({
+        about: message.about ?? null, shopId: message.shopId ?? null, kind: message.kind, to: message.to.trim(), idempotencyKey: message.idempotencyKey,
         from: fromLine(settings.platformName, settings.senderEmail), replyTo: settings.supportEmail, parts, platform: true, test: message.test === true,
       });
     },
@@ -345,15 +369,15 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
     },
 
     /** Emails whose news isn't so any more, by how their keys start: they leave the line. */
-    dropWaiting: (start) => takeOff((item) => item.id.startsWith(start)),
+    dropWaiting: (start) => takeOff({ start }),
 
     /** A deleted account's waiting emails leave with it; a moved one's go to the new address. */
     async moveWaiting(from, to = null) {
       const was = String(from ?? "").trim().toLowerCase();
       if (!was || !outbox) return 0;
-      if (!to) return takeOff((item) => item.to.toLowerCase() === was);
-      const theirs = (await outbox.list()).filter((item) => item.to.toLowerCase() === was && !item.kind.startsWith("recovery-"));
-      for (const item of theirs) await outbox.put(item.id, { ...item, to });
+      if (!to) return takeOff({ to: was });
+      const theirs = (await outbox.find({ to: was })).filter((item) => !item.kind.startsWith("recovery-"));
+      for (const item of theirs) await outbox.put(item.id, { ...item, to, toKey: to.toLowerCase() });
       return theirs.length;
     },
 

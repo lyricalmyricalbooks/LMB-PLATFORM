@@ -449,8 +449,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     return (list?.data ?? []).find((item) => item.metadata?.lmb_kind === kind && item.metadata?.lmb_shop_id === row.shopId && item.metadata?.lmb_month === month) ?? null;
   }
 
-  /** One email about a shop's bills: to the billing address, or to `to` (a copy, or the press's bookkeeper). */
-  async function notify(shopId, kind, data, key, to = null) {
+  /** One email about a shop's bills: to the billing address, or to `to` (a copy, or the press's bookkeeper). `about`: the bill's id. */
+  async function notify(shopId, kind, data, key, to = null, about = null) {
     const row = await subscriptions.get(shopId);
     if (!row?.billingEmail) return null;
     const price = row.plan ? ownPrice(row) : null;
@@ -458,6 +458,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       kind,
       to: to ?? row.billingEmail,
       shopId,
+      ...(about ? { about } : {}),
       // French for a press that chose it, or French then English for one billed in Quebec (templatesFr.js).
       language: mailLanguage(row),
       idempotencyKey: `billing/${key}`,
@@ -1835,7 +1836,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         // The backup's own decline sends a second event for the same bill: the press has just been told once.
         const tried = row.backupTried;
         if (tried?.invoiceId === object.id && tried.eventId !== event.id && now() - Date.parse(tried.at) < BACKUP_ECHO_MS) return "backup declined too";
-        await notify(row.shopId, "payment-failed", { price: amount, nextTry: dateText(iso(object.next_payment_attempt)) }, event.id);
+        await notify(row.shopId, "payment-failed", { price: amount, nextTry: dateText(iso(object.next_payment_attempt)) }, event.id, null, object.id ?? null);
         return "payment failed";
       }
       case "invoice.payment_action_required": {
@@ -1847,7 +1848,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         await save(row.shopId, (saved) => (paidAlready(saved, object) ? null : { paymentProblem: { kind: "confirm", at: at(), invoiceId: object.id ?? null, amount, nextTry: null, pageUrl: httpsOrNull(object.hosted_invoice_url) } }), null);
         await logChange(row.shopId, "payment-needs-confirming", {});
         // The button opens Stripe's page for this bill, where the bank's step happens; the account page if there's none.
-        await notify(row.shopId, "payment-needs-confirming", { price: amount, ...(httpsOrNull(object.hosted_invoice_url) ? { link: object.hosted_invoice_url } : {}) }, event.id);
+        await notify(row.shopId, "payment-needs-confirming", { price: amount, ...(httpsOrNull(object.hosted_invoice_url) ? { link: object.hosted_invoice_url } : {}) }, event.id, null, object.id ?? null);
         return "payment needs confirming";
       }
       case "invoice.paid": {
@@ -1874,12 +1875,12 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
             tax: taxCents > 0 ? moneyText(taxCents, object.currency ?? cur(row)) : "",
             bill,
           };
-          await notify(row.shopId, "bill-paid", receipt, `bill-paid/${object.id ?? event.id}`);
+          await notify(row.shopId, "bill-paid", receipt, `bill-paid/${object.id ?? event.id}`, null, object.id ?? null);
           if (row.billCopyTo) await notify(row.shopId, "bill-paid", receipt, `bill-paid-copy/${object.id ?? event.id}`, row.billCopyTo);
           return "paid";
         }
         await logChange(row.shopId, "payment-recovered", {});
-        await notify(row.shopId, "payment-received", { price: paid, bill }, event.id);
+        await notify(row.shopId, "payment-received", { price: paid, bill }, event.id, null, object.id ?? null);
         return "payment recovered";
       }
       case "checkout.session.completed": {

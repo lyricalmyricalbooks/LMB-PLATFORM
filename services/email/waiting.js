@@ -33,7 +33,12 @@ const OVERTAKES = Object.freeze({
   "shop-reopened": ["shop-closed", "shop-deletion-warning", "subscription-ended"], "season-pause-ended": ["season-pause-started"], "season-pause-started": ["season-pause-ended"],
   "work-off": ["work-planned"], "problem-fixed": ["problem-started"], "domain-live": ["domain-not-pointing", "domain-unfinished"],
 });
-export const overtakenBy = (kind) => OVERTAKES[kind] ?? [];
+/** These are about one bill: only news of that same bill (`about`, its id) overtakes them. */
+const ONE_BILL = new Set(["payment-failed", "payment-needs-confirming"]);
+/** Whether sending `message` makes this waiting email untrue. */
+export const overtakes = (message, item) => item.shopId === message.shopId && (OVERTAKES[message.kind] ?? []).includes(item.kind)
+  && (!ONE_BILL.has(item.kind) || Boolean(item.about && item.about === message.about));
+export const canOvertake = (kind) => Object.hasOwn(OVERTAKES, kind);
 
 const HOURS = 3_600_000;
 /** How long each may still go by itself. */
@@ -84,6 +89,8 @@ export function firestoreWaiting(firestore) {
       if (!busy) tx.remove(path(id));
       return !busy;
     }),
+    /** Everything for one address, one shop, or keys that start alike: asked for by name, so a long line hides none. */
+    find: async ({ to, shopId, start }) => (await firestore.query(WAITING, { where: to ? [["toKey", "==", to]] : shopId ? [["shopId", "==", shopId]] : [["id", ">=", start], ["id", "<", `${start}\uf8ff`]], limit: 5000 })).map((row) => row.data),
     listDue: async (iso, limit = PER_RUN) => (await firestore.query(WAITING, { where: [["nextAt", "<=", iso]], limit })).map((row) => row.data),
     list: async (limit = 500) => (await firestore.query(WAITING, { limit })).map((row) => row.data),
   };
@@ -98,6 +105,7 @@ export function memoryWaiting() {
     remove: async (id) => void items.delete(id),
     claim: async (id, ms) => { const answer = claimed(structuredClone(items.get(id) ?? null), ms); if (answer.item) items.set(id, structuredClone(answer.item)); return answer; },
     drop: async (id, ms) => { const { busy } = claimed(items.get(id), ms); if (!busy) items.delete(id); return !busy; },
+    find: async ({ to, shopId, start }) => [...items.values()].filter((item) => (to ? item.toKey === to : shopId ? item.shopId === shopId : item.id.startsWith(start))).map((item) => structuredClone(item)),
     listDue: async (iso, limit = PER_RUN) => [...items.values()].filter((item) => item.nextAt <= iso).slice(0, limit).map((item) => structuredClone(item)),
     list: async (limit = 500) => [...items.values()].slice(0, limit).map((item) => structuredClone(item)),
   };
