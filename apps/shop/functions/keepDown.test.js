@@ -17,6 +17,15 @@ test("a product Colophon took down is archived again when a server path publishe
   expect(db.store.get("books/mug").status).toBe("published");
 });
 
+test("a product put back while this runs stays on sale", async () => {
+  const db = makeDb({ "platform/takenDown": { items: { knife: { at: "2026-12-29", why: "No" } } }, "books/knife": { title: "Knife", status: "published" } });
+  const real = db.runTransaction.bind(db);
+  // Colophon's put-back lands between the first read and the write.
+  db.runTransaction = async (work) => { await db.collection("platform").doc("takenDown").set({ items: {} }); return real(work); };
+  expect(await createKeepDown({ db, now })({ status: "archived" }, await saved(db, "knife"))).toBe(false);
+  expect(db.store.get("books/knife").status).toBe("published");
+});
+
 test("nothing is read for a save that puts nothing on sale, and a shop with no list is left alone", async () => {
   const db = makeDb({ "books/mug": { title: "Mug", status: "published" } });
   expect(await createKeepDown({ db: { collection: () => { throw new Error("read"); } }, now })({ status: "published" }, await saved(db, "mug"))).toBe(false);

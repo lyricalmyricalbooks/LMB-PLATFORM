@@ -9,10 +9,15 @@ function createKeepDown({ db, now = () => new Date() }) {
   /** True when it was archived again. `after` is the product's snapshot. */
   return async function keepDown(before, after) {
     if (!goesOnSale(before, after.data())) return false;
-    const list = (await db.collection(folder).doc(id).get()).data();
-    if (!takenDownOf(after.id, list)) return false;
-    await after.ref.update({ status: "archived", updatedAt: now().toISOString() });
-    return true;
+    const held = db.collection(folder).doc(id);
+    if (!takenDownOf(after.id, (await held.get()).data())) return false;
+    // Read again together with the write: Colophon may put it back while this runs, and then it stays on sale.
+    return db.runTransaction(async (tx) => {
+      const [list, book] = [await tx.get(held), await tx.get(after.ref)];
+      if (!book.exists || !takenDownOf(after.id, list.data()) || !goesOnSale(null, book.data())) return false;
+      tx.update(after.ref, { status: "archived", updatedAt: now().toISOString() });
+      return true;
+    });
   };
 }
 module.exports = { createKeepDown };
