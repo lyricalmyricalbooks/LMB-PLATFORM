@@ -23,7 +23,9 @@ export const SALES_WEEKS = 12;
 export const SALES_DAYS = SALES_WEEKS * 7;
 /** Days read again each time: an order placed the evening before may have been paid after the last count. */
 const AGAIN_DAYS = 3;
-const MAX_ORDERS = 5000;
+const PAGE = 1000;
+const MOST_PAGES = 60;
+const FIELDS = ["paymentStatus", "isTest", "sandboxPayment", "source", "createdAt", "total"];
 
 const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 const startOf = (day) => Date.parse(`${day}T00:00:00Z`);
@@ -31,6 +33,20 @@ const toCents = (amount) => Math.round((Number(amount) || 0) * 100);
 function add(days, day, orders, cents) {
   const was = days[day] ?? { orders: 0, cents: 0 };
   days[day] = { orders: was.orders + orders, cents: was.cents + cents };
+}
+
+/** Every order since `from` (a day), a page at a time, so a busy shop's count is never cut short. */
+export async function ordersSince(shopData, shopId, from) {
+  const seen = new Map();
+  let since = `${from}T00:00:00.000Z`;
+  for (let page = 0; page < MOST_PAGES; page += 1) {
+    const found = await shopData.find(shopId, "orders", { where: [["createdAt", ">=", since]], orderBy: [["createdAt", "asc"]], limit: PAGE, select: FIELDS });
+    const before = seen.size;
+    for (const { id, data } of found) seen.set(id, data);
+    if (found.length < PAGE || seen.size === before) break;
+    since = found.at(-1).data.createdAt;
+  }
+  return [...seen.values()];
 }
 
 /** A real sale: paid, not practice, not brought over from an old shop. */
@@ -66,7 +82,7 @@ export async function countSales({ row, shopData, hist = null, nowMs }) {
   // Everything again after a gap, otherwise only the last few days.
   const from = Number.isFinite(counted) ? dayOf(Math.max(startOf(oldest), startOf(dayOf(counted)) - AGAIN_DAYS * DAY)) : oldest;
   const days = Object.fromEntries(Object.entries(before?.days ?? {}).filter(([day]) => day >= oldest && day < from));
-  for (const { data } of await shopData.find(row.shopId, "orders", { where: [["createdAt", ">=", `${from}T00:00:00.000Z`]], limit: MAX_ORDERS })) {
+  for (const data of await ordersSince(shopData, row.shopId, from)) {
     if (soldOnce(data)) add(days, String(data.createdAt).slice(0, 10), 1, toCents(data.total));
   }
   const fair = hist ? fairByDay(hist, oldest) : before?.fair ?? {};

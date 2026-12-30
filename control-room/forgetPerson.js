@@ -46,14 +46,14 @@ export async function signInsAt({ accounts, authUsers = null }, address, named) 
 
 export function createForget({ accounts, signups, presses, registry, memberships, shopData, deletion, stagedFiles = null, waitlist, invites = null, teamInvites = null, notes, emailLog = null, email = null, apps = null, support = null, recoveries = null, reports = null, authUsers = null, blockList = null, now = () => new Date(), team = async () => [], admins = [] }) {
   /** Every part, read now. Nothing here swallows a failure. */
-  async function find(address) {
+  async function find(address, earlier = []) {
     const same = (value) => normal(value) === address;
     const [account, allSignups, allPresses, shops, seats, line, invite, asked, note, mail, made, blocks, helpers, ...talks] = await Promise.all([
       accounts.findByEmail(address), signups.list(), presses.list(), registry.listShops(), memberships.listByEmail(address), waitlist.list(), invites?.get(inviteId(address)), teamInvites?.listByEmail(address),
       notes.get(personId(address)), emailLog?.listByAddress(address, { limit: 2000 }), apps?.listByMaker(address), blockList?.list(), team(), support?.listByEmail(address), recoveries?.listByRequester(address), recoveries?.listByOld(address), reports?.list().then((rows) => rows.filter((row) => same(row.email))),
     ]);
     const mine = { signups: allSignups.filter((row) => same(row.ownerEmail)), presses: allPresses.filter((row) => same(row.ownerEmail)) };
-    const uids = await signInsAt({ accounts, authUsers }, address, [account?.accountId, ...mine.signups.map((row) => row.accountId), ...mine.presses.map((row) => row.ownerUid), ...seats.map((row) => row.accountId)]);
+    const uids = await signInsAt({ accounts, authUsers }, address, [account?.accountId, ...mine.signups.map((row) => row.accountId), ...mine.presses.map((row) => row.ownerUid), ...seats.map((row) => row.accountId), ...earlier]);
     const byId = new Map(shops.map((row) => [row.shopId, row]));
     return {
       account, uids, seats, byId, ...mine, owned: shops.filter((row) => same(row.ownerEmail)), onList: line.some((row) => same(row.email)), invite: invite ?? null, asked: asked ?? [],
@@ -101,8 +101,9 @@ export function createForget({ accounts, signups, presses, registry, memberships
 
   /** `earlier`: the sign-ins an earlier try had found, because an account that is half gone no longer names its own. */
   async function run(address, did = async () => {}, earlier = []) {
-    const found = await find(address);
-    const uids = [...new Set([...found.uids, ...earlier])];
+    // Looked at again, whoever they were the last time: a sign-in whose address changed since isn't theirs any more.
+    const found = await find(address, earlier);
+    const { uids } = found;
     await did("uids", uids);
     // Waiting emails first: one that goes out later would reach somebody who was deleted.
     await email?.moveWaiting?.(address);

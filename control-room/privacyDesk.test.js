@@ -214,6 +214,21 @@ test("one that stopped partway says so and is finished by pressing again", async
   assert.equal(await w.stores.accounts.get("noor"), null);
 });
 
+test("finishing a stopped delete looks at whose sign-in it is again", async () => {
+  const w = await world();
+  w.authUsers.live.add("noor"); w.authUsers.emails.set("noor", "noor@example.com");
+  const { id } = await w.privacyDesk.save(admin, ask({ what: "delete" }));
+  const remove = w.stores.accounts.remove;
+  w.stores.accounts.remove = async () => { throw new Error("down"); };
+  await assert.rejects(w.privacyDesk.erase(admin, { id, confirmEmail: "noor@example.com" }), { status: 502 });
+  w.stores.accounts.remove = remove;
+  await w.stores.accounts.set("noor", { accountId: "noor", email: "somebody@example.com", shops: {} });
+  w.authUsers.emails.set("noor", "somebody@example.com");
+  await w.privacyDesk.erase(admin, { id, confirmEmail: "noor@example.com" });
+  assert.ok(await w.stores.accounts.get("noor"));
+  assert.deepEqual([...w.authUsers.live], ["noor"]);
+});
+
 test("an owner isn’t deleted while a shop is in their name, nor is somebody who helps here or who didn’t ask", async () => {
   const w = await world();
   await w.registry.createShop("noors", { shopId: "noors", pressName: "Noor Press", ownerEmail: "noor@example.com", status: "live", createdAt: START });

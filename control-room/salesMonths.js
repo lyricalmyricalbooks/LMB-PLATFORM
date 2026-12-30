@@ -12,16 +12,13 @@
 //   countMonths({ row, sales, shopData, hist, nowMs }) -> { months, monthsFrom }, to keep beside `sales`
 //   shopSales({ rows, nowMs }) -> what the page draws, one part for each currency
 import { adminOf } from "./controlRoom.js";
-import { SALES_DAYS, fairByDay, soldOnce } from "./sales.js";
+import { SALES_DAYS, fairByDay, ordersSince, soldOnce } from "./sales.js";
 
 const DAY = 86_400_000;
 /** Months read back the first time a shop is counted. */
 export const MONTHS_BACK = 12;
 /** Longer than this without a count, and its months are read again from the last one. */
 const GAP_DAYS = 45;
-const PAGE = 1000;
-const MOST_PAGES = 60;
-const FIELDS = ["paymentStatus", "isTest", "sandboxPayment", "source", "createdAt", "total"];
 
 const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 const monthOf = (day) => day.slice(0, 7);
@@ -31,20 +28,6 @@ export function monthsBefore(month, n) {
   return new Date(Date.UTC(y, m - 1 - n, 1)).toISOString().slice(0, 7);
 }
 const add = (days, day, cents) => { const was = days[day] ?? { orders: 0, cents: 0 }; days[day] = { orders: was.orders + 1, cents: was.cents + cents }; };
-
-/** Every order since `from`, a page at a time. */
-async function read(shopData, shopId, from) {
-  const seen = new Map();
-  let since = `${from}T00:00:00.000Z`;
-  for (let page = 0; page < MOST_PAGES; page += 1) {
-    const found = await shopData.find(shopId, "orders", { where: [["createdAt", ">=", since]], orderBy: [["createdAt", "asc"]], limit: PAGE, select: FIELDS });
-    const before = seen.size;
-    for (const { id, data } of found) seen.set(id, data);
-    if (found.length < PAGE || seen.size === before) break;
-    since = found.at(-1).data.createdAt;
-  }
-  return [...seen.values()];
-}
 
 export async function countMonths({ row, sales, shopData, hist = null, nowMs }) {
   const today = dayOf(nowMs);
@@ -60,7 +43,7 @@ export async function countMonths({ row, sales, shopData, hist = null, nowMs }) 
     const year = monthsBefore(monthOf(today), MONTHS_BACK - 1);
     first = gap ? monthOf(dayOf(counted)) : opened && opened > year ? opened : year;
     const days = {};
-    for (const order of await read(shopData, row.shopId, `${first}-01`)) if (soldOnce(order) && isDay(order.createdAt)) add(days, order.createdAt.slice(0, 10), Math.round((Number(order.total) || 0) * 100));
+    for (const order of await ordersSince(shopData, row.shopId, `${first}-01`)) if (soldOnce(order) && isDay(order.createdAt)) add(days, order.createdAt.slice(0, 10), Math.round((Number(order.total) || 0) * 100));
     lists = [days, hist ? fairByDay(hist, `${first}-01`) : sales.fair];
   } else first = oldest.endsWith("-01") ? monthOf(oldest) : monthsBefore(monthOf(oldest), -1); // the first month still whole among the days kept
   const months = { ...(prev?.months ?? {}) };

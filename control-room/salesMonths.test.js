@@ -51,6 +51,14 @@ test("a year of orders is read a page at a time, every one counted once", async 
   assert.deepEqual(kept.sales.months["2026-11"], { orders: 2300, cents: 230000 });
 });
 
+test("a busy shop's month is never cut short by the next day's count", async () => {
+  const shopData = await shop(Array.from({ length: 5100 }, (_, i) => on("2026-11-10", { createdAt: new Date(Date.parse("2026-11-10T00:00:00Z") + i * 10_000).toISOString() })));
+  const first = await count(shopData, row(), NOW);
+  assert.equal(first.sales.months["2026-11"].orders, 5100);
+  const next = await count(shopData, first, NOW + DAY);
+  assert.equal(next.sales.months["2026-11"].orders, 5100);
+});
+
 test("the page: one currency at a time, the same days of last month, the best first, test shops never", async () => {
   const make = (id, more = {}) => row({ shopId: id, pressName: id, sales: { at: "2026-12-22T05:00:00Z", monthsFrom: "2026-01", fair: {}, days: { "2026-11-10": { orders: 1, cents: 1000 }, "2026-11-28": { orders: 1, cents: 9000 } }, months: { "2026-11": { orders: 2, cents: 10000 }, "2026-12": { orders: 3, cents: 5000 } } }, ...more });
   const view = shopSales({ nowMs: NOW, rows: [make("small", { sales: { ...make("x").sales, months: { "2026-12": { orders: 1, cents: 100 } } } }), make("big"), make("us", { currency: "USD" }), make("test", { testShop: true }), make("new", { sales: undefined }), make("gone", { status: "deleted" })] });

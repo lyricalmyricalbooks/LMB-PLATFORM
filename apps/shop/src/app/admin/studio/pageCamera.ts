@@ -141,14 +141,15 @@ export type PageCamera = {
 
 /** `path` is the storefront's own ("/", "/books/x?template=default"). Work is done one page at a time, in order. */
 export function createPageCamera(): PageCamera {
-  let frame: HTMLIFrameElement | null = null, queue: Promise<unknown> = Promise.resolve(), idle = 0, over = false;
+  let frame: HTMLIFrameElement | null = null, queue: Promise<unknown> = Promise.resolve(), idle = 0, over = false, stopWaiting: (() => void) | null = null;
   const url = (path: string) => `${window.location.origin}${(import.meta.env.BASE_URL || "/").replace(/\/$/, "")}${path}${path.includes("?") ? "&" : "?"}preview=true`;
   const drop = () => { frame?.remove(); frame = null; };
 
   const open = (path: string) => new Promise<boolean>(resolve => {
     const el = document.createElement("iframe");
     frame = el;
-    const end = (ok: boolean) => { window.clearTimeout(timer); window.removeEventListener("message", onMessage); resolve(ok); };
+    const end = (ok: boolean) => { window.clearTimeout(timer); window.removeEventListener("message", onMessage); stopWaiting = null; resolve(ok); };
+    stopWaiting = () => end(false);
     const onMessage = (e: MessageEvent) => { if (e.source === el.contentWindow && e.data?.type === "PREVIEW_READY") end(true); };
     const timer = window.setTimeout(() => end(false), FIRST_LOAD);
     window.addEventListener("message", onMessage);
@@ -179,7 +180,7 @@ export function createPageCamera(): PageCamera {
         console.warn("[Studio] a page picture could not be made", err);
         drop();
         return null;
-      } finally { idle = window.setTimeout(drop, IDLE); }
+      } finally { if (!over) idle = window.setTimeout(drop, IDLE); }
     };
     const next = queue.then(run, run);
     queue = next;
@@ -190,6 +191,7 @@ export function createPageCamera(): PageCamera {
     page: (path, state, wanted, width = PICTURE_WIDTH) => shoot(path, state, width, f => snapPage(f, width), wanted),
     parts: async (path, state, ids, wanted) => (await shoot(path, state, PART_WIDTH, f => Object.fromEntries(ids.map(id => [id, snapPart(f, id)])), wanted, "picture", true)) || {},
     look: (path, state, width, at, wanted) => shoot(path, state, width, f => arrived(f.contentDocument!, () => at(f.contentDocument!, f.contentWindow!)), wanted, "look"),
-    dispose: () => { over = true; window.clearTimeout(idle); drop(); },
+    // A page still opening is given up at once: nothing of it may run after the designer has closed.
+    dispose: () => { over = true; window.clearTimeout(idle); stopWaiting?.(); drop(); },
   };
 }
