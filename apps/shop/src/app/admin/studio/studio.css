@@ -921,18 +921,18 @@ ul.studio-update-notes { padding-left: var(--rp-gap-8); }
 @media (max-width: 767px) { .studio-editor .studio-element-links .studio-link-button { min-height: 44px; } }
 
 /* Put your product here: a small window beside the sample that was clicked, a sheet from the bottom on a phone. */
-.studio-welcome-back { position: fixed; inset: 0; z-index: 345; display: grid; place-items: center; padding: 16px; background: var(--rp-overlay); }
+.studio-welcome-back { position: fixed; inset: 0; z-index: 345; display: grid; place-items: center; padding: var(--rp-gap-8); background: var(--rp-overlay); }
 .studio-welcome { width: min(520px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; border-radius: var(--rp-corner-l); background: var(--rp-surface); color: var(--rp-text); box-shadow: var(--rp-shadow-lg); outline: none; }
 .studio-welcome > img { display: block; width: 100%; height: auto; }
-.studio-welcome-body { display: grid; gap: 10px; padding: 26px 28px 28px; }
-.studio-welcome h2 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; text-wrap: balance; }
-.studio-welcome p { margin: 0 0 12px; color: var(--rp-text-muted); font-size: 16px; line-height: 1.5; }
-.studio-editor .studio-welcome button { width: 100%; min-height: 52px; border: 0; border-radius: 999px !important; background: var(--rp-surface-sunken); color: var(--rp-text) !important; font-size: 16px; font-weight: 600; cursor: pointer; }
+.studio-welcome-body { display: grid; gap: var(--rp-gap-5); padding: var(--rp-gap-11); }
+.studio-welcome h2 { margin: 0; font-size: var(--rp-type-display); font-weight: 700; letter-spacing: -.03em; line-height: 1.15; text-wrap: balance; }
+.studio-welcome p { margin: 0 0 var(--rp-gap-6); color: var(--rp-text-muted); font-size: var(--rp-type-body); line-height: 1.5; }
+.studio-editor .studio-welcome button { width: 100%; min-height: 52px; border: 0; border-radius: 999px !important; background: var(--rp-surface-sunken); color: var(--rp-text) !important; font-size: var(--rp-type-body); font-weight: 600; cursor: pointer; }
 .studio-editor .studio-welcome button.studio-welcome-add { background: var(--rp-primary); color: var(--rp-on-primary) !important; }
 .studio-welcome button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 .studio-welcome-back[data-sheet] { place-items: end stretch; padding: 0; }
 .studio-welcome-back[data-sheet] .studio-welcome { width: 100%; max-height: calc(100dvh - 48px); border-radius: var(--rp-corner-l) var(--rp-corner-l) 0 0; }
-.studio-welcome-back[data-sheet] .studio-welcome-body { padding: 22px 22px calc(22px + env(safe-area-inset-bottom)); }
+.studio-welcome-back[data-sheet] .studio-welcome-body { padding: var(--rp-gap-10) var(--rp-gap-10) calc(var(--rp-gap-10) + env(safe-area-inset-bottom)); }
 .studio-addhere-back { position: fixed; inset: 0; z-index: 340; }
 .studio-addhere-back[data-sheet] { display: flex; align-items: flex-end; background: var(--rp-overlay); }
 .studio-addhere { position: absolute; display: grid; gap: 0; width: 360px; max-height: calc(100dvh - 32px); overflow-y: auto; padding: var(--rp-gap-9); border-radius: var(--rp-corner-l); background: var(--rp-surface); color: var(--rp-text); box-shadow: var(--rp-shadow-float); outline: none; }

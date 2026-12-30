@@ -398,6 +398,7 @@ export const TEXT_SUBSECTIONS: Record<string, WordTopic[]> = {
     ["The opening", "words", /^opening(Title|Line|LineOnly|Button|Names|Bands)$/],
     ["Once you have a product", "star", /^openingStarted/],
     ["Rows & wrapped things", "layout", /^opening(Row|Picture|Shop|Cards|Steps)/],
+    ["“Booking opens soon” sign", "clock", /^openingSign/],
     ["“Tell me when” window", "mail", /^openingBox/],
   ),
   "Custom pages & 404": all(

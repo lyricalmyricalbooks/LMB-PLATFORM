@@ -121,6 +121,7 @@ describe("a website that sells time", () => {
       expect(first.settings.ctaUrl).toBe(TELL_ME_WHEN);
       expect(sign.settings).toMatchObject({ title: "Booking opens soon", cardStyle: "halves" });
       expect(sign.settings.items).toHaveLength(3);
+      expect(!!sign.settings.bgColor).toBe(id === "starter-workshop");
       expect(() => readFileSync(`public${sign.settings.imageUrl}`)).not.toThrow();
       expect(rest).toEqual([]);
       expect(JSON.stringify(signed(id, [], false))).not.toContain(TELL_ME_WHEN);

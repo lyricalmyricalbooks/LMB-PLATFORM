@@ -33,11 +33,9 @@ export const OPENING_PICTURES: Record<string, Pictures> = {
   "starter-duo": { opening: 3 },
 };
 
-/** The websites that sell time: a clock sign stands where the price list goes until the shop first takes bookings. */
-export const SIGNS: Record<string, { bgColor?: string; headingColor?: string; bodyColor?: string }> = {
-  "starter-salon": {},
-  "starter-workshop": { bgColor: "#f5cf4f", headingColor: "#1c2523", bodyColor: "#1c2523" },
-};
+/** The websites that sell time: a clock sign stands where the price list goes until the shop first takes bookings. `tint`: in the
+ *  colours of the page's own big tile, so it follows the colours the owner picks. */
+export const SIGNS: Record<string, { tint?: boolean }> = { "starter-salon": {}, "starter-workshop": { tint: true } };
 
 /** From this many products of its own a shop looks as its starter does. */
 export const FULL_FROM = 4;
@@ -109,13 +107,15 @@ function withPicture(settings: any, field: string, url: string): any {
 function signSections(sections: any[], { starter, own, signUp }: Opening, design: any): any[] {
   const say = (key: string) => getCopy(design, key, { shop: shopName(design) });
   const button = signUp ? { text: say("openingButton"), url: TELL_ME_WHEN } : { text: "", url: "" };
+  const tile = SIGNS[starter].tint ? sections.flatMap((s) => s.settings?.items || []).find((item: any) => item?.size === "big" && item.tileColor) : null;
+  const tint = tile ? { bgColor: tile.tileColor, headingColor: tile.tileTextColor, bodyColor: tile.tileTextColor } : {};
   let signs = 0;
   return sections.map((s, i) => {
     if (s.sample !== true || (own > 0 && s.type === "ProductShowcaseGridSection")) return s;
     if (i === 0) return { ...s, settings: { ...s.settings, eyebrow: "", title: say("openingTitle"), body: say(signUp ? "openingSignLine" : "openingSignLineOnly"), ctaText: button.text, ctaUrl: button.url, secondaryCtaText: "", secondaryCtaUrl: "" } };
     if ((s.type !== "ServiceMenuSection" && s.type !== "BookTimeSection") || signs++) return null;
     return { ...s, type: "MulticolumnSection", settings: {
-      cardStyle: "halves", textTransform: "none", customClass: "fm-sign", ...SIGNS[starter], imageUrl: picture(starter, "sign"), imageAlt: "",
+      cardStyle: "halves", textTransform: "none", customClass: "fm-sign", ...tint, imageUrl: picture(starter, "sign"), imageAlt: "",
       title: say("openingSignTitle"), items: stepsOf(say("openingSignSteps")), __button: button.text ? button : undefined,
     } };
   }).filter(Boolean);
