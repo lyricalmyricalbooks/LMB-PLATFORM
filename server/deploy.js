@@ -19,6 +19,7 @@ import { API_SERVICE, JOBS_SERVICE, REGION, schedulerAccount } from "./schedules
 import { DRAWING_ACCOUNT, drawingAccount, packagesBucket } from "../services/release-runner/drawing.js";
 import { DEFAULT_PROJECT } from "./world.js";
 import { MAIL_ACCOUNT_NAME } from "../services/email/index.js";
+import { WALLET_ACCOUNT_NAME } from "../services/wallet/config.js";
 import { LIVE_PAYMENT_SECRETS, PAYMENTS_SECRETS } from "../services/payments/index.js";
 import { BILLING_SECRETS } from "../services/billing/index.js";
 import { GOOGLE_SECRETS } from "../google/config.js";
@@ -74,6 +75,8 @@ export const ACCOUNTS = Object.freeze([
   // Holds no project roles: the Workspace admin lets it send as the platform's mailbox (domain-wide delegation, scope
   // gmail.send, plus gmail.modify for receipts by email), and the two services may sign as it (MAIL_SENDERS below).
   { name: MAIL_ACCOUNT_NAME, words: "Sends the platform's emails through Google", roles: [] },
+  // Holds no project roles either: it is let in on Google Wallet's own page, and only the web door signs as it.
+  { name: WALLET_ACCOUNT_NAME, words: "Makes shop cards in Google Wallet", roles: [] },
 ]);
 
 /**
@@ -206,6 +209,7 @@ export function deployPlan({ project = DEFAULT_PROJECT, region = REGION, version
   for (const sender of MAIL_SENDERS) {
     steps.push({ title: `Let ${sender} send email as ${MAIL_ACCOUNT_NAME}`, command: "gcloud", args: ["iam", "service-accounts", "add-iam-policy-binding", mail, `--member=serviceAccount:${accountOf(sender, project)}`, "--role=roles/iam.serviceAccountTokenCreator", "--condition=None", "--quiet", ...at] });
   }
+  steps.push({ title: `Let ${API_SERVICE} sign as ${WALLET_ACCOUNT_NAME}`, command: "gcloud", args: ["iam", "service-accounts", "add-iam-policy-binding", accountOf(WALLET_ACCOUNT_NAME, project), `--member=serviceAccount:${accountOf(API_SERVICE, project)}`, "--role=roles/iam.serviceAccountTokenCreator", "--condition=None", "--quiet", ...at] });
   steps.push({ title: `Show ${MAIL_ACCOUNT_NAME}'s client id (for Google Workspace's domain-wide delegation)`, command: "gcloud", args: ["iam", "service-accounts", "describe", mail, "--format=value(oauth2ClientId)", ...at], show: true });
   for (const { secret } of bindings.filter((s) => !OPTIONAL_SECRETS.has(s.secret) || (mode === "live" && PAYMENTS_SECRETS.includes(s)))) {
     // Never made here: a secret's value is typed by a person (README.md). This only checks it is there.

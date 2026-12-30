@@ -82,6 +82,8 @@ export function sharedServerEnv({ platformUrl, region = REGION }) {
     // Text-message reminders (services/texts): Bookings sends reminders by text to clients who asked. Until the platform
     // has TEXTS on, the switch says "Opening soon".
     `PLATFORM_TEXTS_URL="${base}/api/texts"`,
+    // The shop card in Google Wallet (services/wallet). Until the platform has GOOGLE_WALLET on, no button shows.
+    `PLATFORM_WALLET_URL="${base}/api/wallet"`,
     // The shop helper (services/helper): the one door to the AI, with the owner's switch and monthly limit.
     `PLATFORM_HELPER_URL="${base}/api/helper"`,
     "",

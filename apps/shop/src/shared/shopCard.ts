@@ -1,13 +1,13 @@
 // The shop card (Customers › Shop card): one card for each customer, shown on their phone and scanned at the till. How it
 // looks is the shop's choice and public (settings/website `shopCard`); whose card a code belongs to is only on the server
-// (functions/shopCard.js). Pure: no Firebase, no DOM.
+// (functions/customerCards.js). Pure: no Firebase, no DOM.
 
 /** Colours an owner picks from; any other colour is theirs to choose. */
 export const CARD_COLOURS = [
   { value: "#1f4a3c", label: "Fern" }, { value: "#c2532c", label: "Clay" }, { value: "#24405e", label: "Night" },
   { value: "#f3c9dc", label: "Rose" }, { value: "#f4d98b", label: "Butter" }, { value: "#1f1e1b", label: "Ink" },
 ] as const;
-/** The drawings a card can wear (features/site/shopcard/cardPictures.tsx draws them), or the shop's own picture's address. */
+/** The drawings a card can wear (features/site/shopcard/CardPicture.tsx draws them), or the shop's own picture's address. */
 export const CARD_PICTURES = ["tiles", "leaves", "waves", "shelf"] as const;
 export type CardPicture = (typeof CARD_PICTURES)[number];
 export type CardShows = { points: boolean; gift: boolean; visit: boolean; plan: boolean };
@@ -43,6 +43,29 @@ const LIGHT = "#ffffff", DARK = "#1f1e1b";
 export function cardInk(colour: string): string {
   const bg = luminance(colour), against = (hex: string) => { const l = luminance(hex); return (Math.max(l, bg) + 0.05) / (Math.min(l, bg) + 0.05); };
   return against(LIGHT) >= against(DARK) ? LIGHT : DARK;
+}
+
+/** What a card can say, for whoever draws it: the account's page and Google Wallet's card say the same things. */
+export type CardFacts = {
+  points: { balance: number; rewardMinor: number } | null; giftMinor: number;
+  name: string; visit: string; plan: string;
+};
+export type CardLine = { label: string; value: string };
+/** The shop's own words for each line, in the customer's language; `off` holds {amount}. */
+export type CardWords = Record<"name" | "points" | "reward" | "off" | "gift" | "visit" | "plan", string>;
+/** The corner's figure, and up to three lines under the picture. */
+export function cardLines(shows: CardShows, facts: CardFacts, words: CardWords, money: (minor: number) => string, when: (iso: string) => string): { top: CardLine | null; lines: CardLine[] } {
+  const points = shows.points ? facts.points : null;
+  return {
+    top: points ? { label: words.points, value: String(points.balance) } : null,
+    lines: [
+      { label: words.name, value: facts.name },
+      { label: words.reward, value: points ? words.off.replace("{amount}", () => money(points.rewardMinor)) : "" },
+      { label: words.visit, value: shows.visit && facts.visit ? when(facts.visit) : "" },
+      { label: words.gift, value: shows.gift && facts.giftMinor > 0 ? money(facts.giftMinor) : "" },
+      { label: words.plan, value: shows.plan ? facts.plan : "" },
+    ].filter((line) => line.value).slice(0, 3),
+  };
 }
 
 /** No 0, 1, I or O, so a code read aloud is never mistaken. Capitals only: a scanner types them whatever its keyboard. */

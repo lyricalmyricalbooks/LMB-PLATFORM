@@ -1309,6 +1309,8 @@ export const WORDS: Record<string, string> = {
   accountShopCardCode: "Code zum Scannen an der Kasse",
   accountShopCardFailed: "Ihre Karte ließ sich nicht öffnen. Prüfen Sie Ihre Verbindung und versuchen Sie es noch einmal.",
   accountShopCardNone: "Im Moment gibt es keine Karte zum Zeigen.",
+  accountShopCardGoogle: "Zu Google Wallet hinzufügen",
+  accountShopCardGoogleFailed: "Google Wallet hat sich nicht geöffnet. Versuch es noch einmal oder zeig die Karte von hier.",
   accountCards: "Geschenkkarten",
   bookTimeLinksQuickMemberships: "Mitgliedschaften",
   bookTimeLinksHoursHeading: "Öffnungszeiten und Standort",

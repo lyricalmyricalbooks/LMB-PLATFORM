@@ -4,13 +4,14 @@
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Link } from "react-router";
-import { cleanShopCard } from "../../../../shared/shopCard";
+import { cardLines as sharedLines, cleanShopCard, type CardWords, type ShopCard } from "../../../../shared/shopCard";
 import { shopNameFromSettings } from "../../../../shared/shopIdentity";
 import { shopTimeZone } from "../../../../shared/shopTimeZone";
 import { customerAsk } from "../../../lib/customerAsk";
 import { accountsEnabled } from "../customerAccounts";
 import { faviconFor } from "../favicon";
 import { ScanCode, ShopPass, type PassLine } from "../shopcard/ShopPass";
+import { GoogleWalletButton } from "../shopcard/GoogleWalletButton";
 import { getCopy } from "../storeCopy";
 import { regionProps } from "../storefrontRegions";
 import type { AccountHome } from "./accountHome";
@@ -29,20 +30,16 @@ export function visitWords(iso: string, now = Date.now(), lang?: string): string
 }
 
 type Facts = Pick<AccountHome, "points" | "giftCards" | "card">;
+/** The shop's words for what a card says (Text & labels), also what Google Wallet's card uses (functions/walletCards.js). */
+const cardWords = (copy: Copy): CardWords => ({
+  name: copy("accountShopCardName"), points: copy("accountShopCardPoints"), reward: copy("accountShopCardReward"), off: copy("accountShopCardOff"),
+  gift: copy("accountShopCardGift"), visit: copy("accountShopCardVisit"), plan: copy("accountShopCardPlan"),
+});
+const pageLang = () => (typeof document === "undefined" ? "" : document.documentElement.lang) || undefined;
 /** What this customer's card says, from what the account already knows. */
-export function cardLines(look: ReturnType<typeof cleanShopCard>, home: Facts, copy: Copy, formatPrice: (n: number) => string): { top: PassLine | null; lines: PassLine[] } {
-  const { shows } = look, gift = home.giftCards.reduce((sum, card) => sum + card.balanceMinor, 0), lang = typeof document === "undefined" ? undefined : document.documentElement.lang || undefined;
-  const plain = (minor: number) => formatPrice(minor / 100).replace(/[.,]00(?=\D*$)/, "");
-  return {
-    top: shows.points && home.points ? { label: copy("accountShopCardPoints"), value: String(home.points.balance) } : null,
-    lines: [
-      home.card?.name && { label: copy("accountShopCardName"), value: home.card.name },
-      shows.points && home.points && { label: copy("accountShopCardReward"), value: copy("accountShopCardOff", { amount: plain(home.points.rewardMinor) }) },
-      shows.visit && home.card?.visit && { label: copy("accountShopCardVisit"), value: visitWords(home.card.visit, Date.now(), lang) },
-      shows.gift && gift > 0 && { label: copy("accountShopCardGift"), value: plain(gift) },
-      shows.plan && home.card?.plan && { label: copy("accountShopCardPlan"), value: home.card.plan },
-    ].filter((line): line is PassLine => !!line).slice(0, 3),
-  };
+export function cardLines(look: ShopCard, home: Facts, copy: Copy, formatPrice: (n: number) => string): { top: PassLine | null; lines: PassLine[] } {
+  const facts = { points: home.points, giftMinor: home.giftCards.reduce((sum, card) => sum + card.balanceMinor, 0), name: home.card?.name || "", visit: home.card?.visit || "", plan: home.card?.plan || "" };
+  return sharedLines(look.shows, facts, cardWords(copy), (minor) => formatPrice(minor / 100).replace(/[.,]00(?=\D*$)/, ""), (iso) => visitWords(iso, Date.now(), pageLang()));
 }
 
 type Props = { design: any; settings: any; home: Facts; formatPrice: (n: number) => string };
@@ -82,12 +79,12 @@ export function CardAfterPaying({ design, settings, formatPrice }: Omit<Props, "
 /** The card itself, to show at the counter. */
 export function CardPage(props: Props) {
   const copy: Copy = (key, vars) => getCopy(props.design, key, vars);
-  const [code, setCode] = useState<string | null>(null), [failed, setFailed] = useState(false), [ask, setAsk] = useState(0);
+  const [code, setCode] = useState<string | null>(null), [google, setGoogle] = useState(false), [failed, setFailed] = useState(false), [ask, setAsk] = useState(0);
   useEffect(() => {
-    if (inAccountPreview()) { setCode("CARD-23456789ABCDEFGHJKLM"); return undefined; }
+    if (inAccountPreview()) { setCode("CARD-23456789ABCDEFGHJKLM"); setGoogle(true); return undefined; }
     let live = true;
     setFailed(false);
-    void customerAsk({ action: "accountCard" }).then((answer) => { if (!live) return; if (answer?.code) setCode(answer.code); else setFailed(true); });
+    void customerAsk({ action: "accountCard" }).then((answer) => { if (!live) return; if (answer?.code) { setCode(answer.code); setGoogle(answer.google === true); } else setFailed(true); });
     return () => { live = false; };
   }, [ask]);
   // The screen stays lit while someone waits in line with it open, where the phone allows it.
@@ -102,6 +99,7 @@ export function CardPage(props: Props) {
       <Pass {...props} code={code || undefined} />
       {failed ? <div role="alert" className="fm-card-under"><p>{copy("accountShopCardFailed")}</p><button type="button" className="fm-track-btn" onClick={() => setAsk((n) => n + 1)}>{copy("accountHistoryRetry")}</button></div>
         : <p role="status" className="fm-card-under">{code ? copy("accountShopCardShow") : <><Loader2 className="animate-spin" size={18} aria-hidden="true" /> {copy("accountPartLoading")}</>}</p>}
+      {google && <GoogleWalletButton copy={copy} words={cardWords(copy)} lang={pageLang() || "en"} />}
     </section>
   );
 }

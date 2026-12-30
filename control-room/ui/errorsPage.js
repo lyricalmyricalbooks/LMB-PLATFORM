@@ -15,7 +15,7 @@ export const AREAS = Object.freeze([
   [/^\w+ \/api\/(?:help|support|helper|ai)\b/, "Help and answers"],
   [/^\w+ \/api\/email/, "Emails"],
   [/^\w+ \/api\/domains/, "Web addresses"],
-  [/^\w+ \/api\/(?:google|social|ads|marketplaces|accounting|connect|connectors|apps?|shippo|chitchats|receipts|bankfeed|bank-feed|texts)\b/, "A connected app"],
+  [/^\w+ \/api\/(?:google|social|ads|marketplaces|accounting|connect|connectors|apps?|shippo|chitchats|receipts|bankfeed|bank-feed|texts|wallet)\b/, "A connected app"],
   [/^\w+ \/jobs\//, "Something that runs by itself"],
 ]);
 export const areaOf = (route) => AREAS.find(([fits]) => fits.test(route))?.[1] ?? "Colophon’s website";

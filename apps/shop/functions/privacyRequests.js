@@ -14,6 +14,7 @@ const { deleteReviewPhotos } = require("./reviewPhotos");
 const { bookingPaid, redactedBookingFields, redactedTicketOrderFields } = require("./privacyData");
 
 function privacyActions({
+  forgetWallet = async () => ({ ok: true }),
   db, admin, ADMIN_TO, GIFT_CARD_PERSONAL, LIMITS, RESEND_API_KEY, claimEmailSendDetailed, confirmationEmail,
   confirmedRecord, escapeHtml, findByEmailData, footerAddress, giftCardsFor, hitLimit, marketingUnsubscribeKey,
   neverPaid, normMarketingEmail, optOutId, pendingRecord, privacyRequestRecord, publicOutboxEntry,
@@ -548,6 +549,8 @@ function privacyActions({
       // The photos in their reviews.
       const reviewPhotosLeft = [];
       for (const r of data.reviews) if (r.data()?.heldPhotos?.length) reviewPhotosLeft.push(...await deleteReviewPhotos(admin.storage().bucket(), r.data()));
+      // Their card in Google Wallet is emptied (walletCards.js). Google keeps no way to delete one.
+      const walletLeft = Boolean(data.shopCard?.exists && data.shopCard.data().google) && (await forgetWallet(data.shopCard.id))?.ok !== true;
       if (data.user) await admin.auth().deleteUser(data.user.uid);
       await db.collection("marketing-optout").doc(optOutId(email)).set({ at: now, source: "privacy-erase" }).catch(() => {});
       const summary = {
@@ -568,6 +571,7 @@ function privacyActions({
         monthlyGifts: (data.pledges || []).length,
         ...(photosLeft.length || reviewPhotosLeft.length ? { photosNotDeleted: [...photosLeft, ...reviewPhotosLeft] } : {}),
         ...(filesLeft.length ? { filesNotDeleted: filesLeft } : {}),
+        ...(walletLeft ? { walletCardNotEmptied: true } : {}),
         ...(data.incompleteScan.length ? { incompleteScan: data.incompleteScan } : {}),
       };
       if (requestId) await db.collection("privacyRequests").doc(requestId).set({ status: "erased", handledAt: now, handledBy: adminUser.email, summary }, { merge: true });

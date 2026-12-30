@@ -84,6 +84,7 @@ import { createShippoLink, firestoreShippoStates, shippoLinkConfig } from "../se
 import { createReceiptMail, receiptShopDoorRoutes } from "../services/receipts/index.js";
 import { bankFeedShopDoorRoutes, createBankFeed } from "../services/bankfeed/index.js";
 import { createTexts, textShopDoorRoutes } from "../services/texts/index.js";
+import { createWallet, walletShopDoorRoutes } from "../services/wallet/index.js";
 import { createHelper, firestoreHelperStore, googleModel, helperShopDoorRoutes } from "../services/helper/index.js";
 import { createOwnAi, firestoreOwnAi, OWN_AI_PATHS, ownAiRoutes } from "../services/helper/ownAi.js";
 import { createAccountMove } from "../accounts/moveAccount.js";
@@ -365,6 +366,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // Text-message reminders: shops' booking reminders by text, billed at cost (services/texts).
   // Replies by text (Y, C, M) come back to POST /api/texts/inbound, the address Twilio's number is set to post to.
   const texts = createTexts({ env, fetch, registry, log: firestoreTextLog(platform), replies: firestoreTextReplies(platform), inboundUrl: `${settings.platformUrl}/api/texts/inbound`, offered: offeredBy("sms-reminders"), now });
+  // Shop cards in Google Wallet: one issuer for every shop, signed as the platform's own wallet account (services/wallet).
+  const wallet = createWallet({ env, fetch, token, registry, log: (entry) => log(`wallet: ${entry.op} for ${entry.shopId}: ${entry.error}`), now: nowMs });
 
   // Billing in the approved deployment mode (services/payments alone reads the key).
   const billingStores = firestoreBillingStores(platform);
@@ -911,7 +914,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const door = createApi({
     openingAvailable: Boolean(sharedRun),
     newStart: async () => (await rollout.scope("newstart")) === "all",
-    signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, trialOf: (go, when) => marketing.trialOf(go, when), plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...marketingPublicRoutes(marketing), ...siteLinePublicRoutes(siteLine), ...reportPublicRoutes(reports), ...visitPublicRoutes(createVisits({ store: siteVisits, now, log })), ...shopLookPublicRoutes(createShopLook()), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, connectors }), connectors, shippo: shippoLink, help: helpPages.shopSide })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...helperShopDoorRoutes(helper), ...chitChatsPublicRoutes(chitchats), ...connectorPublicRoutes(connectors) },
+    signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, trialOf: (go, when) => marketing.trialOf(go, when), plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...marketingPublicRoutes(marketing), ...siteLinePublicRoutes(siteLine), ...reportPublicRoutes(reports), ...visitPublicRoutes(createVisits({ store: siteVisits, now, log })), ...shopLookPublicRoutes(createShopLook()), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, connectors }), connectors, shippo: shippoLink, help: helpPages.shopSide })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...walletShopDoorRoutes(wallet), ...helperShopDoorRoutes(helper), ...chitChatsPublicRoutes(chitchats), ...connectorPublicRoutes(connectors) },
     onSignedIn: deviceWatch({ devices: firestoreDevices(platform), email, now }),
     limits: apiLimits,
     onError: errorBook.record,

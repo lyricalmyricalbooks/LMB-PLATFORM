@@ -16,7 +16,8 @@ test("every company has its words, and every key it needs is one the server real
   assert.deepEqual(all.map((item) => item.id).sort(), Object.keys(WORDS).sort());
   const known = new Set(SECRETS.map((key) => key.secret));
   for (const item of all) {
-    assert.ok(item.ask || item.keys.length, item.id);
+    // Google Wallet has no key: the server signs as its own account, so its settings are what it needs.
+    assert.ok(item.ask || item.keys.length || item.settings?.length, item.id);
     // Live money's keys join the deploy only when its owner opens it (services/payments).
     if (item.id !== "stripe-live") for (const key of [...(item.keys ?? []), ...(item.extra ?? [])]) assert.ok(known.has(key.secret), `${item.id}: ${key.secret}`);
   }

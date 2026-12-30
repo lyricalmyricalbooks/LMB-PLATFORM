@@ -1023,6 +1023,8 @@ export const FRENCH_COPY: Record<string, string> = {
   accountShopCardCode: "Code à présenter au comptoir",
   accountShopCardFailed: "Votre carte ne s'est pas ouverte. Vérifiez votre connexion, puis réessayez.",
   accountShopCardNone: "Il n'y a pas de carte à montrer pour le moment.",
+  accountShopCardGoogle: "Ajouter à Google Wallet",
+  accountShopCardGoogleFailed: "Google Wallet ne s'est pas ouvert. Réessayez ou montrez la carte d'ici.",
   accountCards: "Cartes-cadeaux",
   accountCardsAtCheckout: "À utiliser à la caisse",
   accountCardsHow: "Quand vous payez en étant connecté, votre carte-cadeau est à portée de main. Vous pouvez aussi saisir son code.",

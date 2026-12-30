@@ -24,3 +24,11 @@
   .fm-card-say>a.fm-track-btn{display:flex;justify-content:center;margin-top:22px}
 }
 @media (max-width:760px){.fm-card-camera{display:none}.fm-card-page{max-width:none}}
+/* Google's button is its own picture: no colour, shape or words of ours on it, only room around it. */
+.fm-card-wallet{display:grid;justify-items:center;margin-top:20px;padding:8px}
+.fm-card-wallet button{display:block;padding:0;border:0;border-radius:25px;background:none;cursor:pointer}
+.fm-card-wallet button[aria-busy=true]{cursor:progress}
+.fm-card-wallet button:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+.fm-card-wallet img{display:block;width:283px;height:50px}
+.fm-card-wallet p{margin:12px 0 0;font-size:15px;text-align:center;text-wrap:balance}
+.fm-card-wallet p:empty{display:none}

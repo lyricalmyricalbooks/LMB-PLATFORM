@@ -28,6 +28,7 @@ export const WORDS = Object.freeze({
   slack: { name: "Slack", gives: "Order news in a shop’s own channel.", site: "https://api.slack.com/apps" },
   discord: { name: "Discord", gives: "Order news in a shop’s own channel.", site: "https://discord.com/developers/applications" },
   plaid: { name: "Plaid", gives: "The bank feed, an extra on a shop’s plan.", site: "https://dashboard.plaid.com/developers/keys", go: "launch" },
+  "google-wallet": { name: "Google Wallet", gives: "Shop cards on customers’ Android phones.", site: "https://pay.google.com/business/console", go: "launch" },
   twilio: { name: "Twilio", gives: "Booking reminders by text, paid by each shop.", site: "https://console.twilio.com/", go: "launch" },
 });
 const GROUPS = {

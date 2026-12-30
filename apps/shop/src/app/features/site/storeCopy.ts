@@ -1762,6 +1762,8 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "accountShopCardCode", label: "Shop card: what a screen reader calls the code", default: "Code to scan at the counter" },
       { key: "accountShopCardFailed", label: "Shop card: it didn't open", default: "Your card didn't open. Check your connection, then try again." },
       { key: "accountShopCardNone", label: "Shop card: the shop has none now", default: "There's no card to show right now." },
+      { key: "accountShopCardGoogle", label: "Shop card: what a screen reader calls Google's button", default: "Add to Google Wallet" },
+      { key: "accountShopCardGoogleFailed", label: "Shop card: Google Wallet didn't open", default: "Google Wallet didn't open. Try again, or show the card from here." },
       { key: "accountCards", label: "Menu and heading: gift cards", default: "Gift cards" },
       { key: "accountCardsAtCheckout", label: "Waiting for you: gift card note", default: "Ready to use at checkout" },
       { key: "accountCardsHow", label: "Gift cards: how to use them", default: "When you check out signed in, your gift card is one tap away. You can also type its code." },

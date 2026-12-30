@@ -176,6 +176,19 @@ const KEY_STEPS = {
       settingStep(key), DEPLOY_STEP,
     ],
   }),
+  "google-wallet": (key) => ({
+    title: "Turn on shop cards in Google Wallet",
+    why: "Customers add a shop's card to the wallet on their Android phone. One sign-up covers every shop.",
+    action: { href: key.getIt, words: "Open Google's wallet page" },
+    how: [
+      { text: "Sign up as Colophon and open Google Wallet API. Copy the issuer number at the top." },
+      { text: "Under Users, invite this account as a Developer:", copy: "platform-wallet@lmb-platform-prod.iam.gserviceaccount.com" },
+      { text: "In Google Cloud, turn on the Google Wallet API.", href: "https://console.cloud.google.com/apis/library/walletobjects.googleapis.com?project=lmb-platform-prod", linkWords: "Open it" },
+      { text: "In GitHub, add the issuer number to the server settings:", copy: "GOOGLE_WALLET_ISSUER=…", href: SETTINGS_PAGE, linkWords: "Open the server settings" },
+      settingStep(key), DEPLOY_STEP,
+      { text: "Until Google approves Colophon, only people you add as testers can add a card, and it says TEST ONLY. Ask for approval on the same page." },
+    ],
+  }),
 };
 
 function secretStep(key, { secretsPage }) {

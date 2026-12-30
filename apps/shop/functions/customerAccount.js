@@ -38,7 +38,7 @@ function openInvoices(orders) {
     .map((o) => ({ id: o.id, orderId: o.orderId || o.id, dueAt: o.invoice.dueAt || "", total: Number(o.total) || 0, expectedAmountMinor: o.expectedAmountMinor ?? null, expectedCurrency: o.expectedCurrency || null }));
 }
 
-function customerAccountActions({ db, hitLimit, LIMITS, orderRequestIdentity, shopTestMode = async () => false, today, sign = () => "$" }) {
+function customerAccountActions({ wallet = null, db, hitLimit, LIMITS, orderRequestIdentity, shopTestMode = async () => false, today, sign = () => "$" }) {
   const signedIn = async (req) => {
     const who = await orderRequestIdentity(req);
     const email = who?.email_verified === true ? normEmail(who.email) : "";
@@ -156,10 +156,26 @@ function customerAccountActions({ db, hitLimit, LIMITS, orderRequestIdentity, sh
   const handleAccountCard = action(async ({ uid, email }) => {
     if (!(await liveCard(db))) return { error: "off" };
     const profile = (await db.collection("customers").doc(uid).get()).data();
-    return { code: await cardOf(db, email, profile?.name) };
+    const code = await cardOf(db, email, profile?.name);
+    return { code, google: Boolean(wallet && (await wallet.open())) };
   });
 
-  return { handleAccountCard, handleAccountHome, handleAccountSaved, handleAccountAddresses, handleAccountBirthday };
+  // Action "accountWallet": { words, lang } → { link } to Google's own page, which adds their card (walletCards.js).
+  const handleAccountWallet = action(async ({ uid, email }, body) => {
+    if (!wallet || !(await liveCard(db))) return { error: "off" };
+    const profile = (await db.collection("customers").doc(uid).get()).data();
+    await cardOf(db, email, profile?.name);
+    const link = await wallet.add(email, { words: body.words, lang: body.lang });
+    return link ? { link } : { error: "failed" };
+  });
+
+  /** What someone's card may say about money: their points, and what is left on their gift cards. */
+  const cardMoney = async (email) => {
+    const [loyal, cards, testMode] = await Promise.all([points(email), db.collection("giftCards").where("recipientEmail", "==", email).limit(100).get(), Promise.resolve(shopTestMode()).catch(() => false)]);
+    return { points: loyal, giftMinor: ownCards(cards.docs.map((d) => d.data()), { testMode }).reduce((sum, card) => sum + card.balanceMinor, 0) };
+  };
+
+  return { cardMoney, handleAccountWallet, handleAccountCard, handleAccountHome, handleAccountSaved, handleAccountAddresses, handleAccountBirthday };
 }
 
 module.exports = { customerAccountActions, ownCards, openInvoices, LISTS };
