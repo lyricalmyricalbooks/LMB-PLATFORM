@@ -49,7 +49,7 @@ export function createPlannedWork({ admins, registry, state, email, settings, re
     for (const row of rows) {
       try {
         await email.sendPlatform({
-          kind, to: row.ownerEmail, shopId: row.shopId, idempotencyKey: `${kind}/${item.id}/${row.shopId}`,
+          kind, to: row.ownerEmail, shopId: row.shopId, idempotencyKey: `${kind}/${item.id}/${row.shopId}`, ...(kind === "work-planned" ? { until: item.endsAt } : {}),
           data: { pressName: row.pressName ?? row.shopId, words: item.words, wordsFr: item.wordsFr, note: item.note, startsAt: item.startsAt, endsAt: item.endsAt, zone: realTimeZone(row.timeZone) ?? EASTERN_TIME, link: `${base}/status/` },
         });
         told.push(row.shopId);
@@ -98,8 +98,8 @@ export function createPlannedWork({ admins, registry, state, email, settings, re
       if (!was) { await write([item, ...items]); await shown(); await record(by, "work-planned", { words, on: begins }); }
       if (tell) {
         const told = await send("work-planned", item, (await openShops()).filter((row) => !item.told.includes(row.shopId)));
-        item = { ...item, told: [...new Set([...item.told, ...told])] };
-        await write((await read()).map((i) => (i.id === item.id ? { ...i, told: item.told } : i)));
+        item = { ...item, tell: true, told: [...new Set([...item.told, ...told])] };
+        await write((await read()).map((i) => (i.id === item.id ? { ...i, tell: true, told: item.told } : i)));
       }
       return { id: item.id, told: item.told.length };
     },
@@ -117,7 +117,11 @@ export function createPlannedWork({ admins, registry, state, email, settings, re
     async off(claims, { id } = {}) {
       const item = await change(claims, id, "work-off", (i) => ({ ...i, off: at() }));
       await forget(id);
-      const told = item.told.length ? await send("work-off", item, (await openShops()).filter((row) => item.told.includes(row.shopId))) : [];
+      // Told at once, or later when its email had waited (services/email/waiting.js).
+      const heard = async (row) => item.told.includes(row.shopId) || Boolean(await email.went?.(`work-planned/${id}/${row.shopId}`));
+      const rows = [];
+      if (item.tell || item.told.length) for (const row of await openShops()) if (await heard(row)) rows.push(row);
+      const told = rows.length ? await send("work-off", item, rows) : [];
       return { id, told: told.length };
     },
 

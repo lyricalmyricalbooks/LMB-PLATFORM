@@ -296,3 +296,15 @@ test("an account that moves, or goes, while its email is being tried", async () 
     assert.deepEqual([...w.outbox.items.values()].map((item) => item.to), left);
   }
 });
+
+test("news of something that is over leaves instead of going, and one that went late is known to have gone", async () => {
+  const w = make({ answers: [...threeBusy, ...threeBusy] });
+  await assert.rejects(w.bill("work/1", { until: new Date(w.clock.ms + 30 * 60_000).toISOString() }));
+  await assert.rejects(w.bill("work/2"));
+  assert.equal(await w.email.went("work/2"), false);
+  w.clock.ms += HOUR;
+  const counts = await w.email.drainOutbox();
+  assert.deepEqual([counts.gone, counts.sent], [1, 1]);
+  assert.equal(await w.email.went("work/2"), true);
+  assert.equal(await w.email.went("work/1"), false);
+});
