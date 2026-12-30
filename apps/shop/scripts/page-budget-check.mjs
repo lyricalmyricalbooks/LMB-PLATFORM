@@ -45,6 +45,7 @@ export const PAGES = [
   "customers",
   "trade",
   "points",
+  "shopCard",
   "bookings",
   "takePayment",
   "discounts",
@@ -113,7 +114,7 @@ export const PAGES = [
 ];
 const SIZES = { laptop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } };
 // Every way to sell switched on and the alerts showing, so each page carries its busiest top.
-const QUERY = "alerts=1&ways=events,classes,giving,memberships,rentals";
+const QUERY = "alerts=1&ways=events,classes,giving,memberships,rentals&on=shopcard";
 
 /** Runs in the page: what sits above the first list or form of `main`. */
 export function measureTop() {

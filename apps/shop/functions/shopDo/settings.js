@@ -86,6 +86,7 @@ const PLACES = {
   customers: ["Customers", "store credit, points, one person's history"], trade: ["Trade accounts", "shops that resell your products: their prices, smallest order, how they pay, saying yes to one that asked"], inventory: ["Count"], catalog: ["Products", "a product's own page, photos, bulk changes, bringing products over"], collections: ["Collections"], filters: ["Filters", "which filters shoppers get, their names, order and colour groups"], launches: ["Launches", "something coming soon, its date, who is waiting for it"],
   countries: ["Prices by country", "what people pay in US dollars, euros or pounds"], languages: ["Languages", "the shop's words in Spanish, French or German"],
   points: ["Points", "what buying earns, the reward, who is close to one, bonus weeks, the birthday treat"],
+  shopCard: ["Shop card", "the card customers keep on their phone: its colour and picture, what it shows, who has it, the sign to print"],
   discounts: ["Discounts"], giftCards: ["Gift cards", "make, change or resend one"], newsletter: ["Newsletter"], tellFriend: ["Tell a friend"], bringBack: ["Bring people back"], linkPage: ["Link page", "the page behind the link in an Instagram or TikTok bio: what is on it, its order, photo and layout"], campaignLinks: ["Campaign links", "a short link or QR code for a poster or a post, and what it sold"],
   reviews: ["Reviews", "approve, hide, reply"], messages: ["Messages", "read, answer, archive"],
   bookings: ["Bookings", "make a booking, block time, rooms, packs, waiting list"], takePayment: ["Take a payment"],

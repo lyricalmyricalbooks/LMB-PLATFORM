@@ -51,6 +51,8 @@
 //                        Bookkeeping › Transactions offers the bank feed. Unset: the card says "Opening soon".
 //   PLATFORM_TEXTS_URL   the platform's texts door (https, LMB-PLATFORM services/texts, Services plan phase 7). Set:
 //                        Bookings can send reminders by text, billed at cost. Unset: the switch says "Opening soon".
+//   PLATFORM_WALLET_URL  the platform's wallet door (https, LMB-PLATFORM services/wallet). Set: customers can add their
+//                        shop card to Google Wallet once the platform has it on. Unset: no button.
 //   PLATFORM_ACCOUNTING_URL the platform bookkeeping service's address (https, LMB-PLATFORM services/accounting, plan
 //                        7.15). Set: Settings › Bookkeeping can connect QuickBooks. Unset: the page stays hidden.
 //   PLATFORM_EMAIL_URL   the platform email service's shop door (https). Set: when the shop hasn't connected its own
@@ -188,6 +190,7 @@ function readShopConfig(env = {}) {
     platformAppsUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_APPS_URL)) ? text(env.PLATFORM_APPS_URL).replace(/\/+$/, "") : "",
     platformBankFeedUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_BANK_FEED_URL)) ? text(env.PLATFORM_BANK_FEED_URL).replace(/\/+$/, "") : "",
     platformTextsUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_TEXTS_URL)) ? text(env.PLATFORM_TEXTS_URL).replace(/\/+$/, "") : "",
+    platformWalletUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_WALLET_URL)) ? text(env.PLATFORM_WALLET_URL).replace(/\/+$/, "") : "",
     platformHelperUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_HELPER_URL)) ? text(env.PLATFORM_HELPER_URL).replace(/\/+$/, "") : "",
     platformReceiptsUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_RECEIPTS_URL)) ? text(env.PLATFORM_RECEIPTS_URL).replace(/\/+$/, "") : "",
     platformAccountsUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_ACCOUNTS_URL)) ? text(env.PLATFORM_ACCOUNTS_URL).replace(/\/+$/, "") : "",

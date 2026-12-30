@@ -157,6 +157,7 @@ const Inventory = lazy(() => import("./Inventory").then(m => ({ default: m.Inven
 const OrdersDesk = lazy(() => import("./OrdersDesk.tsx").then(m => ({ default: m.OrdersDesk })));
 const LanguagesPage = lazy(() => import("./languages/LanguagesPage").then(m => ({ default: m.LanguagesPage })));
 const CountriesPage = lazy(() => import("./countries/CountriesPage").then(m => ({ default: m.CountriesPage })));
+const ShopCardPage = lazy(() => import("./shopcard/ShopCardPage").then(m => ({ default: m.ShopCardPage })));
 const PointsPage = lazy(() => import("./points/PointsPage").then(m => ({ default: m.PointsPage })));
 const TradeAccounts = lazy(() => import("./trade/TradeAccounts").then(m => ({ default: m.TradeAccounts })));
 const RepeatDeliveries = lazy(() => import("./repeats/RepeatDeliveries").then(m => ({ default: m.RepeatDeliveries })));
@@ -486,6 +487,7 @@ export function Dashboard() {
     ...(repeatsOn ? [] : ["repeats"]),
     ...(tradeOn ? [] : ["trade"]),
     ...(pointsOn ? [] : ["points"]),
+    ...(features.on.includes("shopcard") ? [] : ["shopCard"]),
     ...(countriesOn ? [] : ["countries"]),
     ...(languagesOn ? [] : ["languages"]),
     ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]),
@@ -1320,6 +1322,7 @@ export function Dashboard() {
         onOpenStudio={(at) => { setStudioLocation({ ...at, key: Date.now() }); setActiveTab("settings"); setSettingsTab("designer"); }} />;
       case "bringBack": return settings ? <BringBack settings={settings} /> : <LoadingState label="Loading…" />;
       case "trade": return !tradeOn ? <EmptyState title="Trade accounts is switched off" description="Switch it on to sell to other shops at trade prices." action={extrasButton} /> : <TradeAccounts onOpenCustomer={showCustomer} />;
+      case "shopCard": return !features.on.includes("shopcard") ? <EmptyState title="The shop card isn't on for your shop" description="It is being tried in a few shops first." /> : settings ? <ShopCardPage settings={settings} has={{ points: pointsOn, visit: bookingsOn, plan: membershipsOn }} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "points": return !pointsOn ? <EmptyState title="Points is switched off" description="Switch it on to give customers points when they buy." action={extrasButton} /> : <PointsPage settings={settings} bookings={bookingsOn} onOpenCustomer={showCustomer} />;
       case "languages": return !languagesOn ? <EmptyState title="More languages is switched off" description="Switch it on to let people read your shop in Spanish, French or German." action={extrasButton} /> : settings ? <LanguagesPage settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "countries": return !countriesOn ? <EmptyState title="Prices by country is switched off" description="Switch it on to set what people pay in US dollars, euros or pounds." action={extrasButton} /> : settings ? <CountriesPage settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;

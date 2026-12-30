@@ -238,6 +238,8 @@ const PHRASES_FR = Object.freeze({
   "Payment Verified": "Paiement vérifié",
   "Payment Instructions": "Instructions de paiement",
   "Pre-order": "Précommande",
+  "Keep our card on your phone": "Gardez notre carte sur votre téléphone",
+  "Open your card": "Ouvrir votre carte",
   "What you told us": "Ce que vous nous avez dit",
   "Sold by": "Vendu par",
   "Keep this email as your record of the sale.": "Gardez ce courriel comme preuve de la vente.",

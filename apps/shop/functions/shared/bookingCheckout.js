@@ -103,6 +103,9 @@ function validateSplitTenders(grandTotalMinor, tenders) {
         if (!Number.isInteger(t.amountMinor) || t.amountMinor <= 0) {
             return { ok: false, problem: "Each payment part must be above zero." };
         }
+        if (t.method === "giftCard" && !String(t.code || "").trim()) {
+            return { ok: false, problem: "Type the code on the gift card." };
+        }
         total += t.amountMinor;
     }
     if (total !== target) {

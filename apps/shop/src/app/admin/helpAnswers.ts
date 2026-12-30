@@ -224,6 +224,7 @@ const FIRST: Record<string, string> = {
   customers: "customers",
   "trade accounts": "trade",
   points: "points",
+  "shop card": "shopCard",
   "prices by country": "countries",
   languages: "languages",
   books: "catalog",

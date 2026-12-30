@@ -12,7 +12,9 @@ export type OwnPoints = { balance: number; toNext: number; rewardMinor: number; 
 export type OwnInvoice = { id: string; orderId: string; dueAt: string; total: number; expectedAmountMinor?: number | null; expectedCurrency?: string | null };
 export type AccountHome = { saved: string[]; addresses: SavedAddress[]; giftCards: OwnCard[]; points: OwnPoints | null; trade: { name: string; terms: number; invoices: OwnInvoice[] } | null; reviewed: string[]; deliveries?: boolean;
   /** Only while the shop sends a birthday treat: the day they told us ("MM-DD", or ""), and what they get. */
-  birthday?: { day: string; offer: string } | null };
+  birthday?: { day: string; offer: string } | null;
+  /** Only while the shop has a shop card (account/ShopCard.tsx): what it says beside points and gift cards. */
+  card?: { name: string; visit: string; plan: string } | null };
 
 export const loadAccountHome = async (): Promise<AccountHome | null> => {
   const home = await customerAsk({ action: "accountHome" });

@@ -961,6 +961,7 @@ export const adminApi = {
       accountChoices: _ownedByAccountsPage,
       checkoutQuestions: _ownedByQuestionsPage,
       linkPage: _ownedByLinkPage,
+      shopCard: _ownedByShopCard,
       ...ownedHere
     } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);

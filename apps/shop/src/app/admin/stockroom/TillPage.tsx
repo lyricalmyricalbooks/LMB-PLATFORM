@@ -39,6 +39,9 @@ import { FindCustomer, HoldDialog, WhoSells, canLine } from "./TillPeople";
 import { plainError } from "../plainError";
 import "./stockroom.css";
 import "./till.css";
+import toast from "react-hot-toast";
+import { cleanCardCode } from "../../../shared/shopCard";
+import { useAdminFeatures } from "../featuresApi";
 import { SHOP_CURRENCY } from "../moneySign";
 import { useBookingsOn } from "../bookingsApi";
 import { CheckInDialog } from "../CheckInDialog";
@@ -113,6 +116,18 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
     if (!who || known) return;
     tillCounterApi.look(who.email).then((c) => { if (asked.current === who.email) setCan(c); },
       (e) => { console.warn("[admin] till customer", e); if (asked.current === who.email) setCan("failed"); });
+  };
+
+  // A shop card on the customer's phone (Customers › Shop card): typed, scanned with a hand scanner, or with the camera.
+  const cardsOn = useAdminFeatures().on.includes("shopcard");
+  const [finding, setFinding] = useState(false);
+  const scanCard = async (code: string) => {
+    if (finding) return;
+    if (!isOnline) { toast.error("Cards need the internet. The sale can go on without a name."); return; }
+    setFinding(true);
+    try { const { email, name, can: theirs } = await tillCounterApi.person(code); pickCustomer({ email, name, card: true }, theirs); toast.success(`It’s ${name || email}`); }
+    catch (e) { if (!(e instanceof TillRefusal)) console.warn("[admin] shop card", e); toast.error(e instanceof TillRefusal ? e.message : "That card couldn’t be read. Try again, or find them by name."); }
+    finally { setFinding(false); }
   };
 
   const [held, setHeldState] = useState<HeldSale[]>(() => readHeld());
@@ -198,7 +213,7 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
         if (sale.lines.every((l) => l.stored)) {
           if (sale.key) setOutbox(tell(outbox(), {
             op: "sold", key: sale.key, at: now(),
-            sale: { email: sale.customer?.email || "", name: sale.customer?.name || "", num: sale.num, paidMinor: sale.paidMinor || 0, soldBy: sale.soldBy || "", day: sale.day },
+            sale: { email: sale.customer?.email || "", name: sale.customer?.name || "", num: sale.num, paidMinor: sale.paidMinor || 0, soldBy: sale.soldBy || "", day: sale.day, ...(sale.customer?.card ? { scanned: true } : {}) },
           }));
           setQueue(queueRef.current.filter((s) => !(s.num === sale.num && s.at === sale.at)));
         }
@@ -327,10 +342,12 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
       )}
 
       <section className="rp-till-shelf" aria-label={w("Books")}>
-        <input ref={search} type="search" className="rp-till-search" placeholder="Search or scan a barcode…" aria-label="Search or scan a barcode"
+        <input ref={search} type="search" className="rp-till-search" placeholder={cardsOn ? "Search, or scan a product or a card…" : "Search or scan a barcode…"} aria-label={cardsOn ? "Search, or scan a product or a card" : "Search or scan a barcode"} aria-busy={finding || undefined}
           value={query} onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.key !== "Enter") return;
+            const card = cardsOn ? cleanCardCode(query) : "";
+            if (card) { void scanCard(card); setQuery(""); return; }
             const hit = findItems(items, query);
             if (hit.length === 1) { add(hit[0].id); setQuery(""); return; }
             const arrival = bookingsOn && !hit.length ? cleanCheckInCode(query) : "";
@@ -377,7 +394,7 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
               <div><strong>{customer.name || customer.email}</strong><p role="status">{canLine(can, customer)}</p></div>
               <button type="button" onClick={() => pickCustomer(null)} aria-label={`Take ${customer.name || customer.email} off this sale`}><X size={18} aria-hidden /></button>
             </div>
-            : lines.length > 0 && <button type="button" className="rp-till-addwho" onClick={() => setFindOpen(true)}><UserPlus size={18} aria-hidden />Add the customer</button>}
+            : (lines.length > 0 || cardsOn) && <button type="button" className="rp-till-addwho" onClick={() => setFindOpen(true)}><UserPlus size={18} aria-hidden />Add the customer</button>}
           {lines.length === 0
             ? <div className="rp-till-empty"><span aria-hidden="true"><ShoppingBag size={26} /></span><p>{w("Tap a book to add it.")}</p></div>
             : <ul className="rp-till-lines">
@@ -444,7 +461,7 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
 
       <PaySheet open={payOpen && lines.length > 0} totals={totals} customer={customer} can={know} online={isOnline} onClose={() => setPayOpen(false)} onCharge={charge} />
 
-      {findOpen && <FindCustomer online={isOnline} onClose={() => setFindOpen(false)} onPick={pickCustomer} />}
+      {findOpen && <FindCustomer online={isOnline} onClose={() => setFindOpen(false)} onPick={pickCustomer} onCard={cardsOn ? (code) => { setFindOpen(false); void scanCard(code); } : undefined} />}
       {holdOpen && <HoldDialog onClose={() => setHoldOpen(false)} onHold={hold} />}
       {whoOpen && <WhoSells names={sellers} now={selling} sold={soldToday} onClose={() => setWhoOpen(false)} onPick={(n) => { setSeller(n); setWhoOpen(false); }} onNames={namesChanged} />}
 

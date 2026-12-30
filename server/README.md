@@ -226,6 +226,19 @@ Julian, once:
 Prices are settings, in millionths of a dollar per text part: `TEXT_PART_MICROS_CAD` (16000) and
 `TEXT_PART_MICROS_USD` (11600). Change them if Twilio's price changes.
 
+## Shop cards in Google Wallet
+
+Optional (`services/wallet`). One sign-up covers every shop, and no key is stored. Until it is on, the shop card still opens
+in the customer's account. The Launch page has the same steps, with buttons.
+
+1. **Sign up as Colophon** at pay.google.com/business/console, open Google Wallet API and copy the issuer number.
+2. **Let the platform in.** Under Users, invite `platform-wallet@<platform project>.iam.gserviceaccount.com` as a Developer.
+   The deploy makes this account and lets the web door sign as it.
+3. **Turn on the Google Wallet API** in the platform's Google Cloud project.
+4. **Switch it on.** Add `GOOGLE_WALLET: "on"` and `GOOGLE_WALLET_ISSUER: "<number>"` to `SERVER_SETTINGS`.
+5. **Test, then ask Google for publishing access** on the same page. Before that, only testers you name can add a card and it
+   says TEST ONLY.
+
 ## Start updates at once
 
 Optional. The control room's Updates page starts Colophon's own runs on GitHub: an update to every shop, the test shops,

@@ -2407,10 +2407,20 @@ const { handleOrderReceipt, handleReturnLabel } = orderPaperActions({
 });
 
 // A signed-in customer's saved products, addresses, gift cards, points and trade account, on every device they use.
-const { handleAccountHome, handleAccountSaved, handleAccountAddresses, handleAccountBirthday } = customerAccountActions({
-  sign: () => shopSign(),
+const { cardMoney, handleAccountWallet, handleAccountCard, handleAccountHome, handleAccountSaved, handleAccountAddresses, handleAccountBirthday } = customerAccountActions({
+  sign: () => shopSign(), wallet: { open: () => walletCards.open(), add: (...args) => walletCards.add(...args) },
   db, hitLimit, LIMITS, orderRequestIdentity, shopTestMode: () => shopTestMode(), today: () => shopDate(new Date()),
 });
+
+// The shop card in Google Wallet, through the platform (PLATFORM_WALLET_URL); no button without the door.
+const walletCards = require("./walletCards").createWalletCards({
+  db, cardMoney: (email) => cardMoney(email), site: () => siteLink("/"), setupName: () => shopConfig.senderName, sign: () => shopSign(), zone: () => shopTimeZone(),
+  door: require("./walletCards").walletDoor({ url: shopConfig.platformWalletUrl, shopId: platformShopId, serviceKey: platformServiceKey }),
+});
+// A card in someone's wallet follows their points and gift cards (its visit: bookingHooksOut; the shop's look: onPoliciesChanged).
+exports.walletPoints = onDocumentWritten({ document: "loyalty/{key}", timeoutSeconds: 60, secrets: withPlatformKey([]) }, event => walletCards.pointsMoved(event.params.key, event.data?.before?.data?.(), event.data?.after?.data?.()));
+const cardNotes = require("./cardNotes").createCardNotes({ db, wallet: walletCards, setupName: () => shopConfig.senderName });
+exports.walletGiftCards = onDocumentWritten({ document: "giftCards/{cardId}", timeoutSeconds: 60, secrets: withPlatformKey([]) }, event => walletCards.freshenFor([event.data?.before?.data?.()?.recipientEmail, event.data?.after?.data?.()?.recipientEmail]));
 
 const { handleStockistPricing, handleStockistStatus } = stockistActions({ db, LIMITS, hitLimit, canViewOrder, orderRequestIdentity, orderRequestKey, priceOrder: (...args) => priceOrder(...args) });
 // The trade order page: a shop's own prices, asking to join, and the email that says it is approved (tradeDesk.js).
@@ -2871,6 +2881,7 @@ const { handleDigitalUpdate } = digitalUpdateActions({
 });
 
 const { handleNewsletterSignup, handleNewsletterConfirm, handlePrivacyRequest, handlePrivacyAdmin, handleMyData } = privacyActions({
+  forgetWallet: (key) => walletCards.forget(key),
   db, admin, ADMIN_TO, GIFT_CARD_PERSONAL, LIMITS, RESEND_API_KEY, claimEmailSendDetailed, confirmationEmail,
   confirmedRecord, escapeHtml, findByEmailData, footerAddress, giftCardsFor, hitLimit, marketingUnsubscribeKey,
   neverPaid, normMarketingEmail, optOutId, pendingRecord, privacyRequestRecord, publicOutboxEntry,
@@ -2950,6 +2961,8 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   orderRequest: handleOrderRequest,
   orderAddress: handleOrderAddress,
   accountHome: handleAccountHome,
+  accountCard: handleAccountCard,
+  accountWallet: handleAccountWallet,
   accountSaved: handleAccountSaved,
   accountAddresses: handleAccountAddresses,
   accountBirthday: handleAccountBirthday,
@@ -2967,6 +2980,8 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   answerDispute: handleAnswerDispute,
   till: handleTill,
   pointsPage: require("./pointsDesk").pointsDesk({ db, requireAdmin, publicErrorMessage, currency: shopCurrency }).handlePointsPage,
+  shopCardPage: require("./customerCards").shopCardPage({ db, requireAdmin, publicErrorMessage, today: () => shopDate(), notes: cardNotes }),
+  shopCardNote: require("./cardNotes").shopCardNote({ notes: cardNotes, requireAdmin, publicErrorMessage }),
   invoicePay: handleInvoicePay,
   bookingsAdmin: (req, res) => bookingDesk.handleAdmin(req, res),
   bookingsDesk: (req, res) => bookingDesk.handleDesk(req, res),
@@ -4917,7 +4932,7 @@ async function handleOrderUpdated(event) {
       const sellerWebsite = (await db.collection("settings").doc("website").get().catch(() => null))?.data?.() || {};
       const sellerBlock = sellerSection(sellerWebsite, siteLink, shopConfig.senderName, say);
       const keysSection = licenceKeysEmailSection(order, { escapeHtml, say });
-      const combinedSection = [preorderSection, deliverySection, answersSection(order, say), paymentConfirmedSection, downloadSection, keysSection, digitalConsentSection(order, say), socialEmailSection(sellerWebsite, say), sellerBlock].filter(Boolean).join("\n");
+      const combinedSection = [preorderSection, deliverySection, answersSection(order, say), paymentConfirmedSection, downloadSection, keysSection, digitalConsentSection(order, say), await require("./customerCards").cardEmailSection(db, { say, siteLink, escapeHtml }), socialEmailSection(sellerWebsite, say), sellerBlock].filter(Boolean).join("\n");
 
       const compiled = compileEmailTemplate("order_confirmation", notificationSettings, {
         customer_name: order.customer.name || "there",
@@ -5986,12 +6001,13 @@ exports.onOrderInventoryPush = onDocumentWritten({ document: "orders/{orderId}",
 
 // Send bookings to other apps (Bookings plan 4, 5.8): a new, moved or cancelled booking is posted to the owner's
 // addresses (bookingHooks.js). Never throws: a failed delivery waits in the queue for bookingSweep.
-exports.bookingHooksOut = onDocumentWritten({ document: "bookings/{bookingId}", timeoutSeconds: 60 }, async event => {
+exports.bookingHooksOut = onDocumentWritten({ document: "bookings/{bookingId}", timeoutSeconds: 60, secrets: withPlatformKey([]) }, async event => {
   const before = event.data?.before?.exists ? event.data.before.data() : null;
   const after = event.data?.after?.exists ? event.data.after.data() : null;
   const out = await bookingDesk.bookingChanged(event.params.bookingId, before, after).catch(err => { console.warn("bookingHooksOut:", err?.message || err); return {}; });
   const when = start => (Date.parse(start) ? new Date(start).toLocaleString("en-CA", { timeZone: shopTimeZone(), weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
   await phoneAlerts.alert("bookings", bookingAlertWords(event.params.bookingId, before, after, when));
+  await walletCards.freshenFor([before?.customer?.email, after?.customer?.email]);
   if (out.queued) console.warn(`bookingHooksOut: booking ${event.params.bookingId} not delivered to ${out.queued} app(s) yet; the sweep tries again.`);
 });
 
@@ -6035,6 +6051,7 @@ exports.bankFeedSweep = onSchedule({ schedule: "every 3 hours", name: "bankFeedS
 // Bookings (beta): a paid booking's hold is confirmed once paid, or its time freed when the hold runs out (bookings.js).
 exports.bookingSweep = onSchedule({ schedule: "every 5 minutes", name: "bookingSweep", timeoutSeconds: 120, secrets: withPlatformKey([RESEND_API_KEY]) }, async () => {
   const every15 = Math.floor(Date.now() / 60_000) % 15 < 5;
+  if (every15) await walletCards.pastVisits();
   if (await bookingDesk.featureOn()) {
     const out = await bookingDesk.sweepHolds();
     if (out.confirmed || out.freed) console.log(`bookingSweep: ${out.confirmed} confirmed, ${out.freed} freed`);
@@ -6162,10 +6179,11 @@ async function keepChanges(changes, about = null) {
   for (const change of changes) batch.set(db.collection("change-history").doc(), historyEntry(change, { at, about }));
   await batch.commit();
 }
-exports.onPoliciesChanged = onDocumentWritten({ document: "settings/website" }, async event => {
+exports.onPoliciesChanged = onDocumentWritten({ document: "settings/website", secrets: withPlatformKey([]) }, async event => {
   const before = event.data?.before?.exists ? event.data.before.data() : {};
   const after = event.data?.after?.exists ? event.data.after.data() : {};
   await keepChanges(require("./changeHistory").settingsChanges(before, after));
+  await walletCards.lookChanged(before, after);
 });
 
 const catalogChangedBooks = catalogChanged("books", { publishedOnly: true });

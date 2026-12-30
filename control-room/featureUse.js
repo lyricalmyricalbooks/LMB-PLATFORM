@@ -78,6 +78,7 @@ export async function shopUse(row, { shopData, stockroomData = null, installs = 
     count("giftcards", cards.filter((c) => c.isTest !== true && c.enabled !== false && Number(c.balanceMinor) > 0).length);
     use("trade", trade);
     count("wallview", (await shopData.find(id, "books", { where: [["wallView.on", "==", true]], limit: MAX_COUNTED, select: ["wallView.on"] })).length);
+    count("shopcard", (await shopData.find(id, "shopCards", { limit: MAX_COUNTED, select: ["at"] })).length);
     use("paylinks", links);
     use("collections", some(website?.collections));
     const design = { ...website?.design, ...website?.design?.storefront };

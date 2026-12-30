@@ -14,6 +14,7 @@ export function AccountMenu({ design, home, choices, onSignOut }: { design: any;
   const membership = useMembershipsLive();
   const items: [string, string, boolean][] = [
     [ACCOUNT_PATHS.home, "accountOrdersMenu", ["home", "orders", "order"].includes(view)],
+    ...(home?.card || view === "card" ? [[ACCOUNT_PATHS.card, "accountShopCard", view === "card"] as [string, string, boolean]] : []),
     ...(home?.deliveries || view === "deliveries" ? [[ACCOUNT_PATHS.deliveries, "accountRepeats", view === "deliveries"] as [string, string, boolean]] : []),
     ...(bookings || view === "bookings" ? [[ACCOUNT_PATHS.bookings, "accountBookingsMenu", view === "bookings"] as [string, string, boolean]] : []),
     ...(membership || view === "membership" ? [[ACCOUNT_PATHS.membership, "accountMemberHeading", view === "membership"] as [string, string, boolean]] : []),

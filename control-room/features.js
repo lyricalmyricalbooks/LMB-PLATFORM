@@ -54,6 +54,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("newmenus", "New lists and calendars", "One clear look for lists, menus and dates.", "list", "The menus from before, and the browser’s own lists and calendars, show again. Nothing anyone saved changes.", { starts: "off", asked: true }),
     f("newshipping", "New shipping pages", "Prices by place, and one page to make a profile.", "truck", "Owners go back to the earlier pages. Every price and place they saved stays.", { starts: "off", asked: true }),
     f("wallview", "See it on your wall", "A print at its real size, on a shopper’s wall.", "image", "The button leaves every product page. The sizes owners filled in are kept.", { starts: "off", asked: true }),
+    f("shopcard", "Shop card", "A card on their phone, scanned at the till.", "card", "The card leaves customers’ accounts and the till. Every card made is kept.", { starts: "off", asked: true }),
     f("starterproducts", "Starting with no products", "Samples in the designer, bigger cards when few.", "box", "Samples were never in a shop. Products added from the designer stay."),
     f("wishlist", "Wishlist", "Shoppers keep things for later.", "heart"),
     f("backinstock", "Back in stock emails", "Tell people when it returns.", "bell", "The names already waiting are kept."),

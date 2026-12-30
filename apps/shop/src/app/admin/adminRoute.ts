@@ -22,6 +22,7 @@ export const ADMIN_TABS = [
   "customers",
   "trade",
   "points",
+  "shopCard",
   "inventory",
   "catalog",
   "collections",

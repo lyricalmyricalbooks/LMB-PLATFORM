@@ -3378,6 +3378,23 @@ if (new URLSearchParams(location.search).get("page") === "points") {
   api.setBirthdayTreat = async (choice: any) => { notes = { ...notes, birthday_treat: { ...notes.birthday_treat, ...choice } }; };
 }
 
+// Customers › Shop card (`&on=shopcard`): a card customers have (`&card=new`: not made yet, `&card=quiet`: made, nobody has
+// it yet, `&card=off`: switched off, `&card=noaccounts`, `&card=error`; cards in Google Wallet: `&card=wallet`, `&card=noted` once this week's note went, `&card=nophones`). Writes stay in memory.
+if (new URLSearchParams(location.search).get("page") === "shopCard") {
+  const kind = new URLSearchParams(location.search).get("card") || "", api = adminApi as any, readSettings = api.getSettings;
+  const { shopCardApi } = await import("../app/admin/shopcard/shopCardApi");
+  const { cleanShopCard } = await import("../shared/shopCard");
+  let shopCard: any = kind === "new" ? undefined : cleanShopCard({ on: kind !== "off", colour: "#1f4a3c", picture: "tiles" });
+  const none = { cards: 0, joined: 0, scans: 0, salesMinor: 0 };
+  shopCardApi.look = async () => { if (kind === "error") throw new Error("The card page didn't answer."); return kind === "new" || kind === "quiet" ? none : { cards: 148, joined: 31, scans: 62, salesMinor: 284000, phones }; };
+  const old = new Date(Date.now() - (kind === "noted" ? 2 : 16) * 86_400_000).toISOString();
+  const phones = kind === "nophones" ? { all: 0, nearly: 0, away: 0, note: null, nextAt: "" }
+    : ["wallet", "noted"].includes(kind) ? { all: 64, nearly: 6, away: 19, note: { text: "The winter glazes are out. Come and see.", at: old, cameIn: 9 }, nextAt: kind === "noted" ? new Date(Date.now() + 5 * 86_400_000).toISOString() : "" } : null;
+  shopCardApi.say = async (_text, to) => ({ sent: { all: 64, nearly: 6, away: 19 }[to] });
+  shopCardApi.save = async (next) => { shopCard = next; };
+  api.getSettings = async () => { const all = await readSettings(); return { ...all, shopCard, design: { ...all.design, ...(kind === "noaccounts" ? { customerAccounts: false } : {}) } }; };
+}
+
 // Sell in person: a busy afternoon (`&till=quiet`: no names, nothing on hold). `window.__tillTold` is what the server heard.
 if (new URLSearchParams(location.search).get("page") === "stockroom/pos" && new URLSearchParams(location.search).get("till")) {
   const { sampleTill } = await import("./sampleTill");

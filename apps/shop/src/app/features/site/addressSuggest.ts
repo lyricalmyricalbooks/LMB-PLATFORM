@@ -104,7 +104,7 @@ export function expandStreet(street: string): string {
   return out.join(" ");
 }
 
-const countryCodeOf = (country: string) => COUNTRIES.find(c => c.name === country || c.code === country.toUpperCase())?.code?.toLowerCase();
+export const countryCodeOf = (country: string) => COUNTRIES.find(c => c.name === country || c.code === country.toUpperCase())?.code?.toLowerCase();
 const countryNameOf = (code: string, fallback: string) => COUNTRIES.find(c => c.code === code.toUpperCase())?.name || fallback;
 
 /** The province/state the checkout drop-down uses for a provider's code or name. */

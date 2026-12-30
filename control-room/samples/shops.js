@@ -2406,6 +2406,24 @@ export default {
 ],
 "shops": null,
 "stopped": 0
+},
+{
+"id": "google-wallet",
+"state": "off",
+"needs": [
+{
+"kind": "setting",
+"name": "GOOGLE_WALLET=on",
+"there": false
+},
+{
+"kind": "setting",
+"name": "GOOGLE_WALLET_ISSUER",
+"there": false
+}
+],
+"shops": null,
+"stopped": 0
 }
 ]
 }
@@ -3444,6 +3462,16 @@ export default {
 },
 {
 "id": "newshipping",
+"scope": "off",
+"except": {}
+},
+{
+"id": "wallview",
+"scope": "off",
+"except": {}
+},
+{
+"id": "shopcard",
 "scope": "off",
 "except": {}
 },
@@ -5592,6 +5620,17 @@ export default {
 "setting": "TEXTS: \"on\"",
 "ready": false,
 "getIt": "https://console.twilio.com/",
+"events": null
+},
+{
+"id": "google-wallet",
+"label": "Shop cards in Google Wallet",
+"gives": "Customers add a shop's card to Google Wallet on their Android phone. Optional: until it is on, the card opens in their account.",
+"optional": true,
+"secret": null,
+"setting": "GOOGLE_WALLET: \"on\"",
+"ready": false,
+"getIt": "https://pay.google.com/business/console",
 "events": null
 },
 {

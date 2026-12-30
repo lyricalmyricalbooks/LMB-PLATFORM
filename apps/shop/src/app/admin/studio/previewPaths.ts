@@ -12,14 +12,14 @@ const FIXED: Record<string, string> = {
 };
 
 /** Settings, words and parts that are only on the thank-you page, after paying. */
-const AFTER_PAYING = /^(showThanksOffer$|co(Thanks|Continue$|OrderNumber|Success|TrackOrder|OrderPlaced|OrderConfirmed|Offer|Account|Pending|PaymentInstructions|CheckEmail|Finalizing|Confirm|PaymentProcessing|PreviousPaid)|checkout(Success|ThanksOffer|Friend|TrackOrder|Continue|AccountOffer|PaymentInstructions))/;
+const AFTER_PAYING = /^(showThanksOffer$|co(Thanks|Continue$|OrderNumber|Success|TrackOrder|OrderPlaced|OrderConfirmed|Offer|Account|Pending|PaymentInstructions|CheckEmail|Finalizing|Confirm|PaymentProcessing|PreviousPaid)|checkout(Success|ThanksOffer|ShopCard|Friend|TrackOrder|Continue|AccountOffer|PaymentInstructions))/;
 export const showsAfterPaying = (key: string) => AFTER_PAYING.test(key);
 /** Those only one of these pages has. The rest ("Thank you", the order number) are on every one, so the page shown stays. */
 const ONLY_WHEN: [RegExp, AfterPaying][] = [
   [/^(coOrderPlaced|coPending|coPaymentInstructions|coCheckEmail|checkoutPaymentInstructions)/, "later"],
   [/^(coPaymentProcessing|coFinalizing)/, "processing"],
   [/^coConfirmingSlow/, "slow"], [/^coConfirmingUnverified/, "unsure"], [/^coConfirming/, "checking"], [/^coPreviousPaid/, "again"],
-  [/^(coOrderConfirmed|coConfirmationSent|coOffer|showThanksOffer|checkoutThanksOffer|checkoutFriend)/, "paid"],
+  [/^(coOrderConfirmed|coConfirmationSent|coOffer|showThanksOffer|checkoutThanksOffer|checkoutShopCard|checkoutFriend)/, "paid"],
 ];
 export const afterPayingAs = (key: string): AfterPaying | undefined => ONLY_WHEN.find(([test]) => test.test(key))?.[1];
 

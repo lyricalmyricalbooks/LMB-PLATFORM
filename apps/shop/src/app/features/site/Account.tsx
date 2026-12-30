@@ -74,6 +74,7 @@ import { LatestOrder, OrderCards, OrderView } from "./account/AccountOrders";
 import { SavedItems, Suggestions } from "./account/SavedItems";
 import { SignInBox } from "./account/SignInBox";
 import { SIGN_IN_CSS } from "./account/signInStyle";
+import { CardBand, CardPage } from "./account/ShopCard";
 import { inAccountPreview, SAMPLE_PROFILE, SAMPLE_USER, sampleHome, sampleOrders, wantsSampleAccount } from "./account/accountPreview";
 
 type CustomerProfile = {
@@ -501,8 +502,9 @@ function AccountContent() {
   const name = firstName(profile, user);
   const heading = view === "order" ? (shownOrder ? orderTitle(shownOrder, copy) : copy("accountOrdersMenu"))
     : view === "home" ? (name ? copy("accountGreeting", { name }) : copy("accountTitle"))
-    : copy({ orders: "accountHistory", deliveries: "accountRepeats", saved: "accountWishlist", "gift-cards": "accountCards", trade: home?.trade || sampling ? "accountTradeTitle" : "accountTrade", details: "accountDetails", bookings: "accountBookingsMenu", membership: "accountMemberHeading" }[view]);
+    : copy({ orders: "accountHistory", deliveries: "accountRepeats", saved: "accountWishlist", "gift-cards": "accountCards", trade: home?.trade || sampling ? "accountTradeTitle" : "accountTrade", details: "accountDetails", bookings: "accountBookingsMenu", membership: "accountMemberHeading", card: "accountShopCard" }[view]);
   const shape = aspectRatioValue((design as any)?.storefront?.imageAspectRatio ?? (design as any)?.imageAspectRatio, "4 / 5");
+  const hasCard = !!home?.card && (settings as any)?.shopCard?.on === true;
   const waiting = <p role="status" className="fm-acct-sec fm-acct-wait"><Loader2 className="animate-spin" size={18} aria-hidden="true" /> {copy("accountHistoryLoading")}</p>;
   const failed = (
     <div role="alert" className="fm-acct-sec fm-acct-empty">
@@ -538,6 +540,7 @@ function AccountContent() {
           </div>
 
           {view === "home" && <>
+            {hasCard && home && <CardBand design={design} settings={settings} home={home} formatPrice={formatPrice} region="accountShopCard" />}
             {loadingData && !orders.length ? waiting
               : ordersError && !orders.length ? failed
               : latest ? <LatestOrder order={latest} design={design} books={books} onBuyAgain={buyAgain} />
@@ -615,6 +618,8 @@ function AccountContent() {
             <YourDataCard design={design} user={user} />
           </>}
 
+          {view === "card" && (home ? hasCard ? <CardPage design={design} settings={settings} home={home} formatPrice={formatPrice} />
+            : <div className="fm-acct-sec fm-acct-empty"><p className="fm-acct-soft">{copy("accountShopCardNone")}</p></div> : homeMissing)}
           {view === "bookings" && <AccountBookings design={design} user={user} />}
           {view === "membership" && <AccountMembership design={design} user={user} />}
         </main>

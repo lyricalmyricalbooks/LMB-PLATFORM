@@ -19,7 +19,8 @@ const TOKEN_SOURCES = new Set(["features/site/risoNoir.ts", "features/site/color
 const SHADOW_SOURCES = new Set(["components/sectionStyleHelpers.ts", "features/site/themeTokens.ts", "components/RichTextEditor.tsx"]);
 // Partner companies' own logo artwork (generated from shared/brand-logos): its colours belong to each company and must
 // never be recoloured, so they are not Studio colours. The storefront draws its payment icons in the shop's text colour.
-const BRAND_ARTWORK = new Set(["components/brand/brandLogos.ts", "components/brand/paymentMarks.ts"]);
+// The shop card's four ready-made pictures are drawings too: the owner picks one, or adds their own, in Customers › Shop card.
+const BRAND_ARTWORK = new Set(["components/brand/brandLogos.ts", "components/brand/paymentMarks.ts", "features/site/shopcard/CardPicture.tsx"]);
 
 function publicSources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {

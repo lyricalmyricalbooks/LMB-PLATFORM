@@ -20,6 +20,7 @@ import {
   HandCoins,
   Handshake,
   HeartHandshake,
+  IdCard,
   Inbox,
   KeyRound,
   Languages,
@@ -74,6 +75,8 @@ export const NAV: NavEntry[] = [
   { id: "trade", label: "Trade accounts", icon: Handshake },
   // Points for buying, the reward they turn into, and the birthday treat (points/PointsPage.tsx).
   { id: "points", label: "Points", icon: Star },
+  // The card customers keep on their phone, scanned at the till (shopcard/ShopCardPage.tsx).
+  { id: "shopCard", label: "Shop card", icon: IdCard },
   { id: "inventory", label: "Inventory", icon: Boxes },
   { id: "catalog", label: "Books", icon: BookOpen },
   // Collections (products round two, step 9): extra groups beside the categories, each with its own page.
@@ -191,6 +194,7 @@ export const MENU: Menu = [
     "customers",
     "trade",
     "points",
+    "shopCard",
     "discounts",
     "giftCards",
     "newsletter",
@@ -249,7 +253,7 @@ export const WEBSITE_SIDE: Menu = [
     "launches",
     "reviews",
   ] },
-  { label: "Customers", icon: Users, pages: ["customers", "trade", "points"] },
+  { label: "Customers", icon: Users, pages: ["customers", "trade", "points", "shopCard"] },
   // Simpler admin, change 6 (after Books, so a phone's first four pills stay Home, Orders, Messages, Books): every way to sell beyond products sits under one item, a pill for each one switched on.
   { label: "Ways to sell", icon: Shapes, pages: [
     "bookings",
@@ -394,7 +398,7 @@ export const BOTH_BY_BOOKINGS_SIDE: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview"] },
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
-  { label: "Clients", icon: Users, pages: ["customers", "trade", "points"] },
+  { label: "Clients", icon: Users, pages: ["customers", "trade", "points", "shopCard"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
   { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats"] },
   { label: "Books", icon: BookOpen, pages: [
@@ -425,7 +429,7 @@ export const BOTH_BY_PRODUCTS_SIDE: Menu = [
     "reviews",
   ] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
-  { label: "Customers", icon: Users, pages: ["customers", "trade", "points"] },
+  { label: "Customers", icon: Users, pages: ["customers", "trade", "points", "shopCard"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
   MARKETING,
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
@@ -433,7 +437,7 @@ export const BOTH_BY_PRODUCTS_SIDE: Menu = [
   { label: "Settings", icon: Settings, pages: [...SETTINGS_PAGES, S("sheets"), S("backups")], labels: { [S("sheets")]: "Sales spreadsheet" } },
 ];
 /** The shop-only admin (no stockroom) for a shop doing both: the five items with Calendar beside Orders. */
-const ORDERS_WITHOUT_BOOKINGS = ["orders", "repeats", "events", "classes", "giving", "memberships", "rentals", "customers", "trade", "points", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "linkPage", "campaignLinks", "socialPosts", "searchCheck", "messages"];
+const ORDERS_WITHOUT_BOOKINGS = ["orders", "repeats", "events", "classes", "giving", "memberships", "rentals", "customers", "trade", "points", "shopCard", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "linkPage", "campaignLinks", "socialPosts", "searchCheck", "messages"];
 export const BOTH_BY_BOOKINGS_MENU: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
@@ -574,6 +578,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   rentals: { title: "Rentals", description: "What you rent out, each unit's week, and who is picking up or bringing back." },
   customers: { title: "Customers", description: "Who buys from you, what they have spent, and who to win back." },
   trade: { title: "Trade accounts", description: "Shops that resell your products, what they pay, and what they owe." },
+  shopCard: { title: "Shop card", description: "Your shop on their phone, ready at the counter." },
   points: { title: "Points", description: "Money off for customers who come back, and who is close to it." },
   countries: { title: "Prices by country", description: "What people pay in US dollars, euros or pounds." },
   languages: { title: "Languages", description: "Let people read your shop in Spanish, French or German." },
