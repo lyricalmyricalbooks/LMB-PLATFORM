@@ -1,51 +1,51 @@
 /* Settings › Taxes › What's in each tax group (products round two, step 4). */
 .rp .tx-groups { display: grid; gap: 0; margin: 0; }
-.rp .tx-group { display: grid; gap: 4px 24px; padding: 14px 0; border-top: var(--rp-hair) solid var(--rp-divider); }
+.rp .tx-group { display: grid; gap: var(--rp-gap-2) var(--rp-gap-10); padding: var(--rp-gap-7) 0; border-top: var(--rp-hair) solid var(--rp-divider); }
 .rp .tx-group:first-child { border-top: 0; padding-top: 0; }
 .rp .tx-group dt { font: 600 var(--rp-text-md) var(--rp-font-body); color: var(--rp-text); }
-.rp .tx-group dd { display: grid; gap: 4px; margin: 0; color: var(--rp-text); font-size: var(--rp-text-sm); line-height: 1.5; }
+.rp .tx-group dd { display: grid; gap: var(--rp-gap-2); margin: 0; color: var(--rp-text); font-size: var(--rp-text-sm); line-height: 1.5; }
 @media (min-width: 900px) { .rp .tx-group { grid-template-columns: 220px 1fr; } }
 
 /* Sales tax setup (Sales tax + Tax centre plan, step 1): one question a screen, then what the checkout will charge. */
-.rp .tx-setup { display: grid; gap: 16px; }
-.rp .tx-question { display: grid; gap: 8px; }
+.rp .tx-setup { display: grid; gap: var(--rp-gap-8); }
+.rp .tx-question { display: grid; gap: var(--rp-gap-4); }
 .rp .tx-question h3 { margin: 0; font: 600 var(--rp-text-lg)/1.3 var(--rp-font-display); color: var(--rp-text); letter-spacing: -0.01em; }
 .rp .tx-why { margin: 0; color: var(--rp-text-muted); font-size: var(--rp-text-sm); line-height: 1.55; max-width: 52ch; }
-.rp .tx-answer { display: grid; gap: 16px; margin-top: 12px; }
-.rp .tx-checks { display: grid; gap: 10px; }
-.rp .tx-checks-states { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); max-height: 46vh; overflow: auto; padding: 4px 2px; }
+.rp .tx-answer { display: grid; gap: var(--rp-gap-8); margin-top: 12px; }
+.rp .tx-checks { display: grid; gap: var(--rp-gap-5); }
+.rp .tx-checks-states { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); max-height: 46vh; overflow: auto; padding: var(--rp-gap-2) var(--rp-gap-1); }
 .rp .tx-permits { display: grid; gap: 0; }
-.rp .tx-permit { display: grid; gap: 10px; padding: 14px 0; border-top: var(--rp-hair) solid var(--rp-divider); }
+.rp .tx-permit { display: grid; gap: var(--rp-gap-5); padding: var(--rp-gap-7) 0; border-top: var(--rp-hair) solid var(--rp-divider); }
 .rp .tx-permit:first-child { border-top: 0; padding-top: 0; }
-@media (min-width: 720px) { .rp .tx-permit { grid-template-columns: 140px 1fr 1fr; align-items: end; } .rp .tx-permit strong { padding-bottom: 12px; } }
+@media (min-width: 720px) { .rp .tx-permit { grid-template-columns: 140px 1fr 1fr; align-items: end; } .rp .tx-permit strong { padding-bottom: var(--rp-gap-6); } }
 .rp .tx-review { display: grid; margin: 12px 0 0; }
-.rp .tx-review > div { display: grid; grid-template-columns: 140px 1fr; gap: 16px; padding: 12px 0; border-top: var(--rp-hair) solid var(--rp-divider); }
+.rp .tx-review > div { display: grid; grid-template-columns: 140px 1fr; gap: var(--rp-gap-8); padding: var(--rp-gap-6) 0; border-top: var(--rp-hair) solid var(--rp-divider); }
 .rp .tx-review > div:first-child { border-top: 0; }
 .rp .tx-review dt { font: 600 var(--rp-text-md) var(--rp-font-body); color: var(--rp-text); font-variant-numeric: tabular-nums; }
 .rp .tx-review dd { margin: 0; color: var(--rp-text); font-size: var(--rp-text-sm); line-height: 1.5; }
-.rp .tx-summary-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.rp .tx-summary-head { display: flex; flex-wrap: wrap; gap: var(--rp-gap-6); align-items: center; justify-content: space-between; }
 .rp .tx-summary-head + .tx-review { margin-top: 8px; }
-.rp .tx-update { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 12px; padding: 12px 16px; border-radius: var(--rp-radius-md); background: var(--rp-tile-apricot); color: var(--rp-on-tile); font-size: var(--rp-text-sm); }
+.rp .tx-update { display: flex; flex-wrap: wrap; gap: var(--rp-gap-6); align-items: center; justify-content: space-between; margin-top: 12px; padding: var(--rp-gap-6) var(--rp-gap-8); border-radius: var(--rp-radius-md); background: var(--rp-tile-apricot); color: var(--rp-on-tile); font-size: var(--rp-text-sm); }
 .rp .rp-card .tx-why { margin-top: 12px; }
-.rp .tx-inline { display: grid; gap: 16px; }
-.rp .tx-inline-foot { display: flex; flex-wrap: wrap; gap: 8px; }
+.rp .tx-inline { display: grid; gap: var(--rp-gap-8); }
+.rp .tx-inline-foot { display: flex; flex-wrap: wrap; gap: var(--rp-gap-4); }
 @media (max-width: 560px) { .rp .tx-setup .rp-fk-choice { display: grid; grid-template-columns: 1fr 1fr; } .rp .tx-review > div { grid-template-columns: 110px 1fr; } }
 
 /* Tax rates by place: a line each, its other rates named under it, everything editable inside. */
 .rp .tx-places { margin: 0; padding: 0; list-style: none; }
 .rp .tx-places > li + li { border-top: 1px solid var(--rp-divider); }
-.rp .tx-places summary { display: flex; align-items: center; gap: 16px; min-height: 76px; padding: 10px 4px; cursor: pointer; list-style: none; }
+.rp .tx-places summary { display: flex; align-items: center; gap: var(--rp-gap-8); min-height: 76px; padding: var(--rp-gap-5) var(--rp-gap-2); cursor: pointer; list-style: none; }
 .rp .tx-places summary::-webkit-details-marker { display: none; }
 .rp .tx-places summary:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: var(--rp-corner-m); }
 .rp .tx-places summary > svg { flex: none; color: var(--rp-text-muted); transition: transform .16s ease; }
 .rp .tx-places details[open] > summary > svg { transform: rotate(180deg); }
-.rp .tx-code { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: var(--rp-corner-m); background: var(--rp-tile-sky); color: var(--rp-on-tile); font: 600 17px/1 var(--rp-font-body); letter-spacing: -0.01em; }
+.rp .tx-code { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: var(--rp-corner-m); background: var(--rp-tile-sky); color: var(--rp-on-tile); font: 600 var(--rp-type-lead)/1 var(--rp-font-body); letter-spacing: -0.01em; }
 .rp .tx-places > li:nth-child(3n + 2) .tx-code { background: var(--rp-tile-mint); }
 .rp .tx-places > li:nth-child(3n) .tx-code { background: var(--rp-tile-lilac); }
 .rp .tx-place { flex: 1; min-width: 0; }
-.rp .tx-place strong { display: block; font: 600 16px/1.35 var(--rp-font-body); letter-spacing: -0.01em; }
-.rp .tx-places small { display: block; margin-top: 2px; font: 400 13px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
+.rp .tx-place strong { display: block; font: 600 var(--rp-type-lead)/1.35 var(--rp-font-body); letter-spacing: -0.01em; }
+.rp .tx-places small { display: block; margin-top: 2px; font: 400 var(--rp-type-small)/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .tx-rate { flex: none; text-align: right; }
-.rp .tx-rate b { font: 600 22px/1.1 var(--rp-font-body); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.rp .tx-rate b { font: 600 var(--rp-type-heading)/1.1 var(--rp-font-body); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
 .rp .tx-places details > :not(summary) { margin: 2px 0 18px; }
-@media (max-width: 767px) { .rp .tx-places summary { gap: 12px; } .rp .tx-code { width: 44px; height: 44px; border-radius: var(--rp-corner-m); font-size: 15px; } }
+@media (max-width: 767px) { .rp .tx-places summary { gap: var(--rp-gap-6); } .rp .tx-code { width: 44px; height: 44px; border-radius: var(--rp-corner-m); font-size: var(--rp-type-body); } }

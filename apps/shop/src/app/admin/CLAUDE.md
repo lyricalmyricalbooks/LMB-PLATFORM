@@ -11,6 +11,7 @@ another admin call takes it from its own small file the same way. `adminApiImpor
 
 ### Look and components
 - One admin look (Colophon). Every admin colour is a `--rp-*` token with a day and a night value in `riso/adminThemes.css`; no other admin stylesheet names a colour (`riso/adminThemes.test.ts` also checks contrast). No look switch, nothing in `localStorage`.
+- Text sizes, gaps and padding read `--rp-type-*` and `--rp-gap-*` (`riso/adminThemes.css`; root `sizes.test.js` fails on a typed one; `docs/agent-notes/admin/2026-12-30-text-sizes.md`).
 - Compose `riso/components.tsx` and `riso/FormKit.tsx` (form pages, `CardsAsSections`); don't add a second kit or new `.admin-reso` compat rules, and never wrap `rp-*` chrome in `.admin-light`. Studio keeps its own look (`.rp:not(.studio-editor)`).
 - **A redesign is not finished until the screen compare is clean** (Julian, 28 December 2026, after redesigns that left screens out): photograph every screen before and after with `screens/README.md`, and give the owner every screen left unchanged with its reason. Never work from a hand-typed list of screens.
 - **A page stays calm as it grows (Julian, 4 December 2026, after the Products page needed a full redesign).** Every

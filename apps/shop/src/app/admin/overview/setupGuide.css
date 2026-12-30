@@ -2,34 +2,34 @@
    one white bento card, a count and a thin bar, then a row per task with a circle. The open task sits on the cream tint
    with its why and one button. Tokens only (adminThemes.css), so night mode follows. */
 
-.rp:not(.studio-editor) .rp-sg { display: grid; gap: 14px; margin-bottom: 16px; padding: 24px 24px 16px; min-width: 0;
+.rp:not(.studio-editor) .rp-sg { display: grid; gap: var(--rp-gap-7); margin-bottom: 16px; padding: var(--rp-gap-10) var(--rp-gap-10) var(--rp-gap-8); min-width: 0;
   border: var(--rp-stroke, 0) solid var(--rp-border-strong); border-radius: var(--rp-radius-lg, var(--rp-corner-l)); background: var(--rp-surface); color: var(--rp-text); }
-.rp:not(.studio-editor) .rp-sg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rp:not(.studio-editor) .rp-sg-head { display: flex; align-items: center; justify-content: space-between; gap: var(--rp-gap-6); }
 .rp:not(.studio-editor) .rp-sg-heading { min-width: 0; }
-.rp:not(.studio-editor) .rp-sg-heading h2 { margin: 0; font-family: var(--rp-font-display); font-weight: var(--rp-title-weight-sm, 600); font-size: 18px; line-height: 1.25;
+.rp:not(.studio-editor) .rp-sg-heading h2 { margin: 0; font-family: var(--rp-font-display); font-weight: var(--rp-title-weight-sm, 600); font-size: var(--rp-type-title); line-height: 1.25;
   letter-spacing: -0.02em; text-transform: none; color: var(--rp-text); }
-.rp:not(.studio-editor) .rp-sg-heading p { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: var(--rp-text-muted); max-width: 62ch; }
-.rp:not(.studio-editor) .rp-sg-tools { display: flex; flex: none; align-items: center; gap: 4px; }
+.rp:not(.studio-editor) .rp-sg-heading p { margin: 6px 0 0; font-size: var(--rp-type-body); line-height: 1.5; color: var(--rp-text-muted); max-width: 62ch; }
+.rp:not(.studio-editor) .rp-sg-tools { display: flex; flex: none; align-items: center; gap: var(--rp-gap-2); }
 .rp:not(.studio-editor) .rp-sg-collapse { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 999px; background: none;
   color: var(--rp-text); cursor: pointer; }
 .rp:not(.studio-editor) .rp-sg-collapse:hover { background: var(--rp-surface-2); }
 .rp:not(.studio-editor) .rp-sg-collapse svg { transition: transform 0.2s ease; }
 .rp:not(.studio-editor) .rp-sg-collapse:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 
-.rp:not(.studio-editor) .rp-sg-progress { display: flex; align-items: center; gap: 12px; font: 500 13px/1.2 var(--rp-font-body); color: var(--rp-text-muted); }
+.rp:not(.studio-editor) .rp-sg-progress { display: flex; align-items: center; gap: var(--rp-gap-6); font: 500 var(--rp-type-small)/1.2 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp:not(.studio-editor) .rp-sg-progress > span:first-child { flex: none; }
 .rp:not(.studio-editor) .rp-sg-bar { flex: 0 1 160px; height: 6px; border-radius: 999px; background: var(--rp-divider); overflow: hidden; }
 .rp:not(.studio-editor) .rp-sg-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--rp-text); transition: width 0.25s ease; }
 
-.rp:not(.studio-editor) .rp-sg-tasks { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.rp:not(.studio-editor) .rp-sg-tasks { display: grid; gap: var(--rp-gap-1); margin: 0; padding: 0; list-style: none; }
 .rp:not(.studio-editor) .rp-sg-task { border-radius: var(--rp-corner-m); }
 .rp:not(.studio-editor) .rp-sg-task[data-open="true"] { background: var(--rp-surface-2); }
 /* The next task wears the mint tint, so the eye lands on it. */
 .rp:not(.studio-editor) .rp-sg-task[data-next="true"][data-open="true"] { background: var(--rp-tile-mint, var(--rp-success-tint)); color: var(--rp-on-tile, var(--rp-text)); }
 .rp:not(.studio-editor) .rp-sg-task[data-next="true"][data-open="true"] :is(.rp-sg-task-body > p, .rp-sg-note, .rp-sg-skip) { color: inherit; }
 /* "When you have time": the optional extras, folded under one line. */
-.rp:not(.studio-editor) .rp-sg-task-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--rp-corner-m);
-  background: none; color: inherit; font: 500 15px/1.3 var(--rp-font-body); text-align: left; cursor: pointer; }
+.rp:not(.studio-editor) .rp-sg-task-head { display: flex; align-items: center; gap: var(--rp-gap-6); width: 100%; min-height: 44px; padding: var(--rp-gap-4) var(--rp-gap-6); border: 0; border-radius: var(--rp-corner-m);
+  background: none; color: inherit; font: 500 var(--rp-type-body)/1.3 var(--rp-font-body); text-align: left; cursor: pointer; }
 .rp:not(.studio-editor) .rp-sg-task:not([data-open="true"]) .rp-sg-task-head:hover { background: var(--rp-surface-2); }
 .rp:not(.studio-editor) .rp-sg-task-head:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: -2px; }
 .rp:not(.studio-editor) .rp-sg-task[data-open="true"] .rp-sg-task-title { font-weight: 600; }
@@ -37,7 +37,7 @@
 .rp:not(.studio-editor) .rp-sg-task[data-state="done"] .rp-sg-task-title,
 .rp:not(.studio-editor) .rp-sg-task[data-state="skipped"] .rp-sg-task-title { color: var(--rp-text-muted); }
 .rp:not(.studio-editor) .rp-sg-task[data-state="skipped"]:not([data-open="true"]) .rp-sg-task-title { text-decoration: line-through; text-decoration-color: var(--rp-border); }
-.rp:not(.studio-editor) .rp-sg-note { margin-left: auto; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
+.rp:not(.studio-editor) .rp-sg-note { margin-left: auto; font: 600 var(--rp-type-small)/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 
 /* The circle: dashed while to do, filled with a tick when done, a plain ring when skipped. */
 .rp:not(.studio-editor) .rp-sg-circle { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
@@ -45,11 +45,11 @@
 .rp:not(.studio-editor) .rp-sg-task[data-state="done"] .rp-sg-circle { border: 0; background: var(--rp-text); }
 .rp:not(.studio-editor) .rp-sg-task[data-state="skipped"] .rp-sg-circle { border-style: solid; border-color: var(--rp-divider); }
 
-.rp:not(.studio-editor) .rp-sg-task-body { display: grid; gap: 12px; padding: 0 16px 16px 44px; }
-.rp:not(.studio-editor) .rp-sg-task-body > p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--rp-text-muted); max-width: 64ch; }
-.rp:not(.studio-editor) .rp-sg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.rp:not(.studio-editor) .rp-sg-task-body { display: grid; gap: var(--rp-gap-6); padding: 0 var(--rp-gap-8) var(--rp-gap-8) 44px; }
+.rp:not(.studio-editor) .rp-sg-task-body > p { margin: 0; font-size: var(--rp-type-body); line-height: 1.55; color: var(--rp-text-muted); max-width: 64ch; }
+.rp:not(.studio-editor) .rp-sg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rp-gap-4) var(--rp-gap-6); }
 .rp:not(.studio-editor) .rp-sg-actions .rp-btn svg { margin-right: 2px; }
-.rp:not(.studio-editor) .rp-sg-skip { min-height: 36px; padding: 0 4px; border: 0; background: none; font: 600 14px/1 var(--rp-font-body); color: var(--rp-text-muted);
+.rp:not(.studio-editor) .rp-sg-skip { min-height: 36px; padding: 0 var(--rp-gap-2); border: 0; background: none; font: 600 var(--rp-type-body)/1 var(--rp-font-body); color: var(--rp-text-muted);
   text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .rp:not(.studio-editor) .rp-sg-inline { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .rp:not(.studio-editor) .rp-sg-inline:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
@@ -62,9 +62,9 @@
   .rp:not(.studio-editor) .rp-sg-bar > span, .rp:not(.studio-editor) .rp-sg-collapse svg { transition: none; }
 }
 @media (max-width: 640px) {
-  .rp:not(.studio-editor) .rp-sg { padding: 16px 18px 10px; }
+  .rp:not(.studio-editor) .rp-sg { padding: var(--rp-gap-8) var(--rp-gap-8) var(--rp-gap-5); }
   .rp:not(.studio-editor) .rp-sg-head { flex-wrap: wrap; }
   .rp:not(.studio-editor) .rp-sg-heading { flex: 1 1 180px; }
-  .rp:not(.studio-editor) .rp-sg-task-body { padding: 0 12px 14px 12px; }
+  .rp:not(.studio-editor) .rp-sg-task-body { padding: 0 var(--rp-gap-6) var(--rp-gap-7) var(--rp-gap-6); }
   .rp:not(.studio-editor) .rp-sg-bar { flex: 1 1 auto; }
 }

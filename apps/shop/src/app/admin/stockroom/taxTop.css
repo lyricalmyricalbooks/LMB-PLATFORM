@@ -11,7 +11,7 @@
 .rp-tax-tile p { margin: 0; }
 .rp-tax-tile-label { font-size: var(--rp-text-sm); }
 .rp-tax-tile-title { font-size: var(--rp-text-lg, 20px); font-weight: 600; }
-.rp-tax-tile-value { font-family: var(--rp-font-body); font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; font-size: clamp(22px, 16cqi, 42px); line-height: 1.1; white-space: nowrap; }
+.rp-tax-tile-value { font-family: var(--rp-font-body); font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; font-size: clamp(var(--rp-type-heading), 16cqi, 42px); line-height: 1.1; white-space: nowrap; }
 .rp-tax-tile-due { font-size: var(--rp-text-sm); }
 .rp-tax-tile-foot { font-size: var(--rp-text-sm); opacity: .8; }
 .rp-tax-progress { display: grid; gap: var(--rp-space-2); margin-top: auto; }
@@ -20,9 +20,9 @@
 .rp-tax-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--rp-chart); }
 .rp-tax-checks { list-style: none; margin: 0; padding: 0; display: grid; }
 .rp-tax-checks li { display: flex; justify-content: space-between; gap: var(--rp-space-3); padding: var(--rp-space-2) 0; border-top: 1px solid color-mix(in srgb, var(--rp-chart) 22%, transparent); font-size: var(--rp-text-sm); }
-.rp-tax-checks li { align-items: center; padding: 9px 0; font-size: 14px; }
+.rp-tax-checks li { align-items: center; padding: var(--rp-gap-5) 0; font-size: var(--rp-type-body); }
 .rp-tax-checks li:first-child { border-top: 0; }
-.rp-tax-checks strong { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font-size: 12.5px; line-height: 1.2; white-space: nowrap; }
+.rp-tax-checks strong { display: inline-flex; align-items: center; gap: var(--rp-gap-3); padding: var(--rp-gap-3) var(--rp-gap-6); border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font-size: var(--rp-type-small); line-height: 1.2; white-space: nowrap; }
 .rp-tax-checks strong[data-done] { background: color-mix(in srgb, var(--rp-surface) 40%, transparent); color: inherit; }
 .rp-tax-tile[data-tone="mint"] { --rp-corner-on: var(--rp-tile-mint); }
 .rp-tax-tiles[data-page] .rp-tileart[data-corner] { width: 84px; height: 60px; right: 18px; bottom: 16px; }
@@ -48,13 +48,13 @@
   .rp-tax-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rp-space-3); }
   .rp-tax-tiles > .rp-tax-tile[data-tone] { grid-column: 1 / -1; }
   .rp-tax-tiles > .rp-tax-tile:not([data-tone]) { padding: var(--rp-space-4); }
-  .rp-tax-tiles > .rp-tax-tile:not([data-tone]) .rp-tax-tile-value { font-size: clamp(18px, 13cqi, 28px); }
+  .rp-tax-tiles > .rp-tax-tile:not([data-tone]) .rp-tax-tile-value { font-size: clamp(var(--rp-type-title), 13cqi, var(--rp-type-display)); }
 }
 @media (max-width: 560px) { .rp-tax-bars { grid-template-columns: 1fr auto; } .rp-tax-bars .rp-tax-bar { grid-column: 1 / -1; grid-row: 2; } }
 /* The money year (Tax centre + Bookkeeping, 12 November 2026): ‹ 2023 2024 2025 2026 › in the page header. */
-.rp-yearswitch { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: var(--rp-surface); white-space: nowrap; }
+.rp-yearswitch { display: inline-flex; align-items: center; gap: var(--rp-gap-1); padding: var(--rp-gap-2); border-radius: 999px; background: var(--rp-surface); white-space: nowrap; }
 .rp-yearswitch button { border: 0; background: transparent; color: var(--rp-text); font: 600 var(--rp-text-sm)/1 var(--rp-font-body); border-radius: 999px; cursor: pointer; }
-.rp-yearswitch-year { padding: 9px 14px; font-variant-numeric: tabular-nums; }
+.rp-yearswitch-year { padding: var(--rp-gap-5) var(--rp-gap-7); font-variant-numeric: tabular-nums; }
 .rp-yearswitch-year[aria-pressed="true"] { background: var(--rp-inverse); color: var(--rp-on-inverse); }
 .rp-yearswitch-arrow { width: 32px; height: 32px; }
 .rp-yearswitch-arrow:hover:not(:disabled) { background: var(--rp-surface-2); }
@@ -70,10 +70,10 @@
   .rp-tax-tiles[data-page] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr); }
   .rp-tax-tiles[data-page] > .rp-tax-tile[data-tone="mint"] { grid-column: span 2; }
   .rp-tax-tiles[data-page] > .rp-tax-tile[data-tone="apricot"] { grid-column: 3; grid-row: 1 / span 2; }
-  .rp-tax-tiles[data-page] > .rp-tax-tile:not([data-tone]) .rp-tax-tile-value { font-size: clamp(22px, 12cqi, 34px); }
+  .rp-tax-tiles[data-page] > .rp-tax-tile:not([data-tone]) .rp-tax-tile-value { font-size: clamp(var(--rp-type-heading), 12cqi, var(--rp-type-hero)); }
 }
-.rp-tax-filings li > div { display: grid; gap: 2px; }
-.rp-tax-markfiled { padding: 6px 14px; border: 0; border-radius: 999px; background: var(--rp-tile-apricot, var(--rp-warning-tint)); color: var(--rp-on-tile, var(--rp-text)); font: 600 var(--rp-text-xs)/1.3 var(--rp-font-body); cursor: pointer; white-space: nowrap; }
+.rp-tax-filings li > div { display: grid; gap: var(--rp-gap-1); }
+.rp-tax-markfiled { padding: var(--rp-gap-3) var(--rp-gap-7); border: 0; border-radius: 999px; background: var(--rp-tile-apricot, var(--rp-warning-tint)); color: var(--rp-on-tile, var(--rp-text)); font: 600 var(--rp-text-xs)/1.3 var(--rp-font-body); cursor: pointer; white-space: nowrap; }
 .rp-tax-markfiled:hover:not(:disabled) { filter: brightness(.96); }
 .rp-tax-markfiled:disabled { opacity: .5; cursor: default; }
 .rp-tax-markfiled:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }

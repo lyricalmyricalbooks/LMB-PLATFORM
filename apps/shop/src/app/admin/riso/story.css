@@ -1,50 +1,50 @@
 /* A "how is it doing" drawer (story.tsx): figures in tiles and titled parts. Tokens only (adminThemes.test.ts). */
-.rp-story { display: grid; gap: 24px; }
+.rp-story { display: grid; gap: var(--rp-gap-10); }
 /* The shared look pads and colours every list of figures in a window; these are tiles of their own. */
-:root[data-admin-look="colophon"] .rp-dialog-body dl.rp-facts:not([class*="rp-skd"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; background: none; }
-:root[data-admin-look="colophon"] .rp-dialog-body dl.rp-facts:not([class*="rp-skd"]) > div { display: block; margin: 0; padding: 16px 18px; border: 0; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
+:root[data-admin-look="colophon"] .rp-dialog-body dl.rp-facts:not([class*="rp-skd"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rp-gap-5); margin: 0; padding: 0; background: none; }
+:root[data-admin-look="colophon"] .rp-dialog-body dl.rp-facts:not([class*="rp-skd"]) > div { display: block; margin: 0; padding: var(--rp-gap-8) var(--rp-gap-8); border: 0; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
 :root[data-admin-look="colophon"] .rp-dialog-body dl.rp-facts:not([class*="rp-skd"]) > [data-lead] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
-.rp-facts dt { font-size: 14px; line-height: 1.35; }
-.rp-facts dd { margin: 6px 0 0; font: 600 26px/1.1 var(--rp-font-body); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
-.rp-facts small { display: block; margin-top: 6px; font: 400 13px/1.35 var(--rp-font-body); letter-spacing: 0; color: var(--rp-text-muted); }
+.rp-facts dt { font-size: var(--rp-type-body); line-height: 1.35; }
+.rp-facts dd { margin: 6px 0 0; font: 600 var(--rp-type-heading)/1.1 var(--rp-font-body); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.rp-facts small { display: block; margin-top: 6px; font: 400 var(--rp-type-small)/1.35 var(--rp-font-body); letter-spacing: 0; color: var(--rp-text-muted); }
 .rp-facts [data-lead] :is(dt, small) { color: inherit; }
-.rp-storypart > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.rp:not(.studio-editor) .rp-storypart h3 { margin: 0; font: 600 16px/1.3 var(--rp-font-body); letter-spacing: -0.01em; text-transform: none; color: var(--rp-text); }
-.rp-storypart > header > span { font-size: 13px; color: var(--rp-text-muted); }
+.rp-storypart > header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--rp-gap-6); margin-bottom: 14px; }
+.rp:not(.studio-editor) .rp-storypart h3 { margin: 0; font: 600 var(--rp-type-lead)/1.3 var(--rp-font-body); letter-spacing: -0.01em; text-transform: none; color: var(--rp-text); }
+.rp-storypart > header > span { font-size: var(--rp-type-small); color: var(--rp-text-muted); }
 .rp-storylines { margin: 0; padding: 0; list-style: none; }
-.rp-storylines li { display: flex; align-items: center; gap: 14px; min-height: 54px; padding: 8px 0; font-size: 14px; line-height: 1.4; }
+.rp-storylines li { display: flex; align-items: center; gap: var(--rp-gap-7); min-height: 54px; padding: var(--rp-gap-4) 0; font-size: var(--rp-type-body); line-height: 1.4; }
 .rp-storylines li + li { border-top: 1px solid var(--rp-divider); }
 .rp-storylines li > .rp-storyline-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .rp-storylines strong { display: block; font-weight: 600; }
-.rp-storylines small { display: block; font-size: 13px; color: var(--rp-text-muted); }
+.rp-storylines small { display: block; font-size: var(--rp-type-small); color: var(--rp-text-muted); }
 .rp-storylines b { font-weight: 600; font-variant-numeric: tabular-nums; }
 /* A line that opens a page. */
-.rp-storygo { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; }
+.rp-storygo { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--rp-gap-7); color: inherit; text-decoration: none; }
 .rp-storylines .rp-storygo > .rp-storyline-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .rp-storygo > svg { flex: none; }
 .rp-storygo:hover strong { text-decoration: underline; text-underline-offset: 4px; }
 .rp-storygo:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 4px; border-radius: var(--rp-corner-s); }
 /* What was written to people (WritePeople.tsx). */
-.rp-write { display: grid; gap: 18px; }
-.rp-write-to { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); font-size: 14px; line-height: 1.4; }
-.rp-write-to strong { display: block; font-size: 16px; font-weight: 600; }
+.rp-write { display: grid; gap: var(--rp-gap-8); }
+.rp-write-to { display: flex; align-items: center; gap: var(--rp-gap-7); padding: var(--rp-gap-7) var(--rp-gap-8); border-radius: var(--rp-corner-m); background: var(--rp-surface-2); font-size: var(--rp-type-body); line-height: 1.4; }
+.rp-write-to strong { display: block; font-size: var(--rp-type-lead); font-weight: 600; }
 .rp-write-to span span { color: var(--rp-text-muted); }
-.rp-write-problem { margin: 0; color: var(--rp-danger); font-size: 14px; line-height: 1.45; }
+.rp-write-problem { margin: 0; color: var(--rp-danger); font-size: var(--rp-type-body); line-height: 1.45; }
 @media (max-width: 480px) {
-  .rp-facts dd { font-size: 22px; }
+  .rp-facts dd { font-size: var(--rp-type-heading); }
 }
-.rp:not(.studio-editor) .rp-storynone { margin: 0; font-size: 14px; color: var(--rp-text-muted); }
+.rp:not(.studio-editor) .rp-storynone { margin: 0; font-size: var(--rp-type-body); color: var(--rp-text-muted); }
 /* A name in a list that opens its drawer. */
 .rp .rp-openname { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .rp .rp-openname:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 /* A chart inside a drawer keeps a steady height (a tile's own grows with the tile). */
-.rp-story-bars { display: grid; height: 190px; min-width: 0; padding: 18px 18px 14px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
+.rp-story-bars { display: grid; height: 190px; min-width: 0; padding: var(--rp-gap-8) var(--rp-gap-8) var(--rp-gap-7); border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
 .rp-story { grid-template-columns: minmax(0, 1fr); }
 /* An odd last figure fills its row instead of leaving a hole. */
 .rp:not(.studio-editor) .rp-facts > div:last-child:nth-child(3) { grid-column: 1 / -1; }
 /* What a role can and can't do (TeamPerson.tsx). */
-.tm-can { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px 18px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.4; }
-.tm-can li { display: flex; gap: 10px; align-items: baseline; color: var(--rp-text-muted); }
+.tm-can { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: var(--rp-gap-5) var(--rp-gap-8); margin: 0; padding: 0; list-style: none; font-size: var(--rp-type-body); line-height: 1.4; }
+.tm-can li { display: flex; gap: var(--rp-gap-5); align-items: baseline; color: var(--rp-text-muted); }
 .tm-can li[data-yes] { color: var(--rp-text); }
 .tm-can svg { flex: none; align-self: center; }
 .tm-can li[data-yes] svg { color: var(--rp-chart); }

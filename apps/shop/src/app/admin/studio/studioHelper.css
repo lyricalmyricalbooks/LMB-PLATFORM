@@ -1,5 +1,5 @@
 /* The Helper beside the page in Studio. Tokens only; the chat itself is admin/helper/helperChat.css. */
-.studio-editor .studio-ask-helper { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 16px 0 12px; border: 0; border-radius: 999px; background: var(--rp-tile-mint); color: var(--rp-on-tile); font: 700 14px var(--rp-font-body); white-space: nowrap; cursor: pointer; }
+.studio-editor .studio-ask-helper { display: inline-flex; align-items: center; gap: var(--rp-gap-4); min-height: 40px; padding: 0 var(--rp-gap-8) 0 var(--rp-gap-6); border: 0; border-radius: 999px; background: var(--rp-tile-mint); color: var(--rp-on-tile); font: 700 var(--rp-type-body) var(--rp-font-body); white-space: nowrap; cursor: pointer; }
 .studio-editor .studio-ask-helper:hover { filter: brightness(.96); }
 .studio-editor .studio-ask-helper:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
 .studio-editor .studio-ask-helper[aria-pressed=true] { background: var(--rp-primary); color: var(--rp-on-primary); }
@@ -8,46 +8,46 @@
 .studio-editor[data-helper] #studio-left { display: none !important; }
 .studio-editor[data-helper] .studio-panels { flex: 1 1 0; min-width: 0; }
 .sh-panel { flex: 0 0 400px; display: flex; flex-direction: column; min-height: 0; background: var(--rp-surface); color: var(--rp-text); border-left: 1px solid var(--rp-border); }
-.sh-panel > header { display: flex; align-items: center; gap: 10px; padding: 14px 12px 14px 18px; border-bottom: 1px solid var(--rp-border); }
-.sh-panel > header div { display: grid; flex: 1; min-width: 0; font-size: 15px; line-height: 1.35; }
-.sh-panel > header span { font-size: 12px; color: var(--rp-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sh-panel .hp-scroll { padding: 18px 16px 8px; }
-.studio-editor .sh-panel input.hp-input { padding: 0 0 0 12px !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+.sh-panel > header { display: flex; align-items: center; gap: var(--rp-gap-5); padding: var(--rp-gap-7) var(--rp-gap-6) var(--rp-gap-7) var(--rp-gap-8); border-bottom: 1px solid var(--rp-border); }
+.sh-panel > header div { display: grid; flex: 1; min-width: 0; font-size: var(--rp-type-body); line-height: 1.35; }
+.sh-panel > header span { font-size: var(--rp-type-small); color: var(--rp-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-panel .hp-scroll { padding: var(--rp-gap-8) var(--rp-gap-8) var(--rp-gap-4); }
+.studio-editor .sh-panel input.hp-input { padding: 0 0 0 var(--rp-gap-6) !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
 
 .sh-list { display: grid; margin: 0; list-style: none; }
-.sh-list li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--rp-border); }
+.sh-list li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: var(--rp-gap-6); align-items: center; padding: var(--rp-gap-6) 0; border-top: 1px solid var(--rp-border); }
 .sh-list li[data-plain] { grid-template-columns: minmax(0, 1fr) auto; }
 .sh-list li:first-child { border-top: 0; }
-.sh-list strong { display: block; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
-.sh-list div > span { display: block; margin-top: 1px; font-size: 13px; line-height: 1.4; color: var(--rp-text-muted); overflow-wrap: anywhere; }
-.rp .sh-list button { min-height: 36px; padding: 0 2px; border: 0; background: none; color: var(--rp-text); font: 600 13px var(--rp-font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sh-list strong { display: block; font-size: var(--rp-type-body); line-height: 1.35; overflow-wrap: anywhere; }
+.sh-list div > span { display: block; margin-top: 1px; font-size: var(--rp-type-small); line-height: 1.4; color: var(--rp-text-muted); overflow-wrap: anywhere; }
+.rp .sh-list button { min-height: 36px; padding: 0 var(--rp-gap-1); border: 0; background: none; color: var(--rp-text); font: 600 var(--rp-type-small) var(--rp-font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .rp .sh-list button:focus-visible { outline: none; border-radius: var(--rp-corner-s); box-shadow: var(--rp-focus-ring); }
 .sh-pic { display: grid; grid-template-columns: 1fr 1fr; width: 44px; height: 44px; border: 1px solid var(--rp-border); border-radius: var(--rp-corner-s); overflow: hidden; }
 .sh-pic img { grid-column: 1 / -1; width: 100%; height: 100%; object-fit: cover; }
-.rp .hp-card > .sh-same { margin-top: 4px; font-size: 13px; line-height: 1.45; color: var(--rp-text-muted); }
-.sh-facts { display: grid; gap: 12px; margin: 0; }
-.sh-facts dt { font-size: 13px; color: var(--rp-text-muted); }
+.rp .hp-card > .sh-same { margin-top: 4px; font-size: var(--rp-type-small); line-height: 1.45; color: var(--rp-text-muted); }
+.sh-facts { display: grid; gap: var(--rp-gap-6); margin: 0; }
+.sh-facts dt { font-size: var(--rp-type-small); color: var(--rp-text-muted); }
 .sh-facts dd { margin: 2px 0 0; line-height: 1.45; overflow-wrap: anywhere; }
-.sh-facts ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sh-facts ul { display: grid; gap: var(--rp-gap-3); margin: 0; padding: 0; list-style: none; }
 
 .studio-editor .studio-canvas:has(> .sh-switch) { position: relative; }
-.sh-switch { position: absolute; z-index: 30; left: 50%; bottom: calc(28px + var(--studio-wb-h, 0px)); transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; border: 1px solid var(--rp-border); border-radius: 999px; background: var(--rp-surface); box-shadow: var(--rp-shadow-float); }
-.rp .sh-switch button { min-height: 38px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: var(--rp-text); font: 600 14px var(--rp-font-body); cursor: pointer; }
+.sh-switch { position: absolute; z-index: 30; left: 50%; bottom: calc(28px + var(--studio-wb-h, 0px)); transform: translateX(-50%); display: flex; gap: var(--rp-gap-2); padding: var(--rp-gap-3); border: 1px solid var(--rp-border); border-radius: 999px; background: var(--rp-surface); box-shadow: var(--rp-shadow-float); }
+.rp .sh-switch button { min-height: 38px; padding: 0 var(--rp-gap-8); border: 0; border-radius: 999px; background: none; color: var(--rp-text); font: 600 var(--rp-type-body) var(--rp-font-body); cursor: pointer; }
 .rp .sh-switch button[aria-pressed=true] { background: var(--rp-primary); color: var(--rp-on-primary); }
 .rp .sh-switch button:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
 
-@media (max-width: 1100px) and (min-width: 768px) { .sh-panel { flex-basis: 340px; } .studio-ask-helper > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .studio-editor .studio-ask-helper { padding: 0 10px; } }
+@media (max-width: 1100px) and (min-width: 768px) { .sh-panel { flex-basis: 340px; } .studio-ask-helper > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .studio-editor .studio-ask-helper { padding: 0 var(--rp-gap-5); } }
 /* On a phone the page stays above and the chat is a sheet under it. */
 @media (max-width: 767px) {
   .studio-editor[data-helper] { --sh-sheet: 54dvh; }
   .studio-editor[data-helper] .studio-workspace { margin-bottom: calc(var(--sh-sheet) - 20px); }
   .sh-panel { position: fixed; inset: auto 0 0; z-index: 330; height: var(--sh-sheet); border-left: 0; border-radius: var(--rp-corner-l) var(--rp-corner-l) 0 0; box-shadow: var(--rp-shadow-float); overflow: hidden; padding-bottom: env(safe-area-inset-bottom); }
-  .sh-panel > header { padding: 12px 8px 8px 14px; }
-  .sh-panel .hp-scroll { padding: 12px 14px 6px; }
-  .sh-panel .hp-foot { padding: 6px 12px 8px; }
+  .sh-panel > header { padding: var(--rp-gap-6) var(--rp-gap-4) var(--rp-gap-4) var(--rp-gap-7); }
+  .sh-panel .hp-scroll { padding: var(--rp-gap-6) var(--rp-gap-7) var(--rp-gap-3); }
+  .sh-panel .hp-foot { padding: var(--rp-gap-3) var(--rp-gap-6) var(--rp-gap-4); }
   .rp .sh-list button { min-height: 44px; min-width: 44px; }
   /* The sheet is short: the change and its Keep it button come before a heading for them. */
   .sh-panel [data-helper-changes] > .hb-lead { display: none; }
-  .sh-switch { bottom: 34px; padding: 4px; }
+  .sh-switch { bottom: 34px; padding: var(--rp-gap-2); }
   .rp .sh-switch button { min-height: 44px; }
 }
