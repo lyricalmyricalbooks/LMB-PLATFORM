@@ -151,7 +151,7 @@ export function createPrivacyPage({ el, api, host, addButton, day, unread, waiti
     let french = false;
     let own = false;
     const start = () => answerWords({ what: row.what, erased: row.erased, french, shop: row.shopName ?? "" });
-    const letter = el("textarea", { className: "rp-textarea", rows: 6, maxLength: 5000, value: start() });
+    const letter = el("textarea", { className: "rp-textarea", rows: 6, maxLength: 5000, value: start(), placeholder: row.what === "delete" && !row.erased ? "Delete them first, and your answer is written here." : "" });
     letter.addEventListener("input", () => { own = true; });
     const copy = el("input", { type: "checkbox", checked: true });
     const speak = el("div", {});
