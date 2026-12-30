@@ -503,7 +503,8 @@ function rentalActions({
     const by = adminUser.email || "admin";
     try {
       if (op === "hint") return res.status(200).json({ ok: true, rentalsLive: (await tellWebsite()) === true });
-      if (!(await featureOn())) return fail(res, 403, "Rentals aren't turned on for this shop.", "off");
+      // The books read past sales whether the way is on or off: money that came in stays in the reports and tax returns.
+      if (op !== "payments" && !(await featureOn())) return fail(res, 403, "Rentals aren't turned on for this shop.", "off");
       const nowMs = now().getTime();
       if (op === "list") {
         const list = await readItems();
@@ -524,7 +525,8 @@ function rentalActions({
           const r = d.data(), common = { name: r.itemName || "", currency: r.currency || currency(), test: r.mode === "test" };
           const more = (list, kind) => (list || []).map((x, i) => ({ ...common, id: `${d.id}-${kind}${i + 1}`, chargedMinor: x.amountMinor || 0, refundedMinor: 0, taxMinor: 0, taxLines: [], paidAt: x.at }));
           return [
-            { ...common, id: d.id, chargedMinor: r.chargedMinor || 0, refundedMinor: r.refundedMinor || 0, taxMinor: r.taxMinor || 0, taxLines: r.taxLines || [], paidAt: r.paidAt },
+            { ...common, id: d.id, chargedMinor: r.chargedMinor || 0, refundedMinor: r.refundedMinor || 0, taxMinor: r.taxMinor || 0, taxLines: r.taxLines || [], paidAt: r.paidAt,
+              refunds: r.refundedMinor > 0 && r.refundedAt ? [{ at: r.refundedAt, amountMinor: r.refundedMinor }] : [] },
             ...more(r.fees, "fee"), ...more(r.extrasPaid, "link"),
           ].filter((p) => p.chargedMinor > 0);
         });

@@ -11,6 +11,10 @@ Part one is `2026-12-30-money-code.md`. Same way of working: a wrong figure firs
   earliest return still open shows it.
 - **Memberships, tickets and rentals** are one table (`OTHER_SALES` in `serviceSales.ts`), so income, the return, the year
   report and Overview read the same list. The server's `payments` op for each gives amounts, tax and dates, never names.
+- **Past sales stay in the books when a way of selling is switched off.** The ops the books read answer whether the switch
+  is on or off (`payments`; for gifts and packs of visits, `list` and `packs` asked with `books: true`).
+- **A ticket or rental refund counts on the day the money went back**, as its own line below zero with its share of the tax,
+  like website refunds. The period of the sale never changes after it was reported.
 - **One way to round.** Money pages use `roundCents` and `toCents` from the stockroom; a test fails on a private copy.
 - **Still open:** tax on stockroom invoices is not in the return. The books don't know where that customer is, so it needs a
   decision first.

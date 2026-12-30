@@ -817,7 +817,8 @@ function givingActions({
     try {
       // The owner just flipped the switch (Settings › Ways to sell): the website's links follow, on or off.
       if (op === "hint") return res.status(200).json({ ok: true, givingLive: (await tellWebsite()) === true });
-      if (!(await featureOn())) return fail(res, 403, "Donations & tips aren't turned on for this shop.", "off");
+      // The books read past sales whether the way is on or off: money that came in stays in the reports and tax returns.
+      if (!(op === "list" && req.body?.books === true) && !(await featureOn())) return fail(res, 403, "Donations & tips aren't turned on for this shop.", "off");
       const nowMs = now().getTime();
       // Updates to a fundraiser's supporters (G2c, fundraiserUpdates.js).
       const fundraiserData = async (fid) => { const snap = await fundraisers().doc(fid).get(); return snap.exists ? snap.data() : null; };

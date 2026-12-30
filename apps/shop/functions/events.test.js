@@ -744,9 +744,13 @@ describe("discount codes on tickets", () => {
     expect((await t.doc("discounts", "disc0001")).usageCount).toBe(1);
     // The books get what was paid, its tax and what went back, and no names.
     const books = (await t.adm({ op: "payments" })).body;
-    expect(books.payments).toEqual([{ id: "order0001", name: "Autumn launch", chargedMinor: 2712, refundedMinor: 1356, taxMinor: 312, taxLines: [{ name: "HST", cents: 312 }], currency: "CAD", paidAt: expect.any(String), test: true }]);
+    expect(books.payments).toEqual([{ id: "order0001", name: "Autumn launch", chargedMinor: 2712, refundedMinor: 1356, taxMinor: 312, taxLines: [{ name: "HST", cents: 312 }], refunds: [{ at: expect.any(String), amountMinor: 1356 }], currency: "CAD", paidAt: expect.any(String), test: true }]);
     const rest = await t.adm({ op: "refund", orderId: "order0001" });
     expect(rest.body.amountMinor).toBe(1356);
+    // Turning Events off never takes past sales out of the books.
+    await t.db.collection("firstWeek").doc("start").set({ ways: { events: false } });
+    expect((await t.adm({ op: "payments" })).body.payments[0].refunds).toHaveLength(2);
+    expect((await t.adm({ op: "list" })).statusCode).toBe(403);
     expect((await t.doc("discounts", "disc0001")).usageCount).toBe(0);
     expect(await t.doc("eventPlaces", "launch01")).toMatchObject({ sold: { gen: 0 }, paidMinor: 0 });
   });

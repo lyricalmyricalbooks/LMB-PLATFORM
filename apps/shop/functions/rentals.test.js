@@ -187,6 +187,10 @@ describe("rentals", () => {
     expect(t.refunds).toEqual([expect.objectContaining({ paymentIntentId: "pi_0", amountMinor: 4000, idempotencyKey: "rental-refund-rent0001" })]);
     expect((await t.adm({ op: "cancel", id: "rent0001" })).statusCode).toBe(409);
     expect((await t.pub(ASK)).statusCode).toBe(200);
+    // The books get the refund with its day, also once Rentals is off.
+    await t.db.collection("firstWeek").doc("start").set({ ways: { rentals: false } });
+    expect((await t.adm({ op: "payments" })).body.payments).toEqual([expect.objectContaining({ id: "rent0001", chargedMinor: 4000, refunds: [{ at: expect.any(String), amountMinor: 4000 }] })]);
+    expect((await t.adm({ op: "list" })).statusCode).toBe(403);
   });
 
   test("the owner can't remove units or items that have rentals coming", async () => {

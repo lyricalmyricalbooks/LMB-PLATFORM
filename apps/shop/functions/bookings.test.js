@@ -2409,6 +2409,12 @@ describe("packs of visits", () => {
     const list = (await t.adm({ op: "packs" })).body.packs;
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ name: "Ada Reader", visits: 3, left: 2, status: "active", priceMinor: 13500, uses: [{ bookingId: r.body.id, returned: false }] });
+    // With Bookings off the page is closed, but the books still read the packs sold.
+    const features = t.db.collection("platform").doc("features");
+    await features.set({ bookings: false });
+    expect((await t.adm({ op: "packs" })).statusCode).toBe(403);
+    expect((await t.adm({ op: "packs", books: true })).body.packs).toHaveLength(1);
+    await features.set({ bookings: true });
     const c = await t.adm({ op: "cancel", id: r.body.id, packBack: false });
     expect(c.body.packBack).toBeUndefined();
     expect((await t.adm({ op: "packs" })).body.packs[0].uses[0]).toMatchObject({ retained: true, returned: false });

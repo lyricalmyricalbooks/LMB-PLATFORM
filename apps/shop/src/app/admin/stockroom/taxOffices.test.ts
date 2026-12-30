@@ -83,13 +83,29 @@ describe("memberships, tickets and rentals", () => {
       ...waySales("rental", [{ id: "r1", name: "Camera kit", chargedMinor: 2000, currency: "CAD", paidAt }, { id: "r2", chargedMinor: 900, refundedMinor: 900, paidAt }], "UTC", "2026-12-05", "CAD"),
     ];
     const ledgerRows = serviceLedgerRows(sales, "2026", "CAD");
-    expect(ledgerRows.map((r) => [r.sourceType, r.baseAmount, r.taxAmount])).toEqual([["membership", 15, 1.95], ["ticket", 15, 1.95], ["rental", 20, 0]]);
+    expect(ledgerRows.map((r) => [r.sourceType, r.baseAmount, r.taxAmount])).toEqual([["membership", 15, 1.95], ["ticket", 30, 3.9], ["ticket", -15, -1.95], ["rental", 20, 0], ["rental", 9, 0], ["rental", -9, 0]]);
     expect(serviceYear(sales, "2026", "CAD").memberships).toBe(15);
     const m = taxPeriodModel({ orders: [], ledgerRows, states: {}, currency: "CAD", period: { id: "x", label: "", start: "2026-07-01", end: "2026-09-30", open: false, quarter: true } });
-    expect(m).toMatchObject({ salesCents: 5000, taxCents: 390, salesCount: 3 });
+    expect(m).toMatchObject({ salesCents: 5000, taxCents: 390, salesCount: 4 });
     expect(m.channels.map((c) => c.name)).toEqual(["Website", "Memberships", "Event tickets", "Rentals"]);
     expect(m.checks.some((c) => c.id === "memberships")).toBe(false);
     expect(lines(q3({ ...base, setup: ca(), orders: [], ledgerRows }))).toMatchObject({ 101: 5000, 103: 390 });
+  });
+  it("a refund counts in the period the money went back, and gives back exactly the tax charged", () => {
+    const lines3 = [{ name: "GST", cents: 50 }, { name: "PST", cents: 71 }];
+    const sales = waySales("ticket", [{ id: "t1", name: "Launch night", chargedMinor: 1121, refundedMinor: 1121, taxMinor: 121, taxLines: lines3, currency: "CAD", paidAt,
+      refunds: [{ at: "2026-10-02T13:00:00Z", amountMinor: 374 }, { at: "2026-10-03T13:00:00Z", amountMinor: 747 }] }], "UTC", "2026-12-05", "CAD");
+    const ledgerRows = serviceLedgerRows(sales, "2026", "CAD");
+    const model = (start: string, end: string) => taxPeriodModel({ orders: [], ledgerRows, states: {}, currency: "CAD", period: { id: "x", label: "", start, end, open: false, quarter: true } });
+    const paid = model("2026-07-01", "2026-09-30"), back = model("2026-10-01", "2026-12-31");
+    expect(paid).toMatchObject({ salesCents: 1000, taxCents: 121, salesCount: 1 });
+    expect(back).toMatchObject({ salesCents: -1000, taxCents: -121, salesCount: 0 });
+    const both = (m: typeof paid) => Object.fromEntries(m.taxed.map((t) => [t.name, [t.taxCents, t.baseCents]]));
+    expect(both(paid)).toEqual({ GST: [50, 1000], PST: [71, 1000] });
+    // What a part refund was taxed on is read back from its whole cents of tax, so it can sit a few cents under, as on website orders.
+    expect(both(back)).toEqual({ GST: [-50, expect.closeTo(-1000, -2)], PST: [-71, -1000] });
+    // A refund still to come, or one with no day kept, never changes the total owed.
+    expect(waySales("ticket", [{ id: "t2", chargedMinor: 1000, refundedMinor: 400, paidAt }], "UTC", "2026-12-05", "CAD").map((s) => [s.date, s.keptMinor])).toEqual([["2026-08-18", 1000], ["2026-08-18", -400]]);
   });
 });
 

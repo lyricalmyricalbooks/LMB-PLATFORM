@@ -44,13 +44,13 @@ export async function readServiceSales(now = Date.now(), readPacks: () => Promis
   return withPackSales(visits, [...packs, ...gifts, ...members, ...tickets, ...rentals]);
 }
 
-/** Membership payments (server-only records, read through the Members admin op; refused while Memberships is off). */
+/** Membership payments (server-only records, read through the Members admin op, whether Memberships is on or off). */
 async function loadMemberPayments(): Promise<MemberPayment[]> {
   const answer = await membersAdmin<{ payments?: MemberPayment[] }>("payments");
   return answer.payments || [];
 }
 
-/** Tickets sold and rentals paid (server-only records, read through each admin op; refused while that way is off). */
+/** Tickets sold and rentals paid (server-only records, read through each admin op, whether that way is on or off). */
 async function loadTickets(): Promise<WayPayment[]> {
   return (await eventsAdmin<{ payments?: WayPayment[] }>("payments")).payments || [];
 }
@@ -58,15 +58,15 @@ async function loadRentals(): Promise<WayPayment[]> {
   return (await rentalsAdmin<{ payments?: WayPayment[] }>("payments")).payments || [];
 }
 
-/** Gifts from the Support page (server-only records, read through the Donations admin op; refused while Donations is off). */
+/** Gifts from the Support page (server-only records, read through the Donations admin op, whether Donations is on or off). */
 async function loadGifts(): Promise<GivingList["gifts"]> {
-  const answer = await givingAdmin<Partial<GivingList>>("list");
+  const answer = await givingAdmin<Partial<GivingList>>("list", { books: true });
   return answer.gifts || [];
 }
 
-/** Packs of visits sold (server-only records, read through the Bookings admin op; none when Bookings is off). */
+/** Packs of visits sold (server-only records, read through the Bookings admin op, whether Bookings is on or off). */
 async function loadPacks(): Promise<PackRow[]> {
-  const answer = await bookingsAdmin<{ packs?: PackRow[] }>("packs");
+  const answer = await bookingsAdmin<{ packs?: PackRow[] }>("packs", { books: true });
   return answer.packs || [];
 }
 

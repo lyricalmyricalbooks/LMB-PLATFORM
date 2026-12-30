@@ -31,6 +31,8 @@ export type ServiceSale = {
    * in, but never a sale and never taxed.
    */
   kind?: "pack" | "gift" | OtherSale;
+  /** Money given back, on the day it went back: `keptMinor`, `taxMinor` and `taxLines` are below zero. */
+  refund?: boolean;
 };
 
 /** Money from another way of selling, each kept apart from bookings on the money pages. */
@@ -150,11 +152,13 @@ export function membershipSales(payments: readonly MemberPaymentLike[], zone: st
 }
 
 /** One order of tickets or one rental (or a fee on it) as the Events and Rentals admins' `payments` op gives it. */
-export type WayPayment = { id: string; name?: string; chargedMinor?: number; refundedMinor?: number; taxMinor?: number; taxLines?: { name?: string; cents?: number }[] | null; currency?: string; paidAt?: string; test?: boolean };
+export type WayPayment = { id: string; name?: string; chargedMinor?: number; refundedMinor?: number; taxMinor?: number; taxLines?: { name?: string; cents?: number }[] | null; currency?: string; paidAt?: string; test?: boolean; refunds?: { at?: string; amountMinor?: number }[] | null };
 
 /**
- * Tickets and rentals paid by `today`, on the shop day they were paid: what the shop kept after refunds, with the same
- * share of the tax. Test orders are left out; the buyer's name never goes into the books.
+ * Tickets and rentals paid by `today`: the whole sale on the shop day it was paid, and each refund as its own line below
+ * zero on the day the money went back, with its share of the tax (as website orders do), so a period already reported
+ * never changes. A full refund gives back exactly the tax charged. A refund without a day of its own counts on the day
+ * paid. Test orders are left out; the buyer's name never goes into the books.
  */
 export function waySales(kind: "ticket" | "rental", payments: readonly WayPayment[], zone: string, today: string, currency: string): ServiceSale[] {
   const out: ServiceSale[] = [];
@@ -165,10 +169,26 @@ export function waySales(kind: "ticket" | "rental", payments: readonly WayPaymen
     const date = dayOf(ms, zone);
     if (date > today) continue;
     const chargedMinor = Math.round(Number(p.chargedMinor) || 0);
-    const keptMinor = Math.max(0, chargedMinor - Math.round(Number(p.refundedMinor) || 0));
-    if (keptMinor <= 0) continue;
-    const taxMinor = taxIn({ priceMinor: chargedMinor, taxMinor: p.taxMinor }, keptMinor);
-    out.push({ id: `${kind}-${p.id}`, date, serviceName: p.name || (kind === "ticket" ? "Tickets" : "Rental"), keptMinor, tipMinor: 0, taxMinor, taxLines: keptTaxLines(p, taxMinor), currency: String(p.currency || currency).toUpperCase(), kind });
+    if (chargedMinor <= 0) continue;
+    const taxAt = (keptMinor: number) => {
+      const taxMinor = taxIn({ priceMinor: chargedMinor, taxMinor: p.taxMinor }, keptMinor);
+      return { taxMinor, taxLines: keptTaxLines(p, taxMinor) };
+    };
+    const common = { serviceName: p.name || (kind === "ticket" ? "Tickets" : "Rental"), tipMinor: 0, currency: String(p.currency || currency).toUpperCase(), kind };
+    out.push({ ...common, id: `${kind}-${p.id}`, date, keptMinor: chargedMinor, ...taxAt(chargedMinor) });
+
+    const dated = (p.refunds || []).map((r) => ({ ms: Date.parse(r?.at || ""), minor: Math.round(Number(r?.amountMinor) || 0) }))
+      .filter((r) => r.minor > 0).map((r) => ({ minor: r.minor, date: Number.isFinite(r.ms) ? dayOf(r.ms, zone) : date }));
+    const undated = Math.round(Number(p.refundedMinor) || 0) - dated.reduce((sum, r) => sum + r.minor, 0);
+    let left = chargedMinor;
+    for (const [i, r] of [...(undated > 0 ? [{ minor: undated, date }] : []), ...dated].entries()) {
+      const back = Math.min(left, r.minor);
+      if (back <= 0 || r.date > today) continue;
+      const before = taxAt(left), after = taxAt(left - back);
+      left -= back;
+      const taxLines = before.taxLines.map((l) => ({ name: l.name, cents: (after.taxLines.find((x) => x.name === l.name)?.cents || 0) - l.cents })).filter((l) => l.cents);
+      out.push({ ...common, id: `${kind}-${p.id}-refund${i + 1}`, date: r.date, keptMinor: -back, taxMinor: after.taxMinor - before.taxMinor, taxLines, refund: true });
+    }
   }
   return out;
 }
@@ -212,7 +232,7 @@ export function serviceLedgerRows(sales: readonly ServiceSale[] | undefined, yea
     const other = OTHER_SALES.find((o) => o.source === s.kind);
     if (other) {
       const amount = (s.keptMinor - s.taxMinor) / 100;
-      rows.push({ ...common, sourceId: other.id, type: other.one, desc: `${s.serviceName} (${other.one.toLowerCase()})`, origAmount: amount, baseAmount: amount, qty: 1, sourceType: other.source, itemId: s.id, taxAmount: s.taxMinor / 100, taxes: Object.fromEntries(s.taxLines.map((l) => [l.name, l.cents])) });
+      rows.push({ ...common, sourceId: other.id, type: other.one, desc: `${s.refund ? "Refund, " : ""}${s.serviceName} (${other.one.toLowerCase()})`, origAmount: amount, baseAmount: amount, qty: s.refund ? 0 : 1, ...(s.refund ? { refund: true } : {}), sourceType: other.source, itemId: s.id, taxAmount: s.taxMinor / 100, taxes: Object.fromEntries(s.taxLines.map((l) => [l.name, l.cents])) });
       continue;
     }
     if (s.keptMinor > 0) {

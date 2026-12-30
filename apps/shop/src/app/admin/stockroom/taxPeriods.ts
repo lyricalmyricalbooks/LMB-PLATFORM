@@ -178,28 +178,31 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency }:
     .map((way) => {
       const line: ChannelLine = { id: way.id, name: way.name, salesCents: 0, taxCents: 0, sales: 0 };
       const taxedRates = new Map<string, RateLine>();
-      let untaxed: RateLine | null = null;
+      let untaxed: RateLine | null = null, seen = false;
       for (const r of ledgerRows) {
         if (r.sourceType !== way.source || r.voided || !r.date || r.date < period.start || r.date > period.end) continue;
         const netCents = toCents(r.baseAmount);
-        line.salesCents += netCents; line.sales += 1;
-        const names = Object.entries((r.taxes || {}) as Record<string, number>).filter(([, c]) => c > 0);
+        // A refund is a line of its own below zero: it takes its sale and tax off here, and is never counted as a sale.
+        const one = r.refund ? 0 : 1, sign = r.refund ? -1 : 1;
+        seen = true;
+        line.salesCents += netCents; line.sales += one;
+        const names = Object.entries((r.taxes || {}) as Record<string, number>).filter(([, c]) => c);
         if (!names.length) {
           untaxed ||= { id: `chan:${way.id}`, name: way.name, note: "No tax charged", netCents: 0, taxCents: 0, orders: 0 };
-          untaxed.netCents += netCents; untaxed.orders += 1;
+          untaxed.netCents += netCents; untaxed.orders += one;
           continue;
         }
-        addTaxed(taxed, taxedMoney(names.map(([name, cents]) => ({ name, cents })), netCents));
+        addTaxed(taxed, taxedMoney(names.map(([name, cents]) => ({ name, cents: sign * cents })), sign * netCents), sign);
         names.forEach(([name, cents], i) => {
           const rate = taxedRates.get(name) || { id: `${way.taxId}:${name}`, name, note: way.name, netCents: 0, taxCents: 0, orders: 0 };
           if (i === 0) rate.netCents += netCents;
-          rate.taxCents += cents; rate.orders += 1;
+          rate.taxCents += cents; rate.orders += one;
           line.taxCents = (line.taxCents || 0) + cents;
           taxedRates.set(name, rate);
         });
       }
-      return { source: way.source, line, rates: [...[...taxedRates.values()].sort((a, b) => b.taxCents - a.taxCents), ...(untaxed ? [untaxed as RateLine] : [])], untaxed: (untaxed as RateLine | null)?.orders || 0 };
-    }).filter((way) => way.line.sales);
+      return { source: way.source, line, seen, rates: [...[...taxedRates.values()].sort((a, b) => b.taxCents - a.taxCents), ...(untaxed ? [untaxed as RateLine] : [])], untaxed: (untaxed as RateLine | null)?.orders || 0 };
+    }).filter((way) => way.seen);
   const waysSum = (f: (line: ChannelLine) => number) => ways.reduce((sum, way) => sum + f(way.line), 0);
 
   const websiteTaxCents = sales.reduce((sum, l) => sum + Object.values(l.taxes).reduce((a, b) => a + b, 0), 0) - taxBackCents;

@@ -3355,7 +3355,8 @@ function bookingActions({
         await tellWebsite(live);
         return res.status(200).json({ ok: true });
       }
-      if (!(await featureOn())) return fail(res, 403, "Bookings aren't turned on for this shop.", "off");
+      // The books read past sales whether the way is on or off: money that came in stays in the reports and tax returns.
+      if (!(op === "packs" && req.body?.books === true) && !(await featureOn())) return fail(res, 403, "Bookings aren't turned on for this shop.", "off");
       const settings = await readSettings();
       if (op === "saveService") {
         const id = ID.test(String(req.body?.service?.id || "")) ? req.body.service.id : randomId();

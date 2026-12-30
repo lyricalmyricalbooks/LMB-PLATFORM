@@ -143,6 +143,8 @@ describe("memberships (M1)", () => {
     expect(join.statusCode).toBe(409);
     expect(join.body.code).toBe("off");
     expect((await t.admin({ op: "list" })).statusCode).toBe(403);
+    // Past payments stay in the books.
+    expect((await t.admin({ op: "payments" })).body.payments).toEqual([]);
   });
 
   test("joining needs a sign-in, and opens a subscription page with the plan's price, period and trial", async () => {

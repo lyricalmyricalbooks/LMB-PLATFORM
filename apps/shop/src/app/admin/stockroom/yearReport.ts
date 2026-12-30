@@ -43,7 +43,7 @@ export function figuresWithServices(input: TaxSeasonInput, y: string, period: Re
     if (!paid.length) continue;
     const revenue = paid.reduce((sum, row) => sum + row.baseAmount, 0);
     r.revenue += revenue;
-    r.bookStats.push({ title: way.name, units: paid.length, revenue, unitCost: 0, cogs: 0, shares: 0, net: revenue });
+    r.bookStats.push({ title: way.name, units: paid.filter((row) => !row.refund).length, revenue, unitCost: 0, cogs: 0, shares: 0, net: revenue });
   }
   r.revenue = roundCents(r.revenue);
   r.profit = roundCents(r.revenue - r.cogs - r.opex - r.shares);

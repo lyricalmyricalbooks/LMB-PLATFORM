@@ -968,7 +968,8 @@ function membershipActions({
     const op = req.body?.op;
     try {
       if (op === "hint") return res.status(200).json({ ok: true, membershipsLive: (await tellWebsite()) === true });
-      if (!(await featureOn())) return fail(res, 403, "Memberships aren't turned on for this shop.", "off");
+      // The books read past sales whether the way is on or off: money that came in stays in the reports and tax returns.
+      if (op !== "payments" && !(await featureOn())) return fail(res, 403, "Memberships aren't turned on for this shop.", "off");
       const at = now().toISOString();
       if (op === "list") {
         const [allPlans, rows] = await Promise.all([listPlans({ hidden: true }), members().limit(MAX_LISTED).get()]);

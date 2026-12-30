@@ -68,6 +68,9 @@ export function moneyEntries(rows: Row[], look: SaleLook, homeCode: string): Mon
       const channel = look.channelOf(String(r.sourceId), String(r.itemId).replace(source === "shippingIncome" ? /-shipping-income$/ : /$^/, ""));
       const g = `${day}|sale|${channel}`;
       put(g, r);
+    } else if (INCOME[source] && r.refund) {
+      // Money given back on a ticket or a rental: money out, on the day it went back.
+      out.push({ key, day, way: "out", title: plain(String(r.desc || "Refund")), note: "Money given back", cat: INCOME[source].cat, dot: INCOME[source].dot, amount: -base(r), pics: [], source });
     } else if (INCOME[source]) {
       const g = `${day}|${source}`;
       put(g, r);

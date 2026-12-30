@@ -24,6 +24,11 @@ describe("money in and out, as people read it", () => {
     ]);
     expect(list).toMatchObject([{ title: "Paid Theo L", note: "Crochet cardigan", way: "out", cat: "Makers" }, { title: "Canada Post", note: "No receipt yet", orig: { amount: 30, code: "USD" }, row: { itemId: 4 } }]);
   });
+  it("a refund on a ticket is its own line of money out", () => {
+    const ticket = { date: "2026-12-04", type: "Tickets", isIncome: true, sourceType: "ticket", itemId: "t1", desc: "Launch night (tickets)", baseAmount: 30 };
+    const list = read([ticket, { ...ticket, itemId: "t1-refund1", desc: "Refund, Launch night (tickets)", baseAmount: -15, refund: true }]);
+    expect(list.map((e) => [e.title, e.way, e.amount])).toEqual([["Launch night", "in", 30], ["Refund, Launch night", "out", 15]]);
+  });
   it("groups under months and days, newest first", () => {
     const months = byMonth([{ day: "2026-11-30" }, { day: "2026-12-02" }, { day: "2026-12-05" }, { day: "2026-12-05" }]);
     expect(months.map((m) => [monthName(m.month), m.days.map((d) => [d.day, d.list.length])])).toEqual([["December", [["2026-12-05", 2], ["2026-12-02", 1]]], ["November", [["2026-11-30", 1]]]]);
