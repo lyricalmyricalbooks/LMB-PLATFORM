@@ -166,6 +166,7 @@ import { readMarketplacesConfig } from "../services/marketplaces/config.js";
 import { createShopSocial, shopSocialRoutes } from "../control-room/shopSocial.js";
 import { createAdsService } from "../services/ads/ads.js";
 import { connectionsRoutes, createConnectionsDesk } from "../control-room/connectionsDesk.js";
+import { connectionsPageRoutes, createConnections } from "../control-room/connections.js";
 import { createShopApps, shopAppsRoutes } from "../control-room/shopApps.js";
 import { chitChatsDeskRoutes, createChitChatsDesk } from "../control-room/chitChats.js";
 import { createOwnAppsDesk, ownAppsDeskRoutes } from "../control-room/ownApps.js";
@@ -487,6 +488,15 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     store: { list: async (shopId) => marketRecords.listings.filter((l) => l.shopId === shopId), notes: async (shopId) => marketRecords.notes.filter((n) => n.shopId === shopId) } });
   const shopSocial = createShopSocial({ admins, registry, social, ads, marketplaces, now: clock.date });
   // No connection has stopped in the walkthrough: its pretend shops never connect Google, QuickBooks or a network.
+  // Pretend settings: Stripe's test side, Google, QuickBooks and Pinterest are there, Facebook is half done.
+  const connections = createConnections({
+    admins, project: "practice", emailOn: () => emailSwitch.isOn(), openShops: async () => ({ ready: true }), now: clock.date,
+    env: Object.fromEntries([...PAYMENTS_SECRETS.map((key) => key.env), "STRIPE_BILLING_WEBHOOK_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_TOKEN_KEY", "QUICKBOOKS_CLIENT_ID_LIVE", "QUICKBOOKS_CLIENT_SECRET_LIVE", "QUICKBOOKS_TOKEN_KEY",
+      "PINTEREST_APP_ID", "PINTEREST_APP_SECRET", "META_APP_ID", "SOCIAL_TOKEN_KEY", "SOCIAL_ENABLED"].map((name) => [name, name === "SOCIAL_ENABLED" ? "true" : "practice"])),
+    platform: { query: async (name) => ({ googleConnections: ["kestrel", "fieldnote", "lantern-zines"].map((shopId) => ({ path: `googleConnections/${shopId}`, data: { sealed: true } })), accountingConnections: [{ data: { shopId: "kestrel" } }],
+      socialConnections: [{ data: { shopId: "fieldnote", network: "pinterest" } }] })[name] ?? [] },
+    stopped: async () => [{ shopId: "fieldnote", app: "google" }],
+  });
   const connectionsDesk = createConnectionsDesk({ admins, platform: { query: async () => [] }, registry, now: clock.date });
   const salesChannels = createSalesChannels({ admins, registry, shopData, stockroomData, now: clock.date });
   // Messages to presses (19.14), what each shop costs (19.15; no billing export in the practice world, so the empty
@@ -664,6 +674,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...appUseRoutes(appUse),
     ...shopSocialRoutes(shopSocial),
     ...connectionsRoutes(connectionsDesk),
+    ...connectionsPageRoutes(connections),
     ...shopAppsRoutes(shopApps),
     ...chitChatsDeskRoutes(chitChatsDesk),
     // No root secret in the practice world, so each own app shows what it waits for.

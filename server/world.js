@@ -196,7 +196,8 @@ import { createShopStories, shopStoryRoutes } from "../control-room/shopStory.js
 import { createShopEmails, shopEmailsRoutes } from "../control-room/shopEmails.js";
 import { appUseRoutes, createAppUse } from "../control-room/appUse.js";
 import { createShopSocial, shopSocialRoutes } from "../control-room/shopSocial.js";
-import { connectionsRoutes, createConnectionsDesk } from "../control-room/connectionsDesk.js";
+import { connectionsRoutes, createConnectionsDesk, stoppedConnections } from "../control-room/connectionsDesk.js";
+import { connectionsPageRoutes, createConnections } from "../control-room/connections.js";
 import { createShopApps, shopAppsRoutes } from "../control-room/shopApps.js";
 import { chitChatsDeskRoutes, createChitChatsDesk } from "../control-room/chitChats.js";
 import { createOwnAppsDesk, ownAppsDeskRoutes } from "../control-room/ownApps.js";
@@ -511,7 +512,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     statusPublisher: () => republishStatus({ registry, platform, state: platformState, now }),
   });
   // The Launch page (control room): shopMaking is on once the shared system makes shops here (shopMaker above).
-  const controls = createPlatformControls({ blockList, admins, testShops: async (claims) => (await room.testShop(claims)).testShops, settingsStore: platformState, env, activity, waitlist, signups: stores.signups, now, invites, project: projectId, emailOn: () => emailSwitch.isOn(), openShops: shopVisits ? async () => { const at = String(env.SHARED_SHOPS_PROJECT).trim(); return { project: at, ready: await shopVisits.canOpen(at) }; } : null, shopMaking: Boolean(sharedRun) });
+  const canOpenShops = shopVisits ? async () => { const at = String(env.SHARED_SHOPS_PROJECT).trim(); return { project: at, ready: await shopVisits.canOpen(at) }; } : null;
+  const controls = createPlatformControls({ blockList, admins, testShops: async (claims) => (await room.testShop(claims)).testShops, settingsStore: platformState, env, activity, waitlist, signups: stores.signups, now, invites, project: projectId, emailOn: () => emailSwitch.isOn(), openShops: canOpenShops, shopMaking: Boolean(sharedRun) });
   const backup = createBackupAccess({
     people, admins, state: platformState, email, registry, auditLog, now,
     runBook: runBook({ state: platformState, registry, platform, rollBack: notConnectedFn(NOT_CONNECTED.rollBack), now }),
@@ -664,6 +666,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   });
   // Every Google, QuickBooks and social connection that stopped working, on the Shops page (control-room/connectionsDesk.js).
   const connectionsDesk = createConnectionsDesk({ admins, platform, registry, now });
+  const connections = createConnections({ admins, env, project: projectId, platform, stopped: () => stoppedConnections({ platform, registry }), emailOn: () => emailSwitch.isOn(), openShops: canOpenShops, now });
   const salesChannels = createSalesChannels({ admins, registry, shopData, stockroomData, now });
   // The billing export to BigQuery isn't on yet (19.15): the Costs page shows its "not on yet" state.
   const billingExportTable = String(env.BILLING_EXPORT_TABLE ?? "").trim();
@@ -872,6 +875,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...appUseRoutes(appUse),
     ...shopSocialRoutes(shopSocial),
     ...connectionsRoutes(connectionsDesk),
+    ...connectionsPageRoutes(connections),
     ...shopAppsRoutes(shopApps),
     ...chitChatsDeskRoutes(chitChatsDesk),
     ...ownAppsDeskRoutes(createOwnAppsDesk({ admins, ownApps, apps: appStore, connectors, registry, now })),

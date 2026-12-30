@@ -70,7 +70,7 @@ export const GROUPS = [
     { words: "By itself", pages: [["autopilot", "Autopilot"], ["automatic", "Daily jobs"]] },
     { words: "Updates", pages: [["updates"]] },
     { words: "Safety", pages: [["backups", "Backups"], ["domains-watch", "Web addresses"], ["errors", "Errors"], ["runbook", "Emergency"], ["payments", "Move card payments", "runbook"], ["breaches", "Privacy breaches", "runbook"], ["activity", "History"]] },
-    { words: "Set up", pages: [["launch", "Launch steps"], ["email-setup", "Email"], ["team", "Your team"]] },
+    { words: "Set up", pages: [["launch", "Launch steps"], ["connections", "Connections"], ["email-setup", "Email"], ["team", "Your team"]] },
   ] },
 ].map((group) => ({ ...group, pages: group.tabs.flatMap((tab) => tab.pages.map(([id]) => id)) }));
 
@@ -105,6 +105,7 @@ export const PLACES = Object.freeze([
   { words: "Help pages", go: "help-pages", group: "Inbox", keywords: "write answer article looked for not found search missing did not help faq guide" },
   { words: "Ideas shops ask for", go: "ideas", group: "Inbox", keywords: "feature request wish wanted vote roadmap suggestion missing feedback" },
   { words: "Reports about a shop", go: "reports", group: "Inbox", keywords: "report abuse complaint copied copyright stolen scam fake illegal banned order never arrived" },
+  { words: "Connections", go: "connections", group: "Behind the scenes", keywords: "keys secrets api integrations stripe google quickbooks facebook instagram pinterest tiktok shippo klaviyo mailchimp slack discord ebay amazon plaid twilio github connected accounts" },
   { words: "Privacy requests", go: "privacy", group: "Inbox", keywords: "copy of what we hold data access delete me erase forget correct personal information 30 days gdpr law 25 pipeda ccpa officer rights unsubscribe" },
   { words: "Take a product down", go: "take-downs", group: "Inbox", keywords: "hide remove unpublish product off sale banned copied stolen fake illegal unsafe appeal warning put back can't be sold flagged" },
   { words: "Colophon’s own books", go: "books", group: "Money", keywords: "bookkeeping profit loss expenses spending income year accounts accountant insurance domain subscription export spreadsheet" },
