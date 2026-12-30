@@ -32,6 +32,8 @@ const NOT_STYLE_CONTROLS = new Set([
   "fontSize", "data", "id", "trim", "logoUrl", "footerBadges", "sharedBlocks",
   // Section groups (Page › shared sections) and Announcement messages (their own Studio editor).
   "headerSections", "overlaySections", "announcements",
+  // Which starter the design came from (openingDay.ts draws in its colours).
+  "themeBase",
   // Alternate book/collection templates (Page › template card: create / rename / delete).
   "alternateTemplates",
   // Product page pieces (Page › Photos and buying).

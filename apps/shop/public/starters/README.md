@@ -28,6 +28,7 @@ website" pictures: real screenshots of each sample shop in each colour, on a com
 | wabash/ | Workshop (Wabash Pottery) | 23 December 2026, real photographs, see below |
 | rushton/ | Commission (Rushton) | 23 December 2026, real photographs, see below |
 | kilnforth/ | Toolroom (Kilnforth) | 22 December 2026 |
+| wrapped/ | Every starter before its first products: drawings from `scripts/build-wrapped.mjs` | 30 December 2026 |
 
 Two pictures in `tarnfell/` show real people outdoors, so they are photos, not made-up pictures. `opening.jpg` (photo
 1551632811-561732d1e306) and `accessories.jpg` (photo 1539183204366-63a0589187ab) come from Unsplash under the Unsplash

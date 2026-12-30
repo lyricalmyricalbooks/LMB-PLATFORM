@@ -58,7 +58,7 @@ export const STYLE_TOPICS: Record<string, TopicSpec[]> = {
   // ── Shop and product pages ──
   products: [
     topic("grid", "Grid", "layout",
-      set("", "shopPageLayout=Layout", "productColumnsDesktop=Columns", "productColumnsMobile=Columns on phones", "fitFewProducts=Bigger cards when a row isn’t full", "catalogGridGap=Space between cards"),
+      set("", "shopPageLayout=Layout", "productColumnsDesktop=Columns", "productColumnsMobile=Columns on phones", "fitFewProducts=Bigger cards when a row isn’t full", "openingDay=Wrapped things at first", "catalogGridGap=Space between cards"),
       set("Wall", "shopWallLarge=First product large", "wallCellHeight=Height of a cell", "wallLineWidth=Thickness of the lines", "wallLargeColor=Behind the large product", "wallWordsColor=Cell of words"),
       set("Big list", "rowNameSize=Size of the names", "rowHeight=Height of a line", "rowLineWidth=Thickness of the lines", "rowPhotos=Photos"),
       sw("shopWallWords=The title among the products", "shopWallWordsAfter=After how many")),

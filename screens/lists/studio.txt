@@ -92,3 +92,4 @@ popup:src/app/admin/studio/StudioSearch.tsx#StudioSearch/Dialog[Find]
 popup:src/app/admin/studio/StudioSectionLibrary.tsx#StudioSectionLibrary/div~3
 popup:src/app/admin/studio/StudioShareLink.tsx#StudioShareLink/Dialog[Share a preview of “*”]
 popup:src/app/admin/studio/StudioTour.tsx#StudioTour/div[Designer tour, step * of *]
+popup:src/app/admin/studio/StudioWelcome.tsx#StudioWelcome/div~2

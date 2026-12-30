@@ -62,6 +62,8 @@ exports.FEATURE_SWITCHES = {
     shopcard: { asked: true, pages: ["shopCard"], parts: ["accountShopCard", "checkoutShopCard"], settings: (s) => ({ ...s, shopCard: { ...s.shopCard, on: false } }) },
     // The designer keeps the starter's samples until the shop has products (studio/standInProducts.ts reads this by name).
     starterproducts: { look: { fitFewProducts: false } },
+    // Wrapped things and opening-day words until a shop has products (features/site/openingDay.ts), and the owner's welcome (studio/StudioWelcome.tsx).
+    openingday: { look: { openingDay: false } },
     wishlist: { look: { hideHeaderWishlist: true, showCardWishlist: false, showPdpWishlist: false }, settings: (s) => ({ ...s, accountChoices: { ...s.accountChoices, savedProducts: false } }) },
     backinstock: {},
     nearyou: { settings: (s) => ({ ...s, shelf: null }) },

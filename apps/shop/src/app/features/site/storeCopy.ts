@@ -413,6 +413,8 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "catalogShowingCount", label: "Line above the Show more button", default: "Showing {shown} of {total}", hint: "Use {shown} and {total} for the numbers." },
     ],
   },
+  // Filled by extras/opening-day/feature.ts.
+  { group: "Before your first products", fields: [] },
   {
     group: "Custom pages & 404",
     fields: [

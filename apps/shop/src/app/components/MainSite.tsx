@@ -75,6 +75,9 @@ import { resolveMainDesign } from "../features/site/surfaceDesign";
 import { categoryTemplateSurface, previewTemplate } from "../features/site/templateAlternates";
 import { regionProps, regionVisible } from "../features/site/storefrontRegions";
 import { fittedColumns } from "../features/site/merchandising";
+import { inStudioPreview, useDesigning } from "../features/site/designing";
+import { eachColour, filled, isWrapped, openingState, wrappedAttrs } from "../features/site/openingDay";
+import { featureOn } from "../../shared/featureSwitches";
 import { NewsletterBox } from "../features/site/NewsletterBox";
 import { footerSignup } from "../features/site/footerStyle";
 import { collectionIntro } from "../features/site/collectionIntro";
@@ -349,6 +352,9 @@ function collectionCategory(collectionSlug: string, categories: any[], collectio
   return routeCollection(collectionSlug, categories, collections) ?? "ALL";
 }
 
+/** How many places the shop page fills while the shop is opening (openingDay.ts), by its layout; two rows of cards otherwise. */
+const OPEN_SHELF: Record<string, number> = { wall: 12, rows: 9, band: 8, line: 8, halves: 7 };
+
 export default function MainSite({ setShowCatalog, showCatalog }: any) {
   // Landing here as server-rendered HTML: the books are already on screen, so they don't fade in a second time.
   const [skipEntrance] = useState(arrivedPrerendered);
@@ -582,7 +588,20 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const drawn = Math.min(paged, pictureCards());
   const pageItems = useMemo(() => filteredItems.slice(0, drawn), [filteredItems, drawn]);
   // While "Sold out" or the sale tags are being styled in the designer, the first cards show what they look like.
-  const shownItems = useSampleCards(pageItems);
+  // Default legacy storefronts into the requested photo-reference design. The
+  // previous implementation only changed sites after a merchant manually applied
+  // the preset, so existing published Firestore designs still rendered the old
+  // catalog.
+  const isReferenceCatalog = storefrontDesign?.catalogLayoutStyle !== "modern";
+  const storefrontDesktopColumns = Math.max(2, Math.min(6, storefrontDesign?.productColumnsDesktop ?? (isReferenceCatalog ? 3 : 4)));
+  const sampledItems = useSampleCards(pageItems);
+  // Before its first products a shop's empty places hold wrapped things (openingDay.ts): the whole range only, never a filter's
+  // or a search's results, and never in the designer, which shows its own samples there.
+  // A shop whose products couldn't be read is not a new one; the designer hands over its own list, so its shopper view doesn't mind.
+  const designing = useDesigning();
+  const opening = loading || (loadError && !inStudioPreview()) || designing ? null : openingState(activeDesign, books, { signUp: featureOn(settings, "newsletter"), services: (settings as any)?.servicesStorefront === true });
+  const openShelf = !!opening && filteredItems.length === publishedBooks.length && !filtersActive(catalogFilters, searchQuery, inStockOnly, catalogView);
+  const shownItems = openShelf ? filled(sampledItems, OPEN_SHELF[shopPageLayout(storefrontDesign)] ?? storefrontDesktopColumns * (storefrontDesktopColumns === 2 ? 3 : 2), opening, activeDesign, 0, shopPageLayout(storefrontDesign) === "band" ? eachColour : undefined) : sampledItems;
   // Studio › Shop page › A photo among the products: only while the whole range shows, so a filter or search is just its results.
   const gridPhotoFrom = shopGridPhotoOn(storefrontDesign, shownItems.length) && filteredItems.length === baseFilteredItems.length && !searchQuery
     ? storefrontDesign : null;
@@ -670,13 +689,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   // Book cards following a colour scheme use its button roles (Style › Colour schemes).
   const cardButton = schemeButtonColors(storefrontDesign, "cards", { bg: storefrontButtonBg, text: storefrontButtonText });
   const storefrontMaxWidth = contentMaxWidth(storefrontDesign);
-  // Default legacy storefronts into the requested photo-reference design. The
-  // previous implementation only changed sites after a merchant manually applied
-  // the preset, so existing published Firestore designs still rendered the old
-  // catalog.
-  const isReferenceCatalog = storefrontDesign?.catalogLayoutStyle !== "modern";
   const storefrontMobileColumns = Math.max(1, Math.min(3, storefrontDesign?.productColumnsMobile ?? 1));
-  const storefrontDesktopColumns = Math.max(2, Math.min(6, storefrontDesign?.productColumnsDesktop ?? (isReferenceCatalog ? 3 : 4)));
   // Style › Design scales › Corner set, when chosen, gives shop cards its middle corner too.
   const storefrontCardRadius = Math.max(0, Math.min(30, siteCorner(storefrontDesign) ?? RADIUS_SCALES[storefrontDesign?.radiusScale]?.m ?? storefrontDesign?.cardRadius ?? 8));
   const storefrontGridGap = Math.max(8, Math.min(72, storefrontDesign?.catalogGridGap ?? 20));
@@ -751,7 +764,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const namedCategory = onCollectionRoute && !!activeCategory && activeCategory !== "ALL";
   // "Plain words" filters stand on the heading's line everywhere, so there a category page's own name takes that line.
   const categoryOnLine = namedCategory && onCollectionRoute && shopFilterBarWords(storefrontDesign) && !(activeCategory as any)?.imageUrl;
-  const catalogTitle = categoryOnLine ? catNameForSEO(activeCategory) : namedCategory ? "" : String(storefrontDesign?.catalogHeading || "").trim();
+  const catalogTitle = categoryOnLine ? catNameForSEO(activeCategory) : namedCategory ? "" : openShelf && !opening.own ? getCopy(activeDesign, "openingShop") : String(storefrontDesign?.catalogHeading || "").trim();
   const catalogIntro = categoryOnLine ? String(collectionIntro(activeDesign, collectionSlug, activeCategory) || "").trim() : !namedCategory && (!onCollectionRoute || collectionSlug === "all") ? String(storefrontDesign?.catalogIntro || "").trim() : "";
   const filterBarCounts = shopFilterBarCounts(storefrontDesign);
   const filterBarInStock = shopFilterBarInStock(storefrontDesign);
@@ -770,7 +783,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   // Filters open beside the products take one column of a wide grid's room.
   const roomFor = filtersBeside && besideOpen && storefrontDesktopColumns >= 4 ? storefrontDesktopColumns - 1 : storefrontDesktopColumns;
   // A shop with two or three products shows them large, not beside a hole; a filter's few results keep the usual size.
-  const gridColumns = Math.min(roomFor, Math.max(2, fittedColumns(filteredItems.length, roomFor, storefrontDesign?.fitFewProducts !== false && filteredItems.length === publishedBooks.length)));
+  const gridColumns = Math.min(roomFor, Math.max(2, fittedColumns(filteredItems.length, roomFor, storefrontDesign?.fitFewProducts !== false && filteredItems.length === publishedBooks.length && !openShelf)));
   const gridSteps = [{ from: 0, cols: storefrontMobileColumns }, { from: 1024, cols: gridColumns }];
   const mobileColsClass = storefrontMobileColumns === 1 ? "grid-cols-1" : storefrontMobileColumns === 3 ? "grid-cols-3" : "grid-cols-2";
   const desktopColsClass =
@@ -1014,10 +1027,10 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
           case "categories":
             return buttonsWithTitle ? null : piece(p.id, (filterBar || chips) && <>{filterBar && <div className={joined ? undefined : "mb-8"}>{filterBar}</div>}{chips}</>);
           case "filter":
-            return piece(p.id, showCatalogControls && <CatalogControls {...controls} />);
+            return piece(p.id, showCatalogControls && !openShelf && <CatalogControls {...controls} />);
           case "cards": {
             const cards = piece(p.id, <>
-              {filteredItems.length === 0 && !loadError && !filtersActive(catalogFilters, searchQuery, inStockOnly, catalogView) ? (
+              {filteredItems.length === 0 && openShelf ? null : filteredItems.length === 0 && !loadError && !filtersActive(catalogFilters, searchQuery, inStockOnly, catalogView) ? (
                 // Nothing was put here yet, so no filter is to blame.
                 <div {...regionProps("catalogEmptyMessage")} data-shop-soon="" className="fm-shop-soon">
                   <p className="fm-shop-soon-title">{getCopy(storefrontDesign, "catalogSoon")}</p>
@@ -1066,6 +1079,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                         : { duration: 0 }
                       }
                       // CSS transitions skip opacity/transform, which the entrance animation drives every frame.
+                      {...wrappedAttrs(item)}
                       className={`fm-card group relative min-w-0 transition-[translate,background-color,border-color,box-shadow] duration-500 ${storefrontDesign?.productHoverEffect === "lift" ? "hover:-translate-y-2" : ""} ${cardStyle === "card" ? "fm-surface border border-white/10 p-3" : ""}`}
                       style={onWall ? wallCellStyle(cellOf(index)) : onBand ? bandVars(productColour(activeDesign, item), storefrontDesign) : cardStyle === "card" ? { borderRadius: storefrontCardRadius } : undefined}
                       data-out={plainCards && (isOutOfStock || isComingSoon) ? "" : undefined}
@@ -1074,7 +1088,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                       // Sizes, colours or other choices on this product: the starter walk opens its quick view (starterScreens.ts).
                       data-choices={Array.isArray(item.options) && item.options.length > 0 ? "true" : undefined}
                     >
-                      {showCardWishlist && (
+                      {showCardWishlist && !isWrapped(item) && (
                       <button
                         onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleWish(item.id); }}
                         aria-label={getCopy(activeDesign, wished ? "wishlistRemoveAria" : "wishlistAddAria")}
@@ -1262,7 +1276,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                           )}
                         </div>
                       </Link>
-                      {showQuickAdd && !isOutOfStock && (() => {
+                      {showQuickAdd && !isOutOfStock && !isWrapped(item) && (() => {
                         // A book with several editions, extras or a gift-card amount needs a choice first: send it to its page.
                         const needsChoice = (Array.isArray(item.variants) && item.variants.length > 1) || (Array.isArray(item.addOns) && item.addOns.length > 0) || item.productType === "giftCard" || (Array.isArray(item.bundleItems) && item.bundleItems.length > 0);
                         const choice = quickAddChoice(item);
@@ -1302,7 +1316,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                           </button>
                         );
                       })()}
-                      {showQuickView && (
+                      {showQuickView && !isWrapped(item) && (
                         <button
                           type="button"
                           data-studio-target="style:products|copy:Catalog & empty states"
@@ -1410,6 +1424,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
               dataSection="homepage"
               sharedBlocks={activeDesign.sharedBlocks || []}
               design={activeDesign}
+              opening={opening}
             />
           </main>
         ) : (

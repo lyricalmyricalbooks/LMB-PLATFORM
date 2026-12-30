@@ -30,6 +30,7 @@ export function RoomScene({ settings, dots, picture, Title, headStyle, bodyStyle
     <div className="fm-scene-words" data-on-picture={under ? undefined : ""} style={under ? undefined : { color: inkOf(design) }}>
       {settings.title && <Title className="fm-scene-title" style={headStyle} data-theme-field="title">{settings.title}</Title>}
       {settings.body && <p style={bodyStyle} data-theme-field="body">{settings.body}</p>}
+      {settings.__button?.text && <a className="fm-scene-btn store-btn-primary" href={settings.__button.url}>{settings.__button.text}</a>}
     </div>
   );
   const link = (book: any) => ({ href: hrefOf(book), onClick: (e: any) => follow(e, () => onOpen(book)) });

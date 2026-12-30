@@ -394,6 +394,12 @@ export const TEXT_SUBSECTIONS: Record<string, WordTopic[]> = {
     ["Gift memberships", "star", /^membership(Gift|ErrorGift)/, "first"],
     ["When joining doesn’t work", "clock", /^membership(Error|SeeAccount)/],
   ),
+  "Before your first products": all(
+    ["The opening", "words", /^opening(Title|Line|LineOnly|Button|Names|Bands)$/],
+    ["Once you have a product", "star", /^openingStarted/],
+    ["Rows & wrapped things", "layout", /^opening(Row|Picture|Shop|Cards|Steps)/],
+    ["“Tell me when” window", "mail", /^openingBox/],
+  ),
   "Custom pages & 404": all(
     ["Blog", "lines", /^blog(ReadMore|Empty|AllTags)$/],
     ["Blog comments", "words", /^blogComment/],

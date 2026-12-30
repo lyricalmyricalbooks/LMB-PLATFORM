@@ -300,6 +300,7 @@ const COPY_GROUP_WORDS: Record<string, string> = {
   Cart: "bag basket drawer",
   "Product page": "book page stock description tabs",
   Checkout: "payment shipping address pay buy errors",
+  "Before your first products": "opening soon coming soon opens empty new shop wrapped presents gifts tell me when launch day",
   "Catalog & empty states": "shop page heading empty nothing found",
   "Search & filters": "find sort filter in stock",
   "Customer account": "login sign in profile",
