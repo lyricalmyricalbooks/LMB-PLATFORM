@@ -412,7 +412,9 @@ export function Checkout() {
         // The shop's own name and the words of what it sells, as on every other shopper page (admin/sells.ts).
         const started = withShopStartFor(siteSettings, shopProfile.name);
         const design = preview ? (window as any).__studioPreviewDesign || started?.design : started?.design;
-        setSettings({ ...started, design: resolveSurfaceDesign(design, "/checkout") });
+        // A sample shop sells under its own name, never under the one a new shop starts with.
+        const seller = preview ? (window as any).__studioPreviewState?.settings?.info : null;
+        setSettings({ ...started, ...(seller?.name ? { info: { ...started?.info, ...seller } } : {}), design: resolveSurfaceDesign(design, "/checkout") });
         applyFavicon(design);
         // The payment method follows the loaded settings (effect below), keeping the shopper's own choice.
       } catch (err) {
