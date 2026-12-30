@@ -72,6 +72,7 @@ import { DMARC_LINE } from "../services/email/setupCheck.js";
 import { createEmailSetup, emailSetupRoutes } from "../control-room/emailSetup.js";
 import { createPeopleDesk, peopleRoutes, personId } from "../control-room/peopleDesk.js";
 import { createBlockList } from "../signup/blockList.js";
+import { createHelpers, helperRoutes } from "../control-room/helpers.js";
 import { fakeStockroomData } from "../services/billing/closingFakes.js";
 import { createClosingSweep } from "../services/billing/closing.js";
 import { closedShopsRoutes, createClosedShops } from "../control-room/closedShops.js";
@@ -438,6 +439,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   // Practice email is on, switched from the control room; the checks answer as a mailbox that is nearly all set up.
   void platformState.set("emailSending", { on: true, at: clock.date().toISOString(), by: ADMIN_EMAIL });
   const emailSwitch = createEmailSwitch({ env: {}, state: platformState, now: clock.date });
+  // Everybody but the owners comes in by one door, which knows what each may do (control-room/helpers.js).
+  const helpers = createHelpers({ admins, state: platformState, activity, backupPerson: () => people.backupPerson, now: clock.date });
   const peopleDesk = createPeopleDesk({
     admins, registry, accounts: stores.accounts, memberships: accountStores.memberships, teamInvites: accountStores.invites, signups: stores.signups, presses: frontDoorStores.presses,
     waitlist, invites: waitlistInvites, support: supportStore, recoveries: recoveryStore, devices: deviceStore, emailLog: email.emailLog, waiting: waitingEmails, email, authUsers, blockList, notes: personNotes, activity, now: clock.date,
@@ -568,7 +571,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     today: () => room.today(BY_ITSELF), more: { testShops: async () => (await room.testShop(BY_ITSELF)).testShops, emails: () => emailsDesk.platform(BY_ITSELF), asks: async () => (await productApproval.waiting(BY_ITSELF)).asks }, shops: () => registry.listShops(), doneSince: (since) => autopilot.doneSince(since), email, link: `${settings.platformUrl}/control/`, now: clock.date, to: ADMIN_EMAIL,
   });
 
-  const routes = {
+  const routes = helpers.door({
     "POST /api/signup/retry": (claims, request) => shopMaker.retry(claims, request.body?.shopId),
     ...frontDoorRoutes(frontDoor),
     ...accountRoutes(accounts),
@@ -639,6 +642,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...emailsDeskRoutes(emailsDesk),
     ...emailSetupRoutes(emailSetup),
     ...peopleRoutes(peopleDesk),
+    ...helperRoutes(helpers),
     ...starterScoresRoutes(starterScores),
     ...searchWatchRoutes(searchWatch),
     ...phoneSpeedRoutes(phoneSpeed),
@@ -661,9 +665,9 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...weekRoutes(week),
     ...costRoutes(costsDesk),
     ...exportRoutes(dataExports),
-    ...sloRoutes(createSloDesk({ admins, metrics: createMetrics() })),
+    ...sloRoutes(createSloDesk({ admins, metrics: createMetrics(), now: clock.date })),
     ...secretsRoutes(createSecretsDesk({ admins })),
-  };
+  });
   const door = createApi({
     signup, verifyIdToken: fakeVerifyIdToken, settings, live, trialOf: (go, when) => marketing.trialOf(go, when), routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...marketingPublicRoutes(marketing), ...siteLinePublicRoutes(siteLine), ...reportPublicRoutes(reports), ...visitPublicRoutes(createVisits({ store: siteVisits, now: clock.date })), ...shopLookPublicRoutes(createShopLook(practiceShopReads)), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, connectors }), connectors, help: helpPages.shopSide })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...chitChatsPublicRoutes(chitchats), ...connectorPublicRoutes(connectors) },
     // Fair-use limits (19.5) on an in-memory counter, a hundred times the real ones so a person clicking never meets them.

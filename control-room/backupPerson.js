@@ -14,7 +14,7 @@
 // auditLog (a roll back is also written in the shop's own history), now.
 import { releaseWindowAt } from "../services/release-runner/releaseWindow.js";
 import { createHash } from "node:crypto";
-import { noteOf, signInProblem } from "./controlRoom.js";
+import { HELPER, noteOf, signInProblem } from "./controlRoom.js";
 
 export const SEAL_HOURS = 12;
 
@@ -40,7 +40,7 @@ export function createBackupAccess({ people = {}, admins = [], runBook, state, e
     if (!claims?.uid) throw new EmergencyError(401, "Sign in first.");
     const who = String(claims.email ?? "").toLowerCase();
     const role = claims.email_verified === true && people.backupPerson && who === people.backupPerson ? "backup"
-      : claims.email_verified === true && admins.includes(who) ? "admin" : null;
+      : claims.email_verified === true && (admins.includes(who) || claims[HELPER]) ? "admin" : null;
     if (!role) throw new EmergencyError(403, "This is for the platform's admins and its backup person only.");
     // Google sign-in within 12 hours, for the backup person too.
     const problem = signInProblem(claims, now().getTime());

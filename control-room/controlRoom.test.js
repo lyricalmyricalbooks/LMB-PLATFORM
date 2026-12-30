@@ -916,12 +916,8 @@ test("a support visit and the two-step tools use the shop's own sign-in list (th
 });
 
 test("tiered control-room RBAC and required audit reasons", async () => {
-  const { controlRoomRoles, requireRole, requireAuditReason } = await import("./controlRoom.js");
-  const roles = controlRoomRoles({
-    PLATFORM_ADMIN_EMAILS: "owner@example.com",
-    PLATFORM_SUPPORT_EMAILS: "helper@example.com",
-    PLATFORM_VIEWER_EMAILS: "reader@example.com",
-  });
+  const { requireRole, requireAuditReason } = await import("./controlRoom.js");
+  const roles = new Map([["owner@example.com", "super-admin"], ["helper@example.com", "support"], ["reader@example.com", "viewer"]]);
   const now = Date.now();
   const claimsFor = (email) => ({ uid: email, email, email_verified: true, auth_time: Math.floor(now / 1000) - 30, firebase: { sign_in_provider: "google.com" } });
 

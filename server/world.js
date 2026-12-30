@@ -120,6 +120,7 @@ import { checkSending } from "../services/email/setupCheck.js";
 import { createEmailSetup, emailSetupRoutes } from "../control-room/emailSetup.js";
 import { createPeopleDesk, peopleRoutes, personId } from "../control-room/peopleDesk.js";
 import { createBlockList } from "../signup/blockList.js";
+import { createHelpers, helperRoutes } from "../control-room/helpers.js";
 import { handleShopEmail } from "../services/email/http.js";
 import { liveSettings, platformSettings } from "../services/settings.js";
 import { createLimits } from "../signup/limits.js";
@@ -615,6 +616,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const shopLooks = createShopLooks({ admins, registry, shopData, now });
   const starterSites = createStarterSites({ admins, settingsStore: platformState, registry, auditLog, shopData, activity, now });
   emailsDesk = createEmailsDesk({ admins, sentLog, email, sending: () => emailSwitch.isOn(), waiting: waitingEmails, state: platformState, registry, auditLog, shopData, activity, now });
+  // Everybody but the owners comes in by one door, which knows what each may do (control-room/helpers.js).
+  const helpers = createHelpers({ admins, state: platformState, activity, backupPerson: () => people.backupPerson, now });
   const peopleDesk = createPeopleDesk({
     admins, registry, accounts: stores.accounts, memberships: accountStores.memberships, teamInvites: accountStores.invites, signups: stores.signups, presses: firestoreFrontDoorStores(platform).presses,
     waitlist, invites, support: supportStore, recoveries: recoveryStore, devices: firestoreDevices(platform), emailLog: sentLog, waiting: waitingEmails, email, authUsers: platformAuthUsers({ fetch, token, projectId }),
@@ -774,7 +777,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const stories = createShopStories({ admins, registry, supportStore, signups: stores.signups, bills: (shopId) => billing.invoicePage(shopId, { limit: 12 }), now });
 
   // The platform's one web door, with the same routes as the practice one (walkthrough/world.js).
-  const routes = {
+  const routes = helpers.door({
     // Try again on "Setting up your store": queued again, and the shop maker started now rather than at the next sweep.
     "POST /api/signup/retry": async (claims, request) => {
       const retried = await shopMaker.retry(claims, request.body?.shopId);
@@ -848,6 +851,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...emailsDeskRoutes(emailsDesk),
     ...emailSetupRoutes(emailSetup),
     ...peopleRoutes(peopleDesk),
+    ...helperRoutes(helpers),
     ...starterScoresRoutes(starterScores),
     ...searchWatchRoutes(searchWatch),
     ...phoneSpeedRoutes(phoneSpeed),
@@ -870,7 +874,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...exportRoutes(dataExports),
     ...sloRoutes(createSloDesk({ admins, metrics, now })),
     ...secretsRoutes(createSecretsDesk({ admins, metadataStore: { get: () => platformState.get("secretMetadata") }, now })),
-  };
+  });
   const apiLimits = createLimits({ throttle: firestoreThrottle(platform), admins, proxyHops: proxyHopsOf(env), now, log });
 
   const door = createApi({

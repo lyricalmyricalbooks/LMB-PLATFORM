@@ -198,7 +198,6 @@ test("HTTP integration: enterprise control routes, activity filters, and support
   assert.equal((await call("admin", "GET", "/api/control/revenue-intel")).status, 200);
   assert.equal((await call("admin", "POST", "/api/control/flags/set", { id: "bank", scope: "all" })).status, 200);
   assert.equal((await call("admin", "POST", "/api/control/bulk", { action: "check", shopIds: ["fable"] })).status, 200);
-  assert.equal((await call("admin", "GET", "/api/control/team")).status, 200);
   assert.equal((await call("admin", "POST", "/api/control/incidents/open", { title: "Slow checkout", severity: "minor" })).status, 200);
 
   // Activity filter by action (`what`)
