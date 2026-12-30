@@ -459,13 +459,14 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const roomTeam = async () => [...((await platformState.get(TEAM_RECORD))?.people ?? []).map((one) => one.email), people.backupPerson].filter(Boolean);
   const held = {
     accounts: stores.accounts, signups: stores.signups, presses: frontDoorStores.presses, registry, memberships: accountStores.memberships, devices: deviceStore, waitlist, invites: inviteStore, teamInvites: accountStores.invites,
-    notes: personNotes, emailLog: email.emailLog, apps: appStore, blockList, team: roomTeam, admins,
+    notes: personNotes, support: supportStore, recoveries: recoveryStore, reports: { list: () => reportStore.list() }, authUsers, emailLog: email.emailLog, apps: appStore, blockList, team: roomTeam, admins,
   };
   const privacyStore = fakeLetters();
+  const everything = createEverything({ ...held, plans: billingDeps.subscriptions, requests: privacyStore });
   const privacyDesk = createPrivacyDesk({
     admins, registry, store: privacyStore, email, activity, platform: settings.platformName, now: clock.date,
-    everything: createEverything({ ...held, support: supportStore, recoveries: recoveryStore, reports: { list: () => reportStore.list() }, plans: billingDeps.subscriptions, requests: privacyStore }),
-    forget: createForget({ ...held, shopData, deletion, stagedFiles, email }), stopNews: stopNewsFor({ registry, auditLog, state: platformState, waitlist }),
+    emailLog: held.emailLog, everything,
+    forget: createForget({ ...held, shopData, deletion, stagedFiles, email, now: clock.date }), stopNews: stopNewsFor({ registry, auditLog, state: platformState, waitlist }),
   });
   const emailSetup = createEmailSetup({ admins, email, emailSwitch, waiting: waitingEmails, state: platformState, activity, now: clock.date, check: async () => {
     const mailbox = email.settings.senderEmail;
@@ -504,8 +505,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   // Pretend settings: Stripe's test side, Google, QuickBooks and Pinterest are there, Facebook is half done.
   const connections = createConnections({
     admins, project: "practice", emailOn: () => emailSwitch.isOn(), openShops: async () => ({ ready: true }), now: clock.date,
-    env: Object.fromEntries([...PAYMENTS_SECRETS.map((key) => key.env), "STRIPE_BILLING_WEBHOOK_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_TOKEN_KEY", "QUICKBOOKS_CLIENT_ID_LIVE", "QUICKBOOKS_CLIENT_SECRET_LIVE", "QUICKBOOKS_TOKEN_KEY",
-      "PINTEREST_APP_ID", "PINTEREST_APP_SECRET", "META_APP_ID", "SOCIAL_TOKEN_KEY", "SOCIAL_ENABLED"].map((name) => [name, name === "SOCIAL_ENABLED" ? "true" : "practice"])),
+    env: Object.fromEntries([...PAYMENTS_SECRETS.map((key) => key.env), "STRIPE_BILLING_WEBHOOK_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_TOKEN_KEY", "GOOGLE_CONNECT_ENABLED", "QUICKBOOKS_CLIENT_ID_LIVE", "QUICKBOOKS_CLIENT_SECRET_LIVE", "QUICKBOOKS_TOKEN_KEY",
+      "PINTEREST_APP_ID", "PINTEREST_APP_SECRET", "META_APP_ID", "SOCIAL_TOKEN_KEY", "SOCIAL_ENABLED"].map((name) => [name, name.endsWith("_ENABLED") ? "true" : "practice"])),
     platform: { query: async (name) => ({ googleConnections: ["kestrel", "fieldnote", "lantern-zines"].map((shopId) => ({ path: `googleConnections/${shopId}`, data: { sealed: true } })), accountingConnections: [{ data: { shopId: "kestrel" } }],
       socialConnections: [{ data: { shopId: "fieldnote", network: "pinterest" } }] })[name] ?? [] },
     stopped: async () => [{ shopId: "fieldnote", app: "google" }],
@@ -719,7 +720,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     clock, settings, registry, auditLog, services, google, profileFiles, shopData, stockroomData, stripe, email, closed, billing, subscriptions: billingDeps.subscriptions, paymentWay, stripeEvent,
     stores, frontDoor, frontDoorStores, stagedFiles, signup, shopMaker, run, steps, repairs, repairStore, accounts, accountStores, shopAccess, driftWatch, morning, room, controls, backup, support, appMakers, appStore, appInstalls, appInstallStores, appAlertStores, socialConnections, adRecords, marketRecords, chitchatsStores, recovery, platformState, activity, door, routes, ask, invites, accessRequests,
     deliveryStats, liveSales, siteVisits, shopMail, waitingEmails, timeline, jobs, jobRuns, jobsPage, notes,
-    errorStore, errorBook, autopilot, autopilotStore, morningNote, shopErrors, pressMessages, pressMessageStore, letters, letterStore, letterPhotos, reports, reportStore, takeDowns, takeDownStore, privacyDesk, privacyStore, peopleDesk, ahead, personNotes, supportStore, disputes, disputeStore, ideas, ideaStore, helpPages, helpStores, books, costStore, plannedWork, marketing, marketingStores, costsDesk, dataExports, exportStorage,
+    errorStore, errorBook, autopilot, autopilotStore, morningNote, shopErrors, pressMessages, pressMessageStore, letters, letterStore, letterPhotos, reports, reportStore, takeDowns, takeDownStore, everything, authUsers, privacyDesk, privacyStore, peopleDesk, ahead, personNotes, supportStore, disputes, disputeStore, ideas, ideaStore, helpPages, helpStores, books, costStore, plannedWork, marketing, marketingStores, costsDesk, dataExports, exportStorage,
     /** The shop's own database as the platform wrote it: a document, or null. */
     doc: (shopId, path) => services.world.docs.get(`${shopId} ${path}`) ?? null,
     // Income over time, why presses leave and failed plan payments (19.7-19.9), and their nightly run.

@@ -144,8 +144,8 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
         const there = current(alive ? await shopData.get(shopId, `members/${fresh}`) : has, now());
         if (held && more(held, there)) {
           if (alive) await shopData.set(shopId, `members/${fresh}`, placeFor(held, at()));
-          await memberships.set(shopId, fresh, { ...member, email: fresh, role: held.role });
-        } else if (there && !has) await memberships.set(shopId, fresh, { ...member, email: fresh, role: there.role });
+          await memberships.set(shopId, fresh, { ...member, email: fresh, accountId: toAccountId, role: held.role });
+        } else if (there && !has) await memberships.set(shopId, fresh, { ...member, email: fresh, accountId: toAccountId, role: there.role });
       }
       // Bookings and an author's books name them by address, whatever else they are on this team.
       if (alive) await moveDesk({ shopData, shopId, from: old, to: fresh });

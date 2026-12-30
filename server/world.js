@@ -640,13 +640,13 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const roomTeam = async () => [...((await platformState.get(TEAM_RECORD))?.people ?? []).map((one) => one.email), people.backupPerson].filter(Boolean);
   const held = {
     accounts: stores.accounts, signups: stores.signups, presses: firestoreFrontDoorStores(platform).presses, registry, memberships: accountStores.memberships, devices: firestoreDevices(platform), waitlist, invites: inviteStore, teamInvites: accountStores.invites,
-    notes: personNotes, emailLog: sentLog, apps: appStore, blockList, team: roomTeam, admins,
+    notes: personNotes, support: supportStore, recoveries: recoveryStore, reports: { list: () => reportStore.list() }, authUsers: platformAuthUsers({ fetch, token, projectId }), emailLog: sentLog, apps: appStore, blockList, team: roomTeam, admins,
   };
   const privacyStore = firestorePrivacyRequests(platform);
   const privacyDesk = createPrivacyDesk({
     admins, registry, store: privacyStore, email, activity, platform: settings.platformName, now,
-    everything: createEverything({ ...held, support: supportStore, recoveries: recoveryStore, reports: { list: () => reportStore.list() }, plans: billingStores.subscriptions, requests: privacyStore }),
-    forget: createForget({ ...held, shopData, deletion, stagedFiles, email }), stopNews: stopNewsFor({ registry, auditLog, state: platformState, waitlist }),
+    emailLog: held.emailLog, everything: createEverything({ ...held, plans: billingStores.subscriptions, requests: privacyStore }),
+    forget: createForget({ ...held, shopData, deletion, stagedFiles, email, now }), stopNews: stopNewsFor({ registry, auditLog, state: platformState, waitlist }),
   });
   const emailSetup = createEmailSetup({
     admins, email, emailSwitch, waiting: waitingEmails, state: platformState, activity, now,

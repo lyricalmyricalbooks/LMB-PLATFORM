@@ -59,7 +59,7 @@ test("shops using each are counted, stopped ones are said, and a count that canâ
   const view = await desk({}, { platform: { query }, stopped: async () => [{ app: "google" }, { app: "social", network: "pinterest" }, { app: "social", network: "meta" }] }).read(admin);
   assert.deepEqual([find(view, "google").shops, find(view, "google").stopped, find(view, "pinterest").shops, find(view, "slack").shops, find(view, "pinterest").stopped, find(view, "tiktok").stopped], [1, 1, 1, null, 1, 0]);
   const broken = await desk({}, { platform: { query: async () => { throw new Error("no"); } }, stopped: async () => { throw new Error("no"); } }).read(admin);
-  assert.deepEqual([find(broken, "google").shops, find(broken, "google").stopped], [null, 0]);
+  assert.deepEqual([find(broken, "google").shops, find(broken, "google").stopped, find(broken, "slack").stopped], [null, null, 0]);
 });
 
 test("email and opening shops ask what is really so", async () => {
@@ -72,4 +72,5 @@ test("each standing in a word or two", () => {
   assert.deepEqual(standsAs({ state: "on", shops: 1, stopped: 0 }), ["good", "1 shop"]);
   assert.deepEqual(standsAs({ state: "on", shops: 3, stopped: 2 }), ["bad", "Stopped in 2 shops"]);
   assert.deepEqual(standsAs({ state: "part" }), ["warn", "Half done"]);
+  assert.deepEqual(standsAs({ state: "on", shops: 2, stopped: null }), ["warn", "Couldnâ€™t be checked"], "unread is never said to be fine");
 });

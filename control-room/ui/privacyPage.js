@@ -14,7 +14,7 @@ export const ASKS = Object.freeze({
 });
 const WAYS = { email: "By email", account: "From their account page", letter: "By letter", phone: "By phone", other: "Another way" };
 /** What a delete took away, by the part it says it did (forgetPerson.js). */
-const GONE = { account: "their account and sign-ins", line: "their place on the waiting list", setups: "the shop they had started", teams: "their place at a shop", invites: "their invites to a team", notes: "your notes about them", mail: "our copies of emails to them" };
+const GONE = { account: "their account and sign-ins", line: "their place on the waiting list", setups: "the shop they had started", teams: "their place at a shop", invites: "their invites to a team", notes: "your notes about them", apps: "their name on their apps", mail: "our copies of emails to them" };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** How long is left, as [level, words]. */
 export function leftWords(left) {
@@ -23,17 +23,30 @@ export function leftWords(left) {
   return [left <= 7 ? "warn" : "none", `${plural(left, "day")} left`];
 }
 
+/** What a delete leaves, said to the owner and to them in both languages, by the ids forgetPerson.js gives (STAYS). */
+export const KEPT = {
+  bills: ["Bills", "bills", "les factures"],
+  proof: ["The proof that they agreed to your terms", "the proof that you agreed to our terms", "la preuve de votre accord à nos conditions"],
+  talks: ["What they asked you, and your answers", "what you wrote to us and our answers", "ce que vous nous avez écrit et nos réponses"],
+  history: ["The history of each shop they worked on", "the history of the shops you worked on", "l’historique des boutiques où vous avez travaillé"],
+  closed: ["The record of the shop that closed", "the record of your shop that closed", "la fiche de votre boutique fermée"],
+  blocked: ["That they’re blocked", "that we don’t open a shop for this address", "que nous n’ouvrons pas de boutique pour cette adresse"],
+  answers: ["This request and the emails about it, for two years", "this request and our emails about it, for two years", "cette demande et nos courriels à son sujet, pendant deux ans"],
+};
+const listed = (items, and) => (items.length > 1 ? `${items.slice(0, -1).join(", ")} ${and} ${items.at(-1)}` : items[0]);
+
 /** The answer to start from, by what they asked. What stays is said as it is: nothing is kept that this leaves out. */
 export function answerWords({ what, erased = null, stopped = null, french = false, shop = "" }) {
+  const stays = (erased?.stays ?? ["answers"]).filter((id) => KEPT[id]).map((id) => KEPT[id][french ? 2 : 1]);
   const w = french ? {
     copy: "Vous nous avez demandé ce que nous conservons à votre sujet. Tout est ci-dessous.",
-    delete: erased?.finished ? "Nous vous avons supprimé, comme vous l’avez demandé. Nous gardons les factures, la preuve de votre accord à nos conditions, ce que vous nous avez écrit et nos réponses, et l’historique de toute boutique où vous avez travaillé. Cette demande est effacée après deux ans." : "",
+    delete: erased?.finished ? `Nous vous avons supprimé, comme vous l’avez demandé. Nous gardons ${listed(stays, "et")}.` : "",
     correct: "Nous avons corrigé ce que vous nous avez signalé.",
     stop: stopped ? "Nous ne vous enverrons plus de nouvelles. Vous recevrez encore les messages sur votre compte, si vous en avez un." : "",
     shopper: `Vous avez acheté chez ${shop}, qui décide de ce qui est conservé au sujet de ses clients. Nous lui avons transmis votre demande.`,
   } : {
     copy: "You asked what we hold about you. It’s all below.",
-    delete: erased?.finished ? "We’ve deleted you, as you asked. We keep bills, the proof that you agreed to our terms, what you wrote to us and our answers, and the history of any shop you worked on. This request is erased after two years." : "",
+    delete: erased?.finished ? `We’ve deleted you, as you asked. We keep ${listed(stays, "and")}.` : "",
     correct: "We’ve put right what you told us about.",
     stop: stopped ? "We won’t send you news any more. If you have an account, you’ll still get the messages about it." : "",
     shopper: `You bought from ${shop}, and it decides what is kept about its shoppers. We’ve passed your request on to it.`,
@@ -129,7 +142,7 @@ export function createPrivacyPage({ el, api, host, addButton, day, unread, waiti
           return;
         }
         const typed = el("input", { className: "rp-input", autocomplete: "off", placeholder: row.email });
-        about.replaceChildren(row.erased ? el("p", { textContent: "It stopped partway. Delete them again to finish it." }) : "", kept("Goes", goes.length ? goes : ["Nothing more is held about them"]), kept("Stays", stays),
+        about.replaceChildren(row.erased ? el("p", { textContent: "It stopped partway. Delete them again to finish it." }) : "", kept("Goes", goes.length ? goes : ["Nothing more is held about them"]), kept("Stays", stays.map((id) => KEPT[id]?.[0] ?? id)),
           ...(goes.length || row.erased ? [field("Type their address to confirm", typed), el("div", { className: "cr-card-actions" }, press("Delete them", "danger", trying(said, async () => {
             if (!(await askYes(`Delete ${row.email} from Colophon? It can’t be undone.`, { yes: "Delete them" }))) return;
             await call("erase", { id: row.id, confirmEmail: typed.value });

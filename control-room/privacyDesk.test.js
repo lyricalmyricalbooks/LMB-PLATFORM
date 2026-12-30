@@ -150,7 +150,7 @@ test("deleting takes everything that has no reason to stay, says what stays, and
   const { id } = await w.privacyDesk.save(admin, ask({ what: "delete" }));
   const plan = await w.privacyDesk.plan(admin, { id });
   assert.deepEqual(plan.goes.slice(0, 5), ["Their account and sign-ins", "Their place on the waiting list", "The shop they started and didn’t open", "1 invite to a team", "1 private note"]);
-  assert.ok(plan.stays.includes("Bills") && !plan.blockers.length);
+  assert.ok(plan.stays.join() === "answers" && !plan.blockers.length);
   assert.equal(answerWords({ what: "delete", erased: null }), "");
   await assert.rejects(w.privacyDesk.close(admin, { id, words: "", tell: false }), { status: 409 });
   await assert.rejects(w.privacyDesk.erase(admin, { id, confirmEmail: "other@example.com" }), { status: 400 });
@@ -224,27 +224,66 @@ test("an owner isn’t deleted while a shop is in their name, nor is somebody wh
   assert.match(await why(), /^Noor Press is in their name\. Its other owner asks for it/);
   await assert.rejects(w.privacyDesk.erase(admin, { id, confirmEmail: "noor@example.com" }), { status: 409 });
   assert.ok(await w.stores.accounts.get("noor"));
-  await w.registry.updateShop("noors", { status: "closed" });
+  // As closing really leaves it: the shop's row stays "live" until it is deleted for good (services/billing/closing.js).
+  await w.registry.updateShop("noors", { closing: { stage: "closed", closedAt: START, deleteAfter: "2027-03-30T00:00:00.000Z" } });
+  assert.match(await why(), /^Noor Press has closed, and they can download what it holds until 2027-03-30\./);
+  await w.registry.updateShop("noors", { status: "deleted" });
+  await w.stores.signups.set("noors", { shopId: "noors", accountId: "noor", ownerEmail: "noor@example.com", ownerName: "Noor", country: "CA", status: "ready", termsVersion: "2026-11-01", termsAcceptedAt: START, termsAgreedBy: "sign-up" });
   await w.platformState.set("controlTeam", { people: [{ email: "Noor@example.com" }] });
   assert.match(await why(), /^They help run the control room\./);
   await w.platformState.set("controlTeam", { people: [] });
   await w.accountStores.memberships.set("noors", "noor@example.com", { shopId: "noors", email: "noor@example.com", role: "owner" });
   await w.privacyDesk.erase(admin, { id, confirmEmail: "noor@example.com" });
   assert.deepEqual(await w.accountStores.memberships.listByEmail("noor@example.com"), []);
+  const kept = await w.stores.signups.get("noors");
+  assert.deepEqual([kept.termsAcceptedBy, kept.ownerEmail, kept.ownerName, "country" in kept], ["noor@example.com", "", "", false], "the proof stays, and nothing else about them");
+  const letter = answerWords({ what: "delete", erased: (await w.privacyStore.get(id)).erased });
+  for (const words of ["bills", "the proof that you agreed", "the record of your shop that closed", "for two years"]) assert.ok(letter.includes(words), words);
+  assert.ok(!letter.includes("what you wrote"));
   const mine = await w.privacyDesk.save(admin, ask({ what: "delete", email: "admin@example.com" }));
   await assert.rejects(w.privacyDesk.erase(admin, { id: mine.id, confirmEmail: "admin@example.com" }), { status: 409 });
   const copy = await w.privacyDesk.save(admin, ask());
   await assert.rejects(w.privacyDesk.erase(admin, { id: copy.id, confirmEmail: "noor@example.com" }), { status: 409 });
 });
 
+test("the sign-in deleted is the one at their address, never one an old record names", async () => {
+  const w = await world({ waitlisted: [] });
+  await w.stores.accounts.remove("noor");
+  // Taken off every team long ago: only Google still knows the sign-in.
+  w.authUsers.live.add("u-noor"); w.authUsers.emails.set("u-noor", "noor@example.com");
+  w.authUsers.live.add("u-old"); w.authUsers.emails.set("u-old", "old@example.com");
+  await w.registry.createShop("moth", { shopId: "moth", pressName: "Moth Press", ownerEmail: "ana@example.com", status: "live", createdAt: START });
+  await w.accountStores.memberships.set("moth", "noor@example.com", { shopId: "moth", email: "noor@example.com", role: "staff", accountId: "u-old", termsAgreedAt: START, termsVersion: "2026-11-01" });
+  const about = await w.everything("noor@example.com");
+  assert.deepEqual(about.agreements.map((one) => one.version), ["2026-11-01"]);
+  const { id } = await w.privacyDesk.save(admin, ask({ what: "delete" }));
+  assert.deepEqual((await w.privacyDesk.plan(admin, { id })).goes, ["Their account and sign-ins", "Their place at Moth Press"]);
+  await w.privacyDesk.erase(admin, { id, confirmEmail: "noor@example.com" });
+  assert.deepEqual([...w.authUsers.live], ["u-old"]);
+});
+
+test("an app in the store stops a delete; one that isn’t only loses their name", async () => {
+  const w = await world();
+  const app = { appId: "a1", name: "Labels", makerEmail: "noor@example.com", makerName: "Noor", makerAccountId: "noor", status: "listed", onStore: true };
+  await w.appStore.put("a1", app);
+  const { id } = await w.privacyDesk.save(admin, ask({ what: "delete" }));
+  assert.match((await w.privacyDesk.plan(admin, { id })).blockers[0].words, /^They made an app in the app store/);
+  await w.appStore.put("a1", { ...app, status: "unlisted", onStore: false });
+  assert.ok((await w.privacyDesk.plan(admin, { id })).goes.includes("Their name on the apps they made"));
+  await w.privacyDesk.erase(admin, { id, confirmEmail: "noor@example.com" });
+  const left = await w.appStore.get("a1");
+  assert.deepEqual([left.makerEmail, left.makerName, left.name], ["", "", "Labels"]);
+});
+
 test("two years after the answer, who asked is forgotten and what was asked stays", async () => {
   const w = await world();
   const { id } = await w.privacyDesk.save(admin, ask({ note: "Everything please" }));
-  await w.privacyDesk.close(admin, { id, words: "", tell: false });
+  await w.privacyDesk.close(admin, { id, words: answerWords({ what: "copy" }) });
   await w.privacyDesk.forget();
   assert.equal((await w.privacyStore.get(id)).email, "noor@example.com");
   w.clock.days(735);
   await w.privacyDesk.forget();
+  assert.deepEqual(await w.email.emailLog.listByAddress("noor@example.com"), [], "the email that told them goes too");
   const row = await w.privacyStore.get(id);
   assert.deepEqual([row.email, row.name, row.note, row.what, row.askedOn], ["", "", "", "copy", "2026-12-20"]);
 });

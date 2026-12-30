@@ -7,10 +7,11 @@ import { inviteId } from "../waitlist/invites.js";
 import { kindWords } from "./shopEmails.js";
 import { shopEnded } from "./closure.js";
 import { personId } from "./peopleDesk.js";
+import { signInsAt } from "./forgetPerson.js";
 
 const normal = (value) => String(value ?? "").trim().toLowerCase();
 
-export function createEverything({ accounts, signups, presses, registry, memberships, devices, waitlist, invites, teamInvites, notes, emailLog, apps, blockList, team, admins = [], support, recoveries, reports, plans, requests }) {
+export function createEverything({ accounts, authUsers = null, signups, presses, registry, memberships, devices, waitlist, invites, teamInvites, notes, emailLog, apps, blockList, team, admins = [], support, recoveries, reports, plans, requests }) {
   const part = (read) => Promise.resolve().then(read).then((found) => found ?? [], () => null);
   return async function everything(address) {
     const same = (value) => normal(value) === address;
@@ -25,16 +26,18 @@ export function createEverything({ accounts, signups, presses, registry, members
     ]);
     const mine = allSignups?.filter((row) => same(row.ownerEmail)) ?? null;
     const desk = allPresses?.filter((row) => same(row.ownerEmail) && !(row.shopId && byId.has(row.shopId))) ?? null;
-    const uids = [...new Set([account?.accountId, ...(mine ?? []).map((row) => row.accountId), ...(desk ?? []).map((row) => row.ownerUid)].filter(Boolean))];
-    const known = await part(async () => (await Promise.all(uids.map((uid) => devices.get(uid)))).flatMap((row) => Object.values(row?.known ?? {})));
+    const uids = mine && desk && seats ? await part(() => signInsAt({ accounts, authUsers }, address, [account?.accountId, ...mine.map((row) => row.accountId), ...desk.map((row) => row.ownerUid), ...seats.map((row) => row.accountId)])) : null;
+    const known = uids && await part(async () => (await Promise.all(uids.map((uid) => devices.get(uid)))).flatMap((row) => Object.values(row?.known ?? {})));
     const owned = shops.filter((row) => same(row.ownerEmail));
     const shopLine = (row, role) => ({ shopId: row.shopId, name: row.pressName ?? row.shopId, role, open: !shopEnded(row) });
     const bills = await part(() => Promise.all(owned.map(async (shop) => ({ shop, row: await plans.get(shop.shopId) }))));
     const waiting = line?.find((row) => same(row.email));
-    const agreements = allSignups && [
+    // Somebody on a team agreed when they took their invite (accounts/accounts.js).
+    const agreements = allSignups && seats && [
+      ...seats.filter((seat) => seat.termsAgreedAt).map((seat) => ({ at: seat.termsAgreedAt, version: seat.termsVersion ?? null, from: null, by: address })),
       ...shops.map((shop) => ({ shop, signup: allSignups.find((row) => row.shopId === shop.shopId) ?? null })),
       ...allSignups.filter((row) => !byId.has(row.shopId)).map((signup) => ({ signup, shop: null })),
-    ].flatMap((one) => agreementProof(one).entries).filter((entry) => same(entry.by));
+    ].flatMap((one) => (one.by ? [one] : agreementProof(one).entries)).filter((entry) => same(entry.by));
     return {
       email: address, name: account?.name || waiting?.name || mine?.find((row) => row.ownerName)?.ownerName || "", hasAccount: Boolean(account), joinedAt: account?.createdAt ?? null,
       block: blocks === null ? null : blockFor(blocks, address) ?? false, role: helpers === null ? null : admins.includes(address) || helpers.map(normal).includes(address),

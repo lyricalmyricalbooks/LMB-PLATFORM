@@ -39,6 +39,7 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** How one stands, as [level, words]. */
 export function standsAs(item) {
   if (item.stopped) return ["bad", `Stopped in ${plural(item.stopped, "shop")}`];
+  if (item.state === "on" && item.stopped === null) return ["warn", "Couldn’t be checked"];
   if (item.state === "on") return ["good", item.shops ? plural(item.shops, "shop") : "Connected"];
   return item.state === "part" ? ["warn", "Half done"] : ["none", "Not connected"];
 }
@@ -85,14 +86,14 @@ export function createConnectionsPage({ el, api, host, unread, waiting, say, ope
     const settings = left.filter((need) => need.kind === "setting");
     const steps = item.state === "on" || !item.needs.length ? null : el("div", { className: "cr-fix-what" }, el("h3", { textContent: "To connect it" }),
       el("ol", { className: "cr-how" },
-        el("li", {}, `Sign in to ${words.name.split(",")[0]} and make Colophon’s app there. It gives you its keys.`),
+        keys.length ? el("li", {}, `Sign in to ${words.name.split(",")[0]} and make Colophon’s app there. It gives you its keys.`) : null,
         keys.length ? el("li", {}, `In Google’s secret store, save ${keys.length === 1 ? "it" : "each"} under ${keys.length === 1 ? "this name" : "one of these names"}.`, ...keys.map((need) => copyLine(need.name))) : null,
         settings.length ? el("li", {}, "In GitHub, add to the server settings.", ...settings.map((need) => copyLine(need.name.includes("=") ? need.name : `${need.name}=`))) : null,
         el("li", {}, "Run Deploy the platform. It takes about five minutes, then this page says Connected.")),
-      el("div", { className: "cr-card-actions" }, words.site ? out(`Open ${words.name.split(",")[0]}`, words.site) : null, keys.length ? out("Secret store", secretsPageOf(view.project)) : null, settings.length ? out("Server settings", SETTINGS_PAGE) : null, out("Deploy", DEPLOY_STEP.href)));
+      el("div", { className: "cr-card-actions" }, words.site && (keys.length || settings.some((need) => !need.name.includes("="))) ? out(`Open ${words.name.split(",")[0]}`, words.site) : null, keys.length ? out("Secret store", secretsPageOf(view.project)) : null, settings.length ? out("Server settings", SETTINGS_PAGE) : null, out("Deploy", DEPLOY_STEP.href)));
     openDrawer(words.name, null, [
       chips({ el }, [{ words: state, tint: level === "good" ? "mint" : level === "bad" ? "alert" : level === "warn" ? "apricot" : "sky" }]),
-      facts({ el }, [["What it gives", words.gives.replace(/\.$/, "")], item.shops === null ? null : ["Shops using it", item.shops ? String(item.shops) : "None yet"], item.needs.length ? ["Keys", `${item.needs.filter((need) => need.there).length} of ${item.needs.length} there`] : null]),
+      facts({ el }, [["What it gives", words.gives.replace(/\.$/, "")], item.shops === null ? null : ["Shops using it", item.shops ? String(item.shops) : "None yet"], item.needs.length ? ["Keys and settings", `${item.needs.filter((need) => need.there).length} of ${item.needs.length} there`] : null]),
       item.stopped ? el("p", { className: "cr-board-lead", textContent: "A shop connects it again from its own admin. Shops lists which ones." }) : null, steps,
       el("div", { className: "cr-card-actions" }, item.stopped ? press("See the shops", "primary", () => go("shops")) : null, words.go && item.state !== "on" ? press(words.go === "launch" ? "Launch has the steps" : "Set it up", "primary", () => go(words.go)) : null),
     ].filter(Boolean)).classList.add("cr-fix");

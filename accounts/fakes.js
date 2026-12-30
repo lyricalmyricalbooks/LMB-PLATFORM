@@ -75,11 +75,13 @@ export function fakeDeviceStore() {
   };
 }
 
-/** The platform's sign-ins (clients/identity.js `platformAuthUsers`): the uids still able to sign in. */
+/** The platform's sign-ins (clients/identity.js `platformAuthUsers`): the uids still able to sign in; `emails` names each one's address. */
 export function fakeAuthUsers(uids = []) {
   const live = new Set(uids);
+  const emails = new Map();
   const signedOut = [];
-  return { live, signedOut, remove: async (uid) => void live.delete(uid), signOut: async (uid) => void signedOut.push(uid) };
+  const find = async ({ email = null, uid = null }) => [...emails].filter(([id, address]) => live.has(id) && (uid ? id === uid : address === email)).map(([id, address]) => ({ uid: id, email: address }));
+  return { live, emails, signedOut, find, remove: async (uid) => void live.delete(uid), signOut: async (uid) => void signedOut.push(uid) };
 }
 
 /** The recovery requests store (accounts/recovery.js), like clients/stores.js `firestoreRecoveries`. */

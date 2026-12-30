@@ -42,7 +42,7 @@ const text = (value, most) => (typeof value === "string" ? value.replace(/\r\n?/
 const isDay = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T12:00:00Z`));
 export const dueAfter = (askedOn) => new Date(Date.parse(`${askedOn}T12:00:00Z`) + ANSWER_DAYS * DAY).toISOString().slice(0, 10);
 
-export function createPrivacyDesk({ admins, registry, store, everything, forget, stopNews, email, activity = null, platform = "Colophon", now = () => new Date(), newId = () => randomBytes(9).toString("hex") }) {
+export function createPrivacyDesk({ admins, registry, store, everything, forget, stopNews, email, emailLog = null, activity = null, platform = "Colophon", now = () => new Date(), newId = () => randomBytes(9).toString("hex") }) {
   const at = () => now().toISOString();
   // The owner's own day: an evening in Toronto is already tomorrow in UTC, and a deadline can't be a day out.
   const dayHere = new Intl.DateTimeFormat("en-CA", { timeZone: EASTERN_TIME, year: "numeric", month: "2-digit", day: "2-digit" });
@@ -127,6 +127,8 @@ export function createPrivacyDesk({ admins, registry, store, everything, forget,
       const plan = await readable(() => forget.plan(row.email));
       if (plan.blockers.length) throw new ControlError(409, plan.blockers.map((one) => one.words).join(" "));
       const did = (what, value = true) => store.update(id, (was) => (was ? { ...was, erased: { ...was.erased, finished: false, at: at(), by, [what]: value } } : null));
+      // What the letter to them says is kept, as it was found before anything went.
+      await did("stays", [...new Set([...(row.erased?.stays ?? []), ...plan.stays])]);
       try { await forget.run(row.email, did, row.erased?.uids ?? []); } catch (failure) {
         console.error(`deleting for request ${id} stopped:`, failure?.message ?? failure);
         throw new ControlError(502, "It stopped partway. Press Delete again to finish it.");
@@ -178,7 +180,12 @@ export function createPrivacyDesk({ admins, registry, store, everything, forget,
     /** The daily look: who asked is forgotten KEEP_DAYS after the answer. */
     async forget() {
       const before = new Date(now().getTime() - KEEP_DAYS * DAY).toISOString();
-      for (const row of await store.list()) if (row.state === "done" && row.email && row.answer?.at < before) await store.update(row.id, (was) => ({ ...was, email: "", name: "", note: "", other: "", answer: { ...was.answer, words: "" } }));
+      for (const row of await store.list()) {
+        if (row.state !== "done" || !row.email || !(row.answer?.at < before)) continue;
+        // The emails that told them carry their address too. Not while a newer request of theirs still leans on them.
+        if (emailLog) for (const sent of await emailLog.listByAddress(row.email, { limit: 2000 })) if (sent.at < before && ["privacy-answer", "account-deleted"].includes(sent.kind)) await emailLog.remove(sent.key);
+        await store.update(row.id, (was) => ({ ...was, email: "", name: "", note: "", other: "", answer: { ...was.answer, words: "" } }));
+      }
     },
   };
 }

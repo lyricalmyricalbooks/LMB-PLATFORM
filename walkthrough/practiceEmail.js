@@ -64,6 +64,7 @@ export function practicePlatformEmail({ env = {}, registry, inbox = createPracti
     /** The emails about one shop, newest first, as the email service's sent log answers. */
     emailLog: {
       get: async (key) => (sentLog.has(key) ? { ...sentLog.get(key), to: sentLog.get(key).to ?? recorded.sent.get(key)?.to } : null),
+      remove: async (key) => void sentLog.delete(key),
       listByAddress: async (to, { limit = 50 } = {}) => [...sentLog.entries()].filter(([, e]) => e.to === to).map(([key, e]) => ({ ...e, key })).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, limit),
       // Every email since a time (control-room/emailsDesk.js, the Emails page).
       listSince: async (since) => [...sentLog.values()].filter((e) => e.at >= since).map((e) => ({ ...e })),

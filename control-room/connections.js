@@ -99,7 +99,7 @@ export function createConnections({ admins, env = {}, project = null, platform =
         items: await Promise.all(group.items.map(async (item) => {
           const at = item.ask ? { state: (await quietly(asks[item.ask], false)) ? "on" : "off", needs: [] } : standing(item, env);
           const theirs = (one) => (item.network ? one.app === "social" && item.network.includes(one.network) : item.uses ? one.app === (item.uses === "googleConnections" ? "google" : "quickbooks") : false);
-          return { id: item.id, ...at, shops: counts ? counts(item) : null, stopped: (lost ?? []).filter(theirs).length };
+          return { id: item.id, ...at, shops: counts ? counts(item) : null, stopped: lost ? lost.filter(theirs).length : item.network || item.uses ? null : 0 };
         })),
       })));
       return { groups, project, checkedAt: now().toISOString() };

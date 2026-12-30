@@ -31,6 +31,21 @@ import { personOf, SignupError } from "../signup/signup.js";
 const CLOSED = new Set(["closed", "deleted", "deleting"]);
 const normal = (email) => String(email ?? "").trim().toLowerCase();
 
+/**
+ * A sign-up row without its owner. Who agreed to the terms (termsAcceptedBy) stays: it is the shop's proof, and the
+ * privacy policy says it is kept. An older row named them only by its owner's address, so that is written down first.
+ */
+export function withoutOwner(signup, at) {
+  const by = signup.termsAcceptedAt && !["admin", "notice"].includes(signup.termsAgreedBy) ? signup.termsAcceptedBy ?? signup.ownerEmail : signup.termsAcceptedBy;
+  return {
+    ...signup, ownerEmail: "", ownerName: "", accountDeletedAt: at, ...(by ? { termsAcceptedBy: by } : {}),
+    ...(Array.isArray(signup.termsEarlier) ? { termsEarlier: signup.termsEarlier.map((one) => ({ ...one, termsAcceptedBy: one.termsAcceptedBy ?? signup.ownerEmail })) } : {}),
+  };
+}
+const PROOF = ["shopId", "status", "createdAt", "ownerEmail", "ownerName", "accountDeletedAt", "termsVersion", "termsAcceptedAt", "termsAcceptedBy", "termsAcceptedFrom", "termsAgreedBy", "termsEarlier"];
+/** The same for a shop that is gone: nothing but the proof. */
+export const onlyProof = (signup, at) => Object.fromEntries(Object.entries(withoutOwner(signup, at)).filter(([key]) => PROOF.includes(key)));
+
 export function createAccountDeletion({ accounts, memberships, registry, shopData, auditLog, signups, devices, authUsers, email = null, forget = null, now = () => new Date() }) {
   const at = () => now().toISOString();
 
@@ -114,8 +129,10 @@ export function createAccountDeletion({ accounts, memberships, registry, shopDat
       // A sign-up row's id is its shop id (signup/signup.js).
       const made = await registry.getShop(signup.shopId);
       if (made && !CLOSED.has(made.status)) {
-        // Who agreed to the terms (termsAcceptedBy) stays: it is the shop's proof, and the privacy policy says it is kept.
-        await signups.set(signup.shopId, { ...signup, ownerEmail: "", ownerName: "", accountDeletedAt: at() });
+        await signups.set(signup.shopId, withoutOwner(signup, at()));
+      } else if (made && signup.termsAcceptedAt) {
+        // A shop that opened and has gone: only the proof stays.
+        await signups.set(signup.shopId, onlyProof(signup, at()));
       } else {
         await signups.remove(signup.shopId);
         signupsRemoved += 1;

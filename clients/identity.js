@@ -255,6 +255,12 @@ export function platformAuthUsers({ fetch, token, projectId }) {
         throw error;
       }
     },
+    /** The sign-ins at this address, or with this uid: [{ uid, email }]. Empty when there is none. */
+    async find({ email = null, uid = null }) {
+      if (!email && !uid) throw new Error("Which sign-in?");
+      const found = await call("POST", `${IDENTITY}/projects/${projectId}/accounts:lookup`, { body: email ? { email: [email] } : { localId: [uid] } });
+      return (found?.users ?? []).map((user) => ({ uid: user.localId, email: String(user.email ?? "").toLowerCase() }));
+    },
     /**
      * Ends every sign-in this person has: Firebase gives no new pass to one made before now (what the Admin SDK's
      * revokeRefreshTokens sends). A pass already in a browser runs out within the hour.

@@ -83,7 +83,8 @@
 .rp.cl .cr-fix-what :is(.cr-copy, .cr-how > li::before) { background: var(--rp-surface); }
 .rp.cl .cr-fix-what > .cr-how { margin-top: 12px; }
 .rp.cl .cr-fix-what .rp-input { background: var(--rp-surface); }
-.rp.cl .cr-fix-what .rp-field { margin-bottom: 0; }
+.rp.cl .cr-fix-what .rp-field { margin: 14px 0 0; }
+.rp.cl .cr-fix-what + .cr-card-actions { margin-top: 14px; }
 .rp.cl .cr-fix-what .cr-row-facts:last-child { margin-bottom: 0; }
 /* A page of tiles under each other, with three figures on top */
 .rp.cl .cr-desk { display: grid; gap: 16px; }

@@ -6,44 +6,58 @@
 // failed is never taken for nothing held. `run(email, did, uids)` does it, telling `did(part)` as each part is done. Safe to
 // run again after stopping anywhere: every step finds only what is still there, and the sign-in goes last.
 //
-// Stays, and is said so: bills (tax law), the proof they agreed to the terms, conversations and reports (what was asked
-// and answered), each shop's own history, shops they closed, and that an address is blocked.
+// `stays` is ids (STAYS), only the ones that are true of this person: the owner's drawer and the letter to them say the
+// same things from it (ui/privacyPage.js).
 //
 // Clients passed in:
 //   accounts (findByEmail, get), signups (list), presses (list, remove, update), registry, memberships (listByEmail, listByShop),
 //   shopData (remove), deletion { preview, deleteMe } (accounts/deleteAccount.js), stagedFiles, waitlist (list, removeByEmail),
 //   invites (get, remove: the waiting list's), teamInvites (listByEmail, remove), notes (get, remove), emailLog
-//   (listByAddress, remove), email (moveWaiting), apps (listByMaker), blockList (list), team() -> addresses that help run
-//   the control room, admins
+//   (listByAddress, remove), email (moveWaiting), apps (listByMaker, put), support (listByEmail), recoveries (listByRequester,
+//   listByOld), reports (list), authUsers (find), blockList (list), team() -> addresses that help run the control room, admins
 import { inviteId } from "../waitlist/invites.js";
 import { personId } from "./peopleDesk.js";
 import { blockFor } from "../signup/blockList.js";
+import { onlyProof, withoutOwner } from "../accounts/deleteAccount.js";
+import { agreementProof } from "../terms/agreeing.js";
 
+export const STAYS = Object.freeze(["bills", "proof", "talks", "history", "closed", "blocked", "answers"]);
 const CLOSED = new Set(["closed", "deleted", "deleting"]);
 const normal = (value) => String(value ?? "").trim().toLowerCase();
 /** The emails that tell them it is done stay: they are the proof. */
 const TOLD = new Set(["account-deleted", "privacy-answer"]);
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-export function createForget({ accounts, signups, presses, registry, memberships, shopData, deletion, stagedFiles = null, waitlist, invites = null, teamInvites = null, notes, emailLog = null, email = null, apps = null, blockList = null, team = async () => [], admins = [] }) {
+/** An app shoppers can add, or one waiting to be looked at, isn't taken from under them. */
+const inTheStore = (app) => app.onStore === true || app.status === "in-review";
+
+/**
+ * The sign-ins that are really this address's: the one Google knows by it, and the ones named by what they did here. A
+ * sign-in named by an old record may be somebody else's by now (an account that moved), so its own address decides.
+ */
+export async function signInsAt({ accounts, authUsers = null }, address, named) {
+  const own = [];
+  for (const uid of new Set([...((await authUsers?.find({ email: address })) ?? []).map((one) => one.uid), ...named].filter(Boolean))) {
+    const [held, user] = await Promise.all([accounts.get(uid), authUsers?.find({ uid })]);
+    if ([held?.email, user?.[0]?.email].every((email) => !email || normal(email) === address)) own.push(uid);
+  }
+  return own;
+}
+
+export function createForget({ accounts, signups, presses, registry, memberships, shopData, deletion, stagedFiles = null, waitlist, invites = null, teamInvites = null, notes, emailLog = null, email = null, apps = null, support = null, recoveries = null, reports = null, authUsers = null, blockList = null, now = () => new Date(), team = async () => [], admins = [] }) {
   /** Every part, read now. Nothing here swallows a failure. */
   async function find(address) {
     const same = (value) => normal(value) === address;
-    const [account, allSignups, allPresses, shops, seats, line, invite, asked, note, mail, made, blocks, helpers] = await Promise.all([
+    const [account, allSignups, allPresses, shops, seats, line, invite, asked, note, mail, made, blocks, helpers, ...talks] = await Promise.all([
       accounts.findByEmail(address), signups.list(), presses.list(), registry.listShops(), memberships.listByEmail(address), waitlist.list(), invites?.get(inviteId(address)), teamInvites?.listByEmail(address),
-      notes.get(personId(address)), emailLog?.listByAddress(address, { limit: 2000 }), apps?.listByMaker(address), blockList?.list(), team(),
+      notes.get(personId(address)), emailLog?.listByAddress(address, { limit: 2000 }), apps?.listByMaker(address), blockList?.list(), team(), support?.listByEmail(address), recoveries?.listByRequester(address), recoveries?.listByOld(address), reports?.list().then((rows) => rows.filter((row) => same(row.email))),
     ]);
     const mine = { signups: allSignups.filter((row) => same(row.ownerEmail)), presses: allPresses.filter((row) => same(row.ownerEmail)) };
-    // A sign-in made before there was an account is only named by what it started. One whose account is at another address now isn't theirs.
-    const uids = [];
-    for (const uid of new Set([account?.accountId, ...mine.signups.map((row) => row.accountId), ...mine.presses.map((row) => row.ownerUid), ...seats.map((row) => row.accountId)].filter(Boolean))) {
-      const held = uid === account?.accountId ? account : await accounts.get(uid);
-      if (!held || same(held.email)) uids.push(uid);
-    }
+    const uids = await signInsAt({ accounts, authUsers }, address, [account?.accountId, ...mine.signups.map((row) => row.accountId), ...mine.presses.map((row) => row.ownerUid), ...seats.map((row) => row.accountId)]);
     const byId = new Map(shops.map((row) => [row.shopId, row]));
     return {
       account, uids, seats, byId, ...mine, owned: shops.filter((row) => same(row.ownerEmail)), onList: line.some((row) => same(row.email)), invite: invite ?? null, asked: asked ?? [],
-      notes: note?.notes?.length ?? 0, mail: (mail ?? []).filter((entry) => !TOLD.has(entry.kind)), apps: made ?? [], block: blockFor(blocks ?? [], address), helps: admins.includes(address) || helpers.map(normal).includes(address),
+      notes: note?.notes?.length ?? 0, mail: (mail ?? []).filter((entry) => !TOLD.has(entry.kind)), apps: made ?? [], talks: talks.some((rows) => rows?.length), proof: shops.some((shop) => agreementProof({ shop, signup: allSignups.find((row) => row.shopId === shop.shopId) ?? null }).entries.some((entry) => same(entry.by))), block: blockFor(blocks ?? [], address), helps: admins.includes(address) || helpers.map(normal).includes(address),
       // A press whose shop never came to be. One whose shop exists keeps its row, without them.
       half: mine.presses.filter((row) => row.status !== "open" && !(row.shopId && byId.has(row.shopId))),
     };
@@ -55,22 +69,32 @@ export function createForget({ accounts, signups, presses, registry, memberships
     const blockers = new Map();
     for (const one of seen.flatMap((view) => view.blockers)) blockers.set(one.shopId, { shopId: one.shopId, words: one.making ? `${one.pressName} is still being made for them. Wait until it’s ready.` : `They’re the only owner of ${one.pressName}. They make somebody else an owner, or the shop closes, first.` });
     for (const row of found.owned) {
-      if (CLOSED.has(row.status) || blockers.has(row.shopId)) continue;
+      if (CLOSED.has(row.status) || (blockers.has(row.shopId) && row.closing?.stage !== "closed")) continue;
       const others = (await memberships.listByShop(row.shopId)).filter((seat) => seat.role === "owner" && normal(seat.email) !== address);
       const name = row.pressName || row.shopId;
+      // Closed, with its download still open (services/billing/closing.js): its row stays "live" until it is deleted.
+      if (row.closing?.stage === "closed") {
+        const until = String(row.closing.deleteAfter ?? "").slice(0, 10) || null;
+        blockers.set(row.shopId, { shopId: row.shopId, until, words: `${name} has closed, and they can download what it holds until ${until ?? "it is deleted"}. Tell them that day, delete the shop for good then, and finish this.` });
+        continue;
+      }
       blockers.set(row.shopId, { shopId: row.shopId, words: others.length ? `${name} is in their name. Its other owner asks for it with “Recover an account” on Colophon’s account page, and you move it from Inbox, Lost access, first.` : `They’re the only owner of ${name}. They make somebody else an owner, or the shop closes, first.` });
     }
     if (found.helps) blockers.set("team", { shopId: null, words: "They help run the control room. Take them off Your team first." });
-    if (found.apps.length) blockers.set("apps", { shopId: null, words: `They made ${found.apps.length === 1 ? "an app" : "apps"} in the app store. Take ${found.apps.length === 1 ? "it" : "them"} off first.` });
+    const store = found.apps.filter(inTheStore);
+    if (store.length) blockers.set("apps", { shopId: null, words: `They made ${store.length === 1 ? "an app" : "apps"} in the app store. Take ${store.length === 1 ? "it" : "them"} off first.` });
     const leaving = new Map([...seen.flatMap((view) => view.leaving), ...found.seats.map((seat) => ({ shopId: seat.shopId, pressName: found.byId.get(seat.shopId)?.pressName ?? seat.shopId }))].filter((one) => !blockers.has(one.shopId)).map((one) => [one.shopId, one]));
     const loose = found.signups.filter((row) => !found.byId.has(row.shopId)).length;
     return {
       goes: [
         found.account || found.uids.length ? "Their account and sign-ins" : null, ...[...leaving.values()].map((shop) => `Their place at ${shop.pressName}`), found.onList || found.invite ? "Their place on the waiting list" : null,
         loose || found.half.length ? "The shop they started and didn’t open" : null, found.asked.length ? plural(found.asked.length, "invite to a team", "invites to a team") : null,
-        found.notes ? plural(found.notes, "private note") : null, found.mail.length ? `Our copy of ${plural(found.mail.length, "email")} to them` : null,
+        found.apps.length > store.length ? "Their name on the apps they made" : null, found.notes ? plural(found.notes, "private note") : null, found.mail.length ? `Our copy of ${plural(found.mail.length, "email")} to them` : null,
       ].filter(Boolean),
-      stays: ["Bills", "The proof that they agreed to your terms", "What they asked you, and your answers", "Each shop’s own history", found.owned.some((row) => CLOSED.has(row.status)) ? "The record of the shop they closed" : null, found.block ? "That they’re blocked" : null, "This request, for two years"].filter(Boolean),
+      stays: [
+        found.owned.length ? "bills" : null, found.proof ? "proof" : null, found.talks ? "talks" : null, found.owned.length || found.seats.length ? "history" : null,
+        found.owned.some((row) => CLOSED.has(row.status)) ? "closed" : null, found.block ? "blocked" : null, "answers",
+      ].filter(Boolean),
       blockers: [...blockers.values()],
     };
   }
@@ -91,6 +115,7 @@ export function createForget({ accounts, signups, presses, registry, memberships
     if (await waitlist.removeByEmail(address)) await did("line");
     if (found.invite) { await invites.remove(inviteId(address)); await did("line"); }
     for (const one of found.asked) { await teamInvites.remove(one.id); await did("invites"); }
+    for (const app of found.apps.filter((one) => !inTheStore(one))) { await apps.put(app.appId, { ...app, makerEmail: "", makerName: "", makerAccountId: null }); await did("apps"); }
     if (found.notes) { await notes.remove(personId(address)); await did("notes"); }
     for (const entry of found.mail) await emailLog.remove(entry.key);
     if (found.mail.length) await did("mail");
@@ -102,9 +127,13 @@ export function createForget({ accounts, signups, presses, registry, memberships
       await memberships.remove(seat.shopId, address);
       await did("teams");
     }
+    // A sign-up with no sign-in to its name: the account's own delete above takes the rest.
     for (const row of await signups.list()) {
-      // One with no sign-in to its name: the account's own delete above takes the rest.
-      if (normal(row.ownerEmail) === address && !found.byId.has(row.shopId)) { await signups.remove(row.shopId); await did("setups"); }
+      if (normal(row.ownerEmail) !== address) continue;
+      const shop = found.byId.get(row.shopId);
+      const at = now().toISOString();
+      if (shop) await signups.set(row.shopId, CLOSED.has(shop.status) ? onlyProof(row, at) : withoutOwner(row, at));
+      else { await signups.remove(row.shopId); await did("setups"); }
     }
   }
   return { plan, run };
