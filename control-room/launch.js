@@ -42,7 +42,7 @@ export function launchChecks(launch, testShops) {
   add("Internal setup", "test-purchase", "Test purchases and refunds", checkoutReady, message || (versions.size > 1 ? "Bring all test shops to the same version and repeat checkout." : "Run the checkout checks on all test shops."));
   if (checkoutReady) checks.at(-1).proof = tests.map(shop => [shop.shopId, shop.checkout.version, shop.checkout.verifiedAt].filter(Boolean).join(" · ")).join(" / ");
   add("Internal setup", "shop-making", "Automatic shop creation", launch.shopMaking, "Connect the shared shop project and address.");
-  add("Production payments", "live", "Live checkout and billing", launch.mode === "live" && launch.livePayments, "Verify the approved live deployment.");
+  add("Production payments", "live", "Live checkout and billing", launch.mode === "live" && launch.livePayments, "Verify the approved live deployment. Its server settings need GMAIL_SENDING: \"on\", even once email is switched on here.");
   add("Public registration", "services", "Services registration", launch.servicesOpen, "Enable services in Settings after booking tests pass.");
   add("Public registration", "markets", "Canada and the US", ["CA", "US"].every(c => launch.countries?.includes(c)), "Configure both launch countries.");
   for (const [id, label, action] of [
@@ -126,12 +126,8 @@ const KEY_STEPS = {
   email: (key) => ({
     title: "Send email from your Google Workspace",
     why: "Sign-in codes, receipts and every email to shops go out from your notifications mailbox.",
-    action: { href: key.getIt, words: "Open Google Admin" },
-    how: [
-      { text: "In Google Admin, allow the platform's mail account to send as your notifications mailbox (the deploy log shows its number)." },
-      settingStep(key),
-      DEPLOY_STEP,
-    ],
+    action: { href: "#email-setup", words: "Set up email" },
+    how: [],
   }),
   "receipt-mail": (key) => ({
     title: "Turn on receipts by email",

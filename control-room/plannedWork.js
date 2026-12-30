@@ -49,7 +49,7 @@ export function createPlannedWork({ admins, registry, state, email, settings, re
     for (const row of rows) {
       try {
         await email.sendPlatform({
-          kind, to: row.ownerEmail, shopId: row.shopId, idempotencyKey: `${kind}/${item.id}/${row.shopId}`,
+          kind, to: row.ownerEmail, shopId: row.shopId, idempotencyKey: `${kind}/${item.id}/${row.shopId}`, ...(kind === "work-planned" ? { until: item.endsAt } : {}),
           data: { pressName: row.pressName ?? row.shopId, words: item.words, wordsFr: item.wordsFr, note: item.note, startsAt: item.startsAt, endsAt: item.endsAt, zone: realTimeZone(row.timeZone) ?? EASTERN_TIME, link: `${base}/status/` },
         });
         told.push(row.shopId);
@@ -57,6 +57,8 @@ export function createPlannedWork({ admins, registry, state, email, settings, re
     }
     return told;
   }
+  /** A shop whose "planned work" email is still waiting to go never hears of work that is over or called off. */
+  const forget = (id) => Promise.resolve().then(() => email.dropWaiting?.(`work-planned/${id}/`)).catch((error) => console.error("a waiting planned-work email couldn't be taken off:", error?.message ?? error));
   const openShops = async () => (await registry.listShops()).filter((row) => row?.status === "live" && row.ownerEmail && row.testShop !== true && !shopEnded(row));
 
   async function change(claims, id, what, work) {
@@ -96,8 +98,8 @@ export function createPlannedWork({ admins, registry, state, email, settings, re
       if (!was) { await write([item, ...items]); await shown(); await record(by, "work-planned", { words, on: begins }); }
       if (tell) {
         const told = await send("work-planned", item, (await openShops()).filter((row) => !item.told.includes(row.shopId)));
-        item = { ...item, told: [...new Set([...item.told, ...told])] };
-        await write((await read()).map((i) => (i.id === item.id ? { ...i, told: item.told } : i)));
+        item = { ...item, tell: true, told: [...new Set([...item.told, ...told])] };
+        await write((await read()).map((i) => (i.id === item.id ? { ...i, tell: true, told: item.told } : i)));
       }
       return { id: item.id, told: item.told.length };
     },
@@ -109,11 +111,17 @@ export function createPlannedWork({ admins, registry, state, email, settings, re
     },
     async done(claims, { id } = {}) {
       await change(claims, id, "work-done", (i) => ({ ...i, endsAt: at() }));
+      await forget(id);
       return { id };
     },
     async off(claims, { id } = {}) {
       const item = await change(claims, id, "work-off", (i) => ({ ...i, off: at() }));
-      const told = item.told.length ? await send("work-off", item, (await openShops()).filter((row) => item.told.includes(row.shopId))) : [];
+      await forget(id);
+      // Told at once, or later when its email had waited (services/email/waiting.js).
+      const heard = async (row) => item.told.includes(row.shopId) || Boolean(await email.went?.(`work-planned/${id}/${row.shopId}`));
+      const rows = [];
+      if (item.tell || item.told.length) for (const row of await openShops()) if (await heard(row)) rows.push(row);
+      const told = rows.length ? await send("work-off", item, rows) : [];
       return { id, told: told.length };
     },
 

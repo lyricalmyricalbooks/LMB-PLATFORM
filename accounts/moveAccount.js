@@ -47,7 +47,7 @@ export class MoveError extends Error {
   constructor(message) { super(message); this.status = 409; this.nothingMoved = true; }
 }
 
-export function createAccountMove({ registry, shopData, accounts, memberships, signups, presses = null, billing = null, stockroomData = null, support = null, apps = null, invites = null, calendars = null, storesOf = () => null, needsRecord = false, now = () => new Date() }) {
+export function createAccountMove({ registry, shopData, accounts, memberships, signups, presses = null, billing = null, stockroomData = null, support = null, apps = null, invites = null, calendars = null, waitingEmails = null, storesOf = () => null, needsRecord = false, now = () => new Date() }) {
   const at = () => now().toISOString();
   const nameOf = (row) => row.pressName ?? row.shopId;
   /** Deleted shops keep a row with nothing behind it; one still being made has no record until the maker writes it. */
@@ -156,6 +156,8 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
       await memberships.remove(shopId, old);
     }
     await movePapers({ support, apps, from: old, to: fresh, toAccountId });
+    // Emails that hadn't gone out yet follow them, so a bill never lands in the lost mailbox (services/email/waiting.js).
+    await waitingEmails?.(old, fresh);
     // Last: by now the new address is on every team it should be, so none of those is offered to it again.
     const invited = await invites?.again({ from: old, to: fresh, at: at() });
     return { moved: rows.map((row) => row.shopId), teams, ...(invited ? { invited } : {}) };

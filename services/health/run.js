@@ -20,6 +20,7 @@ import { PLATFORM_PROJECT } from "../../setup/real.js";
 import { republishStatus } from "../../status/publish.js";
 import { guardRelease } from "./releaseGuard.js";
 import { createEmailService } from "../email/index.js";
+import { createEmailSwitch } from "../email/switch.js";
 import { withAlertFallback } from "./alertSink.js";
 import { firestoreSignupStores } from "../../clients/platformStores.js";
 import { alertStuckSignups, healthChecks } from "./checks.js";
@@ -48,7 +49,8 @@ export async function realHealth({ job, env = process.env, fetch = globalThis.fe
     : null;
   if (job === "nightly" && !env.HEALTH_ALERT_TO) return nightly;
   const sentLog = firestoreSentLog(platform);
-  const baseNotify = createEmailService({ env, fetch, token, registry, sentLog });
+  const emailSwitch = createEmailSwitch({ env, state: firestorePlatformState(platform) });
+  const baseNotify = createEmailService({ env, fetch, token, registry, sentLog, sending: () => emailSwitch.isOn() });
   const notify = withAlertFallback(baseNotify, {
     webhookUrl: env.ALERT_WEBHOOK_URL, fetch,
     sentCountToday: () => sentLog.countSince?.("platform", new Date(Date.now() - 24 * 3600_000).toISOString()) ?? 0,

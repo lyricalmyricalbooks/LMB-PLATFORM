@@ -68,7 +68,7 @@ export const JOBS = Object.freeze([
   { name: "ads", words: "Look after every shop's running ads: what they spent, products that sold out, last days, and any pause a company didn't take", every: 60, code: "services/ads/ads.js sweep" },
   { name: "connectors", words: "Keep the apps shops connected in step: newsletter readers in Klaviyo, MailerLite and Mailchimp, orders to send again, and Stallion tracking", every: 10, code: "services/connectors/connectors.js sweep" },
   { name: "press-messages", words: "Take ended messages off shop admins, and reach shops opened since", every: 60, code: "control-room/messages.js sweep" },
-  { name: "letters", words: "Send the messages you just approved in Messages, once their five minutes to stop have passed", every: 5, code: "control-room/letters.js tick" },
+  { name: "letters", words: "Send the messages you just approved in Messages, once their five minutes to stop have passed, and try again the emails that couldn't go out", every: 5, code: "control-room/letters.js tick" },
   { name: "chitchats-note", words: "Morning note to the platform owner (and each press) naming orders that went late or hit a problem in Chit Chats, and shops whose Chit Chats details stopped working", every: DAY, code: "control-room/chitChatsNote.js chitChatsNote" },
   { name: "switch-note", words: "Morning note to the platform owner naming card switches between Stripe and Square left waiting two days, and presses whose Stripe payouts have been paused two days", every: DAY, code: "control-room/switchNote.js switchNote" },
   { name: "weekly-summary", words: "Monday email to the platform owner: income, new shops, shops leaving and what is waiting", every: 7 * DAY, code: "control-room/weeklySummary.js weeklySummary" },

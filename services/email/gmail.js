@@ -113,7 +113,12 @@ export function googleRefused(what, status, answer) {
   const reason = answer?.error?.errors?.[0]?.reason ?? answer?.error?.status ?? answer?.error ?? "unknown";
   const rate = status === 429 || status === 503 || (status === 403 && RATE_REASONS.test(String(reason)));
   const message = answer?.error?.message ?? answer?.error_description ?? "no answer";
-  return new GmailError(`Google refused ${what} (${status} ${reason}: ${message})`, { status, code: String(reason), retryable: rate });
+  const error = new GmailError(`Google refused ${what} (${status} ${reason}: ${message})`, { status, code: String(reason), retryable: rate });
+  // `setup`: Google refused the mailbox, not this email (a permission not given yet, a mailbox that isn't there).
+  // Some of those come only at the send itself: Gmail switched off in the project (403), a user with no Gmail (400
+  // failedPrecondition), a sign-in Google no longer takes (401).
+  error.setup = what !== "the email" || status === 401 || (status === 403 && !rate) || /failed_?precondition/i.test(String(reason));
+  return error;
 }
 
 /**

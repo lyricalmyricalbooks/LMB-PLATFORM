@@ -17,7 +17,7 @@
 export function accountRoutes(accounts, { exportAvailable = true } = {}) {
   const body = (request) => (request.body && typeof request.body === "object" ? request.body : {});
   return {
-    "GET /api/accounts/shops": async (claims) => ({ ...await accounts.myShops(claims), exportAvailable }),
+    "GET /api/accounts/shops": async (claims) => ({ ...await accounts.myShops(claims), exportAvailable: typeof exportAvailable === "function" ? await exportAvailable() : exportAvailable }),
     "POST /api/accounts/today": (claims, request) => accounts.today(claims, body(request).shopId),
     "POST /api/accounts/switch": (claims, request) => accounts.switchTo(claims, body(request).shopId),
     "POST /api/accounts/team": (claims, request) => accounts.team(claims, body(request).shopId),

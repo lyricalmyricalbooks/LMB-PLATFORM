@@ -63,7 +63,7 @@ Gmail has no delivery events, so nothing feeds the count yet: bounces arrive as 
 
 ## Settings
 
-No key. `GMAIL_SENDING` ("on" sends; anything else and nothing is sent), `GMAIL_ACCOUNT` (default
+No key. `GMAIL_SENDING` ("on" sends, until the control room's own switch says otherwise: Set up › Email, `switch.js`), `GMAIL_ACCOUNT` (default
 `platform-mail@<PLATFORM_PROJECT>.iam.gserviceaccount.com`). Names, domain and addresses are in `services/settings.js`:
 `PLATFORM_NAME` (Colophon), `PLATFORM_DOMAIN`, `PLATFORM_SENDER_EMAIL` (the mailbox, default
 `notifications@<domain>`), `PLATFORM_SUPPORT_EMAIL` (default `support@<domain>`). Setting up the mailbox, DKIM, SPF,

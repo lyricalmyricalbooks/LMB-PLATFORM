@@ -167,6 +167,11 @@ export async function seedRoom(world) {
   world.marketRecords.listings.push({ ...listed("p1", "Birdsong"), place: "amazon" }, { ...listed("p2", "Salt and Harbour"), place: "amazon" });
   world.marketRecords.notes.push({ shopId: "kestrel", place: "amazon", readAt: at, orderAt: daysAgo(4) });
 
+  // Two emails that couldn't go out: one is tried again by itself, the older one waits for a yes (services/email/waiting.js).
+  const waiting = (id, kind, to, shopId, subject, days, more = {}) => world.waitingEmails.put(id, { id, kind, to, shopId, stream: "orders", since: daysAgo(days), tries: 2, status: "waiting", nextAt: new Date(world.clock.ms() + 900_000).toISOString(), lastError: "Google refused the email (503 UNAVAILABLE: The service is busy)", parts: { subject, text: subject, html: `<p>${subject}</p>` }, ...more });
+  await waiting("billing/walk-1", "bill-paid", "kit@example.com", "kestrel", "Your receipt for $7.40", 0.1);
+  await waiting("billing/walk-2", "domain-live", "lou@example.com", "lantern-zines", "lantern-zines.example is live", 5, { status: "held", tries: 9 });
+
   // Account recovery: one to check.
   await world.recovery.ask(person("uid-kit-new", "kit.kestrel@example.com", "Kit Kestrel"), {
     oldEmail: "kit@example.com",

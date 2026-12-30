@@ -387,7 +387,7 @@ export function createDomainService({
     if (brokeAt && !entry.brokenEmailedAt && email && row.ownerEmail && now() - Date.parse(brokeAt) >= NOT_POINTING_GRACE_MS) {
       const own = ownAddress(row);
       await email.sendPlatform({
-        kind: DOMAIN_NOT_POINTING_EMAIL, to: row.ownerEmail, shopId, idempotencyKey: `${DOMAIN_NOT_POINTING_EMAIL}-${shopId}-${name}-${brokeAt}`,
+        kind: DOMAIN_NOT_POINTING_EMAIL, to: row.ownerEmail, shopId, about: name, idempotencyKey: `${DOMAIN_NOT_POINTING_EMAIL}-${shopId}-${name}-${brokeAt}`,
         data: { pressName: row.pressName || shopId, domain: name, own, link: `https://${own}/admin#settings/general/address` },
       });
       fields.brokenEmailedAt = iso();
@@ -407,7 +407,7 @@ export function createDomainService({
     // The owner hears once, when an address connected in one step opens the shop with its padlock (plan 6.15).
     if (state === "live" && entry.connect && !entry.liveEmailedAt && email && row.ownerEmail) {
       await email.sendPlatform({
-        kind: DOMAIN_LIVE_EMAIL, to: row.ownerEmail, shopId, idempotencyKey: `${DOMAIN_LIVE_EMAIL}-${shopId}-${name}`,
+        kind: DOMAIN_LIVE_EMAIL, to: row.ownerEmail, shopId, about: name, idempotencyKey: `${DOMAIN_LIVE_EMAIL}-${shopId}-${name}`,
         data: { pressName: row.pressName || shopId, domain: name, link: `https://${name}/admin#settings/general/address` },
       });
       fields.liveEmailedAt = iso();
@@ -1124,7 +1124,7 @@ export function createDomainService({
     if (!entry || !email || !row.ownerEmail) return;
     const about = { pressName: row.pressName || shopId, domain: name, seller: entry.connect?.seller ?? null, own: ownAddress(row), link: settingsLink(row) };
     if (entry.switchReadyAt && !entry.switchEmailedAt) {
-      await email.sendPlatform({ kind: DOMAIN_SWITCH_EMAIL, to: row.ownerEmail, shopId, idempotencyKey: `${DOMAIN_SWITCH_EMAIL}-${shopId}-${name}-${entry.switchReadyAt}`, data: about });
+      await email.sendPlatform({ kind: DOMAIN_SWITCH_EMAIL, to: row.ownerEmail, shopId, about: name, idempotencyKey: `${DOMAIN_SWITCH_EMAIL}-${shopId}-${name}-${entry.switchReadyAt}`, data: about });
       await saveEntry(shopId, name, { switchEmailedAt: iso() });
       await logChange(shopId, `domain-switch-emailed-${name}-${entry.switchReadyAt}`, { kind: "domains.switch-emailed", domain: name });
       return;
@@ -1132,7 +1132,7 @@ export function createDomainService({
     const due = reminderDue(entry, now());
     if (!due) return;
     await email.sendPlatform({
-      kind: DOMAIN_UNFINISHED_EMAIL, to: row.ownerEmail, shopId, idempotencyKey: `${DOMAIN_UNFINISHED_EMAIL}-${shopId}-${name}-${due.from}-${due.day}`,
+      kind: DOMAIN_UNFINISHED_EMAIL, to: row.ownerEmail, shopId, about: name, idempotencyKey: `${DOMAIN_UNFINISHED_EMAIL}-${shopId}-${name}-${due.from}-${due.day}`,
       data: { ...about, needs: entry.needs.kind, left: entry.needs.left, last: due.day === 7 },
     });
     await saveEntry(shopId, name, { reminded: { for: due.from, sent: { ...due.sent, [due.day]: iso() } } });

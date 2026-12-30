@@ -20,7 +20,7 @@ so a stage that is added to the build also needs a line here.
 
 - **Email through Google** (10 November 2026): Workspace on the platform domain with a `notifications@` user, DKIM,
   SPF and DMARC published, domain-wide delegation for `platform-mail`'s client id (scope `gmail.send`), then
-  `GMAIL_SENDING: "on"` in `SERVER_SETTINGS` (`server/README.md`, "Email through Google"). Check: sign in on the live
+  email switched on in the control room (Set up › Email, which checks each step), or `GMAIL_SENDING: "on"` in `SERVER_SETTINGS` (`server/README.md`, "Email through Google"). Check: sign in on the live
   sign-up page and the link arrives in an inbox (not spam), "Show original" says SPF, DKIM and DMARC PASS. Status: built,
   tested with pretend Google.
 - **Sign-up** (plan 6.2, built): Julian signs up once on the live sign-up page with his own Google account, and

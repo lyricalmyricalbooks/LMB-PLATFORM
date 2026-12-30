@@ -1392,9 +1392,13 @@ export function createControlRoom({
       const out = await updateIncident(platformState, { id, state, note, by, at: at() });
       if (activity) await activity.record(activityEntry({ at: at(), by, what: "incident-updated", detail: { id, state } }));
       let told = 0;
-      if (state === "resolved" && out.incident.told?.length) {
-        const rows = await registry.listShops();
-        told = (await tellShops(out.incident, "problem-fixed", rows.filter((row) => out.incident.told.includes(row.shopId)))).length;
+      // A shop whose first email is still waiting to go never hears of a problem that is over.
+      if (state === "resolved") await Promise.resolve().then(() => email.dropWaiting?.(`problem-started/${id}/`)).catch((error) => console.error("a waiting problem email couldn't be taken off:", error?.message ?? error));
+      if (state === "resolved" && out.incident.told) {
+        const rows = [];
+        // Told at once, or later when its email had waited (services/email/waiting.js).
+        for (const row of await registry.listShops()) if (out.incident.told.includes(row.shopId) || (row.status === "live" && await email.went?.(`problem-started/${id}/${row.shopId}`))) rows.push(row);
+        if (rows.length) told = (await tellShops(out.incident, "problem-fixed", rows)).length;
       }
       await republish();
       return { ...out, told };

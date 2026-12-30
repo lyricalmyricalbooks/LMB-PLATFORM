@@ -60,7 +60,7 @@ const MAX_TODAY_NOTES = 200;
 
 const reasonOf = noteOf;
 
-export function createPlatformControls({ admins, settingsStore, env = process.env, activity, waitlist, invites, signups, project = null, testShops = async () => [], shopMaking = true, keyEnv = env, openShops = null, now = () => new Date() }) {
+export function createPlatformControls({ admins, settingsStore, env = process.env, activity, waitlist, invites, signups, project = null, testShops = async () => [], shopMaking = true, keyEnv = env, openShops = null, emailOn = null, now = () => new Date() }) {
   const at = () => now().toISOString();
   const record = async (entry) => (activity ? activity.record(activityEntry({ at: at(), ...entry })) : null);
 
@@ -132,6 +132,7 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
       const current = await liveSettings({ env, store: settingsStore });
       const platformUrl = current.platformUrl;
       const production = env.BILLING_MODE === "live";
+      const sending = emailOn ? await emailOn() : null;
       const evidence = production ? await settingsStore.get(EVIDENCE) : null;
       // Only dated review references for this project and the version that is live may leave the server (launchEvidence.js).
       const { reviews, journeys, signedBefore } = evidenceFor(evidence, { project, revision: production ? env.K_REVISION : null, nowMs: now().getTime() });
@@ -148,7 +149,7 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
         keys: [...LAUNCH_KEYS.map(({ id, label, key, setting, getIt, events, gives, optional }) => ({
           id, label, gives, ...(optional ? { optional: true } : {}),
           ...(setting
-            ? { secret: null, setting: `${setting.env}: "${setting.value}"`, ready: String(keyEnv[setting.env] ?? "").trim().toLowerCase() === setting.value }
+            ? { secret: null, setting: `${setting.env}: "${setting.value}"`, ready: id === "email" && sending !== null ? sending : String(keyEnv[setting.env] ?? "").trim().toLowerCase() === setting.value }
             : { secret: key.secret, ready: String(keyEnv[key.env] ?? "").trim() !== "" }),
           getIt: getIt ?? null, events: events ? `${platformUrl}${events}` : null,
         })), ...(openShops ? [await openShops().then(({ project: at, ready }) => ({

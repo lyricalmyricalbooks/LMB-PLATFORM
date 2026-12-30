@@ -122,6 +122,8 @@ export function createAccountDeletion({ accounts, memberships, registry, shopDat
       }
     }
 
+    // Emails to them that hadn't gone out yet (services/email/waiting.js).
+    await email?.moveWaiting?.(person.email);
     await devices.remove(person.accountId);
     await accounts.remove(person.accountId);
     // Last: until this succeeds the person can sign in again and retry; every step above is safe to repeat.
