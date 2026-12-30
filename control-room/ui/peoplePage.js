@@ -87,7 +87,7 @@ export function createPeoplePage({ el, api, host, personHost, addButton, day, wh
     const who = el("input", { className: "rp-input", value, autocomplete: "off", placeholder: "name@example.com, or example.com" });
     const why = el("input", { className: "rp-input", maxLength: 300, placeholder: "Sold copied books twice" });
     const form = el("form", { className: "cr-write" }, el("p", { textContent: "They’re told Colophon can’t open a shop for their address, and how to write to you. They keep any shop they have." }),
-      field("Who", who, "A whole domain shuts out everybody with an address there."), field("Why", why, "Only you see this."), said, el("div", { className: "cr-actions" }, el("button", { type: "submit", className: "rp-btn rp-btn-primary", textContent: "Block" })));
+      field("Who", who, "A whole domain shuts out everybody with an address there."), field("Why", why, "Only people in the control room see this."), said, el("div", { className: "cr-actions" }, el("button", { type: "submit", className: "rp-btn rp-btn-primary", textContent: "Block" })));
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const b = form.querySelector("[type=submit]");
@@ -125,11 +125,11 @@ export function createPeoplePage({ el, api, host, personHost, addButton, day, wh
 
     const notes = el("textarea", { className: "rp-textarea", rows: 2, maxLength: 1000, ariaLabel: "A private note", placeholder: "Met at the fair, wants to call in March" });
     const noteSaid = trouble();
-    const noteTile = board({ el }, { title: "Your notes", lead: "Only you see these." },
+    const noteTile = board({ el }, { title: "Private notes", lead: "Only people in the control room see these." },
       p.notes === null ? el("p", { className: "cr-board-lead", textContent: lost }) : p.notes.length ? rows({ el }, p.notes.map((note) => ({
         mark: "pencil", tint: "lilac", title: note.words, sub: day(note.at),
         action: press("Take off", "ghost", trying(noteSaid, async () => { ({ person } = await call("note", { email: p.email, off: note.id })); drawPerson(); }), { ariaLabel: `Take off the note from ${day(note.at)}` }),
-      })), { label: "Your notes", shown: 5 }) : null,
+      })), { label: "Private notes", shown: 5 }) : null,
       el("div", { className: "cr-people-note" }, notes), noteSaid, el("div", { className: "cr-actions" }, press("Keep note", "secondary", (b) => trying(noteSaid, async () => { ({ person } = await call("note", { email: p.email, words: notes.value })); drawPerson(); })(b))));
 
     const shops = section("Their shops", p.shops, (list) => rows({ el }, list.map((shop) => ({

@@ -157,7 +157,7 @@ export function createPeopleDesk({ admins, registry, accounts, memberships, team
       const asked = readBlock(value);
       if (!asked) throw new ControlError(400, "Type an email address, or a domain like example.com.");
       const reason = typeof why === "string" ? why.replace(/\s+/g, " ").trim().slice(0, 300) : "";
-      if (reason.length < 4) throw new ControlError(400, "Say why in a few words. Only you see it.");
+      if (reason.length < 4) throw new ControlError(400, "Say why in a few words. They don’t see it.");
       if (asked.what === "domain" && EVERYBODYS.has(asked.value)) throw new ControlError(409, `Half the world’s email is at ${asked.value}. Block the one address instead.`);
       const id = blockId(asked);
       const item = { id, ...asked, why: reason, at: at(), by };

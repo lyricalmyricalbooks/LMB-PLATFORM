@@ -7,7 +7,7 @@ export const JOBS = Object.freeze({
   viewer: ["Can look", "Sees every page. Changes nothing."],
   support: ["Answers shops", "Answers questions, writes help pages, keeps notes and sends an email again. Can’t touch money, prices or updates."],
   billing: ["Looks after money", "Gives money back, lengthens a trial, settles a bill and keeps the books. Can’t change prices or write to every shop."],
-  owner: ["Owner", "Does everything you do, and can add people here."],
+  owner: ["Owner", "Does everything here: money, prices, updates and adding people."],
   backup: ["Backup person", "Opens only the Emergency page, if you can’t."],
 });
 

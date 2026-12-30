@@ -808,3 +808,9 @@ Shops › People: everybody Colophon knows by their address, put together as the
 (`#person/<address>`; typing a whole address in the find bar leads there). Notes are `personNotes/<hash of the address>`.
 Blocked addresses and domains are `platformState/blockedPeople`, asked by `signup/frontDoor.js` and `signup/signup.js`.
 Why: `docs/decisions/2026-12-30-one-page-for-each-person.md`.
+
+## Your team (`helpers.js`, `ui/teamPage.js`, 30 December 2026)
+
+Set up › Your team. `helpers.door(routes)` wraps every `/api/control/` route in both worlds. To let a helper use a new
+route, add it to `LOOK`, `SUPPORT` or `MONEY` there; until then only an owner can. A route may go on `LOOK` only when it
+writes nothing. Kept as `platformState/controlTeam`. Why: `docs/decisions/2026-12-30-helpers-by-one-door.md`.
