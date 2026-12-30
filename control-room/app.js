@@ -3380,7 +3380,8 @@ function pageFor(hash) {
   if (id.startsWith("shop/")) id = "shop";
   if (id.startsWith("person/")) id = "person";
   if (id.startsWith("ticket/")) id = "support";
-  if (/^(messages|campaigns|posts|flags|ideas|reports|ahead|errors)\//.test(id)) id = id.split("/")[0];
+  // "reports/abc": a page with one of its things open.
+  if (id.includes("/") && PAGES.some((p) => p.dataset.page === id.split("/")[0])) id = id.split("/")[0];
   id = ALIASES[id] ?? id;
   const page = PAGES.find((p) => p.dataset.page === id) ?? document.getElementById(id)?.closest("[data-page]");
   return page && (shellRole !== "backup" || page.dataset.page === "runbook") ? page : null;
