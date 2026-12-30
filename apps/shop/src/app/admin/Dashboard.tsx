@@ -1307,13 +1307,13 @@ export function Dashboard() {
           facts={{ orders: peekOrders(), emails: alertInputs.current?.emailLog, low: alertInputs.current?.low, failed: alertInputs.current?.failedParts }} services={menuKind === "services"} checkedAt={checkedAt} checking={checking} onCheck={() => refreshAlertsRef.current()}
           onOpenProduct={(id) => openBookById.current(id)} onEmails={() => alertWays.onOpenRoute?.({ tab: "settings", settingsTab: "notifications" })} />;
       case "giftCards": return <GiftCards openId={openGiftCard} onOpened={() => setOpenGiftCard(null)} />;
-      case "bookings": return bookingsOn ? <Bookings shopName={shopNameFromSettings(settings)} settings={settings} /> : <EmptyState title="Bookings isn't on for your shop" description="It's in beta. Ask us from Help if you'd like to try it." />;
-      case "takePayment": return bookingsOn ? <TakePayment /> : <EmptyState title="Bookings isn't on for your shop" description="It's in beta. Ask us from Help if you'd like to try it." />;
-      case "events": return eventsOn ? <Events settings={settings} /> : <EmptyState title="Events isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
-      case "giving": return givingOn ? <Giving settings={settings} /> : <EmptyState title="Donations & tips isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
-      case "memberships": return membershipsOn ? <Members settings={settings} /> : <EmptyState title="Memberships isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
-      case "rentals": return rentalsOn ? <Rentals settings={settings} /> : <EmptyState title="Rentals isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
-      case "classes": return classesOn ? <Classes settings={settings} /> : <EmptyState title="Classes isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
+      case "bookings": return bookingsOn ? <Bookings shopName={shopNameFromSettings(settings)} settings={settings} /> : <EmptyState title="Bookings aren't on for your shop" description="Still in beta. Ask us from Help if you'd like to try them." />;
+      case "takePayment": return bookingsOn ? <TakePayment /> : <EmptyState title="Bookings aren't on for your shop" description="Still in beta. Ask us from Help if you'd like to try them." />;
+      case "events": return eventsOn ? <Events settings={settings} /> : <EmptyState title="Events aren't on for your shop" description="Still in beta. Switch them on in Ways to sell, in your shop's settings." action={waysButton} />;
+      case "giving": return givingOn ? <Giving settings={settings} /> : <EmptyState title="Donations & tips aren't on for your shop" description="Still in beta. Switch them on in Ways to sell, in your shop's settings." action={waysButton} />;
+      case "memberships": return membershipsOn ? <Members settings={settings} /> : <EmptyState title="Memberships aren't on for your shop" description="Still in beta. Switch them on in Ways to sell, in your shop's settings." action={waysButton} />;
+      case "rentals": return rentalsOn ? <Rentals settings={settings} /> : <EmptyState title="Rentals aren't on for your shop" description="Still in beta. Switch them on in Ways to sell, in your shop's settings." action={waysButton} />;
+      case "classes": return classesOn ? <Classes settings={settings} /> : <EmptyState title="Classes aren't on for your shop" description="Still in beta. Switch them on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "ads": return !adsShown && subTab !== "ads-new" ? <EmptyState title="Ads is switched off" description="Switch it on to advertise your products from here." action={extrasButton} /> : <Ads closed={adsClosed} making={subTab === "ads-new" && !adsClosed} onMaking={(on) => { if (on) wantAds(); openSubTab(on ? "ads-new" : "ads"); }} shopName={shopNameFromSettings(settings)} settings={settings} onChannels={(id) => { void goTo("channels"); openSubTab(id, "channels"); }} />;
       case "channels": return <SalesChannels place={subTab} onPlace={openSubTab} onMakeAd={adsClosed ? undefined : (id) => {
         wantAds();
@@ -1421,16 +1421,15 @@ export function Dashboard() {
     : hiddenPages.has(activePageId) ? ADMIN_MENU : menuWithout(ADMIN_MENU, hiddenPages));
   const activeItem = railItems.find((n) => n.id === activeItemId);
   const sections = activeItem?.children ? itemSections(railMenu, activeItemId, activeItem.children) : null;
-  // Shipping follows Julian's handoff (5 December 2026): its own tab row under the title, no settings column above or beside it.
-  const ownPage = activeTab === "settings" && settingsTab === "shipping";
-  const settingsColumn = !ownPage && !showEditor && !selectedOrder && !!sections && (activeItem?.children?.length ?? 0) > 1;
+  // Shipping keeps the settings column beside it like every other settings page (30 December 2026), with its own tab row.
+  // Narrow screens leave it out there (data-own-tabs): a second sliding row above Shipping's tabs broke the page budget.
+  const settingsColumn = !showEditor && !selectedOrder && !!sections && (activeItem?.children?.length ?? 0) > 1;
   // A page's own counts (Bookkeeping's tabs: bank lines, costs to check, receipts missing), on its other tabs.
   const pageTabs = !showEditor && activeItem?.children && activeItem.children.length > 1 ? (
     <PageTabs label={`${activeItem.label} pages`} column={!!sections} current={tabPageId} onPick={(page) => { void openMenuPage(page); }}
       // The open page's own tab carries no count: the page's tiles show it (calmer admin, never the same number twice).
       groups={(sections ?? rowGroups(railMenu, activeItemId, activeItem.children) ?? [{ pages: activeItem.children }]).map((g) => ({ ...g, pages: g.pages.map((p) => (p.id !== activePageId ? { ...p, ...pageLook(p.id, p.label), badge: p.badge || pageCounts[p.id] || 0 } : {
         ...p, ...pageLook(p.id, p.label), badge: 0,
-        // Shipping's sections sit under it in the column on a laptop (calmer admin plan), not as a second tab row.
       })) }))}
       searchable={activeItemId === SETTINGS_ITEM_PREFIX + "general" ? { placeholder: "Find a setting…", match: matchesSettingsQuery } : undefined} />
   ) : null;
@@ -1595,8 +1594,9 @@ export function Dashboard() {
           onHelp={activeTab !== "help" && !headOverride && !selectedOrder ? () => { if (helpForPage) setPageHelp({ mode: "panel" }); else void goTo("help"); } : undefined}
         />}
         {/* Settings lists its pages in a column on the left, under headings (redesign); other items show pills above. */}
-        <div className="rp-page-body" data-layout={settingsColumn ? "column" : undefined} data-sub={headOverride ? "" : undefined}>
-          {!selectedOrder && !ownPage && pageTabs}
+        <div className="rp-page-body" data-layout={settingsColumn ? "column" : undefined} data-sub={headOverride ? "" : undefined}
+          data-own-tabs={activeTab === "settings" && settingsTab === "shipping" ? "" : undefined}>
+          {!selectedOrder && pageTabs}
           <div className="rp-page-main">
           {!ownMasthead && pageAlerts}
           <div style={{ background: "transparent", minHeight: 480 }}>

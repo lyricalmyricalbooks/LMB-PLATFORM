@@ -256,7 +256,7 @@ function printAll(year: string, bills: Bill[]) {
   const frame = document.createElement("iframe");
   frame.title = `Bills ${year}`; frame.style.cssText = "position:fixed;width:1px;height:1px;left:-9999px";
   frame.onload = () => { frame.contentWindow?.addEventListener("afterprint", () => frame.remove(), { once: true }); frame.contentWindow?.focus(); frame.contentWindow?.print(); };
-  frame.srcdoc = documentPage(`Bills ${year}`, bills.map(billPaperHtml).filter(Boolean).join('<div style="break-after:page"></div>'));
+  frame.srcdoc = documentPage(`Bills ${year}`, bills.map(billPaperHtml).filter(Boolean).join(""));
   document.body.appendChild(frame);
 }
 

@@ -1431,7 +1431,6 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
     { label: "Category", ok: (formData.categories || []).length > 0, tab: "organize" as BookTab },
     { label: "Search summary", ok: !!formData.metaDescription, tab: "seo" as BookTab },
   ];
-  const doneCount = checklist.filter((c) => c.ok).length;
   const named = !!formData.title?.trim();
   const savedStatus = book ? String(initialData?.status || "draft") : "draft";
   const draftMode = savedStatus !== "published" && savedStatus !== "archived";
@@ -2442,7 +2441,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
 
         {publishReview && <CatalogReviewDialog books={[{ ...formData, ...(pendingStatus.current ? { status: pendingStatus.current } : {}), id: book?.id || "new" }]} action="publish" onClose={() => { tellFrom.current = null; setPublishReview(false); }} onConfirm={async () => { setPublishReview(false); await handleSave(undefined, true, undefined, pendingStatus.current); }} />}
         <aside className="be-rail" aria-label={w("Book summary")}>
-          {onDetails && <EditorJumpList items={editorJumpList(formData, { giftCard, parcel: parts.parcel, words: w })} onJump={(item) => {
+          <EditorJumpList items={onDetails ? editorJumpList(formData, { giftCard, parcel: parts.parcel, words: w }) : []}
+            checks={checklist} good={goodToAdd} published={formData.status === "published"} onCheck={(c) => goTo(c.tab as BookTab, c.field)} onJump={(item) => {
             if (item.field) { goTo("details", item.field); return; }
             if (item.section !== "visibility" && item.part !== "organize") {
               const targetSub = subTabForSection(item.section || item.part || "");
@@ -2454,7 +2454,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
               const target = root?.querySelector<HTMLElement>(item.section ? `[data-be-section="${item.section}"] > *` : `[data-part="${item.part}"] > *`);
               target?.scrollIntoView({ block: "start", behavior: "smooth" });
             });
-          }} />}
+          }} />
           <SummaryRail art="coins" tone="mint" title="You keep"
             value={giftCard || activePrice <= 0 ? "—" : `${marginPct.toFixed(0)}%`}
             sub={giftCard ? "Gift cards have no cost" : activePrice > 0 ? `${MONEY_SIGN}${fmt(activePrice - num(formData.costPrice))} on each sale${num(formData.costPrice) > 0 ? "" : ". No cost added yet"}` : "Set a price to see it"}
@@ -2524,27 +2524,6 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
             if (isDirty) { toast.error(w("Save the book first, so the designer shows what you changed.")); return; }
             openInDesigner(to);
           }} />
-          <div className="be-rail-card be-ready" data-done={doneCount === checklist.length ? "" : undefined}>
-            <p className="be-rail-head">{doneCount === checklist.length ? "Everything is filled in" : formData.status === "published" ? "Still to fill in" : "Ready to publish"} <span className="be-rail-count">{doneCount} of {checklist.length}</span></p>
-            <div className="be-progress" role="progressbar" aria-valuemin={0} aria-valuemax={checklist.length} aria-valuenow={doneCount}><span style={{ width: `${(doneCount / checklist.length) * 100}%` }} /></div>
-            <ul className="be-check">
-              {checklist.map((c) => (
-                <li key={c.label} className={c.ok ? "is-ok" : ""}>
-                  <button type="button" onClick={() => goTo(c.tab, "field" in c ? c.field : undefined)}><span aria-hidden>{c.ok ? "✓" : "○"}</span> {c.label}{!c.ok && <em className="rp-sr-only"> (missing)</em>}</button>
-                </li>
-              ))}
-            </ul>
-            {goodToAdd.some((c) => !c.ok) && <>
-              <p className="be-rail-sub">Good to add</p>
-              <ul className="be-check">
-                {goodToAdd.filter((c) => !c.ok).map((c) => (
-                  <li key={c.label}>
-                    <button type="button" onClick={() => goTo(c.tab, c.field)}><span aria-hidden>+</span> {c.label}</button>
-                  </li>
-                ))}
-              </ul>
-            </>}
-          </div>
         </aside>
       </div>
     </div>

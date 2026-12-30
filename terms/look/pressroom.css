@@ -2147,6 +2147,8 @@ div.rp-listcard-main { cursor: default; }
   .rp-page-tabs[data-layout="column"] .rp-page-tabs-group + .rp-page-tabs-group { padding-left: 8px; border-left: 1px solid var(--rp-border); }
   .rp-page-tabs[data-layout="column"] :is(.rp-page-tabs-heading, .rp-page-tabs-search) { display: none; }
   .rp-page-tabs[data-layout="column"] .rp-page-tab { flex: none; white-space: nowrap; scroll-snap-align: start; }
+  /* A page with its own tab row (Shipping) keeps just that one here. */
+  .rp-page-body[data-own-tabs] > .rp-page-tabs[data-layout="column"] { display: none; }
 }
 .rp-page-body, .rp-page-main { display: contents; }
 @media (min-width: 1024px) {

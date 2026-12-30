@@ -748,3 +748,9 @@ Customers, Invoices, SEO, Shipping.
 - Messages: ready-made replies stay on one row at every width. "All replies" is always there and lists every one, with the link to their order.
 - Coming up says whose privacy request is due, to the owner only: a helper can open Coming up but not the requests.
 - GitHub's logo joined the kit.
+
+## 30 December 2026, night mode, printed papers and leftovers (Julian: "Do #3, 4, 5, 6")
+
+- Night mode and empty, loading and error screens: two unreadable search boxes and some clumsy wording fixed (`agent-notes/admin/2026-12-30-night-and-states.md`). Phone width and most pop-ups were not checked in this round.
+- Printed papers and business emails: see `agent-notes/admin/2026-12-30-papers-and-emails.md`.
+- Old "left for later" lines: see `agent-notes/admin/2026-12-30-leftovers.md`.

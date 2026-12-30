@@ -5,6 +5,7 @@
 // already written in the shop's money.
 const { cleanRecipients, cleanSubject } = require("./emailOutbox");
 const { pressName } = require("./shared/shopIdentity");
+const { shell } = require("./stockistReceipt");
 
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const line = (v, max) => String(v ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, max);
@@ -31,15 +32,13 @@ function buildSupplierOrder(input, { shopName = "" } = {}) {
   const priced = lines.some(l => l.amount);
   const table = lines.map(l => `<tr><td style="${cell}">${esc(l.qty)} × ${esc(l.title)}</td>${priced ? `<td align="right" style="${cell}white-space:nowrap;">${esc(l.amount)}</td>` : ""}</tr>`).join("");
   const sum = priced && total ? `<tr><td style="padding:10px 0;"><strong>Total</strong></td><td align="right" style="padding:10px 0;white-space:nowrap;"><strong>${esc(total)}</strong></td></tr>` : "";
-  const html = `
-      <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;line-height:1.55;">
+  const html = shell(from, `
         <p style="margin:0 0 16px;">Hello ${esc(supplier || "there")},</p>
         <p style="margin:0 0 16px;">We'd like to order:</p>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-top:1px solid #e4e1da;margin:0 0 20px;">${table}${sum}</table>
         ${neededBy ? `<p style="margin:0 0 16px;">Needed by ${esc(neededBy)}.</p>` : ""}
         ${note ? `<p style="white-space:pre-wrap;margin:0 0 16px;">${esc(note)}</p>` : ""}
-        <p style="margin:0;">Thank you,<br>${esc(from)}</p>
-      </div>`;
+        <p style="margin:0;">Thank you,<br>${esc(from)}</p>`);
   return { to: to[0], subject, html };
 }
 
