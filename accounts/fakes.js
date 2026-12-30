@@ -22,6 +22,7 @@ export function fakeAccountStores() {
       set: async (shopId, email, row) => void members.set(key(shopId, email), structuredClone(row)),
       remove: async (shopId, email) => void members.delete(key(shopId, email)),
       listByShop: async (shopId) => structuredClone([...members.values()].filter((m) => m.shopId === shopId)),
+      list: async () => structuredClone([...members.values()]),
       listByEmail: async (email) => structuredClone([...members.values()].filter((m) => m.email === email)),
     },
     invites: {
@@ -72,7 +73,8 @@ export function fakeDeviceStore() {
 /** The platform's sign-ins (clients/identity.js `platformAuthUsers`): the uids still able to sign in. */
 export function fakeAuthUsers(uids = []) {
   const live = new Set(uids);
-  return { live, remove: async (uid) => void live.delete(uid) };
+  const signedOut = [];
+  return { live, signedOut, remove: async (uid) => void live.delete(uid), signOut: async (uid) => void signedOut.push(uid) };
 }
 
 /** The recovery requests store (accounts/recovery.js), like clients/stores.js `firestoreRecoveries`. */

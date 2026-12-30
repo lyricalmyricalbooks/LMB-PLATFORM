@@ -160,22 +160,6 @@ export function controlRoomAdmins(env = process.env) {
   return String(env.PLATFORM_ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter((e) => e.includes("@"));
 }
 
-/** Parses tiered control-room roles from env into a Map<email, role>. */
-export function controlRoomRoles(env = process.env) {
-  const roles = new Map();
-  const addList = (raw, role) => {
-    for (const entry of String(raw ?? "").split(",")) {
-      const email = entry.trim().toLowerCase();
-      if (email.includes("@") && !roles.has(email)) roles.set(email, role);
-    }
-  };
-  addList(env.PLATFORM_ADMIN_EMAILS, "super-admin");
-  addList(env.PLATFORM_SUPPORT_EMAILS, "support");
-  addList(env.PLATFORM_BILLING_EMAILS, "billing");
-  addList(env.PLATFORM_VIEWER_EMAILS, "viewer");
-  return roles;
-}
-
 /** Requires a non-empty plain-text audit reason for sensitive control-room actions. */
 export function requireAuditReason(note, { minLength = 4 } = {}) {
   const clean = typeof note === "string" ? note.trim() : "";
@@ -218,11 +202,14 @@ export function adminOf(claims, admins, nowMs = Date.now()) {
  */
 export const BY_ITSELF = Object.freeze({ email: "autopilot" });
 
+/** A helper's job, put on their claims by the one door (helpers.js). A sign-in arrives as text, so it can never carry this. */
+export const HELPER = Symbol("control-room helper");
+
 export function adminRoleOf(claims, rolesOrAdmins, nowMs = Date.now()) {
   if (claims === BY_ITSELF) return { email: BY_ITSELF.email, role: "super-admin" };
   if (!claims?.uid) throw new ControlError(401, "Sign in first.");
   const email = String(claims.email ?? "").toLowerCase();
-  const role = rolesOrAdmins instanceof Map
+  const role = claims[HELPER] ? claims[HELPER] : rolesOrAdmins instanceof Map
     ? rolesOrAdmins.get(email) ?? null
     : (Array.isArray(rolesOrAdmins) && rolesOrAdmins.includes(email) ? "super-admin" : null);
   if (claims.email_verified !== true || !role) throw new ControlError(403, "The control room is for platform admins only.");
@@ -1323,39 +1310,6 @@ export function createControlRoom({
         }));
       }
       return result;
-    },
-
-    /** Read-only Control Room team & effective role matrix (E6). */
-    async team(claims) {
-      adminOf(claims, admins, now().getTime());
-      const envRoles = controlRoomRoles(process.env);
-      for (const emailAddr of admins ?? []) {
-        const clean = String(emailAddr ?? "").trim().toLowerCase();
-        if (clean && !envRoles.has(clean)) envRoles.set(clean, "super-admin");
-      }
-      const entries = activity ? await activity.list({ limit: 500 }) : [];
-      const lastByEmail = new Map();
-      for (const e of entries) {
-        const who = String(e.by ?? "").trim().toLowerCase();
-        if (who && (!lastByEmail.has(who) || e.at > lastByEmail.get(who))) lastByEmail.set(who, e.at);
-      }
-      const PERMS = {
-        "super-admin": "All controls, billing, flags, incidents, emergency",
-        support: "Support inbox, act-as, repairs, account recovery",
-        billing: "Money, fees, failed payments, costs",
-        viewer: "Read-only across dashboards",
-      };
-      const members = [...envRoles.entries()].map(([emailAddr, role]) => ({
-        email: emailAddr,
-        role,
-        permissions: PERMS[role] ?? "Platform admin",
-        lastActiveAt: lastByEmail.get(emailAddr) ?? null,
-      }));
-      const backup = people?.backupPerson?.();
-      if (backup?.email) {
-        members.push({ email: backup.email, role: "backup", permissions: "Emergency & Run book only", lastActiveAt: lastByEmail.get(backup.email.toLowerCase()) ?? null });
-      }
-      return { members };
     },
 
     /** The Protection tile on Today (legal protection plan part 7): four lists, each count opening its own. */

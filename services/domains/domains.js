@@ -382,6 +382,8 @@ export function createDomainService({
     } else if (state === "live" && entry.brokeAt) {
       Object.assign(fields, { brokeAt: null, brokenEmailedAt: null });
       await logChange(shopId, `domain-back-${name}-${iso()}`, { kind: "domains.back", domain: name });
+      // The warning may still wait for email to work (services/email/waiting.js): it isn't so any more.
+      await email?.dropWaiting?.(`${DOMAIN_NOT_POINTING_EMAIL}-${shopId}-${name}-`)?.catch((err) => console.error(`The old warning about ${name} stayed in line:`, err?.message || err));
     }
     const brokeAt = fields.brokeAt ?? (state !== "live" ? entry.brokeAt : null);
     if (brokeAt && !entry.brokenEmailedAt && email && row.ownerEmail && now() - Date.parse(brokeAt) >= NOT_POINTING_GRACE_MS) {

@@ -45,6 +45,8 @@ import { createBooksPage } from "./ui/booksPage.js";
 import { createErrorsPage } from "./ui/errorsPage.js";
 import { createAutopilotPage } from "./ui/autopilotPage.js";
 import { createIdeasPage } from "./ui/ideasPage.js";
+import { createPeoplePage } from "./ui/peoplePage.js";
+import { createTeamPage } from "./ui/teamPage.js";
 import { createStayingPage } from "./ui/stayingPage.js";
 import { createEmailSetupPage } from "./ui/emailSetupPage.js";
 import { createHelpPagesPage } from "./ui/helpPagesPage.js";
@@ -67,7 +69,7 @@ import { board, facts, nothing, picks, rows, stateWords } from "./ui/rows.js";
 import { renderBreaches, renderLaunchList, renderLaunchSides, renderWalk, shopIdsFrom } from "./ui/launchUi.js";
 import { fairTook, keepLine, monthBars, PRICE_TILES, renderBills, renderCeiling, renderGoogle, renderMonth, renderOwnFees, renderTax, renderUse, renderUseTotal } from "./ui/moneyUi.js";
 import {
-  addressLine, backupLine, JOB_NAMES, renderAddresses, renderAutomatic, renderBackups, renderEmailHealth, renderHistory, renderIfWrong, renderNextUpdate, renderPastUpdates, renderPeople,
+  addressLine, backupLine, JOB_NAMES, renderAddresses, renderAutomatic, renderBackups, renderEmailHealth, renderHistory, renderIfWrong, renderNextUpdate, renderPastUpdates,
   addressSaid, renderProblems, renderRepairs, renderRunBoard, renderHelper, renderNeighbours, renderUpdateTile, renderSwitches, renderUpdateRules, renderVersions, renderWatch, shortVersion,
   autopilotSaid,
 } from "./ui/runUi.js";
@@ -320,7 +322,6 @@ async function load() {
     await Promise.all([loadShopTypes(), loadProductsForGoogle(), loadProductFeatures(), loadMarketingFeatures()]);
     loadRevenueIntel();
     loadFlags();
-    loadTeam();
     loadDomainsFleet();
     loadBackups();
     loadPhoneAlerts();
@@ -1414,6 +1415,8 @@ const deskTools = {
 const errorsPage = createErrorsPage({ ...deskTools, host: $("#errors") });
 const autopilotPage = createAutopilotPage({ ...deskTools, host: $("#autopilot") });
 const reportsPage = createReportsPage({ ...deskTools, host: $("#reports") });
+const peoplePage = createPeoplePage({ ...deskTools, host: $("#people"), personHost: $("#person"), when: (iso) => when(iso), openTicket: (id) => { location.hash = `ticket/${id}`; } });
+const teamPage = createTeamPage({ ...deskTools, host: $("#team"), address: () => `${location.host}${location.pathname}` });
 const ideasPage = createIdeasPage({ ...deskTools, host: $("#ideas"), addButton: $("#idea-add") });
 const helpPagesPage = createHelpPagesPage({ ...deskTools, host: $("#help-pages") });
 const stayingPage = createStayingPage({ ...deskTools, host: $("#staying"), writeTo: (shopIds) => lettersPage.begin("new", null, shopIds) });
@@ -1434,7 +1437,7 @@ async function loadToday() {
   const [today, notes] = await Promise.all([api("GET", "/control/today"), api("GET", "/control/today-notes").catch(() => ({ notes: todayNotes }))]);
   lastToday = today;
   todayNotes = notes.notes ?? {};
-  if (today.role) $("#who-role").textContent = { "super-admin": "Owner", support: "Support", viewer: "Can look, not change" }[today.role] ?? today.role;
+  if (today.role) $("#who-role").textContent = { "super-admin": "Owner", support: "Answers shops", billing: "Looks after money", viewer: "Can look, not change" }[today.role] ?? today.role;
   renderToday();
   loadMoments();
   loadProtection();
@@ -3185,6 +3188,9 @@ const ACTIVITY_WORDS = {
   "run-asked": "started one of Colophon’s own runs", "run-back-asked": "took the test shops back a version", "run-cancelled": "took back a run before it started",
   "update-send-asked": "sent the next update to every shop", "update-back-asked": "took every shop back one update", "update-send-cancelled": "took back an update before it left",
   "email-paused": "paused one of Colophon’s emails", "email-resumed": "started one of Colophon’s emails again", "email-words": "put their own words in one of Colophon’s emails", "email-words-usual": "went back to an email’s usual words",
+  "helper-added": "let somebody into the control room", "helper-changed": "changed what somebody can do here", "helper-removed": "took somebody off the control room’s team",
+  "person-note": "kept a private note about a person", "person-note-off": "took off a private note about a person", "person-blocked": "stopped somebody from starting a shop", "person-unblocked": "let somebody start a shop again",
+  "person-signed-out": "signed somebody out of Colophon everywhere", "email-again": "sent one of Colophon’s emails again",
   "sending-on": "switched Colophon’s emails on", "sending-off": "switched Colophon’s emails off", "waiting-emails-sent": "sent emails that had waited", "waiting-emails-dropped": "let go of emails that had waited",
   "site-line-on": "put a line on Colophon’s website", "site-line-off": "took the line off Colophon’s website",
   "opening-force-resume": "started a stuck shop opening again", "opening-resend-welcome": "resent a shop's welcome email",
@@ -3369,6 +3375,7 @@ function pageFor(hash) {
   if (!id) return null;
   if (id === "shop") id = "shops";
   if (id.startsWith("shop/")) id = "shop";
+  if (id.startsWith("person/")) id = "person";
   if (id.startsWith("ticket/")) id = "support";
   if (/^(messages|campaigns|posts|flags|ideas|reports|ahead|errors)\//.test(id)) id = id.split("/")[0];
   id = ALIASES[id] ?? id;
@@ -3380,7 +3387,7 @@ function route() {
   const fallback = PAGES.find((p) => p.dataset.page === (shellRole === "backup" ? "runbook" : "today"));
   const page = pageFor(location.hash) ?? fallback;
   for (const p of PAGES) p.hidden = p !== page;
-  if (shellRole === "admin" && page.dataset.page !== "shop") recordRecentPage(page.dataset.page);
+  if (shellRole === "admin" && !["shop", "person"].includes(page.dataset.page)) recordRecentPage(page.dataset.page);
   const { group } = placeOf(page.dataset.page);
   for (const item of document.querySelectorAll("[data-nav]")) {
     if (item.dataset.nav === group.id) item.setAttribute("aria-current", "page");
@@ -3404,7 +3411,7 @@ function route() {
   }
   syncShopRoute();
   // A link to something on the page (the test shop, the stuck sign-ups) scrolls to it, opening "More on Today" if it is in it.
-  const target = id === page.dataset.page || /^(shop|ticket|messages|campaigns|posts|flags)\//.test(id) ? null : document.getElementById(id);
+  const target = id === page.dataset.page || /^(shop|person|ticket|messages|campaigns|posts|flags)\//.test(id) ? null : document.getElementById(id);
   if (target && target !== page && page.contains(target)) {
     const fold = target.closest("details");
     if (fold) fold.open = true;
@@ -3423,7 +3430,7 @@ function route() {
 }
 // A question belongs to the page it was asked on: Back is a no.
 window.addEventListener("hashchange", () => { dropQuestion?.(); route(); });
-const ON_OPEN = { "messages-auto": () => messagesDesk.openAutos(), "messages-readers": () => messagesDesk.openReaders(), "messages-site": () => siteLinePage.open(), flags: () => openFeatures(), live: () => openLive(), day: () => { dayPage.open(); if (mail.tickets.status !== "open") readOpenTickets().then(() => dayPage.update()).catch(() => {}); }, ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), "help-pages": () => helpPagesPage.open(), staying: () => stayingPage.open(), "email-setup": () => emailSetupPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
+const ON_OPEN = { team: () => teamPage.open(), people: () => peoplePage.open(), person: () => { const id = routeId(location.hash); if (id.startsWith("person/")) peoplePage.openPerson(id.slice("person/".length)); else location.replace("#people"); }, "messages-auto": () => messagesDesk.openAutos(), "messages-readers": () => messagesDesk.openReaders(), "messages-site": () => siteLinePage.open(), flags: () => openFeatures(), live: () => openLive(), day: () => { dayPage.open(); if (mail.tickets.status !== "open") readOpenTickets().then(() => dayPage.update()).catch(() => {}); }, ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), "help-pages": () => helpPagesPage.open(), staying: () => stayingPage.open(), "email-setup": () => emailSetupPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 
@@ -4137,12 +4144,6 @@ async function loadBookingsLook() {
     setBadge("flags", needsLook.length);
     featuresPage.setLook(needsLook.length ? { bookings: needsLook.length } : {});
   } catch { /* the switches work without it */ }
-}
-
-async function loadTeam() {
-  try {
-    fill($("#team-matrix"), renderPeople({ el, members: (await api("GET", "/control/team")).members }));
-  } catch (failure) { unread($("#team-matrix"), "The people couldn’t be read", failure, loadTeam); }
 }
 
 // Emergency › problems (incidents.js): what shops are told on the status page and by email. A yes comes first when an

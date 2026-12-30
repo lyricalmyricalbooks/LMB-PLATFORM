@@ -29,6 +29,18 @@ export function moveDates(text, days, months) {
   });
 }
 
+/** One made-up person's page (control-room/peopleDesk.js), from their line in the list. */
+function samplePerson(known, nowMs) {
+  const ago = (days) => new Date(nowMs - days * DAY).toISOString();
+  const inside = known.shops.length > 0;
+  return {
+    ...known, hasAccount: inside, joinedAt: inside ? known.since : null, block: null, blockable: true, notes: inside ? [{ id: "n1", words: "Met at the spring fair. Likes a call better than an email.", at: ago(20) }] : [],
+    devices: inside ? [{ browser: "Safari on iPhone or iPad", firstSeenAt: ago(60), lastSeenAt: ago(0) }, { browser: "Chrome on Mac", firstSeenAt: ago(90), lastSeenAt: ago(3) }] : [],
+    emails: inside ? [{ id: "s1", words: "Bill paid (receipt)", subject: "Your Colophon bill is paid", at: ago(6), sent: true, again: true }, { id: "s2", words: "Sign-in code", subject: "Your sign-in code", at: ago(9), sent: true }] : [],
+    moreEmails: false, waiting: [], tickets: [], recoveries: [], invites: [], invited: false,
+  };
+}
+
 /** Made-up orders since midnight, the same ones each time the page asks: busier from late morning to the evening. */
 export function sampleSales(shops, from, to) {
   const open = shops.filter((shop) => shop.live && !shop.testShop && !shop.down);
@@ -77,6 +89,10 @@ export function sampleRoom({ load, real, now = () => new Date() }) {
       const monday = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()) - ((today.getUTCDay() + 6) % 7) * DAY - ((body.back ?? 0) + 1) * 7 * DAY;
       const on = (ms) => new Date(ms).toISOString().slice(0, 10);
       return { ...structuredClone(answers[key]), from: on(monday), to: on(monday + 6 * DAY) };
+    }
+    if (path === "/control/people/one") {
+      const known = answers["GET /control/people"].people.find((one) => one.email === body?.email);
+      if (known) return { person: samplePerson(structuredClone(known), now().getTime()) };
     }
     // A copy, because a page may sort or add to what it was given.
     if (Object.hasOwn(answers, key)) return structuredClone(answers[key]);

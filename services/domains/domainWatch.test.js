@@ -67,8 +67,12 @@ test("an address that stops opening the shop: the owner hears once, after an hou
   assert.equal(w.sent("domain-not-pointing").length, 1);
   assert.equal(mail.to, "owner@example.com");
   assert.equal(mail.data.link, "https://moth-press.web.app/admin#settings/general/address", "through the address that still works");
+  // The warning may still be waiting for email to work: it leaves the line, because it isn't so any more.
+  const dropped = [];
+  w.emails.dropWaiting = async (start) => void dropped.push(start);
   w.hosting.set(SHOP, NAME, "live");
   await w.service.checkAll();
+  assert.deepEqual(dropped, [mail.idempotencyKey.slice(0, -(new Date(START + DAY).toISOString().length))]);
   assert.equal((await w.entry()).brokeAt, null);
   assert.ok(w.kinds().includes("domains.not-pointing") && w.kinds().includes("domains.back"));
   // A second break is a new break: one more email.

@@ -242,6 +242,7 @@ export function firestoreAccountStores(firestore) {
       set: (shopId, email, row) => firestore.set(member(shopId, email), row),
       remove: async (shopId, email) => void (await firestore.remove(member(shopId, email))),
       listByShop: async (shopId) => rowsOf(await firestore.query("memberships", { where: [["shopId", "==", shopId]], limit: 1000 })),
+      list: async () => rowsOf(await firestore.query("memberships", { limit: 5000 })),
       listByEmail: async (email) => rowsOf(await firestore.query("memberships", { where: [["email", "==", email]], limit: 1000 })),
     },
     invites: {

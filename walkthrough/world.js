@@ -70,6 +70,9 @@ import { memoryWaiting } from "../services/email/waiting.js";
 import { createEmailSwitch } from "../services/email/switch.js";
 import { DMARC_LINE } from "../services/email/setupCheck.js";
 import { createEmailSetup, emailSetupRoutes } from "../control-room/emailSetup.js";
+import { createPeopleDesk, peopleRoutes, personId } from "../control-room/peopleDesk.js";
+import { createBlockList } from "../signup/blockList.js";
+import { createHelpers, helperRoutes } from "../control-room/helpers.js";
 import { fakeStockroomData } from "../services/billing/closingFakes.js";
 import { createClosingSweep } from "../services/billing/closing.js";
 import { closedShopsRoutes, createClosedShops } from "../control-room/closedShops.js";
@@ -265,8 +268,11 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   // Sign-up and the shop maker.
   const stores = fakeSignupStores();
   const invites = fakeInvites(invited);
+  const platformState = fakePlatformState();
+  const blockList = createBlockList({ state: platformState, supportEmail: settings.supportEmail, now: clock.date });
+  const personNotes = fakePlatformState();
   const signup = createSignup({
-    ...stores, registry, billing, email, auth: fakeAuth(), settings, invites, live, now: clock.date, ...(suffix ? { suffix } : {}),
+    blockList, ...stores, registry, billing, email, auth: fakeAuth(), settings, invites, live, now: clock.date, ...(suffix ? { suffix } : {}),
   });
   // The front door (18.4): the six-digit code and each press's setup record, before any shop exists.
   const frontDoorStores = fakeFrontDoorStores();
@@ -277,7 +283,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     "mothpress.example": { registrar: { name: "GoDaddy.com, LLC" }, domainConnect: fakeDomainConnectSeller() },
     "inkpress.example": { registrar: { name: "Hover" } },
   });
-  const frontDoor = createFrontDoor({ ...frontDoorStores, email, auth: fakeAuth(), settings, stagedFiles, signup, making: (shopId) => shopMaker.progress(shopId), now: clock.date, readOldShop: (address) => readOldShop(address, { readProducts: practiceShopReads.readProducts }), domainLookup, freeNameTaken: freeAddressTaken(registry), live, trialOf: (go, when) => marketing.trialOf(go, when), ...(suffix ? { suffix } : {}),
+  const frontDoor = createFrontDoor({ blockList, ...frontDoorStores, email, auth: fakeAuth(), settings, stagedFiles, signup, making: (shopId) => shopMaker.progress(shopId), now: clock.date, readOldShop: (address) => readOldShop(address, { readProducts: practiceShopReads.readProducts }), domainLookup, freeNameTaken: freeAddressTaken(registry), live, trialOf: (go, when) => marketing.trialOf(go, when), ...(suffix ? { suffix } : {}),
     // Open my shop starts the making at once, as the hosted server does (sign-up plan, move 3); the sweep is the safety net.
     startMaking: (shopId) => { shopMaker.make(shopId).catch(() => {}); } });
   const repairStore = fakeRepairStore();
@@ -288,16 +294,17 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
 
   // Accounts, and the control room.
   const accountStores = fakeAccountStores();
+  const authUsers = fakeAuthUsers();
+  const deviceStore = fakeDeviceStore();
   const accounts = createAccounts({ accounts: stores.accounts, ...accountStores, registry, shopData, auditLog, email, settings, now: clock.date });
   const deletion = createAccountDeletion({
     accounts: stores.accounts, memberships: accountStores.memberships, registry, shopData, auditLog, signups: stores.signups,
-    devices: fakeDeviceStore(), authUsers: fakeAuthUsers(), email, now: clock.date,
+    devices: deviceStore, authUsers, email, now: clock.date, forget: (address) => personNotes.remove(personId(address)),
   });
   // The control room and what it sits on: the platform's own settings, the waitlist and its invites, the activity log,
   // the breach register, the support inbox, account recovery and the backup person's run book (all pretend).
   const admins = controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: ADMIN_EMAIL });
   const people = controlRoomPeople({ PLATFORM_ADMIN_EMAIL: ADMIN_EMAIL });
-  const platformState = fakePlatformState();
   const activity = fakeActivity();
   // What Stripe, Google and GitHub say about themselves (control-room/neighbours.js): Stripe has a slow evening.
   const neighbourPages = async (url) => ({ ok: true, json: async () => (url.includes("google") ? [] : {
@@ -360,7 +367,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   });
   const inviteStore = fakeInviteStore();
   const waitlistInvites = createInvites({ invites: inviteStore, email, settings, live, promised: async (id) => { const row = (await waitlist.list()).find((one) => inviteId(one.email) === id); const go = goOf(row); return go ? { go, days: await marketing.trialOf(go, row.lastSignedUpAt ?? row.firstSignedUpAt ?? row.at) } : null; }, now: clock.date });
-  const controls = createPlatformControls({ openShops: async () => ({ project: "lmb-test-shop", ready: true }),
+  const controls = createPlatformControls({ blockList, openShops: async () => ({ project: "lmb-test-shop", ready: true }),
     admins, settingsStore: platformState, env: settingsEnv, activity, waitlist, signups: stores.signups, now: clock.date,
     // Every key is pretend here, so the Launch page shows them all in place.
     keyEnv: { ...Object.fromEntries([...PAYMENTS_SECRETS, ...BILLING_SECRETS].map((key) => [key.env, "practice"])), [EMAIL_SETTING.env]: EMAIL_SETTING.value },
@@ -432,6 +439,12 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   // Practice email is on, switched from the control room; the checks answer as a mailbox that is nearly all set up.
   void platformState.set("emailSending", { on: true, at: clock.date().toISOString(), by: ADMIN_EMAIL });
   const emailSwitch = createEmailSwitch({ env: {}, state: platformState, now: clock.date });
+  // Everybody but the owners comes in by one door, which knows what each may do (control-room/helpers.js).
+  const helpers = createHelpers({ admins, state: platformState, activity, backupPerson: () => people.backupPerson, now: clock.date });
+  const peopleDesk = createPeopleDesk({
+    admins, registry, accounts: stores.accounts, memberships: accountStores.memberships, teamInvites: accountStores.invites, signups: stores.signups, presses: frontDoorStores.presses,
+    waitlist, invites: waitlistInvites, support: supportStore, recoveries: recoveryStore, devices: deviceStore, emailLog: email.emailLog, waiting: waitingEmails, email, authUsers, blockList, notes: personNotes, activity, now: clock.date,
+  });
   const emailSetup = createEmailSetup({ admins, email, emailSwitch, waiting: waitingEmails, state: platformState, activity, now: clock.date, check: async () => {
     const mailbox = email.settings.senderEmail;
     const domain = mailbox.split("@")[1];
@@ -558,7 +571,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     today: () => room.today(BY_ITSELF), more: { testShops: async () => (await room.testShop(BY_ITSELF)).testShops, emails: () => emailsDesk.platform(BY_ITSELF), asks: async () => (await productApproval.waiting(BY_ITSELF)).asks }, shops: () => registry.listShops(), doneSince: (since) => autopilot.doneSince(since), email, link: `${settings.platformUrl}/control/`, now: clock.date, to: ADMIN_EMAIL,
   });
 
-  const routes = {
+  const routes = helpers.door({
     "POST /api/signup/retry": (claims, request) => shopMaker.retry(claims, request.body?.shopId),
     ...frontDoorRoutes(frontDoor),
     ...accountRoutes(accounts),
@@ -628,6 +641,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...starterSitesRoutes(starterSites),
     ...emailsDeskRoutes(emailsDesk),
     ...emailSetupRoutes(emailSetup),
+    ...peopleRoutes(peopleDesk),
+    ...helperRoutes(helpers),
     ...starterScoresRoutes(starterScores),
     ...searchWatchRoutes(searchWatch),
     ...phoneSpeedRoutes(phoneSpeed),
@@ -650,9 +665,9 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...weekRoutes(week),
     ...costRoutes(costsDesk),
     ...exportRoutes(dataExports),
-    ...sloRoutes(createSloDesk({ admins, metrics: createMetrics() })),
+    ...sloRoutes(createSloDesk({ admins, metrics: createMetrics(), now: clock.date })),
     ...secretsRoutes(createSecretsDesk({ admins })),
-  };
+  });
   const door = createApi({
     signup, verifyIdToken: fakeVerifyIdToken, settings, live, trialOf: (go, when) => marketing.trialOf(go, when), routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...marketingPublicRoutes(marketing), ...siteLinePublicRoutes(siteLine), ...reportPublicRoutes(reports), ...visitPublicRoutes(createVisits({ store: siteVisits, now: clock.date })), ...shopLookPublicRoutes(createShopLook(practiceShopReads)), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, connectors }), connectors, help: helpPages.shopSide })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...chitChatsPublicRoutes(chitchats), ...connectorPublicRoutes(connectors) },
     // Fair-use limits (19.5) on an in-memory counter, a hundred times the real ones so a person clicking never meets them.

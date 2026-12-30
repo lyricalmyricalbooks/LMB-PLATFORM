@@ -182,3 +182,24 @@
 .rp.cl .cr-step-no[data-state="warn"] { background: var(--cl-apricot); color: var(--cl-on-tile); }
 .rp.cl .cr-paste { display: grid; gap: 6px; }
 .rp.cl .cr-row-more .cr-row-more { padding: 0 0 6px; background: none; }
+
+/* Shops › People (ui/peoplePage.js) */
+.rp.cl .cr-people-find { display: grid; gap: 12px; margin: 12px 0 8px; }
+.rp.cl .cr-people-note { margin-top: 12px; }
+.rp.cl #person .cr-card-head + .cr-fact-chips { margin-top: 12px; }
+.rp.cl .cr-people-find > .rp-input { max-width: 420px; min-height: 44px; }
+.rp.cl .cr-people-find > .cr-picks { margin: 0; }
+
+/* Set up › Your team (ui/teamPage.js) */
+.rp.cl .cr-team-tools { display: flex; align-items: center; gap: 6px; flex: none; }
+.rp.cl .cr-team-job { width: auto; min-width: 180px; min-height: 44px; }
+.rp.cl .cr-team-jobs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rp.cl .cr-team-jobs > label { display: flex; gap: 12px; padding: 16px 18px; border-radius: var(--rp-corner-m); background: var(--rp-canvas); cursor: pointer; }
+.rp.cl .cr-team-jobs > label:has(input:checked) { background: var(--cl-mint); color: var(--cl-on-tile); }
+.rp.cl .cr-team-jobs input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--rp-text); }
+.rp.cl .cr-team-jobs label > span { display: grid; align-content: start; gap: 3px; font-size: 14px; line-height: 1.45; }
+.rp.cl .cr-team-jobs strong { font-size: 15px; font-weight: 600; }
+@media (max-width: 760px) {
+  .rp.cl .cr-team-jobs { grid-template-columns: minmax(0, 1fr); }
+  .rp.cl .cr-team-tools { flex-wrap: wrap; }
+}

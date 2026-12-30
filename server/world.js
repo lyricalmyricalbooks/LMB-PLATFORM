@@ -118,6 +118,9 @@ import { createEmailSwitch } from "../services/email/switch.js";
 import { firestoreWaiting } from "../services/email/waiting.js";
 import { checkSending } from "../services/email/setupCheck.js";
 import { createEmailSetup, emailSetupRoutes } from "../control-room/emailSetup.js";
+import { createPeopleDesk, peopleRoutes, personId } from "../control-room/peopleDesk.js";
+import { createBlockList } from "../signup/blockList.js";
+import { createHelpers, helperRoutes } from "../control-room/helpers.js";
 import { handleShopEmail } from "../services/email/http.js";
 import { liveSettings, platformSettings } from "../services/settings.js";
 import { createLimits } from "../signup/limits.js";
@@ -226,7 +229,7 @@ import { firestoreAuditLog, firestoreRegistry } from "../clients/registry.js";
 import { registryFiles, shopDataClient, stockroomDataClient } from "../clients/shop.js";
 import {
   firestoreAccounts, firestoreActivity, firestoreBreaches, firestoreDeliveryStats, firestoreLiveSales, firestoreSiteVisits, firestoreDevices, firestoreIncomeHistory, firestoreInvites,
-  firestoreJobRuns, firestorePlatformState, firestoreRecoveries, firestoreRepairs, firestoreSentLog, firestoreShopNotes, firestoreTextLog, firestoreTextReplies, firestoreSupport, firestoreWaitlist,
+  firestoreJobRuns, firestorePlatformState, firestoreRecoveries, firestoreRepairs, firestoreSentLog, firestorePersonNotes, firestoreShopNotes, firestoreTextLog, firestoreTextReplies, firestoreSupport, firestoreWaitlist,
   firestoreApps, firestoreAppCodes, firestoreAppInstalls, firestoreAppAlerts, firestoreAppAlertState, firestoreChitChats, firestoreConnectors,
 } from "../clients/stores.js";
 import {
@@ -401,8 +404,11 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const inviteStore = firestoreInvites(platform);
   const invites = createInvites({ invites: inviteStore, email, settings, live, promised: async (id) => { const row = (await waitlist.list()).find((one) => inviteId(one.email) === id); const go = goOf(row); return go ? { go, days: await marketing.trialOf(go, row.lastSignedUpAt ?? row.firstSignedUpAt ?? row.at) } : null; }, now });
   const signInLinkMaker = signInLinks({ fetch, token, projectId });
+  // Who can't start a shop (control room › People).
+  const blockList = createBlockList({ state: platformState, supportEmail: settings.supportEmail, now });
+  const personNotes = firestorePersonNotes(platform);
   const signup = createSignup({
-    ...stores, registry, billing, email, auth: signInLinkMaker, settings, invites, admins: controlRoomAdmins(env), live, now,
+    blockList, ...stores, registry, billing, email, auth: signInLinkMaker, settings, invites, admins: controlRoomAdmins(env), live, now,
   });
   // The front door (18.4): the six-digit code and each press's setup record, before any shop exists.
   const importBucket = String(env.IMPORT_BUCKET ?? "").trim();
@@ -419,7 +425,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     lastNudge = await nudge("shop-maker");
     return lastNudge;
   } : null;
-  const frontDoor = createFrontDoor({ ...firestoreFrontDoorStores(platform), email, auth: signInLinkMaker, settings, now, signup, stagedFiles, making: (shopId) => shopMaker.progress(shopId), domainLookup, freeNameTaken: freeAddressTaken(registry), live, trialOf: (go, when) => marketing.trialOf(go, when),
+  const frontDoor = createFrontDoor({ blockList, ...firestoreFrontDoorStores(platform), email, auth: signInLinkMaker, settings, now, signup, stagedFiles, making: (shopId) => shopMaker.progress(shopId), domainLookup, freeNameTaken: freeAddressTaken(registry), live, trialOf: (go, when) => marketing.trialOf(go, when),
     // On Cloud Run (K_SERVICE is set there), Open my shop runs the shop maker now instead of at the next minute (move 3).
     ...(startMaking ? { startMaking } : {}),
     // Whether anything makes shops here: read when asked, since the shared run is built below.
@@ -452,7 +458,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     signedInUrl: shopSignIn({ identity: identityClient({ fetch, token, signRetries: 0 }), registry, log }) });
   const deletion = createAccountDeletion({
     accounts: stores.accounts, memberships: accountStores.memberships, registry, shopData, auditLog, signups: stores.signups,
-    devices: firestoreDevices(platform), authUsers: platformAuthUsers({ fetch, token, projectId }), email, now,
+    devices: firestoreDevices(platform), authUsers: platformAuthUsers({ fetch, token, projectId }), email, now, forget: (address) => personNotes.remove(personId(address)),
   });
   const admins = controlRoomAdmins(env);
   // The runs that keep the platform going, started from the control room (services/release-runner/githubRuns.js).
@@ -500,7 +506,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     statusPublisher: () => republishStatus({ registry, platform, state: platformState, now }),
   });
   // The Launch page (control room): shopMaking is on once the shared system makes shops here (shopMaker above).
-  const controls = createPlatformControls({ admins, testShops: async (claims) => (await room.testShop(claims)).testShops, settingsStore: platformState, env, activity, waitlist, signups: stores.signups, now, invites, project: projectId, emailOn: () => emailSwitch.isOn(), openShops: shopVisits ? async () => { const at = String(env.SHARED_SHOPS_PROJECT).trim(); return { project: at, ready: await shopVisits.canOpen(at) }; } : null, shopMaking: Boolean(sharedRun) });
+  const controls = createPlatformControls({ blockList, admins, testShops: async (claims) => (await room.testShop(claims)).testShops, settingsStore: platformState, env, activity, waitlist, signups: stores.signups, now, invites, project: projectId, emailOn: () => emailSwitch.isOn(), openShops: shopVisits ? async () => { const at = String(env.SHARED_SHOPS_PROJECT).trim(); return { project: at, ready: await shopVisits.canOpen(at) }; } : null, shopMaking: Boolean(sharedRun) });
   const backup = createBackupAccess({
     people, admins, state: platformState, email, registry, auditLog, now,
     runBook: runBook({ state: platformState, registry, platform, rollBack: notConnectedFn(NOT_CONNECTED.rollBack), now }),
@@ -610,6 +616,13 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const shopLooks = createShopLooks({ admins, registry, shopData, now });
   const starterSites = createStarterSites({ admins, settingsStore: platformState, registry, auditLog, shopData, activity, now });
   emailsDesk = createEmailsDesk({ admins, sentLog, email, sending: () => emailSwitch.isOn(), waiting: waitingEmails, state: platformState, registry, auditLog, shopData, activity, now });
+  // Everybody but the owners comes in by one door, which knows what each may do (control-room/helpers.js).
+  const helpers = createHelpers({ admins, state: platformState, activity, backupPerson: () => people.backupPerson, now });
+  const peopleDesk = createPeopleDesk({
+    admins, registry, accounts: stores.accounts, memberships: accountStores.memberships, teamInvites: accountStores.invites, signups: stores.signups, presses: firestoreFrontDoorStores(platform).presses,
+    waitlist, invites, support: supportStore, recoveries: recoveryStore, devices: firestoreDevices(platform), emailLog: sentLog, waiting: waitingEmails, email, authUsers: platformAuthUsers({ fetch, token, projectId }),
+    blockList, notes: personNotes, platformDomain: settings.senderEmail.split("@")[1] ?? "", activity, now,
+  });
   const emailSetup = createEmailSetup({
     admins, email, emailSwitch, waiting: waitingEmails, state: platformState, activity, now,
     check: () => checkSending({ fetch, token, account: mailAccount(env), mailbox: settings.senderEmail, resolver: { resolveMx, resolveTxt }, reports: settings.supportEmail, audience: settings.platformUrl }),
@@ -764,7 +777,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const stories = createShopStories({ admins, registry, supportStore, signups: stores.signups, bills: (shopId) => billing.invoicePage(shopId, { limit: 12 }), now });
 
   // The platform's one web door, with the same routes as the practice one (walkthrough/world.js).
-  const routes = {
+  const routes = helpers.door({
     // Try again on "Setting up your store": queued again, and the shop maker started now rather than at the next sweep.
     "POST /api/signup/retry": async (claims, request) => {
       const retried = await shopMaker.retry(claims, request.body?.shopId);
@@ -837,6 +850,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...starterSitesRoutes(starterSites),
     ...emailsDeskRoutes(emailsDesk),
     ...emailSetupRoutes(emailSetup),
+    ...peopleRoutes(peopleDesk),
+    ...helperRoutes(helpers),
     ...starterScoresRoutes(starterScores),
     ...searchWatchRoutes(searchWatch),
     ...phoneSpeedRoutes(phoneSpeed),
@@ -859,8 +874,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...exportRoutes(dataExports),
     ...sloRoutes(createSloDesk({ admins, metrics, now })),
     ...secretsRoutes(createSecretsDesk({ admins, metadataStore: { get: () => platformState.get("secretMetadata") }, now })),
-  };
-  const apiLimits = createLimits({ throttle: firestoreThrottle(platform), admins, proxyHops: proxyHopsOf(env), now, log });
+  });
+  const apiLimits = createLimits({ throttle: firestoreThrottle(platform), admins, isHelper: helpers.isHelper, proxyHops: proxyHopsOf(env), now, log });
 
   const door = createApi({
     openingAvailable: Boolean(sharedRun),

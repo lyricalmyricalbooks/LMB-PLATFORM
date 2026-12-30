@@ -12,6 +12,8 @@ export function fakeSentLog() {
     countSince: async (shopId, since, stream) => [...entries.values()].filter((e) => e.shopId === shopId && e.status === "sent" && e.at >= since && (!stream || (e.stream ?? "orders") === stream)).length,
     listSince: async (since) => [...entries.values()].filter((e) => typeof e.at === "string" && e.at >= since).map((e) => ({ ...e })),
     // The platform's own emails about one shop, newest first (control-room/timeline.js, plan 19.10).
+    listByAddress: async (to, { limit = 50 } = {}) => [...entries.entries()].filter(([, e]) => e.to === to && e.platform === true).map(([key, e]) => ({ ...e, key }))
+      .sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, limit),
     listForShop: async (shopId, { limit = 200 } = {}) => [...entries.values()].filter((e) => e.shopId === shopId && e.platform === true)
       .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, limit).map((e) => ({ ...e })),
   };

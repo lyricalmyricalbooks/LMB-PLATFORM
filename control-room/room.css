@@ -1853,7 +1853,7 @@
   .rp.cl .cr-row-line:has(> .cr-row-btn):not(:has(> .cr-shot, > .cr-row-mark)) > .cr-state { flex-basis: 50%; }
   .rp.cl .cr-row-end { min-width: 0; }
   .rp.cl .cr-row-said { padding-left: 64px; }
-  .rp.cl .cr-row-open { min-height: 44px; padding-block: 11px; margin-block: -11px; }
+  .rp.cl .cr-row-open { min-width: 44px; min-height: 44px; padding-block: 11px; margin-block: -11px; }
   .rp.cl :is(.rp-btn.cr-row-btn.cr-row-btn, .cr-picks button, .cr-run-actions .rp-btn, .cr-fold-plain > summary, .cr-save-row .rp-btn) { min-height: 44px; }
   .rp.cl .cr-picks { flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
   .rp.cl .cr-picks button { flex: none; border-radius: var(--rp-corner-l); }

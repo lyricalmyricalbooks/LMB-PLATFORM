@@ -4,6 +4,7 @@
 import { practiceEmailService } from "../services/email/fakes.js";
 import { fakePlatformEmail } from "../services/billing/fakes.js";
 import { createPracticeInbox } from "../demo/practiceMail.js";
+import { NO_COPY } from "../services/email/catalog.js";
 
 /**
  * `{ sent, list, sendPlatform, inbox }`: records each email as the billing fake does (one per idempotency key, which
@@ -15,8 +16,10 @@ export function practicePlatformEmail({ env = {}, registry, inbox = createPracti
   // The control room's sent log for these (control-room/shopEmails.js and the timeline): one line per email, like the
   // real email service's `emailSent` entries marked `platform`.
   const sentLog = new Map();
+  // The words of the email just written, kept with its line like the real log.
+  let said = {};
   // A made-up mailing address, so the walkthrough's launch emails write the way the real ones will (plan 15.8).
-  const real = practiceEmailService({ env: { PLATFORM_MAILING_ADDRESS: "1 Practice Street, Practiceville (practice only, not a real address)", ...env }, registry, ownWords, deliver: async (body) => ({ id: inbox.send(body).id }) });
+  const real = practiceEmailService({ env: { PLATFORM_MAILING_ADDRESS: "1 Practice Street, Practiceville (practice only, not a real address)", ...env }, registry, ownWords, deliver: async (body) => { said = { subject: body.subject, text: body.text }; return { id: inbox.send(body).id }; } });
   return {
     sent: recorded.sent,
     list: recorded.list,
@@ -24,10 +27,11 @@ export function practicePlatformEmail({ env = {}, registry, inbox = createPracti
     settings: real.settings,
     async sendPlatform(message) {
       await recorded.sendPlatform(message);
+      said = {};
       const key = message?.idempotencyKey ?? `${message?.kind}-${sentLog.size}`;
       try {
         await real.sendPlatform(message);
-        if (!sentLog.has(key)) sentLog.set(key, { shopId: message?.shopId ?? null, kind: message?.kind, status: "sent", at: now().toISOString(), platform: true, ...(message?.test === true ? { test: true } : {}) });
+        if (!sentLog.has(key)) sentLog.set(key, { shopId: message?.shopId ?? null, kind: message?.kind, status: "sent", to: message?.to, at: now().toISOString(), platform: true, ...(NO_COPY.has(message?.kind) ? { subject: said.subject?.replace(/\b\d{6}\b/g, "••••••"), copy: "withheld" } : said), ...(message?.test === true ? { test: true } : {}) });
       } catch (error) {
         if (!sentLog.has(key)) sentLog.set(key, { shopId: message?.shopId ?? null, kind: message?.kind, status: "failed", error: String(error?.message ?? error), at: now().toISOString(), platform: true });
         log(`practice inbox: couldn't write the ${message?.kind} email (${error?.message ?? error})`);
@@ -50,9 +54,17 @@ export function practicePlatformEmail({ env = {}, registry, inbox = createPracti
     async dropWaiting(start) {
       for (const item of await waiting?.list() ?? []) if (item.id.startsWith(start)) await waiting.remove(item.id);
     },
+    async sendAgain(key, entry) {
+      const again = `again/${key}/${now().toISOString().slice(0, 13)}`;
+      if (sentLog.has(again)) return { alreadySent: true };
+      inbox.send({ from: "Colophon", to: [entry.to], subject: entry.subject, text: entry.text });
+      sentLog.set(again, { ...entry, key: undefined, at: now().toISOString() });
+      return { alreadySent: false };
+    },
     /** The emails about one shop, newest first, as the email service's sent log answers. */
     emailLog: {
-      get: async key => sentLog.has(key) ? { ...sentLog.get(key), to: recorded.sent.get(key)?.to } : null,
+      get: async (key) => (sentLog.has(key) ? { ...sentLog.get(key), to: sentLog.get(key).to ?? recorded.sent.get(key)?.to } : null),
+      listByAddress: async (to, { limit = 50 } = {}) => [...sentLog.entries()].filter(([, e]) => e.to === to).map(([key, e]) => ({ ...e, key })).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, limit),
       // Every email since a time (control-room/emailsDesk.js, the Emails page).
       listSince: async (since) => [...sentLog.values()].filter((e) => e.at >= since).map((e) => ({ ...e })),
       listForShop: async (shopId, { limit = 200 } = {}) => [...sentLog.values()].filter((e) => e.shopId === shopId)

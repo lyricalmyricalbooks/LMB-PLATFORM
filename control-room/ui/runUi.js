@@ -589,5 +589,3 @@ export function renderHistory({ el, entries, say, nameOf, siteOf = () => null, o
         sub: [entry.shopId ? nameOf(entry.shopId) : null, detail].filter(Boolean).join(". ") || null, end: clock(entry.at) };
     }), { label: "What was done", shown: 30 })));
 }
-const ROLE = { "super-admin": ["Owner", "Can do everything"], support: ["Answers shops", "Can help shops, not change prices"], billing: ["Money", "Sees bills and prices"], viewer: ["Can look", "Can’t change anything"], backup: ["Backup person", "Only the emergency page"] };
-export const renderPeople = ({ el, members }) => board({ el }, { title: "Who can open the control room" }, rows({ el }, members.map((m) => ({ picture: face({ el }, m.email), title: m.email, sub: [ROLE[m.role]?.[0] ?? m.role, ROLE[m.role]?.[1], m.lastActiveAt ? `Last here ${agoWords(m.lastActiveAt)}` : "Not been in yet"].filter(Boolean).join(". ") })), { label: "People" }));

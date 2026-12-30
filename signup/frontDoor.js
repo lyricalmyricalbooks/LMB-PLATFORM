@@ -148,7 +148,7 @@ const UPLOAD_MINUTES = 15;
 export const SOON_WORDS = "Shop creation is paused. Return to this page to finish opening your shop when setup resumes.";
 export const SOON_SAVED_WORDS = "Shop creation is paused. Your request is already in the queue. You can close this page and return to check progress.";
 
-export function createFrontDoor({ presses, codes, email, auth, settings, stagedFiles, signup = null, making = null, now = () => new Date(), suffix = randomSuffix, random = null, readOldShop = readPublicShop, domainLookup = null, freeNameTaken = null, live = null, startMaking = null, makingOn = true, trialOf = null }) {
+export function createFrontDoor({ presses, codes, email, auth, settings, stagedFiles, signup = null, making = null, now = () => new Date(), suffix = randomSuffix, random = null, readOldShop = readPublicShop, domainLookup = null, freeNameTaken = null, live = null, startMaking = null, makingOn = true, trialOf = null, blockList = null }) {
   const isMakingOn = () => (typeof makingOn === "function" ? Boolean(makingOn()) : makingOn !== false);
   const shown = (record) => {
     const info = shownRecord(record, settings?.shopAddressDomain ?? "");
@@ -243,6 +243,8 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
     },
 
     async startPress(claims, body = {}) {
+      const shut = claims?.email ? await blockList?.refusal(claims.email) : null;
+      if (shut) throw new SignupError(403, shut);
       const { pressId } = await accountStart.start(claims, { another: body.another === true });
       return { press: shown(await presses.get(pressId)) };
     },

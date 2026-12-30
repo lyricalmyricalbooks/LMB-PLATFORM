@@ -74,7 +74,6 @@ export function controlRoutes(room) {
     "POST /api/control/fleet/ring": (claims, request) => room.setReleaseRing(claims, body(request)),
     "GET /api/control/revenue-intel": (claims) => room.revenueIntel(claims),
     "POST /api/control/bulk": (claims, request) => room.bulk(claims, body(request)),
-    "GET /api/control/team": (claims) => room.team(claims),
     "GET /api/control/incidents": (claims) => room.incidents(claims),
     "GET /api/control/protection": (claims) => room.protection(claims),
     "POST /api/control/incidents/open": (claims, request) => room.openIncident(claims, body(request)),

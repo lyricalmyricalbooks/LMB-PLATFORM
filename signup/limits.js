@@ -110,7 +110,7 @@ const hashed = (text) => createHash("sha256").update(String(text)).digest("hex")
  * The limiter. `throttle` is the store; `admins` the control room's admin list (controlRoomAdmins); `limits` and
  * `costly` change the numbers and the costly calls (the walkthrough is generous).
  */
-export function createLimits({ throttle, admins = [], limits = DEFAULT_LIMITS, costly = COSTLY_ROUTES, proxyHops = 0, now = () => new Date(), log = console.error }) {
+export function createLimits({ throttle, admins = [], isHelper = null, limits = DEFAULT_LIMITS, costly = COSTLY_ROUTES, proxyHops = 0, now = () => new Date(), log = console.error }) {
   const isAdmin = (claims) => {
     try {
       adminOf(claims, admins, now().getTime());
@@ -154,11 +154,11 @@ export function createLimits({ throttle, admins = [], limits = DEFAULT_LIMITS, c
       await take(kind, `${scope} ${networkOf(request, { proxyHops })}`);
     },
 
-    /** Once a signed-in call's person is known: their per-minute limit (not for admins), then a costly call's own. */
+    /** Once a signed-in call's person is known: their per-minute limit (not for admins, nor a helper in the control room), then a costly call's own. */
     async signedIn(route, claims) {
       const uid = String(claims?.uid ?? "");
       if (!uid) return;
-      if (!isAdmin(claims)) await take("person", uid);
+      if (!isAdmin(claims) && !(await isHelper?.(route, claims))) await take("person", uid);
       if (costly.includes(route)) await take("costly", `${route} ${uid}`);
     },
   };
