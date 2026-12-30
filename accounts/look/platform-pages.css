@@ -40,8 +40,8 @@ html.cp-page { background: var(--rp-canvas); }
   .cp-mast.cp-public .cp-pill { height: 60px; padding: 0 var(--rp-gap-3) 0 var(--rp-gap-8); }
   .cp-mast.cp-public .cp-word { gap: var(--rp-gap-4); margin: 0; font-size: var(--rp-type-title); }
   .cp-mast.cp-public nav { gap: 0; }
-  .cp-mast.cp-public nav a { padding: 0 var(--rp-gap-3); font-size: var(--rp-type-body); }
-  .cp-mast.cp-public nav a.cp-nav-cta { min-height: 44px; margin-left: 4px; padding: 0 var(--rp-gap-7); font-size: var(--rp-type-body); }
+  .cp-mast.cp-public nav a { padding: 0 var(--rp-gap-2); font-size: var(--rp-type-body); }
+  .cp-mast.cp-public nav a.cp-nav-cta { min-height: 44px; margin-left: 4px; padding: 0 var(--rp-gap-6); font-size: var(--rp-type-body); }
   .cp-mast.cp-public nav .cp-wide { display: none; }
 }
 @media (max-width: 374px) { .cp-mast.cp-public .cp-word svg { display: none; } .cp-mast.cp-public nav a:not(.cp-nav-cta) { display: none; } }
