@@ -35,4 +35,5 @@ export const CALLOWAY_FRENCH: Record<string, string> = {
   "Something wrong": "Un problème", "Send a photo the same day. We bake it again or give you your money back, whichever you like.": "Envoyez une photo le jour même. Nous le refaisons ou nous vous remboursons, à votre choix.",
   "Not on the list": "Pas sur la liste", "This page has sold out, or it never existed.": "Cette page est épuisée, ou n’a jamais existé.", "See the list": "Voir la liste",
   "Toast": "Griller", "After dinner": "Le dessert", "Dinner": "Le souper", "Baking": "Cuisiner", "Breakfast": "Le déjeuner",
+  "Tuesday to Friday 8 to 4\nSaturday 8 to 2": "Du mardi au vendredi 8 h à 16 h\nLe samedi 8 h à 14 h",
 };

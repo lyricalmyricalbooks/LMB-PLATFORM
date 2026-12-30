@@ -636,6 +636,8 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const headerScheme = elementScheme(sf, "header");
   // "Half and half" (halfLayout.ts): only a header with its name at the left can lie half on the picture, half on the page.
   const splits = logoPosition === "left" && !usesReferenceHeader(sf) && !headerScheme && !shape;
+  // Edge to edge › "Home page only": every other page keeps the slim row with the name small in its middle.
+  const bigName = shape !== "giant" || sf?.headerNameHomeOnly !== true || /^\/(en|fr)?\/?$/.test(location.pathname);
   const homeHalf = isHome ? halfOpening(design) : null;
   const photoInk = isHome && !usesReferenceHeader(sf) && (!shape || shape === "dock") && openingPhoto(design) && (!homeHalf || splits) ? headerOnPhoto(sf) : "";
   const pageHalf = splits && !isHome ? halfColour(design, sf, location.pathname, books as any[]) : "";
@@ -760,7 +762,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const navBar = !shape && barOf(primaryNav, navRef);
   const toneDesign = { ...sf, categories };
   const shapeNav = (items: typeof primaryNav, className: string, name?: string, many?: boolean) => barOf(items, navRef, false, { className, name, many,
-    look: (item, active, tint) => shapeLinkStyle(solid ? linkDesign : sf, active, tint, shape ? linkTone(shape, toneDesign, item, active, bandColour) : undefined) });
+    look: (item, active, tint) => shapeLinkStyle(solid ? linkDesign : sf, active, tint, shape && (shape !== "tabs" || className === "fm-hx-tabs") ? linkTone(shape, toneDesign, item, active, bandColour) : undefined) });
   // Style › Header layout › links on both sides of a centred logo: the first half sits left, the rest right (computers).
   const around = aroundLogo(sf, logoPosition, minimal, navBelow, primaryNav);
   // Style › Navigation › "Links in the middle": a left logo, the links centred between it and the icons (Slow Season).
@@ -846,7 +848,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
       <AnnouncementBar barRef={barRef} design={sf} copyDesign={design} show={showAnnouncement} fallback={shop.announcement} />
       <header
         data-section="navigation"
-        data-hdr-past={shape && shapePast ? "" : undefined}
+        data-hdr-past={shape && (shapePast || !bigName) ? "" : undefined}
         data-hdr-layout={layout}
         data-hdr-search={search}
         data-phone-name={logoPosition === "center" && sf?.phoneNameSide === "left" ? "left" : undefined}
@@ -865,7 +867,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
             button: { bg: buttonStyle === "solid" ? buttonBg : openFace(sf), ink: buttonStyle === "solid" ? buttonText : buttonBg, radius: buttonRadius } }) : {}), ...(overPhoto && overHeight ? { marginBottom: -overHeight } : {}), transitionProperty: "color, background-color, border-color, transform, opacity", backgroundColor: floatingHeader ? "transparent" : shape === "islands" ? (overPhoto || scrolled ? "transparent" : bandColour || "transparent") : shape && !isHeaderTransparent ? shapeBg : headerBgColor, color: half ? undefined : headerTextColor, borderColor: half ? "transparent" : floatingHeader ? "transparent" : headerBorderColor }}
       >
         {shape ? (
-          <HeaderShapes shape={shape} design={design} sf={sf} logo={ownLogo} items={shapeLinks(shape, sf, headerNav({ ...sf, navOrder }, categories, pages || [], getCopy(design, "navShopLabel")), categories)} nav={shapeNav}
+          <HeaderShapes shape={shape} bigName={bigName} design={design} sf={sf} logo={ownLogo} items={shapeLinks(shape, sf, headerNav({ ...sf, navOrder }, categories, pages || [], getCopy(design, "navShopLabel")), categories)} nav={shapeNav}
             search={search === "box" && <HeaderSearchBox design={flags} copyDesign={design} onSearch={onSearch} />}
             actions={<HeaderActions flags={flags} copyDesign={design} color="inherit" search={search} onSearch={onSearch} wishlistCount={wishlistCount} showAdmin={showSys} cartButton={null} bookButton={bookButton} />}
             menu={<MobileStorefrontNav design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} everywhere asWord />}

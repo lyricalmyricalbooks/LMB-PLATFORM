@@ -221,6 +221,8 @@ export function StudioHeaderPart(p: HeaderPartProps) {
       </>}
       {shape === "giant" && pills("How wide your name goes", "name-width", [{ id: "100", label: "Edge to edge" }, { id: "75", label: "Three quarters" }, { id: "50", label: "Half" }], String(look.headerNameWidth ?? 100),
         next => set("headerNameWidth", Number(next), "Width of the name in the header"))}
+      {shape === "giant" && pills("Pages with the big name", "name-pages", [{ id: "all", label: "Every page" }, { id: "home", label: "Home page only" }], look.headerNameHomeOnly === true ? "home" : "all",
+        next => set("headerNameHomeOnly", next === "home", next === "home" ? "Big name on the home page only" : "Big name on every page"))}
       {(shape === "boxes" || shape === "tabs") && pills("Each category in its own colour", "category-colours", [{ id: "on", label: "Yes" }, { id: "off", label: "No" }], look.headerCategoryColours === false ? "off" : "on",
         next => set("headerCategoryColours", next === "on", next === "on" ? "Categories in their own colours" : "Categories in one colour"))}
       {(shape === "boxes" || shape === "tabs" || shape === "notice") && rows.some(r => r.key === "shop") && shopLinkMode(look) !== "menu" && !rows.some(r => r.key.startsWith("cat:")) && <div className="studio-note-row" data-header-needs-categories>

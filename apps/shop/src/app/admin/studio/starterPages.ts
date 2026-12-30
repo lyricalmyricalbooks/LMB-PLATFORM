@@ -237,7 +237,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
         { type: "PageContentSection", settings: { design: "half", bodyRows: "lines", rowHeads: "plain", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: "/starters/calloway/flour2.webp", imageAlt: "A bag of flour and a scoop" } },
       ],
     },
-    shopWords: { ...CALM_WORDS, catalogAllCategories: "Everything", footerAbout: "", navShopLabel: "The list", footerLinkShop: "The list", footerCopyright: "© {year} {name}", notFoundTitle: "Not on the list", notFoundBody: "This page has sold out, or it never existed.", notFoundShop: "See the list", cartTitle: "Your bag", cartCheckoutButton: "Check out", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", relatedHeading: "Good with it", productDescriptionLabel: "", coSummary: "Your order" },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "Everything", footerAbout: "", navShopLabel: "The list", footerLinkShop: "The list", footerCopyright: "© {year} {name}", footerHours: "Tuesday to Friday 8 to 4\nSaturday 8 to 2", notFoundTitle: "Not on the list", notFoundBody: "This page has sold out, or it never existed.", notFoundShop: "See the list", cartTitle: "Your bag", cartCheckoutButton: "Check out", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", relatedHeading: "Good with it", productDescriptionLabel: "", coSummary: "Your order" },
   },
   "starter-tableau": {
     words: {
@@ -259,7 +259,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
         { type: "PageContentSection", settings: { design: "half", bodyRows: "lines", rowHeads: "plain", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: "/starters/ashdown/wing2.webp", imageAlt: "A drawing of a red wing chair, close up" } },
       ],
     },
-    shopWords: { ...CALM_WORDS, catalogAllCategories: "Everything", footerAbout: "", navShopLabel: "Everything", footerLinkShop: "Everything", footerCopyright: "© {year} {name}", notFoundTitle: "Nobody home", notFoundBody: "The page may have moved, or the link may be wrong.", notFoundShop: "See everything", cartTitle: "Your bag", cartCheckoutButton: "Check out", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", relatedHeading: "Next to the others", productDescriptionLabel: "", coSummary: "Your order", coSlipFooter: "", cartUpsellHeading: "Goes with it" },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "Everything", footerAbout: "", navShopLabel: "Everything", footerLinkShop: "Everything", footerCopyright: "© {year} {name}", footerMovingLine: "Sit down, stay a while", notFoundTitle: "Nobody home", notFoundBody: "The page may have moved, or the link may be wrong.", notFoundShop: "See everything", cartTitle: "Your bag", cartCheckoutButton: "Check out", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", relatedHeading: "Next to the others", productDescriptionLabel: "", coSummary: "Your order", coSlipFooter: "", cartUpsellHeading: "Goes with it" },
   },
   "starter-duo": {
     words: {
@@ -282,7 +282,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
         { type: "PageContentSection", settings: { design: "half", photoSide: "left", bodyRows: "lines", rowHeads: "plain", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: "/starters/merrin/nest.webp", imageAlt: "A drawing of four stacked bowls with blue rims" } },
       ],
     },
-    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "", navShopLabel: "Everything", footerLinkShop: "Everything", footerCopyright: "© {year} {name}", notFoundTitle: "This one didn't survive the kiln", notFoundBody: "The page may have moved, or the link may be wrong.", notFoundShop: "See everything", cartTitle: "Your bag", cartCheckoutButton: "Check out", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", relatedHeading: "Goes with it", productDescriptionLabel: "", coSummary: "Your order", coSlipFooter: "", cartUpsellHeading: "Goes with it" },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "", navShopLabel: "Everything", footerLinkShop: "Everything", footerCopyright: "© {year} {name}", footerInviteHeading: "Come and see it being made", notFoundTitle: "This one didn't survive the kiln", notFoundBody: "The page may have moved, or the link may be wrong.", notFoundShop: "See everything", cartTitle: "Your bag", cartCheckoutButton: "Check out", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", relatedHeading: "Goes with it", productDescriptionLabel: "", coSummary: "Your order", coSlipFooter: "", cartUpsellHeading: "Goes with it" },
   },
   "starter-mural": {
     words: {

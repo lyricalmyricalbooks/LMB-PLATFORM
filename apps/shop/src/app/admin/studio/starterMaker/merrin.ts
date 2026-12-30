@@ -17,7 +17,7 @@ export const MERRIN: Recipe = {
   bestFor: ["A short range that's quick to read", "Selling things and evenings side by side", "One good photo per page"],
   colours: { paper: "#fefefe", ink: "#1c2523", soft: "#eef1ef", muted: "#59605c", line: "#1c2523", accent: "#1c2523", onAccent: "#ffffff", footer: "#24302d", onFooter: "#ffffff", footerMuted: "#dfe6e2" },
   fonts: { heading: "Libre Franklin", headingWeight: 600, body: "Libre Franklin" },
-  frame: { header: ["own"], product: ["halves"], card: ["caption", "line"], shop: ["halves"], footer: ["sides"], bag: ["full"] },
+  frame: { header: ["dock"], product: ["halves"], card: ["caption", "line"], shop: ["halves"], footer: ["picture"], bag: ["full"] },
   shape: { corners: 0, photo: "4:5", columns: 1 },
   notice: "", shopHeading: "Everything", shopIntro: "",
   products: [
@@ -57,7 +57,7 @@ export const MERRIN: Recipe = {
   starterPages: ["about", "shipping", "contact"],
   menus: {
     regions: { productReviewsVisible: false },
-    navOneList: true, navOrder: ["shop", "menu:classes", "page:about"],
+    footerPhotoUrl: at("shelf"), navOneList: true, navOrder: ["shop", "menu:classes", "page:about"],
     menus: {
       header: [{ id: "classes", label: "Classes", type: "url", value: "/collections/classes" }],
       footer: [

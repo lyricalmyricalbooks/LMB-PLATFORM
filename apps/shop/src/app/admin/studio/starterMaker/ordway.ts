@@ -19,7 +19,7 @@ export const ORDWAY: Recipe = {
   bestFor: ["Shops with a lot to show", "Photos of every kind", "Brands with a short, strong name"],
   colours: { paper: "#e4e5e4", ink: "#131415", soft: "#d8dad9", muted: "#4d5051", line: "#131415", accent: "#a2341d", onAccent: "#ffffff", footer: "#131415", onFooter: "#ffffff", footerMuted: "#c9cccb" },
   fonts: { heading: "Saira Extra Condensed", headingWeight: 800, body: "Inter" },
-  frame: { header: ["split"], product: ["panels"], card: [""], shop: ["wall"], footer: ["wordmark"], bag: ["right"] },
+  frame: { header: ["boxes"], product: ["panels"], card: [""], shop: ["wall"], footer: ["links"], bag: ["right"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
   notice: "", shopHeading: "Everything we make", shopIntro: "Fourteen things, made to be worn together.",
   sizeGuide: "Measure around the widest part of your chest.\n\nXS: 84 cm\nS: 90 cm\nM: 96 cm\nL: 104 cm\nXL: 112 cm\n\nBetween two sizes? Take the bigger one for a jacket and the smaller one for a jumper.",

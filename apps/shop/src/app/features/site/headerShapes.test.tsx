@@ -92,7 +92,7 @@ describe("colours and sizes", () => {
 });
 
 describe("in the shop's header", () => {
-  const draw = (headerLayout: string, more: any = {}) => renderToStaticMarkup(h(MemoryRouter, null, h(CurrencyProvider, null, h(CartProvider, null, h(StoreHeader, {
+  const draw = (headerLayout: string, more: any = {}, at = "/") => renderToStaticMarkup(h(MemoryRouter, { initialEntries: [at] }, h(CurrencyProvider, null, h(CartProvider, null, h(StoreHeader, {
     design: { categories, storefront: { ...design, headerLayout, siteName: "Osler", ...more } }, settings: {}, pages, books: [] } as any)))));
   it("all six are layouts of their own", () => {
     for (const shape of HEADER_SHAPES) { expect(HEADER_LAYOUTS as readonly string[]).toContain(shape); expect(headerShape(shape as any)).toBe(shape); }
@@ -107,6 +107,20 @@ describe("in the shop's header", () => {
       expect(html, shape).toContain("About");
     }
     expect(draw("split")).not.toContain("fm-hx");
+  });
+  it("Edge to edge keeps its big name for the home page when the owner says so", () => {
+    const home = { headerNameHomeOnly: true };
+    expect(draw("giant", {}, "/page/about")).toContain('class="fm-hx-giant"');
+    for (const at of ["/", "/fr"]) expect(draw("giant", home, at), at).toContain('class="fm-hx-giant"');
+    const inside = draw("giant", home, "/page/about");
+    expect(inside).not.toContain('class="fm-hx-giant"');
+    expect(inside).toContain("data-hdr-past");
+  });
+  it("only a tab takes a tab's colours: the open link in the small row keeps the header's", () => {
+    const link = (at: string, words: string) => draw("tabs", {}, at).match(new RegExp(`<a[^>]*aria-current="page"[^>]*>${words}`))?.[0] || "";
+    expect(link("/page/about", "About")).not.toBe("");
+    expect(draw("tabs", {}, "/page/about")).not.toMatch(/<a[^>]*--on-accent[^>]*>About/);
+    expect(draw("tabs", {}, "/collections/all")).toMatch(/<a[^>]*style="[^"]*--on-accent[^>]*>Shop/);
   });
   it("the colour dots stand on a row inside a tall header, so its first row can still stay on screen", () => {
     for (const shape of ["giant", "notice"]) {

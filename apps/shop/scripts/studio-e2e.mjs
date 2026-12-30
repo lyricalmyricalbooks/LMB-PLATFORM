@@ -2939,13 +2939,14 @@ for (const starter of STARTERS) for (const sells of ["books", "clothing", "hair"
     await expectText(page, "Preview connected", 30000);
     const frame = page.frameLocator("iframe").first();
     // A starter may use the classic header (Warehouse): its masthead row stands in for the one-bar header's row.
-    await frame.locator(".fm-hdr-row, .fm-ref-masthead").first().waitFor({ timeout: 10000 });
+    // The six shaped headers (HeaderShapes.tsx) set out rows of their own in `.fm-hx`.
+    await frame.locator(".fm-hdr-row, .fm-ref-masthead, .fm-hx").first().waitFor({ timeout: 10000 });
     await page.waitForTimeout(1500);
     const look = async (where) => {
       const f = page.frames().find(fr => fr !== page.mainFrame() && fr.url().includes("preview=true"));
       if (!f) throw new Error("the preview isn't open");
       const seen = await f.evaluate(() => {
-        const row = document.querySelector(".fm-hdr-row") || document.querySelector(".fm-ref-masthead")?.parentElement;
+        const row = document.querySelector(".fm-hdr-row") || document.querySelector(".fm-ref-masthead")?.parentElement || document.querySelector(".fm-hx");
         const logo = row?.querySelector('a[href="/"]');
         const box = (el) => el.getBoundingClientRect();
         const l = logo ? box(logo) : null;
@@ -4094,6 +4095,22 @@ const openPage = async (page, id) => {
   await page.locator(`[data-page-card="${id}"]`).click();
   await expectText(page, "Preview connected", 30000);
 };
+
+await check("Edge to edge header: \"Home page only\" keeps the big name off the other pages, and \"Every page\" brings it back", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const frame = page.frameLocator("iframe").first(), big = frame.locator("header .fm-hx-giant p"), pick = which => page.locator(`[data-studio-pills=name-pages] [data-pill=${which}]`).click();
+  await openHeaderPanel(page);
+  await page.locator("[data-header-layout-choice=giant]").click();
+  await big.waitFor({ timeout: 10000 });
+  await pick("home");
+  await openPage(page, "page:about");
+  await big.waitFor({ state: "detached", timeout: 10000 });
+  await showList(page);
+  await openHeaderPanel(page);
+  if (shots) await page.screenshot({ path: `${shots}/header-name-pages.png` });
+  await pick("all");
+  await big.waitFor({ timeout: 10000 });
+});
 const partButton = async (page, name) => { await showList(page); await page.getByRole("button", { name, exact: true }).first().click(); };
 
 await check("a built-in page: photo beside it, its own look and colours, one at a time and undone; the look goes to every page like it", desktop, async page => {

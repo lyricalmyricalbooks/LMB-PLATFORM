@@ -17,7 +17,7 @@ export const HOLLIN: Recipe = {
   bestFor: ["A small range with strong shapes", "Shops with clear categories", "Brands that aren't shy"],
   colours: { paper: "#fdfcfa", ink: "#1b1a18", soft: "#f3f1ee", muted: "#5d5a55", line: "#d9d5cf", accent: "#1b1a18", onAccent: "#ffffff", footer: "#fdfcfa", onFooter: "#1b1a18", footerMuted: "#5d5a55" },
   fonts: { heading: "Hanken Grotesk", headingWeight: 700, body: "Hanken Grotesk" },
-  frame: { header: ["modern"], product: ["band"], card: [""], shop: ["band"], footer: ["signup"], bag: ["full"] },
+  frame: { header: ["giant"], product: ["band"], card: [""], shop: ["band"], footer: ["tiles"], bag: ["full"] },
   shape: { corners: 0, photo: "4:5", columns: 3 },
   notice: "", shopHeading: "Everything", shopIntro: "",
   sizeGuide: "Measure around the widest part of your chest.\n\nXS: 84 cm\nS: 90 cm\nM: 96 cm\nL: 104 cm\nXL: 112 cm\n\nEverything is cut a little wide. Between two sizes, take the smaller one.",
@@ -66,7 +66,7 @@ export const HOLLIN: Recipe = {
     footerGroups: [{ id: "explore", heading: "" }, { id: "help", heading: "" }],
   },
   extra: {
-    bandColor1: "#ffb27a", bandColor2: "#ffe27d", bandColor3: "#a7c6ff", bandColor4: "#ffbccb", headerDots: true, headerOnPhoto: "dark", stickyHeader: false,
+    bandColor1: "#ffb27a", bandColor2: "#ffe27d", bandColor3: "#a7c6ff", bandColor4: "#ffbccb", headerNameHomeOnly: true, headerDots: true, headerOnPhoto: "dark", stickyHeader: false,
     catalogImageFit: "contain", productImageFit: "contain", photosNoBackdrop: true, sentenceWords: true, headingTracking: -0.045, wordmarkTracking: -0.03, wordmarkSize: 1.65, wordmarkSizePhone: 22, wordmarkWeight: 700, logoColor: "#1b1a18", pageWidth: "full", baseFontSize: 17,
     pageGrid: true, pageGridSide: 28, pageGridSidePhone: 20, pageGridGap: 24, pageGridRow: 48, pageGridSpace: 88,
     pageTitleSizePx: 120, pageTitleSizePxMobile: 60, pageTitleWeight: "700", pageTextWidthPx: 640, pageBodySize: "lg", pageShowEyebrow: false, pageShowRule: false, utilityPagesDesign: "open",
