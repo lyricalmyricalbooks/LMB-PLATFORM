@@ -31,7 +31,7 @@ const LOOK = [
     referrals reports revenue-intel running saved-replies search-watch settings shared-releases shop-types shops signup-funnel site-line slo starter-scores starters staying support/speed take-downs tax-watch team
     test-shop today today-notes waitlist ways/overview`),
   ...paths("POST", `access-requests activity app-use approvals apps bill-care bookings books breaches brought-over chitchats connections-stopped closed-shops/holds emails/preview emails/shop-preview errors/find errors/shops
-    find-order letters/open letters/result letters/uses live not-selling notes own-apps people/one quickbooks recovery repairs sales-channels sell-gaps sell-ready
+    find-order letters/open letters/result letters/uses live not-selling notes own-apps people/one take-downs/find quickbooks recovery repairs sales-channels sell-gaps sell-ready
     shop shop-apps shop-bills shop-chitchats shop-emails shop-features shop-look shop-social shop-story sign-in-safety site-past site-pictures social-lost support timeline took-data usage ways week`),
 ];
 /** Both helping jobs keep the to-do list. */

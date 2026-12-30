@@ -48,6 +48,10 @@ export function fakeShopData() {
       docs.set(`${projectId} ${path}`, structuredClone(next));
     },
     remove: async (projectId, path) => void docs.delete(`${projectId} ${path}`),
+    create: async (projectId, path, data) => {
+      if (docs.has(`${projectId} ${path}`)) throw new Error(`${path} already exists`);
+      docs.set(`${projectId} ${path}`, structuredClone(data));
+    },
     changeField: async (projectId, path, field, fn) => {
       const doc = docs.get(`${projectId} ${path}`);
       const next = doc ? fn(structuredClone(doc[field])) : null;

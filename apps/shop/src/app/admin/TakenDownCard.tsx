@@ -13,7 +13,7 @@ export function TakenDownCard({ item }: { item: TakenDown }) {
         <strong>We took this off your website{day ? ` on ${day}` : ""}</strong>
       </div>
       {item.why && <p className="be-approval-reason"><span>Why:</span> {item.why}</p>}
-      <p>You can still change it. Put right what's wrong, or tell us why it should stay, by answering our email or writing to us in Help. We'll look again and put it back.</p>
+      <p>You can still change it. Put right what's wrong, or tell us why it should stay, by answering our email. We'll look again and write back.</p>
     </div>
   );
 }

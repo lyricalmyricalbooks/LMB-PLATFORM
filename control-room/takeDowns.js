@@ -12,8 +12,8 @@
 // pressing again finishes it:
 //   1. `takeDowns/<shopId>_<productId>` in the platform's own records (never readable from a browser): the decision.
 //      { id, shopId, productId, title, address, photo, reason, why, was, state: "down" | "back", at, by, turn, ticketId,
-//        reportId, again, back: { at, by, onSale }, history: [{ at, by, what }] }
-//   2. `platform/takenDown` in the shop's own folder, rebuilt from 1 each time: its rules refuse to publish what is listed
+//        reportId, logged, again, copy, back: { at, by, onSale, done }, history: [{ at, by, what }] }
+//   2. `platform/takenDown` in the shop's own folder, one line a product, put right again by the daily look: its rules refuse to publish what is listed
 //      and its server archives one that a server path published (apps/shop src/shared/takenDown.ts).
 //   3. the product itself: archived, or put back as it was.
 //   4. the letter to the owner, as a conversation in Inbox › Questions: their answer comes back there.
@@ -22,6 +22,7 @@ import { createHash } from "node:crypto";
 import { ControlError, adminOf } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
 import { hostOf, shopMeant } from "./reports.js";
+import { siteUrlOf } from "../services/domains/names.js";
 import { shopMailLanguage } from "../services/email/templatesFr.js";
 
 const DAY = 86_400_000;
@@ -47,11 +48,15 @@ export function productSlug(address) {
   try { return decodeURIComponent(slug); } catch { return slug; }
 }
 
-export function createTakeDowns({ admins, registry, shopData, auditLog, store, inbox = null, tickets = null, activity = null, now = () => new Date() }) {
+/** The address the storefront gives a product saved without one (apps/shop functions/frontDoorRoutes.js titleSlug). */
+export const titleSlug = (title) => String(title ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+/** The same product under another name for it: "Knife (copy)" is "Knife". */
+const sameTitle = (title) => line(title, 200).toLowerCase().replace(/\s*\((?:copy|copie)(?: \d+)?\)\s*$/i, "");
+
+export function createTakeDowns({ admins, registry, shopData, auditLog, store, inbox = null, tickets = null, takeBackEmail = null, activity = null, now = () => new Date() }) {
   const at = () => now().toISOString();
   const adminBy = (claims) => adminOf(claims, admins, now().getTime());
-  const website = (row) => (row.website ? `https://${String(row.website).replace(/^https?:\/\//i, "").replace(/\/+$/, "")}` : null);
-  const addressOf = (row, id, book) => (website(row) ? `${website(row)}/books/${encodeURIComponent(book.slug || id)}` : null);
+  const addressOf = (row, id, book) => `${siteUrlOf(row)}/books/${encodeURIComponent(book.slug || titleSlug(book.title) || id)}`;
   const photoOf = (book) => {
     const photo = book.photoUrl || (Array.isArray(book.photos) ? book.photos[0]?.url : null);
     return typeof photo === "string" && /^https:\/\//i.test(photo) ? photo : null;
@@ -74,10 +79,16 @@ export function createTakeDowns({ admins, registry, shopData, auditLog, store, i
     if (activity) await activity.record(activityEntry({ at: stamp, by: detail.by, what, shopId, detail }));
   }
 
-  /** The shop's own list, always written whole from the decisions here, so a step missed once is put right by the next. */
-  async function writeList(shopId) {
-    const down = (await store.list()).filter((item) => item.shopId === shopId && item.state === "down");
-    await shopData.set(shopId, TAKEN_DOWN_DOC, { items: Object.fromEntries(down.map((item) => [item.productId, { at: item.at, why: item.why }])) });
+  /** One product's line on the shop's own list, on or off. The others' lines are never touched, so two presses at once both hold. */
+  async function writeLine(item, held) {
+    if (!(await shopData.get(item.shopId, TAKEN_DOWN_DOC))) {
+      if (!held) return;
+      await shopData.create(item.shopId, TAKEN_DOWN_DOC, { items: {} }).catch(async (failure) => { if (!(await shopData.get(item.shopId, TAKEN_DOWN_DOC))) throw failure; });
+    }
+    await shopData.changeField(item.shopId, TAKEN_DOWN_DOC, "items", (items) => {
+      const { [item.productId]: was, ...rest } = items ?? {};
+      return held ? { ...rest, [item.productId]: { at: item.at, why: item.why } } : was ? rest : null;
+    });
   }
   const archive = (item) => shopData.changeField(item.shopId, `books/${item.productId}`, "status", (status) => (status === "archived" || status === "draft" ? null : "archived"));
 
@@ -85,9 +96,10 @@ export function createTakeDowns({ admins, registry, shopData, auditLog, store, i
   async function letter(claims, item, step, { subject, body }) {
     try {
       const { ticket } = await inbox.write(claims, { shopId: item.shopId, subject, body, requestId: `take-down-${step}-${item.turn}-${createHash("sha256").update(item.id).digest("hex").slice(0, 12)}` });
-      return { told: true, ticketId: ticket.id, problem: null };
+      return { told: true, ticketId: ticket.id, waits: false, problem: null };
     } catch (failure) {
-      return { told: false, ticketId: null, problem: failure.message };
+      // The conversation is kept when only its email failed (inbox.js), and an email that can wait goes by itself later.
+      return { told: false, ticketId: failure.ticketId ?? null, waits: Boolean(failure.ticketId), problem: failure.message };
     }
   }
   function letterWords({ tell, subject, body }, row) {
@@ -131,7 +143,7 @@ export function createTakeDowns({ admins, registry, shopData, auditLog, store, i
         key: flag.key, shopId: row.shopId, shopName: row.pressName ?? row.shopId, website: row.website ?? null, productId: flag.productId, title: flag.title, at: row.bannedScan.at ?? null,
         found: (flag.found ?? []).map((group) => `${group.group}: ${group.words.join(", ")}`).join("; "),
       })));
-      return { items, look, waiting: items.filter((item) => item.onSale || item.answered).length + look.length };
+      return { items, look, waiting: items.filter((item) => item.onSale || item.copy || item.answered).length + look.length };
     },
 
     /** The product somebody means: by its page's address, or by its name inside one shop. */
@@ -139,25 +151,27 @@ export function createTakeDowns({ admins, registry, shopData, auditLog, store, i
       adminBy(claims);
       const typed = line(q, 500);
       const slug = productSlug(typed);
-      let id = shopId;
+      const shops = (await registry.listShops()).filter((row) => row.status === "live");
+      // A pasted address says which shop by itself, whatever was picked before.
+      let id = (hostOf(typed) && !productId ? shopMeant(typed, shops) : null) ?? (hostOf(typed) && !productId && slug ? null : shopId);
       if (!id) {
-        const shops = (await registry.listShops()).filter((row) => row.status === "live");
-        id = hostOf(typed) || slug ? shopMeant(typed, shops) : null;
+        id = shopMeant(typed, shops);
         if (!id) return { shop: null, products: [], shops: shops.map((row) => ({ shopId: row.shopId, name: row.pressName ?? row.shopId, website: row.website ?? null })).sort((a, b) => a.name.localeCompare(b.name)) };
       }
       const row = await shopOf(id);
       const books = productId && isId(productId)
         ? [{ id: productId, data: await shopData.get(id, `books/${productId}`) }].filter((book) => book.data)
         : await shopData.find(id, "books", { limit: PRODUCTS_READ });
-      const words = slug || hostOf(typed) ? [] : typed.toLowerCase().split(" ").filter(Boolean);
-      const match = ({ id: bookId, data }) => (productId ? true : slug ? data?.slug === slug || bookId === slug : words.every((word) => String(data?.title ?? "").toLowerCase().includes(word)));
+      const inSets = (bookId) => books.filter((book) => onSale(book.data) && (book.data?.bundleItems ?? []).some((part) => part?.bookId === bookId)).map((book) => line(book.data.title, 160) || "A set");
+      const words = slug || hostOf(typed) || !shopId ? [] : typed.toLowerCase().split(" ").filter(Boolean);
+      const match = ({ id: bookId, data }) => (productId ? true : slug ? [data?.slug, titleSlug(data?.title), bookId].includes(slug) : words.every((word) => String(data?.title ?? "").toLowerCase().includes(word)));
       const found = books.filter((book) => book.data && match(book)).sort((a, b) => onSale(b.data) - onSale(a.data) || String(a.data.title ?? "").localeCompare(String(b.data.title ?? "")));
       const down = new Set((await store.list()).filter((item) => item.shopId === id && item.state === "down").map((item) => item.productId));
       const yearAgo = new Date(now().getTime() - 365 * DAY).toISOString();
       const before = (await store.list()).filter((item) => item.shopId === id).reduce((n, item) => n + (item.history ?? []).filter((h) => h.what === "down" && h.at > yearAgo).length, 0);
       return {
         shop: { shopId: id, name: row.pressName ?? id, website: row.website ?? null, testShop: row.testShop === true, french: shopMailLanguage(row) === "fr", before },
-        products: found.slice(0, MOST_SHOWN).map((book) => ({ ...productRow(row, book.id, book.data), down: down.has(book.id) })), more: Math.max(0, found.length - MOST_SHOWN),
+        products: found.slice(0, MOST_SHOWN).map((book) => ({ ...productRow(row, book.id, book.data), down: down.has(book.id), sets: inSets(book.id).slice(0, 5) })), more: Math.max(0, found.length - MOST_SHOWN),
       };
     },
 
@@ -181,18 +195,20 @@ export function createTakeDowns({ admins, registry, shopData, auditLog, store, i
       const { title, address, photo } = productRow(row, productId, book);
       const item = fresh ? {
         id, shopId, productId, title, address, photo, reason, why, was: onSale(book) ? "published" : book.status, state: "down", at: at(), by, turn: (was?.turn ?? 0) + 1,
-        ticketId: null, reportId: typeof reportId === "string" ? reportId : null, again: null, back: null, history: [...(was?.history ?? []), { at: at(), by, what: "down" }].slice(-40),
+        ticketId: null, reportId: typeof reportId === "string" ? reportId : null, logged: false, again: null, copy: null, back: null, history: [...(was?.history ?? []), { at: at(), by, what: "down" }].slice(-40),
       } : was;
       if (fresh) await store.update(id, () => item);
-      await writeList(shopId);
+      await writeLine(item, true);
       await archive(item);
-      if (fresh) {
+      // Written down once, however many presses it took to finish.
+      if (!item.logged) {
         if ((row.bannedScan?.flags ?? []).some((flag) => flag.productId === productId)) await registry.updateShop(shopId, { bannedScan: { ...row.bannedScan, flags: row.bannedScan.flags.filter((flag) => flag.productId !== productId) } });
-        await log(shopId, "product-taken-down", { by, productId, title, reason, why });
+        await log(shopId, "product-taken-down", { by: item.by, productId, title: item.title, reason: item.reason, why: item.why });
+        await store.update(id, (now) => (now ? { ...now, logged: true } : null));
       }
-      const sent = words && !item.ticketId ? await letter(claims, item, "down", words) : { told: Boolean(item.ticketId), ticketId: item.ticketId, problem: null };
+      const sent = words && !item.ticketId ? await letter(claims, item, "down", words) : { told: Boolean(item.ticketId), ticketId: item.ticketId, waits: false, problem: null };
       if (sent.ticketId && sent.ticketId !== item.ticketId) await store.update(id, (now) => (now ? { ...now, ticketId: sent.ticketId } : null));
-      return { id, state: "down", told: sent.told, problem: sent.problem };
+      return { id, state: "down", told: sent.told, waits: sent.waits, problem: sent.problem };
     },
 
     /** Back as it was. A product the owner has since changed to a draft, or deleted, is left the way they have it. */
@@ -201,16 +217,20 @@ export function createTakeDowns({ admins, registry, shopData, auditLog, store, i
       const item = await need(input.id);
       const row = await shopOf(item.shopId);
       const words = letterWords({ ...input, tell: input.tell === true }, row);
-      if (item.state !== "down") return { id: item.id, state: "back", onSale: Boolean(item.back?.onSale), told: false, problem: null };
+      if (item.state !== "down" && item.back?.done !== false) return { id: item.id, state: "back", onSale: Boolean(item.back?.onSale), told: false, waits: false, problem: null };
       if (!(await auditLog.ready(item.shopId))) throw new ControlError(409, "The shop's records aren't ready yet.");
-      await store.update(item.id, (now) => ({ ...now, state: "back", again: null, back: { at: at(), by, onSale: false }, history: [...(now.history ?? []), { at: at(), by, what: "back" }].slice(-40) }));
-      await writeList(item.shopId);
+      // Pressed again after it stopped halfway: the same decision, finished.
+      if (item.state === "down") await store.update(item.id, (now) => ({ ...now, state: "back", again: null, copy: null, back: { at: at(), by, onSale: false, done: false }, history: [...(now.history ?? []), { at: at(), by, what: "back" }].slice(-40) }));
+      await writeLine(item, false);
       let shown = false;
       if (item.was === "published") await shopData.changeField(item.shopId, `books/${item.productId}`, "status", (status) => { shown = status === "archived"; return shown ? "published" : null; });
-      if (shown) await store.update(item.id, (now) => ({ ...now, back: { ...now.back, onSale: true } }));
+      shown ||= item.was === "published" && onSale(await shopData.get(item.shopId, `books/${item.productId}`));
+      // The first letter, still waiting for email to work, would say the opposite of what is true now.
+      if (item.ticketId && takeBackEmail) await takeBackEmail(item.ticketId).catch(() => {});
       await log(item.shopId, "product-put-back", { by, productId: item.productId, title: item.title });
-      const sent = words ? await letter(claims, item, "back", words) : { told: false, problem: null };
-      return { id: item.id, state: "back", onSale: shown, told: sent.told, problem: sent.problem };
+      await store.update(item.id, (now) => ({ ...now, back: { ...now.back, onSale: shown, done: true } }));
+      const sent = words ? await letter(claims, item, "back", words) : { told: false, waits: false, problem: null };
+      return { id: item.id, state: "back", onSale: shown, told: sent.told, waits: sent.waits, problem: sent.problem };
     },
 
     async again(claims, { id } = {}) {
@@ -218,27 +238,43 @@ export function createTakeDowns({ admins, registry, shopData, auditLog, store, i
       const item = await need(id);
       if (item.state !== "down") throw new ControlError(409, "You put that product back, so it can be on sale.");
       await shopOf(item.shopId);
-      await writeList(item.shopId);
+      await writeLine(item, true);
       await archive(item);
       await store.update(id, (now) => ({ ...now, again: null, history: [...(now.history ?? []), { at: at(), by, what: "again" }].slice(-40) }));
       await log(item.shopId, "product-taken-down", { by, productId: item.productId, title: item.title, again: true });
       return { id, state: "down" };
     },
 
-    /** The daily look: a product that got back on sale by itself (a shop still on older code) is said on Today. It only reads. */
+    /**
+     * The daily look, for what is down: is it on sale again (a shop still on older code), is a copy of it, and does the
+     * shop's own list still say so? It puts that list right and marks the rest for Today; it never takes a product down.
+     * A deleted shop's rows leave with it.
+     */
     async check() {
-      const shops = new Set((await registry.listShops()).filter((row) => row.status === "live").map((row) => row.shopId));
-      for (const item of (await store.list()).filter((row) => row.state === "down" && shops.has(row.shopId)).slice(0, MOST_CHECKED)) {
-        const { onSale: selling } = await standing(item);
-        if (selling === null || selling === Boolean(item.again)) continue;
-        await store.update(item.id, (now) => (now?.state === "down" ? { ...now, again: selling ? at() : null } : null));
+      const shops = new Map((await registry.listShops()).map((row) => [row.shopId, row]));
+      const all = await store.list();
+      for (const item of all) if (!shops.has(item.shopId) || shops.get(item.shopId).status === "deleted") await store.remove(item.id);
+      const down = all.filter((item) => item.state === "down" && shops.get(item.shopId)?.status === "live").slice(0, MOST_CHECKED);
+      const selling = new Map();
+      for (const item of down) {
+        try {
+          if (!selling.has(item.shopId)) selling.set(item.shopId, await shopData.find(item.shopId, "books", { where: [["status", "==", "published"]], limit: PRODUCTS_READ, select: ["title", "slug", "status"] }));
+          if (!Object.hasOwn((await shopData.get(item.shopId, TAKEN_DOWN_DOC))?.items ?? {}, item.productId)) await writeLine(item, true);
+          const { onSale: back } = await standing(item);
+          const twin = selling.get(item.shopId).find((book) => book.id !== item.productId && sameTitle(book.data?.title) === sameTitle(item.title));
+          const copy = twin ? { productId: twin.id, title: line(twin.data.title, 160) } : null;
+          const found = back || copy;
+          if (back === null || (Boolean(found) === Boolean(item.again) && copy?.productId === item.copy?.productId)) continue;
+          await store.update(item.id, (now) => (now?.state === "down" ? { ...now, again: found ? item.again ?? at() : null, copy } : null));
+        } catch (failure) { console.error(`the look at ${item.id} stopped:`, failure?.message ?? failure); }
       }
     },
 
     /** For Today's list. */
     async waiting() {
-      const found = (await store.list()).filter((item) => item.state === "down" && item.again);
-      return Promise.all(found.map(async (item) => ({ id: item.id, at: item.again, title: item.title, name: (await registry.getShop(item.shopId))?.pressName ?? item.shopId })));
+      const live = new Map((await registry.listShops()).filter((row) => row.status === "live").map((row) => [row.shopId, row]));
+      return (await store.list()).filter((item) => item.state === "down" && item.again && live.has(item.shopId))
+        .map((item) => ({ id: item.id, at: item.again, title: item.title, copy: item.copy?.title ?? null, name: live.get(item.shopId).pressName ?? item.shopId }));
     },
   };
 }

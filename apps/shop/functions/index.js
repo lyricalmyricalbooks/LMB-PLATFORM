@@ -72,6 +72,7 @@ const { emailDefaultsFor, goodsDownloadNote, productBase, sellsBooks, withShopEm
 const { discountedPhysicalSubtotal, resolveLocalSelection, isPhysicalItem } = require("./shared/localFulfillment");
 const { taxPartsByKind, discountedLineValues, chargesTax, untaxedValue, productTaxGroup } = require("./shared/taxByKind");
 const { approvalTypeOf, mayPublish } = require("./shared/typeApproval");
+const { takenDownOf } = require("./shared/takenDown");
 const { shipLimits, carrierRatesFor, NO_LIMITS } = require("./shared/shippingLimits");
 const { productKind } = require("./shared/productOptions");
 const { catalogUnitPrice } = require("./catalogPrice");
@@ -1471,6 +1472,8 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
   // when the bag holds one, and refuse a product whose type this shop isn't cleared to sell.
   let approvals;
   const approvalsNow = async () => (approvals ??= (await db.collection("platform").doc("approvals").get()).data() || {});
+  let takenDown;
+  const takenDownNow = async () => (takenDown ??= (await db.collection("platform").doc("takenDown").get()).data() || {});
   // Limit per order (products round two, step 14): the most of a product, or of one size, in a single order. Lines for
   // the same product add up. Payment links the owner makes and stockist orders are the owner's own call.
   if (!link && !stockist) {
@@ -1513,6 +1516,8 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
     const components = [];
     if (parts.length) {
       for (const part of parts) {
+        // A set holding a product Colophon took down can't be sold either (an archived part alone is the owner's choice).
+        if (takenDownOf(part.id, await takenDownNow())) throw new PricingError(`"${book.title || label}" is not available to buy right now. Please remove it from your bag.`);
         const partBook = await getBook(part.id);
         const partVariant = part.variantId ? (partBook?.variants || []).find(v => v.id === part.variantId) || null : null;
         if (!partBook || (part.variantId && !partVariant)) throw new PricingError(`"${book.title || label}" is not available to buy right now. Please remove it from your bag.`);
@@ -5920,6 +5925,8 @@ exports.onBookRestocked = onDocumentUpdated(
     }
     // A base restock also covers signups made before variants existed.
     if (restocked.size === 0 && !released) return;
+    // Taken down by Colophon: whoever put it on sale, it is coming off again (keepDown.js), so nobody hears it's back.
+    if (takenDownOf(bookId, (await db.collection("platform").doc("takenDown").get()).data())) return;
 
     // Waiting alerts, plus any stuck in "sending" (a run that crashed mid-send) for over 15 minutes.
     // Everyone waiting for a launch is read; a restock stays at the first 500.
@@ -6166,7 +6173,9 @@ exports.onBookWritten = onDocumentWritten(
   async event => {
     await catalogChangedBooks(event);
     // Colophon took it down (shared/takenDown): no server path puts it back on sale. The browser is held by the rules.
-    if (event.data?.after?.exists && await keepDown(event.data.before?.exists ? event.data.before.data() : null, event.data.after)) return;
+    // A list that can't be read never holds up what comes after for an ordinary product.
+    if (event.data?.after?.exists && await keepDown(event.data.before?.exists ? event.data.before.data() : null, event.data.after)
+      .catch(err => { console.error(`Couldn't check whether ${event.params.bookId} was taken down:`, err); return false; })) return;
     // On a marketplace too: its copies and price there follow at once (marketplaceLink.js). Never holds up what comes after.
     await marketplaces.bookChanged(event.params.bookId, event.data?.before?.data(), event.data?.after?.data()).catch(err => console.error("Marketplace stock failed:", err));
     if (!event.data?.after?.exists) return;

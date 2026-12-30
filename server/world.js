@@ -598,7 +598,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const siteLine = createSiteLine({ admins, state: platformState, activity, now: now });
   const reportStore = firestoreShopReports(platform);
   const takeDownStore = firestoreTakeDowns(platform);
-  const takeDowns = createTakeDowns({ admins, registry, shopData, auditLog, store: takeDownStore, inbox: support, tickets: supportStore, activity, now });
+  const takeDowns = createTakeDowns({ admins, registry, shopData, auditLog, store: takeDownStore, inbox: support, tickets: supportStore, takeBackEmail: (ticketId) => email.dropWaiting(`support-${ticketId}-reply-1`), activity, now });
   const reports = createReports({ admins, registry, store: reportStore, email, activity, now });
   const disputes = createDisputes({ admins, registry, store: disputeStore, now });
   const ideas = createIdeas({ admins, registry, store: firestoreShopIdeas(platform), ticketOf: (id) => supportStore.get(id), inbox: support, activity, now: now });

@@ -22,6 +22,12 @@ shop.
   again (a shop that hasn't had this update yet), and a person presses.
 - Only the platform's owner can take down or put back. Helpers can see the list.
 
+- **What it doesn't stop by itself**: a copy under another name, and selling it in person at a fair. The daily look finds a
+  published product with the same title ("A copy is on sale") and says so on Today. A set holding the product can't be
+  bought or listed on a marketplace until it is put back.
+- **An email that can't go yet waits** (services/email/waiting.js); putting the product back takes that letter out of the
+  line, so nobody reads old news.
+
 **Not done**: hiding a page or a photo that isn't a product. Closing or pausing the shop is still on the shop's own page.
 
 Code: `control-room/takeDowns.js`, `control-room/ui/takeDownsPage.js`, `apps/shop/src/shared/takenDown.ts`,

@@ -97,6 +97,7 @@ function marketplaceActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl
     await load([...new Set([...books.values()].flatMap(partsOf))].filter(id => !books.has(id)));
     return books;
   }
+  const takenDownNow = async () => (await db.collection("platform").doc("takenDown").get()).data?.() || {};
   const approvalsNow = async () => (await db.collection("platform").doc("approvals").get()).data?.() || {};
 
   /**
@@ -104,11 +105,11 @@ function marketplaceActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl
    * `again` after a sale there: the marketplace's own count moved too, so the numbers go out even when they read the same.
    */
   async function sync(place, ids, markup, again = false) {
-    const [books, approvals] = await Promise.all([booksOf(ids), approvalsNow()]);
+    const [books, approvals, takenDown] = await Promise.all([booksOf(ids), approvalsNow(), takenDownNow()]);
     const getBook = id => books.get(id);
     const products = ids.map(id => {
       const book = books.get(id);
-      return { productId: id, ...(again ? { again: true } : {}), lines: whyNot(book, { getBook, approvals, nowISO: iso() }) ? [] : linesOf(book, { getBook, markup }).map(({ variantId, price, quantity }) => ({ variantId, price, quantity })) };
+      return { productId: id, ...(again ? { again: true } : {}), lines: whyNot(book, { getBook, approvals, takenDown, nowISO: iso() }) ? [] : linesOf(book, { getBook, markup }).map(({ variantId, price, quantity }) => ({ variantId, price, quantity })) };
     });
     let updated = 0;
     let waiting = products;
@@ -129,9 +130,9 @@ function marketplaceActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl
   async function productOf(body) {
     const id = body.productId;
     if (typeof id !== "string" || !DOC_ID.test(id)) throw bad("Choose a product.");
-    const [books, approvals] = await Promise.all([booksOf([id]), approvalsNow()]);
+    const [books, approvals, takenDown] = await Promise.all([booksOf([id]), approvalsNow(), takenDownNow()]);
     const getBook = x => books.get(x);
-    const why = whyNot(books.get(id), { getBook, approvals, nowISO: iso() });
+    const why = whyNot(books.get(id), { getBook, approvals, takenDown, nowISO: iso() });
     if (why) throw new StepError(409, "not_sellable", `${why}.`);
     return { id, book: books.get(id), getBook };
   }

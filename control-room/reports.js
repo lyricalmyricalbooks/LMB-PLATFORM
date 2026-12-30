@@ -19,6 +19,7 @@ import { randomBytes } from "node:crypto";
 import { ControlError, adminOf } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
 import { OTHER, REPORT_KINDS } from "../waitlist/reportKinds.js";
+import { mainAddress } from "../services/domains/names.js";
 
 const DAY = 86_400_000;
 export const KEEP_DAYS = 365;
@@ -40,7 +41,7 @@ export function hostOf(typed) {
 export function shopMeant(typed, rows) {
   const host = hostOf(typed);
   const open = rows.filter((row) => row.status !== "deleted");
-  if (host) return open.find((row) => [row.website, ...(row.domains ?? []).map((d) => d?.name)].some((address) => address && hostOf(address) === host))?.shopId ?? null;
+  if (host) return open.find((row) => [row.website, row.freeAddress, mainAddress(row), ...(row.domains ?? []).map((d) => d?.name)].some((address) => typeof address === "string" && address && hostOf(address) === host))?.shopId ?? null;
   const name = line(typed, 120).toLowerCase();
   const same = name ? open.filter((row) => String(row.pressName ?? "").toLowerCase() === name) : [];
   return same.length === 1 ? same[0].shopId : null;

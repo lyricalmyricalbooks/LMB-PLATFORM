@@ -32,6 +32,7 @@ export function standsAt(item) {
   if (item.state === "back") return ["good", "Put back"];
   if (item.gone) return ["none", "The owner deleted it"];
   if (item.onSale) return ["bad", "On sale again"];
+  if (item.copy) return ["bad", "A copy is on sale"];
   if (item.answered) return ["warn", "They wrote back"];
   return ["none", "Off sale"];
 }
@@ -45,6 +46,8 @@ export function createTakeDownsPage({ el, api, host, addButton, day, unread, wai
   const field = (words, control, hint = null) => el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: words }), control, hint ? el("span", { className: "rp-hint", textContent: hint }) : null);
   const call = (path, body) => api("POST", `/control/take-downs/${path}`, body);
   const mine = () => me() || "Colophon";
+  /** What to say when the email didn't leave with the press: it waits (services/email/waiting.js), or it didn't go. */
+  const mailed = (done) => (done.told ? " The owner has your email." : done.waits ? " Your email is waiting, and goes when email works." : done.problem ? ` The email didn’t go: ${done.problem}` : "");
   const link = (address, words = address) => (address ? el("a", { href: address, target: "_blank", rel: "noopener noreferrer nofollow", textContent: words }) : words);
   const photo = (address) => (address ? el("img", { className: "cr-product-photo", src: address, alt: "", loading: "lazy", referrerPolicy: "no-referrer" }) : null);
 
@@ -61,7 +64,7 @@ export function createTakeDownsPage({ el, api, host, addButton, day, unread, wai
   function draw() {
     const groups = { down: view.items.filter((item) => item.state === "down"), back: view.items.filter((item) => item.state === "back") };
     if (!groups[shown].length) shown = groups.down.length || !groups.back.length ? "down" : "back";
-    const order = (item) => (item.onSale ? 0 : item.answered ? 1 : 2);
+    const order = (item) => (item.onSale || item.copy ? 0 : item.answered ? 1 : 2);
     const list = el("div", {});
     const fill = () => list.replaceChildren(groups[shown].length ? rows({ el }, [...groups[shown]].sort((a, b) => order(a) - order(b) || b.at.localeCompare(a.at)).map((item) => {
       const [level, words] = standsAt(item);
@@ -109,7 +112,7 @@ export function createTakeDownsPage({ el, api, host, addButton, day, unread, wai
         if (!answer.shop) {
           which.replaceChildren(el("option", { value: "", textContent: "Choose a shop" }), ...answer.shops.map((shop) => el("option", { value: shop.shopId, textContent: shop.name })));
           shopField.hidden = false;
-          return found.replaceChildren(box.value.trim() ? el("p", { className: "cr-board-lead", textContent: "That address isn’t one of your shops’. Choose the shop instead." }) : "");
+          return found.replaceChildren(/[./]/.test(box.value.trim()) ? el("p", { className: "cr-board-lead", textContent: "That address isn’t one of your shops’. Choose the shop instead." }) : "");
         }
         found.replaceChildren(answer.products.length ? rows({ el }, answer.products.map((product) => ({
           picture: photo(product.photo) ?? undefined, ...(product.photo ? {} : { mark: "box" }), title: product.title, sub: product.down ? "Already taken down" : product.onSale ? "On sale" : "Not on sale",
@@ -126,13 +129,14 @@ export function createTakeDownsPage({ el, api, host, addButton, day, unread, wai
   }
 
   /** The decision: why, and the letter as it will be sent. */
-  function form({ shop, product, reason = "banned", reportId = null, after = null }) {
+  function form({ shop, product, reason = "banned", why: given = null, reportId = null, after = null }) {
     const lang = SPLIT(shop.french);
     const owner = ownerOf(shop.shopId);
     let picked = reason;
-    let ownWhy = false;
+    let ownWhy = Boolean(given);
     let ownLetter = false;
-    const why = el("textarea", { className: "rp-input", rows: 2, maxLength: 400, value: REASONS[picked][lang] });
+    let said1 = given ?? REASONS[picked][lang];
+    const why = el("textarea", { className: "rp-input", rows: 2, maxLength: 400, value: given ?? REASONS[picked][lang] });
     const words = () => downWords({ title: product.title, shop: shop.name, why: why.value.trim(), owner, me: mine(), french: shop.french });
     const subject = el("input", { className: "rp-input", maxLength: 140, value: words().subject });
     const letter = el("textarea", { className: "rp-input", rows: 15, maxLength: 5000, value: words().body });
@@ -140,8 +144,10 @@ export function createTakeDownsPage({ el, api, host, addButton, day, unread, wai
     const said = trouble();
     const go = el("button", { type: "submit", className: "rp-btn rp-btn-danger" });
     const mail = el("div", { className: "cr-write-part" }, field("Subject", subject), field(shop.french ? "Your email, in French" : "Your email", letter));
-    const show = () => { if (!ownLetter) letter.value = words().body; mail.hidden = !tell.checked; go.textContent = tell.checked ? "Take it down and tell them" : "Take it down"; };
-    why.addEventListener("input", () => { ownWhy = true; show(); });
+    // A letter already changed keeps the owner's words: only its "why" follows, so the two never say different things.
+    const show = () => { if (!ownLetter) letter.value = words().body; else if (said1 && why.value.trim()) letter.value = letter.value.replace(said1, () => why.value.trim()); said1 = why.value.trim() || said1; mail.hidden = !tell.checked; go.textContent = tell.checked ? "Take it down and tell them" : "Take it down"; };
+    why.addEventListener("change", () => { ownWhy = true; show(); });
+    why.addEventListener("input", () => { ownWhy = true; if (!ownLetter) show(); });
     letter.addEventListener("input", () => { ownLetter = true; });
     tell.addEventListener("change", show);
     const body = el("form", { className: "cr-write", noValidate: true }, productCard(product, shop),
@@ -149,14 +155,14 @@ export function createTakeDownsPage({ el, api, host, addButton, day, unread, wai
       el("div", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "Why?" }), picks({ el }, Object.entries(REASONS).map(([id, one]) => ({ id, words: one.words })), picked, (id) => { picked = id; if (!ownWhy || !why.value.trim()) { why.value = REASONS[id][lang]; ownWhy = false; } show(); if (id === "other") why.focus(); }, "Why")),
       field("What the owner reads on the product", why),
       el("label", { className: "rp-check" }, tell, el("span", { textContent: shop.testShop ? "A test shop has no owner to write to" : `Write to ${owner || "the owner"}` })), mail,
-      el("p", { className: "rp-hint", textContent: "Nobody can buy it from now on, and it leaves the website within minutes. Nothing is deleted, orders already placed stay, and you can put it back." }), said, el("div", { className: "cr-write-foot" }, go));
+      el("p", { className: "rp-hint", textContent: `Nobody new can buy it on the website, and it leaves its pages within minutes.${product.sets?.length ? ` Sets it’s part of stop selling too: ${product.sets.join(", ")}.` : ""} The shop can still sell it in person. Nothing is deleted, and you can put it back.` }), said, el("div", { className: "cr-write-foot" }, go));
     body.addEventListener("submit", async (event) => {
       event.preventDefault();
       go.disabled = true; said.textContent = "";
       try {
         const done = await call("down", { shopId: shop.shopId, productId: product.productId, reason: picked, why: why.value, tell: tell.checked, subject: subject.value, body: letter.value, reportId });
         closeDrawer();
-        say(done.problem ? `“${product.title}” is off sale. The email didn’t go: ${done.problem}` : `“${product.title}” is off sale${done.told ? ", and the owner has your email" : ""}.`);
+        say(`“${product.title}” is off sale.${mailed(done)}`);
         changed();
         if (after) await after(); else await open();
       } catch (failure) { said.textContent = failure.message; go.disabled = false; }
@@ -171,6 +177,8 @@ export function createTakeDownsPage({ el, api, host, addButton, day, unread, wai
     const steps = (item.history ?? []).map((step) => `${day(step.at)}: ${{ down: "Taken down", back: "Put back", again: "Taken off sale again" }[step.what] ?? step.what}, by ${step.by}`);
     const actions = item.state === "down" ? [
       item.onSale ? press("Take it off again", "primary", trying(said, async () => { await call("again", { id: item.id }); closeDrawer(); say(`“${item.title}” is off sale again.`); changed(); await open(); })) : null,
+      item.copy ? press("Look at the copy", item.onSale ? "secondary" : "primary", trying(said, async () => { const { shop, products: [product] } = await call("find", { shopId: item.shopId, productId: item.copy.productId }); if (!product) throw new Error("The copy isn’t there any more."); form({ shop, product, reason: item.reason, why: item.why }); })) : null,
+      !item.ticketId && !item.testShop && !item.gone ? press("Tell the owner why", "secondary", () => tellOwner(item)) : null,
       item.ticketId ? press(item.answered ? "Read their answer" : "See your email", item.answered && !item.onSale ? "primary" : "secondary", () => { closeDrawer(); openTicket(item.ticketId); }) : null,
       item.gone ? null : press("Put it back", "secondary", () => putBack(item)),
     ] : [];
@@ -179,6 +187,25 @@ export function createTakeDownsPage({ el, api, host, addButton, day, unread, wai
       el("ul", { className: "cr-steps-taken" }, ...steps.map((words) => el("li", { textContent: words }))),
       said, el("div", { className: "cr-card-actions" }, ...actions, press(`See ${item.shopName}`, "ghost", () => { closeDrawer(); openShop(item.shopId); })),
     ]).classList.add("cr-fix");
+  }
+
+  /** The letter alone, for one taken down without it. */
+  function tellOwner(item) {
+    const made = downWords({ title: item.title, shop: item.shopName, why: item.why, owner: ownerOf(item.shopId), me: mine(), french: item.french });
+    const subject = el("input", { className: "rp-input", maxLength: 140, value: made.subject });
+    const letter = el("textarea", { className: "rp-input", rows: 15, maxLength: 5000, value: made.body });
+    const said = trouble();
+    const go = el("button", { type: "submit", className: "rp-btn rp-btn-primary", textContent: "Send" });
+    const body = el("form", { className: "cr-write", noValidate: true }, field("Subject", subject), field(item.french ? "Your email, in French" : "Your email", letter), said, el("div", { className: "cr-write-foot" }, go));
+    body.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      go.disabled = true; said.textContent = "";
+      try {
+        const done = await call("down", { shopId: item.shopId, productId: item.productId, reason: item.reason, why: item.why, tell: true, subject: subject.value, body: letter.value });
+        closeDrawer(); say(mailed(done).trim()); await open();
+      } catch (failure) { said.textContent = failure.message; go.disabled = false; }
+    });
+    openDrawer("Tell the owner why", null, [body]).classList.add("cr-fix");
   }
 
   function putBack(item) {
@@ -200,7 +227,7 @@ export function createTakeDownsPage({ el, api, host, addButton, day, unread, wai
       try {
         const done = await call("back", { id: item.id, tell: tell.checked, subject: subject.value, body: letter.value });
         closeDrawer();
-        say(`${done.onSale ? `“${item.title}” is back on sale` : `${item.shopName} can sell “${item.title}” again`}.${done.problem ? ` The email didn’t go: ${done.problem}` : ""}`);
+        say(`${done.onSale ? `“${item.title}” is back on sale` : `${item.shopName} can sell “${item.title}” again`}.${mailed(done)}`);
         changed(); await open();
       } catch (failure) { said.textContent = failure.message; go.disabled = false; }
     });

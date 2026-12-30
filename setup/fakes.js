@@ -450,6 +450,12 @@ export function fakeServices({ failOnce = [], pageStatus = () => 200 } = {}) {
         if (world.docs.has(key(projectId, path))) throw new Error(`${path} already exists`);
         world.docs.set(key(projectId, path), structuredClone(data));
       },
+      /** One field, in a transaction in the real client (clients/shop.js changeField). */
+      async changeField(projectId, path, field, fn) {
+        const doc = world.docs.get(key(projectId, path));
+        const next = doc ? fn(structuredClone(doc[field])) : null;
+        if (next) { change("shopData.changeField", projectId, path); world.docs.set(key(projectId, path), { ...doc, [field]: structuredClone(next) }); }
+      },
     },
     providers: {
       stripe: {

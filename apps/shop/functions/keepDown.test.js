@@ -31,3 +31,22 @@ test("only a product with its own line on the list counts", () => {
   expect(goesOnSale({ status: "draft" }, {})).toBe(true);
   expect(goesOnSale({}, { status: "published" })).toBe(false);
 });
+
+test("a set can't be bought or sent to a marketplace while a product inside it is taken down", async () => {
+  const { harness, baseSettings } = await import("./shopHarness.fakes.mjs");
+  const { whyNot } = require("./marketplaceCatalog.js");
+  const books = () => ({
+    set: { status: "published", title: "Pair", format: "Paperback", retailPrice: 40, bundleItems: [{ bookId: "part", quantity: 1 }] },
+    part: { status: "archived", title: "Part", format: "Paperback", retailPrice: 20 },
+  });
+  const order = { customer: { email: "r@example.com", address: { country: "CA", state: "ON" }, billingAddress: { country: "Canada", state: "ON" } }, items: [{ id: "set", quantity: 1 }], fulfillmentSelection: { method: "pickup" } };
+  const list = { items: { part: { at: "2026-12-30", why: "It can't be sold here." } } };
+  const held = harness({ docs: { settings: baseSettings(), books: books(), platform: { takenDown: list } } });
+  await expect(held.priceOrder(structuredClone(order))).rejects.toThrow(/"Pair" is not available/);
+  // An archived part alone is the owner's own choice: sold in sets only.
+  const free = harness({ docs: { settings: baseSettings(), books: books() } });
+  expect((await free.priceOrder(structuredClone(order))).items[0].id).toBe("set");
+  const all = books();
+  expect(whyNot(all.set, { getBook: (id) => all[id], takenDown: list })).toBe("Something in the set isn't for sale");
+  expect(whyNot(all.set, { getBook: (id) => all[id] })).toBe("");
+});

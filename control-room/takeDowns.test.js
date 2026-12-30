@@ -15,9 +15,9 @@ const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: tr
 const OTHER = { ...ADMIN, uid: "x", email: "owner@example.com" };
 
 async function world() {
-  const w = { ms: NOW, sent: [], acts: [], registry: fakeRegistry(), shopData: fakeShopData(), store: fakeLetters(), auditLog: fakeAuditLog(), tickets: new Map(), mailDown: false };
-  await w.registry.createShop("moth", { shopId: "moth", status: "live", pressName: "Moth", ownerEmail: "ana@example.com", website: "moth.example", bannedScan: { at: "x", read: 2, cleared: [], flags: [{ key: "k1", productId: "knife", title: "Knife", found: [{ group: "Weapons", words: ["switchblade"] }] }] } });
-  await w.registry.createShop("lune", { shopId: "lune", status: "live", pressName: "Lune", ownerEmail: "luc@example.com", language: "fr", website: "lune.example" });
+  const w = { taken: [], ms: NOW, sent: [], acts: [], registry: fakeRegistry(), shopData: fakeShopData(), store: fakeLetters(), auditLog: fakeAuditLog(), tickets: new Map(), mailDown: false };
+  await w.registry.createShop("moth", { shopId: "moth", status: "live", pressName: "Moth", ownerEmail: "ana@example.com", website: { starter: "a", style: "b" }, shared: true, freeAddress: "moth.shops.example", domains: [{ name: "moth.example", state: "live" }], mainDomain: "moth.example", bannedScan: { at: "x", read: 2, cleared: [], flags: [{ key: "k1", productId: "knife", title: "Knife", found: [{ group: "Weapons", words: ["switchblade"] }] }] } });
+  await w.registry.createShop("lune", { shopId: "lune", status: "live", pressName: "Lune", ownerEmail: "luc@example.com", language: "fr", website: { starter: "a" }, shared: true, freeAddress: "lune.shops.example" });
   await w.registry.createShop("testy", { shopId: "testy", status: "live", pressName: "Testy", testShop: true });
   await w.shopData.set("moth", "books/knife", { title: "Switchblade", slug: "red-knife", status: "published", retailPrice: 40, description: "<p>Sharp.</p>" });
   await w.shopData.set("moth", "books/mug", { title: "Red mug", slug: "red-mug", status: "published" });
@@ -26,7 +26,8 @@ async function world() {
   w.desk = createTakeDowns({
     admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" }), registry: w.registry, shopData: w.shopData, auditLog: w.auditLog, store: w.store, activity: { record: async (a) => void w.acts.push(a.what) }, now: () => new Date(w.ms),
     tickets: { get: async (id) => w.tickets.get(id) ?? null },
-    inbox: { write: async (claims, note) => { if (w.mailDown) throw new Error("Email isn't set up yet."); const id = `t-${note.requestId}`; if (!w.tickets.has(id)) { w.sent.push(note); w.tickets.set(id, { id, status: "answered", messages: [{ from: "support", body: note.body }] }); } return { ticket: w.tickets.get(id) }; } },
+    takeBackEmail: async (id) => void w.taken.push(id),
+    inbox: { write: async (claims, note) => { const id = `t-${note.requestId}`; if (!w.tickets.has(id)) { w.sent.push(note); w.tickets.set(id, { id, status: "answered", messages: [{ from: "support", body: note.body }] }); } if (w.mailDown) throw Object.assign(new Error("Email isn't set up yet."), { ticketId: id }); return { ticket: w.tickets.get(id) }; } },
   });
   w.book = (id, shopId = "moth") => w.shopData.get(shopId, `books/${id}`);
   w.list = async (shopId = "moth") => (await w.shopData.get(shopId, TAKEN_DOWN_DOC))?.items ?? {};
@@ -43,7 +44,7 @@ test("only the owner of the platform can do any of it", async () => {
 test("a product comes off sale, the shop's own list says why, the owner hears once, and nothing else changes", async () => {
   const w = await world();
   const mug = await w.book("mug");
-  assert.deepEqual(await w.desk.down(ADMIN, down()), { id: takeDownId("moth", "knife"), state: "down", told: true, problem: null });
+  assert.deepEqual(await w.desk.down(ADMIN, down()), { id: takeDownId("moth", "knife"), state: "down", told: true, waits: false, problem: null });
   assert.deepEqual(await w.book("knife"), { title: "Switchblade", slug: "red-knife", status: "archived", retailPrice: 40, description: "<p>Sharp.</p>" });
   assert.deepEqual(await w.book("mug"), mug);
   assert.deepEqual(await w.list(), { knife: { at: "2026-12-30T12:00:00.000Z", why: "Switchblades can't be sold on Colophon." } });
@@ -97,9 +98,15 @@ test("a step that failed is finished by pressing again, and the letter that coul
   w.shopData.changeField = real;
   w.mailDown = true;
   const first = await w.desk.down(ADMIN, down());
-  assert.deepEqual([first.told, first.problem, (await w.book("knife")).status], [false, "Email isn't set up yet.", "archived"]);
-  w.mailDown = false;
-  assert.equal((await w.desk.down(ADMIN, down())).told, true);
+  assert.deepEqual([first.told, first.waits, (await w.book("knife")).status], [false, true, "archived"]);
+  assert.deepEqual(w.acts, ["product-taken-down"]);
+  assert.deepEqual((await w.registry.getShop("moth")).bannedScan.flags, []);
+  // The conversation is linked although its email waits, so an answer shows, and putting the product back takes the letter back.
+  const [ticket] = [...w.tickets.values()];
+  ticket.messages.push({ from: "press", body: "Why?" });
+  assert.equal((await w.desk.read(ADMIN)).items[0].answered, true);
+  await w.desk.back(ADMIN, { id: first.id });
+  assert.deepEqual(w.taken, [ticket.id]);
   assert.equal(w.sent.length, 1);
 });
 
@@ -128,6 +135,12 @@ test("the product is found by its page's address, by its name inside a shop, or 
   assert.deepEqual((await by({ q: "https://www.moth.example/books/red-knife?x=1" })).products.map((p) => [p.productId, p.onSale, p.address, p.words]), [["knife", true, "https://moth.example/books/red-knife", "Sharp."]]);
   assert.deepEqual((await by({ q: "red", shopId: "moth" })).products.map((p) => p.productId), ["mug"]);
   assert.equal((await by({ q: "", shopId: "moth" })).products.length, 3);
+  assert.equal((await by({ q: "https://moth.shops.example/books/red-knife" })).products[0].productId, "knife");
+  // Saved without an address of its own: the storefront makes one from its title.
+  assert.deepEqual((await by({ q: "moth.example/books/old-print" })).products.map((p) => [p.productId, p.address]), [["old", "https://moth.example/books/old-print"]]);
+  // A pasted address says which shop by itself; the same words in the one picked before are never offered.
+  assert.equal((await by({ q: "https://moth.example/books/red-knife", shopId: "testy" })).shop.shopId, "moth");
+  assert.equal((await by({ q: "https://elsewhere.example/books/one", shopId: "testy" })).shop, null);
   const lost = await by({ q: "https://elsewhere.example/books/x" });
   assert.deepEqual([lost.shop, lost.products, lost.shops.map((s) => s.name)], [null, [], ["Lune", "Moth", "Testy"]]);
   assert.equal(productSlug("moth.example/fr/books/caf%C3%A9-noir#top"), "café-noir");
@@ -157,4 +170,49 @@ test("the letters say what, why and how to ask again, in both languages, and nev
     assert.match(made.body, french ? /Bonjour Ana,[\s\S]*Pourquoi : It can’t be sold\.[\s\S]*répondez à ce message[\s\S]*Sam$/ : /^Hi Ana,[\s\S]*Why: It can’t be sold\.[\s\S]*answer this message[\s\S]*Sam$/);
     assert.match(backWords({ title: "Knife", shop: "Moth", me: "Sam", french }).subject, /Knife/);
   }
+});
+
+test("putting back that stopped halfway is finished by pressing again", async () => {
+  const w = await world();
+  const { id } = await w.desk.down(ADMIN, down());
+  const real = w.shopData.changeField;
+  w.shopData.changeField = async () => { throw new Error("busy"); };
+  await assert.rejects(w.desk.back(ADMIN, { id }));
+  w.shopData.changeField = real;
+  assert.equal((await w.desk.back(ADMIN, { id })).onSale, true);
+  assert.deepEqual([await w.list(), (await w.book("knife")).status], [{}, "published"]);
+  assert.deepEqual(w.acts, ["product-taken-down", "product-put-back"]);
+  assert.equal((await w.desk.down(ADMIN, down({ why: "It is a switchblade after all." }))).state, "down");
+  assert.equal((await w.store.get(id)).was, "published");
+});
+
+test("two products taken down at the same moment are both on the shop's list, and the daily look puts a lost line right", async () => {
+  const w = await world();
+  await Promise.all([w.desk.down(ADMIN, down()), w.desk.down(ADMIN, down({ productId: "mug" }))]);
+  assert.deepEqual(Object.keys(await w.list()).sort(), ["knife", "mug"]);
+  await w.shopData.set("moth", TAKEN_DOWN_DOC, { items: {} });
+  await w.desk.check();
+  assert.deepEqual(Object.keys(await w.list()).sort(), ["knife", "mug"]);
+});
+
+test("a copy of it on sale is said on Today, and a deleted shop leaves nothing behind", async () => {
+  const w = await world();
+  const { id } = await w.desk.down(ADMIN, down());
+  await w.shopData.set("moth", "books/again", { title: "Switchblade (copy)", status: "draft" });
+  await w.desk.check();
+  assert.deepEqual(await w.desk.waiting(), []);
+  await w.shopData.set("moth", "books/again", { title: "Switchblade (copy)", status: "published" });
+  await w.desk.check();
+  assert.deepEqual((await w.desk.waiting()).map((n) => [n.title, n.copy]), [["Switchblade", "Switchblade (copy)"]]);
+  assert.equal(standsAt((await w.desk.read(ADMIN)).items[0])[1], "A copy is on sale");
+  await w.registry.updateShop("moth", { status: "deleted" });
+  assert.deepEqual(await w.desk.waiting(), []);
+  await w.desk.check();
+  assert.equal(await w.store.get(id), null);
+});
+
+test("the sets a product is part of are named before it comes down", async () => {
+  const w = await world();
+  await w.shopData.set("moth", "books/pair", { title: "Pair", status: "published", bundleItems: [{ bookId: "mug" }] });
+  assert.deepEqual((await w.desk.find(ADMIN, { q: "red mug", shopId: "moth" })).products.map((p) => p.sets), [["Pair"]]);
 });

@@ -805,8 +805,8 @@ the top. Why: `docs/decisions/2026-12-28-behind-the-scenes-board.md`.
 ## Taken down (`takeDowns.js`, `ui/takeDownsPage.js`, 30 December 2026)
 
 Inbox › Reports › Taken down takes one product off a shop's website, tells its owner why and puts it back. The decision is in
-`takeDowns/<shopId>_<hash>`; the shop's own `platform/takenDown` is written whole from those rows each time, before the
-product itself changes, so a press that failed halfway is finished by pressing again. The letter is a conversation
+`takeDowns/<shopId>_<hash>`; its line on the shop's own `platform/takenDown` is written before the product itself
+changes, so a press that failed halfway is finished by pressing again, and the daily look puts a lost line right. The letter is a conversation
 (`support.write`), so an appeal is the owner's answer. The daily look (`driftWatch.js`) only reads, and puts one that is on
 sale again on Today. Owner only; helpers can look. Why: `docs/decisions/2026-12-30-take-down-one-product.md`.
 

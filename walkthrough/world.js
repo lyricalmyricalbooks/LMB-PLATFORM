@@ -498,7 +498,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const reportStore = fakeLetters();
   const takeDownStore = fakeLetters();
   const disputeStore = fakeLetters();
-  const takeDowns = createTakeDowns({ admins, registry, shopData, auditLog, store: takeDownStore, inbox: support, tickets: supportStore, activity, now: clock.date });
+  const takeDowns = createTakeDowns({ admins, registry, shopData, auditLog, store: takeDownStore, inbox: support, tickets: supportStore, takeBackEmail: (ticketId) => email.dropWaiting(`support-${ticketId}-reply-1`), activity, now: clock.date });
   const reports = createReports({ admins, registry, store: reportStore, email, activity, now: clock.date });
   const disputes = createDisputes({ admins, registry, store: disputeStore, now: clock.date });
   const ideaStore = fakeLetters();

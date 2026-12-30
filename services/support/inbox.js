@@ -277,7 +277,8 @@ export function createSupportInbox({ store, email, sentLog = null, registry, rol
         await save(ticket, null);
       }
       // Sent again after a failed email: the key keeps it to one.
-      await sendReply(ticket, 1);
+      // `ticketId` on a failure: the conversation is there, only its email didn't go.
+      try { await sendReply(ticket, 1); } catch (failure) { throw Object.assign(failure, { ticketId: ticket.id }); }
       return { ticket, to };
     },
 
