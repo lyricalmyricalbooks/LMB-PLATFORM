@@ -25,6 +25,13 @@ const TENDER_LABELS: Record<TenderMethod, string> = {
   giftCard: "Gift card",
 };
 
+/** One part of the payment; a gift card carries its code, so its balance goes down. */
+const part = (method: TenderMethod, amountMinor: number, code: string): CheckoutTender => (method === "giftCard" ? { method, amountMinor, code: code.trim() } : { method, amountMinor });
+
+function GiftCode({ value, onChange }: { value: string; onChange: (code: string) => void }) {
+  return <TextField label="Gift card code" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={value} onChange={(e) => onChange(e.target.value)} hint="The amount comes off this card's balance." />;
+}
+
 export function BookingCheckoutDialog({ booking: b, service, onClose, onCompleted, onRebook }: {
   booking: Booking;
   service?: BookingService;
@@ -42,6 +49,8 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
   const [method1, setMethod1] = useState<TenderMethod>("card");
   const [method2, setMethod2] = useState<TenderMethod>("cash");
   const [splitAmountInput, setSplitAmountInput] = useState("");
+  const [giftCode1, setGiftCode1] = useState("");
+  const [giftCode2, setGiftCode2] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ grandTotalMinor: number; retailCount: number } | null>(null);
 
@@ -108,15 +117,15 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
 
   const tenders: CheckoutTender[] = useMemo(() => {
     if (totalDueMinor <= 0) return [];
-    if (!split) return [{ method: method1, amountMinor: totalDueMinor }];
+    if (!split) return [part(method1, totalDueMinor, giftCode1)];
     const firstNum = Number(splitAmountInput);
     const firstMinor = Number.isFinite(firstNum) && firstNum > 0 ? Math.min(totalDueMinor, Math.round(firstNum * 100)) : 0;
     const secondMinor = Math.max(0, totalDueMinor - firstMinor);
     const list: CheckoutTender[] = [];
-    if (firstMinor > 0) list.push({ method: method1, amountMinor: firstMinor });
-    if (secondMinor > 0) list.push({ method: method2, amountMinor: secondMinor });
+    if (firstMinor > 0) list.push(part(method1, firstMinor, giftCode1));
+    if (secondMinor > 0) list.push(part(method2, secondMinor, giftCode2));
     return list;
-  }, [totalDueMinor, split, method1, method2, splitAmountInput]);
+  }, [totalDueMinor, split, method1, method2, splitAmountInput, giftCode1, giftCode2]);
 
   const calc = useMemo(
     () => calculateDeskCheckout({ serviceDueMinor, addedExtras: pickedExtras, extrasTaxMinor, retailItems, discountMinor, tipMinor, tenders }),
@@ -329,6 +338,7 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
                   <TextField label={`Amount (${MONEY_SIGN})`} inputMode="decimal" placeholder={(calc.grandTotalMinor / 200).toFixed(2)} value={splitAmountInput} onChange={(e) => setSplitAmountInput(e.target.value)} />
                 )}
               </div>
+              {method1 === "giftCard" && <GiftCode value={giftCode1} onChange={setGiftCode1} />}
               {split && (
                 <div className="bkg-two">
                   <SelectField label="Second payment" value={method2} onChange={(e) => setMethod2(e.target.value as TenderMethod)}>
@@ -339,6 +349,7 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
                   <TextField label="Remaining" value={money(Math.max(0, calc.grandTotalMinor - (tenders[0]?.amountMinor || 0)))} disabled />
                 </div>
               )}
+              {split && method2 === "giftCard" && <GiftCode value={giftCode2} onChange={setGiftCode2} />}
             </div>
           )}
 

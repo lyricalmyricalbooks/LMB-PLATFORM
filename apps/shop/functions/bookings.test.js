@@ -5243,6 +5243,36 @@ describe("unified appointment + retail checkout (plan 5, phase 2)", () => {
     expect(t.db.store.get(`bookings/${less}`)).toMatchObject({ priceMinor: 5650, taxMinor: 650, taxLines: [{ name: "HST ON", cents: 650 }] });
   });
 
+  test("a gift card used at the desk goes down by what it paid, and can never pay twice", async () => {
+    const { giftCardId } = realRequire("./giftCards");
+    const CODE = "ABCD-EFGH-JKLM-NP23", path = `giftCards/${giftCardId(CODE)}`;
+    const t = setup();
+    await t.seed();
+    const cut = await t.adm({ op: "saveService", service: { name: "Haircut", minutes: 60, gapAfter: 0, priceMinor: 6000, payment: "atShop", active: true, order: 1 } });
+    await t.db.collection("giftCards").doc(giftCardId(CODE)).set({ code: CODE, last4: "NP23", balanceMinor: 7000, initialMinor: 7000, enabled: true, history: [] });
+    const book = async (hour) => (await t.adm({ op: "create", serviceId: cut.body.service.id, start: at("2026-11-20", hour), name: "Ada", email: "ada@example.com", sendEmail: false })).body.id;
+    const pay = (id, tenders) => t.adm({ op: "deskCheckout", id, tenders });
+    const first = await book("10:00"), second = await book("12:00");
+    // No code, or a code that is no card: nothing is settled.
+    expect((await pay(first, [{ method: "giftCard", amountMinor: 6000 }])).body.error).toBe("Type the code on the gift card.");
+    expect((await pay(first, [{ method: "giftCard", amountMinor: 6000, code: "ABCD-EFGH-JKLM-NP24" }])).body.code).toBe("gift");
+    expect(t.db.store.get(`bookings/${first}`).paid).toBe(false);
+    expect((await pay(first, [{ method: "giftCard", amountMinor: 6000, code: "abcd efgh jklm np23" }])).statusCode).toBe(200);
+    expect(t.db.store.get(path)).toMatchObject({ balanceMinor: 1000, history: [{ type: "redeemed", minor: 6000, bookingId: first }] });
+    expect(t.db.store.get(`bookings/${first}`)).toMatchObject({ paid: true, deskCheckout: { tenders: [{ method: "giftCard", amountMinor: 6000, last4: "NP23" }] } });
+    expect(JSON.stringify(t.db.store.get(`bookings/${first}`))).not.toMatch(/ABCD|abcd/);
+    // A second press changes nothing.
+    expect((await pay(first, [{ method: "giftCard", amountMinor: 6000, code: CODE }])).statusCode).toBe(400);
+    // The rest of the card can't cover another visit, alone or typed twice; the desk is told what is left.
+    const short = await pay(second, [{ method: "giftCard", amountMinor: 6000, code: CODE }]);
+    expect(short.statusCode).toBe(409);
+    expect(short.body.error).toMatch(/has .*10\.00.* left/);
+    expect((await pay(second, [{ method: "giftCard", amountMinor: 1000, code: CODE }, { method: "giftCard", amountMinor: 5000, code: CODE }])).statusCode).toBe(409);
+    expect(t.db.store.get(path).balanceMinor).toBe(1000);
+    expect((await pay(second, [{ method: "giftCard", amountMinor: 1000, code: CODE }, { method: "cash", amountMinor: 5000 }])).statusCode).toBe(200);
+    expect(t.db.store.get(path).balanceMinor).toBe(0);
+  });
+
   test("deskCheckout rejects insufficient retail stock and unbalanced split tenders without settling", async () => {
     const t = setup();
     await t.seed();

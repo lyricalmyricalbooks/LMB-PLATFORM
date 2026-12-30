@@ -4535,7 +4535,16 @@ function bookingActions({
         if (!Number.isInteger(discountMinor) || discountMinor < 0) return fail(res, 400, "Enter a valid discount.");
         if (!Number.isInteger(tipMinor) || tipMinor < 0) return fail(res, 400, "Enter a valid tip.");
         const rawTenders = Array.isArray(req.body?.tenders) ? req.body.tenders : [];
-        const tenders = rawTenders.map((t) => ({ method: String(t?.method || ""), amountMinor: Number(t?.amountMinor) }));
+        const tenders = rawTenders.map((t) => ({ method: String(t?.method || ""), amountMinor: Number(t?.amountMinor), ...(t?.method === "giftCard" ? { code: String(t?.code || "").trim().slice(0, 60) } : {}) }));
+        // What each gift card pays (the same card typed twice pays both parts from its one balance).
+        const giftParts = new Map();
+        for (const t of tenders) {
+          if (!t.code) continue;
+          const cardId = giftCardId(t.code);
+          if (!cardId) return fail(res, 400, "We couldn't find that gift card. Check the code and try again.", "gift");
+          giftParts.set(cardId, (giftParts.get(cardId) || 0) + t.amountMinor);
+        }
+        const giftTestMode = giftParts.size ? await shopTestMode() : false;
 
         const at = now().toISOString();
         const retailOrderId = retailReq.length ? `desk_${id}_${now().getTime().toString(36)}` : "";
@@ -4548,6 +4557,8 @@ function bookingActions({
             const fresh = bookingSnap.data();
             const bookRefs = retailReq.map((r) => db.collection("books").doc(r.bookId));
             const bookSnaps = await Promise.all(bookRefs.map((ref) => tx.get(ref)));
+            const giftRefs = [...giftParts.keys()].map((cardId) => db.collection("giftCards").doc(cardId));
+            const giftSnaps = await Promise.all(giftRefs.map((ref) => tx.get(ref)));
 
             const resolvedRetail = [];
             for (let i = 0; i < retailReq.length; i++) {
@@ -4583,6 +4594,23 @@ function bookingActions({
             const checkTenders = validateSplitTenders(calc.grandTotalMinor, tenders);
             if (!checkTenders.ok) throw Object.assign(new Error(checkTenders.problem), { deskCode: "tenders", status: 400 });
 
+            // A gift card is debited with the checkout itself, so one balance never pays twice.
+            const giftFail = (words) => Object.assign(new Error(words), { deskCode: "gift", status: 409 });
+            const nowMs = now().getTime();
+            const giftCards = giftRefs.map((ref, i) => {
+              const card = giftSnaps[i].exists ? giftSnaps[i].data() : null;
+              const minor = giftParts.get(ref.id);
+              const problem = giftCardProblem(card, { now: new Date(nowMs), testMode: giftTestMode });
+              if (problem) throw giftFail(problem === "disabled" ? "This gift card is turned off." : GIFT_CARD_MESSAGES[problem]);
+              const available = availableMinor(card, "", nowMs);
+              if (!available) throw giftFail(GIFT_CARD_MESSAGES.held);
+              if (available < minor) throw giftFail(`This gift card has ${moneyWords(available, fresh.currency || currency())} left. Split the payment to take the rest another way.`);
+              return { ref, card, minor };
+            });
+            for (const { ref, card, minor } of giftCards) {
+              tx.set(ref, { balanceMinor: Math.floor(Number(card.balanceMinor) || 0) - minor, history: withHistory(card, { type: "redeemed", minor, bookingId: id, at }), updatedAt: at }, { merge: true });
+            }
+
             for (const item of resolvedRetail) {
               if (item.currentStock !== null) {
                 tx.set(item.ref, { stock: item.currentStock - item.quantity, updatedAt: at }, { merge: true });
@@ -4613,7 +4641,8 @@ function bookingActions({
                 serviceDiscountMinor: calc.serviceDiscountMinor,
                 tipMinor: calc.tipMinor,
                 grandTotalMinor: calc.grandTotalMinor,
-                tenders,
+                // A gift card by its last four, never its code.
+                tenders: tenders.map(({ code, ...t }) => (code ? { ...t, last4: last4(code) } : t)),
                 retailOrderId: retailOrderId || null,
               },
               updatedAt: at,

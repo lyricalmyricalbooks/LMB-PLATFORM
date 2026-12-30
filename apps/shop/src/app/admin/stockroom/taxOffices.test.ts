@@ -6,6 +6,7 @@ import { salesTaxReturns, withFiled } from "./salesTaxReturns";
 import { membershipSales, serviceLedgerRows, serviceYear, waySales } from "./serviceSales";
 import { mileageYear, tripDrives } from "./mileage";
 import { taxPeriodModel } from "./taxPeriods";
+import { taxCenterModel } from "./moneyReports";
 
 const NOW = Date.parse("2026-12-05T15:00:00Z");
 const base = { home: "ON", services: false, ledgerRows: [] as any[], states: {}, taxCenter: null, currency: "CAD", now: NOW };
@@ -104,6 +105,8 @@ describe("memberships, tickets and rentals", () => {
     expect(both(paid)).toEqual({ GST: [50, 1000], PST: [71, 1000] });
     // What a part refund was taxed on is read back from its whole cents of tax, so it can sit a few cents under, as on website orders.
     expect(both(back)).toEqual({ GST: [-50, expect.closeTo(-1000, -2)], PST: [-71, -1000] });
+    // The Tax centre counts one sale, not three.
+    expect(taxCenterModel({ books: {}, states: {}, taxCenter: {}, fxRateCache: {}, serviceSales: sales }, "2026", new Date("2026-12-05T12:00:00")).summary).toMatchObject({ txnCount: 1, sales: 0 });
     // A refund still to come, or one with no day kept, never changes the total owed.
     expect(waySales("ticket", [{ id: "t2", chargedMinor: 1000, refundedMinor: 400, paidAt }], "UTC", "2026-12-05", "CAD").map((s) => [s.date, s.keptMinor])).toEqual([["2026-08-18", 1000], ["2026-08-18", -400]]);
   });
