@@ -475,7 +475,23 @@ export function Dashboard() {
   const aiWriter = useAiWriter();
   const helperOn = runsOnColophon() && aiWriter;
   const helperOffered = useHelperOffered();
-  const hiddenPages = new Set([...(helperOffered ? [] : ["helper"]), ...(adsShown && (adsOn || activeTab === "ads") ? [] : ["ads"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(repeatsOn ? [] : ["repeats"]), ...(tradeOn ? [] : ["trade"]), ...(pointsOn ? [] : ["points"]), ...(features.on.includes("shopcard") ? [] : ["shopCard"]), ...(countriesOn ? [] : ["countries"]), ...(languagesOn ? [] : ["languages"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps", SETTINGS_ITEM_PREFIX + "refer"]),
+  const hiddenPages = new Set([
+    ...(helperOffered ? [] : ["helper"]),
+    ...(adsShown && (adsOn || activeTab === "ads") ? [] : ["ads"]),
+    ...(bookingsOn ? [] : ["bookings", "takePayment"]),
+    ...(eventsOn ? [] : ["events"]),
+    ...(classesOn ? [] : ["classes"]),
+    ...(givingOn ? [] : ["giving"]),
+    ...(membershipsOn ? [] : ["memberships"]),
+    ...(rentalsOn ? [] : ["rentals"]),
+    ...(repeatsOn ? [] : ["repeats"]),
+    ...(tradeOn ? [] : ["trade"]),
+    ...(pointsOn ? [] : ["points"]),
+    ...(features.on.includes("shopcard") ? [] : ["shopCard"]),
+    ...(countriesOn ? [] : ["countries"]),
+    ...(languagesOn ? [] : ["languages"]),
+    ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]),
+    ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps", SETTINGS_ITEM_PREFIX + "refer"]),
     // Shares is for a shop with book tools, or one that says it sells other people's work; others never see the tab.
     ...(hasPublisherTools(sellsAnswer) || sellsMakers ? [] : [STOCKROOM_ITEM_PREFIX + "artists"]),
     // A services shop ships nothing, so Settings has no Shipping page until it sells products too.

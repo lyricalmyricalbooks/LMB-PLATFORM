@@ -34,7 +34,8 @@ Plan with pictures: "Build it all, with The street (A)". The decision is in `doc
 - **Sample shops** (`samples/`): "See it with sample shops" fills every page with made-up shops for that browser tab.
   `samples.js` answers in place of the platform, moves the kept dates to today, and refuses everything that would save or
   send. **After a page asks for something new, or an answer gains a field, run `npm run samples`**;
-  `samples.test.js` fails until you do.
+  `samples.test.js` fails until you do. `steady.mjs` holds the clock and made-up ids still,
+  so the file changes only where the platform's answers did. After a merge changed it on both sides, run it once more.
 - **Blank pages**: a page with nothing in it yet uses `blank` in `ui/rows.js` (a drawing from `ui/tiles.js`, what will
   show there, and the way to see it with sample shops). `nothing` stays for a part of a page.
 - **Real pictures of websites**: while a shop's pages are drawn, its home page is photographed at computer and phone size
