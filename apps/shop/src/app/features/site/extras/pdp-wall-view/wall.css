@@ -1,0 +1,44 @@
+/* "See it on your wall": the button on the product page and the full-screen view (WallStrip.tsx, WallViewer.tsx). The view is
+   a <dialog> inside the page, so the shop's own colours, fonts and buttons reach it. */
+.wv-strip{display:flex;align-items:center;gap:18px;width:100%;min-height:104px;padding:0;border:1px solid rgba(var(--fg-rgb),.25);border-radius:min(var(--btn-radius,0px),20px);background:none;color:inherit;font:inherit;letter-spacing:normal;text-transform:none;text-align:left;cursor:pointer;overflow:hidden}
+.wv-strip:hover strong{text-decoration:underline;text-underline-offset:4px}
+.wv-strip-pic{position:relative;flex:none;align-self:stretch;width:148px;min-height:104px}
+.wv-strip-say{padding:12px 16px 12px 0}.wv-strip strong,.wv-strip small{display:block}.wv-strip strong{font-size:17px;font-weight:600;line-height:1.3}.wv-strip small{margin-top:3px;font-size:14px;line-height:1.4;opacity:.75}
+.wv-room,.wv-photo{position:absolute;inset:0;overflow:hidden}.wv-room svg,.wv-photo svg{display:block}
+.wv{position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:var(--bg-color);color:rgb(var(--fg-rgb));font-size:16px;line-height:1.5;letter-spacing:normal;text-transform:none;text-align:left}
+.wv[open]{display:grid;grid-template-columns:minmax(0,1fr) 400px}.wv::backdrop{background:var(--bg-color)}
+.wv *{box-sizing:border-box}.wv button{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}.wv :focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.wv-scene{position:relative;overflow:hidden;min-height:0;background:rgba(var(--fg-rgb),.08)}
+.wv .wv-x{position:absolute;left:24px;top:24px;display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--wv-paper,#fff);color:var(--wv-ink,#1f1e1b)}
+.wv-seg{position:absolute;left:50%;top:24px;display:flex;padding:4px;border-radius:99px;background:var(--wv-paper,#fff);color:var(--wv-ink,#1f1e1b);transform:translateX(-50%)}
+.wv .wv-seg button{min-height:40px;padding:0 20px;border:0;border-radius:99px;background:none;font-size:15px;white-space:nowrap}.wv .wv-seg button[aria-pressed=true]{background:var(--wv-ink,#1f1e1b);color:var(--wv-paper,#fff)}
+.wv-side{display:flex;flex-direction:column;gap:28px;padding:40px 36px 32px;overflow-y:auto;overscroll-behavior:contain}
+.wv h2{margin:0;font-family:var(--heading-font,inherit);font-size:clamp(26px,2.4vw,36px);font-weight:500;line-height:1.12;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}.wv-top p{margin:12px 0 0;opacity:.8}
+.wv fieldset{min-width:0;margin:0;padding:0;border:0}.wv legend{display:flex;justify-content:space-between;gap:12px;width:100%;margin-bottom:10px;padding:0;font-size:15px;font-weight:600}.wv legend span{font-weight:400;opacity:.8}
+.wv-pick>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}.wv-pick>div[data-long]{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.wv .wv-pick button{min-height:48px;padding:6px 8px;border:1px solid rgba(var(--fg-rgb),.32);border-radius:min(var(--btn-radius,0px),16px);background:none;font-size:15px;line-height:1.25}
+.wv .wv-pick button[aria-pressed=true]{border-color:var(--active-bg);background:var(--active-bg);color:var(--active-fg)}.wv .wv-pick button[data-soldout]{border-style:dashed;text-decoration:line-through}
+.wv-rooms>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.wv .wv-rooms button{padding:0;border:0;background:none;font-size:13px;line-height:1.3}.wv-rooms button>span{position:relative;display:block;height:78px;margin-bottom:7px;overflow:hidden}
+.wv-rooms button[aria-pressed=true]{font-weight:600}.wv-rooms button[aria-pressed=true]>span{outline:2px solid currentColor;outline-offset:2px}
+.wv-paint>div{display:flex;flex-wrap:wrap;gap:12px}.wv .wv-paint button{width:44px;height:44px;padding:0;border:1px solid rgba(var(--border-rgb),.35);border-radius:50%}.wv .wv-paint button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:3px}
+.wv-buy{display:grid;gap:12px;margin-top:auto}.wv small{font-size:14px;line-height:1.4;opacity:.8}.wv-buy small{text-align:center}
+.wv .wv-go,.wv .wv-ghost{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;padding:0 24px;font-size:16px;font-weight:600;cursor:pointer}.wv .wv-go b{margin-left:4px;font-weight:400}.wv .wv-go:disabled{opacity:.55;cursor:default}
+.wv .wv-ghost{border:1px solid currentColor;border-radius:min(var(--btn-radius,0px),30px)}
+.wv label>input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}.wv label:focus-within{outline:3px solid currentColor;outline-offset:3px}
+.wv-ask{position:absolute;left:50%;top:50%;width:min(440px,calc(100% - 40px));max-height:calc(100% - 120px);overflow-y:auto;padding:36px;border-radius:min(var(--btn-radius,0px),24px);background:var(--bg-color);transform:translate(-50%,-46%)}.wv-ask p{margin:12px 0 24px;opacity:.85}.wv-ask small{display:block;margin-top:16px}.wv-live-way{margin-top:20px}.wv-live-way small{margin-top:10px;text-align:center}.wv-live-way h3{margin:24px 0 0;padding-top:20px;border-top:1px solid rgba(var(--fg-rgb),.18);font-size:16px;font-weight:600}.wv-live-way~p{margin-top:6px}.wv-live{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}.wv-ways{display:grid;gap:10px}.wv-ask .wv-bad{margin:14px 0 0;opacity:1;font-weight:600}
+@media (hover:hover) and (pointer:fine){.wv-touch{display:none}}
+.wv-things{display:grid}.wv .wv-things button{display:flex;align-items:center;gap:14px;min-height:76px;padding:12px 0;border:0;border-top:1px solid rgba(var(--border-rgb),.25);background:none;text-align:left}
+.wv-things i{display:grid;flex:none;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(var(--fg-rgb),.08)}.wv-things [aria-pressed=true] i{background:var(--active-bg);color:var(--active-fg)}.wv-things button span{flex:1}.wv-things strong,.wv-things small{display:block}.wv-things strong{font-weight:600}
+.wv-other{display:grid;gap:8px;font-size:15px;font-weight:600}.wv-other input{width:100%;height:50px;padding:0 14px;border:1px solid rgba(var(--border-rgb),.5);border-radius:min(var(--btn-radius,0px),14px);background:none;color:inherit;font:inherit}
+.wv-mine{display:grid;gap:4px}.wv .wv-mine button{display:flex;align-items:center;gap:12px;min-height:48px;padding:0;border:0;background:none;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.wv-photo{display:grid;place-items:center}.wv-hung,.wv-mark{cursor:grab;touch-action:none}.wv-hung:active,.wv-mark:active{cursor:grabbing}.wv .wv-hung:focus,.wv .wv-mark:focus{outline:none!important}.wv-hung:focus-visible{filter:drop-shadow(0 0 3px var(--wv-ink,#1f1e1b))}.wv-mark:focus-visible circle:nth-of-type(2){stroke-width:6}
+@media (max-width:760px){
+ .wv[open]{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+ .wv .wv-x{left:16px;top:16px;width:44px;height:44px}.wv-seg{left:auto;right:16px;top:16px;transform:none}.wv .wv-seg button{min-height:36px;padding:0 14px;font-size:14px}
+ .wv-side{gap:16px;max-height:62dvh;padding:18px 20px calc(20px + env(safe-area-inset-bottom))}.wv-top{display:none}.wv[data-step=scale] .wv-top{display:block}.wv h2{font-size:26px}.wv-top p{margin-top:8px;font-size:15px}
+ .wv .wv-pick button{min-height:44px}.wv-pick>div{grid-template-columns:repeat(auto-fit,minmax(76px,1fr))}.wv legend{margin-bottom:7px;font-size:14px}.wv-rooms legend{display:none}.wv-rooms button>span{height:58px}.wv-paint{display:none}
+ .wv-buy{gap:10px;margin-top:0}.wv .wv-things button{min-height:60px;padding:8px 0}.wv .wv-go{min-height:54px}
+ .wv-ask{top:auto;bottom:20px;max-height:calc(100% - 100px);padding:26px 24px;transform:translateX(-50%)}.wv[data-step=ask] .wv-side{display:none}.wv[data-step=ask]{grid-template-rows:minmax(0,1fr)}
+}
+@media (max-width:760px) and (max-height:640px){.wv-rooms{display:none}}

@@ -225,6 +225,12 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "footerHoursHeading", label: "Opening hours heading", default: "Opening hours" },
       { key: "footerHours", label: "Opening hours", default: "", multiline: true, hint: "One line each, such as Mon to Fri 10 to 6" },
       { key: "footerSoldBy", label: "Seller line (bottom bar)", default: "Sold by {seller}", hint: "{seller} is your legal business name and town, from Settings › Your shop. It tells shoppers who they buy from." },
+      { key: "footerInviteHeading", label: "Picture beside footer: the heading beside your picture", default: "", hint: "Such as an invitation to visit. Empty = your name." },
+      { key: "footerInviteText", label: "Picture beside footer: a sentence under it", default: "" },
+      { key: "footerMovingLine", label: "Moving line footer: the sentence that runs across", default: "", hint: "Empty = your shop's name." },
+      { key: "footerMovingMark", label: "Moving line footer: the mark between", default: "✦", hint: "Any sign or word. Empty = only a space." },
+      { key: "footerMovingPause", label: "Moving line footer: pause button (read aloud by screen readers)", default: "Pause the moving line" },
+      { key: "footerMovingPlay", label: "Moving line footer: start button (read aloud by screen readers)", default: "Start the moving line" },
       {
         key: "footerCopyright",
         label: "Copyright line",

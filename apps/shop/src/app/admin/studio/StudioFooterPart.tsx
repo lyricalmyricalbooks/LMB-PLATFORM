@@ -1,7 +1,7 @@
-// The footer in the one panel (option A of the footer designs, 23 December 2026): six layouts, what is in the footer, and its
+// The footer in the one panel (option A of the footer designs, 23 December 2026): its layouts, what is in the footer, and its
 // links in groups the owner names. A piece or a link opens its own few settings; "Add a piece" and "Add a link" swap the
 // panel for what can be added. What each choice writes: footerPanel.ts; the settings shown: pieceTabs.ts.
-import { useMemo, type ReactNode } from "react";
+import { Fragment, useMemo, type ReactNode } from "react";
 import {
   ArrowUp, ArrowUpToLine, CalendarDays, ChevronRight, CircleDollarSign, CreditCard, Eye, EyeOff, FileText, GripVertical, Languages, Link2, Mail, Plus, ScrollText,
   Share2, Store, Tag, X, type LucideIcon,
@@ -15,6 +15,7 @@ import { COPY_SCHEMA } from "../../features/site/storeCopy";
 import { isAutomatic } from "../../features/site/footerNavigation";
 import { FOOTER_SPOTS, type FooterSpot } from "../../features/site/footerPlaces";
 import { SPOT_NAMES } from "./headerPanel";
+import { inviteHeading, movingLine, shapeHoldsSignup } from "../../features/site/footerShapes";
 import { footerSignup } from "../../features/site/footerStyle";
 import { shopSocialLinks } from "../../features/site/socialAccounts";
 import { SettingsLink } from "./SettingsLink";
@@ -23,16 +24,17 @@ import { REGION_DEVICE_LABELS, type RegionDevice } from "../../features/site/sto
 import type { PickedField } from "./elementCatalog";
 import {
   addableFooterLinks, addableFooterPieces, addFooterLink, addGroup, countFooterLinks, editFooterLink, findFooterLink, findStored, FOOTER_PIECE_NAMES, FOOTER_TILES, footerGroupRows,
-  footerLook, footerParentView, footerPieces, footerPieceSpot, placeFooterPiece, footerPieceShown, footerTile, LINK_COPY, moveGroup, moveToGroup, nameGroup, pickFooterTile, removeFooterLink, removeGroup,
+  footerLook, footerParentView, footerPieces, footerPieceSpot, placeFooterPiece, footerPieceShown, footerTile, tileShape, LINK_COPY, moveGroup, moveToGroup, nameGroup, pickFooterTile, removeFooterLink, removeGroup,
   reorderChildren, reorderFooterLinks, setSignupPlace, toggleFooterPiece,
   type FooterLinkRow, type FooterPieceId, type FooterView,
 } from "./footerPanel";
-import { pieceCopy, pieceTabs } from "./pieceTabs";
+import { pieceCopy, pieceField, pieceTabs } from "./pieceTabs";
 import { StudioCopyField } from "./StudioCopyField";
 import { StudioElementInspector } from "./StudioElementInspector";
 import { BackPill, type MoreGroup } from "./StudioMoreChoices";
 import { LinkPicker } from "./StudioPickers";
 import { ColourChoice } from "./StudioPartChoices";
+import { writeDesignValue } from "../../features/site/designModel";
 import { placeColours, writePlaceColours } from "./pagePart";
 import type { OwnColours } from "../../features/site/colorSchemes";
 import { footerPieceState, type StudioFeatureKey, type StudioFeatures } from "./studioFeatures";
@@ -89,7 +91,8 @@ const copyField = (key: string, label?: string) => {
 
 export function StudioFooterPart(p: FooterPartProps) {
   const w = useShopWords();
-  const look = footerLook(p.design), tile = footerTile(p.design);
+  const look = footerLook(p.design), tile = footerTile(p.design), shape = tileShape(p.design);
+  const field = (key: string, label?: string) => { const x = pieceField(key); return x && p.renderField(label ? { ...x, field: { ...x.field, label } } : x); };
   const ctx = useMemo(() => ({ settings: p.settings, pages: p.pages }), [p.settings, p.pages]);
   const groups = useMemo(() => footerGroupRows(p.design, p.settings, p.pages), [p.design, p.settings, p.pages]);
   const collections = useMemo(() => shopCollections(p.settings?.collections), [p.settings?.collections]);
@@ -179,6 +182,31 @@ export function StudioFooterPart(p: FooterPartProps) {
           <span className="studio-footer-art" data-art={t.art} aria-hidden="true"><b /><i /><i /><i /><i /></span>{t.label}
         </button>)}
       </div>
+      {shape && <div className="studio-piece-fields" data-footer-own={shape}>
+        {(shape === "tiles" || shape === "picture") && field("footerPhotoUrl", shape === "tiles" ? "Picture on a tile (empty = no picture)" : "Your picture (empty = your name on your bright colour)")}
+        {shape === "picture" && <>
+          {pills("The picture stands", "picture-side", [{ id: "left", label: "Left" }, { id: "right", label: "Right" }], look.footerPictureSide === "right" ? "right" : "left",
+            next => p.change(d => writeDesignValue(d, "footerPictureSide", next === "right" ? "right" : "", "all"), { label: `Picture on the ${next}` }))}
+          {word("footerInviteHeading", "Large words beside it", inviteHeading(look) ? undefined : "Such as an invitation to visit. Empty = your name.")}
+          {word("footerInviteText", "A sentence under them")}
+        </>}
+        {shape === "moving" && <>
+          {word("footerMovingLine", "The sentence that runs across", movingLine(look) ? undefined : "Until you write one, your name runs across.")}
+          {word("footerMovingMark", "The mark between")}
+          {field("footerMovingSpeed", "Seconds for one round")}
+          <p className="studio-hint">It stands still for visitors who have turned motion off on their device, and anyone can pause it.</p>
+        </>}
+        {shape === "ticket" && <>
+          {field("footerPaperColor", "Colour of the paper")}
+          {look.hideFooterBrand === true && <div className="studio-note-row"><span>Your name is hidden, and it is the heart of the ticket.</span>
+            <button type="button" className="studio-text-button" onClick={() => p.change(d => toggleFooterPiece(d, "brand", true), { label: "Show Name and words" })}>Show it</button></div>}
+          {look.showFooterHours !== true && <div className="studio-note-row" data-footer-needs-hours><span>There is room for your opening hours on it.</span>
+            <button type="button" className="studio-text-button" onClick={() => { p.change(d => toggleFooterPiece(d, "hours", true), { label: "Add Opening hours" }); p.onView("hours"); }}>Add them</button></div>}
+        </>}
+        {shape === "links" && <p className="studio-hint">Open a link under Links to write a few words beside it, or to give it your bright colour.</p>}
+        {shape === "tiles" && <><p className="studio-hint">The tiles take your website’s four colours in turn. They are the same ones your categories have.</p>
+          {[1, 2, 3, 4].map(n => <Fragment key={n}>{field(`bandColor${n}`, `Colour ${n}`)}</Fragment>)}</>}
+      </div>}
       <ColourChoice id="footer" settings={placeColours(look, "footer")} schemes={p.schemes} design={p.design} onSave={p.onSaveColours}
         onPatch={(patch, meta) => p.change(d => writePlaceColours(d, "footer", patch), meta || { label: "Colours of the footer" })} />
       <h3 className="studio-part-sub">What is in it</h3>
@@ -248,6 +276,12 @@ export function StudioFooterPart(p: FooterPartProps) {
       {own && <LinkPicker ownLink label="Where it goes" value={own.type === "url" ? own.value || "" : resolveHref(own)} onChange={value => edit({ type: "url", value }, "Change where a footer link goes", `footer-to-${row.id}`)} />}
       {problem && <p role="status" className="studio-link-problem">{problem}</p>}
       {own && /^https?:/i.test(resolveHref(own)) && <p className="studio-hint">Links to another website open in a new tab.</p>}
+      {shape === "links" && <>
+        <label className="studio-scheme-field studio-footer-word">A few words beside it
+          <input data-footer-note value={stored?.note || ""} placeholder={row.id === "footer-contact" && email ? email : "Such as 36 pieces, or Free over $80"} onChange={e => edit({ note: e.target.value }, "Words beside a footer link", `footer-note-${row.id}`)} />
+        </label>
+        {pills("Its colour", "link-strong", [{ id: "plain", label: "Like the others" }, { id: "strong", label: "Bright" }], stored?.strong ? "strong" : "plain", next => edit({ strong: next === "strong" }, "Colour of a footer link"))}
+      </>}
       {!parent && groups.length > 1 && pills("Which group", "group", groups.map(g => ({ id: g.id, label: g.heading || "No heading" })), group.id,
         next => p.change(d => moveToGroup(d, ctx, row.id, next), { label: "Move a footer link to another group" }))}
       {row.children.length > 0 && <>
@@ -281,9 +315,10 @@ export function StudioFooterPart(p: FooterPartProps) {
       {key === "brand" && <>{look.footerLogo !== "image" && word("footerWordmark", "Name")}{word("footerAbout", "A few words under it")}</>}
       {key === "signup" && <>
         {tile === "card" ? <p className="studio-hint studio-piece-intro">The Card layout holds the sign-up, in place of your name and words.</p>
+          : shapeHoldsSignup(look) ? <p className="studio-hint studio-piece-intro">This layout has a place for the sign-up.</p>
           : pills("Where it sits", "signup", [{ id: "in", label: "In the footer" }, { id: "above", label: "Just above it" }], hidden ? null : inside ? "in" : "above",
             next => p.change(d => setSignupPlace(d, next === "in"), { label: next === "in" ? "Sign-up in the footer" : "Sign-up just above the footer" }))}
-        {tile !== "card" && <p className="studio-hint">{inside ? "It takes the place of your name and words, on every page." : "It shows on your shop page and your categories. On your home page, add a Newsletter section where you want it."}</p>}
+        {tile !== "card" && !shapeHoldsSignup(look) && <p className="studio-hint">{inside && shape ? "It shows in the footer, on every page." : inside ? "It takes the place of your name and words, on every page." : "It shows on your shop page and your categories. On your home page, add a Newsletter section where you want it."}</p>}
         {word("newsletterHeading", "Heading")}{word("newsletterText", "Words")}{word("newsletterPlaceholder", "Hint inside the box")}{word("newsletterButton", "Button")}
       </>}
       {key === "contact" && <>

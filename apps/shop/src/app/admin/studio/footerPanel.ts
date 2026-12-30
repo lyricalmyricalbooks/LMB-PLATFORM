@@ -1,4 +1,4 @@
-// The footer as one part of the website (option A of the footer designs, 23 December 2026): six layouts, the pieces in it,
+// The footer as one part of the website (option A of the footer designs, 23 December 2026): its layouts, the pieces in it,
 // and its links in groups the owner names. Pure: what the panel shows and what each choice writes. The panel itself is
 // StudioFooterPart.tsx; the storefront side is StoreFooter.tsx, footerStyle.ts and footerNavigation.ts (features/site).
 import { shopCollections } from "../../features/site/categoryMembership.mjs";
@@ -8,6 +8,7 @@ import {
   footerGroup, footerLinkGroups, GROUP_COPY, isAutomatic, LINK_COPY, namedFooterItems, namedGroups, automaticFooterItems, type FooterLinkGroup,
 } from "../../features/site/footerNavigation";
 import { footerDesign, footerSignup, type FooterDesign } from "../../features/site/footerStyle";
+import { footerShape } from "../../features/site/footerShapes";
 import { BAR_PIECES, footerSpot, type BarPiece, type FooterSpot } from "../../features/site/footerPlaces";
 import { catName } from "../../features/site/navItems";
 import { shopSocialLinks } from "../../features/site/socialAccounts";
@@ -28,8 +29,13 @@ export const FOOTER_TILES: { id: FooterDesign; art: string; label: string }[] = 
   { id: "", art: "columns", label: "Columns" }, { id: "wordmark", art: "wordmark", label: "Big name" }, { id: "line", art: "line", label: "One line" },
   { id: "centred", art: "centred", label: "Centred" }, { id: "contact", art: "contact", label: "Contact first" }, { id: "card", art: "card", label: "Card" },
   { id: "signup", art: "signup", label: "Sign-up first" }, { id: "sides", art: "sides", label: "Side by side" },
+  { id: "boxes", art: "boxes", label: "Boxes" }, { id: "links", art: "links", label: "Big links" }, { id: "tiles", art: "tiles", label: "Tiles" },
+  { id: "picture", art: "picture", label: "Picture beside" }, { id: "ticket", art: "ticket", label: "Ticket" }, { id: "moving", art: "moving", label: "Moving line" },
 ];
 export const footerTile = (design: any): FooterDesign => footerDesign(footerLook(design));
+
+/** One of the six built differently from columns over a bar (footerShapes.ts): it places every piece itself. */
+export const tileShape = (design: any) => footerShape(footerLook(design));
 
 /** Another layout with the same pieces. Only the Card brings the sign-up in by itself, so trying it and going back changes nothing. */
 export function pickFooterTile(design: any, tile: FooterDesign): any {
@@ -106,8 +112,8 @@ export function footerPieces(design: any, settings: any, links: number, features
   };
   const showSignup = !features || footerPieceState(features, "signup", look).state === "on";
   return [
-    // The sign-up takes the place of the name and words.
-    ...(inside && showSignup ? [] : [row("brand", true)]), ...(showSignup ? [row("signup", true)] : []), row("links", true),
+    // The sign-up takes the place of the name and words, except where the layout has room for both.
+    ...(inside && showSignup && !tileShape(design) ? [] : [row("brand", true)]), ...(showSignup ? [row("signup", true)] : []), row("links", true),
     ...(tile === "contact" ? [row("contact", false)] : []),
     ...OPTIONAL.filter(id => !(id === "contact" && tile === "contact") && footerPieceShown(design, settings, id, features)).map(id => row(id, false, true)),
     row("small", false),
@@ -123,7 +129,7 @@ export const setSignupPlace = (design: any, inside: boolean): any => all(design,
 const isBarPiece = (id: string): id is BarPiece => (BAR_PIECES as readonly string[]).includes(id);
 /** Null for a piece that has no place to pick, "" when the social icons sit under the name. */
 export function footerPieceSpot(design: any, id: FooterPieceId): FooterSpot | "" | null {
-  if (!isBarPiece(id)) return null;
+  if (!isBarPiece(id) || tileShape(design)) return null;
   const look = footerLook(design);
   return id === "social" && look.footerSocialPlace === "brand" ? "" : footerSpot({ ...look, footerPlaces: design?.footerPlaces }, id);
 }

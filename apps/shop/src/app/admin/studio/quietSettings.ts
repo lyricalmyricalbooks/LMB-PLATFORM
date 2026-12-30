@@ -3,6 +3,7 @@
 // broken. The designer now says in one line what decides it, and offers the way back where there is one. Found by trying every
 // setting on the Denim starter (`AUDIT_STARTER` in scripts/studio-control-audit.mjs). Switches that a setting waits for
 // are styleSchema.ts › NEEDS. Pure.
+import { FOOTER_SHAPES } from "../../features/site/footerShapes";
 import { headerLayout, HEADER_SHAPES } from "../../features/site/headerLayout";
 type Way = { key: string; value: any; label: string };
 export type Quiet = { id: string; say: string; way?: Way };
@@ -11,6 +12,8 @@ type Rule = { id: string; match: RegExp; when: (v: (key: string) => any) => bool
 /** Header layouts that put the logo in a place of their own (StoreHeader). */
 const LOGO_PLACED = ["split", "rail", "centered", "market", ...HEADER_SHAPES];
 const classic = (v: (key: string) => any) => headerLayout({ headerLayout: v("headerLayout"), catalogLayoutStyle: v("catalogLayoutStyle") }) === "classic";
+/** What columns over a bar need and the six shaped footers place themselves. */
+const FOOTER_PLACED = /^(footer(Layout|Columns|NavigationLayout|BarPaddingY|LinksAlign|GroupHeadingsAccent|AccentColor|AccentLineWidth|Brand(Align|VAlign|CenterMobile)|SocialPlace|SocialBoxes|SocialHoverColor|NameFit|LinksSpace|SignupSize|SignupBox|SignupBoxBg|BigName|CardRadius|Drawing\w*)|showFooter(AccentLine|Dividers|BrandDivider|LegalHeading))$/;
 const shaped = (v: (key: string) => any) => HEADER_SHAPES.includes(v("headerLayout"));
 const LOGO_SAY = "Your header's layout decides where the logo goes. Pick another layout to move it.";
 const LINKS_SAY = "Your header's layout decides where the links go. Pick another layout to move them.";
@@ -71,7 +74,7 @@ const RULES: Rule[] = [
   { id: "inside-shop-menu", match: /^navFlatSubcategories$/, when: v => v("navShopLink") === "menu", say: "Your categories are inside the Shop menu, so they have no drop-downs of their own." },
   { id: "no-inner-lists", match: /^(navDropdownHideAll|navFlatSubcategories)$/, when: v => v("navShopLink") !== "menu" && Array.isArray(v("categories")) && !v("categories").some((c: any) => c?.parentId),
     say: "This is for categories with smaller categories inside. Yours have none yet." },
-  { id: "not-on-home", match: /^hideNewsletter$/, when: v => !["card", "signup", "sides"].includes(v("footerDesign")) && v("footerSignup") !== true, say: "This box is above the footer on the shop page and your category pages." },
+  { id: "not-on-home", match: /^hideNewsletter$/, when: v => !["card", "signup", "sides", "boxes", "tiles", "ticket", "moving"].includes(v("footerDesign")) && v("footerSignup") !== true, say: "This box is above the footer on the shop page and your category pages." },
   { id: "bag-full", match: /^cartDrawerWidth$/, when: v => v("cartDrawerSide") === "full", say: "This is for a bag beside the page. Yours fills the screen.", way: { key: "cartDrawerSide", value: "right", label: "Slide it in" } },
   { id: "corners-all", match: /^cardRadius$/, when: v => !!v("siteCorners") || !!v("radiusScale"), say: "“Corners” for the whole website decides this now. Choose Off there to set cards on their own." },
   { id: "cards-no-box", match: /^cardRadius$/, when: v => !!v("productCardStyle") && v("productCardStyle") !== "card", say: "This rounds the box around a product card. Yours have no box." },
@@ -92,6 +95,12 @@ const RULES: Rule[] = [
   { id: "only-joined", match: /^shopFilterBarPick/, when: v => v("shopFilterBarLook") !== "joined", say: "This is for the joined row.", way: { key: "shopFilterBarLook", value: "joined", label: "Use the joined row" } },
   { id: "only-joined", match: /^shopFilterBarBorderColor$/, when: v => v("shopFilterBarLook") === "joined", say: "The joined row uses the colour of your words for its lines." },
   { id: "name-last", match: /^footerNameLast$/, when: v => v("footerDesign") !== "wordmark", say: "This is for the Big name footer.", way: { key: "footerDesign", value: "wordmark", label: "Use Big name" } },
+  // The six footers of 30 December 2026 (site/footerShapes.ts) place everything themselves, and some have settings of their own.
+  { id: "footer-picture", match: /^footerPictureSide$/, when: v => v("footerDesign") !== "picture", say: "This is for the “Picture beside” footer.", way: { key: "footerDesign", value: "picture", label: "Use Picture beside" } },
+  { id: "footer-paper", match: /^footerPaperColor$/, when: v => v("footerDesign") !== "ticket", say: "This is for the “Ticket” footer.", way: { key: "footerDesign", value: "ticket", label: "Use Ticket" } },
+  { id: "footer-moving", match: /^footerMovingSpeed$/, when: v => v("footerDesign") !== "moving", say: "This is for the “Moving line” footer.", way: { key: "footerDesign", value: "moving", label: "Use Moving line" } },
+  { id: "footer-shape", match: FOOTER_PLACED, when: v => FOOTER_SHAPES.includes(v("footerDesign")), say: "Your footer's layout decides this itself. Pick another layout to use it.", way: { key: "footerDesign", value: "", label: "Use Columns" } },
+  { id: "footer-photo-inside", match: /^footerPhotoShade$/, when: v => ["tiles", "picture"].includes(v("footerDesign")), say: "Your photo has a place of its own in this footer, so no colour lies over it." },
   { id: "boxes-lines", match: /^hideHeaderLine$/, when: v => v("headerLayout") === "boxes", say: "The “Boxes” header is made of its lines, so they stay. Their colour is yours to pick." },
   { id: "no-header-line", match: /^headerLineColor$/, when: v => v("hideHeaderLine") === true && v("headerLayout") !== "boxes", say: "The line is left out now.", way: { key: "hideHeaderLine", value: false, label: "Show the line" } },
   { id: "riso-only", match: /^risoGrain$/, when: v => v("themeStyle") !== "riso", say: "Only the Riso Press template draws this texture." },

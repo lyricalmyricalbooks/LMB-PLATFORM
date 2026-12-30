@@ -1,4 +1,5 @@
 import { DEVICE_MEDIA } from "./breakpoints";
+import { footerShape, footerShapeCss, FOOTER_SHAPES, shapeHoldsSignup } from "./footerShapes";
 import { contrastRatio, elementScheme, readableOn } from "./colorSchemes";
 
 // Studio › Style › Footer & social links → CSS for the one storefront footer (StoreFooter.tsx).
@@ -32,8 +33,10 @@ export function footerLinksAlign(d: any): FooterLinksAlign {
  *                 shop's own drawing in the corner (24 December 2026).
  *   - "sides":    the sign-up on the left, the links on the right, and the shop's name large at the foot with the small
  *                 print beside it (25 December 2026).
+ *   - "boxes", "links", "tiles", "picture", "ticket", "moving": built differently from columns over a bar (30 December
+ *                 2026): footerShapes.ts and FooterShapes.tsx.
  */
-export const FOOTER_DESIGNS = ["", "wordmark", "line", "centred", "contact", "card", "signup", "sides"] as const;
+export const FOOTER_DESIGNS = ["", "wordmark", "line", "centred", "contact", "card", "signup", "sides", ...FOOTER_SHAPES] as const;
 export type FooterDesign = (typeof FOOTER_DESIGNS)[number];
 export const FOOTER_DESIGN_OPTIONS: { value: FooterDesign; label: string }[] = [
   { value: "", label: "Columns: name and about on the left, link groups beside (default)" },
@@ -44,6 +47,12 @@ export const FOOTER_DESIGN_OPTIONS: { value: FooterDesign; label: string }[] = [
   { value: "card", label: "Card: a rounded card with the newsletter sign-up beside the links" },
   { value: "signup", label: "Sign-up first: a large newsletter line, your links under it" },
   { value: "sides", label: "Side by side: the newsletter line beside your links, your name large at the foot" },
+  { value: "boxes", label: "Boxes: ruled boxes for the sign-up, your links, your name and the small print" },
+  { value: "links", label: "Big links: every link a large row across the page" },
+  { value: "tiles", label: "Tiles: rounded tiles in your four colours, one of them a picture" },
+  { value: "picture", label: "Picture beside: a picture on one half, an invitation and your links on the other" },
+  { value: "ticket", label: "Ticket: your name, hours and links on a paper ticket" },
+  { value: "moving", label: "Moving line: one sentence of yours running across in large letters" },
 ];
 export function footerDesign(d: any): FooterDesign {
   return (FOOTER_DESIGNS as readonly string[]).includes(d?.footerDesign) ? d.footerDesign : "";
@@ -62,7 +71,7 @@ const TALL_FONTS = /^(Anton|Bebas Neue|Oswald|Archivo Black|Big Shoulders|Saira 
 
 /** The CSS each footer design adds on top of the footer's own rules. */
 /** Designs whose sign-up is a large line of the footer's own, drawn by the design itself. */
-export const footerSignupLarge = (d: any): boolean => footerDesign(d) === "signup" || footerDesign(d) === "sides";
+export const footerSignupLarge = (d: any): boolean => footerDesign(d) === "signup" || footerDesign(d) === "sides" || Boolean(footerShape(d));
 /** The shop's name set large: always in "Big name", and in "Side by side" until it's switched off. */
 export const footerBigName = (d: any): boolean => footerDesign(d) === "wordmark" || (footerDesign(d) === "sides" && d?.footerBigName !== false);
 /** A photo behind the whole footer (`footerPhotoUrl`), under a shade of the footer's own colour so the words stay readable. */
@@ -74,7 +83,7 @@ export const footerPhoto = (d: any): { url: string; shade: number } | null => {
 /** Whether the footer carries the newsletter sign-up where the name and about words sit: the Card design always does,
  *  any other design when Style › Footer › "Newsletter sign-up in the footer" is on; never while the newsletter is hidden. */
 export function footerSignup(d: any = {}): boolean {
-  return !d?.hideNewsletter && (footerDesign(d) === "card" || footerSignupLarge(d) || d?.footerSignup === true);
+  return !d?.hideNewsletter && (["card", "signup", "sides"].includes(footerDesign(d)) || shapeHoldsSignup(d) || d?.footerSignup === true);
 }
 
 /** The sign-up in a footer that isn't the Card: a big heading, an outlined box and the button in the accent colour. */
@@ -107,6 +116,7 @@ export function footerDesignCss(d: any = {}): string {
 
 function footerDesignOwnCss(d: any = {}): string {
   const s = `${FOOTER_SCOPE}[data-footer-design="${footerDesign(d)}"]`;
+  if (footerShape(d)) return footerShapeCss(d);
   switch (footerDesign(d)) {
     case "wordmark":
       return (ownColour(d.footerTextColor) && !elementScheme(d, "footer") ? `${s} .fm-footer-giant{color:${ownColour(d.footerTextColor)} !important;}` : "") + `${s} .fm-footer-giant{margin:0;padding:8px 0 .16em;font-weight:700;line-height:.82;letter-spacing:${TALL_FONTS.test(String(d.headingFont || "")) ? "-.01em" : "-.045em"};white-space:nowrap;overflow-x:clip;overflow-y:visible;color:inherit;}`
@@ -287,7 +297,8 @@ export function footerStyleCss(d: any = {}): string {
   const linkGap = num(d.footerLinkGap, 8, 4, 32);
   const barPad = num(d.footerBarPaddingY, 12, 4, 40);
   const size = num(d.footerTextSize, 12, 10, 18);
-  const schemed = Boolean(elementScheme(d, "footer"));
+  // The shaped footers put their own colours on every box, tile and paper (footerShapeVars).
+  const shaped = Boolean(footerShape(d)), schemed = shaped || Boolean(elementScheme(d, "footer"));
   const colour = (value: unknown) => schemed ? "" : ownColour(value);
   // The same spacing as a variable too, so a template that lays the footer out its own way keeps the Studio control.
   let css = `${s}{--fm-footer-pad:${padY}px;}${s} .fm-footer-main{padding-top:${padY}px;padding-bottom:${padY}px;}`
@@ -321,12 +332,12 @@ export function footerStyleCss(d: any = {}): string {
   }
   // Left alone, they are the page's ink; on a footer of its own colour where that ink can't be seen, they take the footer's words.
   const inkLost = Boolean(text && ownColour(d.footerBg)) && (contrastRatio(d.textColor || "#000000", d.footerBg) ?? 21) < 3;
-  const iconColour = colour(d.footerPaymentIconColor) || (inkLost ? text : "");
+  const iconColour = (shaped ? ownColour(d.footerPaymentIconColor) : colour(d.footerPaymentIconColor)) || (inkLost ? text : "");
   if (iconColour) css += `${s} .fm-footer-pay-icons{color:${iconColour} !important;}`;
   if (d.showFooterDividers === false) css += `${s} .fm-footer-rule{border-top-width:0 !important;}`;
   const accent = colour(d.footerAccentColor) || "var(--accent, currentColor)";
   const rule = divider || RULE;
-  if (d.showFooterAccentLine !== false) {
+  if (d.showFooterAccentLine !== false && !shaped) {
     css += `${s}{border-top:${num(d.footerAccentLineWidth, 3, 1, 12)}px solid ${accent} !important;}`;
   }
   if (d.footerGroupHeadingsAccent !== false && !heading) css += `${s} .fm-footer-groups .fm-footer-heading{color:${accent} !important;}`;
@@ -340,7 +351,7 @@ export function footerStyleCss(d: any = {}): string {
   if (d.showFooterBrandDivider !== false) {
     css += `@media (min-width:768px){${s} .fm-footer-brand{border-right:1px solid ${rule};padding-right:${num(d.footerColumnGap, 64, 16, 200)}px;}}`;
   }
-  if (d.footerSocialBoxes !== false) {
+  if (d.footerSocialBoxes !== false && !shaped) {
     const hoverBox = colour(d.footerSocialHoverColor) || accent;
     const box = Math.max(32, Math.min(28, Math.max(12, Number(d.footerSocialIconSize) || 14)) + 18);
     css += `${s} .fm-footer-icon-box{width:${box}px;height:${box}px;display:inline-flex;align-items:center;justify-content:center;border:1px solid ${rule};transition:border-color .15s,color .15s;}`

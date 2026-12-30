@@ -51,7 +51,7 @@ export function shapeLinks(shape: HeaderShape, design: any, groups: { primary: N
     .map((k: any) => { const o = own[`cat:${k.id}`]; return o ? { ...k, navLabel: o.label, ...(o.image ? { navImage: o.image } : {}) } : k; });
   // Boxes, tabs and the noticeboard show the categories themselves: a "Shop" drop-down opens into its link and each category.
   const open = shape === "boxes" || shape === "tabs" || shape === "notice" ? all.flatMap((item): NavItem[] => (item.kind === "link" && item.children.length
-    ? [{ ...item, children: [] }, ...item.children.map((c: any): NavItem => ({ kind: "category", key: `cat:${c.id}`, label: c.navLabel || c.name, category: c, children: under(c) }))] : [item])) : all;
+    ? [{ ...item, children: [] }, ...item.children.map((c: any): NavItem => ({ kind: "category", key: `cat:${c.id}`, label: c.navLabel || c.name, category: c, children: under(c), ...(own[`cat:${c.id}`]?.photos ? { photos: true } : {}) }))] : [item])) : all;
   // A wide menu in columns needs room under its link; where there is none its links open as a list.
   return shape === "boxes" || shape === "tabs" || shape === "dock" ? open.map((item) => (item.kind === "own" && item.item.mega ? { ...item, item: { ...item.item, mega: false } } : item)) : open;
 }
@@ -133,7 +133,10 @@ const boxesCss = (rowMin: number) => `${H("boxes")} .fm-hx-row{display:flex;flex
   + `${H("boxes")} .fm-hx-row :is(.fm-hx-links>a,.fm-hx-links>button,.fm-hx-links>div>button){min-height:50px;}}`;
 
 // Nothing behind the pieces, so the page is seen between them and can be clicked there.
+/** Words at the top of the photo the islands float over start under them. */
+const UNDER = `${H("islands")}[data-hdr-over] ~ main [data-fm-section]:first-child .fm-po`;
 const ISLANDS = `${H("islands")}{pointer-events:none;}${H("islands")} .fm-hx-row>*{pointer-events:auto;}`
+  + `${UNDER}.fm-po-at-top:not(.fm-po-card) .fm-po-copy{margin-top:72px;}@media (min-width:768px){${UNDER}.fm-po-spot.fm-po-clear.fm-po-spot .fm-po-copy{top:max(var(--po-top), 116px);}}`
   + `${H("islands")} .fm-hx-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px ${SIDE};}`
   + `${H("islands")} .fm-hx-isle{display:flex;align-items:center;min-height:56px;padding:0 26px;border-radius:30px;background:var(--hx-bg);box-shadow:0 1px 2px rgba(var(--fg-rgb), .1),0 10px 30px rgba(var(--fg-rgb), .12);}`
   + `${H("islands")} .fm-hx-name{font-size:23px;}`
@@ -146,7 +149,7 @@ const ISLANDS = `${H("islands")}{pointer-events:none;}${H("islands")} .fm-hx-row
 
 /** Room the bottom bar takes: anything else that sits at the foot of the screen stands on top of it, and the footer ends above it. */
 const DOCK_ROOM = "calc(92px + env(safe-area-inset-bottom, 0px))";
-const DOCK = `${H("dock")} .fm-hx-top{display:flex;justify-content:center;padding:22px ${SIDE};text-align:center;}${H("dock")} .fm-hx-name{font-size:clamp(24px,2.2vw,32px);}`
+const DOCK = `${H("dock")} .fm-hx-top{display:flex;justify-content:center;padding:22px ${SIDE};text-align:center;color:var(--hx-top, inherit);}${H("dock")} .fm-hx-name{font-size:clamp(24px,2.2vw,32px);}`
   + `${H("dock")} .fm-hx-dock{position:fixed;z-index:1;left:24px;right:24px;bottom:calc(20px + env(safe-area-inset-bottom, 0px));width:fit-content;max-width:calc(100% - 48px);margin:0 auto;display:flex;align-items:center;gap:clamp(14px,1.8vw,26px);padding:8px 8px 8px 28px;border-radius:20px;background:var(--hx-bar);color:var(--hx-bar-ink);--hx-in:var(--hx-bar-ink);box-shadow:0 1px 2px rgba(var(--fg-rgb), .14),0 16px 40px rgba(var(--fg-rgb), .22);}`
   + `${H("dock")} .fm-hx-dock[data-words]{padding-right:28px;}`
   + `${H("dock")} .fm-hx-links{column-gap:clamp(16px,2vw,30px);flex-wrap:wrap;justify-content:center;}`

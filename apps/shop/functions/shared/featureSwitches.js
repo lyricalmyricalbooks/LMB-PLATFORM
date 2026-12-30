@@ -56,6 +56,8 @@ exports.FEATURE_SWITCHES = {
     newshipping: { asked: true },
     // Expenses › Receipt finder in place of the Receipts by email window (admin/stockroom/ReceiptFinder.tsx; featuresApi.ts `useReceiptFinder`).
     receiptfinder: { asked: true },
+    // A product's "See it on your wall" (admin/WallSetting.tsx, features/site/extras/pdp-wall-view; featuresApi.ts `useWallView`).
+    wallview: { asked: true, parts: ["productWallView"] },
     // The designer keeps the starter's samples until the shop has products (studio/standInProducts.ts reads this by name).
     starterproducts: { look: { fitFewProducts: false } },
     wishlist: { look: { hideHeaderWishlist: true, showCardWishlist: false, showPdpWishlist: false }, settings: (s) => ({ ...s, accountChoices: { ...s.accountChoices, savedProducts: false } }) },

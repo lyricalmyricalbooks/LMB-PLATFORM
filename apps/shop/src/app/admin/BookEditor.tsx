@@ -100,6 +100,9 @@ import { ProductOptionsEditor } from "./ProductOptionsEditor";
 import { VariantGrid } from "./VariantGrid";
 import { ShopWordsContext } from "./shopWords";
 import { currentSells, goodsWords, startingKind } from "./sells";
+import { useWallView } from "./featuresApi";
+import { wallToSave } from "../features/site/extras/pdp-wall-view/wall";
+import { SIZE_UNIT } from "./parcelUnits";
 import { Part, PartsFold, revealPart } from "./BookEditorParts";
 import { DETAILS_SUBTABS, readFocusPref, subTabForBookTab, subTabForSection, writeFocusPref, type DetailsSubTab } from "./bookEditorTabs";
 import { EditorJumpList } from "./EditorJumpList";
@@ -259,6 +262,7 @@ const DESC_TOOLS: { action: FormatAction; label: string; Icon: typeof Bold }[] =
 const COMBINED_ADMIN = combinedAdmin();
 
 const RepeatOfferEditor = lazy(() => import("./RepeatOfferEditor").then((m) => ({ default: m.RepeatOfferEditor })));
+const WallSetting = lazy(() => import("./WallSetting").then((m) => ({ default: m.WallSetting })));
 const PriceDropOffer = lazy(() => import("./PriceDropOffer").then((m) => ({ default: m.PriceDropOffer })));
 
 export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, photoReview = null, onCreated, onAddAnother, onOpenCopy, renameOnOpen, openAt, backLabel }: BookEditorProps) {
@@ -792,7 +796,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
     // Review when the book goes live, or when a live book gains a problem it didn't have when opened.
     if (!reviewed && needsPublishReview(form, book ? initialData : null)) { setPublishReview(true); return; }
     // Gift cards are digital and untracked; box sets take stock from the books inside (productExtras).
-    const toSave = withMetricWeights(productForSave(withKindFacets(withStandardKind(form), giftCard)));
+    const toSave = withMetricWeights(productForSave(wallToSave(withKindFacets(withStandardKind(form), giftCard), SIZE_UNIT)));
     // Edits typed while the save is in flight are kept (and stay unsaved), never replaced by the saved copy.
     const snapshot = formData;
     setLoading(true);
@@ -859,7 +863,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
     autoBusy.current = true;
     setAutoState("saving");
     const snapshot = formData;
-    const toSave = withMetricWeights(productForSave(withKindFacets(withStandardKind({ ...formData, status: "draft" }), giftCard)));
+    const toSave = withMetricWeights(productForSave(wallToSave(withKindFacets(withStandardKind({ ...formData, status: "draft" }), giftCard), SIZE_UNIT)));
     // The first save creates the product: hold the buttons so Publish can't create a second copy meanwhile.
     const creating = !book;
     if (creating) setLoading(true);
@@ -1393,6 +1397,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
   const digitalFormat = ["E-book (PDF)", "E-book (EPUB)", "Audiobook"].includes(formData.format);
   const isDigital = digitalFormat || formData.digital === true;
   const membershipsOn = useWaysOn().includes("memberships");
+  const wallOn = useWallView();
   const repeatsOn = useExtrasShown().includes("repeats");
   const digitalNotify = { ok: (m: string) => toast.success(m), err: (m: string) => toast.error(m) };
   // Plan 10.4: what a blank customs box means follows the product's kind (a printed book when it has none).
@@ -1515,6 +1520,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
   const listOf = (items: string[], none: string, most = 3) => items.length ? items.slice(0, most).join(", ") + (items.length > most ? ` and ${items.length - most} more` : "") : none;
   const filled = (...values: unknown[]) => values.filter((v) => String(v ?? "").trim() !== "" && Number(v) !== 0).length;
   // Repeat deliveries: only things that are sent, out now, at the shop's own price.
+  // Things that hang on a wall have it with their photos; anything else keeps it with the extras.
+  const hangs = pickedType?.group === "art" || ["wall-hangings", "decor"].includes(pickedType?.id || "");
   const canRepeat = !!repeatOfferOf({ ...formData, repeat: { enabled: true, every: ["1m"] } }, isDigital);
   const parts = {
     parcel: !isDigital && !pickedType?.traits.noParcel,
@@ -1525,6 +1532,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
     customs: formData.hsTariffNumber || formData.customsDescription ? [formData.customsDescription, formData.hsTariffNumber].filter(Boolean).join(" · ") : "The usual customs form",
     rows: (formData.detailRows || []).length ? `${(formData.detailRows || []).length} rows` : "The usual rows",
     sale: formData.isOnSale ? `On sale${num(formData.salePrice) > 0 ? ` at ${MONEY_SIGN}${num(formData.salePrice).toFixed(2)}` : ""}` : "Not on sale",
+    wall: formData.wallView?.on ? "On" : "Off",
     repeat: repeatSummary(formData.repeat),
     coming: formData.comingSoon ? (formData.launchAt && Number.isFinite(Date.parse(formData.launchAt)) ? `On: launches ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: SHOP_TZ }).format(Date.parse(formData.launchAt))}` : "On: shown before it can be bought") : "Off",
     preorder: formData.preorder ? "On: taking pre-orders" : "Off",
@@ -1773,6 +1781,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
             </SectionCard>
           </div>
           )}
+              {wallOn && !giftCard && !isDigital && <div className="be-sec" data-be-section="wall" hidden={!showSubTab(hangs ? "basics" : "more")}><Part id="wall" title="See it on your wall" summary={parts.wall} needed={hangs}>
+                <Suspense fallback={null}><WallSetting form={formData} onChange={(v) => set("wallView", v)} /></Suspense></Part></div>}
               <div className="be-sec" data-be-section="details" hidden={!showSubTab("basics")}>
               <SectionCard title={bookKind ? "Book details" : "Product details"} description="The essentials shoppers see first.">
                 <div className="be-grid">

@@ -19,6 +19,8 @@ import { footerBigName, footerDesign, footerDesignCss, footerDrawingCss, footerL
 import { footerLinkGroups, namedGroups, pageInFooter } from "./footerNavigation";
 import { FOOTER_PLACES_CSS, FOOTER_SPOTS, footerPlaced, footerSpot, type BarPiece, type FooterSpot } from "./footerPlaces";
 import { FooterGiantName, FooterHours, footerHoursOn } from "./FooterPieces";
+import { FooterShapes } from "./FooterShapes.tsx";
+import { footerShape, footerShapeVars, pictureRight } from "./footerShapes";
 import { elementScheme } from "./colorSchemes";
 import { BackToTop } from "./extras/footer-back-to-top/BackToTop.tsx";
 import { FooterCurrency, footerCurrencyOn } from "./extras/footer-currency/FooterCurrency";
@@ -59,7 +61,8 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
   const footerLogoWidth = Math.min(320, Math.max(40, Number(d.footerLogoWidth) || 120));
   const linksAlign = footerLinksAlign(d);
   // The link groups: two automatic ones, or as many as the owner names (Studio › Page › Footer › Links).
-  const groups = grouped || namedGroups(d) || d.hideFooterLinks === true ? footerLinkGroups(settings, pages) : [];
+  const shape = footerShape(d);
+  const groups = grouped || shape || namedGroups(d) || d.hideFooterLinks === true ? footerLinkGroups(settings, pages) : [];
   const hours = footerHoursOn(d);
   const columns = groups.length + (hours ? 1 : 0);
   const groupedGrid = columns > 3 ? "md:grid-cols-[minmax(14rem,1fr)_minmax(0,auto)]" : linksAlign === "spread" ? "md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
@@ -88,7 +91,9 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
   const bigName = <FooterGiantName design={d} name={shopName(d)} style={{ fontFamily: wordmarkFontFamily }} />;
   const photo = footerPhoto(d);
   // A footer with a photo behind it has its picture already: a drawing on top would run through the words.
-  const drawing = !photo && drawingIn(d, "footerDrawing");
+  // Tiles and "Picture beside" give the photo a place of its own instead.
+  const photoInside = shape === "tiles" || shape === "picture";
+  const drawing = !photo && !shape && drawingIn(d, "footerDrawing");
   const ownBg = elementScheme(d, "footer") ? "" : String(d?.footerBg || "");
   const smallWords = [getCopy(d, "footerCopyright"), soldBy, d.showCookieBanner !== false ? getCopy(d, "footerCookieSettings") : ""].filter(Boolean).join(" · ");
   // The bottom bar's pieces, each drawn once: in the ordinary bar, or where the owner put them (footerPlaces.ts).
@@ -118,7 +123,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
   );
   const accountIcons = (
     <div className="flex items-center gap-2.5">
-      {!socialInBrand && socialIcons}
+      {(!socialInBrand || shape) && socialIcons}
       {/* A shop without an email keeps no envelope that opens an empty message. */}
       {email && <a
         href={`mailto:${email}`}
@@ -146,25 +151,36 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
       here("social") && (email || (!socialInBrand && socialIcons.length > 0)) && <Fragment key="social">{accountIcons}</Fragment>, at === "right" && adminLink && <Fragment key="admin">{adminLink}</Fragment>].filter(Boolean);
     return pieces.length > 0 && <div key={at} className="fm-footer-spot" data-footer-spot={at}>{pieces}</div>;
   };
+  // Twice the name in a picture's place reads as a mistake: with a logo picture, that picture is the name.
+  const logoPicture = footerLogoSrc && <img loading="lazy" src={footerLogoSrc} alt={getCopy(d, "logoAlt")} decoding="async" style={{ width: footerLogoWidth }} />;
   return (
     <footer {...regionProps("footerPanel")} data-fm-footer=""
       data-studio-target="style:footer|style:catalogElements|copy:Footer" data-studio-label="Footer"
       data-footer-design={design}
+      data-footer-shape={shape || undefined}
+      data-footer-side={pictureRight(d) ? "right" : undefined}
       data-footer-signup={signupHere && design !== "card" ? "" : undefined}
       data-footer-drawing={drawing ? "" : undefined}
-      data-footer-photo={photo ? "" : undefined}
+      data-footer-photo={photo && !photoInside ? "" : undefined}
       data-small-print={drawing && d.footerDrawingPlace !== "middle" && smallWords.length > 56 ? "long" : undefined}
       className="border-t-2 border-white/30 bg-black/40"
-      style={{ ...(elementScheme(d, "footer") ? { backgroundColor: "var(--bg-color)", color: "var(--text-color)" } : ownBg ? { backgroundColor: ownBg } : {}), ...(photo ? { "--fm-footer-shade": ownBg || "var(--bg-color)" } as CSSProperties : {}) }}
+      style={{ ...(elementScheme(d, "footer") ? { backgroundColor: "var(--bg-color)", color: "var(--text-color)" } : ownBg ? { backgroundColor: ownBg } : {}), ...(shape ? footerShapeVars(d) : {}), ...(photo ? { "--fm-footer-shade": ownBg || "var(--bg-color)" } as CSSProperties : {}) }}
     >
-      <style>{footerStyleCss(d) + footerDesignCss(d) + (drawing ? footerDrawingCss(footerDrawingSize(d), d.footerDrawingPlace) : "") + (photo ? footerPhotoCss(photo.shade) : "") + (placed ? FOOTER_PLACES_CSS : "")}</style>
+      <style>{footerStyleCss(d) + footerDesignCss(d) + (drawing ? footerDrawingCss(footerDrawingSize(d), d.footerDrawingPlace) : "") + (photo && !photoInside ? footerPhotoCss(photo.shade) : "") + (placed ? FOOTER_PLACES_CSS : "")}</style>
       {/* Style › Footer › Photo behind the footer: decoration, under a shade of the footer's own colour. */}
-      {photo && <div className="fm-footer-photo" data-studio-target="style:footer" data-studio-label="Footer photo"><ResponsiveImage src={photo.url} media={d.footerPhotoUrl__media} alt="" loading="lazy" decoding="async" sizes="100vw" /></div>}
+      {photo && !photoInside && <div className="fm-footer-photo" data-studio-target="style:footer" data-studio-label="Footer photo"><ResponsiveImage src={photo.url} media={d.footerPhotoUrl__media} alt="" loading="lazy" decoding="async" sizes="100vw" /></div>}
       {/* Look › Your drawing › In the footer (features/site/shopDrawing.tsx). */}
       {drawing && <ShopDrawing design={d} className="fm-footer-drawing" style={d.footerTextColor && !elementScheme(d, "footer") ? { color: d.footerTextColor } : undefined} />}
       {/* One padded column: the top band, legal row and bottom bar share the same left/right edge, and the
           divider lines start and end exactly where the text does. */}
-      <div style={{ maxWidth: contentMaxWidth(d) }} className="mx-auto px-6">
+      {shape ? <FooterShapes shape={shape} design={d} groups={groups} photo={photo} name={showNameWords ? shopName(d) : ""} logo={showNameWords && footerLogoMode === "image" && logoPicture}
+        nameStyle={{ fontFamily: wordmarkFontFamily, ...(d.wordmarkWeight ? { fontWeight: d.wordmarkWeight } : {}) }}
+        about={showNameWords ? footerAbout.trim() : ""} place={d.showFooterLocation !== false ? footerLocation.trim() : ""} email={d.footerShowEmail === true ? email : ""} contact={email}
+        signup={signupHere && <NewsletterBox design={d} inFooter footerLook />} hours={hours && <FooterHours design={d} headingClass="fm-footer-heading" />}
+        laws={policyKeys.length > 0 && <div {...regionProps("footerLegal")} className="fm-fx-laws" data-studio-target="copy:Footer|style:footer|style:catalogElements" data-studio-label="Footer legal links">
+          {policyKeys.map(k => <Link key={k} to={"/page/" + policySlug(k)}>{policyTitle(d, k)}</Link>)}</div>}
+        smallPrint={smallPrint} bits={<>{accountIcons}{payIcons}{currency}{language}{adminLink}</>} />
+      : <div style={{ maxWidth: contentMaxWidth(d) }} className="mx-auto px-6">
       {/* Contact first: the shop's email and where to find it, large, before the links. */}
       {design === "contact" && (
         <div className="fm-footer-contact fm-footer-text text-white" data-two={d.showFooterLocation !== false && footerLocation.trim() ? "" : undefined} data-studio-target="copy:Footer|style:footer" data-studio-label="Footer contact">
@@ -301,7 +317,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
       </div>
       {/* Style › Footer › "Big name comes last": under the small print, the last thing on the page. */}
       {footerBigName(d) && d.footerNameLast === true && bigName}
-      </div>
+      </div>}
       {/* Style › Footer & social links › Back to top button (off by default); fixed to a bottom corner. */}
       <BackToTop design={d} />
     </footer>
