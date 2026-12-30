@@ -96,7 +96,7 @@ export const TEXT_SUBSECTIONS: Record<string, WordTopic[]> = {
       ["Bulk quote", "mail", /^pdpQuote/],
       ["Free samples", "eye", /^pdpSample/],
       ["See it on your wall", "photo", /^pdpWall(Button|RoomTab|OwnTab|Edition|Room|Paint|Sofa|Desk|Bed|Hall|Close)/],
-      ["On their own wall", "phone", /^pdpWall(Ask|Take|Choose|Private|Bad|Hang|Note|Move|Check|Another)/],
+      ["On their own wall", "phone", /^pdpWall(Ask|Camera|PhotoWay|Take|Choose|Private|Bad|Hang|Note|Move|Check|Another)/],
       ["The size of their wall", "edges", /^pdpWall(Scale|Door|Paper|Other|Top|Bottom)/],
       ["Heart & sharing", "link", /^(wishlist|bookShare|bookLinkCopied)/],
       ["Related & bundles", "card", /^(related|bundle)/],

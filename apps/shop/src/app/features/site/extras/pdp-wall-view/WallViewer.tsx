@@ -1,13 +1,16 @@
 // "See it on your wall", full screen: the picture at its real size in a sample room, or on a photo of the shopper's own wall.
 // The photo is read by the browser and never sent anywhere. Choices are the page's own, so what is picked here is what is
 // picked there, and Add to bag is the page's button.
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Camera, Check, DoorClosed, FileText, ImageUp, RotateCcw, Ruler, X } from "lucide-react";
+import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Camera, Check, DoorClosed, FileText, ImageUp, RotateCcw, Ruler, ScanLine, X } from "lucide-react";
 import { getCopy } from "../../storeCopy";
 import { smallPhotoUrl } from "../../photoSources";
 import { Art, Measure, PAINTS, Room, ROOM_IDS, useBox } from "./rooms";
 import { DOOR, frameOf, fromUnit, inUnit, keepIn, lengthText, pixelsPerCm, sheetOf, sizeText, wallSize, type RoomId } from "./wall";
 import type { WallStripProps } from "./WallStrip";
+import { hasLiveCamera } from "./liveCamera";
+
+const LiveCamera = lazy(() => import("./LiveCamera"));
 
 type Step = "room" | "ask" | "scale" | "mine";
 type Point = { x: number; y: number };
@@ -73,6 +76,11 @@ export default function WallViewer({ design, product, view, unit, country, picks
   const picker = (label: string, icon: ReactNode, camera: boolean, main: boolean) => <label className={main ? `wv-go ${buy.look.className}` : "wv-ghost"} style={main ? buy.look.style : undefined}>
     {icon}{label}<input type="file" accept="image/*" {...(camera ? { capture: "environment" as const } : {})} onChange={(e) => { void take(e.target.files?.[0]); e.target.value = ""; }} />
   </label>;
+  // The live camera, on phones that have it. If it can't open, the photo way is still there and says so.
+  const [live, setLive] = useState<"" | "yes" | "lost">("");
+  useEffect(() => { let here = true; void hasLiveCamera().then((yes) => { if (here && yes) setLive("yes"); }); return () => { here = false; }; }, []);
+  const camera = live === "yes" && art && full;
+  const cameraButton = (ready: boolean, open: () => void) => <button type="button" className={`wv-go ${buy.look.className}`} style={buy.look.style} disabled={!ready} aria-busy={!ready} onClick={open}><ScanLine size={20} aria-hidden />{ready ? say("pdpWallCamera") : say("pdpWallCameraWait")}</button>;
   const add = () => { if (buy.add()) setBought(true); else onClose(); };
 
   const chosen = choices.map((c, i) => <fieldset key={c.name} className="wv-pick"><legend>{c.label}{i === 0 && size && <span>{sizeText(size, unit)}</span>}</legend>
@@ -88,8 +96,12 @@ export default function WallViewer({ design, product, view, unit, country, picks
       {photo && step === "mine" && art && words && <OnPhoto photo={photo}>{(px, move) => <g className="wv-hung" role="img" tabIndex={0} aria-label={say("pdpWallMove", { title: String(product.title || ""), size: sizeText(art, unit) })}
         transform={`translate(${at.x} ${at.y}) scale(${perCm})`} {...move((to) => setAt(keepIn(to, photo.w, photo.h)), at)}><Art {...art} soft /><Measure w={art.w} h={art.h} px={px * perCm} frame={frame} words={words} room={[at.x / perCm, (photo.w - at.x) / perCm]} /></g>}</OnPhoto>}
       {step === "ask" && <div className="wv-ask">
-        <h2 id={head}>{say("pdpWallAskTitle")}</h2><p>{say("pdpWallAskText")}</p>
-        <div className="wv-ways"><span className="wv-touch">{picker(say("pdpWallTake"), <Camera size={20} aria-hidden />, true, true)}</span>{picker(say("pdpWallChoose"), <ImageUp size={20} aria-hidden />, false, false)}</div>
+        <h2 id={head}>{say("pdpWallAskTitle")}</h2>
+        {camera && <div className="wv-live-way"><Suspense fallback={cameraButton(false, () => {})}><LiveCamera src={smallPhotoUrl(full, 1600)} art={{ crop: view.crop, w: art.w, h: art.h, frame }} onFail={() => setLive("lost")}>{cameraButton}</LiveCamera></Suspense>
+          <small>{say("pdpWallCameraLine", { size: sizeText(art, unit) })}</small><h3>{say("pdpWallPhotoWay")}</h3></div>}
+        {live === "lost" && <p role="alert" className="wv-bad">{say("pdpWallCameraBad")}</p>}
+        <p>{say("pdpWallAskText")}</p>
+        <div className="wv-ways"><span className="wv-touch">{picker(say("pdpWallTake"), <Camera size={20} aria-hidden />, true, !camera)}</span>{picker(say("pdpWallChoose"), <ImageUp size={20} aria-hidden />, false, false)}</div>
         {bad && <p role="alert" className="wv-bad">{say("pdpWallBadPhoto")}</p>}
         <small>{say("pdpWallPrivate")}</small>
       </div>}

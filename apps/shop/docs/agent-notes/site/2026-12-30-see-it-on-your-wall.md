@@ -15,6 +15,11 @@ drawn"). Off in every shop until the control room turns `wallview` on (`shared/f
   uses the page's own Add to bag.
 - **Their own wall:** the photo is read in the browser and never sent or kept. Two marks on a door (203 cm), a sheet of
   paper or anything they can measure give pixels per centimetre. The page says sizes are close, not exact.
+- **Live camera** (`LiveCamera.tsx`, only on phones where `liveCamera.ts` says yes): the marked part of the photo becomes a
+  small 3D file made here (`model.ts`, real metres, back at 0), and `@google/model-viewer` hands it to the phone:
+  Apple's viewer on iPhones, the page itself on Android. The size and frame are the ones picked before. It loads
+  (about 290 KB) only when a shopper on such a phone opens My own wall. Browsers inside other apps say no, and any
+  failure leaves the photo way with a line saying so. A photo kept on another website may refuse to be copied: same line.
 - **Product editor:** `admin/WallSetting.tsx`, on Basics & photos for art, wall hangings and decor, else on Search &
   extras. `wallToSave` runs in both saves and drops sizes of choices that are gone.
 - **Control room:** Features › See it on your wall, with how many products each shop has on it (`featureUse.js`).
