@@ -699,7 +699,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const bandColour = photoInk || usesReferenceHeader(sf) ? "" : pageColour(design, sf, location.pathname, books as any[]), bandText = bandColour && bandInk(bandColour, sf);
   const dots = sf?.headerDots === true && !minimal && (!shape || shape === "giant" || shape === "notice") ? headerDots(design) : [];
   const dotRow = dots.length > 1 && (
-    <nav className="fm-hdr-dots" aria-label={getCopy(design, "navShopLabel")} data-ga-menu="categories" data-studio-target="style:header|menus:categories" data-studio-label="Colour dots">
+    <nav className="fm-hdr-dots" data-on-colour={bandColour ? "" : undefined} aria-label={getCopy(design, "navShopLabel")} data-ga-menu="categories" data-studio-target="style:header|menus:categories" data-studio-label="Colour dots">
       {dots.map((dot) => <Link key={dot.name} to={dot.path} aria-label={dot.name} title={dot.name} aria-current={location.pathname.endsWith(dot.path) ? "page" : undefined}><i style={{ background: dot.colour }} /></Link>)}
     </nav>
   );
