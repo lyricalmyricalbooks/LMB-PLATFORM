@@ -18,14 +18,12 @@ import { BoardTile } from "../riso/board";
 import { Dialog, ErrorState, LoadingState, PageActions, PrimaryButton, SecondaryButton } from "../riso/components";
 import { cardSignHtml, cardLink } from "./cardSign";
 import { shopCardApi, type CardFigures } from "./shopCardApi";
+import { CardSpeaksTile, NoteTile } from "./CardNotes";
+import { Switch } from "./Switch";
 import "./shopCard.css";
 
 const PICTURE_NAMES: Record<(typeof CARD_PICTURES)[number], string> = { tiles: "Tiles", leaves: "Leaves", waves: "Waves", shelf: "Shelf" };
 const SAMPLE_CODE = "CARD-23456789ABCDEFGHJKLM";
-
-function Switch({ on, label, onChange, disabled }: { on: boolean; label: string; onChange: (on: boolean) => void; disabled?: boolean }) {
-  return <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} className="rp-fk-switch" onClick={() => onChange(!on)} />;
-}
 
 export function ShopCardPage({ settings, has, onSaved }: {
   settings: any; /** Which of these this shop has: a card never offers to show what the shop doesn't do. */ has: { points: boolean; visit: boolean; plan: boolean };
@@ -103,11 +101,13 @@ export function ShopCardPage({ settings, has, onSaved }: {
         </div>
         <div className="sc-show" aria-hidden="true">{pass(card)}</div>
       </section>
-      <BoardTile title="Scanned at the counter" tone="apricot" phone>
+      {figures.phones && <NoteTile phones={figures.phones} who={{ shop, icon, card }} on={card.on && accounts} onSent={(phones) => setFigures((f) => f && { ...f, phones })} />}
+      <BoardTile title="Scanned at the counter" tone={figures.phones ? undefined : "apricot"} phone>
         <p className="rp-btile-big">{figures.scans ? figures.scans.toLocaleString("en-CA") : "Not yet"}</p>
         <p className="rp-btile-note">{figures.scans ? `${figures.scans === 1 ? "sale" : "sales"} this month, ${sales} in all` : "Scan a customer’s card at the till and their name is on the sale."}</p>
         <div className="rp-btile-foot"><SecondaryButton onClick={() => { window.location.hash = "stockroom/pos"; }}>Open the till</SecondaryButton></div>
       </BoardTile>
+      {figures.phones && <CardSpeaksTile card={card} points={has.points} location={settings?.location} onChange={change} />}
       <section className="sc-look" aria-labelledby="sc-l">
         <div className="sc-edit">
           <h2 id="sc-l">How it looks</h2>

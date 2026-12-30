@@ -6,7 +6,7 @@ const { createWalletCards, lookOf, walletDoor } = require("./walletCards");
 const { cardKey } = require("./customerCards");
 
 const MAYA = "maya@example.com", KEY = cardKey(MAYA), CARD = { code: "CARD-23456789ABCDEFGHJKLM", email: MAYA, name: "Maya Lind", scans: 0 };
-const WORDS = { name: "Nom", points: "Points", reward: "Prochaine récompense", off: "{amount} de rabais", gift: "Cartes-cadeaux", visit: "Prochaine visite", plan: "Membre" };
+const WORDS = { name: "Nom", points: "Points", reward: "Prochaine récompense", off: "{amount} de rabais", gift: "Cartes-cadeaux", visit: "Prochaine visite", plan: "Membre", ready: "{amount} de rabais vous attend" };
 const shop = (extra = {}, website = {}) => ({ "settings/website": { shopCard: { on: true, shows: { visit: true } }, info: { name: "Fern & Comb" }, ...website }, [`shopCards/${KEY}`]: CARD, ...extra });
 function build(rows = shop(), { answer = () => ({ ok: true }) } = {}) {
   const db = makeDb(rows), money = { points: { balance: 84, rewardMinor: 1000 }, giftMinor: 2500 }, clock = { now: Date.parse("2027-01-04T12:00:00Z") };
@@ -99,4 +99,38 @@ test("the door proves which shop asks, and any trouble is only a no", async () =
   expect(fetch.mock.calls[0]).toMatchObject(["https://p.example/api/wallet/shop", { headers: { "X-Shop-Id": "fern", Authorization: "Bearer k" } }]);
   expect(await of({ url: "" })("status")).toEqual({ ok: false });
   expect(await of({ fetch: async () => { throw new Error("down"); } })("status")).toEqual({ ok: false });
+});
+
+test("points that go up are said on the phone; points spent, or a shop that doesn't want it, are not", async () => {
+  const { cards, door, money, db } = build();
+  await cards.add(MAYA, {});
+  money.points = { balance: 90, rewardMinor: 1000 };
+  await cards.pointsMoved(KEY, { points: 84 }, { points: 90 });
+  expect(door.mock.calls.at(-1)[1].person.tell).toBe(true);
+  money.points = { balance: 10, rewardMinor: 1000 };
+  await cards.pointsMoved(KEY, { points: 90 }, { points: 10 });
+  expect(door.mock.calls.at(-1)[1].person.tell).toBeUndefined();
+  const was = db.store.get("settings/website");
+  db.store.set("settings/website", { ...was, shopCard: { ...was.shopCard, speaks: { points: false } } });
+  money.points = { balance: 20, rewardMinor: 1000 };
+  await cards.pointsMoved(KEY, { points: 10 }, { points: 20 });
+  expect(door.mock.calls.at(-1)[1].person).toMatchObject({ points: { value: "20" } });
+  expect(door.mock.calls.at(-1)[1].person.tell).toBeUndefined();
+});
+
+test("a reward earned is said once, in the customer's words, even when the news arrives twice", async () => {
+  const { cards, door, card } = build();
+  await cards.add(MAYA, { words: WORDS, lang: "fr-CA" });
+  for (let i = 0; i < 2; i += 1) await cards.pointsMoved(KEY, { points: 95, rewards: 0 }, { points: 3, rewards: 1 });
+  const said = door.mock.calls.filter(([op]) => op === "say");
+  expect(said).toEqual([["say", { note: { id: "reward-1", title: "Fern & Comb", text: "$10 de rabais vous attend" }, keys: [KEY] }]]);
+  expect(card().google.told).toBe(1);
+});
+
+test("phones passing by are told only at the address that was looked up", () => {
+  const at = { street: "12 Harbour St", city: "Halifax" }, card = { speaks: { nearby: true }, place: { lat: 44.6, lng: -63.5, of: "12 Harbour St, Halifax" } };
+  const place = (shopCard, location) => lookOf({ shopCard, location, info: { name: "Fern" } }, "https://fern.example", "").place;
+  expect(place(card, at)).toEqual({ lat: 44.6, lng: -63.5 });
+  expect(place(card, { ...at, street: "9 New Rd" })).toBeUndefined();
+  expect(place({ ...card, speaks: {} }, at)).toBeUndefined();
 });

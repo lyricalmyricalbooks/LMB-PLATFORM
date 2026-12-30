@@ -23,6 +23,15 @@ function fakeGoogle({ refuse = null } = {}) {
     if (url.startsWith("https://oauth2.googleapis.com/")) return answer(200, { access_token: "wallet-token", expires_in: 3600 });
     assert.equal(headers.Authorization, "Bearer wallet-token");
     const given = JSON.parse(body), id = given.id;
+    if (url.endsWith("/addMessage")) {
+      const on = decodeURIComponent(url.split("/").at(-2));
+      if (!kept.has(on)) return answer(404);
+      const messages = kept.get(on).messages ?? [];
+      if (messages.length >= 10) return answer(400, { error: { message: "too many messages" } });
+      kept.set(on, { ...kept.get(on), messages: [...messages, given.message] });
+      (kept.said ??= []).push({ id: on, message: given.message });
+      return answer(200);
+    }
     if (method === "POST") { if (kept.has(id)) return answer(409); kept.set(id, given); return answer(200, given); }
     if (!kept.has(id)) return answer(404);
     kept.set(id, { ...kept.get(id), ...given });
@@ -103,4 +112,35 @@ test("only whole, safe parts are sent", () => {
   assert.equal(objectOf(ISSUER, "fern", { ...PERSON, key: "../wasp" }), null);
   assert.equal(objectOf(ISSUER, "fern", { ...PERSON, code: "9780000000000" }), null);
   assert.equal(objectOf(ISSUER, "fern", { ...PERSON, lines: Array(9).fill({ label: "A", value: "b" }) }).textModulesData.length, 3);
+});
+
+test("a note goes to every card of the shop, or only to the ones named; the same refused note is an answer", async () => {
+  let full = false;
+  const { call, google } = await build({ refuse: (url) => (full && url.includes("addMessage") ? 429 : 0) });
+  await call("add", { look: LOOK, person: PERSON });
+  const note = { id: "note-2026-12-30-abc", title: "Fern & Comb", text: "Open late  this Friday" };
+  assert.deepEqual(await call("say", { note }), { ok: true, reached: null });
+  assert.equal(google.kept.said[0].id, `${ISSUER}.fern`);
+  assert.deepEqual([google.kept.said[0].message.body, google.kept.said[0].message.messageType], ["Open late this Friday", "TEXT_AND_NOTIFY"]);
+  assert.equal(google.kept.said[0].message.displayInterval.end.date, "2027-01-06T18:00:00.000Z");
+  assert.deepEqual(await call("say", { note, keys: [PERSON.key, "b".repeat(64)] }), { ok: true, reached: 1 });
+  assert.deepEqual(await call("say", { note, keys: [PERSON.key] }, "wasp"), { ok: true, reached: 0 });
+  for (const bad of [{ note: { ...note, text: "" } }, { note, keys: [] }, { note, keys: ["../fern"] }, { note: { ...note, id: "a b" } }]) assert.equal((await call("say", bad)).ok, false);
+  full = true;
+  assert.deepEqual(await call("say", { note, keys: [PERSON.key] }), { ok: false, retryable: true });
+});
+
+test("the shop's place and a word about new points are only sent when asked for", () => {
+  assert.deepEqual(classOf(ISSUER, "fern", LOOK).merchantLocations, []);
+  assert.deepEqual(classOf(ISSUER, "fern", { ...LOOK, place: { lat: 44.6, lng: -63.5 } }).merchantLocations, [{ latitude: 44.6, longitude: -63.5 }]);
+  assert.deepEqual(classOf(ISSUER, "fern", { ...LOOK, place: { lat: 444, lng: 1 } }).merchantLocations, []);
+  assert.equal(objectOf(ISSUER, "fern", PERSON).notifyPreference, undefined);
+  assert.equal(objectOf(ISSUER, "fern", { ...PERSON, tell: true }).notifyPreference, "NOTIFY_ON_UPDATE");
+});
+
+test("the eleventh note still goes out: Google keeps ten on a card, so the old ones are cleared", async () => {
+  const { call, google } = await build();
+  await call("add", { look: LOOK, person: PERSON });
+  for (let i = 0; i < 11; i += 1) assert.equal((await call("say", { note: { id: `note-${i}`, title: "Fern", text: "Hello" } })).ok, true);
+  assert.deepEqual(google.kept.get(`${ISSUER}.fern`).messages.map((m) => m.id), ["note-10"]);
 });

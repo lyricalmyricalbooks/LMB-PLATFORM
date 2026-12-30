@@ -1020,6 +1020,7 @@ export const FRENCH_COPY: Record<string, string> = {
   accountShopCardGift: "Cartes-cadeaux",
   accountShopCardVisit: "Prochaine visite",
   accountShopCardPlan: "Membre",
+  accountShopCardReady: "{amount} de rabais vous attend",
   accountShopCardCode: "Code à présenter au comptoir",
   accountShopCardFailed: "Votre carte ne s'est pas ouverte. Vérifiez votre connexion, puis réessayez.",
   accountShopCardNone: "Il n'y a pas de carte à montrer pour le moment.",

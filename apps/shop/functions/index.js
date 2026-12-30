@@ -2418,7 +2418,8 @@ const walletCards = require("./walletCards").createWalletCards({
   door: require("./walletCards").walletDoor({ url: shopConfig.platformWalletUrl, shopId: platformShopId, serviceKey: platformServiceKey }),
 });
 // A card in someone's wallet follows their points and gift cards (its visit: bookingHooksOut; the shop's look: onPoliciesChanged).
-exports.walletPoints = onDocumentWritten({ document: "loyalty/{key}", timeoutSeconds: 60, secrets: withPlatformKey([]) }, event => walletCards.freshen(event.params.key));
+exports.walletPoints = onDocumentWritten({ document: "loyalty/{key}", timeoutSeconds: 60, secrets: withPlatformKey([]) }, event => walletCards.pointsMoved(event.params.key, event.data?.before?.data?.(), event.data?.after?.data?.()));
+const cardNotes = require("./cardNotes").createCardNotes({ db, wallet: walletCards, setupName: () => shopConfig.senderName });
 exports.walletGiftCards = onDocumentWritten({ document: "giftCards/{cardId}", timeoutSeconds: 60, secrets: withPlatformKey([]) }, event => walletCards.freshenFor([event.data?.before?.data?.()?.recipientEmail, event.data?.after?.data?.()?.recipientEmail]));
 
 const { handleStockistPricing, handleStockistStatus } = stockistActions({ db, LIMITS, hitLimit, canViewOrder, orderRequestIdentity, orderRequestKey, priceOrder: (...args) => priceOrder(...args) });
@@ -2979,7 +2980,8 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   answerDispute: handleAnswerDispute,
   till: handleTill,
   pointsPage: require("./pointsDesk").pointsDesk({ db, requireAdmin, publicErrorMessage, currency: shopCurrency }).handlePointsPage,
-  shopCardPage: require("./customerCards").shopCardPage({ db, requireAdmin, publicErrorMessage, today: () => shopDate() }),
+  shopCardPage: require("./customerCards").shopCardPage({ db, requireAdmin, publicErrorMessage, today: () => shopDate(), notes: cardNotes }),
+  shopCardNote: require("./cardNotes").shopCardNote({ notes: cardNotes, requireAdmin, publicErrorMessage }),
   invoicePay: handleInvoicePay,
   bookingsAdmin: (req, res) => bookingDesk.handleAdmin(req, res),
   bookingsDesk: (req, res) => bookingDesk.handleDesk(req, res),

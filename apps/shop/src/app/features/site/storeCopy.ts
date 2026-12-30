@@ -1759,6 +1759,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "accountShopCardGift", label: "On the card: gift cards", default: "Gift cards" },
       { key: "accountShopCardVisit", label: "On the card: next visit", default: "Next visit" },
       { key: "accountShopCardPlan", label: "On the card: membership", default: "Member" },
+      { key: "accountShopCardReady", label: "On their lock screen: a reward was earned", default: "{amount} off is ready for you", hint: "Use {amount}." },
       { key: "accountShopCardCode", label: "Shop card: what a screen reader calls the code", default: "Code to scan at the counter" },
       { key: "accountShopCardFailed", label: "Shop card: it didn't open", default: "Your card didn't open. Check your connection, then try again." },
       { key: "accountShopCardNone", label: "Shop card: the shop has none now", default: "There's no card to show right now." },

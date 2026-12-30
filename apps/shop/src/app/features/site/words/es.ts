@@ -1306,6 +1306,7 @@ export const WORDS: Record<string, string> = {
   accountShopCardGift: "Tarjetas regalo",
   accountShopCardVisit: "Próxima visita",
   accountShopCardPlan: "Miembro",
+  accountShopCardReady: "Tienes {amount} de descuento",
   accountShopCardCode: "Código para escanear en el mostrador",
   accountShopCardFailed: "No se pudo abrir tu tarjeta. Revisa tu conexión y vuelve a intentarlo.",
   accountShopCardNone: "Ahora mismo no hay ninguna tarjeta que mostrar.",

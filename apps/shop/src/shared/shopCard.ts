@@ -11,10 +11,15 @@ export const CARD_COLOURS = [
 export const CARD_PICTURES = ["tiles", "leaves", "waves", "shelf"] as const;
 export type CardPicture = (typeof CARD_PICTURES)[number];
 export type CardShows = { points: boolean; gift: boolean; visit: boolean; plan: boolean };
+export type CardSpeaks = { points: boolean; reward: boolean; nearby: boolean };
 export type ShopCard = {
   on: boolean; colour: string; picture: string; shows: CardShows;
   /** Offer it on the thank-you page, and in the email that says an order is confirmed. */
   afterPay: boolean; inReceipts: boolean;
+  /** What a card in a phone's wallet says by itself: more points, a reward earned, and that the shop is close by. */
+  speaks: CardSpeaks;
+  /** Where the shop stands, looked up when "nearby" is switched on; `of` is the address it was looked up for. */
+  place: { lat: number; lng: number; of: string } | null;
 };
 
 const HEX = /^#[0-9a-f]{6}$/;
@@ -22,7 +27,7 @@ const ownPicture = (value: unknown) => typeof value === "string" && value.length
 
 /** What is saved, made whole: a card nobody has set up is off, in fern green with the tiles. */
 export function cleanShopCard(raw: any): ShopCard {
-  const colour = String(raw?.colour || "").toLowerCase(), shows = raw?.shows || {};
+  const colour = String(raw?.colour || "").toLowerCase(), shows = raw?.shows || {}, speaks = raw?.speaks || {}, place = raw?.place;
   return {
     on: raw?.on === true,
     colour: HEX.test(colour) ? colour : CARD_COLOURS[0].value,
@@ -30,8 +35,24 @@ export function cleanShopCard(raw: any): ShopCard {
     shows: { points: shows.points !== false, gift: shows.gift !== false, visit: shows.visit === true, plan: shows.plan === true },
     afterPay: raw?.afterPay !== false,
     inReceipts: raw?.inReceipts !== false,
+    speaks: { points: speaks.points !== false, reward: speaks.reward !== false, nearby: speaks.nearby === true },
+    place: Number.isFinite(place?.lat) && Number.isFinite(place?.lng) && place.of ? { lat: place.lat, lng: place.lng, of: String(place.of).slice(0, 300) } : null,
   };
 }
+
+/** The shop's address in one line (Settings › General › Location), or "" when it has no street to stand on. */
+export function shopAddressLine(location: any): string {
+  const part = (key: string) => String(location?.[key] || "").replace(/\s+/g, " ").trim();
+  return part("street") && part("city") ? ["street", "city", "state", "zip", "country"].map(part).filter(Boolean).join(", ") : "";
+}
+
+/** A note to phones: this long at most, and one a week. */
+export const NOTE_MAX = 120, NOTE_EVERY_DAYS = 7;
+/** Who a note goes to. "away": no scan at the counter for this many days. */
+export const NOTE_TO = ["all", "nearly", "away"] as const, NOTE_AWAY_DAYS = 60;
+export type NoteTo = (typeof NOTE_TO)[number];
+/** Close to a reward: three quarters of the way there. */
+export const nearlyThere = (points: number, rewardPoints: number): boolean => rewardPoints > 0 && points < rewardPoints && points >= rewardPoints * 0.75;
 
 /** How bright a colour looks, 0 to 1 (WCAG relative luminance). */
 function luminance(hex: string): number {
@@ -51,8 +72,8 @@ export type CardFacts = {
   name: string; visit: string; plan: string;
 };
 export type CardLine = { label: string; value: string };
-/** The shop's own words for each line, in the customer's language; `off` holds {amount}. */
-export type CardWords = Record<"name" | "points" | "reward" | "off" | "gift" | "visit" | "plan", string>;
+/** The shop's own words for each line, in the customer's language; `off` holds {amount}, and so does `ready`: a reward was earned. */
+export type CardWords = Record<"name" | "points" | "reward" | "off" | "gift" | "visit" | "plan" | "ready", string>;
 /** The corner's figure, and up to three lines under the picture. */
 export function cardLines(shows: CardShows, facts: CardFacts, words: CardWords, money: (minor: number) => string, when: (iso: string) => string): { top: CardLine | null; lines: CardLine[] } {
   const points = shows.points ? facts.points : null;

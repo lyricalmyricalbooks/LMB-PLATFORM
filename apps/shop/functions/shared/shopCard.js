@@ -4,8 +4,9 @@
 // looks is the shop's choice and public (settings/website `shopCard`); whose card a code belongs to is only on the server
 // (functions/customerCards.js). Pure: no Firebase, no DOM.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.cardCodeFrom = exports.CARD_PICTURES = exports.CARD_COLOURS = void 0;
+exports.cardCodeFrom = exports.nearlyThere = exports.NOTE_AWAY_DAYS = exports.NOTE_TO = exports.NOTE_EVERY_DAYS = exports.NOTE_MAX = exports.CARD_PICTURES = exports.CARD_COLOURS = void 0;
 exports.cleanShopCard = cleanShopCard;
+exports.shopAddressLine = shopAddressLine;
 exports.cardInk = cardInk;
 exports.cardLines = cardLines;
 exports.cleanCardCode = cleanCardCode;
@@ -20,7 +21,7 @@ const HEX = /^#[0-9a-f]{6}$/;
 const ownPicture = (value) => typeof value === "string" && value.length <= 2000 && /^https:\/\/[^\s"'()<>\\]+$/.test(value);
 /** What is saved, made whole: a card nobody has set up is off, in fern green with the tiles. */
 function cleanShopCard(raw) {
-    const colour = String(raw?.colour || "").toLowerCase(), shows = raw?.shows || {};
+    const colour = String(raw?.colour || "").toLowerCase(), shows = raw?.shows || {}, speaks = raw?.speaks || {}, place = raw?.place;
     return {
         on: raw?.on === true,
         colour: HEX.test(colour) ? colour : exports.CARD_COLOURS[0].value,
@@ -28,8 +29,22 @@ function cleanShopCard(raw) {
         shows: { points: shows.points !== false, gift: shows.gift !== false, visit: shows.visit === true, plan: shows.plan === true },
         afterPay: raw?.afterPay !== false,
         inReceipts: raw?.inReceipts !== false,
+        speaks: { points: speaks.points !== false, reward: speaks.reward !== false, nearby: speaks.nearby === true },
+        place: Number.isFinite(place?.lat) && Number.isFinite(place?.lng) && place.of ? { lat: place.lat, lng: place.lng, of: String(place.of).slice(0, 300) } : null,
     };
 }
+/** The shop's address in one line (Settings › General › Location), or "" when it has no street to stand on. */
+function shopAddressLine(location) {
+    const part = (key) => String(location?.[key] || "").replace(/\s+/g, " ").trim();
+    return part("street") && part("city") ? ["street", "city", "state", "zip", "country"].map(part).filter(Boolean).join(", ") : "";
+}
+/** A note to phones: this long at most, and one a week. */
+exports.NOTE_MAX = 120, exports.NOTE_EVERY_DAYS = 7;
+/** Who a note goes to. "away": no scan at the counter for this many days. */
+exports.NOTE_TO = ["all", "nearly", "away"], exports.NOTE_AWAY_DAYS = 60;
+/** Close to a reward: three quarters of the way there. */
+const nearlyThere = (points, rewardPoints) => rewardPoints > 0 && points < rewardPoints && points >= rewardPoints * 0.75;
+exports.nearlyThere = nearlyThere;
 /** How bright a colour looks, 0 to 1 (WCAG relative luminance). */
 function luminance(hex) {
     const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });

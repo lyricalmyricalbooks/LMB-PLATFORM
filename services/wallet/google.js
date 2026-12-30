@@ -44,6 +44,17 @@ export function walletClient({ fetch, token, account, now = () => Date.now() }) 
   }
 
   return {
+    /** A message on a card, or on every card of a class, that also shows on the phone. False when Google has none by that id.
+     *  Google shows at most three a day on one card, and refuses the next (a QuotaExceeded answer). */
+    async say(kind, id, message) {
+      const add = async () => post(`${WALLET_API}/${kind}/${encodeURIComponent(id)}/addMessage`, await apiToken(), { message: { ...message, messageType: "TEXT_AND_NOTIFY" } });
+      let response = await add();
+      // A card holds ten messages, and old ones stay until they are taken off: clear them and try once more.
+      if (response.status === 400 && await this.change(kind, { id, messages: [], ...(kind === "loyaltyClass" ? { reviewStatus: "UNDER_REVIEW" } : {}) })) response = await add();
+      if (response.status === 404) return false;
+      if (!response.ok) throw new WalletError(`a message on the ${kind}`, response.status, await jsonOf(response));
+      return true;
+    },
     /** Change a class or card. False when Google has none by that id. */
     async change(kind, body) {
       const response = await post(`${WALLET_API}/${kind}/${encodeURIComponent(body.id)}`, await apiToken(), body, "PATCH");

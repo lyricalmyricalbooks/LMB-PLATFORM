@@ -7,10 +7,14 @@
 //   wallet.status                    { google }                    can customers add their card now?
 //   wallet.add     { look, person }  { ok: true, link } | { ok: false, retryable }   the customer pressed the button
 //   wallet.change  { look?, person? } { ok: true, there? } | …     points, a gift card, a visit or the look changed
+//   wallet.say     { note, keys? }   { ok: true, reached } | …     a note on their lock screen: these people, or everyone
 //   wallet.forget  { key }           { ok: true } | …              the customer asked to be forgotten
 //
-//   look    { name, colour "#rrggbb", picture, logo, site }        picture and logo: https addresses of a PNG or JPG
-//   person  { key: sha256 of their email, code, name, points: { label, value } | null, lines: [{ label, value }] (3) }
+//   look    { name, colour "#rrggbb", picture, logo, site, place? }   picture and logo: https addresses of a PNG or JPG;
+//                                                               place { lat, lng }: phones passing it are shown the card
+//   note    { id, title, text }                                   on the card for a week; the same id is the same note
+//   person  { key: sha256 of their email, code, name, points: { label, value } | null, lines: [{ label, value }] (3),
+//             tell?: true }                                       tell: Google says on their phone that the points changed
 //
 // Nothing about the customer is kept here: it goes to Google when they ask for the card, and only what the card shows.
 // A card's id carries the shop's id, so one shop can never reach another's. Off until config.js says on.
@@ -36,6 +40,9 @@ const TEMPLATE = { cardTemplateOverride: { cardRowTemplateInfos: [
   { threeItems: { startItem: field("object.textModulesData['one']"), middleItem: field("object.textModulesData['two']"), endItem: field("object.textModulesData['three']") } },
 ] } };
 
+/** Where the shop stands, as Google takes it: none when the shop doesn't say. */
+const placeOf = (place) => (Number.isFinite(place?.lat) && Number.isFinite(place?.lng) && Math.abs(place.lat) <= 90 && Math.abs(place.lng) <= 180 ? [{ latitude: place.lat, longitude: place.lng }] : []);
+
 /** A shop's look as Google keeps it, or null when a part Google insists on is missing. Pure. */
 export function classOf(issuer, shopId, look) {
   const name = words(look?.name, 60), logo = web(look?.logo), picture = web(look?.picture), site = web(look?.site);
@@ -43,7 +50,7 @@ export function classOf(issuer, shopId, look) {
   return {
     id: `${issuer}.${shopId}`, issuerName: name, programName: name, reviewStatus: "UNDER_REVIEW",
     programLogo: image(logo, name), hexBackgroundColor: look.colour, ...(picture ? { heroImage: image(picture, name) } : {}),
-    ...(site ? { homepageUri: { uri: site, description: name } } : {}), multipleDevicesAndHoldersAllowedStatus: "ONE_USER_ALL_DEVICES", classTemplateInfo: TEMPLATE,
+    ...(site ? { homepageUri: { uri: site, description: name } } : {}), multipleDevicesAndHoldersAllowedStatus: "ONE_USER_ALL_DEVICES", merchantLocations: placeOf(look.place), classTemplateInfo: TEMPLATE,
   };
 }
 
@@ -59,7 +66,16 @@ export function objectOf(issuer, shopId, person) {
     accountName: words(person.name, 60), barcode: { type: "QR_CODE", value: person.code },
     loyaltyPoints: points ? { label: words(person.points.label, 30), balance: { string: points } } : null,
     textModulesData: lines.map((line, i) => ({ id: LINES[i], ...line })),
+    ...(person.tell === true && points ? { notifyPreference: "NOTIFY_ON_UPDATE" } : {}),
   };
+}
+
+const NOTE_DAYS = 7, MAX_KEYS = 100, AT_ONCE = 10;
+/** A note as Google keeps it, or null when it isn't one. It leaves the card after a week. Pure. */
+export function messageOf(note, nowMs) {
+  const header = words(note?.title, 60), body = words(note?.text, 200);
+  if (!header || !body || !/^[A-Za-z0-9_-]{4,60}$/.test(note?.id ?? "")) return null;
+  return { id: note.id, header, body, displayInterval: { start: { date: new Date(nowMs).toISOString() }, end: { date: new Date(nowMs + NOTE_DAYS * 86_400_000).toISOString() } } };
 }
 
 export function createWallet({ env = process.env, fetch = globalThis.fetch, token = null, registry, client = null, log = () => {}, now = () => Date.now() } = {}) {
@@ -87,6 +103,20 @@ export function createWallet({ env = process.env, fetch = globalThis.fetch, toke
       if (shop) found.push(await google.change("loyaltyClass", shop));
       if (card) found.push(await google.change("loyaltyObject", card));
       return { ok: true, there: found.every(Boolean) };
+    },
+    "wallet.say": async (shopId, { note, keys }, row) => {
+      const message = messageOf(note, now());
+      if (stopped(row) || !message || (keys !== undefined && (!Array.isArray(keys) || !keys.length || keys.length > MAX_KEYS || !keys.every((key) => KEY.test(key ?? ""))))) return REFUSED;
+      if (!keys) return { ok: true, reached: (await google.say("loyaltyClass", `${issuer}.${shopId}`, message)) ? null : 0 };
+      let reached = 0, trouble = null;
+      for (let i = 0; i < keys.length; i += AT_ONCE) {
+        for (const one of await Promise.allSettled(keys.slice(i, i + AT_ONCE).map((key) => google.say("loyaltyObject", objectId(issuer, shopId, key), message)))) {
+          if (one.status === "rejected") trouble = one.reason; else if (one.value) reached += 1;
+        }
+      }
+      // Some phones have it: sending it all again would show it to them twice.
+      if (trouble && !reached) throw trouble;
+      return { ok: true, reached };
     },
     "wallet.forget": async (shopId, { key }) => {
       if (!KEY.test(key ?? "")) return REFUSED;

@@ -33,7 +33,7 @@ type Facts = Pick<AccountHome, "points" | "giftCards" | "card">;
 /** The shop's words for what a card says (Text & labels), also what Google Wallet's card uses (functions/walletCards.js). */
 const cardWords = (copy: Copy): CardWords => ({
   name: copy("accountShopCardName"), points: copy("accountShopCardPoints"), reward: copy("accountShopCardReward"), off: copy("accountShopCardOff"),
-  gift: copy("accountShopCardGift"), visit: copy("accountShopCardVisit"), plan: copy("accountShopCardPlan"),
+  gift: copy("accountShopCardGift"), visit: copy("accountShopCardVisit"), plan: copy("accountShopCardPlan"), ready: copy("accountShopCardReady"),
 });
 const pageLang = () => (typeof document === "undefined" ? "" : document.documentElement.lang) || undefined;
 /** What this customer's card says, from what the account already knows. */

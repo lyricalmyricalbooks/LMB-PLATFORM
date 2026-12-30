@@ -66,16 +66,16 @@ async function countScan(db, tx, { email, paidMinor, day, at }) {
   };
 }
 
-function shopCardPage({ db, requireAdmin, publicErrorMessage, today }) {
+function shopCardPage({ db, requireAdmin, publicErrorMessage, today, notes = null }) {
   const count = async (query) => Number((await query.count().get()).data().count) || 0;
   // Action "shopCardPage": how the card is going. Owner and staff only.
   return async function handleShopCardPage(req, res) {
     if (!(await requireAdmin(req, res))) return;
     try {
       const month = today().slice(0, 7), cards = db.collection(CARDS);
-      const [carried, joined, sums] = await Promise.all([count(cards), count(cards.where("at", ">=", month)), db.collection(MONTHS).doc(month).get()]);
+      const [carried, joined, sums, phones] = await Promise.all([count(cards), count(cards.where("at", ">=", month)), db.collection(MONTHS).doc(month).get(), notes?.look() ?? null]);
       const now = sums.exists ? sums.data() : {};
-      return res.status(200).json({ cards: carried, joined, scans: Number(now.scans) || 0, salesMinor: Number(now.salesMinor) || 0 });
+      return res.status(200).json({ cards: carried, joined, scans: Number(now.scans) || 0, salesMinor: Number(now.salesMinor) || 0, phones });
     } catch (err) {
       console.error("shopCardPage:", err);
       return res.status(500).json({ error: publicErrorMessage(err) });
