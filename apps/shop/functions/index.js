@@ -6160,10 +6160,13 @@ exports.onPoliciesChanged = onDocumentWritten({ document: "settings/website" }, 
 });
 
 const catalogChangedBooks = catalogChanged("books", { publishedOnly: true });
+const keepDown = require("./keepDown").createKeepDown({ db });
 exports.onBookWritten = onDocumentWritten(
   { document: "books/{bookId}", secrets: withPlatformKey([RESEND_API_KEY]) },
   async event => {
     await catalogChangedBooks(event);
+    // Colophon took it down (shared/takenDown): no server path puts it back on sale. The browser is held by the rules.
+    if (event.data?.after?.exists && await keepDown(event.data.before?.exists ? event.data.before.data() : null, event.data.after)) return;
     // On a marketplace too: its copies and price there follow at once (marketplaceLink.js). Never holds up what comes after.
     await marketplaces.bookChanged(event.params.bookId, event.data?.before?.data(), event.data?.after?.data()).catch(err => console.error("Marketplace stock failed:", err));
     if (!event.data?.after?.exists) return;

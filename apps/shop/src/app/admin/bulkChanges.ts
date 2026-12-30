@@ -20,12 +20,13 @@ const statusOf = (b: any) => (b?.status === "draft" || b?.status === "archived" 
 const money = (n: number) => `${MONEY_SIGN}${n.toFixed(2)}`;
 
 /** Publish, set as draft or archive. A product whose type needs our check goes live only from its own page. */
-export function planStatus(books: any[], to: "published" | "draft" | "archived"): BulkPlan {
+export function planStatus(books: any[], to: "published" | "draft" | "archived", takenDown: (bookId: string) => unknown = () => null): BulkPlan {
   const plan: BulkPlan = { changes: [], skipped: [] };
   for (const b of books) {
     const from = statusOf(b);
     if (from === to) { plan.skipped.push({ id: b.id, title: titleOf(b), reason: `already ${STATUS_WORD[to].toLowerCase()}` }); continue; }
     if (to === "published") {
+      if (takenDown(b.id)) { plan.skipped.push({ id: b.id, title: titleOf(b), reason: "we took it down: see why on its page" }); continue; }
       if (approvalTypeOf(b)) { plan.skipped.push({ id: b.id, title: titleOf(b), reason: "needs our check first: publish it from its page" }); continue; }
       const editions = Array.isArray(b.variants) && b.variants.length > 0;
       if (!isGiftCardProduct(b) && !editions && !(Number(b.retailPrice) >= 0 && b.retailPrice !== "" && b.retailPrice != null)) {

@@ -114,6 +114,8 @@ import { soldAmount, startingAmount, stepText, stockText } from "../../shared/so
 import { missingLawFacts, safetyForType } from "./typeFacts";
 import { TypeApprovalCard } from "./TypeApprovalCard";
 import { useTypeApproval } from "./typeApprovalApi";
+import { TakenDownCard } from "./TakenDownCard";
+import { useTakenDown } from "./takenDownApi";
 import { TypeFactsCard } from "./TypeFactsCard";
 import { KindDetailsCard, withKindFacets } from "./KindDetailsCard";
 import { TaxGroupField } from "./TaxGroupField";
@@ -730,6 +732,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
   const [justCreated, setJustCreated] = useState<any>(null);
   // Types that need a check (alcohol, supplements, CBD): where this product's check stands, null for every other type.
   const approval = useTypeApproval(formData);
+  const takenDown = useTakenDown()(formData.id);
   const pendingStatus = useRef<"draft" | "published" | undefined>(undefined);
   // "Save and tell 17 people" (PriceDropOffer): the price it was, until that save is through.
   const tellFrom = useRef<number | null>(null);
@@ -752,6 +755,9 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
     if (!form.title.trim()) found.push({ text: w("Book title is required."), tab: "details", field: "title" });
     if (approval && approval.state !== "approved" && form.status === "published") {
       found.push({ text: `${typeOfProduct(form)?.name || "This kind of product"} needs our check before it goes on sale. Save it as a draft and ask for a check under Visibility.`, tab: "details", field: "status" });
+    }
+    if (takenDown && form.status === "published") {
+      found.push({ text: "We took this product off your website. Save it as a draft; the reason is under Visibility.", tab: "details", field: "status" });
     }
     if (form.retailPrice < 0) add("pricing", "Retail price cannot be negative.");
     // An edition saved with a blank price would sell for $0.
@@ -2450,9 +2456,10 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
           {onDetails && (
             <div className="be-rail-section" data-be-section="visibility">
               <SectionCard title="Visibility" description="Where it can be bought.">
+                {takenDown && <TakenDownCard item={takenDown} />}
                 {approval && <TypeApprovalCard status={approval} typeName={typeOfProduct(formData)?.name || "This kind of product"} />}
                 <FormChoice label="Status" value={String(formData.status || "draft")}
-                  options={[{ value: "published", label: "Published", disabled: !!approval && approval.state !== "approved" }, { value: "draft", label: "Draft" }, { value: "archived", label: "Archived" }]}
+                  options={[{ value: "published", label: "Published", disabled: !!takenDown || (!!approval && approval.state !== "approved") }, { value: "draft", label: "Draft" }, { value: "archived", label: "Archived" }]}
                   onChange={(v) => set("status", v)} />
                 <p className="rp-fk-hint" style={{ margin: 0 }}>{w("Only Published books appear in the shop.")}</p>
                 <TextField label="Schedule publish date" type="date" name="scheduleDate" value={formData.scheduleDate || ""} onChange={handleChange} hint="Leave it empty to go live when you publish." />

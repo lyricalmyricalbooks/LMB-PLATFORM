@@ -849,6 +849,26 @@ await check("anon can't read crash reports", assertFails(getDoc(doc(anon, "clien
   await check("a yes for wine doesn't cover CBD", assertFails(setDoc(doc(owner, "books/cbd1"), { title: "Oil", typeId: "cbd", status: "published" })));
 }
 
+// A product Colophon took down (platform/takenDown, src/shared/takenDown.ts) stays off sale until it is put back.
+{
+  const owner = signedIn("o1", { email: "owner@example.com", email_verified: true });
+  await env.withSecurityRulesDisabled(ctx => Promise.all([
+    setDoc(doc(folder(ctx.firestore()), "books/down1"), { title: "Knife", typeId: "tops", status: "archived" }),
+    setDoc(doc(folder(ctx.firestore()), "books/live1"), { title: "Mug", typeId: "tops", status: "published" }),
+  ]));
+  await check("nothing was ever taken down: a product publishes", assertSucceeds(setDoc(doc(owner, "books/up1"), { title: "Up", typeId: "tops", status: "published" })));
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(folder(ctx.firestore()), "platform/takenDown"), { items: { down1: { at: "2026-12-30T12:00:00Z", why: "It can't be sold here." } } }));
+  await check("owner can still change a product that was taken down", assertSucceeds(setDoc(doc(owner, "books/down1"), { title: "Kitchen knife", typeId: "tops", status: "draft" })));
+  await check("owner can't put it back on sale", assertFails(setDoc(doc(owner, "books/down1"), { title: "Kitchen knife", typeId: "tops", status: "published" })));
+  await check("the shop's other products publish as before", assertSucceeds(setDoc(doc(owner, "books/up2"), { title: "Up", typeId: "tops", status: "published" })));
+  await check("and save as before", assertSucceeds(setDoc(doc(owner, "books/live1"), { title: "Big mug", typeId: "tops", status: "published" })));
+  await check("owner reads what was taken down and why", assertSucceeds(getDoc(doc(owner, "platform/takenDown"))));
+  await check("owner can't take it off the list", assertFails(setDoc(doc(owner, "platform/takenDown"), { items: {} })));
+  await check("shoppers can't read the list", assertFails(getDoc(doc(anon, "platform/takenDown"))));
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(folder(ctx.firestore()), "platform/takenDown"), { items: {} }));
+  await check("once Colophon puts it back, it publishes", assertSucceeds(setDoc(doc(owner, "books/down1"), { title: "Kitchen knife", typeId: "tops", status: "published" })));
+}
+
 // Events and tickets (beta, functions/events.js): events, places and ticket orders are server-only. No browser reads or
 // writes them, in its own shop or another: the admin and the website ask the server.
 {

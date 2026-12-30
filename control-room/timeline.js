@@ -63,6 +63,8 @@ function controlAction(what, d = {}) {
     case "tags-set": return { kind: "other", words: `Set the tags to ${(d.tags ?? []).join(", ") || "none"}${why(d.reason)}` };
     case "today-snoozed": return { kind: "other", words: `Snoozed a line on Today for ${d.days ?? "?"} days` };
     case "today-woken": return { kind: "other", words: "Put a line back on Today" };
+    case "product-taken-down": return { kind: "other", words: `Took “${d.title ?? "a product"}” off the website${d.again ? " again" : ""}` };
+    case "product-put-back": return { kind: "other", words: `Put “${d.title ?? "a product"}” back` };
     case "report-asked": return { kind: "support", words: "Asked about a report" };
     case "report-closed": return { kind: "support", words: "Closed a report about it" };
     case "report-opened": return { kind: "support", words: "Opened a report about it again" };

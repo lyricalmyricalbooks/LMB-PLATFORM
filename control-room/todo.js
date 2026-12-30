@@ -203,6 +203,7 @@ const PLATFORM = {
   reach: (n) => ({ rank: 33, title: `Write to ${n.name}${n.first ? "" : " again"}`, why: n.note ? sentence(n.note) : "You asked to be reminded today.", action: "Open", mark: "inbox" }),
   date: (n) => ({ rank: 19, title: n.words, why: n.note ? sentence(n.note) : "One of your dates, from Coming up.", action: "Open", mark: "clock" }),
   report: (n) => { const k = REPORT_KINDS.find((one) => one.id === n.about); return { rank: k?.first ? 6 : 17, title: `Someone reported ${n.name}`, why: sentence(k?.desk ?? "Something else"), action: "Look", mark: "flag" }; },
+  "take-down": (n) => ({ rank: 7, title: `${n.title} is on sale again`, why: `You took it off ${n.name}’s website. Its shop hasn’t had the update that keeps it off.`, action: "Look", mark: "flag" }),
   bank: (n) => ({ rank: 8, title: `${n.name} has to answer a bank by ${new Date(n.dueAt).toLocaleDateString("en", { weekday: "long", timeZone: zoneNow })}`, why: "If it doesn’t, the shopper keeps the money.", action: "See it", mark: "card" }),
   opening: (n) => ({ rank: 11, title: `${n.words.split(": ")[0]} is still waiting for a shop`, why: sentence(n.words.split(": ").slice(1).join(": ")), action: "See it", mark: "shops" }),
 };

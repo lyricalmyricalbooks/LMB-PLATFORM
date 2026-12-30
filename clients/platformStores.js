@@ -17,6 +17,7 @@
 //   firestoreLetters            shopLetters/<id>                         control-room/lettersFakes.js
 //   firestoreMarketing          campaigns|shopStories|peopleToReach/<id> control-room/lettersFakes.js
 //   firestoreShopReports        shopReports/<id>                         control-room/lettersFakes.js
+//   firestoreTakeDowns          takeDowns/<shopId>_<hash of the product> control-room/lettersFakes.js
 //   firestoreOwnCosts           ownCosts/<id>                            control-room/lettersFakes.js
 //   firestoreShopIdeas          shopIdeas/<id>                           control-room/lettersFakes.js
 //   firestoreHelpPages          helpPages/, helpLooks/, helpVotes/<id>   control-room/lettersFakes.js
@@ -300,6 +301,8 @@ export const firestoreLetters = (firestore) => rowStore(firestore, "shopLetters"
 export const firestoreMarketing = (firestore) => ({ campaigns: rowStore(firestore, "campaigns"), stories: rowStore(firestore, "shopStories"), reach: rowStore(firestore, "peopleToReach") });
 /** Reports about a shop (control-room/reports.js) and banks taking a payment back (control-room/disputes.js). */
 export const firestoreShopReports = (firestore) => rowStore(firestore, "shopReports");
+/** Products taken off a shop's website (control-room/takeDowns.js). */
+export const firestoreTakeDowns = (firestore) => rowStore(firestore, "takeDowns");
 /** What Colophon itself spends (control-room/books.js). */
 export const firestoreOwnCosts = (firestore) => rowStore(firestore, "ownCosts");
 /** What shops ask for (control-room/ideas.js). */

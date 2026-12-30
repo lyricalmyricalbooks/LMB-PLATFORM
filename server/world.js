@@ -161,6 +161,7 @@ import { createGettingStarted, gettingStartedRoutes } from "../control-room/gett
 import { createMoneyMonth, moneyMonthRoutes } from "../control-room/moneyMonth.js";
 import { createDisputes, disputeRoutes } from "../control-room/disputes.js";
 import { createReports, reportPublicRoutes, reportRoutes } from "../control-room/reports.js";
+import { createTakeDowns, takeDownRoutes } from "../control-room/takeDowns.js";
 import { bookRoutes, createBooks } from "../control-room/books.js";
 import { createIdeas, ideaRoutes } from "../control-room/ideas.js";
 import { createStaying, stayingRoutes } from "../control-room/staying.js";
@@ -233,7 +234,7 @@ import {
   firestoreApps, firestoreAppCodes, firestoreAppInstalls, firestoreAppAlerts, firestoreAppAlertState, firestoreChitChats, firestoreConnectors,
 } from "../clients/stores.js";
 import {
-  firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreDataExports, firestoreFeeLedger, firestoreLetterPhotos, firestoreLetters, firestoreMarketing, firestoreShopReports, firestoreHelpPages, firestoreBankDisputes, firestoreShopIdeas, firestoreOwnCosts, firestorePressMessages,
+  firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreDataExports, firestoreFeeLedger, firestoreLetterPhotos, firestoreLetters, firestoreMarketing, firestoreShopReports, firestoreTakeDowns, firestoreHelpPages, firestoreBankDisputes, firestoreShopIdeas, firestoreOwnCosts, firestorePressMessages,
   firestoreAutopilot, firestoreErrors, firestoreFrontDoorStores, firestoreShopRecords, firestoreSignupStores, firestoreThrottle,
 } from "../clients/platformStores.js";
 import { createFrontDoor, frontDoorPublicRoutes, frontDoorRoutes } from "../signup/frontDoor.js";
@@ -491,6 +492,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     autopilotNeeds: () => autopilot.needs(),
     letterNeeds: () => letters.needs(),
     reports: () => reports.waiting(),
+    takeDowns: () => takeDowns.waiting(),
     bankDisputes: async () => (await disputes.toAnswer()).filter((d) => d.soon),
     registry, recordsFor, auditLog, profileFiles, shopAccess, repairs, signups: stores.signups, shopData, stockroomData, domains,
     // A shared-system shop's profile is served from its record, so nothing is deployed; a shop with a project of its own
@@ -587,7 +589,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // Presses still in setup mode or opening (the Setting up page): read only.
   const setupDesk = createSetupDesk({ admins, presses: firestoreFrontDoorStores(platform).presses, registry, shopData, now });
   const signInSafety = createSignInSafety({ admins, registry, memberships: accountStores.memberships, shopAccess, now });
-  const driftWatch = createDriftWatch({ registry, shopData, stockroomData, shopAccess, memberships: accountStores.memberships, email, settings, liveSales, reports: { forget: () => reports.forget() }, now });
+  const driftWatch = createDriftWatch({ registry, shopData, stockroomData, shopAccess, memberships: accountStores.memberships, email, settings, liveSales, reports: { forget: () => reports.forget() }, takeDowns: { check: () => takeDowns.check() }, now });
   const siteVisits = firestoreSiteVisits(platform);
   const signupFunnel = createSignupFunnel({ admins, registry, shopData, now });
   const growth = createGrowth({ admins, registry, funnel: signupFunnel, visits: siteVisits, signups: stores.signups, presses: firestoreFrontDoorStores(platform).presses, waitlist, live, settings, now });
@@ -595,6 +597,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const marketing = createMarketing({ admins, ...marketingStores, growth, registry, visits: siteVisits, signups: stores.signups, state: platformState, auditLog, activity, email, settings, usualTrial: async () => (await live()).trialDays, now });
   const siteLine = createSiteLine({ admins, state: platformState, activity, now: now });
   const reportStore = firestoreShopReports(platform);
+  const takeDownStore = firestoreTakeDowns(platform);
+  const takeDowns = createTakeDowns({ admins, registry, shopData, auditLog, store: takeDownStore, inbox: support, tickets: supportStore, activity, now });
   const reports = createReports({ admins, registry, store: reportStore, email, activity, now });
   const disputes = createDisputes({ admins, registry, store: disputeStore, now });
   const ideas = createIdeas({ admins, registry, store: firestoreShopIdeas(platform), ticketOf: (id) => supportStore.get(id), inbox: support, activity, now: now });
@@ -822,6 +826,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...aheadRoutes(ahead),
     ...disputeRoutes(disputes),
     ...reportRoutes(reports),
+    ...takeDownRoutes(takeDowns),
     ...ideaRoutes(ideas),
     ...helpPageRoutes(helpPages),
     ...stayingRoutes(createStaying({ admins, registry, now })),

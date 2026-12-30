@@ -100,6 +100,7 @@ import { createTimeline, timelineRoutes } from "../control-room/timeline.js";
 import { createMoneyMonth, moneyMonthRoutes } from "../control-room/moneyMonth.js";
 import { createDisputes, disputeRoutes } from "../control-room/disputes.js";
 import { createReports, reportPublicRoutes, reportRoutes } from "../control-room/reports.js";
+import { createTakeDowns, takeDownRoutes } from "../control-room/takeDowns.js";
 import { bookRoutes, createBooks } from "../control-room/books.js";
 import { createIdeas, ideaRoutes } from "../control-room/ideas.js";
 import { createStaying, stayingRoutes } from "../control-room/staying.js";
@@ -344,6 +345,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     toReach: () => marketing.due(),
     ownDates: () => ahead.due(),
     reports: () => reports.waiting(),
+    takeDowns: () => takeDowns.waiting(),
     bankDisputes: async () => (await disputes.toAnswer()).filter((d) => d.soon),
     letterNeeds: () => letters.needs(),
     // Web addresses for the Fix it panel: a broken address stays broken here, and the free one can stand in for it.
@@ -416,7 +418,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const jobRuns = fakeJobRuns();
   const jobs = createJobs({ store: jobRuns, email, alertTo: ADMIN_EMAIL, switches: jobSwitches(platformState), now: clock.date });
   // Paying presses drifting away (24.4): the practice shops' own orders and sign-ins.
-  const driftWatch = createDriftWatch({ registry, shopData, stockroomData, shopAccess, memberships: accountStores.memberships, email, settings, liveSales, reports: { forget: () => reports.forget() }, now: clock.date });
+  const driftWatch = createDriftWatch({ registry, shopData, stockroomData, shopAccess, memberships: accountStores.memberships, email, settings, liveSales, reports: { forget: () => reports.forget() }, takeDowns: { check: () => takeDowns.check() }, now: clock.date });
   const jobsPage = createJobsPage({
     admins, runner: jobs, activity, state: platformState, now: clock.date,
     jobs: { "morning-note": () => morningNote.run(), autopilot: () => autopilot.run(), "shop-maker": () => shopMaker.sweep(), "dropped-apps": () => billing.closeDroppedApps(), "every-app": () => billing.giveEveryApp(), "income-record": () => runBusinessNightly({ registry, settings, incomeHistory, billing, now: clock.date }), letters: () => letters.tick(), "press-messages": async () => { await letters.noteOpened(); await letters.run(); await letters.monthDraft(); return pressMessages.sweep(); }, "drift-watch": () => driftWatch.sweep(), "restore-drill": () => askForDrill({ state: platformState, now: clock.date }), "weekly-summary": () => weeklySummary({ registry, email, to: ADMIN_EMAIL, shopData, byHand: true, now: clock.date }) },
@@ -494,7 +496,9 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const marketing = createMarketing({ admins, ...marketingStores, growth, registry, visits: siteVisits, signups: stores.signups, state: platformState, auditLog, activity, email, settings, usualTrial: async () => (await live()).trialDays, now: clock.date });
   const siteLine = createSiteLine({ admins, state: platformState, activity, now: clock.date });
   const reportStore = fakeLetters();
+  const takeDownStore = fakeLetters();
   const disputeStore = fakeLetters();
+  const takeDowns = createTakeDowns({ admins, registry, shopData, auditLog, store: takeDownStore, inbox: support, tickets: supportStore, activity, now: clock.date });
   const reports = createReports({ admins, registry, store: reportStore, email, activity, now: clock.date });
   const disputes = createDisputes({ admins, registry, store: disputeStore, now: clock.date });
   const ideaStore = fakeLetters();
@@ -613,6 +617,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...aheadRoutes(ahead),
     ...disputeRoutes(disputes),
     ...reportRoutes(reports),
+    ...takeDownRoutes(takeDowns),
     ...ideaRoutes(ideas),
     ...helpPageRoutes(helpPages),
     ...stayingRoutes(createStaying({ admins, registry, now: clock.date })),
@@ -681,7 +686,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     clock, settings, registry, auditLog, services, google, profileFiles, shopData, stockroomData, stripe, email, closed, billing, subscriptions: billingDeps.subscriptions, paymentWay, stripeEvent,
     stores, frontDoor, frontDoorStores, stagedFiles, signup, shopMaker, run, steps, repairs, repairStore, accounts, accountStores, shopAccess, driftWatch, morning, room, controls, backup, support, appMakers, appStore, appInstalls, appInstallStores, appAlertStores, socialConnections, adRecords, marketRecords, chitchatsStores, recovery, platformState, activity, door, routes, ask, invites, accessRequests,
     deliveryStats, liveSales, siteVisits, shopMail, waitingEmails, timeline, jobs, jobRuns, jobsPage, notes,
-    errorStore, errorBook, autopilot, autopilotStore, morningNote, shopErrors, pressMessages, pressMessageStore, letters, letterStore, letterPhotos, reports, reportStore, disputes, disputeStore, ideas, ideaStore, helpPages, helpStores, books, costStore, plannedWork, marketing, marketingStores, costsDesk, dataExports, exportStorage,
+    errorStore, errorBook, autopilot, autopilotStore, morningNote, shopErrors, pressMessages, pressMessageStore, letters, letterStore, letterPhotos, reports, reportStore, takeDowns, takeDownStore, disputes, disputeStore, ideas, ideaStore, helpPages, helpStores, books, costStore, plannedWork, marketing, marketingStores, costsDesk, dataExports, exportStorage,
     /** The shop's own database as the platform wrote it: a document, or null. */
     doc: (shopId, path) => services.world.docs.get(`${shopId} ${path}`) ?? null,
     // Income over time, why presses leave and failed plan payments (19.7-19.9), and their nightly run.

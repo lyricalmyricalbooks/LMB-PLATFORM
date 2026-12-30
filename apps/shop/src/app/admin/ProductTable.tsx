@@ -8,6 +8,7 @@ import {
   cellKey, cellValue, realEdits, tableProblems, tableRows, undoEdits,
   type TableEdits, type TableField, type TableRow,
 } from "./tableEdit";
+import { useTakenDown } from "./takenDownApi";
 import { AmountInput } from "./riso/AmountInput";
 
 const HEADS: { field: TableField; label: string; num?: boolean }[] = [
@@ -27,7 +28,8 @@ export function ProductTable({ books, categories, linked, onSaved, onDirty }: {
   onSaved: () => Promise<void>;
   onDirty?: (dirty: boolean) => void;
 }) {
-  const rows = useMemo(() => tableRows(books, { linked, categories }), [books, linked, categories]);
+  const takenDown = useTakenDown();
+  const rows = useMemo(() => tableRows(books, { linked, categories, takenDown }), [books, linked, categories, takenDown]);
   const [edits, setEdits] = useState<TableEdits>({});
   const [saving, setSaving] = useState(false);
   const [undo, setUndo] = useState<{ edits: TableEdits; count: number } | null>(null);

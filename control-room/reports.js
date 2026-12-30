@@ -24,7 +24,7 @@ const DAY = 86_400_000;
 export const KEEP_DAYS = 365;
 /** One address can send this many in a day, and gets this many emails back. */
 const MOST_A_DAY = 5;
-export const DECISIONS = Object.freeze({ fixed: "The shop fixed it", nothing: "Nothing was wrong", closed: "The shop was closed", other: "Other" });
+export const DECISIONS = Object.freeze({ fixed: "The shop fixed it", nothing: "Nothing was wrong", removed: "The product was taken down", closed: "The shop was closed", other: "Other" });
 
 const line = (value, most) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, most) : "");
 const text = (value, most) => (typeof value === "string" ? value.replace(/\r\n?/g, "\n").trim().slice(0, most) : "");

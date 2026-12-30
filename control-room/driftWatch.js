@@ -27,6 +27,7 @@
 //   stockroomData optional: ready, get (the stockroom's own database). Fair till checkouts count as orders, so a press
 //                that sells mostly at fairs isn't read as drifting.
 //   reports      optional: forget(), who reported a shop is forgotten a year after it was closed (reports.js)
+//   takeDowns    optional: check(), a product taken down that is on sale again is said on Today (takeDowns.js)
 //   liveSales    optional: forget(beforeIso), the Live page's lines (live.js)
 //   shopAccess   signInSafety(shopId, emails) -> [{ email, found, lastSignInAt }] (optional; a failure means "not known")
 //   memberships  listByShop(shopId) -> [{ email }] (optional)
@@ -102,7 +103,7 @@ export function driftOf({ recent, before, lastSignInAt, sellingWeeks }, nowMs) {
 /** A shop the watch looks at: paying, live, not closed, not the test shop. */
 export const watched = (row) => row?.testShop !== true && row?.status === "live" && !row.closure && PAYING.has(row.billing?.status);
 
-export function createDriftWatch({ registry, shopData, stockroomData = null, shopAccess = null, memberships = null, email, settings = {}, liveSales = null, reports = null, now = () => new Date() }) {
+export function createDriftWatch({ registry, shopData, stockroomData = null, shopAccess = null, memberships = null, email, settings = {}, liveSales = null, reports = null, takeDowns = null, now = () => new Date() }) {
   // The fair till's history, for both counts of a shop's orders in one sweep: read once a shop.
   let till = { shopId: null, hist: null };
   async function tillOf(row) {
@@ -235,6 +236,8 @@ export function createDriftWatch({ registry, shopData, stockroomData = null, sho
       // The Live page's lines are only for the last few days (live.js).
       try { await liveSales?.forget(new Date(nowMs - KEEP_DAYS * DAY).toISOString()); } catch (failure) { tally.failed.push({ shopId: "live", error: failure.message }); }
       try { await reports?.forget(); } catch (failure) { tally.failed.push({ shopId: "reports", error: failure.message }); }
+      // A product Colophon took down that is on sale again (takeDowns.js): only read here, and said on Today.
+      try { await takeDowns?.check(); } catch (failure) { tally.failed.push({ shopId: "take-downs", error: failure.message }); }
       for (const row of await registry.listShops()) {
         try {
           if (await checkMove(row, nowMs)) tally.movesStuck += 1;
