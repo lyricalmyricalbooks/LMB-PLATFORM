@@ -216,3 +216,39 @@ test("the sets a product is part of are named before it comes down", async () =>
   await w.shopData.set("moth", "books/pair", { title: "Pair", status: "published", bundleItems: [{ bookId: "mug" }] });
   assert.deepEqual((await w.desk.find(ADMIN, { q: "red mug", shopId: "moth" })).products.map((p) => p.sets), [["Pair"]]);
 });
+
+test("a product put back while the daily look is going on stays put back", async () => {
+  const w = await world();
+  const { id } = await w.desk.down(ADMIN, down());
+  await w.shopData.set("moth", TAKEN_DOWN_DOC, { items: {} });
+  for (const when of ["before", "after"]) {
+    await w.store.update(id, (row) => ({ ...row, state: "down", back: null }));
+    await w.shopData.set("moth", TAKEN_DOWN_DOC, { items: {} });
+    const real = w.store.get;
+    let asked = 0;
+    // The put-back lands just before the look reads the decision, or just after.
+    w.store.get = async (key) => {
+      asked += 1;
+      if (asked === (when === "before" ? 1 : 2)) await w.store.update(id, (row) => ({ ...row, state: "back" }));
+      return real(key);
+    };
+    await w.desk.check();
+    w.store.get = real;
+    assert.deepEqual(Object.keys(await w.list()), [], when);
+  }
+});
+
+test("with more taken down than one day's look can hold, every one still gets its turn", async () => {
+  const w = await world();
+  const { id } = await w.desk.down(ADMIN, down());
+  const row = await w.store.get(id);
+  await w.store.remove(id);
+  for (let i = 0; i < 205; i += 1) await w.store.create(`moth_${i}`, { ...row, id: `moth_${i}`, productId: `p${i}`, title: `Thing ${i}` });
+  await w.store.create(id, row);
+  await w.shopData.set("moth", "books/knife", { title: "Switchblade", status: "published" });
+  await w.desk.check();
+  w.ms += 86_400_000;
+  await w.desk.check();
+  assert.ok((await w.store.list()).every((one) => one.lookedAt));
+  assert.deepEqual((await w.desk.waiting()).map((n) => n.id), [id]);
+});

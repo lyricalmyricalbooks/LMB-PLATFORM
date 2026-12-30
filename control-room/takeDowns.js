@@ -127,6 +127,14 @@ export function createTakeDowns({ admins, registry, shopData, auditLog, store, i
 
   const need = async (id) => (typeof id === "string" && id ? await store.get(id) : null) ?? (() => { throw new ControlError(404, "That product isn't on the list any more."); })();
 
+  /** Puts a missing line back on the shop's list, unless the product was put back while this look was going on. */
+  async function holdAgain(item) {
+    const isDown = async () => (await store.get(item.id))?.state === "down";
+    if (!(await isDown())) return;
+    await writeLine(item, true);
+    if (!(await isDown())) await writeLine(item, false);
+  }
+
   return {
     async read(claims) {
       adminBy(claims);
@@ -254,12 +262,14 @@ export function createTakeDowns({ admins, registry, shopData, auditLog, store, i
       const shops = new Map((await registry.listShops()).map((row) => [row.shopId, row]));
       const all = await store.list();
       for (const item of all) if (!shops.has(item.shopId) || shops.get(item.shopId).status === "deleted") await store.remove(item.id);
-      const down = all.filter((item) => item.state === "down" && shops.get(item.shopId)?.status === "live").slice(0, MOST_CHECKED);
+      // The longest unlooked-at first, so with more than one day's worth every one still gets its turn.
+      const down = all.filter((item) => item.state === "down" && shops.get(item.shopId)?.status === "live").sort((a, b) => String(a.lookedAt ?? "").localeCompare(String(b.lookedAt ?? ""))).slice(0, MOST_CHECKED);
       const selling = new Map();
       for (const item of down) {
         try {
+          await store.update(item.id, (now) => (now?.state === "down" ? { ...now, lookedAt: at() } : null));
           if (!selling.has(item.shopId)) selling.set(item.shopId, await shopData.find(item.shopId, "books", { where: [["status", "==", "published"]], limit: PRODUCTS_READ, select: ["title", "slug", "status"] }));
-          if (!Object.hasOwn((await shopData.get(item.shopId, TAKEN_DOWN_DOC))?.items ?? {}, item.productId)) await writeLine(item, true);
+          if (!Object.hasOwn((await shopData.get(item.shopId, TAKEN_DOWN_DOC))?.items ?? {}, item.productId)) await holdAgain(item);
           const { onSale: back } = await standing(item);
           const twin = selling.get(item.shopId).find((book) => book.id !== item.productId && sameTitle(book.data?.title) === sameTitle(item.title));
           const copy = twin ? { productId: twin.id, title: line(twin.data.title, 160) } : null;
