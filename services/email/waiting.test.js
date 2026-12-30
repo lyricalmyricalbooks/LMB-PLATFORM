@@ -278,3 +278,21 @@ test("trying again takes it off the line, and one that may have arrived waits fo
   assert.equal(w.google.delivered.length, 1);
   assert.deepEqual(await w.email.sendWaitingNow("billing/b"), { sent: true });
 });
+
+test("an account that moves, or goes, while its email is being tried", async () => {
+  for (const [to, left] of [["new@example.com", ["new@example.com"]], [null, []]]) {
+    const w = make({ answers: [...threeBusy, ...threeBusy] });
+    await assert.rejects(w.bill());
+    w.clock.ms += HOUR;
+    let open;
+    const gate = new Promise((done) => { open = done; });
+    const fetch = w.google.fetch;
+    w.google.fetch = async (...args) => { await gate; return fetch(...args); };
+    const round = w.email.drainOutbox();
+    await new Promise((done) => setTimeout(done, 5));
+    await w.email.moveWaiting("owner@example.com", to);
+    open();
+    assert.equal((await round).retry, 1);
+    assert.deepEqual([...w.outbox.items.values()].map((item) => item.to), left);
+  }
+});

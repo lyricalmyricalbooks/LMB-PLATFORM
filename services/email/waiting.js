@@ -63,6 +63,13 @@ export function claimed(item, ms) {
 
 export const againAt = (tries, ms) => new Date(ms + TRY_AGAIN_MINUTES[Math.min(tries, TRY_AGAIN_MINUTES.length - 1)] * 60_000).toISOString();
 
+/**
+ * What stays in line after a try that didn't go. The address is the one it has now, not the one it was taken with: an
+ * account may have moved meanwhile. null when it is to leave: somebody let it go, or it was about an account that is gone.
+ */
+export const putBack = (current, item) => (!current || current.leaves ? null : { ...item, to: current.to, toKey: current.toKey ?? null, leaves: undefined, sendingUntil: undefined });
+const plain = (item) => Object.fromEntries(Object.entries(item).filter(([, value]) => value !== undefined));
+
 /** An email in line as the control room shows it: never its body. */
 export const waitingRow = (item) => ({
   id: item.id, kind: item.kind, name: emailEntry(item.kind)?.name ?? item.kind, to: item.to, shopId: item.shopId ?? null,
@@ -85,9 +92,23 @@ export function firestoreWaiting(firestore) {
     }),
     /** Off the line, unless it's going out right now. True when it's gone. */
     drop: (id, ms) => firestore.transaction(async (tx) => {
-      const { busy } = claimed(await tx.get(path(id)), ms);
-      if (!busy) tx.remove(path(id));
+      const item = await tx.get(path(id));
+      const { busy } = claimed(item, ms);
+      // Going out this moment: if that doesn't work, it leaves then.
+      if (busy) tx.set(path(id), { ...item, leaves: true });
+      else tx.remove(path(id));
       return !busy;
+    }),
+    /** After a try that didn't go. */
+    back: (id, item) => firestore.transaction(async (tx) => {
+      const next = putBack(await tx.get(path(id)), item);
+      if (next) tx.set(path(id), plain(next));
+      else tx.remove(path(id));
+    }),
+    /** A new address, whether it's going out this moment or not. */
+    readdress: (id, to) => firestore.transaction(async (tx) => {
+      const item = await tx.get(path(id));
+      if (item) tx.set(path(id), { ...item, to, toKey: to.toLowerCase() });
     }),
     /** Everything for one address, one shop, or keys that start alike: asked for by name, so a long line hides none. */
     find: async ({ to, shopId, start }) => (await firestore.query(WAITING, { where: to ? [["toKey", "==", to]] : shopId ? [["shopId", "==", shopId]] : [["id", ">=", start], ["id", "<", `${start}\uf8ff`]], limit: 5000 })).map((row) => row.data),
@@ -104,7 +125,9 @@ export function memoryWaiting() {
     put: async (id, item) => void items.set(id, structuredClone(item)),
     remove: async (id) => void items.delete(id),
     claim: async (id, ms) => { const answer = claimed(structuredClone(items.get(id) ?? null), ms); if (answer.item) items.set(id, structuredClone(answer.item)); return answer; },
-    drop: async (id, ms) => { const { busy } = claimed(items.get(id), ms); if (!busy) items.delete(id); return !busy; },
+    drop: async (id, ms) => { const { busy } = claimed(items.get(id), ms); if (busy) items.set(id, { ...items.get(id), leaves: true }); else items.delete(id); return !busy; },
+    back: async (id, item) => { const next = putBack(items.get(id), structuredClone(item)); if (next) items.set(id, plain(next)); else items.delete(id); },
+    readdress: async (id, to) => { if (items.has(id)) items.set(id, { ...items.get(id), to, toKey: to.toLowerCase() }); },
     find: async ({ to, shopId, start }) => [...items.values()].filter((item) => (to ? item.toKey === to : shopId ? item.shopId === shopId : item.id.startsWith(start))).map((item) => structuredClone(item)),
     listDue: async (iso, limit = PER_RUN) => [...items.values()].filter((item) => item.nextAt <= iso).slice(0, limit).map((item) => structuredClone(item)),
     list: async (limit = 500) => [...items.values()].slice(0, limit).map((item) => structuredClone(item)),
