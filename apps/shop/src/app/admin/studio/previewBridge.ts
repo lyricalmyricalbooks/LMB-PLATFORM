@@ -207,8 +207,9 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   function findNode(key){var all=Array.from(document.querySelectorAll(NODE)).filter(function(n){return nodeKey(n)===key;});return all.find(shown)||all[0]||null;}
   function nodeLabel(n){return n.getAttribute('data-studio-label')||sid(n)&&nameOf(null,n)||'Section';}
   // A part taller than the screen shows from its top, clear of a header that stays put; anything else sits in the middle.
+  // A header that stays put is always in sight, so it shows as it opens the page: with its photo under it, at its full height.
   function reveal(n){var r=n.getBoundingClientRect(),h=document.querySelector('header'),bar=h&&/sticky|fixed/.test(getComputedStyle(h).position)?h.getBoundingClientRect().height:0;
-    if(r.height>innerHeight-bar-120)window.scrollTo({top:Math.max(0,r.top+window.scrollY-bar-24),behavior:'smooth'});else n.scrollIntoView({behavior:'smooth',block:'center'});}
+    if(bar&&h.contains(n))window.scrollTo({top:0,behavior:'smooth'});else if(r.height>innerHeight-bar-120)window.scrollTo({top:Math.max(0,r.top+window.scrollY-bar-24),behavior:'smooth'});else n.scrollIntoView({behavior:'smooth',block:'center'});}
   function elementInfo(n,type){return {type:type,key:nodeKey(n),label:n.getAttribute('data-studio-label')||'',target:n.getAttribute('data-studio-target')||'',region:n.getAttribute('data-store-region')||'',text:wordsOf(n).slice(0,2000)};}
   // The words of a part, one line for each piece of text: "Format" beside "Paperback" is not "FormatPaperback", and a label is told from a sentence.
   function wordsOf(n){var w=document.createTreeWalker(n,4),out=[];while(w.nextNode()){if(/^(STYLE|SCRIPT)$/.test(w.currentNode.parentNode.nodeName))continue;var t=w.currentNode.nodeValue.replace(/\s+/g,' ').trim();if(t)out.push(t);}return out.join('\n');}
