@@ -14,6 +14,7 @@
 //
 // Pure: no DOM, no state.
 
+import { toCents } from './cents.js';
 import { IN_PERSON_CHANNELS } from './market-day.js';
 import { HOME_CURRENCY } from './shop-profile.js';
 
@@ -99,7 +100,7 @@ export function inPersonDailyLines(sales, { tax = null, currency = 'CAD' } = {})
   const gross = new Map();
   for (const sale of sales || []) {
     const day = String(sale.date || '').slice(0, 10);
-    const cents = Math.round((Number(sale.amount) || 0) * 100);
+    const cents = toCents(sale.amount);
     if (!day || !cents) continue;
     gross.set(day, (gross.get(day) || 0) + cents);
   }

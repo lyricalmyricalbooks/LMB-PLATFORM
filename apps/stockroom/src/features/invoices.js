@@ -86,6 +86,7 @@ import {
   putCurrencyFirst,
   setSelectCurrency,
 } from '../lib/money.js';
+import { HOME_CURRENCY } from '../lib/shop-profile.js';
 import { describeReminderArming, invoiceReminderState, reminderSettings } from '../lib/payment-reminders.js';
 import { pdfLinkPlacements, pdfSafeLinkUrl } from '../lib/pdf-links.js';
 import { followableUrl } from '../lib/receipt-links.js';
@@ -545,7 +546,7 @@ function fillInvoiceEditorFromTrade(draft) {
   $('inv-notes').value = draft.notes || '';
   $('inv-terms').value = draft.terms || $('inv-terms').value;
   if ($('inv-currency')) {
-    setSelectCurrency($('inv-currency'), draft.currencyCode || 'CAD');
+    setSelectCurrency($('inv-currency'), draft.currencyCode || HOME_CURRENCY);
     $('inv-discount-sym').textContent = getSym(getInvoiceCurrency());
   }
   if (draft.dueDate) $('inv-due').value = draft.dueDate;

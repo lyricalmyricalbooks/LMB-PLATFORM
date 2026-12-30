@@ -536,8 +536,9 @@ export function summarizeRecurring(subs, rates = {}, base = HOME_CURRENCY, now =
     const after = live.reduce((sum, l) => sum + monthlyEquivalentOn(l.sub, out.upcomingChange.date) * l.rate, 0);
     out.monthlyBaseAfterChange = roundCents(after);
   }
-  out.monthlyBase = roundCents(out.monthlyBase);
+  // The year first: twelve times a rounded month turns a 100.00 yearly plan into 99.96.
   out.annualBase = roundCents(out.monthlyBase * 12);
+  out.monthlyBase = roundCents(out.monthlyBase);
   return out;
 }
 
