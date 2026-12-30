@@ -590,7 +590,7 @@ export const WORDS: Record<string, string> = {
   openingNames: "Wir öffnen sehr bald",
   openingBands: "Gutes braucht seine Zeit",
   openingCards: "Wird verpackt\nUnterwegs\nNicht mehr lange\nDas Warten lohnt sich\nGleich so weit\nFast fertig\nNur noch kurz\nJeden Tag so weit\nSehr bald",
-  openingStepsTitle: "Wie es weitergeht",
+  openingStepsTitle: "So geht es weiter",
   openingSteps: "Jetzt: Wir verpacken die ersten Sachen.\nBald: Die Türen öffnen sich.\nDann: Sie erfahren es zuerst.\nDanach: Das ganze Jahr Neues.",
   openingBoxTitle: "Sehen Sie es als Erste",
   openingBoxLine: "Hinterlassen Sie Ihre E-Mail-Adresse und wir schreiben Ihnen, wenn wir öffnen.",

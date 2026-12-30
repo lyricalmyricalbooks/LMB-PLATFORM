@@ -29,7 +29,7 @@ export default {
       { key: "openingNames", label: "Large words, one for each picture", default: "We open very soon", hint: "Used by websites that open with four large words." },
       { key: "openingBands", label: "Large words, one for each colour", default: "Good things take time", hint: "Used by websites made of four bands of colour." },
       { key: "openingCards", label: "Words under the wrapped things, one on each line", default: "Being wrapped\nOn its way\nNot long now\nWorth the wait\nAlmost there\nNearly ready\nJust a bit\nAny day now\nVery soon", multiline: true },
-      { key: "openingStepsTitle", label: "What happens next: title", default: "What happens next" },
+      { key: "openingStepsTitle", label: "What happens next: title", default: "What's next" },
       { key: "openingSteps", label: "What happens next: one step on each line", default: "Now: We wrap the first things.\nSoon: The doors open.\nThen: You hear about it first.\nAfter: New things, all year.", multiline: true, hint: "A short word, a colon and what happens." },
       { key: "openingBoxTitle", label: "“Tell me when” window: title", default: "Be the first to see it" },
       { key: "openingBoxLine", label: "“Tell me when” window: line", default: "Leave your email and we'll write when we open.", multiline: true },
