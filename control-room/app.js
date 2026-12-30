@@ -888,6 +888,28 @@ function feeForm(record) {
   return form;
 }
 
+/** The shop's name, and the language Colophon writes to it in (shopBasics.js). */
+function shopNameForm(record, onChanged) {
+  const name = el("input", { className: "rp-input", name: "name", maxLength: 80, required: true, value: record.pressName ?? "", autocomplete: "off" });
+  return basicsForm(record, onChanged, [el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "Name" }), name),
+    el("p", { className: "rp-hint", textContent: "It’s here, on its plan’s emails, and on the emails its customers get. The name on its website is the owner’s to change." })], "Change the name", () => ({ name: name.value }), (done) => `It’s ${done.name} now.`);
+}
+function shopLanguageForm(record, onChanged) {
+  const pick = el("select", { className: "rp-select", name: "language" }, ...[["en", "English"], ["fr", "French"], ["auto", "Automatic: French then English in Quebec"]].map(([value, textContent]) => el("option", { value, textContent })));
+  pick.value = record.emailLanguage === "fr+en" ? "auto" : record.emailLanguage === "fr" ? "fr" : "en";
+  return basicsForm(record, onChanged, [el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "Language" }), pick)], "Change the language", () => ({ language: pick.value }), () => "Colophon’s next email goes in that language.");
+}
+function basicsForm(record, onChanged, parts, words, read, saidWords) {
+  const form = el("form", { className: "cr-form" }, ...parts, el("div", {}, el("button", { type: "submit", className: "rp-btn rp-btn-secondary", textContent: words })));
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submit = form.querySelector("button");
+    submit.disabled = true;
+    try { const done = await api("POST", "/control/shop-basics", { shopId: record.shopId, ...read() }); status.textContent = saidWords(done); await onChanged(); } catch (failure) { status.textContent = failure.message; submit.disabled = false; }
+  });
+  return form;
+}
+
 // The shop's own clock: its day, sale and release dates, the end day of its codes and its morning emails.
 /** The zones the control room offers: this browser's list, with the shop's own and the usual North American ones. */
 function timeZoneChoices(current) {
@@ -2111,7 +2133,7 @@ function setupTab(shop, page, recordPart, forget, address, [left, right]) {
   const paint = () => {
     const top = recordPart((record) => {
       const again = () => { forget(); return paint(); };
-      const about = renderAbout({ el, record, shop, day: dateOnly, languages: EMAIL_LANGUAGE_WORDS, clock: timeZoneForm(record, again), google: record.google ? googleView(record, again) : null, sample: emailSampleView(record.emailSample), updates: updatePick(shop), facts: [
+      const about = renderAbout({ el, record, shop, day: dateOnly, languages: EMAIL_LANGUAGE_WORDS, clock: timeZoneForm(record, again), name: shopNameForm(record, again), language: shopLanguageForm(record, again), google: record.google ? googleView(record, again) : null, sample: emailSampleView(record.emailSample), updates: updatePick(shop), facts: [
         ["Shop id", shop.shopId], ["Status", shop.closed ? `Closed by ${shop.closed.by}` : shop.status ?? "?"], ["Version", record.version ?? shop.version ?? "None yet"],
         shop.paymentsMoved ? ["Cards moved", PAYMENT_WORDS[shop.paymentsMoved.to]] : null,
         shop.healthScore ? ["Health score", `${shop.healthScore.score} of 100${shop.healthScore.deductions?.length ? `: ${shop.healthScore.deductions.map((d) => d.reason).join(", ")}` : ""}`] : null,
@@ -3179,7 +3201,7 @@ const settingWords = (path) => PRICE_TILES.map((t) => t.fields[path]?.[0]).find(
 
 // ── History (plan 9.9): read only. ──
 const ACTIVITY_WORDS = {
-  "settings-changed": "changed the platform settings", "emails-sent-again": "sent the shop's stuck emails again", "waitlist-invite": "invited someone from the waitlist", "payment-reminder": "sent a payment reminder", "saved-replies": "changed the saved replies", "first-sale-tips": "sent first-sale tips", "today-note": "wrote a note on Today", "switch-set": "set a switch", "time-zone-set": "changed a shop's time zone",
+  "settings-changed": "changed the platform settings", "shop-renamed": "renamed a shop", "shop-language": "changed the language Colophon writes to a shop in", "emails-sent-again": "sent the shop's stuck emails again", "waitlist-invite": "invited someone from the waitlist", "payment-reminder": "sent a payment reminder", "saved-replies": "changed the saved replies", "first-sale-tips": "sent first-sale tips", "today-note": "wrote a note on Today", "switch-set": "set a switch", "time-zone-set": "changed a shop's time zone",
   "act-as": "opened the shop's admin as support", "two-step-reset": "turned off two-step sign-in for someone", "test-shop-reset": "reset the test shop's sample data", "test-shop-scenario": "switched the test shop's mode", "google-run-again": "ran a Google step again", "shop-closed": "closed the shop", "shop-reopened": "opened the shop again",
   "newsletter-resumed": "turned the newsletter back on", "fee-change-scheduled": "changed the fee on each order (starts in 30 days)",
   "fee-change-cancelled": "cancelled a waiting fee change", "new-shop-switch": "changed what new shops start with", "signup-retry": "tried making the shop again", "plan-change-retry": "tried the plan change again",

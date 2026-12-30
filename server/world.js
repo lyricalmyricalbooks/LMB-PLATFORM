@@ -163,6 +163,7 @@ import { createDisputes, disputeRoutes } from "../control-room/disputes.js";
 import { createReports, reportPublicRoutes, reportRoutes } from "../control-room/reports.js";
 import { createTakeDowns, takeDownRoutes } from "../control-room/takeDowns.js";
 import { createPrivacyDesk, forgetPerson, privacyRoutes } from "../control-room/privacyDesk.js";
+import { createShopBasics, shopBasicsRoutes } from "../control-room/shopBasics.js";
 import { shopSalesRoutes } from "../control-room/salesMonths.js";
 import { bookRoutes, createBooks } from "../control-room/books.js";
 import { createIdeas, ideaRoutes } from "../control-room/ideas.js";
@@ -632,6 +633,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     waitlist, invites, support: supportStore, reports: reportStore, recoveries: recoveryStore, devices: firestoreDevices(platform), emailLog: sentLog, waiting: waitingEmails, email, authUsers: platformAuthUsers({ fetch, token, projectId }),
     blockList, notes: personNotes, platformDomain: settings.senderEmail.split("@")[1] ?? "", activity, now,
   });
+  const shopBasics = createShopBasics({ admins, registry, billing, signups: stores.signups, auditLog, activity, now });
   const privacyDesk = createPrivacyDesk({ admins, registry, store: firestorePrivacyRequests(platform), everything: peopleDesk.everything, accountOf: peopleDesk.accountOf, deletion, email, activity, platform: settings.platformName, now,
     forget: forgetPerson({ waitlist, presses: firestoreFrontDoorStores(platform).presses, stagedFiles, notes: (address) => personNotes.remove(personId(address)) }) });
   const emailSetup = createEmailSetup({
@@ -836,6 +838,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...reportRoutes(reports),
     ...takeDownRoutes(takeDowns),
     ...privacyRoutes(privacyDesk),
+    ...shopBasicsRoutes(shopBasics),
     ...shopSalesRoutes({ registry, admins, now }),
     ...ideaRoutes(ideas),
     ...helpPageRoutes(helpPages),

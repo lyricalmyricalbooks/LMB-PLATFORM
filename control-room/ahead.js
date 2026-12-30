@@ -6,7 +6,7 @@
 // to Today's list when their day is here.
 //
 //   GET  /api/control/ahead               { items: [{ id, kind, at | on, title, words, shopId?, name?, website?, go? }], dates }
-//   POST /api/control/ahead/save          { id?, title, on, note?, every? }   every: "", month, quarter or year
+//   POST /api/control/ahead/save          { id?, title, on, note?, every? }   every: "", month, quarter or year; on "" is any time
 //   POST /api/control/ahead/done          { id }   gone, or moved on to its next turn when it repeats
 //   POST /api/control/ahead/remove        { id }
 import { randomBytes } from "node:crypto";
@@ -92,15 +92,18 @@ export function createAhead({ admins, registry, state, letters = null, people = 
       const by = adminOf(claims, admins, nowMs());
       const words = oneLine(title, 90);
       if (!words) throw new ControlError(400, "Write what the date is for.");
-      if (!isDay(on)) throw new ControlError(400, "Pick a day.");
+      // No day: it stands on Today's list from now until it's done.
+      const anytime = on === "" || on === null;
+      if (!anytime && !isDay(on)) throw new ControlError(400, "Pick a day.");
       if (every && !Object.hasOwn(EVERY, every)) throw new ControlError(400, "Pick how often again.");
+      if (anytime && every) throw new ControlError(400, "Pick the first day, so it knows when to come back.");
       const dates = await read();
       const was = id ? dates.find((d) => d.id === id) : null;
       if (id && !was) throw new ControlError(404, "That date isn't there any more.");
       if (!was && dates.length >= MOST_DATES) throw new ControlError(409, `${MOST_DATES} dates is the most. Take off some you no longer need.`);
       // The words of a date changed while it stands on a shorter month's last day: it still goes back to the 31st.
       const first = was && was.on === on && (was.every ?? "") === every ? was.first ?? on : on;
-      const date = { id: was?.id ?? randomBytes(6).toString("hex"), title: words, note: oneLine(note, 200), on, every: every || null, first, by, savedAt: now().toISOString() };
+      const date = { id: was?.id ?? randomBytes(6).toString("hex"), title: words, note: oneLine(note, 200), on: anytime ? "" : on, every: every || null, first: anytime ? "" : first, by, savedAt: now().toISOString() };
       await write(was ? dates.map((d) => (d === was ? date : d)) : [...dates, date]);
       return { date };
     },
@@ -112,9 +115,9 @@ export function createAhead({ admins, registry, state, letters = null, people = 
       return [{ ...d, on }];
     }),
     remove: (claims, { id } = {}) => change(claims, id, () => []),
-    /** For Today's list: your own dates whose day is here. */
+    /** For Today's list: your own dates whose day is here, and what has no day. */
     async due() {
-      return (await read()).filter((d) => started(d.on, nowMs())).map(({ id, title, note, on, every }) => ({ id, title, note, on, every }));
+      return (await read()).filter((d) => !d.on || started(d.on, nowMs())).map(({ id, title, note, on, every }) => ({ id, title, note, on, every }));
     },
   };
 }

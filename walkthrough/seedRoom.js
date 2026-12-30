@@ -456,9 +456,9 @@ export async function seedRoom(world) {
   ].entries()) await world.costStore.create(`walk-cost-${i + 1}`, { id: `walk-cost-${i + 1}`, what, kind, other: "", cents, on: dayOf(days), every: every || null, until: until ? dayOf(until) : null, note: "", at: daysAgo(days), by: "admin@example.com" });
   const work = new Date(Date.parse(daysAgo(-5))); work.setUTCHours(11, 0, 0, 0);
   await world.plannedWork.save(admin(), { what: "admin", startsAt: work.toISOString(), minutes: 60 });
-  // Your own dates (control-room/ahead.js): none is due yet, so Today stays as it was.
-  await world.platformState.set("own-dates", { dates: [["salestax", "File the sales tax return", "Everything it needs is in Money, Sales tax.", 5, "quarter"], ["fair", "Makers’ fair, a table for Colophon", "Bring the QR cards.", 19, ""], ["insurance", "Renew the business insurance", "", 46, "year"]]
-    .map(([id, title, note, ahead, every]) => ({ id: `walk-${id}`, title, note, on: dayOf(-ahead), every, savedAt: daysAgo(8), by: "admin@example.com" })) });
+  // Your own dates (control-room/ahead.js): one with no day, on Today's list now, and three to come.
+  await world.platformState.set("own-dates", { dates: [["any", "Call the printer about the new boxes", "", null, ""], ["salestax", "File the sales tax return", "Everything it needs is in Money, Sales tax.", 5, "quarter"], ["fair", "Makers’ fair, a table for Colophon", "Bring the QR cards.", 19, ""], ["insurance", "Renew the business insurance", "", 46, "year"]]
+    .map(([id, title, note, ahead, every]) => ({ id: `walk-${id}`, title, note, on: ahead === null ? "" : dayOf(-ahead), every, savedAt: daysAgo(8), by: "admin@example.com" })) });
   await world.morning.run();
   // On your phone: one phone, and two troubles that were put right (services/ownerAlerts).
   await world.platformState.set("ownerAlerts", { phones: [{ id: "walk-phone", label: "iPhone", email: "admin@example.com", addedAt: daysAgo(12), endpoint: "https://web.push.apple.com/walk", keys: {} }] });

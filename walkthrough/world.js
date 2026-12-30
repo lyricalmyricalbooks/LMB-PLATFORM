@@ -102,6 +102,7 @@ import { createDisputes, disputeRoutes } from "../control-room/disputes.js";
 import { createReports, reportPublicRoutes, reportRoutes } from "../control-room/reports.js";
 import { createTakeDowns, takeDownRoutes } from "../control-room/takeDowns.js";
 import { createPrivacyDesk, forgetPerson, privacyRoutes } from "../control-room/privacyDesk.js";
+import { createShopBasics, shopBasicsRoutes } from "../control-room/shopBasics.js";
 import { shopSalesRoutes } from "../control-room/salesMonths.js";
 import { bookRoutes, createBooks } from "../control-room/books.js";
 import { createIdeas, ideaRoutes } from "../control-room/ideas.js";
@@ -452,6 +453,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     waitlist, invites: waitlistInvites, support: supportStore, reports: { list: () => reportStore.list() }, recoveries: recoveryStore, devices: deviceStore, emailLog: email.emailLog, waiting: waitingEmails, email, authUsers, blockList, notes: personNotes, activity, now: clock.date,
   });
   const privacyStore = fakeLetters();
+  const shopBasics = createShopBasics({ admins, registry, billing, signups: stores.signups, auditLog, activity, now: clock.date });
   const privacyDesk = createPrivacyDesk({ admins, registry, store: privacyStore, everything: peopleDesk.everything, accountOf: peopleDesk.accountOf, deletion, email, activity, platform: settings.platformName, now: clock.date,
     forget: forgetPerson({ waitlist, presses: frontDoorStores.presses, stagedFiles, notes: (address) => personNotes.remove(personId(address)) }) });
   const emailSetup = createEmailSetup({ admins, email, emailSwitch, waiting: waitingEmails, state: platformState, activity, now: clock.date, check: async () => {
@@ -635,6 +637,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...reportRoutes(reports),
     ...takeDownRoutes(takeDowns),
     ...privacyRoutes(privacyDesk),
+    ...shopBasicsRoutes(shopBasics),
     ...shopSalesRoutes({ registry, admins, now: clock.date }),
     ...ideaRoutes(ideas),
     ...helpPageRoutes(helpPages),

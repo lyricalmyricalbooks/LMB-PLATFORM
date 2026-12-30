@@ -72,16 +72,17 @@ export function renderShopAddresses({ el, domains, siteUrl, day, check, answer }
  * About the shop. `clock` and `google` are ready-made and fold out under their rows; `updates` is the pick-list for when it
  * gets updates, or null on a test shop.
  */
-export function renderAbout({ el, record, shop, day, languages, clock, google, sample, updates, facts: lookUp }) {
+export function renderAbout({ el, record, shop, day, languages, clock, name = null, language = null, google, sample, updates, facts: lookUp }) {
   const [sells, filed] = String(record?.sells?.line ?? "").split(" · ");
   const receipts = record?.connections?.receipts;
   const g = record?.google;
   const failed = g?.steps?.filter((s) => s.state === "failed").length;
   return board({ el }, { title: "About the shop" }, rows({ el }, [
+    name ? { mark: "shop", tint: "lilac", title: record?.pressName ?? shop.shopId, sub: "Its name", more: [name] } : null,
     sells ? { mark: "tag", tint: "apricot", title: sells, sub: filed ? `What it sells, ${filed.replace("a new Stripe account is filed as", "filed with Stripe as")}` : "What it sells" } : null,
     record?.region?.country ? { mark: "pin", tint: "sky", title: `${COUNTRIES[record.region.country] ?? record.region.country}, sells in ${record.region.currency}`, sub: "Where it is" } : null,
     record?.timeZone ? { mark: "clock", tint: "mint", title: `${record.timeZone.replace(/^.*\//, "").replace(/_/g, " ")} time`, sub: "Its clock", more: [clock], data: { clock: "" } } : null,
-    { mark: "mail", tint: "lilac", title: capital(String(languages[record?.emailLanguage] ?? "English").replace(/^in /, "")), sub: "Our emails to it", more: sample },
+    { mark: "mail", tint: "lilac", title: capital(String(languages[record?.emailLanguage] ?? "English").replace(/^in /, "")), sub: "Our emails to it", more: [language, sample].flat().filter(Boolean) },
     updates ? { mark: "spark", tint: "mint", title: "When it gets updates", sub: { general: "On the usual day", canary: "A few days early", pinned: "Not until you let it go" }[shop.ring || "general"], action: updates } : null,
     { mark: "search", tint: "sky", title: g ? `Connected${g.accountEmail ? ` as ${g.accountEmail}` : ""}` : "Not connected", sub: "Google", level: failed ? "bad" : null, words: failed ? "Needs a look" : null, more: g ? [google] : [] },
     receipts ? { mark: "file", tint: "apricot", title: receipts.on ? `On since ${day(receipts.since)}` : "Turned off by the shop", sub: `Receipts by email${receipts.on && receipts.today ? `, ${plural(receipts.today, "email")} read today` : ""}` } : null,

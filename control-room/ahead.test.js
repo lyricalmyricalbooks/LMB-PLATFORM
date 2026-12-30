@@ -73,3 +73,19 @@ test("changing the words of a date on the 31st, while it stands on 28 February, 
   await ahead.save(me(), { id: feb.id, title: "Tax return", on: "2027-04-15", every: "month" });
   assert.equal((await ahead.done(me(), { id: feb.id })).date.on, "2027-05-15");
 });
+
+test("something with no day stands on Today's list until it's done, and can be given a day later", async () => {
+  const clock = fakeClock("2026-12-26T15:00:00Z");
+  const ahead = createAhead({ admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: ADMIN_EMAIL }), registry: { listShops: async () => [] }, state: fakePlatformState(), now: clock.date });
+  const me = () => adminClaims(clock);
+  const { date } = await ahead.save(me(), { title: "Call the printer", on: "" });
+  assert.deepEqual((await ahead.due()).map((d) => [d.title, d.on]), [["Call the printer", ""]]);
+  const list = await ahead.list(me());
+  assert.deepEqual([list.items.some((i) => i.own === date.id), list.dates.length], [false, 1]);
+  await assert.rejects(ahead.save(me(), { title: "Tax", on: "", every: "month" }), { status: 400 });
+  await ahead.save(me(), { id: date.id, title: "Call the printer", on: "2027-01-20" });
+  assert.deepEqual(await ahead.due(), []);
+  const { date: again } = await ahead.save(me(), { title: "Tidy up", on: "" });
+  await ahead.done(me(), { id: again.id });
+  assert.deepEqual((await ahead.list(me())).dates.map((d) => d.title), ["Call the printer"]);
+});
