@@ -136,6 +136,14 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Everywhere else", text: "Your home prices, changed into their money at the day's rate.", at: ["$.cp-rest"] },
     ],
   },
+  shopCard: {
+    intro: "A card customers open on their phone. Scan it at the till and the sale is theirs.",
+    parts: [
+      { title: "Who has it", text: "How many customers have the card. Switch it off here and everyone's is kept for later.", at: ["$.sc-main"] },
+      { title: "Scanned at the counter", text: "Sales this month where you scanned a card first.", at: ["Scanned at the counter"] },
+      { title: "How it looks", text: "The colour, the picture and what it shows. Changes reach every card straight away.", at: ["$.sc-look"] },
+    ],
+  },
   points: {
     intro: "Customers earn points when they buy. Enough points turn into money off, sent to them by email.",
     parts: [

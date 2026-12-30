@@ -11,6 +11,7 @@
 "use strict";
 const { giftCardProblem, availableMinor, activeHolds, withHistory, giftCardId, last4, GIFT_CARD_MESSAGES } = require("./giftCards");
 const { giftCardsFor } = require("./privacyData");
+const { cardHolder, countScan } = require("./customerCards");
 
 const KEY = /^[a-z0-9-]{12,60}$/;
 const EMAIL = /^[^\s@/]{1,64}@[^\s@/]{1,190}\.[^\s@/]{2,}$/;
@@ -70,6 +71,13 @@ function tillTabs({ db, requireAdmin, shopTestMode, today, publicErrorMessage, g
     const leftMinor = availableMinor(found, "", now().getTime());
     if (!leftMinor) throw new TillError(GIFT_CARD_MESSAGES.held, 409);
     return { id, last4: last4(code), leftMinor };
+  }
+
+  /** Whose shop card was scanned (customerCards.js), and what they can pay with. */
+  async function person(code) {
+    const who = await cardHolder(db, code);
+    if (!who) throw new TillError("We don't know this card. Find them by name instead.", 404);
+    return { ...who, can: await look(who.email) };
   }
 
   function cleanParts(value) {
@@ -149,9 +157,12 @@ function tillTabs({ db, requireAdmin, shopTestMode, today, publicErrorMessage, g
       const was = tab.exists ? tab.data() : { parts: [], by, at };
       if (was.state === "sold") return;
       if (was.state === "back") throw new TillError("This sale was undone.", 409);
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(body.day) ? body.day : today();
+      const scanned = body.scanned === true && email ? await countScan(db, tx, { email, paidMinor, day, at }) : null;
+      scanned?.();
       tx.set(tabRef(key), {
         ...was, state: "sold", email: email || was.email || "", name: text(body.name, 120) || was.name || "", num: text(body.num, 40), paidMinor,
-        soldBy: text(body.soldBy, 60), day: /^\d{4}-\d{2}-\d{2}$/.test(body.day) ? body.day : today(), updatedAt: at,
+        soldBy: text(body.soldBy, 60), day, ...(scanned ? { scanned: true } : {}), updatedAt: at,
       });
     });
     // Counted once under the sale's key, so a repeat after a dropped answer adds nothing.
@@ -169,6 +180,7 @@ function tillTabs({ db, requireAdmin, shopTestMode, today, publicErrorMessage, g
       const email = lower(body.email);
       if (body.op === "look") { if (!EMAIL.test(email)) throw new TillError("Check the email address."); return res.status(200).json(await look(email)); }
       if (body.op === "card") return res.status(200).json(await card(body.code));
+      if (body.op === "person") return res.status(200).json(await person(body.code));
       if (body.op === "spend") return res.status(200).json(await spend(key, body, by));
       if (body.op === "back") return res.status(200).json(await back(key, by));
       if (body.op === "sold") return res.status(200).json(await sold(key, body, by));

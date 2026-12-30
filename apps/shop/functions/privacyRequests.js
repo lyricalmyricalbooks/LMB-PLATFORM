@@ -205,6 +205,8 @@ function privacyActions({
     const emailHash = crypto.createHash("sha256").update(email).digest("hex");
     const loyalty = await db.collection("loyalty").doc(emailHash).get();
     const loyaltyEntries = loyalty.exists ? (await loyalty.ref.collection("entries").get()).docs : [];
+    // Their shop card (customerCards.js): its code, when they got it and how often it was scanned.
+    const shopCard = await db.collection("shopCards").doc(emailHash).get();
     // The team's booking rule and note about them ("ask for a card", "can't book online"): the shop's own, like the notes.
     const clientRule = scan ? await db.collection("bookingClients").doc(emailHash.slice(0, 32)).get() : null;
     // The product they last looked at, for the "Still on your mind?" email (stillThinking.js).
@@ -269,6 +271,7 @@ function privacyActions({
       tillTabs,
       loyalty,
       loyaltyEntries,
+      shopCard,
       clientRule,
       customerNotes,
       helperNotes,
@@ -321,6 +324,7 @@ function privacyActions({
       // Monthly gifts: the amount, dates and what they wrote; the link keys, card pages and provider ids stay out.
       monthlyGifts: rows(data.pledges || []).map(({ keyHashes, manageKey, sessions, subscription, invoices, checkAfter, mode, ...p }) => p),
       inPerson: rows(data.tillTabs || []).map(({ parts, by, state, ...sale }) => ({ ...sale, paidWith: (parts || []).map(({ kind, minor, last4 }) => ({ kind, minor, ...(last4 ? { last4 } : {}) })) })),
+      shopCard: data.shopCard?.exists ? data.shopCard.data() : null,
       loyaltyPoints: data.loyalty?.exists ? { ...data.loyalty.data(), history: rows(data.loyaltyEntries || []) } : null,
       ...(data.clientRule?.exists ? { bookingRule: data.clientRule.data() } : {}),
       // Memberships: the plan, its state and dates, and the card's last four; the card pages and provider ids stay out.
@@ -455,6 +459,7 @@ function privacyActions({
       for (const d of data.tillTabs || []) ops.push(b => b.update(d.ref, { email: "", name: "" }));
       for (const d of data.loyaltyEntries || []) ops.push(b => b.delete(d.ref));
       if (data.loyalty?.exists) ops.push(b => b.delete(data.loyalty.ref));
+      if (data.shopCard?.exists) ops.push(b => b.delete(data.shopCard.ref));
       if (data.clientRule?.exists) ops.push(b => b.delete(data.clientRule.ref));
       // A used code stays with its order, without the address.
       for (const d of data.personalCodes || []) ops.push(b => (Number(d.data()?.usageCount) > 0 ? b.update(d.ref, { allowedCustomerEmails: "", isActive: false }) : b.delete(d.ref)));

@@ -49,6 +49,7 @@ export function sampleTill(quiet: boolean) {
     updateSetting: async (_key: string, mutate: (current: unknown) => unknown) => { people = await mutate(people); return { status: "saved", value: people }; },
     api: {
       people: async () => PEOPLE, look: async (email: string) => CAN[email] || NONE,
+      person: async (_code: string) => ({ name: "Priya Shah", email: "priya@example.com", can: CAN["priya@example.com"] }),
       card: async (code: string) => ({ id: `scan-${code}`, last4: code.replace(/\W/g, "").slice(-4).toUpperCase(), leftMinor: 1500 }),
       spend: async (key: string, _who: unknown, parts: any) => { told.push(["spend", key, parts]); return { parts }; },
       back: async (key: string) => { told.push(["back", key]); return { ok: true as const }; },

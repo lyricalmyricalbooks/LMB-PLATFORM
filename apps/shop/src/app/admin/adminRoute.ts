@@ -10,7 +10,7 @@ import { DEFAULT_STOCKROOM_PAGE, REORDER_TAB, SALES_TAB, STOCKROOM_TAB, combined
 
 export type AdminRoute = { tab: string; settingsTab?: string; orderId?: string; /** The customer whose page is open: their email in small letters. */ customerKey?: string; giftCardId?: string; subTab?: string; bookId?: string };
 
-export const ADMIN_TABS = ["overview", "helper", "alerts", "help", "analytics", "orders", "repeats", "customers", "trade", "points", "inventory", "catalog", "collections", "filters", "countries", "languages", "launches", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "linkPage", "campaignLinks", "reviews", "messages", "ads", "channels", "socialPosts", "searchCheck", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "design", "settings"] as const;
+export const ADMIN_TABS = ["overview", "helper", "alerts", "help", "analytics", "orders", "repeats", "customers", "trade", "points", "shopCard", "inventory", "catalog", "collections", "filters", "countries", "languages", "launches", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "linkPage", "campaignLinks", "reviews", "messages", "ads", "channels", "socialPosts", "searchCheck", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "design", "settings"] as const;
 /** Old Settings page ids that now open another page (Email sender was merged into the one email page). */
 // QuickBooks moved into Settings › Apps (12 November 2026): its old address opens Apps with QuickBooks open.
 export const SETTINGS_TAB_ALIASES: Record<string, string> = { communications: "notifications", bookkeeping: "apps", billing: "plan" };

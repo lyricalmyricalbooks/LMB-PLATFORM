@@ -127,6 +127,7 @@ import { FriendShare } from "./features/site/FriendShare";
 import { lineAmountText } from "../shared/soldByAmount";
 import { carrierRatesFor, profileRatesFor, shipLimits } from "../shared/shippingLimits";
 const EmptyCheckout = lazy(() => import("./features/site/extras/empty-checkout-picks/EmptyCheckout"));
+const CardAfterPaying = lazy(() => import("./features/site/account/ShopCard").then((m) => ({ default: m.CardAfterPaying })));
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
@@ -2095,6 +2096,8 @@ export function Checkout() {
           {successOrder && !isManual && accountChoices((settings as any)?.accountChoices).addItems && (
             <ThanksOffer design={checkoutDesign} order={successOrder} books={successOrder.sample ? (window as any).__studioPreviewState?.books || books : books} preview={!!successOrder.sample && inEditorPreview()} />
           )}
+
+          {successOrder && !isManual && (settings as any)?.shopCard?.on === true && <Suspense fallback={null}><CardAfterPaying design={checkoutDesign} settings={settings} formatPrice={formatPrice} /></Suspense>}
 
           {successOrder && !isManual && <FriendShare design={checkoutDesign} settings={settings} email={successOrder.customer?.email || ""} region="checkoutFriend" />}
 

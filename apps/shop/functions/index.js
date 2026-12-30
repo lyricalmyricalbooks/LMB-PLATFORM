@@ -2407,7 +2407,7 @@ const { handleOrderReceipt, handleReturnLabel } = orderPaperActions({
 });
 
 // A signed-in customer's saved products, addresses, gift cards, points and trade account, on every device they use.
-const { handleAccountHome, handleAccountSaved, handleAccountAddresses, handleAccountBirthday } = customerAccountActions({
+const { handleAccountCard, handleAccountHome, handleAccountSaved, handleAccountAddresses, handleAccountBirthday } = customerAccountActions({
   sign: () => shopSign(),
   db, hitLimit, LIMITS, orderRequestIdentity, shopTestMode: () => shopTestMode(), today: () => shopDate(new Date()),
 });
@@ -2950,6 +2950,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   orderRequest: handleOrderRequest,
   orderAddress: handleOrderAddress,
   accountHome: handleAccountHome,
+  accountCard: handleAccountCard,
   accountSaved: handleAccountSaved,
   accountAddresses: handleAccountAddresses,
   accountBirthday: handleAccountBirthday,
@@ -2967,6 +2968,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   answerDispute: handleAnswerDispute,
   till: handleTill,
   pointsPage: require("./pointsDesk").pointsDesk({ db, requireAdmin, publicErrorMessage, currency: shopCurrency }).handlePointsPage,
+  shopCardPage: require("./customerCards").shopCardPage({ db, requireAdmin, publicErrorMessage, today: () => shopDate() }),
   invoicePay: handleInvoicePay,
   bookingsAdmin: (req, res) => bookingDesk.handleAdmin(req, res),
   bookingsDesk: (req, res) => bookingDesk.handleDesk(req, res),
@@ -4917,7 +4919,7 @@ async function handleOrderUpdated(event) {
       const sellerWebsite = (await db.collection("settings").doc("website").get().catch(() => null))?.data?.() || {};
       const sellerBlock = sellerSection(sellerWebsite, siteLink, shopConfig.senderName, say);
       const keysSection = licenceKeysEmailSection(order, { escapeHtml, say });
-      const combinedSection = [preorderSection, deliverySection, answersSection(order, say), paymentConfirmedSection, downloadSection, keysSection, digitalConsentSection(order, say), socialEmailSection(sellerWebsite, say), sellerBlock].filter(Boolean).join("\n");
+      const combinedSection = [preorderSection, deliverySection, answersSection(order, say), paymentConfirmedSection, downloadSection, keysSection, digitalConsentSection(order, say), await require("./customerCards").cardEmailSection(db, { say, siteLink, escapeHtml }), socialEmailSection(sellerWebsite, say), sellerBlock].filter(Boolean).join("\n");
 
       const compiled = compileEmailTemplate("order_confirmation", notificationSettings, {
         customer_name: order.customer.name || "there",

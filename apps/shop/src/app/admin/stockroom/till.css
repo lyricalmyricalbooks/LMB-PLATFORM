@@ -190,6 +190,7 @@
 .rp .rp-till-findbox input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--rp-text); font: 500 18px/1.2 var(--rp-font-body); }
 .rp .rp-till-findbox input:focus { outline: 0; box-shadow: none; }
 .rp .rp-till-findbox input::-webkit-search-cancel-button { display: none; }
+.rp .rp-till-find > .rp-btn { min-height: 48px; justify-content: center; }
 .rp .rp-till-find ul { margin: 0; padding: 0; list-style: none; }
 .rp .rp-till-find li button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; padding: 12px; border: 0; border-radius: var(--rp-corner-m); background: none; color: var(--rp-text); text-align: left; cursor: pointer; }
 .rp .rp-till-find li button:is(:hover, :focus-visible) { background: var(--rp-surface-2); }

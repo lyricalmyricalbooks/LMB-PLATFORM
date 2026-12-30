@@ -39,6 +39,8 @@ async function people(): Promise<TillPerson[]> {
 export const tillCounterApi = {
   people,
   look: (email: string) => ask<TillCan>({ op: "look", email }),
+  /** Whose shop card this is (Customers › Shop card), with what they can use. */
+  person: (code: string) => ask<{ email: string; name: string; can: TillCan }>({ op: "person", code }),
   card: (code: string) => ask<{ id: string; last4: string; leftMinor: number }>({ op: "card", code }),
   spend: (key: string, who: { email: string; name: string } | null, parts: UsePart[]) =>
     ask<{ parts: UsePart[] }>({ op: "spend", key, ...(who || {}), parts: parts.map(({ kind, id, minor }) => ({ kind, id, minor })) }),

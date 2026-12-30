@@ -1,0 +1,53 @@
+// GENERATED from src/shared/shopCard.ts by scripts/build-shared.mjs. Do not edit: change the .ts and run the script.
+"use strict";
+// The shop card (Customers › Shop card): one card for each customer, shown on their phone and scanned at the till. How it
+// looks is the shop's choice and public (settings/website `shopCard`); whose card a code belongs to is only on the server
+// (functions/shopCard.js). Pure: no Firebase, no DOM.
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.cardCodeFrom = exports.CARD_PICTURES = exports.CARD_COLOURS = void 0;
+exports.cleanShopCard = cleanShopCard;
+exports.cardInk = cardInk;
+exports.cleanCardCode = cleanCardCode;
+/** Colours an owner picks from; any other colour is theirs to choose. */
+exports.CARD_COLOURS = [
+    { value: "#1f4a3c", label: "Fern" }, { value: "#c2532c", label: "Clay" }, { value: "#24405e", label: "Night" },
+    { value: "#f3c9dc", label: "Rose" }, { value: "#f4d98b", label: "Butter" }, { value: "#1f1e1b", label: "Ink" },
+];
+/** The drawings a card can wear (features/site/shopcard/cardPictures.tsx draws them), or the shop's own picture's address. */
+exports.CARD_PICTURES = ["tiles", "leaves", "waves", "shelf"];
+const HEX = /^#[0-9a-f]{6}$/;
+const ownPicture = (value) => typeof value === "string" && value.length <= 2000 && /^https:\/\/[^\s"'()<>\\]+$/.test(value);
+/** What is saved, made whole: a card nobody has set up is off, in fern green with the tiles. */
+function cleanShopCard(raw) {
+    const colour = String(raw?.colour || "").toLowerCase(), shows = raw?.shows || {};
+    return {
+        on: raw?.on === true,
+        colour: HEX.test(colour) ? colour : exports.CARD_COLOURS[0].value,
+        picture: exports.CARD_PICTURES.includes(raw?.picture) || ownPicture(raw?.picture) ? raw.picture : exports.CARD_PICTURES[0],
+        shows: { points: shows.points !== false, gift: shows.gift !== false, visit: shows.visit === true, plan: shows.plan === true },
+        afterPay: raw?.afterPay !== false,
+        inReceipts: raw?.inReceipts !== false,
+    };
+}
+/** How bright a colour looks, 0 to 1 (WCAG relative luminance). */
+function luminance(hex) {
+    const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+const LIGHT = "#ffffff", DARK = "#1f1e1b";
+/** The words' colour on a card: whichever of white and ink reads better. */
+function cardInk(colour) {
+    const bg = luminance(colour), against = (hex) => { const l = luminance(hex); return (Math.max(l, bg) + 0.05) / (Math.min(l, bg) + 0.05); };
+    return against(LIGHT) >= against(DARK) ? LIGHT : DARK;
+}
+/** No 0, 1, I or O, so a code read aloud is never mistaken. Capitals only: a scanner types them whatever its keyboard. */
+const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+const LENGTH = 20;
+/** A new card's code from twenty random bytes: 100 bits, so one can't be guessed. */
+const cardCodeFrom = (bytes) => `CARD-${Array.from({ length: LENGTH }, (_, i) => ALPHABET[bytes[i] % 32]).join("")}`;
+exports.cardCodeFrom = cardCodeFrom;
+/** A scanned or typed card code as it is kept, or "" when it is something else (a barcode, a product's name). */
+function cleanCardCode(raw) {
+    const text = String(raw ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    return new RegExp(`^CARD[${ALPHABET}]{${LENGTH}}$`).test(text) ? `CARD-${text.slice(4)}` : "";
+}

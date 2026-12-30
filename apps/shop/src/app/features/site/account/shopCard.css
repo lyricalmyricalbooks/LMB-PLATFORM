@@ -1,0 +1,26 @@
+/* The shop card in the account and on the thank-you page (ShopCard.tsx). The band is a breath of the card's own colour. */
+.fm-card-band{container-type:inline-size;overflow:hidden;margin-top:clamp(28px,4vw,52px);border-radius:var(--rp-card-radius,0px);background:color-mix(in srgb,var(--card) 11%,transparent);text-align:left}
+.fm-card-in{display:grid;grid-template-columns:minmax(0,310px) minmax(0,1fr);gap:clamp(32px,6cqw,64px);align-items:center;padding:0 clamp(28px,5cqw,56px)}
+.fm-card-peek{align-self:end;height:310px;padding-top:42px}
+.fm-card-say{padding:40px 0}
+.fm-card-band .fm-card-say h2{margin:0;font-family:var(--heading-font,inherit);font-size:clamp(28px,3vw,42px);line-height:1.08;letter-spacing:-.015em;text-transform:var(--acct-case,var(--rp-heading-transform,none));text-wrap:balance}
+.fm-card-say>p{margin:14px 0 0;max-width:34ch;font-size:17px;line-height:1.5;text-wrap:balance}
+.fm-card-camera{display:flex;align-items:center;gap:20px;margin-top:28px}
+.fm-card-camera svg{flex:none;width:124px;border-radius:10px}
+.fm-card-camera p{margin:0;max-width:21ch;font-size:15px;line-height:1.45}
+.fm-card-say>a.fm-track-btn{display:inline-flex;align-items:center;margin-top:26px}
+.fm-card-page{max-width:380px}
+.fm-card-page .shop-pass{box-shadow:0 22px 48px rgb(0 0 0/.18)}
+.fm-card-under{display:grid;justify-items:center;gap:14px;margin:26px 0 0;font-size:17px;text-align:center}
+.fm-card-under:has(>svg){display:flex;justify-content:center;gap:10px}
+.fm-card-under p{margin:0}
+/* By the room the band has, not the screen: the thank-you page is a narrow column on a computer too. */
+@container (max-width:700px){
+  .fm-card-in{grid-template-columns:minmax(0,1fr);gap:0;padding:0 28px 30px}
+  .fm-card-peek{width:100%;max-width:340px;height:226px;margin-inline:auto;padding-top:26px;overflow:hidden}
+  .fm-card-say{position:relative;padding:24px 0 0;text-align:center}
+  .fm-card-say>p{margin-inline:auto;font-size:16px}
+  .fm-card-camera{justify-content:center;margin-top:22px;text-align:left}
+  .fm-card-say>a.fm-track-btn{display:flex;justify-content:center;margin-top:22px}
+}
+@media (max-width:760px){.fm-card-camera{display:none}.fm-card-page{max-width:none}}

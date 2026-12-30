@@ -5,7 +5,8 @@ import { roundCents as cents } from "@stockroom/money.js";
 import type { RegisterDay } from "@stockroom/fair-mode.js";
 import type { Cart, TillLine, TillTender } from "./till";
 
-export type TillCustomer = { email: string; name: string };
+/** `card`: their shop card was scanned, so the sale counts on Customers › Shop card. */
+export type TillCustomer = { email: string; name: string; card?: true };
 export type TillPerson = TillCustomer & { phone?: string; buys: number };
 type Balance = { id: string; last4: string; leftMinor: number };
 /** What the server says someone can pay with (op "look"). Points are null while the shop's points are off. */
