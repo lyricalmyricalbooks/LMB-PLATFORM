@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chargesTax, discountedLineValues, productTaxGroup, ratesForKind, ratesUseKinds, taxPartsByKind, untaxedValue } from "./taxByKind";
+import { chargesTax, discountedLineValues, discountByLine, productTaxGroup, ratesForKind, ratesUseKinds, taxPartsByKind, untaxedValue } from "./taxByKind";
 
 const ca = { country: "Canada", rate: 13 };
 const first = (rates: any[]) => rates[0] ?? null;
@@ -80,6 +80,18 @@ describe("a discount taxed on the lines it covers", () => {
     expect(discountedLineValues(bag, 20, { type: "bogo", buyQuantity: 1, getQuantity: 1 }, () => ({}))).toEqual([30, 0]);
     const withGift = [...lines, { id: "gift", price: 15, quantity: 1, promoGift: true }];
     expect(discountedLineValues(withGift, 15, { type: "gift" }, () => ({}))).toEqual([20, 20, 0]);
+  });
+  it("a buy-one-get-one with a limit takes off only the limit, shared by its free copies", () => {
+    // Two $40 untaxed books, one free but at most $10 off, with a $100 tote: the tote is still taxed on $100.
+    const bag = [{ id: "novel", price: 40, quantity: 2 }, { id: "tee", price: 100, quantity: 1 }];
+    const offer = { type: "bogo", buyQuantity: 1, getQuantity: 1, appliesTo: "products", selectedProducts: ["novel"] };
+    expect(discountedLineValues(bag, 10, offer, () => ({}))).toEqual([70, 100]);
+  });
+  it("saves what came off each line in cents that add up to the discount", () => {
+    const three = ["a", "b", "c"].map((id) => ({ id, price: 10, quantity: 1 }));
+    expect(discountByLine(three, 10, { type: "fixed", appliesTo: "all" }, () => ({}))).toEqual([334, 333, 333]);
+    expect(discountByLine(lines, 5, { type: "fixed", appliesTo: "products", selectedProducts: ["tee"] }, () => ({}))).toEqual([0, 500]);
+    expect(discountByLine(lines, 0, null, () => ({}))).toEqual([0, 0]);
   });
   it("leaves every line whole without a discount", () => {
     expect(discountedLineValues(lines, 0, null, () => ({}))).toEqual([20, 20]);

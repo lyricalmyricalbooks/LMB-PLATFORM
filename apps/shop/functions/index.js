@@ -70,7 +70,7 @@ const { claimWebhookEvent, completeWebhookEvent, releaseWebhookEvent } = require
 const { createGuestOrderActions } = require("./guestOrders");
 const { emailDefaultsFor, goodsDownloadNote, productBase, sellsBooks, withShopEmailWords, wordsFor } = require("./shared/shopSells");
 const { discountedPhysicalSubtotal, resolveLocalSelection, isPhysicalItem } = require("./shared/localFulfillment");
-const { taxPartsByKind, discountedLineValues, chargesTax, untaxedValue, productTaxGroup } = require("./shared/taxByKind");
+const { taxPartsByKind, discountedLineValues, discountByLine, chargesTax, untaxedValue, productTaxGroup } = require("./shared/taxByKind");
 const { approvalTypeOf, mayPublish } = require("./shared/typeApproval");
 const { takenDownOf } = require("./shared/takenDown");
 const { shipLimits, carrierRatesFor, NO_LIMITS } = require("./shared/shippingLimits");
@@ -1743,6 +1743,8 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
   const tipMinor = await checkoutTipFor(order, { link });
   const tip = tipMinor / 100;
   const beforeGiftCards = subtotal - discount + shipping + tax + tip;
+  // Each line keeps what the discount took off it (orderEdits.js worthOf): a code for some products lowers only theirs.
+  if (discount > 0) discountByLine(taxable, discount, verifiedDiscount, id => booksById[id]).forEach((cents, index) => { if (cents > 0) taxable[index].discountCents = cents; });
 
   // Gift cards (checkout's "Gift card" box) pay what is left, except other gift cards in the bag.
   const giftCardLines = items.filter(item => item.giftCard === true).reduce((sum, item) => sum + item.price * item.quantity, 0);

@@ -113,8 +113,10 @@ export function discountedPhysicalSubtotal(items: any[], discountAmount: number,
     units.sort((a, b) => b.price - a.price);
     const count = Math.floor(units.length / setSize) * getQty;
     const discountedUnits = count ? units.slice(-count) : [];
-    const physicalDiscount = discountedUnits.filter(unit => unit.physical).reduce((sum, unit) => sum + Math.round(unit.price * bogoPercent(discount.getDiscountValue) / 100), 0);
-    return Math.max(0, physicalCents - Math.min(physicalDiscount, discountCents)) / 100;
+    const worth = (list: typeof units) => list.reduce((sum, unit) => sum + Math.round(unit.price * bogoPercent(discount.getDiscountValue) / 100), 0);
+    const physicalDiscount = worth(discountedUnits.filter(unit => unit.physical)), allDiscount = worth(discountedUnits);
+    // With a limit on the offer, the shelf items carry only their share of what was really taken off.
+    return Math.max(0, physicalCents - (allDiscount > discountCents ? Math.round(discountCents * physicalDiscount / allDiscount) : physicalDiscount)) / 100;
   }
   const eligibleCents = eligible.reduce((sum, item) => sum + cents(item.price) * item.quantity, 0);
   const eligiblePhysicalCents = eligible.filter(isPhysicalItem).reduce((sum, item) => sum + cents(item.price) * item.quantity, 0);

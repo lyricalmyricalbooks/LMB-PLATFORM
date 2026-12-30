@@ -5203,6 +5203,40 @@ describe("unified appointment + retail checkout (plan 5, phase 2)", () => {
     expect(retailOrder).toMatchObject({ source: "desk", bookingId: b.body.id, paymentStatus: "paid", total: 50 });
   });
 
+  test("a discount at the desk lowers what the visit and the products made, never just the till's total", async () => {
+    const t = setup();
+    await t.seed();
+    const cut = await t.adm({ op: "saveService", service: { name: "Haircut", minutes: 60, gapAfter: 0, priceMinor: 6000, payment: "atShop", active: true, order: 1 } });
+    await t.db.collection("books").doc("oil-1").set({ title: "Hair Oil", price: 20, stock: 4, active: true });
+    const book = async (hour) => (await t.adm({ op: "create", serviceId: cut.body.service.id, start: at("2026-11-20", hour), name: "Ada", email: "ada@example.com", sendEmail: false })).body.id;
+    const alone = await book("10:00");
+    expect((await t.adm({ op: "deskCheckout", id: alone, discountMinor: 1000, tenders: [{ method: "cash", amountMinor: 5000 }] })).statusCode).toBe(200);
+    expect(t.db.store.get(`bookings/${alone}`)).toMatchObject({ paid: true, priceMinor: 5000 });
+    // $60 and $20 with $8 off: $6 off the visit, $2 off the oil.
+    const both = await book("12:00");
+    const res = await t.adm({ op: "deskCheckout", id: both, discountMinor: 800, retailItems: [{ bookId: "oil-1", quantity: 1 }], tenders: [{ method: "cash", amountMinor: 7200 }] });
+    expect(res.statusCode).toBe(200);
+    expect(t.db.store.get(`bookings/${both}`).priceMinor).toBe(5400);
+    expect(t.db.store.get(`orders/${res.body.retailOrderId}`)).toMatchObject({ subtotal: 20, discount: 2, total: 18 });
+  });
+
+  test("an add-on added at the desk carries the service's sales tax, and a discount takes its share of the tax off", async () => {
+    const hst = async () => (amountMinor) => { const cents = Math.round(amountMinor * 0.13); return { taxMinor: cents, taxLines: cents ? [{ name: "HST ON", cents }] : [] }; };
+    const t = setup({ shopTax: hst });
+    await t.seed();
+    await t.db.collection("bookingServices").doc("cut").set({ name: "Cut", minutes: 30, gapAfter: 0, payment: "atShop", priceMinor: 6000, chargeTax: true, extras: [{ id: "mask", name: "Mask", minutes: 0, priceMinor: 2000 }] });
+    const book = async (hour) => (await t.adm({ op: "create", serviceId: "cut", start: at("2026-11-20", hour), name: "Ada", email: "ada@example.com", sendEmail: false })).body.id;
+    const id = await book("10:00");
+    expect((await t.adm({ op: "deskTax", id })).body).toEqual({ taxPpm: 130000 });
+    const extra = t.db.store.get("bookingServices/cut").extras[0].id;
+    expect((await t.adm({ op: "deskCheckout", id, addedExtras: [extra], tenders: [{ method: "cash", amountMinor: 8780 }] })).body.code).toBe("tenders");
+    expect((await t.adm({ op: "deskCheckout", id, addedExtras: [extra], tenders: [{ method: "cash", amountMinor: 9040 }] })).statusCode).toBe(200);
+    expect(t.db.store.get(`bookings/${id}`)).toMatchObject({ priceMinor: 9040, taxMinor: 1040, taxLines: [{ name: "HST ON", cents: 1040 }] });
+    const less = await book("12:00");
+    expect((await t.adm({ op: "deskCheckout", id: less, discountMinor: 1130, tenders: [{ method: "cash", amountMinor: 5650 }] })).statusCode).toBe(200);
+    expect(t.db.store.get(`bookings/${less}`)).toMatchObject({ priceMinor: 5650, taxMinor: 650, taxLines: [{ name: "HST ON", cents: 650 }] });
+  });
+
   test("deskCheckout rejects insufficient retail stock and unbalanced split tenders without settling", async () => {
     const t = setup();
     await t.seed();

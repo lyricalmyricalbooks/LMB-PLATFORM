@@ -154,6 +154,8 @@ describe("refunds", () => {
     expect(refundedAmount({ total: 20, refundedAmountMinor: 500, expectedAmountMinor: 1500, checkoutCurrency: "USD" })).toBeCloseTo(6.67, 2);
     expect(refundedAmount({ total: 20, refundedAmountMinor: 500 })).toBe(5);
     expect(refundedAmount({ total: 20, refundedAmountMinor: 500, checkoutCurrency: "USD" })).toBe(0);
+    // Paid by hand in US dollars at 0.5: US$5 back is $10 of the order.
+    expect(refundedAmount({ total: 20, refundedAmountMinor: 500, checkoutCurrency: "USD", exchangeRate: 0.5 })).toBe(10);
     expect(refundedAmount({ total: 20, refundedAmountMinor: 9999, expectedAmountMinor: 2000 })).toBe(20);
     expect(refundedAmount({ total: 20 })).toBe(0);
   });
