@@ -36,7 +36,7 @@ test("the card shows their own next visit and plan, and only when the owner show
 test("the owner's page counts cards, this month's new ones and this month's scans", async () => {
   const db = makeDb({ "shopCards/a": { at: "2027-01-03T10:00:00Z" }, "shopCards/b": { at: "2026-12-30T10:00:00Z" }, "shopCardMonths/2027-01": { scans: 3, salesMinor: 9900 }, "shopCardMonths/2026-12": { scans: 8, salesMinor: 1 } });
   const ask = async (requireAdmin) => { const res = { status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } }; await shopCardPage({ db, requireAdmin, publicErrorMessage: () => "No.", today: () => "2027-01-04" })({}, res); return res; };
-  expect((await ask(async () => ({}))).body).toEqual({ cards: 2, joined: 1, scans: 3, salesMinor: 9900 });
+  expect((await ask(async () => ({}))).body).toEqual({ cards: 2, joined: 1, scans: 3, salesMinor: 9900, phones: null });
   expect((await ask(async (_q, res) => { res.status(403).json({}); return null; })).code).toBe(403);
 });
 
