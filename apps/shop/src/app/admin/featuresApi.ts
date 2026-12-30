@@ -41,6 +41,9 @@ export const useNewShipping = (): boolean => useAdminFeatures().on.includes("new
 /** Whether Expenses has the receipt finder in place of its small Receipts by email window. Off until the control room says so. */
 export const useReceiptFinder = (): boolean => useAdminFeatures().on.includes("receiptfinder");
 
+/** Whether a product can show at its real size on a wall (WallSetting.tsx). Off until the control room says so. */
+export const useWallView = (): boolean => useAdminFeatures().on.includes("wallview");
+
 /** Whether the owner can write to people from an event, a class, a booking day, a rental or a membership. */
 export const useWriteOn = (): boolean => !useAdminFeatures().off.includes("writeall");
 

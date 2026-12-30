@@ -74,7 +74,7 @@ export function whenSaid(at, now = new Date()) {
 /** What a feature is holding in the shops that would lose it: "14 members pay every month". */
 const HELD = {
   bookings: (n) => `${plural(n, "booking is", "bookings are")} coming up`, memberships: (n) => `${plural(n, "member pays", "members pay")} to belong`,
-  rentals: (n) => `${plural(n, "rental is", "rentals are")} out or coming up`, repeats: (n) => `${plural(n, "repeat order is", "repeat orders are")} running`, giftcards: (n) => `${plural(n, "card still has", "cards still have")} money on ${n === 1 ? "it" : "them"}`,
+  rentals: (n) => `${plural(n, "rental is", "rentals are")} out or coming up`, repeats: (n) => `${plural(n, "repeat order is", "repeat orders are")} running`, wallview: (n) => `${plural(n, "product shows", "products show")} on a wall`, giftcards: (n) => `${plural(n, "card still has", "cards still have")} money on ${n === 1 ? "it" : "them"}`,
   ads: (n) => `${plural(n, "ad isn’t", "ads aren’t")} ended yet`,
 };
 /** What to ask before these shops lose a feature, or null when nobody would notice. */

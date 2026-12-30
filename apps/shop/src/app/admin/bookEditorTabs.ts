@@ -37,6 +37,7 @@ const SECTION_TO_SUBTAB: Record<string, DetailsSubTab> = {
   details: "basics",
   description: "basics",
   about: "basics",
+  wall: "basics",
   price: "pricing",
   pricing: "pricing",
   sale: "pricing",
