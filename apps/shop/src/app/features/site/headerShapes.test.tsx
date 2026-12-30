@@ -4,7 +4,7 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { HEADER_LAYOUTS, HEADER_SHAPES, headerShape } from "./headerLayout";
-import { boxesRowMin, headerLine, headerNameScale, headerShapeCss, linkTone, shapeLinks, shapeVars, shopAndRest } from "./headerShapes";
+import { boxesRowMin, headerLine, headerNameScale, headerShapeCss, linkTone, shapeLinks, shapeLinkStyle, shapeVars, shopAndRest } from "./headerShapes";
 import { headerNav } from "./navItems";
 import { StoreHeader } from "./StoreHeader";
 import { CartProvider } from "../../CartContext";
@@ -34,6 +34,19 @@ describe("which links", () => {
     expect(names(items)).toContain("Journal");
     expect((items.find((i) => i.label === "Journal") as any).item.mega).toBe(false);
     expect(names(shapeLinks("dock", { ...older, navOneList: true }, groups, categories)).filter((n) => n === "Journal").length).toBeLessThan(2);
+  });
+  it("keeps what the owner changed about a subcategory", () => {
+    const kids = (over: any) => { const d = { ...design, navOneList: true, navLinkOverrides: { "cat:tall": over } };
+      const mugs: any = shapeLinks("boxes", d, headerNav(d, categories, pages, "Shop"), categories).find((i) => i.key === "cat:mugs"); return mugs.children.map((k: any) => k.navLabel || k.name); };
+    expect(kids({})).toEqual(["Tall mugs"]);
+    expect(kids({ label: "Tall ones" })).toEqual(["Tall ones"]);
+    expect(kids({ hidden: true })).toEqual([]);
+    expect(kids({ phoneOnly: true })).toEqual([]);
+  });
+  it("gives the list under a coloured box the header's words, not the box's", () => {
+    const style: any = shapeLinkStyle({}, false, "ink", { colour: "navy", ink: "white" } as any);
+    expect([style.color, style["--fm-list-ink"]]).toEqual(["white", "ink"]);
+    expect((shapeLinkStyle({}, false, "ink") as any)["--fm-list-ink"]).toBeUndefined();
   });
   it("sorts what is for sale from the rest", () => {
     const { shop, rest } = shopAndRest(shapeLinks("notice", design, groups, categories));

@@ -4324,7 +4324,8 @@ await check("editing on a phone: a tap on words types in them, a tap on a part s
   await title.tap();
   await frame.locator("[contenteditable=true],[contenteditable=plaintext-only]").first().waitFor({ timeout: 5000 });
   if (await page.locator(".studio-left-col").count()) throw new Error("the tap on words opened the settings");
-  if (await page.locator("[data-studio-nav]").isVisible()) throw new Error("the tools stay under the typing bar");
+  // The page tells the designer that typing began, so the tools go a moment after the words open.
+  await page.locator("[data-studio-nav]").waitFor({ state: "hidden", timeout: 5000 }).catch(() => { throw new Error("the tools stay under the typing bar"); });
   const bar = await frame.getByRole("toolbar", { name: "Edit preview text" }).evaluate(el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.top > innerHeight / 2; });
   if (!bar) throw new Error("the bar isn't along the bottom of the page");
   await page.keyboard.press("Escape");

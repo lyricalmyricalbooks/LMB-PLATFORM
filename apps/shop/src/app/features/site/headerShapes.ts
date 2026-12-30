@@ -5,7 +5,7 @@ import { bandColours, bandInk, categoryBand } from "./bandLayout";
 import { contrastRatio } from "./colorSchemes";
 import { getCopy } from "./storeCopy";
 import type { HeaderShape } from "./headerLayout";
-import { childCategories, menuKey, type NavItem } from "./navItems";
+import { childCategories, menuKey, type NavItem, type NavLinkOverride } from "./navItems";
 import { resolveHref, type MenuItem } from "./storeMenu";
 import type { CSSProperties } from "react";
 
@@ -45,9 +45,13 @@ export function shapeVars({ shape, design, bg, ink, line, hair, button }: { shap
 export function shapeLinks(shape: HeaderShape, design: any, groups: { primary: NavItem[]; secondary: NavItem[] }, categories: any[]): NavItem[] {
   const older: NavItem[] = design?.navOneList === true || design?.hideMenuLinks === true ? [] : ((design?.menus?.header || []) as MenuItem[]).map((item) => ({ kind: "own", key: menuKey(item), label: item.label, to: resolveHref(item), item, children: item.children || [] }));
   const all = [...groups.primary, ...(design?.showSecondaryNavigation === false ? [] : groups.secondary), ...older];
+  // What the owner changed about a subcategory (another word, its picture, hidden, phone only) counts here as in every other header.
+  const own: Record<string, NavLinkOverride> = design?.navOneList === true ? design.navLinkOverrides || {} : {};
+  const under = (c: any) => childCategories(c, categories).filter((k: any) => k.showInNav !== false && !own[`cat:${k.id}`]?.hidden && !own[`cat:${k.id}`]?.phoneOnly)
+    .map((k: any) => { const o = own[`cat:${k.id}`]; return o ? { ...k, navLabel: o.label, ...(o.image ? { navImage: o.image } : {}) } : k; });
   // Boxes, tabs and the noticeboard show the categories themselves: a "Shop" drop-down opens into its link and each category.
   const open = shape === "boxes" || shape === "tabs" || shape === "notice" ? all.flatMap((item): NavItem[] => (item.kind === "link" && item.children.length
-    ? [{ ...item, children: [] }, ...item.children.map((c: any): NavItem => ({ kind: "category", key: `cat:${c.id}`, label: c.navLabel || c.name, category: c, children: childCategories(c, categories).filter((k: any) => k.showInNav !== false) }))] : [item])) : all;
+    ? [{ ...item, children: [] }, ...item.children.map((c: any): NavItem => ({ kind: "category", key: `cat:${c.id}`, label: c.navLabel || c.name, category: c, children: under(c) }))] : [item])) : all;
   // A wide menu in columns needs room under its link; where there is none its links open as a list.
   return shape === "boxes" || shape === "tabs" || shape === "dock" ? open.map((item) => (item.kind === "own" && item.item.mega ? { ...item, item: { ...item.item, mega: false } } : item)) : open;
 }
@@ -61,9 +65,11 @@ export function shopAndRest(items: NavItem[]): { shop: NavItem[]; rest: NavItem[
 /** A link's own type in these headers; the colours come from the box, tab or bar it stands in, and a list it opens keeps the header's. */
 export function shapeLinkStyle(design: any, active: boolean, color: string, tone?: Tone): CSSProperties {
   const d = design || {}, capitals = (d.navLinkTransform ?? "uppercase") === "uppercase";
+  const plain = d.navLinkColor || color;
   return {
-    ...(tone ? { "--hx-c": tone.colour } : {}),
-    color: tone ? tone.ink : `var(--hx-in, ${(active && d.navLinkActiveColor) || d.navLinkColor || color})`,
+    // The list a coloured box or tab opens lies on the header's own colour, so its words can't take the box's.
+    ...(tone ? { "--hx-c": tone.colour, "--fm-list-ink": plain } : {}),
+    color: tone ? tone.ink : `var(--hx-in, ${(active && d.navLinkActiveColor) || plain})`,
     fontSize: "var(--hx-size, inherit)", fontWeight: Number(d.navLinkWeight ?? 600), letterSpacing: `${d.navLinkSpacing ?? (capitals ? 0.08 : 0)}em`,
     textTransform: d.navLinkTransform ?? "uppercase", whiteSpace: "nowrap",
   } as CSSProperties;
