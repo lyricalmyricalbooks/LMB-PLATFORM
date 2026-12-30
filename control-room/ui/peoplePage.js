@@ -60,7 +60,7 @@ export function createPeoplePage({ el, api, host, personHost, addButton, day, wh
       const other = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(whole) && !some.some((p) => p.email === whole);
       list.replaceChildren(some.length ? rows({ el }, some.map((p) => ({
         picture: face({ el }, p.name || p.email), title: p.name || p.email, open: () => go(p.email), sub: p.name ? `${p.email}, ${lower(personIs(p))}` : personIs(p),
-        ...(p.blocked ? { level: "bad", words: "Can’t start a shop" } : { end: p.lastAt ? `Added ${day(p.lastAt)}` : null }),
+        ...(p.blocked ? { level: "bad", words: "Can’t start a shop" } : { end: p.lastAt ? `Last change ${day(p.lastAt)}` : null }),
       })), { label: "People", shown: 25 }) : el("p", { className: "cr-board-lead", textContent: typed ? "Nobody by that name or address." : "Nobody here." }),
       other ? el("div", { className: "cr-actions" }, press(`Look up ${whole}`, "secondary", () => go(whole))) : "");
     };

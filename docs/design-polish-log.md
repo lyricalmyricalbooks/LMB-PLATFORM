@@ -733,7 +733,7 @@ Customers, Invoices, SEO, Shipping.
 **Fixed**
 - Every side panel in the control room is the same white, rounded one. "Block somebody", "New campaign", "Who gets it", "Choose a drawing" and Protection still opened as the old cream one, where a box could be the colour of its background.
 - Connections shows each company's logo (`shared/brand-logos`) instead of the same link picture twenty times. A company the kit has no logo for keeps the plain mark, coloured by how it stands.
-- People: the date says what it is ("Added Dec 30") and lost its empty ring.
+- People: the date says what it is ("Last change Dec 30") and lost its empty ring.
 - Dates across the control room leave the year out while it is this year, whatever the browser's language (`control-room/ui/dates.js`).
 - Email setup: "Let it go" could be read as "send it". It says "Throw it away".
 - Privacy said the 30 days twice. "Marketing, Search" says SEO, the page's name now.
