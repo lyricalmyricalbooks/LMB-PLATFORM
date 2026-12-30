@@ -26,18 +26,26 @@ export const waits = (kind) => {
   return Boolean(entry) && entry.to !== "you" && !NO_COPY.has(kind) && !PAUSABLE_KINDS.has(kind) && !LETTERS.has(kind) && !TAKEN_BACK.has(kind);
 };
 
-/** Sending the first makes the others, waiting for the same shop, untrue. */
+/** Sending the first makes the others, waiting for the same shop, untrue. News of planned work or a problem isn't here:
+ *  a shop can have several at once, so the one that is over takes its own out of the line (index.js dropWaiting). */
+const LATE_BILL = ["payment-failed", "payment-needs-confirming"];
+const ADD_A_CARD = ["trial-ending", "card-needed", "card-expiring"];
 const OVERTAKES = Object.freeze({
-  "cancel-undone": ["subscription-cancelled", "subscription-ended"], "bill-paid": ["payment-failed", "payment-needs-confirming"],
-  "payment-received": ["payment-failed", "payment-needs-confirming"], "bill-let-go": ["payment-failed", "payment-needs-confirming"], "card-changed": ["card-needed", "card-expiring"],
-  "shop-reopened": ["shop-closed", "shop-deletion-warning", "subscription-ended"], "season-pause-ended": ["season-pause-started"], "season-pause-started": ["season-pause-ended"],
-  "work-off": ["work-planned"], "problem-fixed": ["problem-started"], "domain-live": ["domain-not-pointing", "domain-unfinished"],
+  "bill-paid": LATE_BILL, "payment-received": LATE_BILL, "bill-let-go": LATE_BILL,
+  "card-changed": ADD_A_CARD, "trial-longer": ["trial-ending"],
+  // Its card can be what opened it again (billing.js cardNowPays), so news about the card is over too.
+  "shop-reopened": [...ADD_A_CARD, "shop-closed", "shop-deletion-warning", "subscription-ended", "subscription-cancelled"],
+  "subscription-cancelled": ["cancel-undone", ...ADD_A_CARD], "cancel-undone": ["subscription-cancelled", "subscription-ended"],
+  "subscription-ended": ["cancel-undone", "subscription-cancelled", ...ADD_A_CARD],
+  "season-pause-ended": ["season-pause-started"], "season-pause-started": ["season-pause-ended"],
+  "app-closed": ["app-closing-soon"],
+  "domain-live": ["domain-not-pointing", "domain-unfinished", "domain-ready-to-switch"], "shop-deleted": ["shop-deletion-warning", "shop-closed"],
 });
-/** These are about one bill: only news of that same bill (`about`, its id) overtakes them. */
-const ONE_BILL = new Set(["payment-failed", "payment-needs-confirming"]);
+/** These are about one bill or one web address: only news of that same one (`about`) overtakes them. */
+const ABOUT_ONE = new Set([...LATE_BILL, "domain-not-pointing", "domain-unfinished", "domain-ready-to-switch"]);
 /** Whether sending `message` makes this waiting email untrue. */
-export const overtakes = (message, item) => item.shopId === message.shopId && (OVERTAKES[message.kind] ?? []).includes(item.kind)
-  && (!ONE_BILL.has(item.kind) || Boolean(item.about && item.about === message.about));
+export const overtakes = (message, item) => Boolean(item.shopId) && item.shopId === message.shopId && (OVERTAKES[message.kind] ?? []).includes(item.kind)
+  && (!ABOUT_ONE.has(item.kind) || Boolean(item.about && item.about === message.about));
 export const canOvertake = (kind) => Object.hasOwn(OVERTAKES, kind);
 
 const HOURS = 3_600_000;
