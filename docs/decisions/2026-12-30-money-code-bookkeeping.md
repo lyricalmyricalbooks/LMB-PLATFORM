@@ -21,3 +21,9 @@ Part one is `2026-12-30-money-code.md`. Same way of working: a wrong figure firs
   kept in `stoppedTimes`, like days paused for not paying (`services/billing/runningCost.js`).
 - An order priced again after its discount ended forgets what that discount took off each line.
 - The checkout page shares a capped buy-some-get-some saving between paper and digital goods exactly like the server.
+
+## In the stockroom
+
+- Correcting a sale's copies or price moves its payment by the same share, and running totals stay in whole cents.
+- A restore from the Google Sheet keeps everything only this device knows (tax paid, rates, address), not just gifts and
+  money an artist holds (`apps/stockroom/src/lib/restored-sale.js`).

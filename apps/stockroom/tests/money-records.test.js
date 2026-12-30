@@ -3,7 +3,8 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadApp, makeBook } from './helpers/load-app.js';
 import { saveCurrentFair } from '../src/lib/fair-mode.js';
-import { restoredSaleFlags } from '../src/lib/restored-sale.js';
+import { correctedPayment } from '../src/lib/money.js';
+import { restoredSale } from '../src/lib/restored-sale.js';
 import { summarizeRecurring } from '../src/lib/recurring.js';
 
 let app, win, fetchBefore;
@@ -73,12 +74,26 @@ describe('a sale typed in by hand', () => {
 });
 
 describe('restoring from the Google Sheet', () => {
-  it('keeps what this device knows, and reads the Sheet when it knows nothing', () => {
-    expect(restoredSaleFlags({ chan: 'Gratuity', notes: 'Review · author pile' }, null).flags).toEqual({ gratuity: true, gratSource: 'author' });
-    expect(restoredSaleFlags({ chan: 'Website', notes: 'Paid' }, null)).toEqual({ notes: 'Paid', flags: {} });
-    expect(restoredSaleFlags({ chan: 'In Person', notes: 'Cash [PENDING ARTIST TRANSFER]' }, null)).toEqual({ notes: 'Cash', flags: { artistPending: true, directToArtist: true } });
+  const sheet = { num: 'M1', chan: 'Website', qty: 1, price: 40, notes: 'Paid', sheetsId: 'a', enteredBy: 'Publisher', payment: { currency: 'CAD', amount: 40, rate: 1 } };
+  it('keeps what only this device knows', () => {
+    const was = { ...sheet, taxPaid: 2, address: 'Kept', enteredBy: 'Artist', voided: true, payment: { currency: 'USD', amount: 29, rate: 1.38 } };
+    const back = restoredSale(sheet, was);
+    expect(back).toMatchObject({ taxPaid: 2, address: 'Kept', enteredBy: 'Artist', payment: { currency: 'USD', amount: 29 } });
+    expect(back.voided).toBeUndefined();
+    expect(restoredSale({ ...sheet, qty: 2 }, was).payment.amount).toBe(58);
     // Already received here: the Sheet's older note doesn't put it back to waiting.
-    expect(restoredSaleFlags({ chan: 'In Person', notes: 'Cash [PENDING ARTIST TRANSFER]' }, { directToArtist: true, enteredBy: 'Artist' }).flags).toEqual({ directToArtist: true, enteredBy: 'Artist' });
+    const received = restoredSale({ ...sheet, notes: 'Cash [PENDING ARTIST TRANSFER]' }, { ...sheet, notes: 'Cash', directToArtist: true });
+    expect(received).toMatchObject({ directToArtist: true, notes: 'Cash' });
+    expect(received.artistPending).toBeUndefined();
+  });
+  it('reads the Sheet when it knows nothing', () => {
+    expect(restoredSale(sheet, null)).toBe(sheet);
+    expect(restoredSale({ ...sheet, chan: 'Gratuity', price: 0, notes: 'Review · author pile' }, null)).toMatchObject({ gratuity: true, gratSource: 'author', notes: 'Review' });
+    expect(restoredSale({ ...sheet, chan: 'Book Fair', price: 0, notes: 'Comp/Gift · Fall Fair' }, null)).toMatchObject({ gratuity: true });
+    expect(restoredSale({ ...sheet, notes: 'Cash [PENDING ARTIST TRANSFER]' }, null)).toMatchObject({ artistPending: true, directToArtist: true, notes: 'Cash' });
+  });
+  it('a corrected sale takes its payment along', () => {
+    expect(correctedPayment({ qty: 3, price: 30, payment: { currency: 'CAD', amount: 135, rate: 2 / 3 } }, 2, 30).amount).toBe(90);
   });
   it('a gift stays a gift and money the artist holds stays waiting', async () => {
     const row = (id, num, chan, price, notes) => ({ _eventId: id, Date: '2026-09-01', Type: 'order', 'Event/Num': num, 'Store/Chan': chan, Qty: 1, Currency: 'CAD', 'Price/Rate': price, 'Total/Amount': price, 'CAD Equivalent': price, Status: 'OK', Notes: notes });

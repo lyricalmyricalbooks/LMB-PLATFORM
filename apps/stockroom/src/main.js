@@ -38,7 +38,7 @@ import { installGasAuth } from './lib/gas-auth.js';
 installGasAuth(() => (typeof window._fbGetIdToken === 'function' ? window._fbGetIdToken() : ''));
 import { registerSW } from 'virtual:pwa-register';
 import { calcArtistEarnings, tierEffectiveCap } from './lib/earnings.js';
-import { restoredSaleFlags } from './lib/restored-sale.js';
+import { restoredSale } from './lib/restored-sale.js';
 import { planArtistSettlement, applyArtistSettlement, planSettlementForPayment, expensesInSettleUp, pricedExpensesTag, pricedExpensesFromTag } from './lib/artist-settlement.js';
 import { restoreRecords } from './lib/storage-mode.js';
 import { createStripePriceAndLink } from './lib/stripe-payment-link.js';
@@ -300,6 +300,7 @@ import {
   lightenColor,
   normalizeCurrencyCode,
   paymentSummary,
+  correctedPayment,
   roundCents,
   putCurrencyFirst,
   setSelectCurrency,
@@ -13335,25 +13336,26 @@ function saveHistEntryEdit(s, book) {
     // Reverse old effect
     s.stock += old.qty;
     s.sold -= old.qty;
-    s.revenue -= old.qty * old.price;
+    s.revenue = roundCents(s.revenue - old.qty * old.price);
     if (s.chStats[old.chan]) {
       s.chStats[old.chan].txns--;
       s.chStats[old.chan].units -= old.qty;
-      s.chStats[old.chan].revenue -= old.qty * old.price;
+      s.chStats[old.chan].revenue = roundCents(s.chStats[old.chan].revenue - old.qty * old.price);
       if (s.chStats[old.chan].txns <= 0) delete s.chStats[old.chan];
     }
     // Apply new effect
     s.stock = Math.max(0, s.stock - newQty);
     s.sold += newQty;
-    s.revenue += newQty * newPrice;
+    s.revenue = roundCents(s.revenue + newQty * newPrice);
     if (!s.chStats[newChan]) s.chStats[newChan] = { txns: 0, units: 0, revenue: 0 };
     s.chStats[newChan].txns++;
     s.chStats[newChan].units += newQty;
-    s.chStats[newChan].revenue += newQty * newPrice;
+    s.chStats[newChan].revenue = roundCents(s.chStats[newChan].revenue + newQty * newPrice);
   }
 
   // Update the record
   h.num = newNum; h.chan = newChan; h.qty = newQty; h.price = newPrice;
+  if (h.payment) h.payment = correctedPayment(old, newQty, newPrice);
   h.date = newDate; h.notes = newNotes;
   h.edited = true;
 
@@ -14036,24 +14038,11 @@ async function confirmRestoreBookDataFromSheets() {
           };
         }
 
-        const kept = restoredSaleFlags({ chan, notes }, sheetsId ? savedBySheetsId.get(sheetsId) : null);
-        const sale = {
-          num,
-          chan,
-          qty,
-          price,
-          after: 0,
-          notes: kept.notes,
-          date,
-          payment,
-          enteredBy: 'Publisher',
-          ...kept.flags,
-          sheetsId
-        };
+        const sale = restoredSale({ num, chan, qty, price, after: 0, notes, date, payment, enteredBy: 'Publisher', sheetsId }, sheetsId ? savedBySheetsId.get(sheetsId) : null);
         newHist.unshift(sale);
         // Money the artist still holds needs its line in the waiting list, or it could never be marked received.
         if (sale.artistPending && !(s.artistTransfers || []).some(t => t.sheetsId === sheetsId)) {
-          newTransfers.push({ id: Date.now() + index, num, chan, qty, price, total: qty * price, notes: sale.notes, date, payment, sheetsId });
+          newTransfers.push({ id: Date.now() + index, num, chan, qty, price: sale.price, total: roundCents(qty * sale.price), notes: sale.notes, date, payment: sale.payment, sheetsId });
         }
       } else if (type === 'consignment' && row['Event/Num'] === 'Inventory Disposal') {
         // Copies written off never sat at a store: restoring one used to create

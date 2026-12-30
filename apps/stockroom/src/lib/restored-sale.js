@@ -1,26 +1,43 @@
-// What a sale read back from the Google Sheet has to remember besides its figures.
+// A sale read back from the Google Sheet, with what the Sheet can't hold.
 //
-// The Sheet has no column for "this was a gift" or "the artist still holds this money". Restoring from it used to drop
-// both, so gifts lost their pile and an artist's unpaid sale counted as money the shop had. The device's own copy of
-// the row knows; without one, the channel and the note written on the Sheet do.
+// The Sheet has a row's figures, but no column for "this was a gift", "the artist still holds this money", the tax the
+// customer paid or their address. Restoring used to drop all of it, so gifts lost their pile, an artist's unpaid sale
+// counted as money received and a website order's tax left the GST return. The Sheet still decides the figures; this
+// device's own copy of the row adds the rest. With no copy here, the channel and the note on the Sheet say what they can.
+import { saleMethod } from './fair-mode.js';
+import { correctedPayment } from './money.js';
 
-const PENDING_NOTE = /\s*\[PENDING ARTIST TRANSFER[^\]]*\]/g;
-const KEPT = ['gratuity', 'gratSource', 'artistPending', 'directToArtist', 'enteredBy'];
+const PENDING = /\s*\[PENDING ARTIST TRANSFER[^\]]*\]/g;
+// What the app itself adds to a note on its way to the Sheet.
+const ADDED = /^\s*(?:(?:·\s*)?(?:author|publisher) pile|(?:\[[^\]]*\]\s*)+)?\s*$/;
+const PILE = /(?:^|\s*·\s*)(author|publisher) pile\s*$/;
+// How a row was voided, and how many copies it took off the shelf: both are settled again after a restore.
+const NOT_KEPT = ['voided', 'voidedAt', 'voidedReason', 'voidedTransfer', 'voidedExpense', 'stockTaken', 'authorTaken'];
 
 /**
- * @param {{ chan?: string, notes?: string }} row  the sale as the Sheet has it
- * @param {Record<string, any> | null | undefined} was  this device's row with the same Sheet id, if any
- * @returns {{ notes: string, flags: Record<string, any> }} the note without the Sheet's own marker, and the flags to put back
+ * @param {any} sheet  the row as the Sheet has it, in the app's own shape
+ * @param {any} [was]  this device's row with the same Sheet id
  */
-export function restoredSaleFlags({ chan = '', notes = '' }, was) {
-  const clean = notes.replace(PENDING_NOTE, '');
+export function restoredSale(sheet, was) {
+  const note = String(sheet.notes || '');
   if (was) {
-    const flags = {};
-    for (const key of KEPT) if (was[key] !== undefined) flags[key] = was[key];
-    return { notes: clean, flags };
+    const kept = { ...was };
+    for (const key of NOT_KEPT) delete kept[key];
+    const own = String(was.notes || '');
+    const onlyAdded = note.startsWith(own) && ADDED.test(note.slice(own.length));
+    const sameMoney = Number(was.qty) === Number(sheet.qty) && Math.abs(Number(was.price) - Number(sheet.price)) < 0.005;
+    return {
+      ...kept, ...sheet,
+      notes: onlyAdded ? own : note.replace(PENDING, ''),
+      enteredBy: was.enteredBy || sheet.enteredBy,
+      price: sameMoney ? was.price : sheet.price,
+      payment: !was.payment ? sheet.payment : sameMoney ? was.payment : correctedPayment(was, sheet.qty, sheet.price),
+    };
   }
-  if (chan === 'Gratuity') {
-    return { notes: clean, flags: { gratuity: true, gratSource: /\bauthor pile\s*$/.test(notes) ? 'author' : 'publisher' } };
+  if (sheet.chan === 'Gratuity') {
+    return { ...sheet, notes: note.replace(PILE, ''), gratuity: true, gratSource: PILE.exec(note)?.[1] || 'publisher' };
   }
-  return { notes: clean, flags: clean === notes ? {} : { artistPending: true, directToArtist: true } };
+  if (sheet.chan === 'Book Fair' && saleMethod(note) === 'Comp/Gift') return { ...sheet, gratuity: true, gratSource: 'publisher' };
+  const notes = note.replace(PENDING, '');
+  return notes === note ? sheet : { ...sheet, notes, artistPending: true, directToArtist: true };
 }

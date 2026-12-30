@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { extractDecl } from './helpers/extract-decl.js';
 import { getBookCurrencyCode, normalizeCurrencyCode, roundCents } from '../src/lib/money.js';
 import { deriveOnHand, recalculateBookStatsFromHistory } from '../src/lib/inventory.js';
-import { restoredSaleFlags } from '../src/lib/restored-sale.js';
+import { restoredSale } from '../src/lib/restored-sale.js';
 import { reconcileConsignmentMirrors } from '../src/lib/consignment.js';
 
 const book = { id: 'zine', title: 'Night Zine', currency: 'CA$', maxPrint: 100 };
@@ -14,7 +14,7 @@ function restore(rows, state = { stores: [], invoices: [] }) {
   const deps = {
     getState: () => state,
     showToast: () => {},
-    getBookCurrencyCode, normalizeCurrencyCode, roundCents, restoredSaleFlags,
+    getBookCurrencyCode, normalizeCurrencyCode, roundCents, restoredSale,
     recalculateBookStatsFromHistory, deriveOnHand, reconcileConsignmentMirrors,
     recomputeAfters: () => {},
     saveState: async () => {},
