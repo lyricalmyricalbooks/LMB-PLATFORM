@@ -17,7 +17,8 @@ describe("Canadian French sample shops", () => {
     expect(french.design.soldOutLabel.toLowerCase()).toBe("épuisé");
     const hero = (sample: typeof original) => sample.design.heroPage.sections[0].settings;
     // Ritual opens on tiles, which carry their own words.
-    if (hero(original).title) expect(hero(french).title).not.toEqual(hero(original).title);
+    // Spectrum's opening word is a colour, and Orange is orange in both.
+    if (hero(original).title && hero(original).title !== "Orange") expect(hero(french).title).not.toEqual(hero(original).title);
     expect(hero(french).ctaUrl).toEqual(hero(original).ctaUrl);
     const stock = (sample: typeof original) => sample.books.map(({ id, retailPrice, stockLevel }) => [id, retailPrice, stockLevel]);
     expect(stock(french)).toEqual(stock(original));

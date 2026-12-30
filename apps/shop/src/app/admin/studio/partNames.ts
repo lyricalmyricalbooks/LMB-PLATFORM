@@ -45,3 +45,11 @@ export function partPhoto(settings: any, blocks: any[] = []): string | null {
   }
   return null;
 }
+
+/** "Your second category": a row without a title that takes the next category in turn (merchandising.ts `withTurns`). */
+export function turnSays(sections: any[], index: number): string {
+  const takes = (s: any) => s?.settings?.productSource === "turn" && s.visible !== false;
+  if (!takes(sections[index])) return "";
+  const at = sections.slice(0, index).filter(takes).length;
+  return `Your ${["first", "second", "third", "fourth", "fifth", "sixth"][at] || "next"} category`;
+}

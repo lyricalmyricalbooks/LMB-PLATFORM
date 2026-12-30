@@ -112,6 +112,7 @@ const WITH = {
   pageGridSidePhone: { pageGrid: true }, phoneNameSide: { logoPosition: "center" },
   bagPageLook: { cartDrawerSide: "page" }, bagSummaryColor: { cartDrawerSide: "page" },
   pdpWholePhotos: { pdpLayout: "stack" },
+  headerDots: { categories: [{ id: "one", name: "Prints" }, { id: "two", name: "Cards" }] },
   buttonUppercase: { buttonUppercaseEverywhere: true }, buttonShadow: { buttonShadowEverywhere: true },
   buttonStyle: { buttonStyleEverywhere: true }, // what picking a style in the designer also sets (lastPick.ts)
 };

@@ -77,6 +77,8 @@ const RULES: Rule[] = [
   { id: "shop-wall", match: /^(catalogGridGap|imageAspectRatio)$/, when: v => v("shopPageLayout") === "wall",
     say: "On the wall your photos fill joined cells, so they have no space or shape of their own.", way: { key: "shopPageLayout", value: "", label: "Use a plain grid" } },
   { id: "only-wall", match: /^shopWall/, when: v => v("shopPageLayout") !== "wall", say: "This is for the Wall layout of your shop page.", way: { key: "shopPageLayout", value: "wall", label: "Use the wall" } },
+  { id: "shop-own-rows", match: /^(catalogGridGap|productColumns(Desktop|Mobile))$/, when: v => ["band", "rows", "line", "halves"].includes(v("shopPageLayout")),
+    say: "Your shop page's layout decides how the products stand side by side.", way: { key: "shopPageLayout", value: "", label: "Use a plain grid" } },
   { id: "only-joined", match: /^shopFilterBarPick/, when: v => v("shopFilterBarLook") !== "joined", say: "This is for the joined row.", way: { key: "shopFilterBarLook", value: "joined", label: "Use the joined row" } },
   { id: "only-joined", match: /^shopFilterBarBorderColor$/, when: v => v("shopFilterBarLook") === "joined", say: "The joined row uses the colour of your words for its lines." },
   { id: "name-last", match: /^footerNameLast$/, when: v => v("footerDesign") !== "wordmark", say: "This is for the Big name footer.", way: { key: "footerDesign", value: "wordmark", label: "Use Big name" } },

@@ -120,6 +120,7 @@ export function wantsLightText(bg: string): boolean {
 // ── Defaults (from the Riso Noir tokens: black, white, one flare ink) ────────
 
 const NOIR = { black: "#000000", white: "#ffffff", flare: "#e8402a", ink: "#100f0d", flareHover: "#ff6b55", pressBlue: "#3d5bff", panel: "#0d0d0d" };
+export const WHITE = NOIR.white;
 
 /**
  * Three starter schemes with the same ids (and light / dark / accent roles) the old purple defaults
@@ -151,6 +152,15 @@ export const usesAllRoles = (s: Partial<ColorScheme> | null | undefined) => Numb
 
 const filled = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
 
+/** Quieter words on `background`: the text colour mixed in at 64%, or as much more as they need to stay readable (4.5:1). */
+function quietText(text: string, background: string): string {
+  for (let amount = 0.64; amount < 1; amount += 0.04) {
+    const colour = mixColors(text, background, amount), ratio = contrastRatio(colour, background);
+    if (ratio === null || ratio >= 4.5) return colour;
+  }
+  return text;
+}
+
 /** Every role filled in: stored values win, missing ones are worked out from background/text/accent. */
 export function resolveScheme(s: Partial<ColorScheme>): FullScheme {
   const background = filled(s.background) ? s.background : NOIR.black;
@@ -163,7 +173,7 @@ export function resolveScheme(s: Partial<ColorScheme>): FullScheme {
     id: String(s.id || ""), name: String(s.name || ""),
     background, text, accent, onAccent, buttonBg,
     surface: filled(s.surface) ? s.surface : background,
-    muted: filled(s.muted) ? s.muted : mixColors(text, background, 0.64),
+    muted: filled(s.muted) ? s.muted : quietText(text, background),
     border: filled(s.border) ? s.border : mixColors(text, background, 0.3),
     buttonText: filled(s.buttonText) ? s.buttonText : (buttonBg === accent ? onAccent : readableOn(buttonBg, NOIR.ink, NOIR.white)),
     link: filled(s.link) ? s.link : ((contrastRatio(accent, background) ?? 0) >= 4.5 ? accent : text),

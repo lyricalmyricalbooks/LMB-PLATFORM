@@ -85,13 +85,16 @@ function PageShows({ rows, onToggle }: { rows: { id: string; label: string; on: 
     <IconButton label={`${r.on ? "Hide" : "Show"} ${w(r.label)}`} onClick={() => onToggle(r.id, !r.on)}>{r.on ? <Eye size={15} /> : <EyeOff size={15} />}</IconButton></div>)}</div>;
 }
 
+/** The bag's looks (`cartDrawerDesign`); "lines" is the plain one. */
+const BAG_LOOKS = [{ id: "lines", label: "Lines" }, { id: "soft", label: "Soft" }, { id: "band", label: "Colour bands" }, { id: "rows", label: "Big list" }, { id: "line", label: "On a line" }, { id: "halves", label: "Two halves" }] as const;
+
 export function BagLead({ design, schemes, change, onSaveColours }: { design: any; schemes: any[]; change: Change; onSaveColours: (colours: OwnColours) => void }) {
   const look = pageDesign(design, "storefront");
   const set = (key: string, value: any, label: string) => change(d => writeDesignValue(d, key, value, "all"), { label });
   return <>
     <Tiles title="Where it opens" options={BAG_PLACES} value={look.cartDrawerSide || "right"} onPick={id => set("cartDrawerSide", id, `Bag: ${BAG_PLACES.find(p => p.id === id)!.label.toLowerCase()}`)}
       art={id => <span className="studio-bag-art" data-art={id} aria-hidden="true"><b /><i /></span>} />
-    <Pills title="Look" options={[{ id: "lines", label: "Lines" }, { id: "soft", label: "Soft" }]} value={look.cartDrawerDesign === "soft" ? "soft" : "lines"} onPick={id => set("cartDrawerDesign", id === "soft" ? "soft" : "", `Bag look: ${id}`)} />
+    <Pills title="Look" options={BAG_LOOKS} value={BAG_LOOKS.some(l => l.id === look.cartDrawerDesign) ? look.cartDrawerDesign : "lines"} onPick={id => set("cartDrawerDesign", id === "lines" ? "" : id, `Bag look: ${BAG_LOOKS.find(l => l.id === id)!.label.toLowerCase()}`)} />
     <ColourChoice id="bag" settings={placeColours(look, "cartDrawer")} schemes={schemes} design={design} onSave={onSaveColours} onPatch={(patch, meta) => change(d => writePlaceColours(d, "cartDrawer", patch), meta || { label: "Colours of the bag" })} />
   </>;
 }

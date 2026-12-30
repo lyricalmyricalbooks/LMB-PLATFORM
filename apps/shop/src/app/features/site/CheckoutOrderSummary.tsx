@@ -11,6 +11,9 @@ import { bundleComponents } from "./promotions";
 import { everyWith } from "./extras/pdp-repeat/repeatSay";
 import { componentsSummary } from "./orderLineNotes";
 import { linePreorderNote, formatReleaseDate, type bagPreorder } from "./preorder";
+import { roomVars } from "./roomLayout";
+import { checkoutPanel } from "./bandLayout";
+import { checkoutLook } from "./checkoutSlipStyle";
 import { designNumber } from "./designNumber";
 import { lineAmountText } from "../../../shared/soldByAmount";
 
@@ -27,8 +30,10 @@ export function CheckoutOrderSummary({ c, checkoutDesign, cart, booksMap, summar
   /** The tip the shopper picked (Donations & tips), in the shop's currency. */
   tip?: number;
 }) {
+  // Style › Checkout page › Checkout design: the order stands on a panel of its own colour (bandLayout.ts), or the first product's.
+  const panel = checkoutLook(checkoutDesign) ? checkoutPanel(checkoutDesign, booksMap.get(cart[0]?.id) || cart[0]) : undefined;
   return (
-    <aside {...regionProps("checkoutSummary")} className="fm-co-aside min-w-0" data-open={summaryOpen ? "true" : "false"}>
+    <aside {...regionProps("checkoutSummary")} className="fm-co-aside min-w-0" style={panel} data-open={summaryOpen ? "true" : "false"}>
       {/* Phones and tablets: a bar (covers, count, total) so the form comes first; tap to open the slip. */}
       <button type="button" onClick={() => setSummaryOpen(o => !o)} aria-expanded={summaryOpen} aria-controls="fm-co-slip"
         data-studio-target="style:checkout|copy:Checkout" data-studio-label="Phone order summary bar" className="fm-co-slipbar">
@@ -50,7 +55,7 @@ export function CheckoutOrderSummary({ c, checkoutDesign, cart, booksMap, summar
           </p>
         </div>
 
-        <div className="fm-co-lines" data-numbers={slipNumbers ? "on" : "off"}>
+        <div className="fm-co-lines" style={checkoutLook(checkoutDesign) === "line" ? roomVars(checkoutDesign, booksMap.get(cart[0]?.id) || cart[0]) : undefined} data-numbers={slipNumbers ? "on" : "off"}>
           {cart.map((item, index) => (
             <div key={item.lineKey || `${item.id}-${item.variantId || "default"}`} className="fm-co-line">
               {slipNumbers && <span className="fm-co-line-num fm-co-mono" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>}

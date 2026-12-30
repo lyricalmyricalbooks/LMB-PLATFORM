@@ -10,6 +10,8 @@ describe("starters arrive with the shop's sample photos", () => {
   it("knows each section's main picture field", () => {
     expect(mainPictureKeys("ImageWithTextSection")).toEqual(["imageUrl"]);
     expect(mainPictureKeys("NewsletterSection")).not.toContain("mobileImageUrl");
+    // Short notes had no picture before 29 December 2026: a website that has none must not be given a sample one.
+    expect(mainPictureKeys("MulticolumnSection")).toEqual([]);
   });
   it("fills every whole-website starter's empty pictures for a clothing shop, and keeps photos a starter brings", () => {
     for (const id of STARTER_SITES) {

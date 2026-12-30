@@ -23,6 +23,8 @@ import { linePreorderNote } from "../features/site/preorder";
 import { useCurrency } from "../CurrencyContext";
 import { StorefrontThemeStyle } from "../features/site/StorefrontThemeStyle";
 import { bagIsPage } from "../features/site/bagMode";
+import { roomVars } from "../features/site/roomLayout";
+import { accentPanel, bandColours, bandVars, productColour } from "../features/site/bandLayout";
 import { cartDrawerCss, cartDrawerFontNames, cartDrawerWidth, relatedHeadCss } from "../features/site/cartDrawerStyle";
 import { googleFontHref } from "../features/site/fonts";
 import { useFocusTrap } from "../lib/useFocusTrap";
@@ -63,6 +65,9 @@ function breakableTitle(title: unknown) {
 const NO_LINES: ReturnType<typeof useCart>["cart"] = [];
 
 /** `page`: the bag on its own page (/cart), for shops whose bag opens as a page (Style › Bag › Where the bag opens). */
+/** Bag designs drawn by styles/page-looks.css. */
+const BAG_LOOKS = ["band", "rows", "line", "halves"];
+
 export function CartDrawer({ page = false }: { page?: boolean }) {
   const shopper = useCart();
   const { setIsCartOpen } = shopper;
@@ -322,6 +327,10 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
   const pagePicks = page ? [recommendedBook, ...cartUpsellPicks(cart, candidateBooks, {}, 0, 5), ...candidateBooks]
     .filter((b, i, all) => b && all.findIndex((x) => x?.id === b.id) === i).slice(0, 4) : [];
 
+  /** Style › Bag › Bag design, for the designs whose look is in styles/page-looks.css. */
+  const bagLook = BAG_LOOKS.includes(design?.cartDrawerDesign) ? design.cartDrawerDesign : "";
+  /** "Half and half": the half with the total takes the colour of the first product in the bag, or the owner's own. */
+  const bagHalf = bagLook === "halves" ? bandVars(design?.bagSummaryColor || (cart.length ? productColour(design, booksMap.get(cart[0].id) || cart[0]) : bandColours(design)[0]), design) : undefined;
   const inside = (
           <>
             <StorefrontThemeStyle design={design} />
@@ -359,7 +368,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
             <div className={page ? "fm-bag-lines" : "flex-1 overflow-y-auto scrollbar-hide"}>
               {/* Line items */}
               {cart.length > 0 && (
-                <ul data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag line items" className="fm-bag-pad">
+                <ul data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag line items" className="fm-bag-pad" style={bagLook === "line" ? roomVars(design, booksMap.get(cart[0]?.id) || cart[0]) : undefined}>
                   {cart.map((item, idx) => {
                     const key = item.lineKey || `${item.id}::${item.variantId || ""}`;
                     // Lines of the same edition with different extras share its stock.
@@ -367,7 +376,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
                     const atLimit = typeof item.stockLimit === "number" && item.stockLimit !== 999 && item.quantity + siblings >= item.stockLimit;
                     const giftTo = item.giftCardDetails ? (item.giftCardDetails.recipientName || item.giftCardDetails.recipientEmail || "").trim() : "";
                     return (
-                      <li key={key} className="fm-bag-item flex gap-4 py-5">
+                      <li key={key} className="fm-bag-item flex gap-4 py-5" style={bagLook === "band" ? bandVars(productColour(design, booksMap.get(item.id) || item), design) : undefined}>
                         {showNumbers && <span className="fm-bag-num pt-0.5" aria-hidden="true">{pad2(idx + 1)}</span>}
                         {showThumbs && (
                           <div className="fm-bag-thumb">
@@ -498,7 +507,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
 
             {/* Summary ledger + checkout */}
             {cart.length > 0 && (
-              <div data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag total & checkout" className="fm-bag-pad fm-bag-summary pt-5 pb-6 space-y-4">
+              <div data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag total & checkout" className="fm-bag-pad fm-bag-summary pt-5 pb-6 space-y-4" style={bagLook === "rows" ? accentPanel(design, design?.bagSummaryColor) : undefined}>
                 {review ? <>
                   <div role="status" className="space-y-2">
                     <strong>{getCopy(design, "cartReviewTitle")}</strong>
@@ -594,7 +603,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
           </>
   );
   if (page) return (
-    <div ref={drawerRef} data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag page" data-fm-checkout className="fm-bag fm-bag-page" data-empty={cart.length ? undefined : ""}>
+    <div ref={drawerRef} data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag page" data-fm-checkout data-bag-look={bagLook || undefined} data-whole={bagLook && design?.catalogImageFit === "contain" ? "" : undefined} className="fm-bag fm-bag-page" data-empty={cart.length ? undefined : ""} style={bagHalf}>
       {inside}
     </div>
   );
@@ -624,10 +633,12 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
             data-fm-store
             data-fm-checkout
             data-bag-full={fullBag ? "" : undefined}
+            data-bag-look={bagLook || undefined} data-whole={bagLook && design?.catalogImageFit === "contain" ? "" : undefined}
+            data-empty={cart.length ? undefined : ""}
             initial={fullBag ? { y: "100%" } : { x: fromLeft ? "-100%" : "100%" }} animate={fullBag ? { y: 0 } : { x: 0 }} exit={fullBag ? { y: "100%" } : { x: fromLeft ? "-100%" : "100%" }}
             transition={{ type: "spring", damping: 28, stiffness: 220 }}
             className={`fm-bag fixed top-0 h-[100dvh] w-full z-[70] flex flex-col ${fromLeft || fullBag ? "left-0" : "right-0"}`}
-            style={{ maxWidth: fullBag ? "none" : cartDrawerWidth(design) }}
+            style={{ ...bagHalf, maxWidth: fullBag ? "none" : cartDrawerWidth(design) }}
           >
             {inside}
           </m.div>

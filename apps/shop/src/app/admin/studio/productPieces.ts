@@ -177,7 +177,7 @@ export const PIECE_SETTINGS: Record<string, { first: string[]; more: RegExp; reg
   ProductRelatedSection: { first: ["relatedLook", "relatedLimit", "relatedHeadingStyle", "relatedByArtist"], more: /^$/, region: "relatedBooks" },
   ProductReviewsSection: { first: [], more: /^reviews/, region: "productReviews", target: "style:reviewsLayout|copy:Reviews" },
   ProductRecentSection: { first: ["recentlyViewedCount"], more: /^$/, region: "recentRow" },
-  shopMain: { first: [], more: /^(productColumnsMobile|catalogGridGap|shopWall(Large|Words|WordsAfter)|wall(CellHeight|LineWidth|LargeColor|WordsColor))$/, words: /^$/ },
+  shopMain: { first: [], more: /^(productColumnsMobile|catalogGridGap|shopWall(Large|Words|WordsAfter)|row(NameSize|Height|LineWidth|Photos)|wall(CellHeight|LineWidth|LargeColor|WordsColor))$/, words: /^$/ },
   shopTitle: { first: ["catalogHeading", "catalogIntro", "showCatalogCount"], more: /^(catalogHeading(?!$)|showCollectionBreadcrumbs$)/, words: /^(catalogCount|breadcrumb(Home|Separator))/, target: "copy:Catalog & empty states|copy:Collection & wishlist pages" },
   shopCategories: { first: ["showCategoryChips", "showShopFilterBar"], more: /^(shopFilterBar|categoryChip)/, words: /^(catalogAllCategories|filterInStock)$/, target: "copy:Catalog & empty states|copy:Search & filters" },
   shopFilter: { first: ["catalogFilterLayout", "soldOutLast"], more: /^(shopControlsStyle|catalogStateInUrl)$/, words: /^filter(?!Bar)/, target: "copy:Search & filters" },

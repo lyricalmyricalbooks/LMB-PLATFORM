@@ -88,7 +88,7 @@ export function ownSections(sections: Section[], look: OwnLook, books: any[], fr
   let next = Math.min(4, Math.max(0, withPhoto.length - 2));
   const take = () => (withPhoto.length > 2 ? withPhoto[next++ % withPhoto.length] : null);
   const money = (b: any) => (b.isOnSale ? b.salePrice : b.retailPrice);
-  let grids = 0;
+  let grids = 0, scenes = 0;
   const one = (s: Section): Section | null => {
     const set = s.settings || {};
     const put = (settings: Record<string, any>) => ({ ...s, settings: { ...set, ...settings } });
@@ -109,7 +109,21 @@ export function ownSections(sections: Section[], look: OwnLook, books: any[], fr
         grids += 1;
         // A wall of products is the whole opening: its big words are the shop's own line, as in any other opening.
         if (grids === 1 && set.gridStyle === "wall") return put({ title, note: opening.body, eyebrow: "", linkText: opening.ctaText, linkUrl: "/collections/all", productSource: "all", productCategory: "", ...(books.some((b) => money(b) > 0) ? {} : { showPrices: false }) });
+        // So is a colour band (its large word is their name), a big list, and two halves; a band more for each shelf, and one more pair of halves.
+        if (["band", "rows", "halves"].includes(set.gridStyle)) {
+          const band = set.gridStyle === "band", shelf = shelves[band ? grids - 1 : grids - 2]; // The opening band has the first shelf's colour already.
+          if (grids > 1 && (set.gridStyle === "rows" || !shelf || !withPhoto.some((b) => b.categories[0] === shelf))) return null;
+          const photo = set.leadImageUrl !== undefined ? take() : null;
+          return put({ title: grids > 1 ? shelf : band ? look.name : title, note: grids > 1 || band ? "" : opening.body, eyebrow: "", linkText: grids > 1 || band ? "" : opening.ctaText, linkUrl: "/collections/all", ...(set.leadImageUrl !== undefined ? { leadImageUrl: photo?.photos[0].url || "", leadImageAlt: photo?.title || "" } : {}),
+            productSource: grids > 1 ? "category" : "all", productCategory: grids > 1 ? shelf : "", ...(books.some((b) => money(b) > 0) ? {} : { showPrices: false }) });
+        }
         return grids > 1 ? null : put({ title: t("In the shop", "À la boutique"), eyebrow: "", note: "", productSource: "all", productCategory: "", ...(books.some((b) => money(b) > 0) ? {} : { showPrices: false }), linkText: set.linkText ? t("Shop all →", "Tout voir →") : "", linkUrl: "/collections/all" });
+      case "ShoppablePhotoSection": {
+        // Whole pictures of the shop's own, each with its one dot on the product; the starter's dots fit its own drawings only.
+        if (set.layout !== "scene") return null;
+        const b = take(), first = scenes++ === 0;
+        return b ? put({ title: first ? title : b.title, body: "", sceneWords: "under", imageUrl: b.photos[0].url, imageUrl__focalX: 50, imageUrl__focalY: 50, imageAlt: b.title, items: [{ id: `own-${scenes}`, productSlug: b.slug, x: 50, y: 60 }] }) : null;
+      }
       case "GallerySection": {
         const items = withPhoto.slice(0, 6).map((b) => ({ imageUrl: b.photos[0].url, alt: b.title, caption: b.title, meta: "", group: b.categories[0] || "" }));
         return items.length >= 3 ? put({ title: "", items }) : null;

@@ -234,7 +234,8 @@ export function withoutLastLook(design: any, next: Record<string, any>): any {
 export function applyLook(design: any, theme: any, surfaceIds?: string[]): any {
   // A starter's sample shop words left from an earlier pick go first, so no look brings another brand's words along.
   design = withoutSampleWords(design);
-  const look = themeLookKeys(theme, design);
+  // Colours worked out from the shop's own (stock, success) start from the owner's, never from the last look's.
+  const look = themeLookKeys(theme, withoutLastLook(design, {}));
   return { ...applyThemeKeysToSurfaces(withoutLastLook(design, look), look, surfaceIds), themeBase: themeBaseFor(theme, look) };
 }
 

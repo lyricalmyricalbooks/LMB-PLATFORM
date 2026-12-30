@@ -192,7 +192,7 @@ export function markupProblems(root: Element, design: any, where: string, page?:
     if (["style", "script", "svg", "noscript", "template"].includes(el.tagName.toLowerCase()) || isPicture(el)) return;
     const paint = paintOf(el);
     let nextBg = bg;
-    let nextPicture = picture || !!paint.picture;
+    let nextPicture = picture || !!paint.picture || el.hasAttribute("data-on-picture");
     if (paint.background) {
       const fill = resolveColour(paint.background, tokens);
       if (fill && opaque(fill) && (paint.opacity ?? 1) >= 1) { nextBg = fill; nextPicture = !!paint.picture; }

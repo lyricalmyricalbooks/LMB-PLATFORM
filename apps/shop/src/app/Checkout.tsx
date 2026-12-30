@@ -103,7 +103,7 @@ import { bestFirst, type FulfillmentSelection } from "./features/site/Fulfillmen
 import { smallPhotoUrl } from "./features/site/photoSources";
 import { googleFontHref } from "./features/site/fonts";
 import { ownFontFaces } from "./features/site/ownFonts";
-import { checkoutLabelsAbove, checkoutMarker, checkoutPayBarOn, checkoutPayTabs, checkoutSlipCss, checkoutSlipFontNames, splitBrand } from "./features/site/checkoutSlipStyle";
+import { checkoutLabelsAbove, checkoutMarker, checkoutPayBarOn, checkoutPayTabs, checkoutLook, checkoutSlipCss, checkoutSlipFontNames, splitBrand } from "./features/site/checkoutSlipStyle";
 
 import { LabelsAbove } from "./features/site/CheckoutFields";
 import { openSignIn } from "./features/site/account/openSignIn";
@@ -117,6 +117,8 @@ import { CheckoutPaymentStep } from "./features/site/CheckoutPaymentStep";
 import { CheckoutTip } from "./features/site/CheckoutTip";
 import { tipsOffered, tipBaseMinor, tipFor, type TipPick } from "./features/site/tipAtCheckout";
 import { MIN_TIP_MINOR, MAX_TIP_MINOR } from "../shared/givingRules";
+import { checkoutPanel } from "./features/site/bandLayout";
+import { roomVars } from "./features/site/roomLayout";
 import { CheckoutOrderSummary } from "./features/site/CheckoutOrderSummary";
 import { practiceCheckout } from "./lib/practiceCheckout";
 import { practiceHint } from "./lib/practiceHint";
@@ -235,7 +237,7 @@ export function Checkout() {
   // refreshes in the background, but returning to/from it no longer waits for
   // duplicate settings and catalog reads before it can paint.
   const cachedSite = useMemo(() => readSiteCache(), []);
-  const [books, setBooks] = useState<any[]>(() => cachedSite?.books || []);
+  const [books, setBooks] = useState<any[]>(() => cachedSite?.books?.length ? cachedSite.books : (inEditorPreview() && (window as any).__studioPreviewState?.books) || []);
   // Prices, stock and shipping are only trusted once checkout has read the live catalog itself.
   const [catalogState, setCatalogState] = useState<"loading" | "ready" | "failed">("loading");
   // Studio preview with an empty bag: one display-only sample book (never saved), so checkout's
@@ -403,9 +405,10 @@ export function Checkout() {
         const siteSettings = withFeaturesOff(readSettings);
         setShippingProfiles(profiles);
         setTaxRates(activeTaxRates(siteSettings));
-        setBooks(bookList);
-        setCatalogState("ready");
         const preview = new URLSearchParams(window.location.search).get("preview") === "true";
+        // A sample shop brings its own products and reads none.
+        setBooks(bookList.length || !preview ? bookList : (window as any).__studioPreviewState?.books || []);
+        setCatalogState("ready");
         // The shop's own name and the words of what it sells, as on every other shopper page (admin/sells.ts).
         const started = withShopStartFor(siteSettings, shopProfile.name);
         const design = preview ? (window as any).__studioPreviewDesign || started?.design : started?.design;
@@ -1997,7 +2000,8 @@ export function Checkout() {
     const orderNumber = shownOrderNumber(successOrder, flow.orderId);
     const accountEmail = successOrder?.customer?.email || customer.email;
     return (
-      <div data-fm-store data-studio-target="copy:Checkout|style:checkout" data-studio-label="Checkout" data-fm-checkout className="fm-track min-h-screen fm-surface text-white relative overflow-x-hidden">
+      <div data-fm-store data-studio-target="copy:Checkout|style:checkout" data-studio-label="Checkout" data-fm-checkout data-thanks-look={checkoutLook(checkoutDesign) || undefined}
+        style={checkoutLook(checkoutDesign) === "line" ? roomVars(checkoutDesign, booksMap.get(successOrder?.items?.[0]?.id) || successOrder?.items?.[0]) : checkoutLook(checkoutDesign) ? checkoutPanel(checkoutDesign, booksMap.get(successOrder?.items?.[0]?.id) || successOrder?.items?.[0]) : undefined} className="fm-track min-h-screen fm-surface text-white relative overflow-x-hidden">
         <StorefrontThemeStyle design={checkoutDesign} />
         <style>{TRACKING_CSS}</style>
         <div aria-hidden="true" className="fm-track-strip" />
@@ -2006,7 +2010,7 @@ export function Checkout() {
           <header {...regionProps("checkoutSuccessHeader")} className="fm-track-card p-6 sm:p-10">
             {/* On a phone the order number wraps under the status, right above the big heading: keep its tilted box off it. */}
             <div className="flex flex-wrap items-start justify-between gap-4 max-sm:pb-3">
-              <p className="fm-track-mono" style={{ color: "var(--accent)" }}>
+              <p className="fm-track-mono" style={{ color: checkoutLook(checkoutDesign) ? "inherit" : "var(--accent)" }}>
                 {c(view.headline)}
               </p>
               <span className="fm-track-stamp" data-state={stampState}>
@@ -2265,7 +2269,7 @@ export function Checkout() {
   const hasCodeBoxes = discountBoxOn || giftCardBoxOn;
 
   return (
-    <div data-fm-store data-studio-target="copy:Checkout|style:checkout" data-studio-label="Checkout" data-fm-checkout data-paybar={payBar ? "on" : "off"} className="fm-co min-h-screen bg-white font-sans text-slate-900 selection:bg-sky-100">
+    <div data-fm-store data-studio-target="copy:Checkout|style:checkout" data-studio-label="Checkout" data-fm-checkout data-co-look={checkoutLook(checkoutDesign) || undefined} data-paybar={payBar ? "on" : "off"} className="fm-co min-h-screen bg-white font-sans text-slate-900 selection:bg-sky-100">
       <StorefrontThemeStyle design={checkoutDesign} />
       {checkoutSlipFontNames(checkoutDesign).map(name => <link key={name} rel="stylesheet" href={googleFontHref(name)} />)}
       <style>{checkoutSlipCss(checkoutDesign)}</style>

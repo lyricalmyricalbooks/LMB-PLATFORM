@@ -303,6 +303,22 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
     releases: [{ version: 1, date: "2026-12-29", note: "The first version, in Red, Blue, Green and Pink." }],
     looks: { red: "1n6cl98", blue: "1g3hldn", green: "7c29y5", pink: "1d60k6u" },
   },
+  "starter-spectrum": {
+    releases: [{ version: 1, date: "2026-12-29", note: "The first version, in Candy, Mineral, Citrus and Night." }],
+    looks: { candy: "ub97q8", mineral: "1qqpxn7", citrus: "1b21me8", night: "1kkeel9" },
+  },
+  "starter-roster": {
+    releases: [{ version: 1, date: "2026-12-29", note: "The first version, in Red, Blue, Green and Cream." }],
+    looks: { red: "t576zn", blue: "1aia1mh", green: "1rlxwff", cream: "1j2inog" },
+  },
+  "starter-tableau": {
+    releases: [{ version: 1, date: "2026-12-29", note: "The first version, in Pastel, Clay, Mint and Evening." }],
+    looks: { pastel: "1hc17d5", clay: "1grag10", mint: "1tjjfne", evening: "kfu89x" },
+  },
+  "starter-duo": {
+    releases: [{ version: 1, date: "2026-12-29", note: "The first version, in Forest, Cobalt, Plum and Night." }],
+    looks: { forest: "1cp08yo", cobalt: "oxj8nr", plum: "8b5poa", night: "o1di3u" },
+  },
   "starter-photobooks": {
     releases: [
       { version: 1, date: "2026-12-25", note: "The first version, in Orange, Blue, Pink and Black." },

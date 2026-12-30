@@ -50,6 +50,11 @@ import { aspectRatioValue } from "../features/site/imageAspect";
 import { ResponsiveImage } from "./ResponsiveImage";
 import { mediaKey, phonePhoto } from "../features/site/mediaRef";
 import { wantsLightText } from "../features/site/colorSchemes";
+import { ColourBandSection } from "../features/site/ColourBands";
+import { ProductRowsSection } from "../features/site/ProductRows";
+import { ProductLineSection, RoomScene } from "../features/site/RoomScene";
+import { HalfListSection, Halves } from "../features/site/Halves";
+import { halfSide } from "../features/site/halfLayout";
 import { ProductWallSection } from "../features/site/ProductWall";
 import { CardLines } from "../features/site/CardLines";
 import { ShopDrawing, shopDrawingUrl } from "../features/site/shopDrawing";
@@ -1685,12 +1690,13 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
   if (settings.cardStyle === "notes") {
     return (
       <section style={bgStyle(settings)}>
-        <div className={`fm-notes${MW_MAP[settings.containerWidth] ? ` mx-auto ${MW_MAP[settings.containerWidth]}` : ""}`} data-studio-spacing="" style={spacingStyle(settings)}>
+        <div data-photo={settings.imageUrl ? "" : undefined} className={`fm-notes${MW_MAP[settings.containerWidth] ? ` mx-auto ${MW_MAP[settings.containerWidth]}` : ""}`} data-studio-spacing="" style={spacingStyle(settings)}>
+          {settings.imageUrl && <div className="fm-notes-photo"><StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="lazy" decoding="async" sizes="(min-width: 768px) 22vw, 40vw" alt={settings.imageAlt || ""} /></div>}
           {settings.title && <h2 className={`fm-notes-head ${textAlign}`} style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
           <ul className="fm-notes-list" style={{ "--fm-mc-cols": cols } as any}>
             {items.map((item: any, idx: number) => (
               <li key={idx} {...blockEditAttrs(item, idx)}>
-                <h3 className="fm-notes-title">{item.title || fb("MulticolumnSection.item.title")}</h3>
+                <h3 className="fm-notes-title" style={settings.imageUrl && settings.headingColor ? { color: settings.headingColor } : undefined}>{item.title || fb("MulticolumnSection.item.title")}</h3>
                 {item.body && <p className="fm-notes-body" style={bStyle(settings)}>{item.body}</p>}
                 {item.linkText && <a href={siteHref(item.linkUrl)} className="fm-names-more">{item.linkText}</a>}
               </li>
@@ -1698,6 +1704,26 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
           </ul>
         </div>
       </section>
+    );
+  }
+  // "Half and half" (29 December 2026): a picture on one half, the words as ruled rows on the other (Halves.tsx).
+  if (settings.cardStyle === "halves") {
+    return (
+      <Halves side={halfSide(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
+        picture={settings.imageUrl ? <div className="fm-hv-side"><StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="lazy" decoding="async" sizes="(min-width: 768px) 50vw, 100vw" alt={settings.imageAlt || ""} /></div> : null}>
+        {(settings.title || settings.subtitle) && <div>
+          {settings.title && <h2 className="fm-hv-title" style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
+          {settings.subtitle && <p className="fm-hv-note" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+        </div>}
+        <ul className="fm-hv-rows" data-labels="">
+          {items.map((item: any, idx: number) => (
+            <li key={idx} {...blockEditAttrs(item, idx)} className="fm-hv-row">
+              <h3 className="fm-hv-label" style={settings.headingColor ? { color: settings.headingColor } : undefined}>{item.title || fb("MulticolumnSection.item.title")}</h3>
+              <div className="fm-hv-text" style={bStyle(settings)}>{item.body && <p>{item.body}</p>}{item.linkText && <a href={siteHref(item.linkUrl)} className="fm-names-more">{item.linkText}</a>}</div>
+            </li>
+          ))}
+        </ul>
+      </Halves>
     );
   }
   // Photos on top, no boxes (Commission, 23 December 2026). CSS `.fm-mc-plain*`.
@@ -2635,6 +2661,31 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
   if (settings.gridStyle === "wall") return items.length ? (
     <ProductWallSection settings={settings} products={found} allProducts={books} design={design} hrefOf={productCardHref} linkHref={siteHref} onOpen={openBook} follow={followInPage}
       viewLabel={(title) => sc("sectionViewBook", { title })} headStyle={hStyle(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
+      attrsOf={(book, idx) => blockEditAttrs({ id: book.id || productSlug(book) }, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
+  ) : <EmptyProductRow settings={settings} />;
+  // "Colour band" (29 December 2026): the row is one full-width band of colour, a large word behind standing products (ColourBands.tsx).
+  if (settings.gridStyle === "band") return items.length ? (
+    <ColourBandSection settings={settings} products={found} design={design} hrefOf={productCardHref} linkHref={siteHref} onOpen={openBook} follow={followInPage}
+      viewLabel={(title) => sc("sectionViewBook", { title })} headStyle={hStyle(settings)} spacing={spacingStyle(settings)}
+      attrsOf={(book, idx) => blockEditAttrs({ id: book.id || productSlug(book) }, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
+  ) : <EmptyProductRow settings={settings} />;
+  // "Big list" (29 December 2026): one ruled line per product, its name very large, the photo breaking out of the line (ProductRows.tsx).
+  if (settings.gridStyle === "rows") return items.length ? (
+    <ProductRowsSection settings={settings} products={found} allProducts={books} design={design} hrefOf={productCardHref} linkHref={siteHref} onOpen={openBook} follow={followInPage}
+      viewLabel={(title) => sc("sectionViewBook", { title })} headStyle={hStyle(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
+      attrsOf={(book, idx) => blockEditAttrs({ id: book.id || productSlug(book) }, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
+  ) : <EmptyProductRow settings={settings} />;
+  // "On one line" (29 December 2026): the products side by side on one floor, to one scale where they say their size (RoomScene.tsx).
+  if (settings.gridStyle === "line") return items.length ? (
+    <ProductLineSection settings={settings} products={found} design={design} hrefOf={productCardHref} linkHref={siteHref} onOpen={openBook} follow={followInPage}
+      viewLabel={(title) => sc("sectionViewBook", { title })} headStyle={hStyle(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
+      attrsOf={(book, idx) => blockEditAttrs({ id: book.id || productSlug(book) }, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
+  ) : <EmptyProductRow settings={settings} />;
+  // "Half and half" (29 December 2026): a picture on one half, the products as ruled rows on the other (Halves.tsx).
+  if (settings.gridStyle === "halves") return items.length ? (
+    <HalfListSection settings={settings} products={found} design={design} hrefOf={productCardHref} linkHref={siteHref} onOpen={openBook} follow={followInPage}
+      viewLabel={(title) => sc("sectionViewBook", { title })} headStyle={hStyle(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
+      picture={settings.leadImageUrl ? <div className="fm-hv-side"><StyledImage src={settings.leadImageUrl} settings={settings} fieldKey="leadImageUrl" loading={settings.__nearTop ? "eager" : "lazy"} fetchPriority={settings.__nearTop ? "high" : undefined} decoding="async" sizes="(min-width: 768px) 50vw, 100vw" alt={settings.leadImageAlt || ""} /></div> : null}
       attrsOf={(book, idx) => blockEditAttrs({ id: book.id || productSlug(book) }, idx)} standIn={settings.__standIn && !settings.__samples ? <StandInNote waiting={settings.__standIn} /> : null} />
   ) : <EmptyProductRow settings={settings} />;
   // "Names" (24 December 2026): the products as a list of large names and prices, beside one photo. CSS `.fm-names*`.
@@ -5562,6 +5613,7 @@ function ShoppableFrame({ image, alt, dots, aspect, settings, type, onProductCli
 export function ShoppablePhotoSection({ settings, books, onProductClick, enableAnimations }: any) {
   const design = useSectionDesign();
   const { formatBookPrice } = useCurrency();
+  const sc = useSectionCopy();
   const raw = settings.items || settings.blocks;
   const blocks: any[] = Array.isArray(raw) ? raw : [];
   const dots: ShopDot[] = blocks.map((b, i) => ({ book: dotBook(books || [], b?.productSlug, i), x: clampPct(b?.x, 30 + i * 20), y: clampPct(b?.y, 40 + (i % 2) * 20), place: b?.id && `${b.id}:x` }))
@@ -5581,6 +5633,12 @@ export function ShoppablePhotoSection({ settings, books, onProductClick, enableA
     </div>
   ) : null;
   const frame = <ShoppableFrame image={image} alt={settings.imageAlt || ""} dots={dots} aspect={settings.aspect} settings={settings} type="ShoppablePhotoSection" lead={lead} onProductClick={onProductClick} fieldKey={settings.imageUrl ? "imageUrl" : undefined} />;
+  // "Picture across the page" (29 December 2026): the words on the picture or under it, what it holds named beneath (RoomScene.tsx).
+  if (settings.layout === "scene") return (
+    <RoomScene design={design} settings={{ ...settings, title }} dots={dots.map((d) => ({ ...d, place: d.place || undefined }))} Title={Title} headStyle={hStyle(settings)} bodyStyle={bStyle(settings)} background={bgStyle(settings)} spacing={spacingStyle(settings)}
+      hrefOf={productCardHref} onOpen={(book) => onProductClick?.(book)} follow={followInPage} viewLabel={(name) => sc("sectionViewBook", { title: name })}
+      picture={settings.imageUrl ? <StyledImage src={image} alt={settings.imageAlt || ""} settings={settings} fieldKey="imageUrl" loading={lead ? "eager" : "lazy"} fetchPriority={lead ? "high" : undefined} sizes="(min-width: 768px) 100vw, 260vw" decoding="async" /> : <img src={image} alt="" className="h-full w-full object-cover" />} />
+  );
   // "Photo and its products" (24 December 2026): the photo fills one half of the screen, and everything marked on it stands
   // beside it with its own photo, name and price. CSS `.fm-shop-look*`.
   if (settings.layout === "products") {

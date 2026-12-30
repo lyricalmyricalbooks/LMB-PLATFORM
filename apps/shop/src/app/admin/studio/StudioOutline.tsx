@@ -13,7 +13,7 @@ import { updateBlocks } from "./studioWorkflow";
 import { moveBlockBy } from "./inspectorState";
 import { sectionPreviewNote } from "./sectionStatus";
 import { isPagePart, isRequiredPart } from "../../features/site/pageParts";
-import { partName, partPhoto, partSays } from "./partNames";
+import { partName, partPhoto, partSays, turnSays } from "./partNames";
 import type { SharedBlock } from "../../features/site/sharedBlocks";
 import { StudioSearchInput } from "./StudioSearchInput";
 
@@ -269,7 +269,7 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
         const note = offInfo ? `${offInfo.label} is off` : section.type === "PageContentSection" ? "This page's title and text (written in Pages)" : section.visible === false ? "Hidden" : sectionPreviewNote(section, device, previewAt, templateId) || notes[section.id] || "";
         const part = isPagePart(section.type), fixed = isRequiredPart(section.type);
         const name = (section as any).label || partName(section.type, meta?.label);
-        const photo = partPhoto(section.settings, blocks), says = (section as any).label ? "" : partSays(section.settings);
+        const photo = partPhoto(section.settings, blocks), says = (section as any).label ? "" : partSays(section.settings) || turnSays(sections, index);
         const patchBlocks = (fn: (blocks: any[]) => any[]) => onPatch(section.id, updateBlocks(section, key, fn));
         return <div key={section.id}>
           <SortableRow id={section.id} className="studio-tree-section">

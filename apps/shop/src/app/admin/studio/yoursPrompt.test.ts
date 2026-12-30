@@ -14,8 +14,8 @@ describe("Make it yours", () => {
     const items = yoursItems({ design: fresh(id), live: null, lookSeen: false });
     expect(items[0].id).toBe("name");
     expect(items[items.length - 1].id).toBe("look");
-    // Mural opens on the products themselves, so there is no opening photo and no story on its home page to replace.
-    expect(items.length).toBeGreaterThanOrEqual(id === "starter-mural" ? 3 : 4);
+    // The five of 29 December 2026 open on the products themselves, so there may be no opening photo and no story on its home page to replace.
+    expect(items.length).toBeGreaterThanOrEqual(["starter-mural", "starter-spectrum", "starter-roster", "starter-tableau", "starter-duo"].includes(id) ? 3 : 4);
     expect(open(items)).toEqual(items.map(i => i.id));
     for (const i of items) if (i.id !== "look") expect(i.spot, i.id).toBeTruthy();
   });

@@ -1,7 +1,7 @@
 import type { Book } from "./types";
 import { shelfPrice, showsSale } from "./displayPrice";
 import { preorderActive } from "./preorder";
-import { bookInCategory, categoryNames, normalizeCategories } from "./categoryMembership.mjs";
+import { bookInCategory, catName, categoryNames, normalizeCategories, parentOf } from "./categoryMembership.mjs";
 import { bookSlug } from "./staffNotes";
 import { inShopOrder } from "./shopOrder";
 
@@ -46,7 +46,7 @@ export function editionFacts(book: any): { key: string; value: string }[] {
 // Display only — prices, stock and what checkout charges are untouched.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const BOOK_SOURCES = ["all", "featured", "manual", "category", "newest", "onSale", "preorder"] as const;
+export const BOOK_SOURCES = ["all", "featured", "manual", "category", "newest", "onSale", "preorder", "turn"] as const;
 export type BookSource = (typeof BOOK_SOURCES)[number];
 export const BOOK_SORTS = ["", "picked", "newest", "title", "priceLow", "priceHigh"] as const;
 export type BookSort = (typeof BOOK_SORTS)[number];
@@ -177,6 +177,29 @@ export function withProductsOnHome(sections: any[], books: any[] | null | undefi
   const waiting = rows.find((s) => s.type === "ProductShowcaseGridSection" && (s.settings?.productSource === "category" || (s.settings?.productSource === "manual" && parseSlugList(s.settings.manualSlugs).length > 0)));
   if (!waiting || rows.some((s) => selectBooks(own, sectionBookQuery(s.settings, categories)).length)) return sections;
   return sections.map((s) => (s !== waiting ? s : { ...s, settings: { ...s.settings, productSource: "newest", productCategory: "", productSort: "", eyebrow: "", title: words.title, linkText: words.link, linkUrl: "/collections/all", __standIn: s.settings.productSource === "category" ? s.settings.productCategory : true, ...(own.length < books!.length ? { __samples: true } : {}) } }));
+}
+
+/**
+ * "One category each, in turn": the first such row on a page shows the shop's first category that has products, the second its
+ * second, and each takes the category's name as its title until the owner writes one. So a page built from a row for each category
+ * works for any shop, whatever its categories are called. A shop with fewer than two shares its products out between the rows
+ * instead. A row left with nothing is empty, which shoppers never see. `__turn` is that row's place, for a colour of its own.
+ */
+export function withTurns(sections: any[], books: any[] | null | undefined, categories: any[] | undefined, shopName = ""): any[] {
+  const takes = (s: any) => PRODUCT_ROWS.has(s.type) && s.settings?.productSource === "turn";
+  if (!sections.some(takes)) return sections;
+  const list = selectBooks(books || []), all = normalizeCategories(categories), held = (name: string) => list.some((b) => inCategory(b, name, all));
+  const own = all.filter((c: any) => !parentOf(c, all)).map((c: any) => String(catName(c))).filter((n: string) => n && n !== "ALL" && held(n));
+  // A shop that wrote categories on its products only, or a new one still looking at the starter's samples.
+  const names: string[] = own.length > 1 ? own : [...new Set(list.map((b) => String(b?.categories?.[0] ?? b?.category ?? "").trim()).filter(Boolean))];
+  let turn = 0, used = 0;
+  return sections.map((s) => {
+    if (!takes(s)) return s;
+    const at = turn++, set = s.settings, place = own.length > 1 ? {} : { __turn: at };
+    if (names.length > 1) return { ...s, settings: { ...set, ...place, title: set.title || names[at] || "", ...(names[at] ? { productSource: "category", productCategory: names[at] } : { productSource: "manual", manualSlugs: "" }) } };
+    const share = list.slice(used, used += Math.max(1, Number(set.productLimit) || 3)), word = at ? String(share[0]?.title || "").trim().split(/\s+/)[0] : shopName;
+    return { ...s, settings: { ...set, ...place, title: set.title || word, productSource: "manual", manualSlugs: share.map((b) => bookSlug(b) || b.id) } };
+  });
 }
 
 /** Featured product: the saved book id, else its slug (or an id the picker saved there), else the first book. */

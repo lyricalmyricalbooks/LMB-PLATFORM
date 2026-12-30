@@ -258,16 +258,18 @@ export function wordsTile(settings: any, key?: string): { key: string; card: any
 
 /** Parts that open a homepage with their own heading, besides the openings made for it (sectionRender draws it as the main one). */
 const LEADS = /^(ImageCollage|CollectionList|ShoppablePhoto)Section$/;
-/** A wall of products opens the page with its cell of words. */
-const leads = (s: any) => LEADS.test(s?.type) || (s?.type === "ProductShowcaseGridSection" && s.settings?.gridStyle === "wall");
+/** A wall of products opens the page with its cell of words, a band with its large word, two halves with their heading; a big list with its line of words. */
+const leads = (s: any) => LEADS.test(s?.type) || (s?.type === "ProductShowcaseGridSection" && ["wall", "band", "halves", "rows"].includes(s.settings?.gridStyle)) || (s?.type === "MulticolumnSection" && s.settings?.cardStyle === "halves");
 
 /** The part that holds the words the homepage opens with, and its first tile with words when it has no heading of its own. */
-function headlineAt(design: any): { index: number; tile: { key: string; card: any } | null } | null {
+function headlineAt(design: any): { index: number; tile: { key: string; card: any } | null; note?: boolean } | null {
   const at = openingAt(design);
   if (at) return { index: at.index, tile: null };
   const first: any = getSections(design, { kind: "template", id: "heroPage" })[0];
   if (!first || !leads(first)) return null;
   if (plain(first.settings?.title)) return { index: 0, tile: null };
+  // A big list, or a band named after one of the shop's categories, may open with its line of words alone.
+  if (["rows", "band"].includes(first.settings?.gridStyle) && plain(first.settings.note)) return { index: 0, tile: null, note: true };
   const tile = wordsTile(first.settings);
   return tile && { index: 0, tile };
 }
@@ -284,6 +286,7 @@ export function openingHeadline(design: any): string {
   if (!at) return "";
   if (at.tile) return plain(at.tile.card.title);
   const settings = getSections(design, { kind: "template", id: "heroPage" })[at.index]?.settings || {};
+  if (at.note) return plain(settings.note);
   return [plain(settings.title), plain(settings.accentWord)].filter(Boolean).join(" ");
 }
 
@@ -298,6 +301,7 @@ export function withHeadline(design: any, headline: string): any {
       const { key } = at.tile, list = s.settings[key], first = list.indexOf(wordsTile(s.settings, key)?.card);
       return { ...s, settings: { ...s.settings, [key]: list.map((c: any, n: number) => n === first ? { ...c, title: said } : c) } };
     }
+    if (at.note) return { ...s, settings: { ...s.settings, note: said } };
     const accent = plain(s.settings?.accentWord);
     const kept = accent && said.endsWith(` ${accent}`) ? said.slice(0, -accent.length).trim() : "";
     const settings = { ...(s.settings || {}), title: kept || said };

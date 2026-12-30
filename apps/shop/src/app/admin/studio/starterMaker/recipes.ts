@@ -20,5 +20,9 @@ import { GARRICK } from "./garrick";
 import { HALFPENNY } from "./halfpenny";
 import { SECOND_DRUM } from "./secondDrum";
 import { ORDWAY } from "./ordway";
+import { HOLLIN } from "./hollin";
+import { CALLOWAY } from "./calloway";
+import { ASHDOWN } from "./ashdown";
+import { MERRIN } from "./merrin";
 
-export const RECIPES: Recipe[] = [CARLAW, DOVERCOURT, TOBIN, NORTHLINE, PALMERSTON, WABASH, RUSHTON, HADDON, PELLERIN, OSLER, LISGAR, MARCHMOUNT, BRUNTON, TARLOW, TILBROOK, GARRICK, HALFPENNY, SECOND_DRUM, ORDWAY];
+export const RECIPES: Recipe[] = [CARLAW, DOVERCOURT, TOBIN, NORTHLINE, PALMERSTON, WABASH, RUSHTON, HADDON, PELLERIN, OSLER, LISGAR, MARCHMOUNT, BRUNTON, TARLOW, TILBROOK, GARRICK, HALFPENNY, SECOND_DRUM, ORDWAY, HOLLIN, CALLOWAY, ASHDOWN, MERRIN];

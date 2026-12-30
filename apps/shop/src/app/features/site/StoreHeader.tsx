@@ -1,5 +1,7 @@
 import { openEdge, openFace } from "./buttonStyleEverywhere";
+import { bandInk, headerDots, pageColour } from "./bandLayout";
 import { headerOnPhoto, openingPhoto } from "./headerOnPhoto";
+import { halfColour, halfOpening, halfVars } from "./halfLayout";
 import { groupSections } from "./sectionGroups";
 import { type CSSProperties, type ReactNode, type RefObject, Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
@@ -619,7 +621,13 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   // "On your opening photo" (headerOnPhoto.ts): only the home page, and only while its first part is a photo.
   // "/?catalog=true" is the shop page at the home address: no opening photo there, so the header keeps its own place.
   const isHome = /^\/(en|fr)?\/?$/.test(location.pathname) && !location.search.includes("catalog=true") && sf?.showHero !== false;
-  const photoInk = isHome && !usesReferenceHeader(sf) && openingPhoto(design) ? headerOnPhoto(sf) : "";
+  const headerScheme = elementScheme(sf, "header");
+  // "Half and half" (halfLayout.ts): only a header with its name at the left can lie half on the picture, half on the page.
+  const splits = logoPosition === "left" && !usesReferenceHeader(sf) && !headerScheme;
+  const homeHalf = isHome ? halfOpening(design) : null;
+  const photoInk = isHome && !usesReferenceHeader(sf) && openingPhoto(design) && (!homeHalf || splits) ? headerOnPhoto(sf) : "";
+  const pageHalf = splits && !isHome ? halfColour(design, sf, location.pathname, books as any[]) : "";
+  const half = homeHalf && photoInk ? { side: homeHalf, vars: { "--half-ink": photoInk === "light" ? "var(--photo-ink, #fff)" : "var(--hdr-own)" } } : pageHalf ? { side: "left", vars: halfVars(pageHalf, sf) } : null;
   // "Solid on phones" (`phoneHeaderSolid`): the bar keeps its own colour above the photo instead of lying over it.
   const seeThrough = sf?.transparentHeader && (wide || sf?.phoneHeaderSolid !== true);
   const headerLinks = (showCatalog ? sf?.headerLinks : shop.hero?.headerLinks) || {};
@@ -667,17 +675,19 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const opening = (design?.heroPage?.sections || []).find((x: any) => x?.visible !== false);
   const overPhoto = !!photoInk || !!seeThrough && isHome && !isReferenceCatalog && !groupSections(design, "headerSections").length && opening?.type === "PhotoOpeningSection" && opening.settings?.height === "full" && !!opening.settings?.imageUrl && opening.settings?.layout !== "words" && opening.settings?.layout !== "pair";
   const overHeight = useHeight(headerRef, overPhoto);
-  const headerScheme = elementScheme(sf, "header");
+  // "Colour bands" (bandLayout.ts): on a page that has a colour of its own the header takes that colour too.
+  const bandColour = photoInk || usesReferenceHeader(sf) ? "" : pageColour(design, sf, location.pathname, books as any[]), bandText = bandColour && bandInk(bandColour, sf);
+  const dots = sf?.headerDots === true && !minimal ? headerDots(design) : [];
   // See-through is for lying over a photo. Where the header has its own place, the colours picked for it show.
   const isHeaderTransparent = ((seeThrough && (overPhoto || !headerScheme)) || !!photoInk) && !scrolled;
 
   // Style › Colour schemes › Header: while the header follows a scheme, its colours replace the header's own
   // (a transparent header stays see-through until the page scrolls). Over the opening photo it takes that photo's words' colour.
-  const headerTextColor = headerScheme && !(photoInk && isHeaderTransparent) ? "var(--text-color)" : isHeaderTransparent ? (photoInk === "light" ? "var(--photo-ink, #fff)" : photoInk ? storefrontText : (overPhoto && opening.settings.textColor) || storefrontText) : (sf?.headerColor || storefrontText);
+  const headerTextColor = half ? "var(--hdr-ink)" : bandText ? bandText : headerScheme && !(photoInk && isHeaderTransparent) ? "var(--text-color)" : isHeaderTransparent ? (photoInk === "light" ? "var(--photo-ink, #fff)" : photoInk ? storefrontText : (overPhoto && opening.settings.textColor) || storefrontText) : (sf?.headerColor || storefrontText);
   // On the opening photo the links take the header's words colour, not their own, or a dark menu would vanish on a dark photo.
-  const linkDesign = photoInk && isHeaderTransparent ? { ...sf, navLinkColor: undefined, navLinkActiveColor: undefined } : sf;
-  const headerBgColor = isHeaderTransparent ? "transparent" : headerScheme ? "var(--bg-color)" : (sf?.headerBg || see(storefrontBg, (sf?.headerStyle || "minimal") === "full" ? "f5" : "b3"));
-  const headerBorderColor = isHeaderTransparent ? "transparent" : sf?.headerLineColor ? String(sf.headerLineColor) : headerScheme ? "var(--border-color)" : see(sf?.headerColor || storefrontText, "1a");
+  const linkDesign = half || bandColour || photoInk && isHeaderTransparent ? { ...sf, navLinkColor: undefined, navLinkActiveColor: undefined } : sf;
+  const headerBgColor = bandColour ? bandColour : isHeaderTransparent ? "transparent" : headerScheme ? "var(--bg-color)" : (sf?.headerBg || see(storefrontBg, (sf?.headerStyle || "minimal") === "full" ? "f5" : "b3"));
+  const headerBorderColor = bandColour || isHeaderTransparent ? "transparent" : sf?.headerLineColor ? String(sf.headerLineColor) : headerScheme ? "var(--border-color)" : see(sf?.headerColor || storefrontText, "1a");
   // A category is current when it is picked in place, or when its page is on screen.
   const activeName = typeof activeCategory === "string" ? activeCategory : activeCategory?.name;
   const isHere = (name: string) => (pick ? activeName === name : location.pathname.endsWith(collectionPath(name)));
@@ -723,7 +733,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const linksMiddle = sf?.navCentred === true && logoPosition === "left" && !minimal;
   const logo = (
     <Link to="/" state={HOME_LINK_STATE} style={{ color: headerTextColor }} data-hdr-fixed className="min-w-0 md:shrink-0 text-xs tracking-[0.3em] font-semibold hover:opacity-80 transition-opacity flex items-center">
-      <span className="min-w-0" data-studio-target="style:logo" data-studio-label="Logo"><LogoMark design={headerScheme || (isHeaderTransparent && (photoInk === "light" || (overPhoto && opening.settings.textColor))) ? { ...shop.logoDesign, logoColor: undefined } : shop.logoDesign} /></span>
+      <span className="min-w-0" data-studio-target="style:logo" data-studio-label="Logo"><LogoMark design={half || bandColour || headerScheme || (isHeaderTransparent && (photoInk === "light" || (overPhoto && opening.settings.textColor))) ? { ...shop.logoDesign, logoColor: undefined } : shop.logoDesign} /></span>
     </Link>
   );
   const bookButton = (
@@ -809,9 +819,10 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
         data-fm-header=""
         data-hdr-over={overPhoto ? (photoInk ? "photo" : "") : undefined}
         data-hdr-ink={isHeaderTransparent && photoInk ? photoInk : undefined}
-        className={`${sticky ? "sticky" : "relative"} top-0 z-50 transition-all duration-500 ${isHeaderTransparent ? "border-transparent" : isReferenceCatalog ? "" : sf?.hideHeaderLine === true ? "backdrop-blur-xl" : "backdrop-blur-xl border-b"}`}
+        className={`${half ? "fm-hdr-half " : ""}${sticky ? "sticky" : "relative"} top-0 z-50 transition-all duration-500 ${isHeaderTransparent ? "border-transparent" : isReferenceCatalog ? "" : sf?.hideHeaderLine === true ? "backdrop-blur-xl" : "backdrop-blur-xl border-b"}`}
+        data-hdr-half={half ? half.side : undefined}
         data-hdr-floating={floatingHeader ? "" : undefined}
-        style={{ ...(sticky && barHeight ? { top: barHeight } : {}), ...(overPhoto && overHeight ? { marginBottom: -overHeight } : {}), transitionProperty: "color, background-color, border-color, transform, opacity", backgroundColor: floatingHeader ? "transparent" : headerBgColor, color: headerTextColor, borderColor: floatingHeader ? "transparent" : headerBorderColor }}
+        style={{ ...(half ? { "--hdr-own": sf?.headerColor || storefrontText, ...Object.fromEntries(Object.entries(half.vars).map(([k, v]) => [k === "--half" ? "--half-first" : "--half-ink-first", v])) } as CSSProperties : {}), ...(sticky && barHeight ? { top: barHeight } : {}), ...(overPhoto && overHeight ? { marginBottom: -overHeight } : {}), transitionProperty: "color, background-color, border-color, transform, opacity", backgroundColor: floatingHeader ? "transparent" : headerBgColor, color: half ? undefined : headerTextColor, borderColor: half ? "transparent" : floatingHeader ? "transparent" : headerBorderColor }}
       >
         {isReferenceCatalog ? (
           <div className="fm-hdr-in mx-auto px-6 py-6" style={{ maxWidth: headerMaxWidth, color: headerTextColor }}>
@@ -950,6 +961,11 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
           <div className={`border-t${phoneMenu ? " max-md:hidden" : ""}`} style={{ borderColor: headerBorderColor }}>
             <div className={`fm-hdr-in mx-auto px-6${centered ? " flex justify-center" : ""}`} style={{ maxWidth }}>{navBar}</div>
           </div>
+        )}
+        {dots.length > 1 && (
+          <nav className="fm-hdr-dots" aria-label={getCopy(design, "navShopLabel")} data-ga-menu="categories" data-studio-target="style:header|menus:categories" data-studio-label="Colour dots">
+            {dots.map((dot) => <Link key={dot.name} to={dot.path} aria-label={dot.name} title={dot.name} aria-current={location.pathname.endsWith(dot.path) ? "page" : undefined}><i style={{ background: dot.colour }} /></Link>)}
+          </nav>
         )}
         {!minimal && <MobileStorefrontNav design={linkDesign === sf ? design : { ...design, navLinkColor: undefined, navLinkActiveColor: undefined, headerColor: headerTextColor, storefront: { ...design?.storefront, navLinkColor: undefined, navLinkActiveColor: undefined, headerColor: headerTextColor } }} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} />}
         <SecondaryStorefrontNav design={design} pages={pages || []} />

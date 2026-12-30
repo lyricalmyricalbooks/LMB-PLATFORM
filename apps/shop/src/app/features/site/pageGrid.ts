@@ -104,7 +104,7 @@ export function pageGridCss(d: any): string {
     + `@media${UP_TO.mobile}{${P} .fm-po:not(.fm-po-shop) > .fm-po-copy,${P} .fm-mc-ruled > *{padding-inline:var(--page-side);}}`
     // Goes with, on a product's page: the same columns and heading size as a product row on any other page.
     + `${S} .fm-related.fm-related{margin:0;border:0;}${S} .fm-related .fm-related-in{padding:var(--page-space) var(--page-side);}${S} .fm-related .fm-related-rule{display:none;}${S} .fm-related .fm-related-in > :first-child{margin-bottom:28px;}${S} .fm-related .fm-related-photo{margin:0;border:0;}`
-    + `${S} .fm-related-meta{padding-top:12px;}${S} [data-page-part="ProductMainSection"] > .px-6:not([data-pdp-page="gallery"],[data-pdp-page="mosaic"],[data-pdp-page="stack"],[data-pdp-page="panels"]){padding-inline:var(--page-side);}`
+    + `${S} .fm-related-meta{padding-top:12px;}${S} [data-page-part="ProductMainSection"] > .px-6:not([data-pdp-page="gallery"],[data-pdp-page="mosaic"],[data-pdp-page="stack"],[data-pdp-page="panels"],[data-pdp-page="band"],[data-pdp-page="counter"],[data-pdp-page="scene"],[data-pdp-page="halves"]){padding-inline:var(--page-side);}`
     + `${S} .fm-related .fm-related-grid.fm-related-grid{gap:var(--page-row) var(--page-gap);}`
     // A plain page with no parts of its own (policies, a written page, a post): the same sides, its title where every page has it.
     + `${OWN}{max-width:none;padding:64px var(--page-side) var(--page-space);}@media${UP_TO.mobile}{${OWN}{padding-top:36px;}}`
