@@ -77,5 +77,7 @@ describe("validateSplitTenders", () => {
       ok: false,
       problem: "Each payment part must be above zero.",
     });
+    expect(validateSplitTenders(5000, [{ method: "giftCard", amountMinor: 5000 }])).toEqual({ ok: false, problem: "Type the code on the gift card." });
+    expect(validateSplitTenders(5000, [{ method: "giftCard", amountMinor: 5000, code: "ABCD-EFGH-JKLM-NP23" }])).toEqual({ ok: true });
   });
 });

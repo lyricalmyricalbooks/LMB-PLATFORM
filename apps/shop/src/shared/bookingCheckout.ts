@@ -21,6 +21,8 @@ export type TenderMethod = "cash" | "card" | "giftCard";
 export type CheckoutTender = {
   method: TenderMethod;
   amountMinor: number;
+  /** The code on the gift card (gift card payments only): the server takes the amount off that card and never stores it. */
+  code?: string;
 };
 
 export type CheckoutCalculation = {
@@ -149,6 +151,9 @@ export function validateSplitTenders(grandTotalMinor: number, tenders: readonly 
     }
     if (!Number.isInteger(t.amountMinor) || t.amountMinor <= 0) {
       return { ok: false, problem: "Each payment part must be above zero." };
+    }
+    if (t.method === "giftCard" && !String(t.code || "").trim()) {
+      return { ok: false, problem: "Type the code on the gift card." };
     }
     total += t.amountMinor;
   }
