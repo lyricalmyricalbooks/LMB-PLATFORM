@@ -15,7 +15,11 @@ function chargedOf(order) {
   if (Number.isInteger(expected) && expected > 0) {
     return { minor: expected, currency: String(order.expectedCurrency || order.checkoutCurrency || shopCurrency()).toUpperCase() };
   }
-  return { minor: Math.max(0, Math.round((Number(order?.total) || 0) * 100)), currency: String(order?.checkoutCurrency || shopCurrency()).toUpperCase() };
+  // The order's own amounts are in the shop's currency: one paid by hand in another is worth total × its saved rate.
+  const currency = String(order?.checkoutCurrency || shopCurrency()).toUpperCase(), rate = Number(order?.exchangeRate);
+  const total = Math.max(0, Number(order?.total) || 0);
+  if (currency === shopCurrency()) return { minor: Math.round(total * 100), currency };
+  return rate > 0 ? { minor: Math.round(total * rate * 100), currency } : { minor: Math.round(total * 100), currency: shopCurrency() };
 }
 
 /** Already refunded (admin partial refunds plus anything Stripe/PayPal reported). */

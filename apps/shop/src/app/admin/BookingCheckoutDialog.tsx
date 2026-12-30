@@ -5,7 +5,7 @@ import { CheckCircle2, Minus, Plus, Repeat, ShoppingBag, Trash2 } from "lucide-r
 import toast from "react-hot-toast";
 import { db } from "../../lib/firebase";
 import { balanceDue, type BookingService } from "../../shared/bookingTimes";
-import { calculateDeskCheckout, validateSplitTenders, type CheckoutRetailItem, type CheckoutTender, type TenderMethod } from "../../shared/bookingCheckout";
+import { calculateDeskCheckout, deskTaxAt, validateSplitTenders, type CheckoutRetailItem, type CheckoutTender, type TenderMethod } from "../../shared/bookingCheckout";
 import { bookingsAdmin, type Booking } from "./bookingsApi";
 import { moneyText } from "./bookingsView";
 import { MONEY_SIGN } from "./moneySign";
@@ -81,13 +81,26 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
     [availableExtras, addedExtraIds],
   );
 
+  // A taxed service's add-ons are taxed too. Without the rate the total would be short, so they wait for it.
+  const extrasTaxed = !!service?.chargeTax && availableExtras.some((x) => x.priceMinor > 0);
+  const [taxPpm, setTaxPpm] = useState<number | null>(null);
+  useEffect(() => {
+    if (!extrasTaxed) return;
+    let active = true;
+    bookingsAdmin<{ taxPpm: number }>("deskTax", { id: b.id })
+      .then((r) => { if (active) setTaxPpm(r?.taxPpm || 0); })
+      .catch(() => { if (active) toast.error("Add-ons aren't available just now. Close this and open it again to add one."); });
+    return () => { active = false; };
+  }, [extrasTaxed, b.id]);
+  const extrasTaxMinor = extrasTaxed ? deskTaxAt(pickedExtras.reduce((sum, x) => sum + x.priceMinor, 0), taxPpm || 0) : 0;
+
   const serviceDueMinor = balanceDue(b);
   const discountNum = Number(discountInput);
   const discountMinor = Number.isFinite(discountNum) && discountNum > 0 ? Math.round(discountNum * 100) : 0;
 
   const baseCalc = useMemo(
-    () => calculateDeskCheckout({ serviceDueMinor, addedExtras: pickedExtras, retailItems, discountMinor }),
-    [serviceDueMinor, pickedExtras, retailItems, discountMinor],
+    () => calculateDeskCheckout({ serviceDueMinor, addedExtras: pickedExtras, extrasTaxMinor, retailItems, discountMinor }),
+    [serviceDueMinor, pickedExtras, extrasTaxMinor, retailItems, discountMinor],
   );
 
   const tipMinor = tipPercent > 0 ? Math.round((Math.max(0, baseCalc.grandTotalMinor) * tipPercent) / 100) : 0;
@@ -106,8 +119,8 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
   }, [totalDueMinor, split, method1, method2, splitAmountInput]);
 
   const calc = useMemo(
-    () => calculateDeskCheckout({ serviceDueMinor, addedExtras: pickedExtras, retailItems, discountMinor, tipMinor, tenders }),
-    [serviceDueMinor, pickedExtras, retailItems, discountMinor, tipMinor, tenders],
+    () => calculateDeskCheckout({ serviceDueMinor, addedExtras: pickedExtras, extrasTaxMinor, retailItems, discountMinor, tipMinor, tenders }),
+    [serviceDueMinor, pickedExtras, extrasTaxMinor, retailItems, discountMinor, tipMinor, tenders],
   );
 
   const matchingCatalog = useMemo(() => {
@@ -219,6 +232,7 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
                   const on = addedExtraIds.includes(x.id);
                   return (
                     <button key={x.id} type="button" className="bkg-rebook-chip" data-active={on || undefined}
+                      disabled={extrasTaxed && taxPpm === null && x.priceMinor > 0}
                       onClick={() => setAddedExtraIds((prev) => (on ? prev.filter((id) => id !== x.id) : [...prev, x.id]))}>
                       {on ? "✓ " : "+ "}{x.name}{x.priceMinor ? ` (${money(x.priceMinor)})` : ""}
                     </button>
@@ -290,6 +304,7 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
           <dl className="bkg-checkout-totals">
             <div><dt>Service balance</dt><dd>{money(calc.serviceDueMinor)}</dd></div>
             {calc.addedExtrasMinor > 0 && <div><dt>Add-ons</dt><dd>{money(calc.addedExtrasMinor)}</dd></div>}
+            {calc.extrasTaxMinor > 0 && <div><dt>Tax on add-ons</dt><dd>{money(calc.extrasTaxMinor)}</dd></div>}
             {calc.retailSubtotalMinor > 0 && <div><dt>Retail items</dt><dd>{money(calc.retailSubtotalMinor)}</dd></div>}
             {calc.discountMinor > 0 && <div><dt>Discount</dt><dd>−{money(calc.discountMinor)}</dd></div>}
             {calc.tipMinor > 0 && <div><dt>Tip</dt><dd>{money(calc.tipMinor)}</dd></div>}

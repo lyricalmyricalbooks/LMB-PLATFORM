@@ -3,6 +3,7 @@
 // the admin Overview: test orders, unpaid/refunded orders and the owner's own orders (placed with the shop's own email:
 // src/app/lib/ownerDevice.ts isOwnOrder) don't count; revenue is after partial refunds. Pure.
 const { shopCurrency } = require("./shopMoney");
+const { refundedOf } = require("./shared/customerGroups");
 const { shopTimeZone } = require("./shared/shopTimeZone");
 const OWNER_EMAIL = "owner@example.com";
 const DAY = 86_400_000;
@@ -32,16 +33,8 @@ const isOwnOrder = o => String(o?.customer?.email || "").trim().toLowerCase() ==
 /** A sale the Overview counts. */
 const countsAsSale = o => o?.paymentStatus === "paid" && o?.isTest !== true && o?.sandboxPayment !== true && !isOwnOrder(o);
 
-/** Mirrors the Overview's refundedAmount: the refunded share of the total, in the shop's currency. */
-function refundedAmount(o) {
-  const minor = num(o?.refundedAmountMinor), total = num(o?.total);
-  if (minor <= 0 || total <= 0) return 0;
-  const expected = num(o?.expectedAmountMinor);
-  if (expected > 0) return Math.min(total, (total * minor) / expected);
-  const shop = shopCurrency();
-  const cur = String(o?.checkoutCurrency || o?.expectedCurrency || shop).toUpperCase();
-  return cur === shop ? Math.min(total, minor / 100) : 0;
-}
+/** The Overview's own rule: the refunded share of the total, in the shop's currency. */
+const refundedAmount = o => refundedOf(o, shopCurrency());
 
 function figures(orders, from, to, firstOrderIds) {
   const week = orders.filter(o => { const k = torontoDay(timeOf(o.createdAt)); return k >= from && k <= to; });

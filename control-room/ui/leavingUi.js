@@ -29,7 +29,7 @@ export function mightLeave({ atRisk = [], trouble = [], saveList = [], shops = [
     }
     return found.get(row.shopId);
   };
-  for (const row of atRisk) Object.assign(entry(row), { risk: row, monthlyCents: row.monthlyCents ?? 0 });
+  for (const row of atRisk) Object.assign(entry(row), { risk: row, monthlyCents: row.monthlyCents ?? 0, currency: row.currency ?? null });
   for (const row of trouble) entry(row).pay = row;
   for (const row of saveList) entry(row).ending = row;
   const closes = (s) => s.pay?.closesAt ?? s.ending?.endsAt ?? null;
@@ -52,9 +52,12 @@ function whyLine(list) {
 
 /** The two tiles at the top. */
 function top({ el, money, list, currency, past, day }) {
-  const cents = list.reduce((n, s) => n + s.monthlyCents, 0);
+  // Each currency on its own, the platform's first: two currencies are never added together.
+  const totals = { [currency]: 0 };
+  for (const s of list) totals[s.currency ?? currency] = (totals[s.currency ?? currency] ?? 0) + s.monthlyCents;
+  const known = Object.entries(totals).filter(([, n]) => n), cents = known.length;
   const title = `${countWords(list.length)} ${list.length === 1 ? "shop" : "shops"} might leave`;
-  const hero = figureTile({ el }, { title: cents ? title : "Might leave", figure: cents ? money(cents, currency) : title, small: !cents, tint: "apricot", art: "leaving", lead: `${cents ? "a month goes with them. " : ""}${whyLine(list)}` });
+  const hero = figureTile({ el }, { title: cents ? title : "Might leave", figure: cents ? known.map(([code, n]) => money(n, code)).join(" and ") : title, small: !cents, tint: "apricot", art: "leaving", lead: `${cents ? "a month goes with them. " : ""}${whyLine(list)}` });
   const first = list.filter((s) => s.closesAt).sort((a, b) => a.daysLeft - b.daysLeft)[0];
   const span = first ? Math.max(60, first.daysLeft) : 0;
   const side = first ? figureTile({ el }, { title: "First to close", figure: first.daysLeft === 0 ? "Today" : plural(first.daysLeft, "day"), small: true, lead: `${first.name}, ${day(first.closesAt)}` },
@@ -78,7 +81,7 @@ function card({ el, money, currency, shop, day, actions, onOpen }) {
   ];
   const owner = shop.email ? shop.email : "No owner email";
   return board({ el }, {},
-    cardHead({ el }, { name: shop.name, website: shop.website, open: () => onOpen(shop.shopId), sub: `${shop.monthlyCents ? `${money(shop.monthlyCents, currency)} a month` : "Not paying yet"}. ${owner}` }),
+    cardHead({ el }, { name: shop.name, website: shop.website, open: () => onOpen(shop.shopId), sub: `${shop.monthlyCents ? `${money(shop.monthlyCents, shop.currency ?? currency)} a month` : "Not paying yet"}. ${owner}` }),
     chips({ el }, known),
     drop ? barLines({ el }, [{ words: `The ${drop.weeks} weeks before`, n: drop.before, end: plural(drop.before, "order") }, { words: `Last ${drop.weeks} weeks`, n: drop.recent, end: plural(drop.recent, "order") }], { label: "Orders before and now" }) : null,
     shop.closesAt ? el("div", {}, el("p", { className: "cr-todo-why", textContent: ending?.why === "cancelled" ? "Its plan is set to end. There is still time to talk." : "It can still come back: a card added any day before then opens it again." }),

@@ -52,6 +52,7 @@ import {
   payoutRequestCovered,
   planNetPayout,
   unpaidSalesSummary,
+  tierEffectiveCap,
 } from '../lib/earnings.js';
 import { escapeHtml, safeHttpUrl } from '../lib/html.js';
 import { deriveOnHand, deriveStockBreakdown, inventoryBreakdown } from '../lib/inventory.js';
@@ -621,11 +622,7 @@ function renderBreakEvenBlock(s, book, cur, cost, recognizedRev) {
 
 function getProfitTiersHtml(book, stats, cur) {
   const hasCap = (t) => Number.isFinite(t.revenueUpTo) && t.revenueUpTo > 0;
-  const effectiveCap = (t) => {
-    const isBreakEvenTier = (t.label || '').toLowerCase().includes('break');
-    if (isBreakEvenTier && book.productionCost > 0) return book.productionCost;
-    return hasCap(t) ? t.revenueUpTo : null;
-  };
+  const effectiveCap = (t) => tierEffectiveCap(t, book.productionCost);
   const tiers = [...book.profitTiers].sort((a, b) => (hasCap(a) ? a.revenueUpTo : Infinity) - (hasCap(b) ? b.revenueUpTo : Infinity));
 
   // Find which tier is currently active based on cumulative revenue

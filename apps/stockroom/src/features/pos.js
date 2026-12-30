@@ -51,7 +51,7 @@ import { words } from '../lib/shop-words.js';
 import { closeM, confirmDialog, openM, promptDialog } from '../lib/modal.js';
 import { buildPaymentMeta, getBookCurrencyCode, getSym, normalizeCurrencyCode, roundCents } from '../lib/money.js';
 import { posOversellSummary, posStockView } from '../lib/pos-stock.js';
-import { FAIR_SEARCH_OVER, FAIR_UNDO_MS, countLabel, fairDaySummary, fairSyncPill, fairTileHtml, keepScreenAwake, readCurrentFair, readLastMethod, registerSalesForDay, rememberMethod, saveCurrentFair, soldLabel, undoOpen } from '../lib/fair-mode.js';
+import { FAIR_SEARCH_OVER, FAIR_UNDO_MS, countLabel, fairDaySummary, fairSyncPill, fairTileHtml, keepScreenAwake, readCurrentFair, readLastMethod, registerSalesForDay, rememberMethod, saveCurrentFair, soldLabel, saleMethod, undoOpen } from '../lib/fair-mode.js';
 
 // ── EVENT POS ──
 let posCart = {};
@@ -183,7 +183,8 @@ function buildPOSCartRows() {
       overridden: hasOverride && unit !== listUnit,
       sourceLine: unit * qty,
       convertedUnit,
-      convertedLine: convertedUnit === null ? null : convertedUnit * qty
+      // Each line is charged in whole cents, so the total is the sum of what the ledger records.
+      convertedLine: convertedUnit === null ? null : roundCents(convertedUnit * qty)
     });
   }
   return items;
@@ -810,7 +811,7 @@ async function fairUndoLastSale() {
         const pb = posExtraBooks[line.id];
         if (!pb) continue;
         pb.sold = Math.max(0, (pb.sold || 0) - line.qty);
-        pb.revenue = Math.max(0, (pb.revenue || 0) - line.qty * line.unit);
+        pb.revenue = Math.max(0, roundCents((pb.revenue || 0) - line.qty * line.unit));
       }
       try { await saveCatalogWithDeletions(); } catch (e) { console.warn('POS-only undo save failed', e); }
     }
@@ -1223,7 +1224,7 @@ function posPreparePendingSale() {
     hasMissingFx,
     totalCharged,
     // The total as a number, for the payment sheet's change (none for a mixed-currency cart).
-    totalAmount: hasMissingFx ? null : convertedSum,
+    totalAmount: hasMissingFx ? null : roundCents(convertedSum),
     currency: posTransactionCurrency,
     timestampIso: timestamp.toISOString(),
     timestampLabel: localeTs
@@ -1363,6 +1364,8 @@ async function posConfirmSale() {
   // Taken now and cleared at once, so nothing that happens while this sale is
   // being written can pick the same cart up again.
   const sale = posPendingSale;
+  // At a named fair the method carries its name ("Comp/Gift · Fall Fair").
+  const gift = saleMethod(sale.method) === 'Comp/Gift';
   posPendingSale = null;
   const saleNum = `POS-${Date.now().toString().slice(-6)}`;
   const posOnlyRows = [];
@@ -1428,7 +1431,6 @@ async function posConfirmSale() {
         // recordOrder is the single shared sale-writing function used by manual
         // entry. It reads the active book, so point it at this row's book.
         // A gift takes no money: the copy leaves the stock at 0, marked as a gratuity so it is never counted as a sale.
-        const gift = sale.method === 'Comp/Gift';
         withActiveBook(book.id, () => recordOrder(num, chan, qty, gift ? 0 : basePrice, notes, gift ? null : payment, gift ? { extra: { gratuity: true } } : {}));
         recordedBooks.push(book.id);
         recorded++;
@@ -1447,7 +1449,7 @@ async function posConfirmSale() {
   const lastSale = {
     saleNum,
     bookIds: recordedBooks,
-    posOnly: posOnlyRows.map((row) => ({ id: row.book.id, qty: row.qty, unit: row.sourceUnit })),
+    posOnly: posOnlyRows.map((row) => ({ id: row.book.id, qty: row.qty, unit: gift ? 0 : row.sourceUnit })),
     at: Date.now(),
     tail: null,
     tallied: false,
@@ -1482,7 +1484,7 @@ async function posConfirmSale() {
       const pb = posExtraBooks[row.book.id];
       if (!pb) continue;
       pb.sold = (pb.sold || 0) + row.qty;
-      pb.revenue = (pb.revenue || 0) + row.qty * row.sourceUnit;
+      if (!gift) pb.revenue = roundCents((pb.revenue || 0) + row.qty * row.sourceUnit);
       pb.lastSold = today();
     }
     lastSale.tallied = true;

@@ -22,6 +22,7 @@
 // copy of the books and the orders, hands them to it, and writes what it
 // returns. Keeping that here is what makes the transaction testable.
 
+import { toCents } from './cents.js';
 import { roundCents, normalizeCurrencyCode } from './money.js';
 import { HOME_CURRENCY } from './shop-profile.js';
 import { normalizeShippingOrderNumber } from './shipping-reconciliation.js';
@@ -54,7 +55,7 @@ const dayOf = (value) => (/^\d{4}-\d{2}-\d{2}/.test(String(value || '')) ? Strin
 const same = (a, b) => stableStringify(a) === stableStringify(b);
 const httpUrl = (value) => (/^https?:\/\//i.test(clean(value)) ? clean(value) : '');
 const dayMs = (day) => Date.parse(`${day}T12:00:00Z`);
-const cents = (value) => Math.round((Number(value) || 0) * 100);
+const cents = toCents;
 const fromCents = (n) => roundCents(n / 100);
 /** Short stable fingerprint of a value (FNV-1a), to tell "the website's money changed". */
 function fingerprint(value) {
@@ -200,6 +201,23 @@ export function websiteVoidReason(row) {
 }
 
 /**
+ * A part refund in cents of the shop's own currency: as it is, or by the share of the charge it gives back when the
+ * customer paid in another. `refundUnknown` when neither is possible.
+ */
+export function partialRefundHome(web) {
+  if (web.refundState !== 'partial' || !web.refund || typeof web.refund !== 'object') return { refundCAD: 0, refundUnknown: false };
+  const amount = Math.max(0, Math.round(Number(web.refund.amountMinor) || 0));
+  const cur = normalizeCurrencyCode(web.refund.currency, '');
+  if (cur === HOME_CURRENCY) return { refundCAD: amount, refundUnknown: false };
+  const charged = web.charged && typeof web.charged === 'object' ? web.charged : {};
+  const total = cents((web.totals || {}).total);
+  if (cur && normalizeCurrencyCode(charged.currency, '') === cur && Number(charged.amountMinor) > 0 && total > 0) {
+    return { refundCAD: Math.round((amount * total) / Number(charged.amountMinor)), refundUnknown: false };
+  }
+  return { refundCAD: 0, refundUnknown: amount > 0 };
+}
+
+/**
  * What each book on the order actually brought in, in whole cents of the shop's
  * own currency (the website's `…CAD` names are older than its US-dollar shops), after
  * the order discount and any partial refund — so revenue and the author's
@@ -240,17 +258,7 @@ export function websiteBookMoney(web = {}, ids = webBookIdsWithRows(web)) {
     return net === wholeCopies(b.sold) ? merch[i] - shares[i] : Math.round(net * unitNet[i]);
   });
 
-  let refundCAD = 0;
-  let refundUnknown = false;
-  if (web.refundState === 'partial' && web.refund && typeof web.refund === 'object') {
-    const amount = Math.max(0, Math.round(Number(web.refund.amountMinor) || 0));
-    const cur = normalizeCurrencyCode(web.refund.currency, '');
-    const charged = web.charged && typeof web.charged === 'object' ? web.charged : {};
-    if (cur === HOME_CURRENCY) refundCAD = amount;
-    else if (cur && normalizeCurrencyCode(charged.currency, '') === cur && Number(charged.amountMinor) > 0 && cents(totals.total) > 0) {
-      refundCAD = Math.round((amount * cents(totals.total)) / Number(charged.amountMinor));
-    } else if (amount > 0) refundUnknown = true;
-  }
+  const { refundCAD, refundUnknown } = partialRefundHome(web);
   const restockedValue = ids.reduce((sum, id, i) => sum + Math.round(wholeCopies((books[id] || {}).restocked) * unitNet[i]), 0);
   const extra = Math.max(0, refundCAD - restockedValue);
   const extraShares = splitCents(Math.min(extra, keptValue.reduce((a, b) => a + b, 0)), keptValue);

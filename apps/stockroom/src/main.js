@@ -38,6 +38,7 @@ import { installGasAuth } from './lib/gas-auth.js';
 installGasAuth(() => (typeof window._fbGetIdToken === 'function' ? window._fbGetIdToken() : ''));
 import { registerSW } from 'virtual:pwa-register';
 import { calcArtistEarnings, tierEffectiveCap } from './lib/earnings.js';
+import { restoredSaleFlags } from './lib/restored-sale.js';
 import { planArtistSettlement, applyArtistSettlement, planSettlementForPayment, expensesInSettleUp, pricedExpensesTag, pricedExpensesFromTag } from './lib/artist-settlement.js';
 import { restoreRecords } from './lib/storage-mode.js';
 import { createStripePriceAndLink } from './lib/stripe-payment-link.js';
@@ -10458,7 +10459,7 @@ function resolveManualSalePricing(book, qty, rawPrice, cur) {
   if (!_manualFxRate) return null;
   const price = rawPrice * _manualFxRate;
   const fxNote = `Paid ${cur} ${rawPrice.toFixed(2)} @ ${_manualFxRate.toFixed(4)}`;
-  const payment = buildPaymentMeta({ book, qty, unitPrice: price, fxEnabled: true, fxCur: cur, fxAmt: rawPrice, fxRate: _manualFxRate });
+  const payment = buildPaymentMeta({ book, qty, unitPrice: price, fxEnabled: true, fxCur: cur, fxAmt: roundCents(rawPrice * qty), fxRate: _manualFxRate });
   return { price, fxNote, payment };
 }
 
@@ -13971,6 +13972,8 @@ async function confirmRestoreBookDataFromSheets() {
     }
 
     const postageRows = [];
+    const newTransfers = [];
+    const savedBySheetsId = new Map((s.hist || []).filter(h => h.sheetsId).map(h => [h.sheetsId, h]));
 
     // De-duplicate sheet rows: process in reverse and keep only the last write for each event ID
     const deduplicatedRows = [];
@@ -14033,18 +14036,25 @@ async function confirmRestoreBookDataFromSheets() {
           };
         }
 
-        newHist.unshift({
+        const kept = restoredSaleFlags({ chan, notes }, sheetsId ? savedBySheetsId.get(sheetsId) : null);
+        const sale = {
           num,
           chan,
           qty,
           price,
           after: 0,
-          notes,
+          notes: kept.notes,
           date,
           payment,
           enteredBy: 'Publisher',
+          ...kept.flags,
           sheetsId
-        });
+        };
+        newHist.unshift(sale);
+        // Money the artist still holds needs its line in the waiting list, or it could never be marked received.
+        if (sale.artistPending && !(s.artistTransfers || []).some(t => t.sheetsId === sheetsId)) {
+          newTransfers.push({ id: Date.now() + index, num, chan, qty, price, total: qty * price, notes: sale.notes, date, payment, sheetsId });
+        }
       } else if (type === 'consignment' && row['Event/Num'] === 'Inventory Disposal') {
         // Copies written off never sat at a store: restoring one used to create
         // a store with no name to hang it on.
@@ -14133,6 +14143,7 @@ async function confirmRestoreBookDataFromSheets() {
     });
 
     s.hist = newHist;
+    if (newTransfers.length) s.artistTransfers = [...(s.artistTransfers || []), ...newTransfers];
     s.ledger = newLedger;
     s.stores = newStores;
     s.doneIds = newDoneIds;

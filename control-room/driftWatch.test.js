@@ -164,6 +164,14 @@ test("presses at risk: drifting and to watch, with the monthly income they bring
   assert.equal(atRiskSummary(await w.registry.listShops(), { ...settings, prices: { both: 3900 } }, NOW).drifting.monthlyCents, 3900);
 });
 
+test("a press billed in US dollars keeps its own currency and is never added to Canadian dollars", async () => {
+  const { atRiskSummary } = await import("./driftWatch.js");
+  const press = (shopId, currency) => ({ shopId, pressName: shopId, status: "live", plan: "both", billing: { plan: "both", status: "active", currency, amount: 500, lastRunningCost: { cents: 100 } }, drift: { level: "drifting", score: 3 } });
+  const risk = atRiskSummary([press("fern", "CAD"), press("wasp", "USD")], { ...settings, currency: "CAD" }, NOW);
+  assert.deepEqual(risk.drifting, { count: 2, monthlyCents: 600 });
+  assert.deepEqual(risk.presses.map((p) => [p.shopId, p.monthlyCents, p.currency]), [["fern", 600, "CAD"], ["wasp", 600, "USD"]]);
+});
+
 test("a move left part-way for a week shows on Today, and clears when it's finished", async () => {
   const { moveStuck } = await import("./driftWatch.js");
   const start = (done, extra = {}) => ({ bring: { from: "online" }, done, ...extra });

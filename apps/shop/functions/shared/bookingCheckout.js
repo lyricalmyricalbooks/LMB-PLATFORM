@@ -3,7 +3,9 @@
 // Shared desk checkout maths for bookings + retail items (compiled to functions/shared/bookingCheckout.js).
 // Pure: no Firebase, no DOM, no network.
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.deskTaxAt = void 0;
 exports.calculateDeskCheckout = calculateDeskCheckout;
+exports.deskBookingPrice = deskBookingPrice;
 exports.validateSplitTenders = validateSplitTenders;
 const clampMinor = (n) => {
     if (typeof n !== "number" || !Number.isFinite(n))
@@ -27,8 +29,10 @@ function calculateDeskCheckout(input) {
         if (item.taxable !== false)
             taxableRetailMinor += line;
     }
-    const subtotal = serviceDueMinor + addedExtrasMinor + retailSubtotalMinor;
+    const extrasTaxMinor = addedExtrasMinor > 0 ? clampMinor(input.extrasTaxMinor) : 0;
+    const subtotal = serviceDueMinor + addedExtrasMinor + extrasTaxMinor + retailSubtotalMinor;
     const discountMinor = Math.min(subtotal, clampMinor(input.discountMinor));
+    const retailDiscountMinor = subtotal > 0 ? Math.round((discountMinor * retailSubtotalMinor) / subtotal) : 0;
     const rate = typeof input.taxRatePercent === "number" && Number.isFinite(input.taxRatePercent) && input.taxRatePercent > 0 ? input.taxRatePercent : 0;
     const taxMinor = rate > 0 ? Math.round((taxableRetailMinor * rate) / 100) : 0;
     const tipMinor = clampMinor(input.tipMinor);
@@ -38,15 +42,44 @@ function calculateDeskCheckout(input) {
     return {
         serviceDueMinor,
         addedExtrasMinor,
+        extrasTaxMinor,
         retailSubtotalMinor,
         taxMinor,
         discountMinor,
+        serviceDiscountMinor: discountMinor - retailDiscountMinor,
+        retailDiscountMinor,
         tipMinor,
         grandTotalMinor,
         paidMinor,
         remainingMinor,
         balanced: remainingMinor === 0 && grandTotalMinor >= 0,
     };
+}
+/** The sales tax on add-ons, from the shop's rate as tax on a million cents (the booking page works it out the same way). */
+const deskTaxAt = (amountMinor, taxPpm) => Math.round((clampMinor(amountMinor) * clampMinor(taxPpm)) / 1_000_000);
+exports.deskTaxAt = deskTaxAt;
+/**
+ * What the booking costs once checked out: its price with the desk's add-ons and their tax, less the discount's part.
+ * A booking's price includes its tax, so the discount lowers both by the same share and the tax lines still add up.
+ */
+function deskBookingPrice(booking, calc, extrasTaxLines = []) {
+    const full = clampMinor(booking.priceMinor) + calc.addedExtrasMinor + calc.extrasTaxMinor;
+    const priceMinor = Math.max(0, full - calc.serviceDiscountMinor);
+    const fullTax = clampMinor(booking.taxMinor) + calc.extrasTaxMinor;
+    if (!fullTax || !full)
+        return { priceMinor };
+    const taxMinor = Math.round((fullTax * priceMinor) / full);
+    const byName = new Map();
+    for (const line of [...(booking.taxLines || []), ...extrasTaxLines]) {
+        const name = String(line?.name || "Sales tax");
+        byName.set(name, (byName.get(name) || 0) + clampMinor(line?.cents));
+    }
+    const listed = [...byName.values()].reduce((sum, cents) => sum + cents, 0);
+    const taxLines = [...byName].map(([name, cents]) => ({ name, cents: listed ? Math.round((cents * taxMinor) / listed) : 0 }));
+    const drift = taxMinor - taxLines.reduce((sum, line) => sum + line.cents, 0);
+    if (drift && taxLines.length)
+        taxLines.reduce((big, line) => (line.cents > big.cents ? line : big)).cents += drift;
+    return { priceMinor, taxMinor, taxLines: taxLines.filter((line) => line.cents > 0) };
 }
 /** Validates that split tenders are valid integers summing exactly to `grandTotalMinor`. */
 function validateSplitTenders(grandTotalMinor, tenders) {

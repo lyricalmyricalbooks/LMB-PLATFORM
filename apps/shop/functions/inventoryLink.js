@@ -10,6 +10,7 @@ const { stockLines, isBundle, isGiftCardProduct } = require("./shared/promotions
 const { isPhysicalItem } = require("./shared/localFulfillment");
 const { isBookKind, productKind, usesOptionPicker } = require("./shared/productOptions");
 const { shopDate } = require("./paymentGuards");
+const { chargedOf } = require("./partialRefund");
 
 const WEB_VERSION = 1;
 // An order counts once its payment was accepted; a refund keeps it (its copies may not be back).
@@ -268,11 +269,9 @@ function websiteOrder(order, { orderId, links, frozen, partPrice, partDigital, t
   const fp = orderFootprint(order, links, frozen, partPrice, partDigital);
   const addr = order.customer?.address || {};
   const { state, refund } = refundOf(order);
-  const charged = {
-    currency: text(order.expectedCurrency || order.checkoutCurrency || shopCurrency(), 3).toUpperCase() || shopCurrency(),
-    amountMinor: Number.isFinite(Number(order.expectedAmountMinor)) && order.expectedAmountMinor != null
-      ? Math.round(Number(order.expectedAmountMinor)) : cents(order.total),
-  };
+  // Paid by hand in another currency, an order has no charged amount saved: chargedOf turns its total into it.
+  const paid = chargedOf(order);
+  const charged = { currency: text(paid.currency, 3) || shopCurrency(), amountMinor: paid.minor };
   const books = {};
   for (const [inv, entry] of Object.entries(fp.books)) {
     books[inv] = {

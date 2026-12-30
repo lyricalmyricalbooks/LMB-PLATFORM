@@ -990,6 +990,7 @@
 
 /* Unified appointment + retail checkout (plan 5, phase 2) */
 .rp .bkg-rebook-chip[data-active] { background: var(--rp-ink); color: var(--rp-on-ink); border-color: var(--rp-ink); }
+.rp .bkg-rebook-chip:disabled { opacity: .5; cursor: default; }
 .rp .bkg-checkout-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .rp .bkg-checkout-left, .rp .bkg-checkout-right { display: grid; gap: 12px; min-width: 0; }
 .rp .bkg-checkout-box { display: grid; gap: 10px; padding: 14px; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); border: 1px solid var(--rp-border); }

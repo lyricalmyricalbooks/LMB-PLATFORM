@@ -44,6 +44,13 @@ describe('what it comes to', () => {
     expect(await worthOf(order, [{ index: 1, quantity: 1 }], taxOf)).toBe(1200 - 120 + 140);
     expect(await worthOf(order, [], taxOf)).toBe(0);
   });
+  test('a code for some products only: taking off one it did not cover gives back its whole price', async () => {
+    // A $100 tote at 50% off and a $40 book at full price, 13% tax.
+    const order = paid({ discount: 50, tax: 11.7, shipping: 0, total: 101.7, items: [{ id: 'tote', title: 'Tote', quantity: 1, price: 100, format: 'Homeware', discountCents: 5000 }, { id: 'book', title: 'Book', quantity: 1, price: 40, format: 'Paperback' }] });
+    const taxOf = async (items, discount, shipping) => (items.reduce((s, i) => s + i.price * i.quantity, 0) - discount + shipping) * 0.13;
+    expect(await worthOf(order, [{ index: 1, quantity: 1 }], taxOf)).toBe(4000 + 520);
+    expect(await worthOf(order, [{ index: 0, quantity: 1 }], taxOf)).toBe(5000 + 650);
+  });
   test('refused: nothing changed, more than was paid, everything off, an emailed item, a sent order', async () => {
     const app = shop();
     expect((await ask(app, { op: 'preview', lines: keep(1, 2) })).value.code).toBe('nothing');

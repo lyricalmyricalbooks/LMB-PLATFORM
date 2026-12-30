@@ -175,5 +175,21 @@ export function discountedLineValues(lines: DiscountedLine[], discountAmount: nu
       if (coveredCents) for (const index of eligible) off[index] = discountCents * values[index] / coveredCents;
     }
   }
-  return values.map((value, index) => Math.max(0, value - off[index]) / 100);
+  // A buy-X-get-Y with a limit gives back less than its free copies are worth: the lines share what was really taken off.
+  const worth = off.reduce((sum, cents) => sum + cents, 0);
+  const share = worth > discountCents ? discountCents / worth : 1;
+  return values.map((value, index) => Math.max(0, value - off[index] * share) / 100);
+}
+
+/**
+ * What the order's discount took off each line, in whole cents that add up to it (saved on the order's lines at
+ * checkout, so taking one off later gives back what was really paid for it).
+ */
+export function discountByLine(lines: DiscountedLine[], discountAmount: number, discount: any, bookOf: (id: string) => any): number[] {
+  const after = discountedLineValues(lines, discountAmount, discount, bookOf);
+  const exact = lines.map((line, index) => Math.max(0, centsOf(line.price) * (Number(line.quantity) || 0) - after[index] * 100));
+  const off = exact.map((cents) => Math.round(cents));
+  const drift = Math.round(exact.reduce((sum, cents) => sum + cents, 0)) - off.reduce((sum, cents) => sum + cents, 0);
+  if (drift && off.length) off[exact.indexOf(Math.max(...exact))] += drift;
+  return off;
 }

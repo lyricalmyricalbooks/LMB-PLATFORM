@@ -259,7 +259,10 @@ export function refundedOf(o: any, shopCurrency: string): number {
   const expected = Number(o?.expectedAmountMinor) || 0;
   if (expected > 0) return Math.min(total, (total * minor) / expected);
   const cur = String(o?.checkoutCurrency || o?.expectedCurrency || shopCurrency).toUpperCase();
-  return cur === shopCurrency.toUpperCase() ? Math.min(total, minor / 100) : 0;
+  if (cur === shopCurrency.toUpperCase()) return Math.min(total, minor / 100);
+  // Paid by hand in another currency: no charged amount is saved, so the order's own rate turns the refund back.
+  const rate = Number(o?.exchangeRate);
+  return rate > 0 ? Math.min(total, minor / rate / 100) : 0;
 }
 
 /**
