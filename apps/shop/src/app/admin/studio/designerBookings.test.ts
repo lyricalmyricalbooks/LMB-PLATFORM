@@ -91,3 +91,13 @@ describe("a starter's links to its sample products", () => {
     expect(linked).toBeGreaterThan(10);
   });
 });
+
+describe("the shopper's view of bookings that aren't open", () => {
+  it("says they never opened only when they never did, whatever services are left", () => {
+    for (const services of [[], mine(1)]) {
+      expect(ask({ setup: shop(services) }).shopper).toMatchObject({ off: true, unopened: true });
+      expect(ask({ setup: shop(services), opened: true }).shopper).not.toHaveProperty("unopened");
+    }
+    expect(ask({ setup: shop(mine(1)), live: true, opened: true }).shopper).not.toHaveProperty("off");
+  });
+});

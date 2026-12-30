@@ -71,7 +71,7 @@ export function standInBookings({ setup, info, live, trade, hidden, opened }: {
   const services = hidden ? [] : left, shownPeople = hidden ? [] : people;
   return {
     stage: { ...real, services: [...own, ...services], staff: team ?? shownPeople, ...(info?.reviews?.length ? { reviews: info.reviews } : {}) },
-    shopper: { ...real, reviews: info?.reviews ?? [], ...(live && own.length ? {} : { off: true, ...(opened && own.length ? {} : { unopened: true }) }) },
+    shopper: { ...real, reviews: info?.reviews ?? [], ...(live && own.length ? {} : { off: true, ...(opened ? {} : { unopened: true }) }) },
     services, people: shownPeople.map(p => p.id), waiting: left.length, waitingPeople: people.length, own: own.length,
   };
 }
