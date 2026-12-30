@@ -78,3 +78,10 @@ test("in the real shop, paying an order runs the rules and the owner's email goe
   expect(h.docs["order-operations"].o1.marks).toEqual(["Big order"]);
   expect(h.emails.map((m) => m.subject).filter((s) => /Big order/.test(s))).toHaveLength(1);
 });
+
+test("a product Colophon took down stays hidden when its stock comes back", async () => {
+  const hidden = { status: "draft", hiddenSoldOut: "2027-01-01T00:00:00Z", trackInventory: true, stockLevel: 0 };
+  const d = desk({ "ruleBook/main": ON, "books/b1": { ...hidden, stockLevel: 6 }, "platform/takenDown": { items: { b1: { at: "2027-01-02", why: "No" } } } });
+  expect(await d.productSaved(d.db.collection("books").doc("b1"), hidden, { ...hidden, stockLevel: 6 })).toBeNull();
+  expect(d.db.store.get("books/b1").status).toBe("draft");
+});

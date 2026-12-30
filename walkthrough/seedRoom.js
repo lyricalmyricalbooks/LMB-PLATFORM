@@ -3,6 +3,7 @@
 // dealt with, and a few things in the activity log. Every step goes through the platform's own code (sign-up, the shop
 // maker, billing on the pretend Stripe, the repair queue, the support inbox, recovery, the breach register), so what
 // the control room shows is what those parts would really write. Made-up people and money only.
+import { takeDownId } from "../control-room/takeDowns.js";
 import { createErrorBook } from "../services/errors/errorBook.js";
 import { readFile } from "node:fs/promises";
 import { adminClaims, person } from "./world.js";
@@ -529,6 +530,18 @@ async function seedReportsAndDisputes(world, { daysAgo }) {
     { id: "walk-copied", kind: "copied", shop: "kestrelbooks.example", shopId: "kestrel", page: "https://kestrelbooks.example/books/tide-tables", words: "The cover of Tide Tables is my linocut. I made it in 2023 and nobody asked me. It's on my own website with the date.", name: "Noor Haddad", email: "noor@example.com", at: daysAgo(1), state: "asked", history: [{ at: daysAgo(0.6), by: "admin@example.com", what: "asked" }] },
     { id: "walk-order", kind: "order", shop: "moth-press.web.app", shopId: "moth-press", words: "I paid for two notebooks five weeks ago and nothing came. I wrote to them twice. Order 1042.", name: "Theo", email: "theo@example.com", at: daysAgo(48), state: "closed", decision: "fixed", decided: { at: daysAgo(44), by: "admin@example.com", words: "We spoke to Moth Press, and it has sent your notebooks again.", told: true } },
   ]) await world.reportStore.create(row.id, { ...report, ...row });
+  // The product that report is about and the one the weekly look found, and two taken down before (takeDowns.js).
+  await world.shopData.set("kestrel", "books/tide-tables", { title: "Tide Tables", slug: "tide-tables", status: "published", retailPrice: 24, description: "A year of tides, printed in two colours, with a linocut cover." });
+  await world.shopData.set("kestrel", "books/walk-replica", { title: "Replica letterpress poster", slug: "replica-letterpress-poster", status: "published", retailPrice: 35, description: "A replica of a 1920s poster, printed on our own press from new type." });
+  await world.shopData.set("kestrel", "books/walk-knife", { title: "Bookbinder’s switchblade", slug: "bookbinders-switchblade", status: "archived", retailPrice: 48 });
+  const by = "admin@example.com";
+  const down = { address: null, photo: null, was: "published", state: "down", by, turn: 1, ticketId: null, reportId: null, again: null, back: null };
+  const [talk] = (await world.supportStore.list({ limit: 50 })).filter((ticket) => ticket.shopId === "kestrel");
+  for (const row of [
+    { shopId: "kestrel", productId: "walk-knife", title: "Bookbinder’s switchblade", reason: "banned", why: "Switchblades can’t be sold on Colophon. Our terms list what can’t.", at: daysAgo(2), ticketId: talk?.id ?? null, history: [{ at: daysAgo(2), by, what: "down" }] },
+    { shopId: "fieldnote", productId: "walk-map", title: "Hand-drawn city map", reason: "copied", why: "Somebody told us this is their work, and that you don’t have their permission to sell it.", at: daysAgo(31), state: "back", back: { at: daysAgo(27), by, onSale: true }, history: [{ at: daysAgo(31), by, what: "down" }, { at: daysAgo(27), by, what: "back" }] },
+  ]) await world.takeDownStore.create(takeDownId(row.shopId, row.productId), { id: takeDownId(row.shopId, row.productId), ...down, ...row });
+  await world.shopData.set("kestrel", "platform/takenDown", { items: { "walk-knife": { at: daysAgo(2), why: "Switchblades can’t be sold on Colophon. Our terms list what can’t." } } });
   const bank = (shopId, id, cents, reason, state, opened, due, closed = null) => ({ id: `${shopId}_${id}`, shopId, cents, currency: "CAD", reason, state, asking: false, openedAt: daysAgo(opened), dueAt: due === null ? null : daysAgo(-due), closedAt: closed === null ? null : daysAgo(closed), newsAt: daysAgo(closed ?? opened) });
   for (const row of [
     bank("kestrel", "dp_walk1", 6400, "product_not_received", "answer", 4, 11), bank("fieldnote", "dp_walk2", 2850, "fraudulent", "waiting", 16, null),

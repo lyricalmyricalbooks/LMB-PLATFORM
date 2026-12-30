@@ -10,6 +10,7 @@
 const { shopHas } = require("./featureGate");
 const crypto = require("crypto");
 const { cleanOwnerRules, countsForRules, ruleMatches, soldOutStep } = require("./shared/ownerRules");
+const { takenDownOf } = require("./shared/takenDown");
 
 const ORDER_RULES = ["big", "first", "regular", "abroad"];
 const LOOK_BACK = 60;
@@ -86,8 +87,10 @@ function ruleDesk({ db, remove, home, today, countryName, emailBigOrder, now = (
       const [snap, runsSnap] = [await tx.get(ref), await tx.get(runs())];
       const fresh = snap.exists ? snap.data() : null;
       // Read again: a restock may have landed since.
-      const step = fresh && soldOutStep(before, fresh, on, now());
+      let step = fresh && soldOutStep(before, fresh, on, now());
       if (!step) return null;
+      // Colophon took it down meanwhile: it stays off, and back in stock is news to nobody (shared/takenDown).
+      if (step === "show" && takenDownOf(ref.id, (await tx.get(db.collection("platform").doc("takenDown"))).data?.())) return null;
       const at = now().toISOString();
       if (step === "hide") { tx.update(ref, { status: "draft", hiddenSoldOut: at, updatedAt: at }); tx.set(runs(), counted(runsSnap.data(), ["soldOut"])); }
       if (step === "show") tx.update(ref, { status: "published", hiddenSoldOut: remove(), updatedAt: at });

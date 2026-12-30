@@ -51,7 +51,7 @@ const editionName = (v: any) => String(v?.name || Object.values(v?.options || {}
 /** Products the table lists: gift cards, box sets and examples are left to their own pages. */
 export const tableProducts = (books: any[]) => books.filter((b) => !isGiftCardProduct(b) && !isBundle(b) && !isExampleProduct(b));
 
-export function tableRows(books: any[], ctx: { linked?: (bookId: string, variantId: string | null) => boolean; categories?: string[] } = {}): TableRow[] {
+export function tableRows(books: any[], ctx: { linked?: (bookId: string, variantId: string | null) => boolean; categories?: string[]; takenDown?: (bookId: string) => unknown } = {}): TableRow[] {
   const linked = ctx.linked || (() => false);
   const rows: TableRow[] = [];
   for (const b of tableProducts(books)) {
@@ -61,7 +61,8 @@ export function tableRows(books: any[], ctx: { linked?: (bookId: string, variant
     const { amount, unit } = splitWeight(b.weight);
     const status = statusOf(b);
     // A product whose type needs our check goes live from its own page, where the check is asked for.
-    const mayPublish = status === "published" || !approvalTypeOf(b);
+    // One Colophon took down can't go live at all until it is put back (src/shared/takenDown.ts).
+    const mayPublish = status === "published" || (!approvalTypeOf(b) && !ctx.takenDown?.(b.id));
     const cats: string[] = Array.isArray(b.categories) ? b.categories.filter((c: unknown) => typeof c === "string" && c) : [];
     const catChoices = [...new Set([...(ctx.categories || []), ...cats])];
     const stockCell = (v: any, variantId: string | null): TableCell =>

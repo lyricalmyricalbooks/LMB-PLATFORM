@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Checkbox, Dialog, PrimaryButton, SecondaryButton, SelectField, TextField } from "./riso/components";
 import { adminApi } from "./api";
+import { useTakenDown } from "./takenDownApi";
 import { MONEY_SIGN } from "./moneySign";
 import { shopTags } from "./productTags";
 import { KIND_CHOICES, isProductKind } from "./bulkKind";
@@ -46,12 +47,13 @@ export function BulkChangeDialog({ kind, books, allBooks = books, onClose, onSav
     adminApi.getShippingProfiles().then((list: any[]) => { setProfiles(list); setProfileId(list[0]?.id || ""); }).catch(() => setProfiles([]));
   }, [kind]);
 
+  const takenDown = useTakenDown();
   const n = Number(amount);
   const priceProblem = kind === "price" && (amount.trim() === "" || !Number.isFinite(n) || n < 0 || (way.endsWith("%") && n > (way === "down%" ? 99 : 1000)))
     ? (way.endsWith("%") ? "Enter a percentage." : "Enter an amount of 0 or more.") : "";
   const plan: BulkPlan = useMemo(() => {
     if (kind === "kind") return isProductKind(target) ? planKinds(books, target) : { changes: [], skipped: [] };
-    if (kind === "publish") return planStatus(books, "published");
+    if (kind === "publish") return planStatus(books, "published", takenDown);
     if (kind === "draft") return planStatus(books, "draft");
     if (kind === "archive") return planStatus(books, "archived");
     if (kind === "shipping") return planShipping(books, profiles || [], profileId);

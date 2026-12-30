@@ -9,6 +9,7 @@ import { Photo } from "./riso/board";
 import { MONEY_SIGN } from "./moneySign";
 import { cellKey, cellValue, realEdits, tableProblems, tableRows, type TableEdits, type TableRow } from "./tableEdit";
 import { writeTableEdits } from "./tableSave";
+import { useTakenDown } from "./takenDownApi";
 import { AmountInput } from "./riso/AmountInput";
 
 export function QuickEditDialog({ book, linked, onClose, onSaved }: {
@@ -17,7 +18,8 @@ export function QuickEditDialog({ book, linked, onClose, onSaved }: {
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
-  const rows = useMemo(() => tableRows([book], { linked }), [book, linked]);
+  const takenDown = useTakenDown();
+  const rows = useMemo(() => tableRows([book], { linked, takenDown }), [book, linked, takenDown]);
   const [edits, setEdits] = useState<TableEdits>({});
   const [saving, setSaving] = useState(false);
   const real = realEdits(rows, edits);

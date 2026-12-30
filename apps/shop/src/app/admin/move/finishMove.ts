@@ -19,7 +19,8 @@ async function change(product: MadeProduct, patch: (live: any) => Record<string,
   if (!live) { mark(product.id, { failed: true }); throw new Error("It isn't in your shop any more."); }
   const after = { ...product, ...fixed };
   // Nothing missing any more: it goes on sale, unless the old shop hid it or this shop is open and the owner hasn't said so.
-  const ready = !after.noPhoto && !after.noPrice && !after.hidden && !getMove()?.open;
+  // One Colophon took off the website stays off (src/shared/takenDown.ts).
+  const ready = !after.noPhoto && !after.noPrice && !after.hidden && !getMove()?.open && !(await adminApi.takenDown())[product.id];
   await adminApi.updateBook(product.id, { title: live.title, ...patch(live), ...(ready ? { status: "published" } : {}) }, live, { quiet: true });
   mark(product.id, fixed);
 }
@@ -44,7 +45,8 @@ export async function setPrice(product: MadeProduct, price: number): Promise<voi
 export async function putOnSale(onStep: (done: number, of: number) => void): Promise<number> {
   const move = getMove();
   if (!move) return 0;
-  const products = move.made.products.filter((p) => !p.failed && !p.noPhoto && !p.noPrice && !p.hidden);
+  const down = await adminApi.takenDown();
+  const products = move.made.products.filter((p) => !p.failed && !p.noPhoto && !p.noPrice && !p.hidden && !down[p.id]);
   const [pages, posts] = await Promise.all([move.made.pages.length ? adminApi.getPages() : [], move.made.posts.length ? adminApi.getPosts() : []]);
   const work: (() => Promise<unknown>)[] = [
     ...products.map((p) => async () => { const live: any = await adminApi.getBook(p.id); if (live && live.status !== "published") await adminApi.updateBook(p.id, { title: live.title, status: "published" }, live, { quiet: true }); }),

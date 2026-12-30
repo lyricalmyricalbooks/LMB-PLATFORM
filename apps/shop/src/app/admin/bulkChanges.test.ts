@@ -72,3 +72,14 @@ it("previews changed and skipped titles and undoes kind fields without reverting
   const undo = undoPlan([book, other], plan);
   expect(applyKindFields({ ...next, stock: 9 }, undo[0]!.patch)).toEqual({ ...book, stock: 9 });
 });
+
+describe("a product Colophon took down", () => {
+  it("is left out of Publish, with why, and can still be archived", () => {
+    const books = [{ id: "a", title: "Knife", status: "draft", retailPrice: 5 }, { id: "b", title: "Mug", status: "draft", retailPrice: 5 }];
+    const down = (id: string) => (id === "a" ? { at: "", why: "" } : null);
+    const plan = planStatus(books, "published", down);
+    expect(plan.changes.map((c) => c.id)).toEqual(["b"]);
+    expect(plan.skipped[0]).toMatchObject({ id: "a", reason: "we took it down: see why on its page" });
+    expect(planStatus(books, "archived", down).changes.length).toBe(2);
+  });
+});

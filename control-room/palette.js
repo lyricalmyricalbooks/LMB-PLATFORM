@@ -28,7 +28,7 @@ export const GROUPS = [
   { id: "inbox", name: "Inbox", tabs: [
     { words: "Questions", pages: [["support"]] },
     { words: "Ideas", pages: [["ideas"]] },
-    { words: "Reports", pages: [["reports"]] },
+    { words: "Reports", pages: [["reports", "About a shop"], ["take-downs", "Taken down"]] },
     { words: "Lost access", pages: [["recovery"]] },
     { words: "Help pages", pages: [["help-pages"]] },
   ] },
@@ -103,6 +103,7 @@ export const PLACES = Object.freeze([
   { words: "Help pages", go: "help-pages", group: "Inbox", keywords: "write answer article looked for not found search missing did not help faq guide" },
   { words: "Ideas shops ask for", go: "ideas", group: "Inbox", keywords: "feature request wish wanted vote roadmap suggestion missing feedback" },
   { words: "Reports about a shop", go: "reports", group: "Inbox", keywords: "report abuse complaint copied copyright stolen scam fake illegal banned order never arrived" },
+  { words: "Take a product down", go: "take-downs", group: "Inbox", keywords: "hide remove unpublish product off sale banned copied stolen fake illegal unsafe appeal warning put back can't be sold flagged" },
   { words: "Colophon’s own books", go: "books", group: "Money", keywords: "bookkeeping profit loss expenses spending income year accounts accountant insurance domain subscription export spreadsheet" },
   { words: "Payments banks took back", go: "disputes", group: "Money", keywords: "dispute chargeback bank refund fraud stripe lost won evidence" },
   { words: "People who lost access", go: "recovery", group: "Inbox", keywords: "account recovery lost email 2fa mfa lock security access" },

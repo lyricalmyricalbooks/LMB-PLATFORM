@@ -8,6 +8,7 @@ const { bundleAvailable, bundleComponents, isGiftCardProduct } = require("./shar
 const { preorderActive, isDigitalLine } = require("./shared/preorder");
 const { soldAmount } = require("./shared/soldByAmount");
 const { approvalTypeOf, mayPublish } = require("./shared/typeApproval");
+const { takenDownOf } = require("./shared/takenDown");
 const { descriptionPlainText } = require("./shared/descriptionText");
 
 /** A product whose copies the shop doesn't count is offered this many at a time; the next look fills it up again. */
@@ -20,7 +21,7 @@ const isDownload = (book, variant) => variant ? variant.digital === true || vari
   : book.digital === true || book.isDigital === true || book.kind === "ebook" || isDigitalLine({ format: book.format });
 
 /** Why a product can't be sold on a marketplace, in the owner's words ("" = it can). `getBook` finds the parts of a set. */
-function whyNot(book, { getBook = () => undefined, approvals = {}, nowISO } = {}) {
+function whyNot(book, { getBook = () => undefined, approvals = {}, takenDown = {}, nowISO } = {}) {
   if (!book) return "It isn't in your products any more";
   if (isGiftCardProduct(book)) return "Gift cards are only sold on your website";
   const choices = madeChoices(book);
@@ -33,6 +34,7 @@ function whyNot(book, { getBook = () => undefined, approvals = {}, nowISO } = {}
   if (choices.length ? choices.every(v => isDownload(book, v)) : isDownload(book)) return "It's a download";
   for (const part of bundleComponents(book)) {
     const inside = getBook(part.id);
+    if (takenDownOf(part.id, takenDown)) return "Something in the set isn't for sale";
     if (!inside || preorderActive(inside)) return "Something in the set isn't for sale yet";
   }
   if (!linesOf(book, { getBook }).length) return "It has no price";

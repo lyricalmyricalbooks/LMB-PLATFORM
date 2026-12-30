@@ -7,15 +7,15 @@ import { blank, board, facts, picks, rows } from "./rows.js";
 const kindOf = (row) => REPORT_KINDS.find((k) => k.id === row.kind) ?? REPORT_KINDS.at(-1);
 export const kindWords = (row) => (row.kind === OTHER && row.other ? row.other : kindOf(row).desk);
 const STATE = { new: ["warn", "To look at"], asked: ["none", "Asked the owner"], closed: ["good", "Closed"] };
-export const DECIDED = Object.freeze({ fixed: "The shop fixed it", nothing: "Nothing was wrong", closed: "The shop was closed", other: "Something else" });
+export const DECIDED = Object.freeze({ fixed: "The shop fixed it", nothing: "Nothing was wrong", removed: "The product was taken down", closed: "The shop was closed", other: "Something else" });
 
 /** What the person who reported is told, ready to change. In their language. */
 export function answerWords(row, decision, me) {
   const shop = row.shopName ?? row.shop;
   const fr = row.lang === "fr";
   const lines = fr
-    ? { fixed: `Nous en avons parlé à ${shop}, et la boutique a corrigé ce que vous avez signalé.`, nothing: `Nous avons examiné ${shop} et nous n’avons rien trouvé qui enfreint nos règles.`, closed: `Nous avons examiné ${shop} et nous avons fermé la boutique.`, other: "" }
-    : { fixed: `We spoke to ${shop}, and it has put right what you told us about.`, nothing: `We looked at ${shop} and found nothing that breaks our rules.`, closed: `We looked at ${shop} and have closed the shop.`, other: "" };
+    ? { fixed: `Nous en avons parlé à ${shop}, et la boutique a corrigé ce que vous avez signalé.`, nothing: `Nous avons examiné ${shop} et nous n’avons rien trouvé qui enfreint nos règles.`, removed: `Nous avons examiné ce que vous avez signalé, et ${shop} ne le vend plus.`, closed: `Nous avons examiné ${shop} et nous avons fermé la boutique.`, other: "" }
+    : { fixed: `We spoke to ${shop}, and it has put right what you told us about.`, nothing: `We looked at ${shop} and found nothing that breaks our rules.`, removed: `We looked at what you told us about, and ${shop} no longer sells it.`, closed: `We looked at ${shop} and have closed the shop.`, other: "" };
   return `${lines[decision]}${lines[decision] ? "\n\n" : ""}${me}`;
 }
 
@@ -27,7 +27,7 @@ export function askWords(row) {
   });
 }
 
-export function createReportsPage({ el, api, host, day, unread, waiting, say, openDrawer, closeDrawer, openShop, writeTo, changed, me = () => "" }) {
+export function createReportsPage({ el, api, host, day, unread, waiting, say, openDrawer, closeDrawer, openShop, writeTo, changed, me = () => "", takeDown = null }) {
   let view = null;
   let shown = "open";
   const press = (words, tone, onPress) => { const b = el("button", { type: "button", className: `rp-btn rp-btn-${tone}`, textContent: words }); b.addEventListener("click", () => onPress(b)); return b; };
@@ -90,6 +90,8 @@ export function createReportsPage({ el, api, host, day, unread, waiting, say, op
       body.push(said, el("div", { className: "cr-card-actions" },
         row.shopId ? press("Ask the owner", row.state === "new" ? "primary" : "secondary", () => ask(row)) : null,
         press("Decide", row.shopId && row.state === "new" ? "secondary" : "primary", () => decide(row)),
+        // Down first, then the answer to whoever reported it, ready with what was done.
+        row.shopId && takeDown ? press("Take a product down", "secondary", () => takeDown({ q: row.page || "", shopId: row.shopId, reportId: row.id, after: async () => { await open(); decide(row, "removed"); } })) : null,
         row.shopId ? press(`See ${name}`, "ghost", () => { closeDrawer(); openShop(row.shopId); }) : null));
     }
     openDrawer(name, null, body).classList.add("cr-fix");
@@ -101,9 +103,9 @@ export function createReportsPage({ el, api, host, day, unread, waiting, say, op
     });
   }
 
-  function decide(row) {
+  function decide(row, picked = "fixed") {
     const mine = me() || "Colophon";
-    let decision = "fixed";
+    let decision = picked;
     let touched = false;
     const other = el("input", { className: "rp-input", maxLength: 120 });
     const otherField = el("label", { className: "rp-field", hidden: true }, el("span", { className: "rp-label", textContent: "What you decided" }), other);

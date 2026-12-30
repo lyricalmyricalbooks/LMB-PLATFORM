@@ -94,6 +94,7 @@ import {
   serverTimestamp,
   Timestamp,
 } from "firebase/firestore";
+import { TAKEN_DOWN_DOC } from "../../shared/takenDown";
 import { 
   signInWithPopup, 
   signOut, 
@@ -417,6 +418,10 @@ export const adminApi = {
    */
   // `options.removeMissing`: `book` is the editor's complete form, so a field that was on the loaded book and is
   // gone from the form was removed on purpose and is deleted. Partial writes (bulk edits, CSV import) leave it off.
+  /** The products Colophon took off the website, by id (src/shared/takenDown.ts). None when the list can't be read: the rules still hold. */
+  takenDown: async (): Promise<Record<string, { why?: string }>> => {
+    try { return ((await getDoc(doc(db, TAKEN_DOWN_DOC))).data() as any)?.items || {}; } catch { return {}; }
+  },
   updateBook: async (id: string, book: any, loaded?: any, options: { removeMissing?: boolean; quiet?: boolean } = {}) => {
     const docRef = doc(db, "books", id);
     let dataToSave = { ...book };

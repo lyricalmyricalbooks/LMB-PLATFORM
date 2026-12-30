@@ -111,6 +111,7 @@ const publishProduct: Finisher = {
   async check({ id }) {
     const book = await productNow(id);
     if (book.status === "published") return { stop: "It's already in your shop." };
+    if ((await adminApi.takenDown?.())?.[id]) return { stop: "We took this off your website. Its page says why, under Visibility." };
     const issues = catalogPublishIssues(book), facts = missingLawFacts(book, typeOfProduct(book));
     const missing = [...issues.filter((i) => i.blocking || i.key === "photos").map((i) => first(i.message)), ...facts.map((f: any) => `fill in ${first(f.label)}`)];
     if (missing.length) return { stop: `Before it can go in your shop: ${missing.join("; ")}.` };

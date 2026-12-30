@@ -87,7 +87,8 @@ service cloud.firestore {
       match /platform/{docId} {
         // platform/approvals (product types plan, 18 November 2026; src/shared/typeApproval.ts): the control room's
         // answers on product types that need a check (alcohol, supplements, CBD). Admin-only, written by no browser.
-        allow read: if docId == 'status' || ((docId == 'plan' || docId == 'messages' || docId == 'features' || docId == 'approvals' || docId == 'starters') && isAdmin());
+        // platform/takenDown (src/shared/takenDown.ts): the products it took down, and why.
+        allow read: if docId == 'status' || ((docId == 'plan' || docId == 'messages' || docId == 'features' || docId == 'approvals' || docId == 'starters' || docId == 'takenDown') && isAdmin());
         allow write: if false;
       }
 
@@ -152,6 +153,15 @@ service cloud.firestore {
           || !(b.get('typeId', '') in ['alcohol', 'supplements', 'cbd'])
           || get(/databases/$(database)/documents/shops/$(shopId)/platform/approvals).data.get('types', {}).get(b.typeId, {}).get('state', '') == 'approved';
       }
+      // Only a product going on sale is looked up, so every other save costs no extra read. A product with no status shows
+      // to nobody (the read rule below), so only the word itself counts here.
+      function goesOnSale(was, b) {
+        return b.get('status', '') == 'published' && (was == null || was.data.get('status', '') != 'published');
+      }
+      function takenDown(bookId) {
+        return exists(/databases/$(database)/documents/shops/$(shopId)/platform/takenDown)
+          && bookId in get(/databases/$(database)/documents/shops/$(shopId)/platform/takenDown).data.get('items', {});
+      }
       // The owner's ask for a check on a product type (typeApproval.ts approvalAsk): admins read and write their own
       // shop's; only a waiting ask with these fields. The control room answers on it with the Admin SDK.
       match /approvalRequests/{typeId} {
@@ -174,7 +184,9 @@ service cloud.firestore {
         allow read: if isAdminReader() || resource.data.status == "published";
         // A product of a type that needs a check (APPROVAL_TYPE_IDS in src/shared/typeApproval.ts, same list; a test
         // keeps them equal) may only be published once platform/approvals says yes for that type.
-        allow write: if isAdmin() && (request.resource == null || approvedToPublish(request.resource.data));
+        // One the control room took down (platform/takenDown, src/shared/takenDown.ts) stays off sale until it is put back.
+        allow write: if isAdmin() && (request.resource == null || (approvedToPublish(request.resource.data)
+          && (!goesOnSale(resource, request.resource.data) || !takenDown(bookId))));
         match /private/{docId} {
           allow read: if isAdminReader();
           allow write: if isAdmin();

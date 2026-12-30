@@ -19,12 +19,13 @@ import { randomBytes } from "node:crypto";
 import { ControlError, adminOf } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
 import { OTHER, REPORT_KINDS } from "../waitlist/reportKinds.js";
+import { mainAddress } from "../services/domains/names.js";
 
 const DAY = 86_400_000;
 export const KEEP_DAYS = 365;
 /** One address can send this many in a day, and gets this many emails back. */
 const MOST_A_DAY = 5;
-export const DECISIONS = Object.freeze({ fixed: "The shop fixed it", nothing: "Nothing was wrong", closed: "The shop was closed", other: "Other" });
+export const DECISIONS = Object.freeze({ fixed: "The shop fixed it", nothing: "Nothing was wrong", removed: "The product was taken down", closed: "The shop was closed", other: "Other" });
 
 const line = (value, most) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, most) : "");
 const text = (value, most) => (typeof value === "string" ? value.replace(/\r\n?/g, "\n").trim().slice(0, most) : "");
@@ -40,7 +41,7 @@ export function hostOf(typed) {
 export function shopMeant(typed, rows) {
   const host = hostOf(typed);
   const open = rows.filter((row) => row.status !== "deleted");
-  if (host) return open.find((row) => [row.website, ...(row.domains ?? []).map((d) => d?.name)].some((address) => address && hostOf(address) === host))?.shopId ?? null;
+  if (host) return open.find((row) => [row.website, row.freeAddress, mainAddress(row), ...(row.domains ?? []).map((d) => d?.name)].some((address) => typeof address === "string" && address && hostOf(address) === host))?.shopId ?? null;
   const name = line(typed, 120).toLowerCase();
   const same = name ? open.filter((row) => String(row.pressName ?? "").toLowerCase() === name) : [];
   return same.length === 1 ? same[0].shopId : null;

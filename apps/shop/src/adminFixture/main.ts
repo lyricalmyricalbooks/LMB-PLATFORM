@@ -45,6 +45,7 @@ import { EXTRA_FEATURES } from "../shared/extraFeatures";
 import { startersData } from "../app/admin/platformStarters";
 import { shopProfile } from "../lib/shopProfile";
 import { typeApprovalData } from "../app/admin/typeApprovalApi";
+import { takenDownData } from "../app/admin/takenDownApi";
 import { clientVisitsData } from "../app/admin/clientVisitsApi";
 import { clientFilesData } from "../app/admin/clientFilesApi";
 import { messagesData } from "../app/admin/messagesApi";
@@ -2173,8 +2174,10 @@ if (/page=stockroom(\/|%2F)backups/.test(window.location.search)) {
 
 // ── Types that need a check (product types round 2): ?approval=ask|waiting|declined|approved is a shop with a wine
 // (`&page=catalog/book/wine`). The control room's answer and the owner's ask are in memory; asking turns it to waiting. ──
+// ?approval=down is the same product after Colophon took it off the website.
 {
   const state = new URLSearchParams(location.search).get("approval");
+  takenDownData.watch = (onChange) => { onChange(state === "down" ? { items: { wine: { at: "2026-12-29T15:00:00.000Z", why: "It's sold without a licence number, and wine needs one where you are." } } } : null); return () => {}; };
   if (state) {
     const wine: any = { id: "wine", slug: "house-red", title: "House Red", kind: "other", typeId: "alcohol", retailPrice: 24, status: "draft",
       trackInventory: true, stockLevel: 12, categories: ["Wine"], photos: (A11Y_BOOKS[0] as any).photos, description: "A light red." };
@@ -2184,7 +2187,7 @@ if (/page=stockroom(\/|%2F)backups/.test(window.location.search)) {
     api.getBooks = async () => products;
     api.getAllBooks = async () => products;
     api.getBook = async (id: string) => products.find((b) => b.id === id) ?? null;
-    const answers = state === "approved" ? { types: { alcohol: { state: "approved", at: "2026-11-18T15:00:00.000Z" } } }
+    const answers = state === "approved" || state === "down" ? { types: { alcohol: { state: "approved", at: "2026-11-18T15:00:00.000Z" } } }
       : state === "declined" ? { types: { alcohol: { state: "declined", reason: "We need your provincial liquor licence number to check this.", at: "2026-11-18T15:00:00.000Z" } } } : null;
     let ask: any = state === "waiting" || state === "declined" ? { state: "waiting", askedAt: "2026-11-17T10:00:00.000Z" } : null;
     const watchers = new Set<(a: any) => void>();
