@@ -31,4 +31,5 @@ export const ASHDOWN_FRENCH: Record<string, string> = {
   "Two people carry it into the room you want. You pick the day by email after you order.": "Deux personnes le portent dans la pièce de votre choix. Vous choisissez le jour par courriel après la commande.",
   "Worked out at checkout from your address and the size of the piece.": "Calculé au moment de payer, selon votre adresse et la taille du meuble.", "Live with it for 30 days. If it isn't right we collect it and give you your money back.": "Vivez avec pendant 30 jours. S’il ne convient pas, nous venons le chercher et nous vous remboursons.",
   "The packaging": "L’emballage", "We take it away with us.": "Nous l’emportons avec nous.", "Nobody home": "Il n’y a personne",
+  "Sit down, stay a while": "Asseyez-vous, restez un peu",
 };

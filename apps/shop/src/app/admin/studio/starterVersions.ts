@@ -300,24 +300,39 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
     looks: { black: "3n0eam", blue: "2yla3d", cream: "iahlsz", pink: "1awt1sd" },
   },
   "starter-mural": {
-    releases: [{ version: 1, date: "2026-12-29", note: "The first version, in Red, Blue, Green and Pink." }],
-    looks: { red: "1n6cl98", blue: "1g3hldn", green: "7c29y5", pink: "1d60k6u" },
+    releases: [
+      { version: 1, date: "2026-12-29", note: "The first version, in Red, Blue, Green and Pink." },
+      { version: 2, date: "2026-12-30", note: "The header is now a row of ruled boxes, and the footer shows your links very large." },
+    ],
+    looks: { red: "sxnawb", blue: "q02stm", green: "10i95ak", pink: "1m8bdph" },
   },
   "starter-spectrum": {
-    releases: [{ version: 1, date: "2026-12-29", note: "The first version, in Candy, Mineral, Citrus and Night." }],
-    looks: { candy: "ub97q8", mineral: "1qqpxn7", citrus: "1b21me8", night: "1kkeel9" },
+    releases: [
+      { version: 1, date: "2026-12-29", note: "The first version, in Candy, Mineral, Citrus and Night." },
+      { version: 2, date: "2026-12-30", note: "Your shop's name now runs edge to edge across the top, and the footer is a set of coloured tiles." },
+    ],
+    looks: { candy: "d6tcua", mineral: "8t7qr9", citrus: "1x097he", night: "1h0hza7" },
   },
   "starter-roster": {
-    releases: [{ version: 1, date: "2026-12-29", note: "The first version, in Red, Blue, Green and Cream." }],
-    looks: { red: "t576zn", blue: "1aia1mh", green: "1rlxwff", cream: "1j2inog" },
+    releases: [
+      { version: 1, date: "2026-12-29", note: "The first version, in Red, Blue, Green and Cream." },
+      { version: 2, date: "2026-12-30", note: "Your categories are now coloured tabs across the top, and the footer looks like a paper ticket with your opening hours on it." },
+    ],
+    looks: { red: "18tzxx5", blue: "16awss0", green: "xfredy", cream: "12g20zz" },
   },
   "starter-tableau": {
-    releases: [{ version: 1, date: "2026-12-29", note: "The first version, in Pastel, Clay, Mint and Evening." }],
-    looks: { pastel: "1hc17d5", clay: "1grag10", mint: "1tjjfne", evening: "kfu89x" },
+    releases: [
+      { version: 1, date: "2026-12-29", note: "The first version, in Pastel, Clay, Mint and Evening." },
+      { version: 2, date: "2026-12-30", note: "The header now floats over the picture in rounded islands, and a sentence of yours moves across the footer." },
+    ],
+    looks: { pastel: "pigxkj", clay: "17mljwu", mint: "1erxvvo", evening: "1fx4pjj" },
   },
   "starter-duo": {
-    releases: [{ version: 1, date: "2026-12-29", note: "The first version, in Forest, Cobalt, Plum and Night." }],
-    looks: { forest: "1cp08yo", cobalt: "oxj8nr", plum: "8b5poa", night: "o1di3u" },
+    releases: [
+      { version: 1, date: "2026-12-29", note: "The first version, in Forest, Cobalt, Plum and Night." },
+      { version: 2, date: "2026-12-30", note: "The menu and the bag now sit in a bar at the bottom of the screen, and the footer has a picture beside large words." },
+    ],
+    looks: { forest: "1n640ep", cobalt: "1bx24co", plum: "yrw2uj", night: "1dxlcvv" },
   },
   "starter-photobooks": {
     releases: [

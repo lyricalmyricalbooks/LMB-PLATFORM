@@ -113,7 +113,7 @@ const WITH = {
   bagPageLook: { cartDrawerSide: "page" }, bagSummaryColor: { cartDrawerSide: "page" },
   pdpWholePhotos: { pdpLayout: "stack" },
   footerPictureSide: { footerDesign: "picture" }, footerPaperColor: { footerDesign: "ticket" }, footerMovingSpeed: { footerDesign: "moving" },
-  headerNameWidth: { headerLayout: "giant" }, headerBarLook: { headerLayout: "dock" },
+  headerNameWidth: { headerLayout: "giant" }, headerNameHomeOnly: { headerLayout: "giant" }, headerBarLook: { headerLayout: "dock" },
   headerCategoryColours: { headerLayout: "boxes", navShopLink: "menu" }, showHeaderHours: { headerLayout: "notice", copy: { footerHours: "Monday to Friday, 10 to 5" } },
   headerDots: { categories: [{ id: "one", name: "Prints" }, { id: "two", name: "Cards" }] },
   buttonUppercase: { buttonUppercaseEverywhere: true }, buttonShadow: { buttonShadowEverywhere: true },

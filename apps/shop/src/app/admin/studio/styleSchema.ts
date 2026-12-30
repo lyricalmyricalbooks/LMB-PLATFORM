@@ -414,6 +414,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     fields: [
       { key: "headerLayout", label: "Header layout on the shop pages (Classic = big masthead over a ruled category bar; Modern = logo, links and bag in one bar; empty = follows Shop page masthead & covers › Layout)", kind: "select", defaultValue: "", options: HEADER_LAYOUT_OPTIONS },
       { key: "headerNameWidth", label: "Edge to edge header: how wide your name goes across the page", kind: "range", defaultValue: 100, min: 40, max: 100, step: 5, suffix: "%" },
+      { key: "headerNameHomeOnly", label: "Edge to edge header: the big name on the home page only", kind: "toggle", defaultValue: false },
       { key: "headerCategoryColours", label: "Boxes and Tabs headers: each category in its own colour", kind: "toggle", defaultValue: true },
       { key: "headerBarLook", label: "Bottom bar header: the bar's colours", kind: "select", defaultValue: "", options: [{ value: "", label: "Strong, the header's two colours swapped" }, { value: "plain", label: "The header's own colours" }] },
       { key: "showHeaderHours", label: "Noticeboard header: your opening hours (words: Text & labels › Footer)", kind: "toggle", defaultValue: true },

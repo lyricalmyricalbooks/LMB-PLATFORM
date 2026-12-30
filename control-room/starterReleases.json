@@ -1084,12 +1084,22 @@
   ],
   "starter-mural": [
     {
+      "version": 2,
+      "date": "2026-12-30",
+      "note": "The header is now a row of ruled boxes, and the footer shows your links very large."
+    },
+    {
       "version": 1,
       "date": "2026-12-29",
       "note": "The first version, in Red, Blue, Green and Pink."
     }
   ],
   "starter-spectrum": [
+    {
+      "version": 2,
+      "date": "2026-12-30",
+      "note": "Your shop's name now runs edge to edge across the top, and the footer is a set of coloured tiles."
+    },
     {
       "version": 1,
       "date": "2026-12-29",
@@ -1098,6 +1108,11 @@
   ],
   "starter-roster": [
     {
+      "version": 2,
+      "date": "2026-12-30",
+      "note": "Your categories are now coloured tabs across the top, and the footer looks like a paper ticket with your opening hours on it."
+    },
+    {
       "version": 1,
       "date": "2026-12-29",
       "note": "The first version, in Red, Blue, Green and Cream."
@@ -1105,12 +1120,22 @@
   ],
   "starter-tableau": [
     {
+      "version": 2,
+      "date": "2026-12-30",
+      "note": "The header now floats over the picture in rounded islands, and a sentence of yours moves across the footer."
+    },
+    {
       "version": 1,
       "date": "2026-12-29",
       "note": "The first version, in Pastel, Clay, Mint and Evening."
     }
   ],
   "starter-duo": [
+    {
+      "version": 2,
+      "date": "2026-12-30",
+      "note": "The menu and the bag now sit in a bar at the bottom of the screen, and the footer has a picture beside large words."
+    },
     {
       "version": 1,
       "date": "2026-12-29",
