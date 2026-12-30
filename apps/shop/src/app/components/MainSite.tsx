@@ -1220,7 +1220,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                                   {formatBookPrice(item)}
                                 </span>
                                 {onSale && (
-                                  <span className="fm-card-price-old mt-1 text-[10px] line-through opacity-50">{formatBookPrice(item, true)}</span>
+                                  <span className={`fm-card-price-old line-through opacity-50 ${onBand || onRows || onLine || onHalves ? "" : "mt-1 text-[10px]"}`}>{formatBookPrice(item, true)}</span>
                                 )}
                               </span>
                             )}

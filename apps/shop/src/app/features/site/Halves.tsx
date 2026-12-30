@@ -88,6 +88,8 @@ export function HalfListSection({ settings, products, design, picture, hrefOf, o
   viewLabel: (title: string) => string; headStyle: CSSProperties; background: CSSProperties; spacing: CSSProperties; attrsOf: (product: any, index: number) => Record<string, any>; standIn?: ReactNode;
 }) {
   const shown = products.slice(0, Math.max(1, Math.min(12, settings.productLimit ?? 5)));
+  // Under a title that is the category itself, the same word before every name says nothing new.
+  const title = String(settings.title || "").trim().toLowerCase(), titled = !!title && shown.length > 0 && shown.every((product) => rowLabel(product).toLowerCase() === title);
   return (
     <Halves side={halfSide(settings)} background={background} spacing={spacing} picture={picture || <HalfPicture products={shown} design={design} eager={settings.__nearTop} />}>
       {(settings.title || settings.note) && <div>
@@ -95,7 +97,7 @@ export function HalfListSection({ settings, products, design, picture, hrefOf, o
         {settings.note && <p className="fm-hv-note" data-theme-field="note">{settings.note}</p>}
       </div>}
       {standIn}
-      <HalfRows design={design} showPrice={settings.showPrices !== false} labels={settings.showLabels !== false}
+      <HalfRows design={design} showPrice={settings.showPrices !== false} labels={settings.showLabels !== false && !titled}
         items={shown.map((product, i) => ({ product, href: hrefOf(product), onOpen: (e) => follow(e, () => onOpen(product)), label: viewLabel(product.title), attrs: attrsOf(product, i) }))} />
       {settings.linkText && <a className="fm-hv-more" href={linkHref(settings.linkUrl || "/collections/all")}><span data-theme-field={settings.__standIn ? undefined : "linkText"}>{settings.linkText}</span></a>}
     </Halves>

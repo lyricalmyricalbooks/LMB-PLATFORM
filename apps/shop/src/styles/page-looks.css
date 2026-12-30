@@ -102,7 +102,7 @@ html[data-studio-mode="edit"] .fm-band-word[data-theme-field], html[data-studio-
 [data-pdp-layout="band"] :is(.fm-gp-what, .fm-gp-how, .fm-gp-name, .fm-gp-words, .fm-gp-buy, .fm-gp-pick) { display: flex; flex-direction: column; align-items: stretch; gap: 16px; min-width: 0; }
 [data-pdp-layout="band"].fm-pdp-grid.fm-pdp-grid { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 20px; padding: 0 var(--page-side, 20px) 28px; background: var(--band); color: var(--band-ink); overflow: hidden; }
 [data-pdp-layout="band"] :is(.fm-gp-what, .fm-gp-how) { display: contents; }
-[data-pdp-layout="band"] .fm-gp-name { order: 1; }
+[data-pdp-layout="band"] .fm-gp-name { order: 1; container-type: inline-size; } /* The name is measured against its own column, so a long word never breaks. */
 [data-pdp-layout="band"] .fm-gp-price { order: 2; }
 [data-pdp-layout="band"] .fm-gp-pick { order: 3; }
 [data-pdp-layout="band"] .fm-gp-buy { order: 4; }
@@ -273,8 +273,9 @@ html[data-studio-mode="edit"] .fm-band-word[data-theme-field], html[data-studio-
 .fm-shop-grid.fm-rows > .fm-card > a > :not(.fm-photo-frame), .fm-shop-grid.fm-rows .fm-card-meta { display: contents; }
 .fm-shop-grid.fm-rows .fm-photo-frame.fm-photo-frame { position: static; order: 2; flex: none; width: auto; height: calc(var(--row-h-phone, 80px) * var(--row-photo)); margin: -8px 0; border: 0; border-radius: 0; box-shadow: none; background: none; overflow: visible; }
 .fm-shop-grid.fm-rows .fm-photo-frame > div:first-child { position: static; display: contents; background: none; }
-/* Sold out and coming soon are said where the price would be; other tags stand before the price where there is room. */
+/* Sold out and coming soon are said where the price would be; other tags stand on the photo's corner where there is room. */
 .fm-shop-grid.fm-rows .fm-photo-frame > :not(div:first-child, img), .fm-shop-grid.fm-rows [data-fm-skeleton] { display: none; }
+.fm-shop-grid.fm-shop-grid.fm-rows .fm-card-price-old.fm-card-price-old { margin: 0; font-size: .6em; opacity: .8; }
 .fm-shop-grid.fm-rows > [data-out] .fm-card-price-wrap:not(.fm-row-note) { display: none; }
 .fm-shop-grid.fm-rows > [data-out] { padding-right: calc(36px + var(--row-gap)); }
 .fm-shop-grid.fm-rows .fm-photo-frame.fm-photo-frame img { position: static; display: block; width: auto; height: 100%; max-width: 60px; aspect-ratio: 4 / 5; border-radius: var(--stand-corners, 0); }
@@ -283,10 +284,10 @@ html[data-studio-mode="edit"] .fm-band-word[data-theme-field], html[data-studio-
 .fm-shop-grid.fm-rows > .fm-card > :is(div:has(> .fm-card-quickadd-round)) { position: static; flex: none; }
 .fm-shop-grid.fm-rows .fm-card-quickadd-round.fm-card-quickadd-round { position: relative; inset: auto; width: 36px; height: 36px; background: var(--accent); color: var(--on-accent); box-shadow: none; }
 @media (min-width: 768px) {
-  .fm-shop-grid.fm-rows .fm-photo-frame.fm-photo-frame { height: calc(var(--row-h, 146px) * var(--row-photo)); margin: -30px 0; }
+  .fm-shop-grid.fm-rows .fm-photo-frame.fm-photo-frame { height: calc(var(--row-h, 146px) * var(--row-photo)); margin: -30px 0; position: relative; }
   .fm-shop-grid.fm-rows .fm-photo-frame.fm-photo-frame img { max-width: 230px; }
   .fm-shop-grid.fm-rows .fm-card-quickadd-round.fm-card-quickadd-round { width: 52px; height: 52px; }
-  .fm-shop-grid.fm-rows > :not([data-out]) .fm-photo-frame > div:not(:first-child) { display: flex; inset: 50% 230px auto auto; translate: 0 -50%; }
+  .fm-shop-grid.fm-rows > :not([data-out]) .fm-photo-frame > div:not(:first-child) { display: flex; inset: 10px auto auto 10px; }
   .fm-shop-grid.fm-rows > [data-out] { padding-right: calc(52px + var(--row-gap)); }
 }
 
@@ -401,6 +402,8 @@ html[data-studio-mode="edit"] .fm-band-word[data-theme-field], html[data-studio-
 /* Everything on the thank-you page's colour in that colour's words. */
 .fm-track.fm-track.fm-track[data-thanks-look]:not(#fm-x) :is(p, p.fm-track-mono, p span, .fm-track-btn-ghost) { color: var(--band-ink); }
 .fm-track.fm-track.fm-track[data-thanks-look]:not(#fm-x) .fm-track-btn-ghost { border-color: var(--band-ink); }
+/* The big list's page turns to the button's own colour here, so its main button takes the ink instead. */
+.fm-track.fm-track.fm-track[data-thanks-look="rows"]:not(#fm-x) .fm-track-btn:not(.fm-track-btn-ghost) { border-color: var(--band-ink); background: var(--band-ink); color: var(--band); }
 .fm-shop-grid.fm-rows .fm-card-quickadd-round svg { width: 24px; height: 24px; stroke-width: 1.75; }
 
 /* Shop the picture (features/site/roomLayout.ts, 29 December 2026): one picture across the page with a dot on everything in it, and
@@ -467,7 +470,9 @@ html[data-studio-mode="edit"] .fm-band-word[data-theme-field], html[data-studio-
 .fm-shop-grid.fm-shop-grid[data-shop-layout="line"] .fm-photo-frame img { border-radius: var(--stand-corners, 0) var(--stand-corners, 0) 0 0; }
 .fm-shop-grid.fm-shop-grid[data-shop-layout="line"] .fm-photo-frame img.object-contain { object-position: bottom left; }
 .fm-shop-grid.fm-shop-grid[data-shop-layout="line"] .fm-card-meta { display: block; }
-.fm-shop-grid.fm-shop-grid[data-shop-layout="line"] .fm-card-price-wrap { display: block; margin: 0; text-align: left; }
+.fm-shop-grid.fm-shop-grid[data-shop-layout="line"] .fm-card-price-wrap { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: baseline; gap: 6px; margin: 0; text-align: left; }
+/* The price before a sale is a step smaller than today's, on every one of these shop pages. */
+.fm-shop-grid.fm-shop-grid:is([data-shop-layout="band"], [data-shop-layout="line"], [data-shop-layout="halves"]) .fm-card-price-old.fm-card-price-old { margin: 0; font-size: .88em; opacity: max(.75, var(--fg-faint, 0)); }
 .fm-shop-grid.fm-shop-grid[data-shop-layout="line"] > [data-out] .fm-card-price-wrap:not(.fm-row-note) { display: none; }
 @media (min-width: 768px) {
   .fm-shop-grid.fm-shop-grid[data-shop-layout="line"] { padding-inline: calc(var(--page-side, 28px) - 24px); }
