@@ -235,7 +235,8 @@
   border-color: transparent !important;
 }
 
-.admin-light header input {
+/* Old pages only: the new admin and the designer (.rp) colour their own boxes, and this ink is unreadable at night. */
+.admin-light header input:not(.rp input) {
   background-color: transparent !important;
   border: none !important;
   color: var(--rp-legacy-0f172a) !important;
