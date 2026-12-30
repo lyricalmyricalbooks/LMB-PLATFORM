@@ -2937,13 +2937,14 @@ for (const starter of STARTERS) for (const sells of ["books", "clothing", "hair"
     await expectText(page, "Preview connected", 30000);
     const frame = page.frameLocator("iframe").first();
     // A starter may use the classic header (Warehouse): its masthead row stands in for the one-bar header's row.
-    await frame.locator(".fm-hdr-row, .fm-ref-masthead").first().waitFor({ timeout: 10000 });
+    // The six shaped headers (HeaderShapes.tsx) set out rows of their own in `.fm-hx`.
+    await frame.locator(".fm-hdr-row, .fm-ref-masthead, .fm-hx").first().waitFor({ timeout: 10000 });
     await page.waitForTimeout(1500);
     const look = async (where) => {
       const f = page.frames().find(fr => fr !== page.mainFrame() && fr.url().includes("preview=true"));
       if (!f) throw new Error("the preview isn't open");
       const seen = await f.evaluate(() => {
-        const row = document.querySelector(".fm-hdr-row") || document.querySelector(".fm-ref-masthead")?.parentElement;
+        const row = document.querySelector(".fm-hdr-row") || document.querySelector(".fm-ref-masthead")?.parentElement || document.querySelector(".fm-hx");
         const logo = row?.querySelector('a[href="/"]');
         const box = (el) => el.getBoundingClientRect();
         const l = logo ? box(logo) : null;
