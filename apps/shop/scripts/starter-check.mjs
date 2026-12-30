@@ -34,7 +34,10 @@ import { chromium } from "playwright";
 import { createServer } from "vite";
 import { listCovers } from "./ciCoverage.mjs";
 import { createRequire } from "node:module";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { buildFixture, serve } from "./admin-speed-check.mjs";
 
 const LEFTOVER = [
   // Case kept: a leftover heading starts with "Your …"; "Complete your collection" (the bag's suggestion) is real words.
@@ -58,10 +61,14 @@ const PAGES = [
 ];
 const SIZES = [{ tag: "desktop", width: 1440, height: 900 }, { tag: "phone", width: 390, height: 844 }];
 
-const server = await createServer({ server: { port: 0, strictPort: false }, logLevel: "error" });
-await server.listen();
-const base = server.resolvedUrls.local[0].replace(/\/$/, "");
-const origin = new URL(base).origin;
+// The pages come from a finished build, as on the platform site: from the development server each page was 544 files, asked
+// for again on every one of the thousands of pages opened (30 December 2026). The server only reads the lists below.
+const work = mkdtempSync(path.join(tmpdir(), "starter-check-"));
+const chunks = new Map();
+const site = await serve(await buildFixture(work, ["demo.html"], undefined, chunks), "demo.html");
+const base = site.base;
+const opened = new Set(); // the scripts the pages asked for, so the list of files behind them can be checked at the end
+const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom", logLevel: "error" });
 const { THEME_LIBRARY } = await server.ssrLoadModule("/src/app/admin/studio/themeLibrary.ts");
 const { STARTER_INFO } = await server.ssrLoadModule("/src/demoShop/starterLibrary.ts");
 const { screensFor, FULLY_CHECKED_STARTERS, EVERY_STARTER_SCREENS } = await server.ssrLoadModule("/src/app/admin/studio/starterScreens.ts");
@@ -91,7 +98,17 @@ if (process.env.STARTER_SHARD !== undefined && (!screensOnly || process.env.A11Y
 const starters = starterShard(eligible, FULLY_CHECKED_STARTERS, process.env.STARTER_SHARD);
 if (!starters.length) throw new Error("no starters to check");
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+// Only the build above answers. The browser itself refuses every other address: page.route() would do it too, but it also
+// switches off the browser's memory of files it has. STARTER_FONTS=1 also lets Google Fonts load, so pictures for a
+// side-by-side sheet show the real typefaces (the check judges fonts by the family the page asks for, not by the download).
+const reach = ["127.0.0.1", ...(process.env.STARTER_FONTS === "1" ? ["fonts.googleapis.com", "fonts.gstatic.com"] : [])];
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: [`--host-resolver-rules=MAP * ~NOTFOUND , ${reach.map((h) => `EXCLUDE ${h}`).join(" , ")}`] });
+/** A window of its own at one size. Reduced motion: sections that fade in on scroll are on screen at once. */
+async function openWindow(size) {
+  const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, reducedMotion: "reduce", locale: "en-CA" });
+  context.on("request", (r) => { const url = new URL(r.url()); if (url.origin === base) opened.add(url.pathname.slice(1)); });
+  return context;
+}
 const problems = [];
 const pending = new Set();
 // Accessibility of every screen the walk opens (starter playbook part 3): axe-core, WCAG 2.1 A and AA, like a11y-check.mjs,
@@ -101,10 +118,6 @@ const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const A11Y_BASELINE = new URL("./starter-screens-a11y-baseline.json", import.meta.url);
 const a11yKnown = existsSync(A11Y_BASELINE) ? JSON.parse(readFileSync(A11Y_BASELINE, "utf8")) : {};
 const a11yFound = {};
-// Only the local server answers. STARTER_FONTS=1 also lets Google Fonts load, so pictures for a side-by-side sheet show the
-// real typefaces (the check itself judges fonts by the family the page asks for, not by the download).
-const FONT_HOSTS = process.env.STARTER_FONTS === "1" ? ["https://fonts.googleapis.com", "https://fonts.gstatic.com"] : [];
-const allowed = (url) => url.startsWith("data:") || new URL(url).origin === origin || FONT_HOSTS.includes(new URL(url).origin);
 const family = (css) => (css || "").split(",")[0].trim().replace(/^["']|["']$/g, "").toLowerCase();
 
 /** What stops or slows a search engine on the page as it opens, before any scroll. Runs inside the page. */
@@ -141,11 +154,8 @@ async function checkStarter(starter) {
   const body = family(starter.global?.font || starter.font || starter.global?.bodyFont);
   const sells = (starter.content?.sampleProducts || []).length > 0;
   for (const size of screensOnly || photosOnly ? [] : SIZES) {
-    // Reduced motion: sections that fade in on scroll are on screen at once.
-    const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, reducedMotion: "reduce", locale: "en-CA" });
+    const context = await openWindow(size);
     const page = await context.newPage();
-    // Only the local server answers; fonts are judged by the family the page asks for, not by the download.
-    await page.route("**/*", (r) => (allowed(r.request().url()) ? r.continue() : r.abort()));
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     // A starter made only for services opens its demo as a services shop, which sells nothing: when it has sample
@@ -215,8 +225,10 @@ await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async 
 }));
 
 await browser.close();
-if (!listCovers("starters", server)) problems.push("CI would skip this check for a file it loads (listed above)");
+if (!listCovers("starters", [...opened].flatMap((file) => chunks.get(file) || []))) problems.push("CI would skip this check for a file it loads (listed above)");
 await server.close();
+site.close();
+rmSync(work, { recursive: true, force: true });
 if (pending.size && problems.length) console.log(`Screens not reachable in the preview shop yet:\n${[...pending].map((p) => `- ${p}`).join("\n")}`);
 if (process.env.A11Y_UPDATE) {
   const merged = { ...a11yKnown };
@@ -239,8 +251,7 @@ if (pending.size) console.log(`Screens not reachable in the preview shop yet:\n$
 async function wordsOnPhotos(starter) {
   const styles = stylesFor(starter.id).map((s) => s.id);
   await Promise.all(SIZES.map(async (size) => {
-    const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, reducedMotion: "reduce", locale: "en-CA" });
-    await context.route("**/*", (r) => (allowed(r.request().url()) ? r.continue() : r.abort()));
+    const context = await openWindow(size);
     await Promise.all((styles.length ? styles : [""]).map(async (style) => {
       const page = await context.newPage();
       await page.goto(`${base}/demo.html?starter=${starter.id}&frame=1${style ? `&style=${style}` : ""}`);
@@ -346,8 +357,7 @@ async function walkKind(starter, kind) {
   const escape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   // Desktop and phone at once, each in its own window (the screen walk is mostly waiting).
   await Promise.all(SIZES.map(async (size) => {
-    const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, reducedMotion: "reduce", locale: "en-CA" });
-    await context.route("**/*", (r) => (allowed(r.request().url()) ? r.continue() : r.abort()));
+    const context = await openWindow(size);
     const found = {}; // special pages, found once per size from the shop page
     const ids = (process.env.SCREEN_IDS || "").split(",").filter(Boolean);
     for (const screen of screensFor(kind, size.tag, starter.global || {}, starter.content?.sections || {}, starter.content?.sampleProducts || []).filter((s) => !ids.length || ids.includes(s.id)).filter((s) => process.env.SCREENS === "all" || FULLY_CHECKED_STARTERS.includes(starter.id) || EVERY_STARTER_SCREENS.includes(s.id))) {
