@@ -396,7 +396,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -423,6 +423,7 @@ jobs:
       - run: pnpm run test:starters
         env:
           SCREENS: only
+          STARTER_WORKERS: 4
           STARTER_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
 
   # "Choose a website" (23 December 2026): the owner asked that a card shows exactly what the website is. Every card

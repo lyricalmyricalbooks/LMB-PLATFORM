@@ -24,12 +24,14 @@ import { PAGES } from "./page-budget-check.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".json": "application/json", ".wasm": "application/wasm" };
 
-/** The admin fixture as a minified build; only its development sign-in door stays open. */
-export async function buildFixture(out, pages = ["admin-fixture.html"], from = root) {
+/** The admin fixture as a minified build; only its development sign-in door stays open. `chunks` (a Map) is filled with the
+ *  source files in each script: file name -> paths. */
+export async function buildFixture(out, pages = ["admin-fixture.html"], from = root, chunks = null) {
   const { config } = await loadConfigFromFile({ command: "build", mode: "production" }, path.join(from, "vite.config.ts"), from);
   const plugins = config.plugins.flat(Infinity).filter((p) => p && !["spa-fallback-base", "canonical-host", "preload-shop-chrome"].includes(p.name));
-  await build({ ...config, root: from, plugins, configFile: false, logLevel: "error", define: { "import.meta.env.DEV": "true" },
+  const made = await build({ ...config, root: from, plugins, configFile: false, logLevel: "error", define: { "import.meta.env.DEV": "true" },
     build: { outDir: out, emptyOutDir: true, minify: process.env.SPEED_NAMES ? false : undefined, rolldownOptions: { input: pages.map((p) => path.join(from, p)) } } });
+  if (chunks) for (const file of [made].flat().flatMap((m) => m.output)) if (file.type === "chunk") chunks.set(file.fileName, file.moduleIds);
   return out;
 }
 

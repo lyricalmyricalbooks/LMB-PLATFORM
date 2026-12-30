@@ -89,10 +89,11 @@ export function affected(changes) {
   return Object.fromEntries(Object.entries(CHECKS).map(([name, hit]) => [name, all || files.some(({ f, removed }) => hit(f, removed))]));
 }
 
-/** Source files a browser check's Vite server loaded that its list misses. A check calls it last and fails on any. */
+/** Source files a browser check loaded that its list misses, from its Vite server or as a list of paths. A check calls it
+ *  last and fails on any. */
 export function coverage(name, server) {
   const known = graphOf(name);
-  const loaded = [...server.environments.client.moduleGraph.idToModuleMap.values()].filter((m) => m.transformResult && m.file).map((m) => m.file);
+  const loaded = Array.isArray(server) ? server.map((id) => id.split("?")[0]) : [...server.environments.client.moduleGraph.idToModuleMap.values()].filter((m) => m.transformResult && m.file).map((m) => m.file);
   return [...new Set(loaded)].filter((f) => f.startsWith(`${ROOT}/`) && !f.includes("/node_modules/")).map((f) => f.slice(ROOT.length + 1)).filter((f) => !known.has(f));
 }
 
