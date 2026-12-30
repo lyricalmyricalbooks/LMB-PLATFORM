@@ -20,6 +20,8 @@ export function HalfPicture({ products, design, colours = design, lead, header, 
   const [at, setAt] = useState(-1);
   const key = products.map((p) => p?.id || p?.title).join("|");
   useEffect(() => { setAt(-1); }, [key]);
+  // An empty list draws no picture: listen again once there is one.
+  const shown = products.length > 0;
   useEffect(() => {
     const list = ref.current?.parentElement;
     if (!list) return;
@@ -30,7 +32,7 @@ export function HalfPicture({ products, design, colours = design, lead, header, 
     list.addEventListener("pointerover", look);
     list.addEventListener("focusin", look);
     return () => { list.removeEventListener("pointerover", look); list.removeEventListener("focusin", look); };
-  }, []);
+  }, [shown]);
   const product = products[at] || products[0], photo = product?.photos?.[0], own = at < 0 && lead;
   const colour = product ? productColour(colours, product) : "";
   useEffect(() => {
