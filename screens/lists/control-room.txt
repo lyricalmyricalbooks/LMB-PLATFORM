@@ -31,7 +31,7 @@ ask:control-room/ui/billCareUi.js#care/ask[Keep * plan going? It’s billed as b
 ask:control-room/ui/billCareUi.js#owedButtons/ask[Cancel this bill? * won’t owe the *, and its owner gets an e]
 ask:control-room/ui/billCareUi.js#owedButtons/ask[Charge * card * now? If it’s declined again, its owner gets ]
 ask:control-room/ui/booksPage.js#form/ask[Take * out of the books, every time it was paid?]
-ask:control-room/ui/emailSetupPage.js#drop/ask[Let this email to * go? It’s never sent.]
+ask:control-room/ui/emailSetupPage.js#drop/ask[Throw away this email to *? It’s never sent.]
 ask:control-room/ui/emailSetupPage.js#inside/ask[Switch Colophon’s emails on?*]
 ask:control-room/ui/emailSetupPage.js#inside/ask[Switch every email from Colophon off? People can’t sign in w]
 ask:control-room/ui/emailSetupPage.js#send/ask[Send this to * now?]
@@ -150,7 +150,7 @@ page:runbook
 page:shops
 page:today
 popup:control-room/app.js#askBox/div[rp-dialog cr-ask]
-popup:control-room/app.js#openDrawer/div[rp-dialog]
+popup:control-room/app.js#openDrawer/div[rp-dialog cr-fix]
 popup:control-room/app.js#openPalette/div[Find]
 popup:control-room/app.js#showEmailPreviewsDialog/dialog[rp-dialog]
 popup:control-room/ui/featuresUi.js#createFeaturesPage/dialog[fx-ask]
