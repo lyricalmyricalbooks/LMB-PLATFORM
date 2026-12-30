@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { comingUp, createAhead, nextTurn } from "./ahead.js";
 import { fakePlatformState } from "./fakes.js";
-import { controlRoomAdmins } from "./controlRoom.js";
+import { HELPER, controlRoomAdmins } from "./controlRoom.js";
 import { todaySummary } from "./today.js";
 import { buildTodo } from "./todo.js";
 import { adminClaims, ADMIN_EMAIL, fakeClock, person } from "../walkthrough/world.js";
@@ -88,4 +88,13 @@ test("something with no day stands on Today's list until it's done, and can be g
   const { date: again } = await ahead.save(me(), { title: "Tidy up", on: "" });
   await ahead.done(me(), { id: again.id });
   assert.deepEqual((await ahead.list(me())).dates.map((d) => d.title), ["Call the printer"]);
+});
+
+test("a privacy request says whose it is to an owner of Colophon, and never to a helper", async () => {
+  const clock = fakeClock("2026-12-26T15:00:00Z");
+  const ahead = createAhead({ admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: ADMIN_EMAIL }), registry: { listShops: async () => [] }, state: fakePlatformState(), privacy: async () => [{ id: "r1", on: "2027-01-04", what: "copy", who: "Wes" }], now: clock.date });
+  const titleFor = async (claims) => (await ahead.list(claims)).items[0].title;
+  assert.equal(await titleFor(adminClaims(clock)), "Answer a privacy request from Wes");
+  assert.equal(await titleFor({ ...adminClaims(clock), [HELPER]: "super-admin" }), "Answer a privacy request from Wes");
+  for (const role of ["support", "billing", "viewer"]) assert.ok(!JSON.stringify(await ahead.list({ ...adminClaims(clock), [HELPER]: role })).includes("Wes"), role);
 });

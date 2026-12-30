@@ -4,8 +4,11 @@
 @media (max-width: 767px) { .ms-pick { padding-inline: 14px; } }
 /* Writing a reply (messages/ReplyBox.tsx): ready-made words above it, on Messages and on a customer's page. */
 .ms-write { display: grid; gap: 12px; margin-top: 12px; min-width: 0; }
-.ms-ready { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
-.ms-ready > span { margin-right: 4px; }
+.ms-ready { display: flex; align-items: center; gap: 6px; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+.ms-ready > span { flex: none; margin-right: 4px; }
+/* One row at every width; ReplyBox hides the ones that would start a second, or are wider than the row. */
+.ms-ready-row { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 6px; min-width: 0; height: 34px; overflow: clip; overflow-clip-margin: 4px; }
+.ms-ready-row > .rp-pop-chip { flex: none; max-width: none; white-space: nowrap; }
 .ms-ready .rp-pop-chip { min-height: 34px; padding: 0 13px; background: var(--rp-surface-2); }
 .ms-ready .rp-pop-chip:hover { background: var(--rp-surface-inset); box-shadow: none; }
 .ms-ready .rp-pop-chip:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }

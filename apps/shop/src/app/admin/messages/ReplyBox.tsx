@@ -1,6 +1,6 @@
 // Answering a message, on Messages and on a customer's own page: the shop's saved replies, their order's private link, and
 // the text itself. The server sends it and keeps it with the message (messagesApi.ts `reply`).
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { BookmarkPlus, Send } from "lucide-react";
 import toast from "react-hot-toast";
 import { messagesData } from "../messagesApi";
@@ -15,6 +15,30 @@ import { ActionMenu, Dialog, PrimaryButton, SecondaryButton, TextArea, TextField
 // One read per session; a save keeps it in step.
 let kept: Promise<SavedReply[]> | null = null;
 const savedOnes = () => (kept ||= savedRepliesStore.load().catch((e) => { kept = null; throw e; }));
+
+/** One row of ready-made replies: those that don't fit are hidden whole, never cut, and can't be tabbed to. All are in the menu. */
+function useOneRow(key: string) {
+  const row = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const fit = () => {
+      const all = [...el.children] as HTMLElement[];
+      for (const k of all) k.style.display = "";
+      // One wider than the whole row steps aside, so shorter ones can take its place.
+      const wide = all.filter((k) => k.offsetWidth > el.offsetWidth);
+      for (const k of wide) k.style.display = "none";
+      const kids = all.filter((k) => !wide.includes(k));
+      for (const k of kids) k.style.visibility = k.offsetTop > kids[0].offsetTop ? "hidden" : "";
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [key]);
+  return row;
+}
 
 export function ReplyBox({ message: m, order, draft, onDraft, onSent, more, autoFocus }: {
   message: ContactMessage;
@@ -64,17 +88,21 @@ export function ReplyBox({ message: m, order, draft, onDraft, onSent, more, auto
     if (await store(same ? own.map((r) => (r === same ? row : r)) : [...own, row], `Saved “${title}”`)) setNaming(null);
   };
   const list = [...(own || []), ...STARTER_REPLIES];
+  const row = useOneRow(`${list.slice(0, 4).map((r) => r.name).join("|")}|${!!follow}`);
 
   return (
     <div className="ms-write">
       <div className="ms-ready">
         <span>Start with</span>
-        {list.slice(0, 4).map((r) => <button key={r.id} type="button" className="rp-pop-chip" onClick={() => put(filledReply(r.body, m.name))}>{r.name}</button>)}
-        {follow && <button type="button" className="rp-pop-chip" onClick={() => put(follow)}>Link to their order</button>}
-        {(own?.length ?? 0) > 0 && <ActionMenu label="All saved replies" text="All replies" size="sm" actions={[
-          ...list.slice(4).map((r) => ({ label: r.name, onSelect: () => put(filledReply(r.body, m.name)) })),
+        <div className="ms-ready-row" ref={row}>
+          {list.slice(0, 4).map((r) => <button key={r.id} type="button" className="rp-pop-chip" onClick={() => put(filledReply(r.body, m.name))}>{r.name}</button>)}
+          {follow && <button type="button" className="rp-pop-chip" onClick={() => put(follow)}>Link to their order</button>}
+        </div>
+        <ActionMenu label="All saved replies" text="All replies" size="sm" actions={[
+          ...(follow ? [{ label: "Link to their order", onSelect: () => put(follow) }] : []),
+          ...list.map((r) => ({ label: r.name, onSelect: () => put(filledReply(r.body, m.name)) })),
           ...(own || []).map((r) => ({ label: `Remove “${r.name}”`, tone: "danger" as const, onSelect: () => { if (!saving) void store(own!.filter((x) => x.id !== r.id), `Removed “${r.name}”`); } })),
-        ]} />}
+        ]} />
       </div>
       <TextArea label={`Reply to ${name}`} rows={5} maxLength={5000} value={draft} disabled={sending} autoFocus={autoFocus}
         hint="Goes from your shop's email, and is kept here with the message."

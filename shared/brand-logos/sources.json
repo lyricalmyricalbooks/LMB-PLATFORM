@@ -307,6 +307,13 @@
       "colors": "full",
       "source": "https://learn.microsoft.com/en-us/entra/identity-platform/media/howto-add-branding-in-apps/ms-symbollockup_mssymbol_19.svg",
       "guidelines": "https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks"
+    },
+    "github": {
+      "name": "GitHub",
+      "owner": "GitHub, Inc.",
+      "color": "#181717",
+      "source": "https://github.com/logos",
+      "guidelines": "https://github.com/logos"
     }
   }
 }

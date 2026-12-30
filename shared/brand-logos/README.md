@@ -84,10 +84,12 @@ payment icons (`features/site/paymentIcons.tsx`); the Google button on the platf
 | `reddit` | Reddit | Reddit, Inc. | Simple Icons 16.36.0 (CC0), single colour #FF4500 | [rules](https://www.redditinc.com/brand) |
 | `ebay` | eBay | eBay Inc. | Simple Icons 16.36.0 (CC0), single colour #E53238 | [rules](https://developer.ebay.com/api-docs/static/branding-guidelines.html) |
 | `microsoft` | Microsoft | Microsoft Corporation | Microsoft's own full-colour file | [rules](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks) |
+| `github` | GitHub | GitHub, Inc. | Simple Icons 16.36.0 (CC0), single colour #181717 | [rules](https://github.com/logos) |
 
 Google Merchant Center and Google Business Profile have no public single-mark artwork, so their screens show the Google G
-with the product's name beside it. Shippo and Klaviyo are not in the kit yet: add their own artwork here before showing
-them.
+with the product's name beside it. Shippo, Klaviyo, Plaid, Slack and Twilio are not in the kit (checked 30 December
+2026: Simple Icons has none of them, and using a mark means agreeing to its owner's terms). Add their own artwork here,
+once the owner of Colophon has agreed to those, before showing them.
 
 **Canada Post stays out of the kit on purpose** (checked 4 November 2026,
 https://www.canadapost-postescanada.ca/cpc/en/our-company/news-and-media/media-centre/canada-post-logos.page). Its
