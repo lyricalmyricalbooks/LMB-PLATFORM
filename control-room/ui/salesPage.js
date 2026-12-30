@@ -44,7 +44,7 @@ export function createSalesPage({ el, api, host, moreSlot, moreMenu, downloadCsv
     const fill = () => {
       const figure = (shop) => (span === "now" ? shop.now : span === "last" ? shop.last : year(shop));
       list.replaceChildren(rows({ el }, [...part.shops].map((shop) => ({ shop, sold: figure(shop) })).sort((a, b) => b.sold.cents - a.sold.cents || a.shop.name.localeCompare(b.shop.name)).map(({ shop, sold }) => ({
-        shop: { name: shop.name, website: shop.website, off: shop.closed }, title: shop.name, open: () => openShop(shop.shopId, "orders"), end: money(sold.cents, part.currency),
+        shop: { name: shop.name, website: shop.website, off: shop.closed }, title: shop.name, open: () => openShop(shop.shopId), end: sold.orders ? money(sold.cents, part.currency) : null,
         sub: `${sold.orders ? plural(sold.orders, "order") : "No orders"}${span === "now" && shop.before.cents ? `. ${money(shop.before.cents, part.currency)} by this day in ${monthName(last)}` : sold.orders ? `, about ${money(Math.round(sold.cents / sold.orders), part.currency)} each` : ""}${shop.closed ? ". Closed" : ""}`,
       })), { label: "What each shop sold", shown: 20 }));
     };

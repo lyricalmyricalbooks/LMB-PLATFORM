@@ -3,6 +3,7 @@
 // dealt with, and a few things in the activity log. Every step goes through the platform's own code (sign-up, the shop
 // maker, billing on the pretend Stripe, the repair queue, the support inbox, recovery, the breach register), so what
 // the control room shows is what those parts would really write. Made-up people and money only.
+import { monthsBefore } from "../control-room/salesMonths.js";
 import { takeDownId } from "../control-room/takeDowns.js";
 import { createErrorBook } from "../services/errors/errorBook.js";
 import { readFile } from "node:fs/promises";
@@ -329,6 +330,15 @@ export async function seedRoom(world) {
     await world.shopData.set("paper-wasp", "firstWeek/start", { ...(world.doc("paper-wasp", "firstWeek/start") ?? {}), welcome: { at: daysAgo(10) }, bring: { at: daysAgo(6) } });
   }
   await world.driftWatch.sweep();
+  // A year of months for Money › Sales (salesMonths.js): two shops that have been here a while.
+  const monthly = async (shopId, from, step, price) => {
+    const row = await world.registry.getShop(shopId);
+    if (!row?.sales?.months) return;
+    const past = Object.fromEntries(Array.from({ length: 11 }, (_, i) => { const orders = Math.max(0, Math.round(from + i * step + (i % 3) * 2)); return [monthsBefore(world.clock.date().toISOString().slice(0, 7), 11 - i), { orders, cents: orders * price }]; }));
+    await world.registry.updateShop(shopId, { sales: { ...row.sales, months: { ...past, ...Object.fromEntries(Object.entries(row.sales.months).filter(([, m]) => m.orders)) }, monthsFrom: Object.keys(past)[0] } });
+  };
+  await monthly("kestrel", 4, 1.6, 2900);
+  await monthly("fieldnote", 9, 2.1, 4300);
   // The website each shop wears, as the daily look keeps it (control-room/driftWatch.js), for its picture. One has none.
   for (const [shopId, starter, style] of [["lantern-zines", "aurel-editorial", "sand"], ["kestrel", "juniper-slow-season", "night"], ["fieldnote", "juniper-catalogue", "acid"], ["moth-press", "juniper-catalogue", "night"], ["paper-wasp", "juniper-slow-season", "ochre"], ["paper-lantern", "starter-gallery", "linen"], ["test-shop", "juniper-catalogue", "crimson"], ["test-goods", "starter-larder", "harvest"]]) {
     if (await world.registry.getShop(shopId)) await world.registry.updateShop(shopId, { website: { starter, style } });

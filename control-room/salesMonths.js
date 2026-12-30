@@ -85,7 +85,11 @@ export function shopSales({ rows, nowMs, months: span = 12 }) {
   let countedAt = null;
   for (const row of rows) {
     if (row.testShop === true || row.status !== "live") continue;
-    if (!row.sales?.months) { waiting += 1; continue; }
+    if (!row.sales?.months) {
+      // A closed shop is never counted (driftWatch.js), so it isn't waiting for anything.
+      if (!row.closure && row.billing?.access !== "closed") waiting += 1;
+      continue;
+    }
     if (!countedAt || row.sales.at > countedAt) countedAt = row.sales.at;
     const currency = String(row.currency ?? "CAD").toUpperCase();
     if (!parts.has(currency)) parts.set(currency, { currency, months: keys.map((month) => ({ month, orders: 0, cents: 0, shops: 0 })), before: { orders: 0, cents: 0 }, shops: [] });

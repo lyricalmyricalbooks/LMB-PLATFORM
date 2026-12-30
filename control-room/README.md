@@ -802,6 +802,13 @@ or them?** and the next update in short; Updates has it in full. `neighbours.js`
 public status pages and keeps only trouble with parts shops use: a new part Colophon stands on gets its name in the lists at
 the top. Why: `docs/decisions/2026-12-28-behind-the-scenes-board.md`.
 
+## Sales (`salesMonths.js`, `ui/salesPage.js`, 30 December 2026)
+
+Money › Sales adds up what every shop sells, a month at a time. `row.sales.months` keeps each month's two totals for good; the
+daily look adds a month up again from the 84 days `sales.js` keeps, for as long as all of it is among them, so it costs no
+reads after a shop's first count. Before refunds: the terms name two totals a day, so counting refunds is the owner's to
+decide (`docs/decisions/2026-12-30-shop-sales-by-month.md`).
+
 ## Taken down (`takeDowns.js`, `ui/takeDownsPage.js`, 30 December 2026)
 
 Inbox › Reports › Taken down takes one product off a shop's website, tells its owner why and puts it back. The decision is in
