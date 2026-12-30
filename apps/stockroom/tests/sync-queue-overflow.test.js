@@ -77,13 +77,16 @@ describe('a full phone', () => {
   it('keeps an online save that failed on a full phone, then clears it once it goes through', async () => {
     fillLocalStorage();
     const ok = app.cloud.saveImpl;
-    let calls = 0;
-    app.cloud.saveImpl = (...args) => (++calls === 1 ? { ok: false } : ok(...args));
+    // Refuses every save until the storage frees up. Refusing only the first left the app's own instant retry to upload the
+    // sale and clear the kept copy, sometimes before the wait below had looked: that is how this failed on CI.
+    let down = true;
+    app.cloud.saveImpl = (...args) => (down ? { ok: false } : ok(...args));
     app.main.states[A].hist.unshift({ ...SALE, num: 'S-ONLINE' });
     await app.main.saveState(A);
     await waitFor(() => expect(overflow().size).toBe(1));
     expect(app.toast()).not.toMatch(/could be lost/);
 
+    down = false;
     Storage.prototype.setItem = realSetItem;
     app.setOnline(false);
     app.setOnline(true);
