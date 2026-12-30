@@ -337,6 +337,14 @@ export const TEMPLATES = dressed({
     footer: signOff(settings),
   }),
 
+  /** To somebody who used a right the privacy policy gives them (control-room/privacyDesk.js). Written by the platform's own team. */
+  "privacy-answer": ({ words, copy = [] }, { settings }) => layout({
+    subject: "Your privacy request",
+    greeting: "Hello,",
+    paragraphs: [words, "If this doesn't put it right, reply to this email. You can also complain to the privacy commissioner where you live.", ...copy],
+    footer: signOff(settings),
+  }),
+
   /** To a shop's owner: the team writes first (the control room's Fix it panel and Write to the owner). */
   "support-note": ({ subject, body }, { settings }) => layout({
     subject,

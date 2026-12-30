@@ -5,6 +5,7 @@
 // the control room shows is what those parts would really write. Made-up people and money only.
 import { monthsBefore } from "../control-room/salesMonths.js";
 import { takeDownId } from "../control-room/takeDowns.js";
+import { dueAfter } from "../control-room/privacyDesk.js";
 import { createErrorBook } from "../services/errors/errorBook.js";
 import { readFile } from "node:fs/promises";
 import { adminClaims, person } from "./world.js";
@@ -552,6 +553,13 @@ async function seedReportsAndDisputes(world, { daysAgo }) {
     { shopId: "fieldnote", productId: "walk-map", title: "Hand-drawn city map", reason: "copied", why: "Somebody told us this is their work, and that you don’t have their permission to sell it.", at: daysAgo(31), state: "back", back: { at: daysAgo(27), by, onSale: true }, history: [{ at: daysAgo(31), by, what: "down" }, { at: daysAgo(27), by, what: "back" }] },
   ]) await world.takeDownStore.create(takeDownId(row.shopId, row.productId), { id: takeDownId(row.shopId, row.productId), ...down, ...row });
   await world.shopData.set("kestrel", "platform/takenDown", { items: { "walk-knife": { at: daysAgo(2), why: "Switchblades can’t be sold on Colophon. Our terms list what can’t." } } });
+  // Two people waiting for an answer about their details, and one answered (privacyDesk.js).
+  const asked = (days) => { const askedOn = daysAgo(days).slice(0, 10); return { askedOn, dueOn: dueAfter(askedOn), savedAt: daysAgo(days) }; };
+  for (const row of [
+    { id: "walkprivacy1", email: "wes@example.com", name: "Wes Vesper", what: "copy", how: "account", note: "Could you send me everything you have on me? I’m tidying up my accounts.", ...asked(26) },
+    { id: "walkprivacy2", email: "ines@example.com", name: "Ines Roy", what: "delete", how: "email", note: "Please take me off your list and delete my details.", ...asked(9) },
+    { id: "walkprivacy3", email: "theo@example.com", name: "Theo", what: "shopper", how: "email", shopId: "moth-press", ...asked(70), state: "done", answer: { at: daysAgo(66), by, words: "You bought from Moth Press, and it decides what is kept about its shoppers. We’ve passed your request on to it.", told: true } },
+  ]) await world.privacyStore.create(row.id, { other: "", note: "", shopId: null, state: "open", copiedAt: null, erased: null, answer: null, history: [{ at: row.savedAt, by, what: "came" }], ...row });
   const bank = (shopId, id, cents, reason, state, opened, due, closed = null) => ({ id: `${shopId}_${id}`, shopId, cents, currency: "CAD", reason, state, asking: false, openedAt: daysAgo(opened), dueAt: due === null ? null : daysAgo(-due), closedAt: closed === null ? null : daysAgo(closed), newsAt: daysAgo(closed ?? opened) });
   for (const row of [
     bank("kestrel", "dp_walk1", 6400, "product_not_received", "answer", 4, 11), bank("fieldnote", "dp_walk2", 2850, "fraudulent", "waiting", 16, null),

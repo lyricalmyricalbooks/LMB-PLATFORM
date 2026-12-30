@@ -193,6 +193,7 @@ const PRESS_EMAILS = {
   invite: [{ pressName: "Moth Press", invitedBy: "owner@example.com", roleWords: "a manager", link: LINK, days: 7 }],
   "report-received": [{}],
   "report-decided": [{ words: "The picture is down." }],
+  "privacy-answer": [{ words: "All of it is below." }, { words: "All of it is below.", copy: ["All we hold:", "• 2026-02-03"] }],
   "support-received": [{ ticketId: "T-1", subject: "A question", body: "How do I add a book?" }],
   "support-note": [{ subject: "Your web address", body: "Your web address ran out on Monday." }],
   "support-reply": [{ ticketId: "T-1", subject: "A question", body: "Open Books and press Add book." }],

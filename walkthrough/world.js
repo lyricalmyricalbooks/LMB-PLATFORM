@@ -101,6 +101,7 @@ import { createMoneyMonth, moneyMonthRoutes } from "../control-room/moneyMonth.j
 import { createDisputes, disputeRoutes } from "../control-room/disputes.js";
 import { createReports, reportPublicRoutes, reportRoutes } from "../control-room/reports.js";
 import { createTakeDowns, takeDownRoutes } from "../control-room/takeDowns.js";
+import { createPrivacyDesk, forgetPerson, privacyRoutes } from "../control-room/privacyDesk.js";
 import { shopSalesRoutes } from "../control-room/salesMonths.js";
 import { bookRoutes, createBooks } from "../control-room/books.js";
 import { createIdeas, ideaRoutes } from "../control-room/ideas.js";
@@ -272,7 +273,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const invites = fakeInvites(invited);
   const platformState = fakePlatformState();
   const blockList = createBlockList({ state: platformState, supportEmail: settings.supportEmail, now: clock.date });
-  const personNotes = fakePlatformState();
+  const personNotes = { ...fakePlatformState(), remove: async (id) => personNotes.set(id, { notes: [] }) };
   const signup = createSignup({
     blockList, ...stores, registry, billing, email, auth: fakeAuth(), settings, invites, live, now: clock.date, ...(suffix ? { suffix } : {}),
   });
@@ -347,6 +348,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ownDates: () => ahead.due(),
     reports: () => reports.waiting(),
     takeDowns: () => takeDowns.waiting(),
+    privacy: () => privacyDesk.waiting(),
     bankDisputes: async () => (await disputes.toAnswer()).filter((d) => d.soon),
     letterNeeds: () => letters.needs(),
     // Web addresses for the Fix it panel: a broken address stays broken here, and the free one can stand in for it.
@@ -419,7 +421,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const jobRuns = fakeJobRuns();
   const jobs = createJobs({ store: jobRuns, email, alertTo: ADMIN_EMAIL, switches: jobSwitches(platformState), now: clock.date });
   // Paying presses drifting away (24.4): the practice shops' own orders and sign-ins.
-  const driftWatch = createDriftWatch({ registry, shopData, stockroomData, shopAccess, memberships: accountStores.memberships, email, settings, liveSales, reports: { forget: () => reports.forget() }, takeDowns: { check: () => takeDowns.check() }, now: clock.date });
+  const driftWatch = createDriftWatch({ registry, shopData, stockroomData, shopAccess, memberships: accountStores.memberships, email, settings, liveSales, reports: { forget: () => reports.forget() }, privacy: { forget: () => privacyDesk.forget() }, takeDowns: { check: () => takeDowns.check() }, now: clock.date });
   const jobsPage = createJobsPage({
     admins, runner: jobs, activity, state: platformState, now: clock.date,
     jobs: { "morning-note": () => morningNote.run(), autopilot: () => autopilot.run(), "shop-maker": () => shopMaker.sweep(), "dropped-apps": () => billing.closeDroppedApps(), "every-app": () => billing.giveEveryApp(), "income-record": () => runBusinessNightly({ registry, settings, incomeHistory, billing, now: clock.date }), letters: () => letters.tick(), "press-messages": async () => { await letters.noteOpened(); await letters.run(); await letters.monthDraft(); return pressMessages.sweep(); }, "drift-watch": () => driftWatch.sweep(), "restore-drill": () => askForDrill({ state: platformState, now: clock.date }), "weekly-summary": () => weeklySummary({ registry, email, to: ADMIN_EMAIL, shopData, byHand: true, now: clock.date }) },
@@ -446,8 +448,11 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const helpers = createHelpers({ admins, state: platformState, activity, backupPerson: () => people.backupPerson, now: clock.date });
   const peopleDesk = createPeopleDesk({
     admins, registry, accounts: stores.accounts, memberships: accountStores.memberships, teamInvites: accountStores.invites, signups: stores.signups, presses: frontDoorStores.presses,
-    waitlist, invites: waitlistInvites, support: supportStore, recoveries: recoveryStore, devices: deviceStore, emailLog: email.emailLog, waiting: waitingEmails, email, authUsers, blockList, notes: personNotes, activity, now: clock.date,
+    waitlist, invites: waitlistInvites, support: supportStore, reports: { list: () => reportStore.list() }, recoveries: recoveryStore, devices: deviceStore, emailLog: email.emailLog, waiting: waitingEmails, email, authUsers, blockList, notes: personNotes, activity, now: clock.date,
   });
+  const privacyStore = fakeLetters();
+  const privacyDesk = createPrivacyDesk({ admins, registry, store: privacyStore, everything: peopleDesk.everything, accountOf: peopleDesk.accountOf, deletion, email, activity, platform: settings.platformName, now: clock.date,
+    forget: forgetPerson({ waitlist, presses: frontDoorStores.presses, stagedFiles, notes: (address) => personNotes.remove(personId(address)) }) });
   const emailSetup = createEmailSetup({ admins, email, emailSwitch, waiting: waitingEmails, state: platformState, activity, now: clock.date, check: async () => {
     const mailbox = email.settings.senderEmail;
     const domain = mailbox.split("@")[1];
@@ -511,7 +516,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   // Stripe's fees on the made-up bills: 2.9% and 30 cents each.
   const cardFees = async (page) => (await billing.recentBills(page)).bills.filter((b) => b.status === "paid").map((b) => ({ on: (b.paidAt ?? b.date).slice(0, 10), currency: b.currency, cents: Math.round(b.totalCents * 0.029) + 30 }));
   const books = createBooks({ admins, registry, settings: live, store: costStore, bills: (page) => billing.recentBills(page), cardFees, campaigns: () => marketingStores.campaigns.list(), activity, now: clock.date });
-  const ahead = createAhead({ admins, registry, renewals: () => books.renewals(), planned: () => plannedWork.upcoming(), disputes: () => disputes.toAnswer(), state: platformState, letters: () => letterStore.list(), people: () => marketing.people(), now: clock.date });
+  const ahead = createAhead({ admins, registry, privacy: () => privacyDesk.due(), renewals: () => books.renewals(), planned: () => plannedWork.upcoming(), disputes: () => disputes.toAnswer(), state: platformState, letters: () => letterStore.list(), people: () => marketing.people(), now: clock.date });
   const week = createWeek({ admins, registry, store: pressMessageStore, messages: pressMessages, platformUrl: settings.platformUrl, now: clock.date });
   // What each shop used, kept by month (seedRoom.js fills it), and the helper's ceiling: the Costs page has both.
   const usageRecords = new Map();
@@ -619,6 +624,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...disputeRoutes(disputes),
     ...reportRoutes(reports),
     ...takeDownRoutes(takeDowns),
+    ...privacyRoutes(privacyDesk),
     ...shopSalesRoutes({ registry, admins, now: clock.date }),
     ...ideaRoutes(ideas),
     ...helpPageRoutes(helpPages),
@@ -688,7 +694,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     clock, settings, registry, auditLog, services, google, profileFiles, shopData, stockroomData, stripe, email, closed, billing, subscriptions: billingDeps.subscriptions, paymentWay, stripeEvent,
     stores, frontDoor, frontDoorStores, stagedFiles, signup, shopMaker, run, steps, repairs, repairStore, accounts, accountStores, shopAccess, driftWatch, morning, room, controls, backup, support, appMakers, appStore, appInstalls, appInstallStores, appAlertStores, socialConnections, adRecords, marketRecords, chitchatsStores, recovery, platformState, activity, door, routes, ask, invites, accessRequests,
     deliveryStats, liveSales, siteVisits, shopMail, waitingEmails, timeline, jobs, jobRuns, jobsPage, notes,
-    errorStore, errorBook, autopilot, autopilotStore, morningNote, shopErrors, pressMessages, pressMessageStore, letters, letterStore, letterPhotos, reports, reportStore, takeDowns, takeDownStore, supportStore, disputes, disputeStore, ideas, ideaStore, helpPages, helpStores, books, costStore, plannedWork, marketing, marketingStores, costsDesk, dataExports, exportStorage,
+    errorStore, errorBook, autopilot, autopilotStore, morningNote, shopErrors, pressMessages, pressMessageStore, letters, letterStore, letterPhotos, reports, reportStore, takeDowns, takeDownStore, privacyDesk, privacyStore, peopleDesk, ahead, personNotes, supportStore, disputes, disputeStore, ideas, ideaStore, helpPages, helpStores, books, costStore, plannedWork, marketing, marketingStores, costsDesk, dataExports, exportStorage,
     /** The shop's own database as the platform wrote it: a document, or null. */
     doc: (shopId, path) => services.world.docs.get(`${shopId} ${path}`) ?? null,
     // Income over time, why presses leave and failed plan payments (19.7-19.9), and their nightly run.

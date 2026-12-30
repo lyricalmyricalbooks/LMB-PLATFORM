@@ -34,7 +34,7 @@ export function nextTurn({ on, every, first = on }) {
 }
 
 /** Everything ahead of `nowMs`, soonest first. `at` is a moment, `on` a plain day: the page puts both on your calendar. */
-export function comingUp({ rows = [], letters = [], people = [], disputes = [], planned = [], renewals = [], dates = [], nowMs }) {
+export function comingUp({ rows = [], letters = [], people = [], disputes = [], planned = [], renewals = [], privacy = [], dates = [], nowMs }) {
   const until = nowMs + AHEAD_DAYS * DAY;
   const items = [];
   const moment = (value) => { const ms = Date.parse(value ?? ""); return ms >= nowMs - DAY && ms <= until ? new Date(ms).toISOString() : null; };
@@ -60,12 +60,13 @@ export function comingUp({ rows = [], letters = [], people = [], disputes = [], 
   for (const p of planned) add("work", p.startsAt, moment(p.startsAt), { title: "Planned work", words: p.words, go: "runbook" });
   for (const d of disputes) add("bank", d.id, moment(d.dueAt), { title: `${d.name} has to answer a bank`, words: "A shopper asked their bank for the money back.", go: "disputes" });
   for (const p of people) if (p.remindOn) add("reach", p.id, day(p.remindOn), { title: `Write to ${p.name}`, words: p.note || "From People to reach.", go: "reach" });
+  for (const r of privacy) add("privacy", r.id, day(r.on), { title: "Answer a privacy request", words: "The last of its 30 days.", go: `privacy/${r.id}` });
   for (const d of dates) add("own", d.id, day(d.on), { title: d.title, words: d.note || (d.every ? { month: "Every month", quarter: "Every three months", year: "Every year" }[d.every] : ""), own: d.id });
   const key = (item) => item.on ?? item.at;
   return items.sort((a, b) => key(a).localeCompare(key(b)) || a.title.localeCompare(b.title));
 }
 
-export function createAhead({ admins, registry, state, letters = null, people = null, disputes = null, planned = null, renewals = null, now = () => new Date() }) {
+export function createAhead({ admins, registry, state, letters = null, people = null, disputes = null, planned = null, renewals = null, privacy = null, now = () => new Date() }) {
   const nowMs = () => now().getTime();
   const read = async () => (await state.get(DOC))?.dates ?? [];
   const write = (dates) => state.set(DOC, { dates });
@@ -83,9 +84,9 @@ export function createAhead({ admins, registry, state, letters = null, people = 
   return {
     async list(claims) {
       adminOf(claims, admins, nowMs());
-      const [rows, dates, sending, reach, banks, work, costs] = await Promise.all([registry.listShops(), read(), quietly(letters), quietly(people), quietly(disputes), quietly(planned), quietly(renewals)]);
-      const missing = [sending === null ? "your emails" : null, reach === null ? "people to reach" : null, banks === null ? "bank disputes" : null, work === null ? "planned work" : null, costs === null ? "your renewals" : null].filter(Boolean);
-      return { items: comingUp({ rows, letters: sending ?? [], people: reach ?? [], disputes: banks ?? [], planned: work ?? [], renewals: costs ?? [], dates, nowMs: nowMs() }), dates, missing };
+      const [rows, dates, sending, reach, banks, work, costs, asks] = await Promise.all([registry.listShops(), read(), quietly(letters), quietly(people), quietly(disputes), quietly(planned), quietly(renewals), quietly(privacy)]);
+      const missing = [sending === null ? "your emails" : null, reach === null ? "people to reach" : null, banks === null ? "bank disputes" : null, work === null ? "planned work" : null, costs === null ? "your renewals" : null, asks === null ? "privacy requests" : null].filter(Boolean);
+      return { items: comingUp({ rows, letters: sending ?? [], people: reach ?? [], disputes: banks ?? [], planned: work ?? [], renewals: costs ?? [], privacy: asks ?? [], dates, nowMs: nowMs() }), dates, missing };
     },
     async save(claims, { id = null, title, on, note = "", every = "" } = {}) {
       const by = adminOf(claims, admins, nowMs());

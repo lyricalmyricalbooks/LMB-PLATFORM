@@ -162,6 +162,7 @@ import { createMoneyMonth, moneyMonthRoutes } from "../control-room/moneyMonth.j
 import { createDisputes, disputeRoutes } from "../control-room/disputes.js";
 import { createReports, reportPublicRoutes, reportRoutes } from "../control-room/reports.js";
 import { createTakeDowns, takeDownRoutes } from "../control-room/takeDowns.js";
+import { createPrivacyDesk, forgetPerson, privacyRoutes } from "../control-room/privacyDesk.js";
 import { shopSalesRoutes } from "../control-room/salesMonths.js";
 import { bookRoutes, createBooks } from "../control-room/books.js";
 import { createIdeas, ideaRoutes } from "../control-room/ideas.js";
@@ -235,7 +236,7 @@ import {
   firestoreApps, firestoreAppCodes, firestoreAppInstalls, firestoreAppAlerts, firestoreAppAlertState, firestoreChitChats, firestoreConnectors,
 } from "../clients/stores.js";
 import {
-  firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreDataExports, firestoreFeeLedger, firestoreLetterPhotos, firestoreLetters, firestoreMarketing, firestoreShopReports, firestoreTakeDowns, firestoreHelpPages, firestoreBankDisputes, firestoreShopIdeas, firestoreOwnCosts, firestorePressMessages,
+  firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreDataExports, firestoreFeeLedger, firestoreLetterPhotos, firestoreLetters, firestoreMarketing, firestorePrivacyRequests, firestoreShopReports, firestoreTakeDowns, firestoreHelpPages, firestoreBankDisputes, firestoreShopIdeas, firestoreOwnCosts, firestorePressMessages,
   firestoreAutopilot, firestoreErrors, firestoreFrontDoorStores, firestoreShopRecords, firestoreSignupStores, firestoreThrottle,
 } from "../clients/platformStores.js";
 import { createFrontDoor, frontDoorPublicRoutes, frontDoorRoutes } from "../signup/frontDoor.js";
@@ -494,6 +495,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     letterNeeds: () => letters.needs(),
     reports: () => reports.waiting(),
     takeDowns: () => takeDowns.waiting(),
+    privacy: () => privacyDesk.waiting(),
     bankDisputes: async () => (await disputes.toAnswer()).filter((d) => d.soon),
     registry, recordsFor, auditLog, profileFiles, shopAccess, repairs, signups: stores.signups, shopData, stockroomData, domains,
     // A shared-system shop's profile is served from its record, so nothing is deployed; a shop with a project of its own
@@ -590,7 +592,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // Presses still in setup mode or opening (the Setting up page): read only.
   const setupDesk = createSetupDesk({ admins, presses: firestoreFrontDoorStores(platform).presses, registry, shopData, now });
   const signInSafety = createSignInSafety({ admins, registry, memberships: accountStores.memberships, shopAccess, now });
-  const driftWatch = createDriftWatch({ registry, shopData, stockroomData, shopAccess, memberships: accountStores.memberships, email, settings, liveSales, reports: { forget: () => reports.forget() }, takeDowns: { check: () => takeDowns.check() }, now });
+  const driftWatch = createDriftWatch({ registry, shopData, stockroomData, shopAccess, memberships: accountStores.memberships, email, settings, liveSales, reports: { forget: () => reports.forget() }, privacy: { forget: () => privacyDesk.forget() }, takeDowns: { check: () => takeDowns.check() }, now });
   const siteVisits = firestoreSiteVisits(platform);
   const signupFunnel = createSignupFunnel({ admins, registry, shopData, now });
   const growth = createGrowth({ admins, registry, funnel: signupFunnel, visits: siteVisits, signups: stores.signups, presses: firestoreFrontDoorStores(platform).presses, waitlist, live, settings, now });
@@ -606,7 +608,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const helpPages = createHelpPages({ admins, registry, ...firestoreHelpPages(platform), tickets: supportStore, inbox: support, on: async () => (await live()).helpPages !== false, activity, now });
   const plannedWork = createPlannedWork({ admins, registry, state: platformState, email, settings, republish: () => republishStatus({ registry, platform, state: platformState, now }), activity, now: now });
   const books = createBooks({ admins, registry, settings: live, store: firestoreOwnCosts(platform), bills: (page) => billing.recentBills(page), cardFees: (page) => billing.cardFees(page), campaigns: () => marketingStores.campaigns.list(), activity, now });
-  const ahead = createAhead({ admins, registry, renewals: () => books.renewals(), planned: () => plannedWork.upcoming(), disputes: () => disputes.toAnswer(), state: platformState, letters: () => letterRows.list(), people: () => marketing.people(), now });
+  const ahead = createAhead({ admins, registry, privacy: () => privacyDesk.due(), renewals: () => books.renewals(), planned: () => plannedWork.upcoming(), disputes: () => disputes.toAnswer(), state: platformState, letters: () => letterRows.list(), people: () => marketing.people(), now });
   const broughtOver = createBroughtOver({ admins, registry, shopData, now });
   const dataExportStore = firestoreDataExports(platform);
   const tookData = createTookData({ admins, registry, shopData, exports: dataExportStore, now });
@@ -625,9 +627,11 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const helpers = createHelpers({ admins, state: platformState, activity, backupPerson: () => people.backupPerson, now });
   const peopleDesk = createPeopleDesk({
     admins, registry, accounts: stores.accounts, memberships: accountStores.memberships, teamInvites: accountStores.invites, signups: stores.signups, presses: firestoreFrontDoorStores(platform).presses,
-    waitlist, invites, support: supportStore, recoveries: recoveryStore, devices: firestoreDevices(platform), emailLog: sentLog, waiting: waitingEmails, email, authUsers: platformAuthUsers({ fetch, token, projectId }),
+    waitlist, invites, support: supportStore, reports: reportStore, recoveries: recoveryStore, devices: firestoreDevices(platform), emailLog: sentLog, waiting: waitingEmails, email, authUsers: platformAuthUsers({ fetch, token, projectId }),
     blockList, notes: personNotes, platformDomain: settings.senderEmail.split("@")[1] ?? "", activity, now,
   });
+  const privacyDesk = createPrivacyDesk({ admins, registry, store: firestorePrivacyRequests(platform), everything: peopleDesk.everything, accountOf: peopleDesk.accountOf, deletion, email, activity, platform: settings.platformName, now,
+    forget: forgetPerson({ waitlist, presses: firestoreFrontDoorStores(platform).presses, stagedFiles, notes: (address) => personNotes.remove(personId(address)) }) });
   const emailSetup = createEmailSetup({
     admins, email, emailSwitch, waiting: waitingEmails, state: platformState, activity, now,
     check: () => checkSending({ fetch, token, account: mailAccount(env), mailbox: settings.senderEmail, resolver: { resolveMx, resolveTxt }, reports: settings.supportEmail, audience: settings.platformUrl }),
@@ -828,6 +832,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...disputeRoutes(disputes),
     ...reportRoutes(reports),
     ...takeDownRoutes(takeDowns),
+    ...privacyRoutes(privacyDesk),
     ...shopSalesRoutes({ registry, admins, now }),
     ...ideaRoutes(ideas),
     ...helpPageRoutes(helpPages),

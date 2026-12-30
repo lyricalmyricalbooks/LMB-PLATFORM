@@ -344,7 +344,15 @@ export function firestoreActivity(firestore) {
 
 /** waitlist/<id>: the waitlist page's sign-ups (waitlist/signup.js), read by the control room only. */
 export function firestoreWaitlist(firestore) {
-  return { list: async () => (await firestore.query("waitlist", { limit: 5000 })).map((row) => row.data) };
+  return {
+    list: async () => (await firestore.query("waitlist", { limit: 5000 })).map((row) => row.data),
+    /** Somebody who asked to be forgotten (control-room/privacyDesk.js). Says how many rows went. */
+    async removeByEmail(email) {
+      const rows = await firestore.query("waitlist", { where: [["email", "==", email]], limit: 20 });
+      for (const row of rows) await firestore.remove(row.path);
+      return rows.length;
+    },
+  };
 }
 
 /** invites/<id>: waitlist invites (waitlist/invites.js, plan 9.5). */

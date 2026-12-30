@@ -73,6 +73,7 @@ export function fakeFrontDoorStores() {
       listByFreeName: async (name) => [...presses.values()].filter((row) => row.freeName === name).map(copy),
       listByInvite: async (shopId) => [...presses.values()].filter((row) => row.from === shopId).map(copy),
       update: async (id, change) => atOnce(presses, id, change),
+      remove: async (id) => void presses.delete(id),
     },
     codes: {
       rows: codes,

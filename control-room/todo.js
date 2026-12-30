@@ -203,6 +203,7 @@ const PLATFORM = {
   reach: (n) => ({ rank: 33, title: `Write to ${n.name}${n.first ? "" : " again"}`, why: n.note ? sentence(n.note) : "You asked to be reminded today.", action: "Open", mark: "inbox" }),
   date: (n) => ({ rank: 19, title: n.words, why: n.note ? sentence(n.note) : "One of your dates, from Coming up.", action: "Open", mark: "clock" }),
   report: (n) => { const k = REPORT_KINDS.find((one) => one.id === n.about); return { rank: k?.first ? 6 : 17, title: `Someone reported ${n.name}`, why: sentence(k?.desk ?? "Something else"), action: "Look", mark: "flag" }; },
+  privacy: (n) => ({ rank: n.left <= 0 ? 1 : 4, title: n.left < 0 ? "A privacy request is late" : n.left === 0 ? "Answer a privacy request today" : `Answer a privacy request in ${n.left} day${n.left === 1 ? "" : "s"}`, why: "Your terms promise an answer within 30 days.", action: "Answer", mark: "people" }),
   "take-down": (n) => ({ rank: 7, title: n.copy ? `${n.name} sells a copy of ${n.title}` : `${n.title} is on sale again`, why: `You took it off ${n.name}’s website.`, action: "Look", mark: "flag" }),
   bank: (n) => ({ rank: 8, title: `${n.name} has to answer a bank by ${new Date(n.dueAt).toLocaleDateString("en", { weekday: "long", timeZone: zoneNow })}`, why: "If it doesn’t, the shopper keeps the money.", action: "See it", mark: "card" }),
   opening: (n) => ({ rank: 11, title: `${n.words.split(": ")[0]} is still waiting for a shop`, why: sentence(n.words.split(": ").slice(1).join(": ")), action: "See it", mark: "shops" }),

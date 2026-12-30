@@ -344,6 +344,14 @@ export const PRESS_TEMPLATES_FR = {
     footer: signOff(settings),
   }),
 
+  /** French twin of "privacy-answer". */
+  "privacy-answer": ({ words, copy = [] }, { settings }) => layout({
+    subject: "Votre demande sur vos renseignements personnels",
+    greeting: "Bonjour,",
+    paragraphs: [words, "Si cela ne règle pas la question, répondez à ce courriel. Vous pouvez aussi porter plainte auprès du commissariat à la protection de la vie privée de votre région.", ...copy],
+    footer: signOff(settings),
+  }),
+
   /** French twin of "support-note". */
   "support-note": ({ subject, body }, { settings }) => layout({
     subject,

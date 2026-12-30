@@ -22,6 +22,7 @@ import { activityEntry } from "./activity.js";
 import { kindWords } from "./shopEmails.js";
 import { shopEnded } from "./closure.js";
 import { EVERYBODYS, MOST_BLOCKED, blockFor, blockId, readBlock } from "../signup/blockList.js";
+import { agreementProof } from "../terms/agreeing.js";
 import { waitingRow, waits } from "../services/email/waiting.js";
 import { HIDDEN, MAX_COPY } from "../services/email/index.js";
 
@@ -32,7 +33,7 @@ const normal = (value) => String(value ?? "").trim().toLowerCase();
 export const personId = (email) => createHash("sha256").update(normal(email)).digest("hex").slice(0, 32);
 const later = (a, b) => (!a ? b ?? null : !b ? a : a > b ? a : b);
 
-export function createPeopleDesk({ admins, registry, accounts, memberships, teamInvites, signups, presses = null, waitlist = null, invites = null, support = null, recoveries = null, devices = null, emailLog = null, waiting = null, email = null, authUsers = null, blockList, notes, platformDomain = "", activity = null, now = () => new Date() }) {
+export function createPeopleDesk({ admins, registry, accounts, memberships, teamInvites, signups, presses = null, waitlist = null, invites = null, support = null, reports = null, recoveries = null, devices = null, emailLog = null, waiting = null, email = null, authUsers = null, blockList, notes, platformDomain = "", activity = null, now = () => new Date() }) {
   const at = () => now().toISOString();
   const mine = (claims) => adminOf(claims, admins, now().getTime());
   const record = (by, what, detail) => activity?.record(activityEntry({ at: at(), by, what, detail }));
@@ -122,7 +123,46 @@ export function createPeopleDesk({ admins, registry, accounts, memberships, team
   /** Only a plain email of Colophon's own whose words were kept whole, about something that happened. */
   const canGoAgain = (entry) => entry?.platform === true && !entry.test && waits(entry.kind) && typeof entry.text === "string" && entry.text.length < MAX_COPY && !entry.text.includes(HIDDEN) && Boolean(entry.subject);
 
+  /** All that is held about one person, for the copy they may ask for (privacyDesk.js). No claims: its caller has checked them. */
+  async function everything(address) {
+    const { people, blocked } = await everybody();
+    const known = people.find((one) => one.email === address) ?? { email: address, name: "", shops: [] };
+    const account = await accountOf(address);
+    const same = (value) => normal(value) === address;
+    const answers = (pairs) => pairs.filter(([, value]) => typeof value === "string" && value.trim());
+    const [kept, watch, mail, talks, asked, against, told, setups, line] = await Promise.all([
+      part(async () => (await notes.get(personId(address)))?.notes ?? []),
+      account ? part(async () => Object.values((await devices?.get(account.accountId))?.known ?? {})) : [],
+      part(async () => (await emailLog?.listByAddress(address, { limit: 2000 })) ?? []),
+      part(async () => (await support?.listByEmail(address)) ?? []),
+      part(async () => (await recoveries?.listByRequester(address)) ?? []), part(async () => (await recoveries?.listByOld(address)) ?? []),
+      part(async () => ((await reports?.list()) ?? []).filter((row) => same(row.email))),
+      part(() => signups.list()), part(async () => ((await waitlist?.list()) ?? []).find((row) => same(row.email)) ?? false),
+    ]);
+    const half = await part(async () => ((await presses?.list()) ?? []).filter((row) => same(row.ownerEmail) && ["setup", "expired"].includes(row.status)));
+    const own = setups?.filter((row) => same(row.ownerEmail));
+    const shops = await registry.listShops();
+    const agreements = setups?.length === undefined ? null : [
+      ...shops.map((shop) => ({ shop, signup: setups.find((row) => row.shopId === shop.shopId) ?? null })),
+      ...setups.filter((row) => !shops.some((shop) => shop.shopId === row.shopId)).map((signup) => ({ signup, shop: null })),
+    ].flatMap((one) => agreementProof(one).entries).filter((entry) => same(entry.by));
+    return {
+      email: address, name: account?.name || known.name || "", hasAccount: Boolean(account), joinedAt: account?.createdAt ?? null, shops: known.shops, block: blockFor(blocked, address) ?? null,
+      waitingList: line ? { at: line.firstSignedUpAt ?? line.at ?? null, said: answers([["Your name", line.name], ["Your business", line.press], ["What you do today", line.today]]) } : line === null ? null : false,
+      setups: own === undefined || half === null ? null : [
+        ...own.map((row) => ({ name: row.pressName, at: row.createdAt ?? row.at ?? null, half: false, said: answers([["Country", row.country], ["What you sell", row.publishes], ["Where you sold before", row.answer]]) })),
+        ...half.map((row) => ({ name: row.pressName, at: row.createdAt ?? row.lastSeenAt ?? null, half: true, said: answers([["Country", row.country], ["What you sell", row.sells || row.otherSells]]) })),
+      ],
+      agreements: agreements && [...new Map(agreements.map((entry) => [`${entry.at} ${entry.version}`, entry])).values()],
+      devices: watch, notes: kept, talks: talks?.map((t) => ({ at: t.openedAt, subject: t.subject, messages: (t.messages ?? []).map(({ from, body, at }) => ({ from, body, at })) })) ?? null,
+      reports: told?.map((row) => ({ at: row.at, shop: row.shop, words: row.words })) ?? null,
+      recoveries: asked === null || against === null ? null : [...asked, ...against].map((r) => ({ at: r.askedAt, from: r.oldEmail, to: r.requesterEmail })),
+      mail: mail?.map((e) => ({ at: e.at, subject: e.subject ?? "", words: kindWords(e.kind), sent: e.status === "sent" })) ?? null,
+    };
+  }
+
   return {
+    everything, accountOf,
     async list(claims) {
       mine(claims);
       const { people, blocked } = await everybody();

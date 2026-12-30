@@ -109,7 +109,10 @@ export function fakeInviteStore() {
     since: async (at, field = "at") => structuredClone([...rows.values()].filter((row) => row[field] && row[field] >= at)) };
 }
 
-export const fakeWaitlist = (rows = []) => ({ list: async () => structuredClone(rows) });
+export const fakeWaitlist = (rows = []) => ({
+  list: async () => structuredClone(rows),
+  async removeByEmail(email) { const was = rows.length; rows.splice(0, was, ...rows.filter((row) => row.email !== email)); return was - rows.length; },
+});
 
 /**
  * Support-access requests (accessRequests.js, plan 19.6), in memory. `update` reads and writes with nothing awaited in
