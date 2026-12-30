@@ -113,7 +113,11 @@ import { hostedDrawing } from "../services/release-runner/drawing.js";
 import { REGION } from "./schedules.js";
 import { platformTestAccount } from "../services/payments/config.js";
 import { createPaymentsFromEnv, handlePayments, liveKeysMissing, platformBillingStripe, refuseLiveKeys, setupClient } from "../services/payments/index.js";
-import { createEmailService, hasEmailSending, mailAccount } from "../services/email/index.js";
+import { createEmailService, mailAccount } from "../services/email/index.js";
+import { createEmailSwitch } from "../services/email/switch.js";
+import { firestoreWaiting } from "../services/email/waiting.js";
+import { checkSending } from "../services/email/setupCheck.js";
+import { createEmailSetup, emailSetupRoutes } from "../control-room/emailSetup.js";
 import { handleShopEmail } from "../services/email/http.js";
 import { liveSettings, platformSettings } from "../services/settings.js";
 import { createLimits } from "../signup/limits.js";
@@ -235,7 +239,7 @@ import { createShopLook, shopLookPublicRoutes } from "../signup/shopLook.js";
 import { signInLinks } from "../clients/signInLinks.js";
 import { createIdTokenVerifier } from "./verifyIdToken.js";
 import { NOT_CONNECTED, notConnectedClient, notConnectedFn, notConnectedPage } from "./notConnected.js";
-import { resolveNs, resolveTxt } from "node:dns/promises";
+import { resolveMx, resolveNs, resolveTxt } from "node:dns/promises";
 import { sellerLookupClient } from "../services/domains/sellers.js";
 import { sharedDomainService } from "../services/domains/hosted.js";
 import { readDomainConnectConfig } from "../services/domains/config.js";
@@ -339,7 +343,10 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   let emailsDesk = null;
   // Emails to shops from the control room, made below; the mailing address typed there signs the platform's news.
   let letters = null;
-  const email = createEmailService({ env, fetch, token, registry, sentLog, bulkPaused: () => rollout.paused("bulk-email"), paused: (kind) => emailsDesk?.isPaused(kind) ?? false, ownWords: (kind) => emailsDesk?.ownWords(kind) ?? null, shopStart: (shopId) => shopData.get(shopId, "firstWeek/start"), mailingAddress: () => letters?.mailingAddress() ?? "", now });
+  // Emails that couldn't go out wait here, and the control room's own switch says whether any go (Behind the scenes › Email).
+  const waitingEmails = firestoreWaiting(platform);
+  const emailSwitch = createEmailSwitch({ env, state: platformState, now });
+  const email = createEmailService({ env, fetch, token, registry, sentLog, outbox: waitingEmails, sending: () => emailSwitch.isOn(), bulkPaused: () => rollout.paused("bulk-email"), paused: (kind) => emailsDesk?.isPaused(kind) ?? false, ownWords: (kind) => emailsDesk?.ownWords(kind) ?? null, shopStart: (shopId) => shopData.get(shopId, "firstWeek/start"), mailingAddress: () => letters?.mailingAddress() ?? "", now });
 
   // Receipts by email (beta): each shop's own receipts address on the platform mailbox (services/receipts).
   const receiptMail = createReceiptMail({ env, fetch, token, registry, auditLog, offered: offeredBy("receipt-mail"), now });
@@ -493,7 +500,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     statusPublisher: () => republishStatus({ registry, platform, state: platformState, now }),
   });
   // The Launch page (control room): shopMaking is on once the shared system makes shops here (shopMaker above).
-  const controls = createPlatformControls({ admins, testShops: async (claims) => (await room.testShop(claims)).testShops, settingsStore: platformState, env, activity, waitlist, signups: stores.signups, now, invites, project: projectId, openShops: shopVisits ? async () => { const at = String(env.SHARED_SHOPS_PROJECT).trim(); return { project: at, ready: await shopVisits.canOpen(at) }; } : null, shopMaking: Boolean(sharedRun) });
+  const controls = createPlatformControls({ admins, testShops: async (claims) => (await room.testShop(claims)).testShops, settingsStore: platformState, env, activity, waitlist, signups: stores.signups, now, invites, project: projectId, emailOn: () => emailSwitch.isOn(), openShops: shopVisits ? async () => { const at = String(env.SHARED_SHOPS_PROJECT).trim(); return { project: at, ready: await shopVisits.canOpen(at) }; } : null, shopMaking: Boolean(sharedRun) });
   const backup = createBackupAccess({
     people, admins, state: platformState, email, registry, auditLog, now,
     runBook: runBook({ state: platformState, registry, platform, rollBack: notConnectedFn(NOT_CONNECTED.rollBack), now }),
@@ -602,7 +609,11 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const productApproval = createProductApproval({ admins, registry, auditLog, shopData, activity, now });
   const shopLooks = createShopLooks({ admins, registry, shopData, now });
   const starterSites = createStarterSites({ admins, settingsStore: platformState, registry, auditLog, shopData, activity, now });
-  emailsDesk = createEmailsDesk({ admins, sentLog, email, sending: () => hasEmailSending(env), state: platformState, registry, auditLog, shopData, activity, now });
+  emailsDesk = createEmailsDesk({ admins, sentLog, email, sending: () => emailSwitch.isOn(), waiting: waitingEmails, state: platformState, registry, auditLog, shopData, activity, now });
+  const emailSetup = createEmailSetup({
+    admins, email, emailSwitch, waiting: waitingEmails, state: platformState, activity, now,
+    check: () => checkSending({ fetch, token, account: mailAccount(env), mailbox: settings.senderEmail, resolver: { resolveMx, resolveTxt }, reports: settings.supportEmail, audience: settings.platformUrl }),
+  });
   const starterScores = createStarterScores({ admins, settingsStore: platformState, fetch, env, now });
   // Search Console is read with each shop's own Google grant; `googleLink` is set up further down, and is only asked at run time.
   const phoneSpeed = createPhoneSpeed({ admins, registry, shopData, state: platformState, fetch, env, now });
@@ -761,7 +772,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
       return retried;
     },
     ...frontDoorRoutes(frontDoor),
-    ...accountRoutes(accounts, { exportAvailable: Boolean(exportBucket && exportSigner && hasEmailSending(env)) }),
+    ...accountRoutes(accounts, { exportAvailable: async () => Boolean(exportBucket && exportSigner && (await emailSwitch.isOn())) }),
     ...deletionRoutes(deletion),
     ...billingRoutes({ billing, paymentWay, bankFeed, texts, meters: usageMeters, closing, shopData, stockroomData, accounts, registry, auditLog, settings, now }),
     ...controlRoutes(room),
@@ -808,7 +819,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...referralDeskRoutes(createReferralDesk({ admins, referrals: { pairs: () => billing.referralPairs(), offer: () => billing.referralOffer() }, now })),
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now })),
     ...neighbourRoutes(createNeighbours({ admins, fetch, now })),
-    ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, errors: errorStore, opening: (claims) => room.openingDoctor(claims), delivery: deliveryReader({ deliveryStats, sentLog, now }), sending: () => hasEmailSending(env), now })),
+    ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, errors: errorStore, opening: (claims) => room.openingDoctor(claims), delivery: deliveryReader({ deliveryStats, sentLog, now }), sending: () => emailSwitch.isOn(), now })),
     ...phoneAlertRoutes(createPhoneAlerts({ admins, now, alerts: createOwnerAlerts({ state: platformState, admins, fetch, subject: `mailto:${settings.supportEmail}`, now, print: log }) })),
     ...sendUpdateRoutes(sendUpdate),
     ...autopilotRoutes(autopilot),
@@ -825,6 +836,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...siteLineRoutes(siteLine),
     ...starterSitesRoutes(starterSites),
     ...emailsDeskRoutes(emailsDesk),
+    ...emailSetupRoutes(emailSetup),
     ...starterScoresRoutes(starterScores),
     ...searchWatchRoutes(searchWatch),
     ...phoneSpeedRoutes(phoneSpeed),

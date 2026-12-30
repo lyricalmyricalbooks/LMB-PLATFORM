@@ -66,6 +66,10 @@ import { PAYMENTS_SECRETS } from "../services/payments/index.js";
 import { createPaymentWay } from "../services/billing/paymentWay.js";
 import { fakeBillingStores, fakeBillingStripe } from "../services/billing/fakes.js";
 import { practicePlatformEmail } from "./practiceEmail.js";
+import { memoryWaiting } from "../services/email/waiting.js";
+import { createEmailSwitch } from "../services/email/switch.js";
+import { DMARC_LINE } from "../services/email/setupCheck.js";
+import { createEmailSetup, emailSetupRoutes } from "../control-room/emailSetup.js";
 import { fakeStockroomData } from "../services/billing/closingFakes.js";
 import { createClosingSweep } from "../services/billing/closing.js";
 import { closedShopsRoutes, createClosedShops } from "../control-room/closedShops.js";
@@ -233,7 +237,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   // The platform's emails, written from their real templates into a practice inbox (practiceEmail.js), with the owner's
   // own words from the Emails page (made further down).
   let ownWordsOf = null;
-  const email = practicePlatformEmail({ env: settingsEnv, registry, ownWords: (kind) => ownWordsOf?.(kind) ?? null, now: clock.date });
+  const waitingEmails = memoryWaiting();
+  const email = practicePlatformEmail({ env: settingsEnv, registry, waiting: waitingEmails, ownWords: (kind) => ownWordsOf?.(kind) ?? null, now: clock.date });
   // Receipts by email (services/receipts), on a pretend mailbox.
   const receiptMail = createReceiptMail({ env: { ...settingsEnv, RECEIPT_MAIL: "on", GMAIL_ACCOUNT: "platform-mail@lmb-platform-prod.iam.gserviceaccount.com" }, fetch: fakeReceiptGmail().fetch, token: async () => "practice", registry, auditLog, now: clock.date });
   // The bank feed add-on (services/bankfeed), on a pretend Plaid.
@@ -424,7 +429,17 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const shopLooks = createShopLooks({ admins, registry, shopData, now: clock.date });
   const starterSites = createStarterSites({ admins, settingsStore: platformState, registry, auditLog, shopData, activity, now: clock.date });
   // The Emails page: the practice inbox stands in for the mailbox, so "Send a test to me" lands there.
-  const emailsDesk = createEmailsDesk({ admins, sentLog: email.emailLog, email, sending: () => true, state: platformState, registry, auditLog, shopData, activity, now: clock.date });
+  // Practice email is on, switched from the control room; the checks answer as a mailbox that is nearly all set up.
+  void platformState.set("emailSending", { on: true, at: clock.date().toISOString(), by: ADMIN_EMAIL });
+  const emailSwitch = createEmailSwitch({ env: {}, state: platformState, now: clock.date });
+  const emailSetup = createEmailSetup({ admins, email, emailSwitch, waiting: waitingEmails, state: platformState, activity, now: clock.date, check: async () => {
+    const mailbox = email.settings.senderEmail;
+    const domain = mailbox.split("@")[1];
+    return { mailbox, domain, account: "platform-mail@practice.example", number: "104815162342108151623", scope: "https://www.googleapis.com/auth/gmail.send", permission: { state: "good" }, lines: [
+      { id: "mail", type: "MX", name: domain, state: "good" }, { id: "spf", type: "TXT", name: domain, state: "good", value: "v=spf1 include:_spf.google.com ~all" },
+      { id: "dkim", type: "TXT", name: `google._domainkey.${domain}`, state: "good" }, { id: "dmarc", type: "TXT", name: `_dmarc.${domain}`, state: "missing", value: DMARC_LINE(email.settings.supportEmail) }] };
+  } });
+  const emailsDesk = createEmailsDesk({ admins, sentLog: email.emailLog, email, sending: () => emailSwitch.isOn(), waiting: waitingEmails, state: platformState, registry, auditLog, shopData, activity, now: clock.date });
   ownWordsOf = (kind) => emailsDesk.ownWords(kind);
   // No Google here: the walkthrough seeds a week's scores (seedRoom.js) instead of testing the sample shops.
   const starterScores = createStarterScores({ admins, settingsStore: platformState, fetch: async () => { throw new Error("Google isn't reached in the walkthrough."); }, now: clock.date });
@@ -612,6 +627,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...siteLineRoutes(siteLine),
     ...starterSitesRoutes(starterSites),
     ...emailsDeskRoutes(emailsDesk),
+    ...emailSetupRoutes(emailSetup),
     ...starterScoresRoutes(starterScores),
     ...searchWatchRoutes(searchWatch),
     ...phoneSpeedRoutes(phoneSpeed),
@@ -649,7 +665,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   return {
     clock, settings, registry, auditLog, services, google, profileFiles, shopData, stockroomData, stripe, email, closed, billing, subscriptions: billingDeps.subscriptions, paymentWay, stripeEvent,
     stores, frontDoor, frontDoorStores, stagedFiles, signup, shopMaker, run, steps, repairs, repairStore, accounts, accountStores, shopAccess, driftWatch, morning, room, controls, backup, support, appMakers, appStore, appInstalls, appInstallStores, appAlertStores, socialConnections, adRecords, marketRecords, chitchatsStores, recovery, platformState, activity, door, routes, ask, invites, accessRequests,
-    deliveryStats, liveSales, siteVisits, shopMail, timeline, jobs, jobRuns, jobsPage, notes,
+    deliveryStats, liveSales, siteVisits, shopMail, waitingEmails, timeline, jobs, jobRuns, jobsPage, notes,
     errorStore, errorBook, autopilot, autopilotStore, morningNote, shopErrors, pressMessages, pressMessageStore, letters, letterStore, letterPhotos, reports, reportStore, disputes, disputeStore, ideas, ideaStore, helpPages, helpStores, books, costStore, plannedWork, marketing, marketingStores, costsDesk, dataExports, exportStorage,
     /** The shop's own database as the platform wrote it: a document, or null. */
     doc: (shopId, path) => services.world.docs.get(`${shopId} ${path}`) ?? null,

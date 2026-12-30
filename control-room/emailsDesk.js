@@ -12,7 +12,8 @@
 // Clients passed in:
 //   sentLog    the email service's sent log: listSince(isoTime) -> [{ kind, status, at, platform?, test? }]
 //   email      the email service: settings, sendPlatform(message)
-//   sending    () => whether Google sending is switched on (GMAIL_SENDING)
+//   sending    () => whether Google sending is switched on (services/email/switch.js)
+//   waiting    optional: emails that couldn't go out (services/email/waiting.js)
 //   state      the platform's small records: get(name); set(name, value)
 //   registry   listShops()
 //   auditLog   ready(shopId)
@@ -117,7 +118,7 @@ export function summarizeShopEmails(shops = []) {
 
 const liveShop = (row) => row && row.status === "live" && !row.closure;
 
-export function createEmailsDesk({ admins, sentLog, email, sending = () => false, state, registry, auditLog, shopData, activity = null, now = () => new Date() }) {
+export function createEmailsDesk({ admins, sentLog, email, sending = () => false, waiting = null, state, registry, auditLog, shopData, activity = null, now = () => new Date() }) {
   const pauses = async () => pausesOf(await state.get(PAUSES_RECORD).catch(() => null));
   const wordsKept = async () => pausesOf(await state.get(WORDS_RECORD).catch(() => null));
   const own = (words, language) => (parts) => withOwnWords(parts, words, { french: language === "fr", pressName: "Moth Press" });
@@ -137,9 +138,12 @@ export function createEmailsDesk({ admins, sentLog, email, sending = () => false
     async platform(claims) {
       adminOf(claims, admins, now().getTime());
       const entries = sentLog?.listSince ? await sentLog.listSince(since(now())) : [];
-      const page = summarizePlatformEmails({ entries, pauses: await pauses(), words: await wordsKept(), sending: Boolean(sending()), now: now() });
+      const page = summarizePlatformEmails({ entries, pauses: await pauses(), words: await wordsKept(), sending: Boolean(await sending()), now: now() });
       // Each email's subject in its sample words, so the list reads like an inbox.
       for (const row of page.emails) row.subject = previewEmail(row.kind, { settings: email.settings, own: own(row.own?.words, "en") }).subject;
+      const line = waiting ? await waiting.list().catch(() => []) : [];
+      page.waiting = line.length;
+      page.held = line.filter((one) => one.status === "held").length;
       return page;
     },
 
@@ -164,7 +168,7 @@ export function createEmailsDesk({ admins, sentLog, email, sending = () => false
       const by = adminOf(claims, admins, now().getTime());
       const entry = emailEntry(kind);
       if (!entry) throw new ControlError(404, "There's no email by that name.");
-      if (!sending()) throw new ControlError(409, "Colophon's emails aren't going out yet. Switch on the notifications mailbox first (Messages › Launch checklist).");
+      if (!(await sending())) throw new ControlError(409, "Colophon's emails aren't going out yet. Switch them on first, under Behind the scenes › Set up › Email.");
       const at = now().toISOString();
       await email.sendPlatform({
         kind, to: by, test: true, language: language === "fr" && entry.french ? "fr" : "en",

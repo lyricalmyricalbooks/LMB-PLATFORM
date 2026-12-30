@@ -28,6 +28,9 @@
 //              Emails › From Colophon). A paused one is skipped quietly; money, sign-in, safety and terms emails always go.
 //   mailingAddress optional: () => the mailing address typed in the control room (letters.js), used until the platform's
 //              own setting has one
+//   outbox     optional: emails that couldn't go out, kept until they can (waiting.js)
+//   sending    optional: async () => whether sending is on (switch.js: the control room's own switch); without it,
+//              GMAIL_SENDING alone decides
 //   shopStart  optional: (shopId) -> the shop's own firstWeek/start record (clients/shop.js shopData), where the shop's
 //              admin keeps a later Settings answer to "What do you sell?" (`sells`)
 //
@@ -44,9 +47,10 @@ import { metadataToken } from "../../server/metadata.js";
 import { COMMERCIAL_KINDS, TEMPLATES, customProblems, withIdentity } from "./templates.js";
 import { TEMPLATES_FR, bilingual, shopMailLanguage } from "./templatesFr.js";
 import { streamOf } from "./streams.js";
-import { PAUSABLE_KINDS } from "./catalog.js";
+import { NO_COPY, PAUSABLE_KINDS } from "./catalog.js";
 import { LINE_KINDS, withOwnWords } from "./ownWords.js";
 import { NewsletterPausedError } from "./reputation.js";
+import { KEPT_DAYS, PER_RUN, againAt, goesUntil, waits } from "./waiting.js";
 
 const EMAIL = /^[^@\s<>"',;]+@[^@\s<>"',;]+\.[^@\s<>"',;]+$/;
 const KIND = /^[a-z][a-z0-9-]{1,40}$/;
@@ -92,18 +96,16 @@ export function platformWords(kind, data, context, language) {
   return language === "fr" ? french : bilingual(french, english());
 }
 
-/** Platform emails whose words carry a way in: only the subject is kept in the sent log. */
-export const NO_COPY = Object.freeze(new Set(["sign-in-link", "sign-in-code", "invite", "waitlist-invite", "data-export-ready", "recovery-approved", "recovery-applied", "support-access-request"]));
+export { NO_COPY };
 export const MAX_COPY = 8000;
-export const OUTBOX_BACKOFF_MINUTES = Object.freeze([5, 15, 60, 180, 720]);
 
-export function createEmailService({ env = process.env, fetch = globalThis.fetch, token = null, registry, sentLog, outbox = null, reputation = null, bulkPaused = null, paused = null, ownWords = null, gmailSend = null, shopStart = null, mailingAddress = null, now = () => new Date(), sleep } = {}) {
+export function createEmailService({ env = process.env, fetch = globalThis.fetch, token = null, registry, sentLog, outbox = null, reputation = null, bulkPaused = null, paused = null, ownWords = null, gmailSend = null, shopStart = null, mailingAddress = null, sending = () => hasEmailSending(env), now = () => new Date(), sleep } = {}) {
   if (!registry?.getShop) throw new Error("The email service needs the shop registry");
   if (!sentLog?.get || !sentLog?.put || !sentLog?.findSent) throw new Error("The email service needs its sent log");
   const settings = platformSettings(env);
   let client;
-  const mailer = () => {
-    if (!hasEmailSending(env)) throw new Error(EMAIL_OFF);
+  const mailer = async () => {
+    if (!(await sending())) throw new Error(EMAIL_OFF);
     return (client ??= gmailClient({ fetch, token: token ?? metadataToken({ fetch }), account: mailAccount(env), mailbox: settings.senderEmail, ...(sleep ? { sleep } : {}) }));
   };
 
@@ -136,12 +138,12 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
     ...(NO_COPY.has(kind) ? { copy: "withheld" } : { text: String(parts?.text ?? "").slice(0, MAX_COPY) }),
   });
 
-  const deliver = async ({ shopId, kind, stream = "orders", to, idempotencyKey, from, replyTo, parts, platform = false, test = false }) => {
+  const deliver = async ({ shopId, kind, stream = "orders", to, idempotencyKey, from, replyTo, parts, platform = false, test = false, inLine = false }) => {
     const done = await sentLog.get(idempotencyKey);
     if (done?.status === "sent") return { id: done.id, alreadySent: true };
     const at = now().toISOString();
     try {
-      const { id } = await mailer().send({
+      const { id } = await (await mailer()).send({
         from, to, replyTo, idempotencyKey, ...parts,
         tags: [tag("kind", kind), ...(shopId ? [tag("shop", shopId)] : []), tag("stream", stream)],
       });
@@ -150,13 +152,33 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
     } catch (error) {
       const retryable = error.retryable !== false;
       await sentLog.put(idempotencyKey, { shopId, kind, stream, to, status: "failed", error: error.message, retryable, at, ...(platform ? { platform: true, ...copyOf(kind, parts) } : {}), ...(test ? { test: true } : {}) });
-      if (retryable && outbox?.put && !test) {
-        const nextAt = new Date(now().getTime() + OUTBOX_BACKOFF_MINUTES[0] * 60_000).toISOString();
-        await outbox.put(idempotencyKey, { id: idempotencyKey, shopId, kind, stream, to, from, replyTo, parts, platform, tries: 0, nextAt, status: "waiting", lastError: error.message }).catch(() => {});
+      // Kept when the email itself is fine: Google was busy, or sending isn't set up or allowed yet (gmail.js `setup`).
+      if ((retryable || error.setup === true) && platform && !test && !inLine && outbox && waits(kind)) {
+        await outbox.put(idempotencyKey, { id: idempotencyKey, shopId, kind, stream, to, from, replyTo, parts, since: at, tries: 0, nextAt: againAt(0, now().getTime()), status: "waiting", lastError: error.message })
+          .catch((failure) => console.error(`the ${kind} email couldn't be kept:`, failure?.message ?? failure));
       }
       throw error;
     }
   };
+
+  /** One a person decides about. It leaves by itself after a month (never within a week of being put aside). */
+  const heldItem = (item) => ({ ...item, status: "held", nextAt: item.status === "held" ? item.nextAt : new Date(Math.max(Date.parse(item.since) + KEPT_DAYS * 86_400_000, now().getTime() + 7 * 86_400_000)).toISOString() });
+
+  async function sendWaiting(item, { asked = false } = {}) {
+    try {
+      await deliver({ shopId: item.shopId, kind: item.kind, stream: item.stream, to: item.to, idempotencyKey: item.id, from: item.from, replyTo: item.replyTo, parts: item.parts, platform: true, inLine: true });
+      await outbox.remove(item.id);
+      return { sent: true };
+    } catch (error) {
+      const tries = (item.tries ?? 0) + 1;
+      const next = { ...item, tries, lastError: error?.message ?? String(error) };
+      // The email itself was refused (an address that isn't one): trying again can't help, so a person decides.
+      const refused = error?.retryable === false && error?.setup !== true;
+      if (refused || item.status === "held") await outbox.put(item.id, heldItem(next));
+      else await outbox.put(item.id, { ...next, nextAt: againAt(asked ? 0 : tries, now().getTime()) });
+      return { sent: false, held: refused, stop: !refused, error };
+    }
+  }
 
   const checkCommon = ({ kind, to, idempotencyKey }) => {
     if (!KIND.test(kind ?? "")) throw new BadEmailError("The email has no kind");
@@ -245,30 +267,38 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
       });
     },
 
-    /** Drains due retryable emails from the persistent outbox (up to 5 attempts with exponential backoff). */
-    async drainOutbox(limit = 50) {
-      if (!outbox?.listDue || !outbox?.put) return { sent: 0, retry: 0, failed: 0 };
-      const due = await outbox.listDue(now().toISOString(), limit);
-      const counts = { sent: 0, retry: 0, failed: 0 };
-      for (const item of due) {
-        try {
-          await deliver({ shopId: item.shopId, kind: item.kind, stream: item.stream, to: item.to, idempotencyKey: item.id, from: item.from, replyTo: item.replyTo, parts: item.parts, platform: item.platform });
-          if (outbox.remove) await outbox.remove(item.id);
-          else await outbox.put(item.id, { ...item, status: "sent", nextAt: null });
-          counts.sent += 1;
-        } catch (error) {
-          const tries = (item.tries ?? 0) + 1;
-          if (error?.retryable === false || tries >= OUTBOX_BACKOFF_MINUTES.length) {
-            await outbox.put(item.id, { ...item, status: "failed", tries, nextAt: null, lastError: error?.message ?? String(error) });
-            counts.failed += 1;
-          } else {
-            const nextAt = new Date(now().getTime() + OUTBOX_BACKOFF_MINUTES[tries] * 60_000).toISOString();
-            await outbox.put(item.id, { ...item, status: "waiting", tries, nextAt, lastError: error?.message ?? String(error) });
-            counts.retry += 1;
-          }
+    /**
+     * Sends what waits and is due (waiting.js), at most `limit`. One past its time waits for a person instead. Stops at
+     * Google's first "slow down" or a refusal of the whole mailbox: the rest would only hear the same.
+     */
+    async drainOutbox(limit = PER_RUN) {
+      const counts = { sent: 0, retry: 0, held: 0, gone: 0 };
+      if (!outbox || !(await sending())) return counts;
+      for (const item of await outbox.listDue(now().toISOString(), limit)) {
+        if (item.status !== "waiting") {
+          counts.gone += 1;
+          await outbox.remove(item.id);
+          continue;
         }
+        if (goesUntil(item.kind, item.since) <= now().toISOString()) {
+          await outbox.put(item.id, heldItem(item));
+          counts.held += 1;
+          continue;
+        }
+        const answer = await sendWaiting(item);
+        counts[answer.sent ? "sent" : answer.held ? "held" : "retry"] += 1;
+        if (answer.stop) break;
       }
       return counts;
+    },
+
+    /** Sends one that waits, now, because a person asked. Throws what Google said when it doesn't go. */
+    async sendWaitingNow(id) {
+      const item = await outbox?.get(id);
+      if (!item) return { gone: true };
+      const answer = await sendWaiting(item, { asked: true });
+      if (!answer.sent) throw answer.error;
+      return { sent: true };
     },
   };
 }

@@ -119,7 +119,7 @@ export function runningView({ rows = [], jobs = null, emails = null, sending = t
     strip("websites", "Shops’ websites", at(down, "shops"), !lookedAt ? "Not checked yet" : down.length ? `${names(down)} ${down.length === 1 ? "is" : "are"} down` : shops.length === 1 ? "Open right now" : `All ${shops.length} open right now`, lookedAt ? down : undefined),
     strip("checkout", "Checkout", at(wrong.checkout, "shops"), !lookedAt ? "Not checked yet" : wrong.checkout.length ? `Not working at ${names(wrong.checkout)}` : "Open right now", lookedAt ? wrong.checkout : undefined),
     // With no sending set up, nothing reaches anyone: that is never green. Switching it on is a step on the Launch list.
-    !sending ? { ...strip("emails", "Emails", "launch", "Not switched on yet", undefined), level: "warn" } : strip("emails", "Emails", "deliverability", wrong.emails.length ? `${names(wrong.emails)}: newsletter stopped` : emails ? `${emails.sent.toLocaleString("en-CA")} sent this week` : "Going out", wrong.emails),
+    !sending ? { ...strip("emails", "Emails", "email-setup", "Not switched on yet", undefined), level: "warn" } : strip("emails", "Emails", "deliverability", wrong.emails.length ? `${names(wrong.emails)}: newsletter stopped` : emails ? `${emails.sent.toLocaleString("en-CA")} sent this week` : "Going out", wrong.emails),
     strip("backups", "Backups", "backups", !lookedAt ? "Not checked yet" : wrong.backups.length ? `${names(wrong.backups)} ${wrong.backups.length === 1 ? "has" : "have"} no fresh copy` : "Last night, all shops", lookedAt ? wrong.backups : undefined),
     strip("jobs", "Daily jobs", "automatic", !jobs ? "Couldn’t be read" : !ran.length ? "None has run yet" : wrong.jobs.length ? `${plural(wrong.jobs.length, "job")} ${wrong.jobs.length === 1 ? "needs" : "need"} a look` : `${ran.length} ran on time${forEmail ? `, ${forEmail} ${forEmail === 1 ? "waits" : "wait"} for email` : ""}`, ran.length ? wrong.jobs : undefined),
     // A web address that broke is the shop's website being down, counted once above: here it is amber, not one more thing.
@@ -156,7 +156,7 @@ export function createThirtyDays({ admins, registry, platformState, jobs = null,
         errors ? errors.list({ since }).catch(() => null) : null, opening ? opening(claims).catch(() => null) : null,
       ]);
       const sent = delivery ? await Promise.all(counted(rows).map((row) => delivery(row.shopId).then((d) => Number(d?.email?.sent) || 0, () => 0))) : null;
-      return runningView({ rows, jobs: jobRows, emails: sent ? { sent: sent.reduce((a, b) => a + b, 0) } : null, sending: sending(), errors: errorRows, opening: making, saved: saved?.days ?? {}, now: now() });
+      return runningView({ rows, jobs: jobRows, emails: sent ? { sent: sent.reduce((a, b) => a + b, 0) } : null, sending: await sending(), errors: errorRows, opening: making, saved: saved?.days ?? {}, now: now() });
     },
   };
 }

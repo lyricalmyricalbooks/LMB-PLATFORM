@@ -1,0 +1,142 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createEmailService } from "./index.js";
+import { fakeGmailFetch, fakeSentLog, pretendEmailEnv } from "./fakes.js";
+import { GOES_FOR_HOURS, firestoreWaiting, goesUntil, memoryWaiting, waitingRow, waits } from "./waiting.js";
+import { createEmailSwitch } from "./switch.js";
+import { PLATFORM_EMAILS } from "./catalog.js";
+
+const HOUR = 3_600_000;
+function make({ answers = [], on = true, tokenAnswer = null } = {}) {
+  const clock = { ms: Date.parse("2026-12-29T12:00:00Z") };
+  const google = fakeGmailFetch(answers, { tokenAnswer });
+  const outbox = memoryWaiting();
+  const sentLog = fakeSentLog();
+  const world = { on, google, outbox, sentLog, clock };
+  world.email = createEmailService({ env: pretendEmailEnv(), fetch: (...args) => google.fetch(...args), registry: { getShop: async () => null }, sentLog, outbox, sending: async () => world.on, now: () => new Date(clock.ms), sleep: async () => {} });
+  world.bill = (key = "billing/one", more = {}) => world.email.sendPlatform({ kind: "bill-paid", to: "owner@example.com", language: "en", idempotencyKey: key, data: { price: "$7.40", number: "C-1", paidOn: "1 December", from: "1", to: "2", tax: "$1", bill: "https://a.example", link: "https://a.example", planName: "Shop" }, ...more });
+  return world;
+}
+
+test("an email that couldn't go out waits, and goes once Google takes it again, once", async () => {
+  const w = make({ answers: [{ status: 503, body: {} }, { status: 503, body: {} }, { status: 503, body: {} }] });
+  await assert.rejects(w.bill());
+  assert.equal(w.outbox.items.size, 1);
+  assert.deepEqual(await w.email.drainOutbox(), { sent: 0, retry: 0, held: 0, gone: 0 }, "not due yet");
+  w.clock.ms += 6 * 60_000;
+  assert.equal((await w.email.drainOutbox()).sent, 1);
+  assert.equal(w.outbox.items.size, 0);
+  assert.equal(w.google.delivered.length, 1);
+  // Whatever sent it first tries again with the same key: nothing more goes.
+  assert.equal((await w.bill()).alreadySent, true);
+  assert.equal(w.google.delivered.length, 1);
+});
+
+test("whatever sent it getting through by itself takes it out of the line without a second copy", async () => {
+  const w = make({ answers: [{ status: 429, body: {} }, { status: 429, body: {} }, { status: 429, body: {} }] });
+  await assert.rejects(w.bill());
+  await w.bill();
+  w.clock.ms += HOUR;
+  assert.equal((await w.email.drainOutbox()).sent, 1);
+  assert.equal(w.google.delivered.length, 1);
+  assert.equal(w.outbox.items.size, 0);
+});
+
+test("while email is off nothing is tried and no try is counted; switched on, recent ones go and older ones ask", async () => {
+  const w = make({ on: false });
+  await assert.rejects(w.bill("billing/old"), /isn't set up yet/);
+  w.clock.ms += (GOES_FOR_HOURS + 1) * HOUR;
+  await assert.rejects(w.bill("billing/new"));
+  assert.deepEqual(await w.email.drainOutbox(), { sent: 0, retry: 0, held: 0, gone: 0 });
+  assert.equal(w.outbox.items.get("billing/old").tries, 0);
+  w.on = true;
+  w.clock.ms += 10 * 60_000;
+  assert.deepEqual(await w.email.drainOutbox(), { sent: 1, retry: 0, held: 1, gone: 0 });
+  assert.equal(w.outbox.items.get("billing/old").status, "held");
+  // The next run leaves the older one for a person, however long email had been off.
+  w.clock.ms += 6 * 24 * HOUR;
+  assert.deepEqual(await w.email.drainOutbox(), { sent: 0, retry: 0, held: 0, gone: 0 });
+  assert.deepEqual(await w.email.sendWaitingNow("billing/old"), { sent: true });
+  assert.deepEqual(await w.email.sendWaitingNow("billing/old"), { gone: true });
+  assert.equal(w.google.delivered.length, 2);
+});
+
+test("one nobody decides about leaves after a month", async () => {
+  const w = make({ on: false });
+  await assert.rejects(w.bill());
+  w.on = true;
+  w.clock.ms += 4 * 24 * HOUR;
+  assert.equal((await w.email.drainOutbox()).held, 1);
+  w.clock.ms += 27 * 24 * HOUR;
+  assert.equal((await w.email.drainOutbox()).gone, 1);
+  assert.equal(w.outbox.items.size, 0);
+  assert.equal(w.google.delivered.length, 0);
+});
+
+test("a permission Google hasn't given keeps the email; an address Google refuses waits for a person", async () => {
+  const w = make({ tokenAnswer: { status: 401, body: { error: "unauthorized_client", error_description: "not allowed" } } });
+  await assert.rejects(w.bill());
+  assert.equal(w.outbox.items.size, 1);
+  w.clock.ms += HOUR;
+  assert.equal((await w.email.drainOutbox()).retry, 1);
+  const bad = make({ answers: [{ status: 503, body: {} }, { status: 503, body: {} }, { status: 503, body: {} }, { status: 400, body: { error: { message: "Invalid To header" } } }] });
+  await assert.rejects(bad.bill());
+  bad.clock.ms += HOUR;
+  assert.equal((await bad.email.drainOutbox()).held, 1);
+  assert.match(waitingRow(bad.outbox.items.get("billing/one")).error, /Invalid To header/);
+  // Refused outright the first time, it is never kept: the one who sent it hears so.
+  const refused = make({ answers: [{ status: 400, body: { error: { message: "Invalid To header" } } }] });
+  await assert.rejects(refused.bill());
+  assert.equal(refused.outbox.items.size, 0);
+});
+
+test("a run stops at Google's first 'slow down', so the rest aren't thrown after it", async () => {
+  const w = make({ on: false });
+  for (const n of [1, 2, 3]) await assert.rejects(w.bill(`billing/${n}`));
+  w.on = true;
+  w.clock.ms += HOUR;
+  const slow = fakeGmailFetch(Array.from({ length: 3 }, () => ({ status: 429, body: {} })));
+  w.google.fetch = slow.fetch;
+  assert.equal((await w.email.drainOutbox()).retry, 1);
+  assert.equal(slow.requests.length, 3, "one email, tried the client's three times");
+});
+
+test("codes, invites, notes to the owner, extras, letters and tests never wait", async () => {
+  for (const kind of ["sign-in-code", "sign-in-link", "invite", "waitlist-invite", "data-export-ready", "health-alert", "support-new", "trial-tip", "shop-news", "shop-notice"]) assert.equal(waits(kind), false, kind);
+  for (const kind of ["shop-starting", "bill-paid", "payment-failed", "support-reply", "terms-changed", "recovery-asked"]) assert.equal(waits(kind), true, kind);
+  assert.equal(waits("not-one"), false);
+  const w = make({ on: false });
+  await assert.rejects(w.email.sendPlatform({ kind: "sign-in-code", to: "new@example.com", idempotencyKey: "c", data: { code: "123456" } }));
+  await assert.rejects(w.bill("billing/test", { test: true }));
+  assert.equal(w.outbox.items.size, 0);
+  // Every email that waits has a time after which it asks first.
+  for (const { kind } of PLATFORM_EMAILS.filter((e) => waits(e.kind))) assert.ok(goesUntil(kind, "2026-12-29T00:00:00.000Z") <= "2027-01-01T00:00:00.000Z", kind);
+});
+
+test("the control room's row never carries the email's words, and the store writes under one name", async () => {
+  const w = make({ on: false });
+  await assert.rejects(w.bill());
+  const row = waitingRow([...w.outbox.items.values()][0]);
+  assert.equal(row.name, "Receipt for a paid bill");
+  assert.ok(!("parts" in row) && !/html|text/.test(Object.keys(row).join()));
+  const asked = [];
+  const store = firestoreWaiting({ get: async (p) => asked.push(p), set: async (p) => asked.push(p), remove: async (p) => asked.push(p), query: async (c, q) => { asked.push([c, q]); return []; } });
+  await store.put("billing/a/b", {}); await store.remove("billing/a/b"); await store.listDue("2026-12-29", 5);
+  assert.deepEqual(asked, ["emailWaiting/billing_a_b", "emailWaiting/billing_a_b", ["emailWaiting", { where: [["nextAt", "<=", "2026-12-29"]], limit: 5 }]]);
+});
+
+test("the switch: the server's setting wins, else the control room's record, and an unread record keeps the last answer", async () => {
+  let ms = 0;
+  let record = { on: true };
+  const state = { get: async () => { if (record === "down") throw new Error("down"); return record; }, set: async (_, value) => { record = value; } };
+  assert.equal(await createEmailSwitch({ env: { GMAIL_SENDING: "on" }, state: { get: async () => ({ on: false }) } }).isOn(), true);
+  assert.equal(await createEmailSwitch({ env: {} }).isOn(), false);
+  const s = createEmailSwitch({ env: {}, state, now: () => new Date(ms) });
+  assert.equal(await s.isOn(), true);
+  record = "down"; ms += 60_000;
+  assert.equal(await s.isOn(), true);
+  record = {}; ms += 60_000;
+  assert.equal(await s.isOn(), false);
+  await s.set(true, { by: "me@example.com", at: "2026-12-29T00:00:00.000Z" });
+  assert.equal(await s.isOn(), true);
+});

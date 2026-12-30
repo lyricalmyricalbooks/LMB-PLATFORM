@@ -46,6 +46,7 @@ import { createErrorsPage } from "./ui/errorsPage.js";
 import { createAutopilotPage } from "./ui/autopilotPage.js";
 import { createIdeasPage } from "./ui/ideasPage.js";
 import { createStayingPage } from "./ui/stayingPage.js";
+import { createEmailSetupPage } from "./ui/emailSetupPage.js";
 import { createHelpPagesPage } from "./ui/helpPagesPage.js";
 import { createPlannedWorkBoard } from "./ui/plannedWorkUi.js";
 import { createReportsPage } from "./ui/reportsPage.js";
@@ -1280,7 +1281,7 @@ function stepBody(step, launch, main) {
     line.copy ? el("span", { className: "cr-copy" }, el("code", { textContent: line.copy }), copyButton(line.copy)) : null,
     line.list ? el("span", { className: "cr-chips-list" }, ...line.list.map((name) => el("code", { textContent: name }))) : null,
     line.href ? el("a", { href: line.href, target: "_blank", rel: "noopener", className: "cr-how-link", textContent: `${line.linkWords} ↗` }) : null)));
-  const action = step.done || !step.action?.href ? null : el("div", { className: "cr-actions" }, outLink(step.action.href, `${step.action.words} ↗`, main ? "primary" : "secondary"));
+  const action = step.done || !step.action?.href ? null : el("div", { className: "cr-actions" }, step.action.href.startsWith("#") ? el("a", { href: step.action.href, className: `rp-btn rp-btn-${main ? "primary" : "secondary"}`, textContent: step.action.words }) : outLink(step.action.href, `${step.action.words} ↗`, main ? "primary" : "secondary"));
   const details = step.details?.length ? el("details", { className: "cr-tech" }, el("summary", { textContent: "Technical details" }),
     ...step.details.map((line) => el("p", { className: "cr-mono", textContent: line }))) : null;
   return el("div", { className: "cr-step-inner" }, action, how, details);
@@ -1416,6 +1417,7 @@ const reportsPage = createReportsPage({ ...deskTools, host: $("#reports") });
 const ideasPage = createIdeasPage({ ...deskTools, host: $("#ideas"), addButton: $("#idea-add") });
 const helpPagesPage = createHelpPagesPage({ ...deskTools, host: $("#help-pages") });
 const stayingPage = createStayingPage({ ...deskTools, host: $("#staying"), writeTo: (shopIds) => lettersPage.begin("new", null, shopIds) });
+const emailSetupPage = createEmailSetupPage({ ...deskTools, host: $("#email-setup"), when: (iso) => when(iso), changed: () => { loadToday().catch(() => {}); loadLaunch(); } });
 const booksPage = createBooksPage({ ...deskTools, host: $("#books"), addButton: $("#book-add"), moreSlot: $("#book-more"), moreMenu, downloadCsv });
 const plannedWork = createPlannedWorkBoard({ ...deskTools, host: $("#planned-work") });
 const disputesPage = createDisputesPage({ ...deskTools, host: $("#disputes") });
@@ -3183,6 +3185,7 @@ const ACTIVITY_WORDS = {
   "run-asked": "started one of Colophon’s own runs", "run-back-asked": "took the test shops back a version", "run-cancelled": "took back a run before it started",
   "update-send-asked": "sent the next update to every shop", "update-back-asked": "took every shop back one update", "update-send-cancelled": "took back an update before it left",
   "email-paused": "paused one of Colophon’s emails", "email-resumed": "started one of Colophon’s emails again", "email-words": "put their own words in one of Colophon’s emails", "email-words-usual": "went back to an email’s usual words",
+  "sending-on": "switched Colophon’s emails on", "sending-off": "switched Colophon’s emails off", "waiting-emails-sent": "sent emails that had waited", "waiting-emails-dropped": "let go of emails that had waited",
   "site-line-on": "put a line on Colophon’s website", "site-line-off": "took the line off Colophon’s website",
   "opening-force-resume": "started a stuck shop opening again", "opening-resend-welcome": "resent a shop's welcome email",
 };
@@ -3420,7 +3423,7 @@ function route() {
 }
 // A question belongs to the page it was asked on: Back is a no.
 window.addEventListener("hashchange", () => { dropQuestion?.(); route(); });
-const ON_OPEN = { "messages-auto": () => messagesDesk.openAutos(), "messages-readers": () => messagesDesk.openReaders(), "messages-site": () => siteLinePage.open(), flags: () => openFeatures(), live: () => openLive(), day: () => { dayPage.open(); if (mail.tickets.status !== "open") readOpenTickets().then(() => dayPage.update()).catch(() => {}); }, ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), "help-pages": () => helpPagesPage.open(), staying: () => stayingPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
+const ON_OPEN = { "messages-auto": () => messagesDesk.openAutos(), "messages-readers": () => messagesDesk.openReaders(), "messages-site": () => siteLinePage.open(), flags: () => openFeatures(), live: () => openLive(), day: () => { dayPage.open(); if (mail.tickets.status !== "open") readOpenTickets().then(() => dayPage.update()).catch(() => {}); }, ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), "help-pages": () => helpPagesPage.open(), staying: () => stayingPage.open(), "email-setup": () => emailSetupPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 
@@ -4882,14 +4885,14 @@ async function loadEmails() {
     fill($("#emails-banner"), page.sending ? (page.stopped ? el("div", { className: "cr-banner cr-release-stop", role: "status" },
       el("div", { className: "cr-grow" },
         el("p", { className: "cr-banner-title", textContent: "Colophon's emails have stopped going out" }),
-        el("p", { className: "cr-banner-words", textContent: `${plural(page.stopped.failed, "email")} didn't go out since ${when(page.stopped.since)}, and none has gone out since. They're tried again by themselves.` })),
-      el("a", { className: "rp-btn rp-btn-primary rp-btn-sm", href: "#deliverability", textContent: "See email health" })) : null)
+        el("p", { className: "cr-banner-words", textContent: `${plural(page.stopped.failed, "email")} didn't go out since ${when(page.stopped.since)}, and none has gone out since. ${page.waiting ? `${page.waiting === 1 ? "It waits" : "They wait"} and ${page.waiting === 1 ? "is" : "are"} tried again.` : ""}`.trim() })),
+      el("a", { className: "rp-btn rp-btn-primary rp-btn-sm", href: page.waiting ? "#email-setup" : "#deliverability", textContent: page.waiting ? "See them" : "See email health" })) : null)
       : el("div", { className: "cr-banner cr-email-off", role: "status" },
         el("div", { className: "cr-grow" },
           el("p", { className: "cr-banner-title", textContent: "Colophon's emails aren't going out yet" }),
           el("p", { className: "cr-banner-words", textContent: "Switch on the notifications mailbox. Sign-in codes and bills wait until then." })),
-        el("a", { className: "rp-btn rp-btn-primary rp-btn-sm", href: "#launch", textContent: "How to switch it on" })));
-    lineOf("emails", !page.sending ? "Nothing goes out until the mailbox is on" : page.totals.failed ? `${plural(page.totals.failed, "email")} didn’t go out this month, and ${page.totals.failed === 1 ? "is" : "are"} tried again` : `${plural(page.totals.sent, "email")} went out in ${page.days} days`);
+        el("a", { className: "rp-btn rp-btn-primary rp-btn-sm", href: "#email-setup", textContent: "How to switch it on" })));
+    lineOf("emails", !page.sending ? "Nothing goes out until the mailbox is on" : page.totals.failed ? `${plural(page.totals.failed, "email")} didn’t go out this month${page.waiting ? `. ${page.waiting} still ${page.waiting === 1 ? "waits" : "wait"}` : ""}` : `${plural(page.totals.sent, "email")} went out in ${page.days} days`);
     todayExtras.emails = moreNeeds({ emails: page, when }).emails;
     renderToday();
     setBadge("emails", page.stopped ? 1 : 0);

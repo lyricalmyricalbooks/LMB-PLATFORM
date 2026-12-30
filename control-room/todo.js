@@ -196,7 +196,8 @@ const PLATFORM = {
   letter: (n) => ({ rank: n.what === "lost" ? 10 : 16, action: n.what === "look" ? "Look" : "Open", mark: "inbox",
     title: n.what === "look" ? "The first few have your message" : n.what === "lost" ? "Some of your message didn’t arrive" : "Every message is stopped",
     why: n.what === "look" ? `“${n.title}” waits for your yes to go to the other ${n.count}.` : n.what === "lost" ? `${plural(n.count, "email")} of “${n.title}” couldn’t be delivered.` : `${plural(n.count, "message")} ${n.count === 1 ? "is" : "are"} held back until you let them go.` }),
-  emails: (n) => ({ rank: 0, title: "Emails have stopped going out", why: sentence(n.words.split(": ").slice(1).join(": ") || n.words), action: "See why", mark: "inbox" }),
+  emails: (n) => n.held ? { rank: 22, title: `${plural(n.held, "older email")} from Colophon ${n.held === 1 ? "waits" : "wait"} for your yes`, why: `${n.held === 1 ? "It" : "They"} couldn’t go out in time. Send ${n.held === 1 ? "it" : "them"}, or let ${n.held === 1 ? "it" : "them"} go.`, action: "Look", mark: "inbox" }
+    : n.off ? { rank: 1, title: "Colophon’s emails are off", why: `${plural(n.off, "email")} ${n.off === 1 ? "waits" : "wait"} for it, and nobody gets a sign-in code.`, action: "Switch it on", mark: "inbox" } : ({ rank: 0, title: "Emails have stopped going out", why: sentence(n.words.split(": ").slice(1).join(": ") || n.words), action: "See why", mark: "inbox" }),
   recovery: (n) => ({ rank: 9, title: n.count === 1 ? "Someone lost their way in" : `${n.count} people lost their way in`, why: "Check it’s really them, then let them back in.", action: "Check", mark: "inbox" }),
   signup: (n) => ({ rank: 5, title: n.count === 1 ? "A new shop is stuck being made" : `${n.count} new shops are stuck being made`, why: "They signed up and are waiting.", action: "See it", mark: "shops" }),
   reach: (n) => ({ rank: 33, title: `Write to ${n.name}${n.first ? "" : " again"}`, why: n.note ? sentence(n.note) : "You asked to be reminded today.", action: "Open", mark: "inbox" }),
@@ -216,7 +217,9 @@ export function moreNeeds({ testShops = null, emails = null, asks = null, when, 
   const last = testShops?.[0]?.lastUpdate;
   return {
     update: last && !last.ok ? { kind: "update", words: `Last update to shops failed: ${last.version ?? "the newest update"} didn't pass on the test shops`, go: "#updates" } : null,
-    emails: emails?.stopped ? [{ kind: "emails", words: `Colophon's emails have stopped going out: ${plural(emails.stopped.failed, "email")} didn't go out since ${when(emails.stopped.since)}`, go: "#emails" }] : [],
+    emails: emails?.stopped ? [{ kind: "emails", words: `Colophon's emails have stopped going out: ${plural(emails.stopped.failed, "email")} didn't go out since ${when(emails.stopped.since)}`, go: "#email-setup" }]
+      : emails && !emails.sending && emails.waiting ? [{ kind: "emails", off: emails.waiting, words: `Colophon’s emails are off: ${plural(emails.waiting, "email")} ${emails.waiting === 1 ? "waits" : "wait"} for it`, go: "#email-setup" }]
+      : emails?.held ? [{ kind: "emails", held: emails.held, words: `${plural(emails.held, "older email")} from Colophon ${emails.held === 1 ? "waits" : "wait"} for your yes`, go: "#email-setup" }] : [],
     approvals: (asks ?? []).map((a) => ({ kind: "approval", shopId: a.shopId, words: a.typeId
       ? `${a.pressName} asks to sell ${inSentence(a.name)}: ${a.note ? `“${a.note}”` : "no note"}${a.askedAt ? `, asked ${dateOnly(a.askedAt)}` : ""}`
       : `${a.pressName}: couldn't read its product checks` })),

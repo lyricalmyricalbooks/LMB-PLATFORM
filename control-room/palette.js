@@ -67,7 +67,7 @@ export const GROUPS = [
     { words: "By itself", pages: [["autopilot", "Autopilot"], ["automatic", "Daily jobs"]] },
     { words: "Updates", pages: [["updates"]] },
     { words: "Safety", pages: [["backups", "Backups"], ["domains-watch", "Web addresses"], ["errors", "Errors"], ["runbook", "Emergency"], ["payments", "Move card payments", "runbook"], ["breaches", "Privacy breaches", "runbook"], ["activity", "History"]] },
-    { words: "Launch", pages: [["launch"]] },
+    { words: "Set up", pages: [["launch", "Launch steps"], ["email-setup", "Email"]] },
   ] },
 ].map((group) => ({ ...group, pages: group.tabs.flatMap((tab) => tab.pages.map(([id]) => id)) }));
 
@@ -144,6 +144,7 @@ export const PLACES = Object.freeze([
   { words: "Move every shop’s card payments", go: "payments", group: "Behind the scenes", keywords: "emergency payments stripe square move all outage paused" },
   { words: "Privacy breaches", go: "breaches", group: "Behind the scenes", keywords: "breach register pipeda gdpr 72h privacy commissioner" },
   { words: "History", go: "activity", group: "Behind the scenes", keywords: "activity audit log who changed what since yesterday team roles" },
+  { words: "Get email going", go: "email-setup", group: "Behind the scenes", keywords: "set up email switch on gmail google workspace mailbox admin delegation spf dkim dmarc mx lines waiting didn’t go out stuck outbox failed retry codes not arriving" },
   { words: "Launch steps", go: "launch", group: "Behind the scenes", keywords: "launch checklist preflight walkthrough domain google ready to open" },
 ]);
 

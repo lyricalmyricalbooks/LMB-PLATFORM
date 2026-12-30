@@ -80,6 +80,18 @@ Why it works this way: `docs/decisions/2026-12-28-messages.md`.
   comes down by itself after its last day in Toronto, and shows on the French pages only when it was written in French.
 - **Stop every message** is `platformState/letterPause`. Bills, sign-in and order emails don't go through here.
 
+## Email setup, and emails that had to wait (30 December 2026)
+
+Why it works this way: `docs/decisions/2026-12-30-email-from-the-control-room.md`.
+
+- **Set up › Email** (`#email-setup`; `emailSetup.js`, `ui/emailSetupPage.js`): the five steps to get Colophon's emails going.
+  `services/email/setupCheck.js` looks at the domain's lines and asks Google for the same token every send starts with;
+  looking never sends. The switch (`services/email/switch.js`, record `emailSending`) turns on only when Google says yes.
+- **Emails that couldn't go out** are kept in `emailWaiting` (`services/email/waiting.js`) and tried again by the `letters` job.
+  A new kind of email waits by itself unless it is in `NO_COPY`, pausable, a letter, or goes to the platform's owner. If its
+  words go stale in less than three days, give it a shorter time in `SOONER`.
+- Anything that asks "is email on" asks `emailSwitch.isOn()`, never `GMAIL_SENDING`.
+
 ## Round three (24 December 2026): emails to shops, and Marketing
 
 Plan with pictures: "Build it all". Why it works this way: `docs/decisions/2026-12-24-emails-to-shops.md`.

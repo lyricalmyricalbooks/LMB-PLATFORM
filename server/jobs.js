@@ -81,7 +81,12 @@ export const RUNNERS = Object.freeze({
     const messages = await pressMessages.sweep();
     return starterSites ? { messages, starters: await starterSites.sweep() } : messages;
   },
-  letters: ({ letters }) => () => (letters ? letters.tick() : { idle: true }),
+  // Emails that couldn't go out earlier are tried again here too (services/email/waiting.js).
+  letters: ({ letters, parts }) => async () => {
+    const waited = await parts?.email?.drainOutbox?.();
+    const sent = letters ? await letters.tick() : { idle: true };
+    return waited && Object.values(waited).some(Boolean) ? { ...sent, waited } : sent;
+  },
   // Colophon's own apps are put (back) on the store first, so their alerts always have a listing to go to.
   "app-alerts": ({ appAlerts, parts }) => async () => {
     await parts?.ownApps?.ensure();

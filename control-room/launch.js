@@ -126,12 +126,8 @@ const KEY_STEPS = {
   email: (key) => ({
     title: "Send email from your Google Workspace",
     why: "Sign-in codes, receipts and every email to shops go out from your notifications mailbox.",
-    action: { href: key.getIt, words: "Open Google Admin" },
-    how: [
-      { text: "In Google Admin, allow the platform's mail account to send as your notifications mailbox (the deploy log shows its number)." },
-      settingStep(key),
-      DEPLOY_STEP,
-    ],
+    action: { href: "#email-setup", words: "Set up email" },
+    how: [],
   }),
   "receipt-mail": (key) => ({
     title: "Turn on receipts by email",

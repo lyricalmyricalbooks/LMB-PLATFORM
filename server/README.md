@@ -151,7 +151,9 @@ sign in as that mailbox through the `platform-mail` service account (`services/e
 3. **Allow the mail account to send as the mailbox.** The deploy prints `platform-mail`'s client id. Workspace admin:
    Security › Access and data control › API controls › Manage domain-wide delegation › Add new: that client id, scope
    `https://www.googleapis.com/auth/gmail.send` only.
-4. **Switch it on.** Add `GMAIL_SENDING: "on"` to the repository variable `SERVER_SETTINGS`; the next deploy carries it.
+4. **Switch it on.** In the control room, Behind the scenes › Set up › Email: it checks each step above and has the switch
+   (`services/email/switch.js`). `GMAIL_SENDING: "on"` in the repository variable `SERVER_SETTINGS` does the same from the
+   next deploy, and wins.
    The control room's Launch page shows "Email through Google" ready.
 
 Limits to know: a Workspace mailbox sends about **2,000 emails a day** (10,000 recipients). Over that, Gmail refuses for up

@@ -10,7 +10,7 @@ import { createPracticeInbox } from "../demo/practiceMail.js";
  * the tests read through `list`), and sends it through the real email service into `inbox`. A template that can't be
  * written (a kind with no template) is only recorded, and `log` says so.
  */
-export function practicePlatformEmail({ env = {}, registry, inbox = createPracticeInbox(), log = () => {}, ownWords = null, now = () => new Date() }) {
+export function practicePlatformEmail({ env = {}, registry, inbox = createPracticeInbox(), log = () => {}, ownWords = null, waiting = null, now = () => new Date() }) {
   const recorded = fakePlatformEmail();
   // The control room's sent log for these (control-room/shopEmails.js and the timeline): one line per email, like the
   // real email service's `emailSent` entries marked `platform`.
@@ -32,6 +32,14 @@ export function practicePlatformEmail({ env = {}, registry, inbox = createPracti
         if (!sentLog.has(key)) sentLog.set(key, { shopId: message?.shopId ?? null, kind: message?.kind, status: "failed", error: String(error?.message ?? error), at: now().toISOString(), platform: true });
         log(`practice inbox: couldn't write the ${message?.kind} email (${error?.message ?? error})`);
       }
+    },
+    /** One that waited, sent because a person asked (control-room/emailSetup.js). */
+    async sendWaitingNow(id) {
+      const item = await waiting?.get(id);
+      if (!item) return { gone: true };
+      inbox.send({ from: "Colophon", to: [item.to], ...item.parts });
+      await waiting.remove(id);
+      return { sent: true };
     },
     /** The emails about one shop, newest first, as the email service's sent log answers. */
     emailLog: {
