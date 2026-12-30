@@ -24,4 +24,5 @@ deploy log and in a setting on GitHub, and nothing said whether any of them had 
 - **Gmail itself is checked** by asking for the mailbox's profile, which the send-only permission can't read: "you may
   not" means Gmail is on in the Google Cloud project, and anything else is said on the page.
 - **Live charging still needs `GMAIL_SENDING` in the server's settings.** The server checks it as it starts, before it can
-  read the switch, and that check stays as strict as it was. The Launch page says so on its live step.
+  read the switch, and that check stays as strict as it was. The Launch page says so on its live step. Once running, the
+  switch in the room is what counts, so emails can be stopped from there with the setting on.

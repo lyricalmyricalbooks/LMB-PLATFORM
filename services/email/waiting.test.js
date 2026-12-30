@@ -125,11 +125,13 @@ test("the control room's row never carries the email's words, and the store writ
   assert.deepEqual(asked, ["emailWaiting/billing_a_b", "emailWaiting/billing_a_b", ["emailWaiting", { where: [["nextAt", "<=", "2026-12-29"]], limit: 5 }]]);
 });
 
-test("the switch: the server's setting wins, else the control room's record, and an unread record keeps the last answer", async () => {
+test("the switch: the control room's record, else the server's setting, and an unread record keeps the last answer", async () => {
   let ms = 0;
   let record = { on: true };
   const state = { get: async () => { if (record === "down") throw new Error("down"); return record; }, set: async (_, value) => { record = value; } };
-  assert.equal(await createEmailSwitch({ env: { GMAIL_SENDING: "on" }, state: { get: async () => ({ on: false }) } }).isOn(), true);
+  assert.equal(await createEmailSwitch({ env: { GMAIL_SENDING: "on" }, state: { get: async () => ({ on: false }) } }).isOn(), false);
+  assert.equal(await createEmailSwitch({ env: { GMAIL_SENDING: "on" }, state: { get: async () => null } }).isOn(), true);
+  assert.equal(await createEmailSwitch({ env: { GMAIL_SENDING: "on" }, state: { get: async () => { throw new Error("down"); } } }).isOn(), true);
   assert.equal(await createEmailSwitch({ env: {} }).isOn(), false);
   const s = createEmailSwitch({ env: {}, state, now: () => new Date(ms) });
   assert.equal(await s.isOn(), true);

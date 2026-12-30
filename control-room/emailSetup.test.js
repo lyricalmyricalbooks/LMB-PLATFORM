@@ -56,8 +56,9 @@ test("the switch asks Google again and stays off until it says yes; each press i
   await assert.rejects(w.ask("/switch", { on: "yes" }), { status: 400 });
   assert.equal((await w.ask("/switch", { on: false })).on, false);
   assert.deepEqual((await w.activity.list()).map((e) => e.what).sort(), ["sending-off", "sending-on"]);
-  // On in the server's own settings: nothing to switch here.
-  await assert.rejects((await world({ env: { GMAIL_SENDING: "on" } })).ask("/switch", { on: false }), { status: 409 });
+  // On in the server's own settings: it can still be stopped from here.
+  const set = await world({ env: { GMAIL_SENDING: "on" } });
+  assert.equal((await set.ask("/switch", { on: false })).on, false);
 });
 
 test("what waits: sent or let go when a person says so, never while email is off, and never with its words", async () => {

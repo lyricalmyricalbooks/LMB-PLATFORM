@@ -31,7 +31,7 @@ export function createEmailSetup({ admins, email, emailSwitch, waiting, check, s
   const view = async (checked) => {
     const [on, record, items] = await Promise.all([emailSwitch.isOn({ fresh: true }), emailSwitch.record().catch(() => null), waiting.list()]);
     return {
-      on, bySetting: emailSwitch.bySetting, since: !emailSwitch.bySetting && record?.on === on ? record?.at ?? null : null,
+      on, since: record?.on === on ? record?.at ?? null : null,
       mailbox: email.settings.senderEmail, support: email.settings.supportEmail,
       checked: checked ?? (await state.get(CHECK_RECORD)),
       waiting: items.map(waitingRow).sort((a, b) => (a.since < b.since ? 1 : -1)),
@@ -52,7 +52,6 @@ export function createEmailSetup({ admins, email, emailSwitch, waiting, check, s
     async turn(claims, { on } = {}) {
       const by = adminOf(claims, admins, now().getTime());
       if (typeof on !== "boolean") throw new ControlError(400, "Choose on or off.");
-      if (emailSwitch.bySetting) throw new ControlError(409, "Email is on in the server's own settings, so it can't be switched here.");
       if (on === (await emailSwitch.isOn({ fresh: true }))) return view();
       let checked;
       if (on) {

@@ -103,7 +103,6 @@ export function createEmailSetupPage({ el, api, host, unread, waiting, say, askY
       el("div", { className: "cr-actions" }, out("https://admin.google.com/ac/owl/domainwidedelegation", "Open Google Admin", step.done ? "secondary" : "primary"))].filter(Boolean);
     const said = trouble();
     if (step.id === "switch") {
-      if (view.bySetting) return [el("p", { textContent: "It’s on in the server’s own settings." })];
       const gaps = (checked?.lines ?? []).filter((line) => line.state === "missing").length;
       const soon = view.waiting.filter((one) => one.state !== "held").length;
       return [
