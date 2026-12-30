@@ -31,11 +31,23 @@ test("connected, half done and not connected; a shared key alone doesn’t count
   assert.equal(standing(meta, { SOCIAL_TOKEN_KEY: "x", META_APP_ID: "x", META_APP_SECRET: "y", SOCIAL_ENABLED: "TRUE" }).state, "on");
 });
 
+test("a company isn’t connected until the setting that opens it to shops is on too", () => {
+  const ready = (id, settings) => {
+    const item = all.find((one) => one.id === id);
+    return standing(item, { ...Object.fromEntries([...item.keys, ...(item.extra ?? [])].map((key) => [key.env, "x"])), ...settings }).state;
+  };
+  assert.deepEqual([ready("google", {}), ready("google", { GOOGLE_CONNECT_ENABLED: "true" })], ["part", "on"]);
+  assert.deepEqual([ready("quickbooks", {}), ready("quickbooks", { ACCOUNTING_ENABLED: "true" })], ["part", "on"]);
+  const ebay = { SOCIAL_ENABLED: "true", EBAY_RUNAME: "x" };
+  assert.deepEqual([ready("ebay", ebay), ready("ebay", { ...ebay, MARKETPLACE_PLACES: "amazon" }), ready("ebay", { ...ebay, MARKETPLACE_PLACES: "Amazon, eBay" })], ["part", "part", "on"]);
+  assert.equal(ready("plaid", { PLAID_ENV: "sandbox", ...Object.fromEntries(all.find((one) => one.id === "plaid").settings.slice(0, 1).map((one) => [one.env, one.value])) }), "part", "pretend banks aren’t connected");
+});
+
 test("no key’s value ever leaves the server, and only the owner reads the page", async () => {
   const env = Object.fromEntries(SECRETS.map((key) => [key.env, `value-of-${key.secret}-sk_live_1`]));
   const view = await desk(env).read(admin);
   assert.ok(!JSON.stringify(view).includes("value-of"));
-  assert.equal(find(view, "google").state, "on");
+  assert.equal(find(view, "google").state, "part", "the keys alone don’t open it to shops");
   await assert.rejects(desk(env).read(claims("someone@example.com")), { status: 403 });
 });
 
@@ -44,8 +56,8 @@ test("shops using each are counted, stopped ones are said, and a count that can�
     googleConnections: [{ path: "googleConnections/a", data: { sealed: true } }, { path: "googleConnections/b", data: { sealed: true, revokedAt: NOW } }],
     socialConnections: [{ data: { shopId: "a", network: "pinterest" } }, { data: { shopId: "a", network: "pinterest" } }, { data: { shopId: "b", network: "pinterest", disconnectedAt: NOW } }],
   })[name] ?? [];
-  const view = await desk({}, { platform: { query }, stopped: async () => [{ app: "google" }] }).read(admin);
-  assert.deepEqual([find(view, "google").shops, find(view, "google").stopped, find(view, "pinterest").shops, find(view, "slack").shops], [1, 1, 1, null]);
+  const view = await desk({}, { platform: { query }, stopped: async () => [{ app: "google" }, { app: "social", network: "pinterest" }, { app: "social", network: "meta" }] }).read(admin);
+  assert.deepEqual([find(view, "google").shops, find(view, "google").stopped, find(view, "pinterest").shops, find(view, "slack").shops, find(view, "pinterest").stopped, find(view, "tiktok").stopped], [1, 1, 1, null, 1, 0]);
   const broken = await desk({}, { platform: { query: async () => { throw new Error("no"); } }, stopped: async () => { throw new Error("no"); } }).read(admin);
   assert.deepEqual([find(broken, "google").shops, find(broken, "google").stopped], [null, 0]);
 });

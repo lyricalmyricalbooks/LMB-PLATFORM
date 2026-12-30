@@ -120,7 +120,7 @@ import { checkSending } from "../services/email/setupCheck.js";
 import { createEmailSetup, emailSetupRoutes } from "../control-room/emailSetup.js";
 import { createPeopleDesk, peopleRoutes, personId } from "../control-room/peopleDesk.js";
 import { createBlockList } from "../signup/blockList.js";
-import { createHelpers, helperRoutes } from "../control-room/helpers.js";
+import { TEAM_RECORD, createHelpers, helperRoutes } from "../control-room/helpers.js";
 import { handleShopEmail } from "../services/email/http.js";
 import { liveSettings, platformSettings } from "../services/settings.js";
 import { createLimits } from "../signup/limits.js";
@@ -162,7 +162,9 @@ import { createMoneyMonth, moneyMonthRoutes } from "../control-room/moneyMonth.j
 import { createDisputes, disputeRoutes } from "../control-room/disputes.js";
 import { createReports, reportPublicRoutes, reportRoutes } from "../control-room/reports.js";
 import { createTakeDowns, takeDownRoutes } from "../control-room/takeDowns.js";
-import { createPrivacyDesk, forgetPerson, privacyRoutes } from "../control-room/privacyDesk.js";
+import { createPrivacyDesk, privacyRoutes, stopNewsFor } from "../control-room/privacyDesk.js";
+import { createEverything } from "../control-room/everythingAbout.js";
+import { createForget } from "../control-room/forgetPerson.js";
 import { createShopBasics, shopBasicsRoutes } from "../control-room/shopBasics.js";
 import { shopSalesRoutes } from "../control-room/salesMonths.js";
 import { bookRoutes, createBooks } from "../control-room/books.js";
@@ -630,12 +632,22 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const helpers = createHelpers({ admins, state: platformState, activity, backupPerson: () => people.backupPerson, now });
   const peopleDesk = createPeopleDesk({
     admins, registry, accounts: stores.accounts, memberships: accountStores.memberships, teamInvites: accountStores.invites, signups: stores.signups, presses: firestoreFrontDoorStores(platform).presses,
-    waitlist, invites, support: supportStore, reports: reportStore, recoveries: recoveryStore, devices: firestoreDevices(platform), emailLog: sentLog, waiting: waitingEmails, email, authUsers: platformAuthUsers({ fetch, token, projectId }),
+    waitlist, invites, support: supportStore, recoveries: recoveryStore, devices: firestoreDevices(platform), emailLog: sentLog, waiting: waitingEmails, email, authUsers: platformAuthUsers({ fetch, token, projectId }),
     blockList, notes: personNotes, platformDomain: settings.senderEmail.split("@")[1] ?? "", activity, now,
   });
   const shopBasics = createShopBasics({ admins, registry, billing, signups: stores.signups, auditLog, activity, now });
-  const privacyDesk = createPrivacyDesk({ admins, registry, store: firestorePrivacyRequests(platform), everything: peopleDesk.everything, accountOf: peopleDesk.accountOf, deletion, email, activity, platform: settings.platformName, now,
-    forget: forgetPerson({ waitlist, presses: firestoreFrontDoorStores(platform).presses, stagedFiles, notes: (address) => personNotes.remove(personId(address)) }) });
+  // What is held about one person, and deleting it, each part found by their address (everythingAbout.js, forgetPerson.js).
+  const roomTeam = async () => [...((await platformState.get(TEAM_RECORD))?.people ?? []).map((one) => one.email), people.backupPerson].filter(Boolean);
+  const held = {
+    accounts: stores.accounts, signups: stores.signups, presses: firestoreFrontDoorStores(platform).presses, registry, memberships: accountStores.memberships, devices: firestoreDevices(platform), waitlist, invites: inviteStore, teamInvites: accountStores.invites,
+    notes: personNotes, emailLog: sentLog, apps: appStore, blockList, team: roomTeam, admins,
+  };
+  const privacyStore = firestorePrivacyRequests(platform);
+  const privacyDesk = createPrivacyDesk({
+    admins, registry, store: privacyStore, email, activity, platform: settings.platformName, now,
+    everything: createEverything({ ...held, support: supportStore, recoveries: recoveryStore, reports: { list: () => reportStore.list() }, plans: billingStores.subscriptions, requests: privacyStore }),
+    forget: createForget({ ...held, shopData, deletion, stagedFiles, email }), stopNews: stopNewsFor({ registry, auditLog, state: platformState, waitlist }),
+  });
   const emailSetup = createEmailSetup({
     admins, email, emailSwitch, waiting: waitingEmails, state: platformState, activity, now,
     check: () => checkSending({ fetch, token, account: mailAccount(env), mailbox: settings.senderEmail, resolver: { resolveMx, resolveTxt }, reports: settings.supportEmail, audience: settings.platformUrl }),

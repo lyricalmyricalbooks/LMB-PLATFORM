@@ -223,3 +223,5 @@
 .rp.cl .cr-write-part { display: grid; gap: 16px; }
 .rp.cl .cr-write-part[hidden] { display: none; }
 .rp.cl .cr-steps-taken { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 6px; font-size: 14px; color: var(--rp-text-muted); }
+.rp.cl .cr-board-tile .cr-row-more .rp-select { background-color: var(--rp-surface); }
+@media (max-width: 480px) { .rp.cl .cr-todo-top { flex-wrap: wrap; } .rp.cl .cr-todo-top h2 { white-space: nowrap; } }

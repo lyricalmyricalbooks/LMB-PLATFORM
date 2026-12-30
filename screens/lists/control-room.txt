@@ -59,7 +59,7 @@ ask:control-room/ui/peoplePage.js#drawPerson/ask[Sign * out of Colophon on every
 ask:control-room/ui/peoplePage.js#shut/ask[Let * start a shop again?]
 ask:control-room/ui/plannedWorkUi.js#draw/ask[Call it off, and email the * you told?]
 ask:control-room/ui/plannedWorkUi.js#form/ask[Email * about work on *?]
-ask:control-room/ui/privacyPage.js#fill/ask[Delete * from Colophon? It can’t be undone.*]
+ask:control-room/ui/privacyPage.js#fill/ask[Delete * from Colophon? It can’t be undone.]
 ask:control-room/ui/privacyPage.js#send/ask[Mark it as answered without an email? Use it when you alread]
 ask:control-room/ui/siteLineUi.js#draw/ask[Put this at the top of Colophon’s website? Everyone who visi]
 ask:control-room/ui/teamPage.js#addTile/ask[Make * an owner? They can do everything you can: money, pric]

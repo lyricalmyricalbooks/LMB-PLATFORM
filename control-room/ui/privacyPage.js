@@ -13,6 +13,8 @@ export const ASKS = Object.freeze({
   other: { pick: "Something else", row: "" },
 });
 const WAYS = { email: "By email", account: "From their account page", letter: "By letter", phone: "By phone", other: "Another way" };
+/** What a delete took away, by the part it says it did (forgetPerson.js). */
+const GONE = { account: "their account and sign-ins", line: "their place on the waiting list", setups: "the shop they had started", teams: "their place at a shop", invites: "their invites to a team", notes: "your notes about them", mail: "our copies of emails to them" };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** How long is left, as [level, words]. */
 export function leftWords(left) {
@@ -21,19 +23,19 @@ export function leftWords(left) {
   return [left <= 7 ? "warn" : "none", `${plural(left, "day")} left`];
 }
 
-/** The answer to start from, by what they asked. `me` signs it. */
-export function answerWords({ what, erased = null, french = false, shop = "" }) {
+/** The answer to start from, by what they asked. What stays is said as it is: nothing is kept that this leaves out. */
+export function answerWords({ what, erased = null, stopped = null, french = false, shop = "" }) {
   const w = french ? {
     copy: "Vous nous avez demandé ce que nous conservons à votre sujet. Tout est ci-dessous.",
-    delete: erased ? "Nous vous avons supprimé, comme vous l’avez demandé. Nous gardons seulement ce que la loi nous demande de garder : les factures, et la preuve de votre accord à nos conditions." : "",
+    delete: erased?.finished ? "Nous vous avons supprimé, comme vous l’avez demandé. Nous gardons les factures, la preuve de votre accord à nos conditions, ce que vous nous avez écrit et nos réponses, et l’historique de toute boutique où vous avez travaillé. Cette demande est effacée après deux ans." : "",
     correct: "Nous avons corrigé ce que vous nous avez signalé.",
-    stop: "Nous ne vous enverrons plus de nouvelles. Vous recevrez encore les messages sur votre compte, si vous en avez un.",
+    stop: stopped ? "Nous ne vous enverrons plus de nouvelles. Vous recevrez encore les messages sur votre compte, si vous en avez un." : "",
     shopper: `Vous avez acheté chez ${shop}, qui décide de ce qui est conservé au sujet de ses clients. Nous lui avons transmis votre demande.`,
   } : {
     copy: "You asked what we hold about you. It’s all below.",
-    delete: erased ? "We’ve deleted you, as you asked. We keep only what the law asks us to: bills, and the proof that you agreed to our terms." : "",
+    delete: erased?.finished ? "We’ve deleted you, as you asked. We keep bills, the proof that you agreed to our terms, what you wrote to us and our answers, and the history of any shop you worked on. This request is erased after two years." : "",
     correct: "We’ve put right what you told us about.",
-    stop: "We won’t send you news any more. If you have an account, you’ll still get the messages about it.",
+    stop: stopped ? "We won’t send you news any more. If you have an account, you’ll still get the messages about it." : "",
     shopper: `You bought from ${shop}, and it decides what is kept about its shoppers. We’ve passed your request on to it.`,
   };
   return w[what] ?? "";
@@ -107,26 +109,29 @@ export function createPrivacyPage({ el, api, host, addButton, day, unread, waiti
     }));
     const theirs = press("Open their page", "secondary", () => { closeDrawer(); openPerson(row.email); });
     const step = (title, words, ...kids) => el("section", { className: "cr-fix-what" }, el("h3", { textContent: title }), words ? el("p", { textContent: words }) : null, ...kids);
-    if (row.what === "copy") return step("Look at it first", "One page with everything Colophon holds about them. Your private notes and what you wrote to them are in it.", el("div", { className: "cr-card-actions" }, look));
+    if (row.what === "copy") return step("Look at it first", "One page with everything Colophon holds about them. Your private notes and what you wrote to them are in it. Why somebody is blocked is not.", el("div", { className: "cr-card-actions" }, look));
     if (row.what === "correct") return step("Put it right", "Their page shows what Colophon holds. A shop’s name or address is changed on the shop’s own page.", el("div", { className: "cr-card-actions" }, theirs, look));
-    if (row.what === "stop") return step("Take them off", "Messages, Who hears from you, has everybody who gets news.", el("div", { className: "cr-card-actions" }, press("Who hears from you", "secondary", () => { closeDrawer(); location.hash = "messages-readers"; })));
+    if (row.what === "stop") {
+      if (row.stopped) return step("Their news is stopped", [row.stopped.shops ? `For ${plural(row.stopped.shops, "shop")} of theirs` : null, row.stopped.line ? "On the waiting list" : null].filter(Boolean).join(". ").concat(".").replace(/^\.$/, "They weren’t getting any."));
+      return step("Stop it first", "They’re taken off for every shop of theirs, and on the waiting list. Emails about their account still go.", el("div", { className: "cr-card-actions" }, press("Stop their news", "primary", trying(said, async () => { await call("stop", { id: row.id }); say("Their news is stopped. Now tell them."); await again(row.id); }))));
+    }
     if (row.what === "shopper") return step(`Tell ${row.shopName ?? "the shop"}`, "It answers for its own shoppers, and has the tools to do it.", el("div", { className: "cr-card-actions" }, press("Write to the shop", "secondary", () => writeTo({ shopId: row.shopId, name: row.shopName }, shopWords(row), () => detail(row)))));
     if (row.what !== "delete") return null;
-    if (row.erased) return step("Deleted", `On ${day(row.erased.at)}: ${[row.erased.account ? "their account" : null, row.erased.line ? "their place on the waiting list" : null, row.erased.setups ? "the shop they had started" : null, "your notes about them"].filter(Boolean).join(", ")}.`);
+    if (row.erased?.finished) return step("Deleted", `On ${day(row.erased.at)}: ${Object.entries(GONE).filter(([part]) => row.erased[part]).map(([, words]) => words).join(", ") || "nothing was left to delete"}.`);
     const about = el("div", {}, el("p", { textContent: "Reading what they have…" }));
+    const kept = (words, items) => el("p", {}, el("strong", { textContent: `${words}: ` }), `${items.map((item, i) => (i ? item[0].toLowerCase() + item.slice(1) : item)).join("; ")}.`);
     const fill = async () => {
       try {
         const plan = await call("plan", { id: row.id });
-        const goes = [plan.hasAccount ? "Their account and sign-ins" : null, ...plan.leaving.map((shop) => `Their place on ${shop.pressName}’s team`), plan.onList ? "Their place on the waiting list" : null, plan.setups ? "The shop they started and didn’t open" : null, plan.notes ? plural(plan.notes, "private note") : null].filter(Boolean);
-        if (plan.blockers.length) {
-          about.replaceChildren(el("p", { textContent: `They’re the only owner of ${plan.blockers.map((shop) => shop.pressName).join(", ")}. They make somebody else an owner, or the shop closes, first.` }),
-            el("div", { className: "cr-card-actions" }, theirs));
+        const { goes, stays, blockers } = plan;
+        if (blockers.length) {
+          about.replaceChildren(el("p", { textContent: "Something is in the way:" }), el("ul", {}, ...blockers.map((one) => el("li", { textContent: one.words }))), el("div", { className: "cr-card-actions" }, theirs));
           return;
         }
         const typed = el("input", { className: "rp-input", autocomplete: "off", placeholder: row.email });
-        about.replaceChildren(facts({ el }, [["Goes", goes.join(". ") || "Nothing but this request is held about them"], ["Stays", "Bills, the proof that they agreed to your terms, and what they wrote to you"]]),
-          ...(goes.length ? [field("Type their address to confirm", typed), el("div", { className: "cr-card-actions" }, press("Delete them", "danger", trying(said, async () => {
-            if (!(await askYes(`Delete ${row.email} from Colophon? It can’t be undone.${plan.hasAccount ? " They get an email that says it’s done." : ""}`, { yes: "Delete them" }))) return;
+        about.replaceChildren(row.erased ? el("p", { textContent: "It stopped partway. Delete them again to finish it." }) : "", kept("Goes", goes.length ? goes : ["Nothing more is held about them"]), kept("Stays", stays),
+          ...(goes.length || row.erased ? [field("Type their address to confirm", typed), el("div", { className: "cr-card-actions" }, press("Delete them", "danger", trying(said, async () => {
+            if (!(await askYes(`Delete ${row.email} from Colophon? It can’t be undone.`, { yes: "Delete them" }))) return;
             await call("erase", { id: row.id, confirmEmail: typed.value });
             say("They’re deleted. Now tell them.");
             await again(row.id);
@@ -150,8 +155,8 @@ export function createPrivacyPage({ el, api, host, addButton, day, unread, waiti
     }
     let french = false;
     let own = false;
-    const start = () => answerWords({ what: row.what, erased: row.erased, french, shop: row.shopName ?? "" });
-    const letter = el("textarea", { className: "rp-textarea", rows: 6, maxLength: 5000, value: start(), placeholder: row.what === "delete" && !row.erased ? "Delete them first, and your answer is written here." : "" });
+    const start = () => answerWords({ what: row.what, erased: row.erased, stopped: row.stopped, french, shop: row.shopName ?? "" });
+    const letter = el("textarea", { className: "rp-textarea", rows: 6, maxLength: 5000, value: start(), placeholder: row.what === "delete" && !row.erased?.finished ? "Delete them first, and your answer is written here." : row.what === "stop" && !row.stopped ? "Stop their news first, and your answer is written here." : "" });
     letter.addEventListener("input", () => { own = true; });
     const copy = el("input", { type: "checkbox", checked: true });
     const speak = el("div", {});

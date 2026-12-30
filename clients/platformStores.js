@@ -251,6 +251,7 @@ export function firestoreAccountStores(firestore) {
     invites: {
       get: (id) => firestore.get(`teamInvites/${safe(id)}`),
       set: (id, row) => firestore.set(`teamInvites/${safe(id)}`, row),
+      remove: async (id) => void (await firestore.remove(`teamInvites/${safe(id)}`)),
       listByShop: async (shopId) => rowsOf(await firestore.query("teamInvites", { where: [["shopId", "==", shopId]], limit: 1000 })),
       listByEmail: async (email) => rowsOf(await firestore.query("teamInvites", { where: [["email", "==", email]], limit: 1000 })),
     },

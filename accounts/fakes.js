@@ -29,6 +29,7 @@ export function fakeAccountStores() {
       rows: invites,
       get: async (id) => structuredClone(invites.get(id) ?? null),
       set: async (id, row) => void invites.set(id, structuredClone(row)),
+      remove: async (id) => void invites.delete(id),
       listByShop: async (shopId) => structuredClone([...invites.values()].filter((i) => i.shopId === shopId)),
       listByEmail: async (email) => structuredClone([...invites.values()].filter((i) => i.email === email)),
     },

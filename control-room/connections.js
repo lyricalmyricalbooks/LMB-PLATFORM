@@ -24,6 +24,8 @@ const starting = (secrets, ...starts) => secrets.filter(({ env }) => starts.some
 const setting = ({ env, value }) => ({ env, value });
 const SEAL = SOCIAL_SECRETS.filter(({ env }) => env === "SOCIAL_TOKEN_KEY");
 const SOCIAL_ON = { env: "SOCIAL_ENABLED", value: "true" };
+/** MARKETPLACE_PLACES is a list, so both can be in it. */
+const SELLS_ON = (place) => ({ env: "MARKETPLACE_PLACES", value: place, among: true });
 const social = (id, ...starts) => ({ id, keys: [...starting(SOCIAL_SECRETS, ...starts), ...SEAL], settings: [SOCIAL_ON] });
 
 /**
@@ -39,8 +41,8 @@ export const COMPANIES = Object.freeze([
     { id: "open-shops", ask: "openShops" },
   ] },
   { id: "shops", items: [
-    { id: "google", keys: [...GOOGLE_SECRETS], uses: "googleConnections" },
-    { id: "quickbooks", keys: ACCOUNTING_SECRETS.filter(({ env }) => !env.endsWith("_TEST")), uses: "accountingConnections" },
+    { id: "google", keys: [...GOOGLE_SECRETS], settings: [{ env: "GOOGLE_CONNECT_ENABLED", value: "true" }], uses: "googleConnections" },
+    { id: "quickbooks", keys: ACCOUNTING_SECRETS.filter(({ env }) => !env.endsWith("_TEST")), settings: [{ env: "ACCOUNTING_ENABLED", value: "true" }], uses: "accountingConnections" },
     { id: "shippo", keys: [...SHIPPO_SECRETS] },
     { ...social("meta", "META_"), network: ["meta"] },
     { ...social("pinterest", "PINTEREST_"), network: ["pinterest"] },
@@ -48,22 +50,22 @@ export const COMPANIES = Object.freeze([
     { ...social("tiktok-ads", "TIKTOK_ADS"), network: ["tiktokads"] },
     { ...social("snapchat", "SNAPCHAT_"), network: ["snapchat"] },
     { ...social("reddit", "REDDIT_"), network: ["reddit"] },
-    { ...social("ebay", "EBAY_"), extra: MARKETPLACE_SECRETS, settings: [SOCIAL_ON, { env: "EBAY_RUNAME" }], network: ["ebay"] },
-    { ...social("amazon", "AMAZON_"), settings: [SOCIAL_ON, { env: "AMAZON_APP_ID" }], network: ["amazon"] },
+    { ...social("ebay", "EBAY_"), extra: MARKETPLACE_SECRETS, settings: [SOCIAL_ON, SELLS_ON("ebay"), { env: "EBAY_RUNAME" }], network: ["ebay"] },
+    { ...social("amazon", "AMAZON_"), settings: [SOCIAL_ON, SELLS_ON("amazon"), { env: "AMAZON_APP_ID" }], network: ["amazon"] },
     { id: "klaviyo", keys: starting(SIGN_IN_SECRETS, "KLAVIYO_") },
     { id: "mailchimp", keys: starting(SIGN_IN_SECRETS, "MAILCHIMP_") },
     { id: "slack", keys: starting(SIGN_IN_SECRETS, "SLACK_") },
     { id: "discord", keys: starting(SIGN_IN_SECRETS, "DISCORD_") },
   ] },
   { id: "extras", items: [
-    { id: "plaid", keys: [...BANK_FEED_SECRETS], settings: [setting(BANK_FEED_SETTING)] },
+    { id: "plaid", keys: [...BANK_FEED_SECRETS], settings: [setting(BANK_FEED_SETTING), { env: "PLAID_ENV", value: "production" }] },
     { id: "twilio", keys: [...TEXTS_SECRETS], settings: [setting(TEXTS_SETTING), { env: "TWILIO_FROM" }] },
   ] },
 ]);
 
 const SHARED = new Set([...SEAL, ...BILLING_SECRETS].map((key) => key.secret).concat(`${SOCIAL_ON.env}=${SOCIAL_ON.value}`));
 const has = (env, name) => String(env[name] ?? "").trim() !== "";
-const holds = (env, { env: name, value }) => (value ? String(env[name] ?? "").trim().toLowerCase() === value : has(env, name));
+const holds = (env, { env: name, value, among }) => { const held = String(env[name] ?? "").trim().toLowerCase(); return among ? held.split(",").map((one) => one.trim()).includes(value) : value ? held === value : has(env, name); };
 
 /** One company against the server's settings: "on", "part" (some of it is there) or "off", and each thing it needs. */
 export function standing(item, env) {
@@ -96,8 +98,8 @@ export function createConnections({ admins, env = {}, project = null, platform =
         id: group.id,
         items: await Promise.all(group.items.map(async (item) => {
           const at = item.ask ? { state: (await quietly(asks[item.ask], false)) ? "on" : "off", needs: [] } : standing(item, env);
-          const names = item.uses === "googleConnections" ? ["google"] : item.uses ? ["quickbooks"] : null;
-          return { id: item.id, ...at, shops: counts ? counts(item) : null, stopped: names && lost ? lost.filter((one) => names.includes(one.app)).length : 0 };
+          const theirs = (one) => (item.network ? one.app === "social" && item.network.includes(one.network) : item.uses ? one.app === (item.uses === "googleConnections" ? "google" : "quickbooks") : false);
+          return { id: item.id, ...at, shops: counts ? counts(item) : null, stopped: (lost ?? []).filter(theirs).length };
         })),
       })));
       return { groups, project, checkedAt: now().toISOString() };

@@ -47,5 +47,9 @@ test("what can't be a name or a language is refused, and so is anybody but the o
   assert.ok([401, 403].includes((await w.save({ name: "X" }, claims("ana@example.com"))).status));
   await w.registry.updateShop("moth", { status: "closed" });
   assert.equal((await w.save({ name: "X" })).status, 409);
+  await w.registry.updateShop("moth", { status: "live" });
+  await w.stores.signups.set("moth", { shopId: "moth", pressName: "Moht Press", status: "making", done: ["project"] });
+  assert.equal((await w.save({ name: "Moth Press" })).status, 409, "the shop maker is writing that record now");
+  assert.equal((await w.registry.getShop("moth")).pressName, "Moht Press");
   assert.equal(cleanShopName('Moth\n"Press" <b>'), "Moth Press b");
 });

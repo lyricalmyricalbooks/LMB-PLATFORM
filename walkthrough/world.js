@@ -72,7 +72,7 @@ import { DMARC_LINE } from "../services/email/setupCheck.js";
 import { createEmailSetup, emailSetupRoutes } from "../control-room/emailSetup.js";
 import { createPeopleDesk, peopleRoutes, personId } from "../control-room/peopleDesk.js";
 import { createBlockList } from "../signup/blockList.js";
-import { createHelpers, helperRoutes } from "../control-room/helpers.js";
+import { TEAM_RECORD, createHelpers, helperRoutes } from "../control-room/helpers.js";
 import { fakeStockroomData } from "../services/billing/closingFakes.js";
 import { createClosingSweep } from "../services/billing/closing.js";
 import { closedShopsRoutes, createClosedShops } from "../control-room/closedShops.js";
@@ -101,7 +101,9 @@ import { createMoneyMonth, moneyMonthRoutes } from "../control-room/moneyMonth.j
 import { createDisputes, disputeRoutes } from "../control-room/disputes.js";
 import { createReports, reportPublicRoutes, reportRoutes } from "../control-room/reports.js";
 import { createTakeDowns, takeDownRoutes } from "../control-room/takeDowns.js";
-import { createPrivacyDesk, forgetPerson, privacyRoutes } from "../control-room/privacyDesk.js";
+import { createPrivacyDesk, privacyRoutes, stopNewsFor } from "../control-room/privacyDesk.js";
+import { createEverything } from "../control-room/everythingAbout.js";
+import { createForget } from "../control-room/forgetPerson.js";
 import { createShopBasics, shopBasicsRoutes } from "../control-room/shopBasics.js";
 import { shopSalesRoutes } from "../control-room/salesMonths.js";
 import { bookRoutes, createBooks } from "../control-room/books.js";
@@ -450,12 +452,21 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const helpers = createHelpers({ admins, state: platformState, activity, backupPerson: () => people.backupPerson, now: clock.date });
   const peopleDesk = createPeopleDesk({
     admins, registry, accounts: stores.accounts, memberships: accountStores.memberships, teamInvites: accountStores.invites, signups: stores.signups, presses: frontDoorStores.presses,
-    waitlist, invites: waitlistInvites, support: supportStore, reports: { list: () => reportStore.list() }, recoveries: recoveryStore, devices: deviceStore, emailLog: email.emailLog, waiting: waitingEmails, email, authUsers, blockList, notes: personNotes, activity, now: clock.date,
+    waitlist, invites: waitlistInvites, support: supportStore, recoveries: recoveryStore, devices: deviceStore, emailLog: email.emailLog, waiting: waitingEmails, email, authUsers, blockList, notes: personNotes, activity, now: clock.date,
   });
-  const privacyStore = fakeLetters();
   const shopBasics = createShopBasics({ admins, registry, billing, signups: stores.signups, auditLog, activity, now: clock.date });
-  const privacyDesk = createPrivacyDesk({ admins, registry, store: privacyStore, everything: peopleDesk.everything, accountOf: peopleDesk.accountOf, deletion, email, activity, platform: settings.platformName, now: clock.date,
-    forget: forgetPerson({ waitlist, presses: frontDoorStores.presses, stagedFiles, notes: (address) => personNotes.remove(personId(address)) }) });
+  // What is held about one person, and deleting it, each part found by their address (everythingAbout.js, forgetPerson.js).
+  const roomTeam = async () => [...((await platformState.get(TEAM_RECORD))?.people ?? []).map((one) => one.email), people.backupPerson].filter(Boolean);
+  const held = {
+    accounts: stores.accounts, signups: stores.signups, presses: frontDoorStores.presses, registry, memberships: accountStores.memberships, devices: deviceStore, waitlist, invites: inviteStore, teamInvites: accountStores.invites,
+    notes: personNotes, emailLog: email.emailLog, apps: appStore, blockList, team: roomTeam, admins,
+  };
+  const privacyStore = fakeLetters();
+  const privacyDesk = createPrivacyDesk({
+    admins, registry, store: privacyStore, email, activity, platform: settings.platformName, now: clock.date,
+    everything: createEverything({ ...held, support: supportStore, recoveries: recoveryStore, reports: { list: () => reportStore.list() }, plans: billingDeps.subscriptions, requests: privacyStore }),
+    forget: createForget({ ...held, shopData, deletion, stagedFiles, email }), stopNews: stopNewsFor({ registry, auditLog, state: platformState, waitlist }),
+  });
   const emailSetup = createEmailSetup({ admins, email, emailSwitch, waiting: waitingEmails, state: platformState, activity, now: clock.date, check: async () => {
     const mailbox = email.settings.senderEmail;
     const domain = mailbox.split("@")[1];

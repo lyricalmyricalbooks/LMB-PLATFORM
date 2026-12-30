@@ -9,8 +9,8 @@
 import { TEMPLATES, withIdentity } from "./templates.js";
 import { TEMPLATES_FR } from "./templatesFr.js";
 
-/** Emails whose words carry a way in: only the subject is ever kept (the sent log), and they never wait (waiting.js). */
-export const NO_COPY = Object.freeze(new Set(["sign-in-link", "sign-in-code", "invite", "waitlist-invite", "data-export-ready", "recovery-approved", "recovery-applied", "support-access-request"]));
+/** Emails whose words carry a way in, or everything held about somebody: only the subject is ever kept (the sent log), and they never wait (waiting.js). */
+export const NO_COPY = Object.freeze(new Set(["sign-in-link", "sign-in-code", "invite", "waitlist-invite", "data-export-ready", "recovery-approved", "recovery-applied", "support-access-request", "privacy-answer"]));
 
 export const SECTIONS = Object.freeze([
   ["signing-up", "Signing up"],

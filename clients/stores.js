@@ -10,6 +10,8 @@ export function firestoreSentLog(firestore) {
   return {
     get: (key) => firestore.get(`emailSent/${id(key)}`),
     put: (key, entry) => firestore.set(`emailSent/${id(key)}`, entry),
+    /** One email's copy, for somebody who asked to be deleted (control-room/forgetPerson.js). `key` as the lists give it. */
+    remove: async (key) => void (await firestore.remove(`emailSent/${id(key)}`)),
     async findSent(shopId, kind) {
       const rows = await firestore.query("emailSent", { where: [["shopId", "==", shopId], ["kind", "==", kind], ["status", "==", "sent"]], limit: 1 });
       return rows[0]?.data ?? null;
@@ -360,6 +362,7 @@ export function firestoreInvites(firestore) {
   return {
     get: (id) => firestore.get(`invites/${id}`),
     set: (id, row) => firestore.set(`invites/${id}`, row),
+    remove: async (id) => void (await firestore.remove(`invites/${id}`)),
     since: async (at, field = "at") => (await firestore.query("invites", { where: [[field, ">=", at]], limit: 500 })).map((row) => row.data),
   };
 }

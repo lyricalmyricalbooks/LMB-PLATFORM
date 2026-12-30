@@ -15,6 +15,7 @@ import { activityEntry } from "./activity.js";
 
 export const MOST_LETTERS = 80;
 export const LANGUAGES = Object.freeze(["en", "fr", "auto"]);
+const BEING_MADE = new Set(["queued", "making", "waiting", "needs-help"]);
 /** One line, without what an email's "From" can't carry. */
 export const cleanShopName = (typed) => (typeof typed === "string" ? typed.replace(/[\u0000-\u001f\u007f\u2028\u2029<>"]+/g, " ").replace(/\s+/g, " ").trim() : "");
 
@@ -36,9 +37,11 @@ export function createShopBasics({ admins, registry, billing, signups = null, au
       if (language !== undefined && !LANGUAGES.includes(language)) throw new ControlError(400, "Choose English, French, or automatic.");
       const from = row.pressName ?? null;
       if (next !== from || name !== undefined) {
+        const asked = await signups?.get?.(shopId);
+        // The shop maker is writing this same record, step by step: a name saved between two of its steps could be lost, or undo one.
+        if (BEING_MADE.has(asked?.status)) throw new ControlError(409, "That shop is still being made. Change its name once it’s ready.");
         // The plan and the sign-up first: the list everybody reads says the new name only once they do.
         await billing?.setShopName?.({ shopId, name: next });
-        const asked = await signups?.get?.(shopId);
         if (asked && asked.pressName !== next) await signups.set(shopId, { ...asked, pressName: next });
         if (next !== from) {
           await registry.updateShop(shopId, { pressName: next });
