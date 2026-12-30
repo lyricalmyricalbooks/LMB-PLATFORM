@@ -355,7 +355,7 @@ export function renderSearch({ el, view, when, websiteOf, onOpen }) {
       ["Home page still on its starting words", String(view.totals.firstWords ?? 0)],
       ["Losing visits from Google", String(view.totals.losing ?? 0)],
     ])) : null,
-    unlinked.length ? board({ el }, { title: "No figures from Google", aside: plural(unlinked.length, "shop"), lead: "These shops can’t see what people search for, or which searches they could climb. Each one connects Google under Marketing, Search." },
+    unlinked.length ? board({ el }, { title: "No figures from Google", aside: plural(unlinked.length, "shop"), lead: "These shops can’t see what people search for, or which searches they could climb. Each one connects Google under Marketing, SEO." },
       rows({ el }, unlinked.map(({ shop: s, state: [level, words, why] }) => ({
         shop: { name: s.pressName, website: websiteOf(s.shopId) }, title: s.pressName, open: () => onOpen(s),
         sub: [s.testShop ? "Test shop" : null, why].filter(Boolean).join(", ") || null, level, words,

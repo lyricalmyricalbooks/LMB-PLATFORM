@@ -2338,6 +2338,8 @@
 .rp.cl .cr-cards .cr-todo-why + .cr-fill { margin-top: 12px; }
 .rp.cl .cr-card-head .cr-row-words p { font-size: 14px; }
 .rp.cl .cr-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* In a panel, a line of words keeps clear of the buttons under it. */
+.rp.cl .rp-dialog .cr-board-lead + .cr-card-actions { margin-top: 18px; }
 .rp.cl .cr-cards .cr-card-actions { margin-top: auto; }
 .rp.cl .cr-card-actions .rp-btn { min-height: 40px; padding: 0 17px; font-size: 14px; }
 .rp.cl .cr-card-actions .cr-remind-form { flex: 1 1 100%; }

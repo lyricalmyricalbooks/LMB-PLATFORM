@@ -1,6 +1,7 @@
 // Test shops (control-room/README.md "Redesign five"): a card per test shop with its picture, how it is, what it pretends
 // to be as a row of steps, what else can be pretended as rows, and "Open as the owner" the one main button. Pure DOM.
 import { ownerOf } from "../todo.js";
+import { dayTime } from "./dates.js";
 import { cardActions, cardHead, chips } from "./tiles.js";
 import { rows } from "./rows.js";
 
@@ -23,7 +24,7 @@ const PAYOUTS = [
 ];
 
 const day = (iso) => new Date(iso).toLocaleDateString("en", { month: "short", day: "numeric" });
-const when = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+const when = (iso) => dayTime(iso);
 
 /** "Test purchase passed, 8 Dec, 09:41" or "… failed at check 3, …". */
 export function checkWords(lastCheck) {

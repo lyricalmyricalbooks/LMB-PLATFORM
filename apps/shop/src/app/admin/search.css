@@ -6,7 +6,8 @@
 .rp .rp-search-ai { padding: 22px 24px; }
 .rp-search-ai { display: flex; align-items: center; gap: 16px 24px; flex-wrap: wrap; }
 .rp-search-ai-text { flex: 1 1 320px; display: grid; gap: 4px; min-width: 0; }
-.rp-search-fine { margin: 0; max-width: 62ch; color: var(--rp-text-muted); font-size: var(--rp-text-sm); line-height: 1.5; }
+.rp-search-ai-text .rp-search-fine { max-width: 78ch; }
+.rp-search-fine { margin: 0; max-width: 62ch; color: var(--rp-text-muted); font-size: var(--rp-text-sm); line-height: 1.5; text-wrap: pretty; }
 /* The home page's two words, each changed in its own place. */
 .rp-search-home { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
 @media (max-width: 640px) {

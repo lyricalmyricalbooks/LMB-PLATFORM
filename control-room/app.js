@@ -56,6 +56,7 @@ import { createSalesPage } from "./ui/salesPage.js";
 import { createTakeDownsPage } from "./ui/takeDownsPage.js";
 import { createPrivacyPage } from "./ui/privacyPage.js";
 import { createConnectionsPage } from "./ui/connectionsPage.js";
+import { dayTime, shortDay } from "./ui/dates.js";
 import { createBillCareUi } from "./ui/billCareUi.js";
 import { createLaunchSignUi } from "./ui/launchSignUi.js";
 import { dayMonth, momentTile, renderCard, renderWeek } from "./ui/weekUi.js";
@@ -236,7 +237,7 @@ function openDrawer(title, description, body, caption = null) {
   const titleId = "drawer-title";
   const close = el("button", { type: "button", className: "rp-icon-btn", ariaLabel: "Close", title: "Close", textContent: "✕" });
   close.addEventListener("click", () => closeDrawer());
-  const panel = el("div", { className: "rp-dialog", role: "dialog", ariaModal: "true", tabIndex: -1 },
+  const panel = el("div", { className: "rp-dialog cr-fix", role: "dialog", ariaModal: "true", tabIndex: -1 },
     el("div", { className: "rp-dialog-head" },
       el("div", {}, caption ? el("p", { className: "cr-cap", textContent: caption }) : null, el("h2", { className: "rp-dialog-title", id: titleId, textContent: title }), description ? el("p", { className: "rp-card-desc cr-mono", textContent: description }) : null),
       close),
@@ -859,8 +860,8 @@ $("#shop-filters").addEventListener("submit", (event) => event.preventDefault())
 const BILLING_SHORT = { trialing: "Trial", active: "Paying", past_due: "Payment failing", paused: "Paused", unpaid: "Paused", incomplete: "Waiting", canceled: "Ended", incomplete_expired: "Ended" };
 const BILLING_WORDS = { trialing: "free trial", active: "paying", past_due: "payment failing, being retried", paused: "paused", unpaid: "paused, unpaid", incomplete: "waiting for a first payment", canceled: "ended", incomplete_expired: "ended" };
 const percent = (basisPoints) => `${basisPoints / 100}%`;
-const dateOnly = (at) => (at ? new Date(at).toLocaleDateString(undefined, { dateStyle: "medium" }) : "");
-// A calendar day kept as "2026-12-04" reads "Dec 4, 2026", on that day wherever the reader is (not UTC midnight).
+const dateOnly = (at) => shortDay(at);
+// A calendar day kept as "2026-12-04" reads "Dec 4" (with its year once that is over), on that day wherever the reader is (not UTC midnight).
 const dayOnly = (day) => (/^\d{4}-\d{2}-\d{2}$/.test(day ?? "") ? dateOnly(`${day}T12:00:00`) : /^\d{4}-\d{2}-\d{2}T/.test(day ?? "") ? dateOnly(day) : day ?? "");
 
 const feeTile = (record) => renderFee({ el, fee: record.fee, percent, day: dateOnly, form: feeForm(record) });
@@ -1444,7 +1445,7 @@ const takeDownsPage = createTakeDownsPage({ ...deskTools, host: $("#take-downs")
 const reportsPage = createReportsPage({ ...deskTools, host: $("#reports"), takeDown: (about) => takeDownsPage.find(about) });
 const peoplePage = createPeoplePage({ ...deskTools, host: $("#people"), personHost: $("#person"), when: (iso) => when(iso), openTicket: (id) => { location.hash = `ticket/${id}`; }, askedPrivacy: (about) => privacyPage.start(about) });
 const privacyPage = createPrivacyPage({ ...deskTools, host: $("#privacy"), addButton: $("#privacy-new"), openPerson: (email) => { location.hash = `person/${encodeURIComponent(email)}`; } });
-const connectionsPage = createConnectionsPage({ ...deskTools, host: $("#connections") });
+const connectionsPage = createConnectionsPage({ ...deskTools, host: $("#connections"), logo: (id) => brandTile(id) });
 const teamPage = createTeamPage({ ...deskTools, host: $("#team"), address: () => `${location.host}${location.pathname}` });
 const ideasPage = createIdeasPage({ ...deskTools, host: $("#ideas"), addButton: $("#idea-add") });
 const helpPagesPage = createHelpPagesPage({ ...deskTools, host: $("#help-pages") });
@@ -2983,7 +2984,7 @@ function paintEmergency() {
 }
 
 // ── Sign-ups and the waitlist (plan 9.5): invite someone and they skip the daily line; Try again for a stuck shop. ──
-const when = (at) => (at ? new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "");
+const when = (at) => dayTime(at);
 
 /** Invites one person and answers whether it went. */
 async function invite(address, clicked) {
@@ -3224,7 +3225,7 @@ const ACTIVITY_WORDS = {
   "helper-added": "let somebody into the control room", "helper-changed": "changed what somebody can do here", "helper-removed": "took somebody off the control room’s team",
   "person-note": "kept a private note about a person", "person-note-off": "took off a private note about a person", "person-blocked": "stopped somebody from starting a shop", "person-unblocked": "let somebody start a shop again",
   "person-signed-out": "signed somebody out of Colophon everywhere", "email-again": "sent one of Colophon’s emails again",
-  "sending-on": "switched Colophon’s emails on", "sending-off": "switched Colophon’s emails off", "waiting-emails-sent": "sent emails that had waited", "waiting-emails-dropped": "let go of emails that had waited",
+  "sending-on": "switched Colophon’s emails on", "sending-off": "switched Colophon’s emails off", "waiting-emails-sent": "sent emails that had waited", "waiting-emails-dropped": "threw away emails that had waited",
   "site-line-on": "put a line on Colophon’s website", "site-line-off": "took the line off Colophon’s website",
   "opening-force-resume": "started a stuck shop opening again", "opening-resend-welcome": "resent a shop's welcome email",
 };

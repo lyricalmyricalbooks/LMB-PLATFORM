@@ -78,7 +78,7 @@ export function createPrivacyPage({ el, api, host, addButton, day, unread, waiti
   function draw() {
     const groups = { open: view.items.filter((row) => row.state === "open"), done: view.items.filter((row) => row.state === "done") };
     if (!groups[shown].length) shown = groups.open.length || !groups.done.length ? "open" : "done";
-    host.replaceChildren(board({ el }, { title: "Requests", lead: "Your terms promise an answer within 30 days.", aside: view.items.length ? picks({ el }, [{ id: "open", words: "To answer", n: groups.open.length }, { id: "done", words: "Answered", n: groups.done.length }], shown, (id) => { shown = id; draw(); }, "Which requests") : null },
+    host.replaceChildren(board({ el }, { title: "Requests", aside: view.items.length ? picks({ el }, [{ id: "open", words: "To answer", n: groups.open.length }, { id: "done", words: "Answered", n: groups.done.length }], shown, (id) => { shown = id; draw(); }, "Which requests") : null },
       groups[shown].length ? rows({ el }, groups[shown].map((row) => {
         const [level, words] = row.state === "open" ? leftWords(row.left) : ["good", "Answered"];
         return { mark: row.what === "delete" ? "bin" : row.what === "copy" ? "copy" : "people", tint: "sky", title: who(row), open: () => detail(row), sub: `${askWords(row)}. ${row.state === "open" ? `Asked ${day(row.askedOn)}` : `Answered ${day(row.answer?.at)}`}`, level, words };

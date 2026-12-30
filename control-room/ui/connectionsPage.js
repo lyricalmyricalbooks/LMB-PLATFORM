@@ -35,6 +35,8 @@ const GROUPS = {
   shops: { title: "Shops can connect these", lead: "Until one is connected, shops see “Opening soon”, or paste a code instead." },
   extras: { title: "Extras for shops" },
 };
+/** Whose logo stands for one (shared/brand-logos); a company the kit has no logo for keeps the plain mark. */
+const LOGO = Object.freeze({ "stripe-test": "stripe", "stripe-live": "stripe", "tiktok-ads": "tiktok", meta: "facebook" });
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** How one stands, as [level, words]. */
 export function standsAs(item) {
@@ -44,7 +46,7 @@ export function standsAs(item) {
   return item.state === "part" ? ["warn", "Half done"] : ["none", "Not connected"];
 }
 
-export function createConnectionsPage({ el, api, host, unread, waiting, say, openDrawer, closeDrawer }) {
+export function createConnectionsPage({ el, api, host, unread, waiting, say, openDrawer, closeDrawer, logo = () => null }) {
   let view = null;
   const press = (words, tone, onPress) => { const b = el("button", { type: "button", className: `rp-btn rp-btn-${tone}`, textContent: words }); b.addEventListener("click", () => onPress(b)); return b; };
   const out = (words, href) => el("a", { className: "rp-btn rp-btn-secondary", href, target: "_blank", rel: "noopener noreferrer", textContent: words });
@@ -67,7 +69,8 @@ export function createConnectionsPage({ el, api, host, unread, waiting, say, ope
       return board({ el }, { title: GROUPS[group.id].title, lead: GROUPS[group.id].lead ?? null, aside: `${on} of ${group.items.length} connected` },
         rows({ el }, [...group.items].sort((a, b) => rank(a) - rank(b)).map((item) => {
           const [level, words] = standsAs(item);
-          return { mark: "link", tint: item.state === "on" ? "mint" : "paper", title: WORDS[item.id].name, open: () => detail(item), sub: WORDS[item.id].gives, level, words };
+          const picture = logo(LOGO[item.id] ?? item.id);
+          return { ...(picture ? { picture } : { mark: "link", tint: { good: "mint", warn: "apricot", bad: "alert" }[level] ?? "paper" }), title: WORDS[item.id].name, open: () => detail(item), sub: WORDS[item.id].gives, level, words };
         }), { label: GROUPS[group.id].title }));
     }));
   }

@@ -5,6 +5,7 @@ import { blank, board, nothing, pair, picks, rows } from "./rows.js";
 import { cardHead, chips, face } from "./tiles.js";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const lower = (words) => words[0].toLowerCase() + words.slice(1);
 const listed = (names) => (names.length < 3 ? names.join(" and ") : `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`);
 const ROLES = { owner: "Owner", staff: "Staff", author: "Author", bookkeeper: "Bookkeeper", helper: "Helper" };
 const RECOVERY = { waiting: "Waiting for you", approved: "Approved, waiting its three days", moving: "Being moved", applied: "Moved", done: "Moved", denied: "Turned down", cancelled: "Stopped by the owner", withdrawn: "Taken back" };
@@ -58,8 +59,8 @@ export function createPeoplePage({ el, api, host, personHost, addButton, day, wh
       // A whole address nobody here has can still be looked up: Colophon may have written to it.
       const other = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(whole) && !some.some((p) => p.email === whole);
       list.replaceChildren(some.length ? rows({ el }, some.map((p) => ({
-        picture: face({ el }, p.name || p.email), title: p.name || p.email, open: () => go(p.email), sub: [p.name ? p.email : null, personIs(p)].filter(Boolean).join(". "),
-        level: p.blocked ? "bad" : "none", words: p.blocked ? "Can’t start a shop" : p.lastAt ? day(p.lastAt) : undefined,
+        picture: face({ el }, p.name || p.email), title: p.name || p.email, open: () => go(p.email), sub: p.name ? `${p.email}, ${lower(personIs(p))}` : personIs(p),
+        ...(p.blocked ? { level: "bad", words: "Can’t start a shop" } : { end: p.lastAt ? `Added ${day(p.lastAt)}` : null }),
       })), { label: "People", shown: 25 }) : el("p", { className: "cr-board-lead", textContent: typed ? "Nobody by that name or address." : "Nobody here." }),
       other ? el("div", { className: "cr-actions" }, press(`Look up ${whole}`, "secondary", () => go(whole))) : "");
     };
@@ -87,7 +88,7 @@ export function createPeoplePage({ el, api, host, personHost, addButton, day, wh
     const said = trouble();
     const who = el("input", { className: "rp-input", value, autocomplete: "off", placeholder: "name@example.com, or example.com" });
     const why = el("input", { className: "rp-input", maxLength: 300, placeholder: "Sold copied books twice" });
-    const form = el("form", { className: "cr-write" }, el("p", { textContent: "They’re told Colophon can’t open a shop for their address, and how to write to you. They keep any shop they have." }),
+    const form = el("form", { className: "cr-write" }, el("p", { className: "cr-write-lead", textContent: "They’re told Colophon can’t open a shop for their address, and how to write to you. They keep any shop they have." }),
       field("Who", who, "A whole domain shuts out everybody with an address there."), field("Why", why, "Only people in the control room see this."), said, el("div", { className: "cr-actions" }, el("button", { type: "submit", className: "rp-btn rp-btn-primary", textContent: "Block" })));
     form.addEventListener("submit", async (event) => {
       event.preventDefault();

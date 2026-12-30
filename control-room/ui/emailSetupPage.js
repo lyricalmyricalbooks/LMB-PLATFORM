@@ -151,19 +151,19 @@ export function createEmailSetupPage({ el, api, host, unread, waiting, say, askY
       // Twenty at a time: the server's most in one press.
       while (left.length) { const answer = await api("POST", "/control/email-setup/waiting", { ids: left.slice(0, 20), what }); done += answer.done; failed.push(...answer.failed); view = answer; left = left.slice(20); if (answer.failed.length) break; }
       draw(); changed();
-      const line_ = failed.length ? `${failed[0].to} didn’t get theirs: ${failed[0].why}` : what === "send" ? `${plural(done, "email")} sent.` : `${plural(done, "email")} let go.`;
+      const line_ = failed.length ? `${failed[0].to} didn’t get theirs: ${failed[0].why}` : what === "send" ? `${plural(done, "email")} sent.` : `${plural(done, "email")} thrown away.`;
       say(line_);
     };
-    const drop = async (list, b) => { if (await askYes(list.length === 1 ? `Let this email to ${list[0].to} go? It’s never sent.` : `Let ${plural(list.length, "email")} go? They’re never sent.`, { yes: list.length === 1 ? "Let it go" : "Let them go" })) await trying(said, settle(list, "drop"))(b); };
+    const drop = async (list, b) => { if (await askYes(list.length === 1 ? `Throw away this email to ${list[0].to}? It’s never sent.` : `Throw away ${plural(list.length, "email")}? They’re never sent.`, { yes: list.length === 1 ? "Throw it away" : "Throw them away" })) await trying(said, settle(list, "drop"))(b); };
     const send = async (list, b) => { if (await askYes(list.length === 1 ? `Send this to ${list[0].to} now?` : `Send ${plural(list.length, "email")} now?`, { yes: list.length === 1 ? "Send it" : "Send them" })) await trying(said, settle(list, "send"))(b); };
     const row = (one) => ({
       mark: "mail", tint: one.state === "held" ? "apricot" : "sky", title: one.subject || one.name, sub: `To ${one.to}, ${when(one.since)}`,
       words: one.state === "held" ? "Needs your yes" : view.on ? "Tried again soon" : "Waits for email", level: one.state === "held" ? "warn" : "none",
       more: [one.mayHaveGone ? el("p", { textContent: "Google stopped answering halfway, so this may have arrived already. Send it again only if they say it didn’t." }) : null, one.error && view.on ? el("p", { textContent: `Last time: ${one.error}` }) : el("p", { textContent: `${one.name}.` }),
-        el("div", { className: "cr-actions" }, view.on ? press("Send it now", "secondary", (b) => send([one], b)) : null, press("Let it go", "ghost", (b) => drop([one], b)))].filter(Boolean),
+        el("div", { className: "cr-actions" }, view.on ? press("Send it now", "secondary", (b) => send([one], b)) : null, press("Throw it away", "ghost", (b) => drop([one], b)))].filter(Boolean),
     });
     return board({ el }, { title: "Didn’t go out yet", lead: old.length && view.on ? "The older ones wait for you, since an old email out of nowhere can puzzle people." : view.on ? "Each is tried again by itself for up to three days." : "They’re kept until email is on.",
-      aside: view.waiting.length > 1 ? el("span", { className: "cr-walk-tools" }, view.on ? press("Send all", "secondary", (b) => send(view.waiting, b)) : null, press("Let all go", "ghost", (b) => drop(view.waiting, b))) : null },
+      aside: view.waiting.length > 1 ? el("span", { className: "cr-walk-tools" }, view.on ? press("Send all", "secondary", (b) => send(view.waiting, b)) : null, press("Throw all away", "ghost", (b) => drop(view.waiting, b))) : null },
     said, rows({ el }, [...old, ...soon].map(row), { label: "Emails that didn’t go out", shown: 8 }));
   }
 
