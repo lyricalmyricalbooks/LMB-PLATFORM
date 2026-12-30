@@ -28,12 +28,12 @@ test("what a shop has made or switched on counts, and people with something runn
       giftCards: [{ balanceMinor: 500 }, { balanceMinor: 0 }, { balanceMinor: 900, enabled: false }],
       repeats: [{ state: "active" }, { state: "paused" }],
       bookingServices: [{ places: 1 }], bookings: [{ status: "confirmed" }, { status: "held" }],
-      discounts: [{ type: "set" }], "ruleBook/main": { hello: { on: true } },
+      books: [{ wallView: { on: true } }], discounts: [{ type: "set" }], "ruleBook/main": { hello: { on: true } },
     }),
     stockroomData: stock({ "settings/catalog": { _PRESS: {}, a: {} }, "settings/supplierOrders": { orders: [1] }, "books/_PRESS/data/expenses": [{}], "books/a/data/stores": [{}], "books/a/data/metadata": { invoices: [{}] } }),
   });
-  assert.deepEqual(used.sort(), ["bookings", "bringback", "collections", "domains", "events", "friend", "giftcards", "invoices", "memberships", "pickthree", "questions", "repeats", "rules", "stockists", "suppliers", "tax", "welcome"]);
-  assert.deepEqual(counts, { bookings: 1, memberships: 2, repeats: 1, giftcards: 1 });
+  assert.deepEqual(used.sort(), ["bookings", "bringback", "collections", "domains", "events", "friend", "giftcards", "invoices", "memberships", "pickthree", "questions", "repeats", "rules", "stockists", "suppliers", "tax", "wallview", "welcome"]);
+  assert.deepEqual(counts, { bookings: 1, memberships: 2, repeats: 1, giftcards: 1, wallview: 1 });
 });
 
 test("every feature a shop can have is either looked for or listed as one no record shows", async () => {

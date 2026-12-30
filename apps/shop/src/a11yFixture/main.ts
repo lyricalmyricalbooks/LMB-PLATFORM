@@ -6,6 +6,7 @@
 //   …&settings={"givingTips":[5,10,15]}   shop settings beside the design (a switch the server keeps, like the tip line)
 //   …&books=none   no products (a services shop's booking website)
 //   …&books=goods  a general shop's shirts and candles, with sizes, colours and scents (the shop's option filters)
+//   …&books=own    the starter's own sample products
 //
 // The theme is applied as Studio's Apply does it (themedDesign); the sample books and the design go in through the
 // preview snapshot (useSiteData reads it), then the address becomes `path?preview=true` and the shop's own entry runs.
@@ -14,6 +15,7 @@ import { THEME_LIBRARY } from "../app/admin/studio/themeLibrary";
 import { starterBookingSamples } from "../app/admin/studio/starterPages";
 import { themedDesign } from "../app/admin/studio/themeLook";
 import { defaultSettings } from "../app/admin/defaultSettings";
+import { starterSampleBooks } from "../app/admin/studio/presetContent";
 import { A11Y_BOOKS, A11Y_GOODS } from "./books";
 
 export const STARTING_LOOK = "starting-look";
@@ -31,7 +33,7 @@ win.__studioPreviewDesign = design;
 const shopSettings = JSON.parse(params.get("settings") || "{}");
 // `patch` changes sample products by id for one check, e.g. {"b3":{"comingSoon":true}}.
 const patch = JSON.parse(params.get("patch") || "{}");
-const sampleBooks = params.get("books") === "none" ? [] : params.get("books") === "goods" ? A11Y_GOODS : A11Y_BOOKS;
+const sampleBooks = params.get("books") === "own" ? starterSampleBooks(theme) : params.get("books") === "none" ? [] : params.get("books") === "goods" ? A11Y_GOODS : A11Y_BOOKS;
 win.__studioPreviewState = { settings: { ...shopSettings, design }, books: sampleBooks.map((b: any) => (patch[b.id] ? { ...b, ...patch[b.id] } : b)), pages: [],
   // `services=starter`: the starter's own services and team, with their photos, in place of the general samples.
   ...(theme && params.get("services") === "starter" ? starterBookingSamples(theme) : {}) };

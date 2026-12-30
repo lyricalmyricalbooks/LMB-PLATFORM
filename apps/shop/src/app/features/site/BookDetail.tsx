@@ -9,7 +9,7 @@ import { shownDetailRows } from "./detailRows";
 import { detailFieldRows, fieldBadges, fieldShown, type FieldShown } from "./bookFields";
 import { useBookFieldDefs } from "./useBookFieldDefs";
 import { m } from "motion/react";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { bookInCategory, shopCollections } from "./categoryMembership.mjs";
 import { collectionCategoryFor } from "./collectionRules";
 import { STICKY_PHOTO_LAYOUTS, useStickyPhotos } from "./pdpStickyPhotos";
@@ -44,7 +44,7 @@ import { followInPage, siteHref } from "./siteHref";
 import { letterWidth } from "./wallLayout";
 import { WallProduct, WallWords } from "./ProductWall";
 import { CardLines } from "./CardLines";
-import { findVariant, isBookKind, photosForPicks, picksPossible, productKind, productOptions, usesOptionPicker, variantPicks, type OptionPicks } from "../../../shared/productOptions";
+import { findVariant, isBookKind, photosForPicks, picksPossible, productKind, productOptions, usesOptionPicker, valueAvailable, valueMade, variantPicks, type OptionPicks } from "../../../shared/productOptions";
 import { preorderActive, releaseDateOf, formatReleaseDate } from "./preorder";
 import { comingSoonActive, exampleProductOnly } from "./comingSoon";
 import { designNumber } from "./designNumber";
@@ -81,6 +81,7 @@ import { madeToOrderTime } from "./madeToOrder";
 import PdpShipBy from "./extras/pdp-ship-by/PdpShipBy";
 import PdpAskQuestion from "./extras/pdp-ask-question/PdpAskQuestion";
 import PdpBulkQuote from "./extras/pdp-bulk-quote/PdpBulkQuote";
+import { wallViewOf } from "./extras/pdp-wall-view/wall";
 import PdpInBag from "./extras/pdp-in-bag/PdpInBag";
 import RepeatChoice from "./extras/pdp-repeat/RepeatChoice";
 import { repeatOfferFor, repeatUnitPrice } from "../../../shared/repeatDeliveries";
@@ -162,6 +163,8 @@ function titleStyle(autoSize: string | undefined, title: unknown, letter?: numbe
   if (!autoSize && !fit) return undefined;
   return { ...(autoSize ? { "--pdp-title-auto": autoSize } : {}), ...(fit ? { "--pdp-title-fit": fit } : {}) } as React.CSSProperties;
 }
+
+const WallStrip = lazy(() => import("./extras/pdp-wall-view/WallStrip"));
 
 // ── small helper ────────────────────────────────────────────────────────────
 function SpecItem({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
@@ -701,29 +704,31 @@ export default function BookDetail() {
     setEditionError("");
   };
 
-  const handleAddToCart = () => {
+  /** True only when a copy really went in; on false the page says why. */
+  const handleAddToCart = (): boolean => {
     // While "Added" shows, a second tap must not add another copy.
-    if (!book || added) return;
+    if (!book || added) return false;
     if (book.variants?.length && !selectedVariant) {
       setEditionError(missingChoiceMessage());
       document.getElementById("pdp-edition-select")?.focus();
-      return;
+      return false;
     }
     const stock = selectedVariant ? (selectedVariant.stockLevel ?? selectedVariant.stock ?? 0) : ((book as any).stockLevel ?? 999);
-    if (Number(stock) <= 0) return;
+    if (Number(stock) <= 0) return false;
     const options = lineOptions();
-    if (!options) return;
+    if (!options) return false;
     // Only confirm "Added" when a line really went into the bag.
     if (!addToCart(book, selectedVariant || undefined, qtyStepper ? Math.max(qty, qtyMin) : 1, options)) {
       // Already at the most this line can hold: open the bag, where the line shows its limit,
       // instead of a click that seems to do nothing.
       if (inBag > 0) setIsCartOpen(true);
       else toast.error(getCopy(settings?.design, "addToBagFailed"));
-      return;
+      return false;
     }
     funnelApi.track("add_to_cart");
     setAdded(true);
     setTimeout(() => setAdded(false), 2500);
+    return true;
   };
 
   // "Buy it now": the same checks as Add to bag, then straight to checkout. A line already at its
@@ -1293,6 +1298,7 @@ export default function BookDetail() {
     "--btn-shadow": buttonStyle === "solid" && buttonShadow ? `0 20px 60px ${buyButton.bg}50` : "none",
     borderRadius: panels ? 0 : buttonRadius,
   } as React.CSSProperties;
+  const wallView = wallViewOf(book);
   // Not on sale yet: the date, the time left and an email box take the button's place (extras/pdp-launch-list).
   const launchList = isComingSoon && showComingSoonSignup && !!book && storefrontDesign.showPdpLaunchList !== false && regionVisible(regionDesign, "productLaunchList");
   const launchShown = isComingSoon && !!book?.launchAt && storefrontDesign.showPdpLaunchCountdown !== false;
@@ -1660,6 +1666,19 @@ export default function BookDetail() {
                       }}
                     />
                   )}
+                  {/* See it on your wall: a product whose owner marked the picture and gave its sizes. Loads by itself. */}
+                  {wallView && book && regionVisible(regionDesign, "productWallView") && <Suspense fallback={<span aria-hidden="true" style={{ display: "block", height: 106 }} />}>
+                    <WallStrip design={settings?.design} product={book} view={wallView} unit={shopCountry === "US" ? "in" : "cm"} country={shopCountry || "CA"} picks={optionPicks} variant={selectedVariant}
+                      choices={usesOptionPicker(book)
+                        ? productOptions(book).map((o) => ({ name: o.name, label: o.name, now: optionPicks[o.name] || "", pick: (value: string) => pickOption(o.name, value),
+                          values: o.values.filter((v) => valueMade(book, o.name, v)).map((v) => ({ value: v, label: v, out: !valueAvailable(book, { ...optionPicks, [o.name]: v }, o.name, v, variantBuyable) })) })).filter((o) => o.values.length)
+                        : book.variants?.length ? [{ name: "edition", label: getCopy(settings?.design, "pdpWallEdition"), now: String(selectedVariant?.id || ""), pick: (id: string) => { chooseVariant(book.variants?.find((v: any) => v.id === id) || null); setEditionError(""); },
+                          values: book.variants.map((v: any) => ({ value: String(v.id), label: String(v.name || ""), out: !variantBuyable(v) })) }] : []}
+                      buy={{ add: handleAddToCart, added, off: isOutOfStock || isComingSoon, look: { className: `custom-btn${buttonUppercase ? " uppercase" : ""}`, style: buyLook },
+                        label: isOutOfStock ? getCopy(settings?.design, isExample ? "exampleNotForSale" : "soldOutLabel") : isComingSoon ? getCopy(settings?.design, "pdpComingSoon") : added ? getCopy(settings?.design, "bookAdded")
+                          : isPreorder ? getCopy(settings?.design, "preorderButton") : storefrontDesign.addToBagLabel || settings?.design?.addToBagLabel || getCopy(settings?.design, "addToBagLabel"),
+                        price: retailPrice > 0 && !isOutOfStock && !isComingSoon ? (selectedVariant ? editionPriceText(retailPrice) : bookPriceText()) : undefined }} />
+                  </Suspense>}
                   {/* Payment icons (off by default): the footer's card and wallet logos, while the book can be bought. */}
                   {showPdpPaymentIcons && !isOutOfStock && !isComingSoon && regionVisible(regionDesign, "productPaymentIcons") && (
                     <PdpPaymentIcons badges={resolveFooterBadges(settings?.design, settings)} design={settings?.design} />
