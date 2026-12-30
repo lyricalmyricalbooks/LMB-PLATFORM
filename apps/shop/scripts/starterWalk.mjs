@@ -157,8 +157,11 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
           await page.keyboard.press("Escape");
           await field.scrollIntoViewIfNeeded({ timeout: 3000 });
           // Where a person would click: a spot of the words nothing lies over (a giant word stands behind its products).
-          const spot = await field.evaluate(el => {
-            const b = el.getBoundingClientRect(), at = [0.5, 0.25, 0.75, 0.08, 0.92];
+          const spot = await field.evaluate(async el => {
+            // Photos above it can still be loading: wait until it stands still.
+            let b = el.getBoundingClientRect();
+            for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, 100)); const now = el.getBoundingClientRect(), still = now.top === b.top && now.width === b.width; b = now; if (still) break; }
+            const at = [0.5, 0.25, 0.75, 0.08, 0.92];
             for (const y of at) for (const x of at) { const hit = document.elementFromPoint(b.left + b.width * x, b.top + b.height * y); if (hit && el.contains(hit)) return { x: b.width * x, y: b.height * y }; }
             return null;
           });
