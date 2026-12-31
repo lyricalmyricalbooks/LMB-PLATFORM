@@ -3457,7 +3457,7 @@ function ContactFields({ settings, form, set, status, submit, note = true, plain
 function ContactBesidePhoto({ settings, form, set, status, submit }: any) {
   const Title = settings.pageTop === false ? "h2" : "h1";
   return (
-    <section className="fm-half" data-inset={settings.photoInside === true ? "" : undefined} data-side={settings.photoSide === "left" ? "left" : undefined} data-fields={settings.fieldLook === "boxes" ? "boxes" : undefined} style={{ ...bgStyle(settings), ...(settings.fieldColor ? { "--field-bg": settings.fieldColor } as any : {}) }}>
+    <section className="fm-half" data-inset={settings.photoInside === true ? "" : undefined} data-side={settings.photoSide === "left" ? "left" : undefined} data-fields={settings.fieldLook === "boxes" ? "boxes" : undefined} style={{ ...bgStyle(settings), ...(settings.fieldColor ? { "--field-bg": settings.fieldColor, "--field-ink": wantsLightText(settings.fieldColor) ? "#ffffff" : "#000000" } as any : {}) }}>
       <div className="fm-half-words" data-studio-spacing="" style={spacingStyle(settings)}>
         {settings.eyebrow && <p style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
         <Title className="fm-half-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ContactFormSection.title")}</Title>

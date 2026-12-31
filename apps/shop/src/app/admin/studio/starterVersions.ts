@@ -45,7 +45,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 23, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 24, date: "2026-12-31", note: "Tidier on every page: a ruled shop page, a half and half part for your class, designed about, contact and delivery pages, and a footer with a picture beside it." },
     ],
-    looks: { terracotta: "1jnuj9y", sage: "s3uvq9", night: "1eb2fsx", ochre: "ujnemi" },
+    looks: { terracotta: "1jnuj9y", sage: "18pqwcu", night: "10bx67u", ochre: "bpvo70" },
   },
   "juniper-catalogue": {
     releases: [
@@ -70,7 +70,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 19, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 20, date: "2026-12-31", note: "Your categories are now folder tabs across the top, the bag is a full page, the order at checkout sits on your colour, and the footer is made of boxes with your name large in one." },
     ],
-    looks: { acid: "pxicox", blueprint: "1g3b2u1", night: "1xigjxn", crimson: "1j9z4rq" },
+    looks: { acid: "pxicox", blueprint: "1ji6s15", night: "q3lhei", crimson: "1k5524" },
   },
   "aurel-editorial": {
     releases: [
@@ -98,7 +98,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 22, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 23, date: "2026-12-31", note: "Products step up and down on the shop page, one story is a bold band of colour, and the footer is a list of very large links." },
     ],
-    looks: { cobalt: "dtaiz7", sand: "hx3gl2", night: "1t5s83o", oxblood: "54w19l" },
+    looks: { cobalt: "dtaiz7", sand: "aep75b", night: "1sfncwv", oxblood: "43qth3" },
   },
   "starter-gallery": {
     releases: [
@@ -128,7 +128,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 24, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 25, date: "2026-12-31", note: "More space between rows, a bag and a checkout in two halves, designed about, contact and delivery pages, and a quiet one-line footer." },
     ],
-    looks: { linen: "s5lfa0", stone: "yqunfq", night: "1dz5ylj", slate: "eiurp8" },
+    looks: { linen: "s5lfa0", stone: "1b98f1a", night: "j9ourg", slate: "13123yl" },
   },
   "starter-warehouse": {
     releases: [
@@ -159,7 +159,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 25, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 26, date: "2026-12-31", note: "Product pages show the whole picture, a wide picture closes the home page, the about, contact and delivery pages have pictures, and your name fills the footer." },
     ],
-    looks: { signal: "1xvt1ww", cobalt: "17wwqxo", night: "sgx2vr", olive: "310qo5" },
+    looks: { signal: "1xvt1ww", cobalt: "6mnn5c", night: "1udg333", olive: "yi7vqr" },
   },
   "starter-larder": {
     releases: [
@@ -198,7 +198,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 33, date: "2026-12-29", note: "The boxes to fill in at checkout are as round as this design's buttons." },
       { version: 34, date: "2026-12-31", note: "How ordering works is now three clear steps beside a picture, the about, contact and delivery pages are designed, and the footer looks like a paper ticket." },
     ],
-    looks: { berry: "1j7j7y0", harvest: "14bxwym", olive: "190ukou", night: "1v1dpjl" },
+    looks: { berry: "1j7j7y0", harvest: "t69tvo", olive: "11q4c0o", night: "ar9mef" },
   },
   "starter-salon": {
     releases: [
@@ -224,7 +224,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 20, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 21, date: "2026-12-31", note: "The hours no longer sit beside an empty map, the about page has a large picture above your team, and the footer is made of boxes with your name large in one." },
     ],
-    looks: { sage: "1d9wr26", blush: "10py4o1", night: "1k4f8n7", dusk: "1lvx1qc" },
+    looks: { sage: "1d9wr26", blush: "17hhy9d", night: "142veny", dusk: "1kus5jh" },
   },
   "starter-workshop": {
     releases: [
@@ -251,7 +251,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 21, date: "2026-12-29", note: "The boxes to fill in at checkout are as round as this design's buttons." },
       { version: 22, date: "2026-12-31", note: "The hours no longer sit beside an empty map, the about and contact pages have large pictures, and your name fills the footer." },
     ],
-    looks: { sunny: "11xi274", mint: "aiylz3", night: "1pqo7z5", cobalt: "5kh06m" },
+    looks: { sunny: "11xi274", mint: "1gh8p3d", night: "9i1c7d", cobalt: "hsyols" },
   },
   "starter-expedition": {
     releases: [
@@ -262,7 +262,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 5, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 6, date: "2026-12-31", note: "One offer is a bold band of colour, the bag and the checkout show the order large on that colour, and your name fills the footer." },
     ],
-    looks: { ridge: "1hungy0", harbour: "xd6c8m", summit: "129yrvk", studio: "z7huex" },
+    looks: { ridge: "1hungy0", harbour: "uw3pao", summit: "129yrvk", studio: "1vkiyoi" },
   },
   "starter-ritual": {
     releases: [
@@ -272,7 +272,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 4, date: "2026-12-29", note: "The boxes to fill in at checkout are as round as this design's buttons." },
       { version: 5, date: "2026-12-31", note: "Every edge now lines up from the menu to the footer, the about, contact and delivery pages have pictures, and a sentence of yours moves across the footer." },
     ],
-    looks: { plum: "13r8pjn", moss: "6b1uz6", midnight: "1ym13tr", apricot: "fpx5q7" },
+    looks: { plum: "13r8pjn", moss: "dnh6kg", midnight: "16bbq7r", apricot: "nh6o2z" },
   },
   "starter-residence": {
     releases: [
@@ -283,7 +283,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 5, date: "2026-12-29", note: "The boxes to fill in at checkout are as round as this design's buttons." },
       { version: 6, date: "2026-12-31", note: "The first picture fills the width of a product page, the checkout is two halves in your colour, and your name closes the page in large letters." },
     ],
-    looks: { fern: "1vldb85", clay: "1kas8ej", slate: "1xh8zyn", evening: "1y0ae7b" },
+    looks: { fern: "1vldb85", clay: "1xc27sq", slate: "nmpz10", evening: "hd9wg7" },
   },
   "starter-wardrobe": {
     releases: [
@@ -292,7 +292,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 3, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 4, date: "2026-12-31", note: "Products step up and down on the shop page, product photos sit side by side, and the footer opens with a large invitation to join your list." },
     ],
-    looks: { mono: "mxvrxa", bone: "1dmene5", noir: "pa4lrz", rouge: "1sj3v1y" },
+    looks: { mono: "mxvrxa", bone: "1dmene5", noir: "12k6k6", rouge: "jk3c6d" },
   },
   "starter-toolroom": {
     releases: [
@@ -303,7 +303,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 5, date: "2026-12-29", note: "The boxes to fill in at checkout are as round as this design's buttons." },
       { version: 6, date: "2026-12-31", note: "The shop page is a ruled grid, the bag fills the screen, the about, contact and delivery pages are designed, and the footer is a set of tiles with a picture." },
     ],
-    looks: { amber: "1juroos", daylight: "12xi09z", cobalt: "1va9vve", ember: "kxeewn" },
+    looks: { amber: "1juroos", daylight: "ma50nm", cobalt: "zjuxnr", ember: "kxeewn" },
   },
   "starter-riso": {
     releases: [
@@ -316,8 +316,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
     releases: [
       { version: 1, date: "2026-12-29", note: "The first version, in Red, Blue, Green and Pink." },
       { version: 2, date: "2026-12-30", note: "The header is now a row of ruled boxes, and the footer shows your links very large." },
+      { version: 3, date: "2026-12-31", note: "The suggestion in the bag is easy to read in every colour, the dark ones included." },
     ],
-    looks: { red: "sxnawb", blue: "q02stm", green: "10i95ak", pink: "1m8bdph" },
+    looks: { red: "sxnawb", blue: "1b4wb5w", green: "1c68heh", pink: "1jin3jw" },
   },
   "starter-spectrum": {
     releases: [
@@ -351,22 +352,25 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
     releases: [
       { version: 1, date: "2026-12-25", note: "The first version, in Orange, Blue, Pink and Black." },
       { version: 2, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
+      { version: 3, date: "2026-12-31", note: "The suggestion in the bag is easy to read in every colour, the dark ones included." },
     ],
-    looks: { orange: "7uclou", blue: "x8gzp9", pink: "1dr7b5j", black: "1y19jbp" },
+    looks: { orange: "7uclou", blue: "yba4cj", pink: "1hz08f3", black: "1je0nzt" },
   },
   "starter-denim": {
     releases: [
       { version: 1, date: "2026-12-25", note: "The first version, in Indigo, Brown, Green and Black." },
       { version: 2, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
+      { version: 3, date: "2026-12-31", note: "The suggestion in the bag is easy to read in every colour, the dark ones included." },
     ],
-    looks: { indigo: "35kghv", leather: "193enkf", forest: "8lnf38", black: "1dr55br" },
+    looks: { indigo: "35kghv", leather: "ba7ldo", forest: "110bwhz", black: "1eud4de" },
   },
   "starter-homeware": {
     releases: [
       { version: 1, date: "2026-12-24", note: "The first version, in Wine, Olive, Blue and Dark." },
       { version: 2, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
+      { version: 3, date: "2026-12-31", note: "The suggestion in the bag is easy to read in every colour, the dark ones included." },
     ],
-    looks: { wine: "nyz443", olive: "uuk3n2", harbour: "o6xn3x", night: "xzgkc1" },
+    looks: { wine: "nyz443", olive: "zlczr4", harbour: "eo4tlr", night: "13j3dmi" },
   },
   "starter-commission": {
     releases: [
@@ -394,7 +398,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 22, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 23, date: "2026-12-31", note: "Your workshop's story has room beside its picture, the bag is a full page, and the footer is a picture beside an invitation to visit." },
     ],
-    looks: { walnut: "zddk5s", espresso: "otwksf", chalk: "voykp1", cedar: "k9i4v7" },
+    looks: { walnut: "zddk5s", espresso: "1tdekz8", chalk: "1jkuxiz", cedar: "k9i4v7" },
   },
 };
 

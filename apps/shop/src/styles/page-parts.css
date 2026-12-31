@@ -266,7 +266,7 @@ a.fm-joined-photo:focus-visible { outline: 3px solid currentColor; outline-offse
 .fm-half[data-fields="boxes"] .fm-contact-field { border: 0; box-shadow: none; }
 .fm-half[data-fields="boxes"] .fm-contact-field { font-size: inherit; }
 .fm-half[data-fields="boxes"] .fm-contact-field > span { padding-bottom: 6px; font-size: 1em; font-weight: 600; color: inherit; }
-.fm-half[data-fields="boxes"] .fm-contact-field .fm-contact-input { height: 52px; min-height: 52px; padding: 0 14px; background: var(--field-bg, var(--surface)); border: 1px solid color-mix(in srgb, rgb(var(--border-rgb)) 86%, rgb(var(--fg-rgb))); border-radius: min(var(--btn-radius, 0px), 12px); font-size: 1em; color: inherit; }
+.fm-half[data-fields="boxes"] .fm-contact-field .fm-contact-input { height: 52px; min-height: 52px; padding: 0 14px; background: var(--field-bg, var(--surface)); border: 1px solid color-mix(in srgb, rgb(var(--border-rgb)) 86%, rgb(var(--fg-rgb))); border-radius: min(var(--btn-radius, 0px), 12px); font-size: 1em; color: var(--field-ink, inherit); }
 .fm-half[data-fields="boxes"] .fm-contact-field textarea.fm-contact-input { height: 150px; padding-top: 12px; }
 .fm-half[data-fields="boxes"] .fm-contact-input:focus-visible { outline: 2px solid rgb(var(--fg-rgb)); outline-offset: 1px; }
 .fm-half[data-fields="boxes"] :is(form, form > .grid) { gap: 18px; }

@@ -1149,6 +1149,11 @@
   ],
   "starter-mural": [
     {
+      "version": 3,
+      "date": "2026-12-31",
+      "note": "The suggestion in the bag is easy to read in every colour, the dark ones included."
+    },
+    {
       "version": 2,
       "date": "2026-12-30",
       "note": "The header is now a row of ruled boxes, and the footer shows your links very large."
@@ -1209,6 +1214,11 @@
   ],
   "starter-photobooks": [
     {
+      "version": 3,
+      "date": "2026-12-31",
+      "note": "The suggestion in the bag is easy to read in every colour, the dark ones included."
+    },
+    {
       "version": 2,
       "date": "2026-12-28",
       "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
@@ -1221,6 +1231,11 @@
   ],
   "starter-denim": [
     {
+      "version": 3,
+      "date": "2026-12-31",
+      "note": "The suggestion in the bag is easy to read in every colour, the dark ones included."
+    },
+    {
       "version": 2,
       "date": "2026-12-28",
       "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
@@ -1232,6 +1247,11 @@
     }
   ],
   "starter-homeware": [
+    {
+      "version": 3,
+      "date": "2026-12-31",
+      "note": "The suggestion in the bag is easy to read in every colour, the dark ones included."
+    },
     {
       "version": 2,
       "date": "2026-12-28",
