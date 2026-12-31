@@ -23,6 +23,11 @@ describe("BrandLogo", () => {
     expect(renderToStaticMarkup(h(BrandLogo, { id: "mailchimp" }))).toContain("background:#FFE01B");
   });
 
+  it("draws a company whose logo is its name in a line larger, and only that one", () => {
+    expect(renderToStaticMarkup(h(BrandLogo, { id: "mailerlite" }))).toContain('data-wide=""');
+    expect(renderToStaticMarkup(h(BrandLogo, { id: "shippo" }))).not.toContain("data-wide");
+  });
+
   it("names each logo in a row for screen readers", () => {
     const html = renderToStaticMarkup(h(BrandLogoRow, { ids: ["instagram", "facebook"], label: "Works with" }));
     expect(html).toContain('aria-label="Instagram"');

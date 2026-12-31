@@ -90,7 +90,7 @@ export const CATALOG: AppEntry[] = [
     fields: [{ key: "key", label: "Klaviyo private code", placeholder: "pk_…", secret: true }],
   },
   {
-    id: "mailerlite", name: "MailerLite", look: { letter: "M", ink: "mint" }, group: "email", kind: "Email and newsletters", beta: true,
+    id: "mailerlite", name: "MailerLite", look: { brand: "mailerlite" }, group: "email", kind: "Email and newsletters", beta: true,
     line: "Your newsletter readers, kept up to date",
     words: ["newsletter", "newsletters", "email", "emails", "marketing", "campaign", "campaigns", "subscribers", "mailing", "list"],
     job: "newsletter", best: "A simple newsletter you write yourself",
@@ -166,7 +166,7 @@ export const CATALOG: AppEntry[] = [
     connect: "page", steps: [{ text: "Say yes to what it can see" }, { text: "Paste your Chit Chats details" }, { text: "Set your usual parcel" }],
   },
   {
-    id: "shippo", name: "Shippo", look: { letter: "S", ink: "sky" }, group: "orders", kind: "Shipping labels and prices", parcels: true, beta: true,
+    id: "shippo", name: "Shippo", look: { brand: "shippo" }, group: "orders", kind: "Shipping labels and prices", parcels: true, beta: true,
     line: "Carriers' real prices, and labels from your orders",
     words: ["shipping", "postage", "courier", "carrier", "parcel", "parcels", "package", "label", "labels", "tracking", "rates", "live", "rates", "post", "usps", "ups", "fedex", "dhl", "canada", "post"],
     job: "labels", best: "Compare carriers and print on the order's page",
