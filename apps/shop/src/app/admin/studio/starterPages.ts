@@ -91,12 +91,12 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
   },
   "starter-larder": {
     words: {
-      about: page(p("Marchmount is a small bakery with one oven and four people. We bake what's been ordered, plus a few more for whoever walks in."), h2("The flour"), p("Most of it comes from one mill, an hour and a half away. It changes a little every harvest, so the bread does too."), h2("What happens to the leftovers"), p("There isn't much. What's left at three goes to the community fridge down the street.")),
-      contact: page(p("For a big order or a birthday, write at least three days before. We can't do wedding cakes, but we know someone who can."), h2("Finding us"), p("It's the green door, not the garage.")),
-      shipping: page(h2("Collecting"), p("Order by noon and it's ready from 8 the next morning. We're closed on Sunday and Monday, so Saturday's orders are ready on Tuesday."), h2("Delivery"), p("Fridays and Saturdays by bicycle, within 5 km of the bakery, for $6."), h2("Something wrong?"), p("Tell us the same day and we'll bake it again or give you your money back.")),
+      about: page(p("Marchmount is a small place run by four people. We do a few things, and we do them properly."), h2("Where it comes from"), p("Most of what we use comes from people we've known for years, so we can tell you about any of it."), h2("What we don't do"), p("No rush and no shortcuts. If something isn't right, it waits until it is.")),
+      contact: page(p("For a large group or something special, write at least three days before. If we can't help, we'll tell you who can."), h2("Finding us"), p("It's the green door, not the garage.")),
+      shipping: page(h2("Collecting"), p("Order by noon and it's ready from 8 the next morning. We're closed on Sunday and Monday, so Saturday's orders are ready on Tuesday."), h2("Delivery"), p("Fridays and Saturdays by bicycle, within 5 km of us, for $6."), h2("Something wrong?"), p("Tell us the same day and we'll put it right or give you your money back.")),
     },
-    about: { eyebrow: "", title: "", body: "", photo: "/starters/marchmount/clear/baker.webp", alt: "A drawing of a baker holding a tray of loaves in front of bread shelves", ctaText: "See everything we bake", ctaUrl: "/collections/all" },
-    contact: { title: "Send us a message", subtitle: "", buttonLabel: "Send", map: { title: "Find the bakery", address: "12 Mill Street" } },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/marchmount/clear/baker.webp", alt: "A drawing of a person holding a tray in front of shelves", ctaText: "See everything", ctaUrl: "/collections/all" },
+    contact: { title: "Send us a message", subtitle: "", buttonLabel: "Send", map: { title: "Find us", address: "12 Mill Street" } },
     shopWords: { ...CALM_WORDS, footerHours: "Tuesday to Saturday 8 to 3", catalogAllCategories: "All", footerAbout: "" },
   },
   "starter-salon": {

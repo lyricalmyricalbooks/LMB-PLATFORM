@@ -105,8 +105,8 @@ describe("the booking starters show their own price list and team", () => {
       expect(books.length, starter).toBeGreaterThanOrEqual(4);
       for (const b of books) {
         expect(b.title, starter).not.toMatch(/example|sample/i);
-        // Salon sells a mix of things, so its pictures come from several sample shops.
-        expect(b.photos[0].url, starter).toMatch(new RegExp(starter === "starter-salon" ? "^/demo/starters/" : `^/demo/starters/${PHOTOS[starter]}/`));
+        // Both sell a mix of things, so their pictures come from several sample shops.
+        expect(b.photos[0].url, starter).toMatch(/^\/demo\/starters\//);
       }
     }
   });
