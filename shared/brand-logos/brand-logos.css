@@ -13,7 +13,10 @@
   line-height: 0;
   vertical-align: middle;
 }
-.brand-logo svg { width: 62%; height: 62%; display: block; }
+.brand-logo :is(svg, img) { width: 62%; height: 62%; display: block; }
+/* A company whose only logo is its name in a line (sources.json `wide`): larger, so the name can be read; the tile above
+ * and below it stays clear. */
+.brand-logo[data-wide] :is(svg, img) { width: 86%; height: 86%; }
 .brand-logo--sm { width: 24px; height: 24px; }
 .brand-logo--md { width: 36px; height: 36px; }
 .brand-logo--lg { width: 48px; height: 48px; }

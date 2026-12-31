@@ -42,6 +42,7 @@ export function BrandLogo({ id, size = "md", label, className }: { id: BrandId; 
   const art = colourArt(logo);
   return (
     <span className={`brand-logo brand-logo--${size}${className ? ` ${className}` : ""}`} data-brand={id}
+      data-wide={"wide" in logo ? "" : undefined}
       style={logo.background ? { background: logo.background, borderColor: logo.background } : undefined}
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
       <svg viewBox={art.viewBox} fill={art.fill} focusable="false" aria-hidden="true"
