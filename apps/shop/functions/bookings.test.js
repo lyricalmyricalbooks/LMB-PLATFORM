@@ -45,7 +45,7 @@ function fakeDb() {
     store,
     collection: (c) => coll(c),
     runTransaction(fn) {
-      const run = queue.then(() => fn({ get: (r) => r.get(), set: (r, d, o) => r.set(d, o), delete: (r) => r.delete() }));
+      const run = queue.then(() => fn({ get: (r) => r.get(), set: (r, d, o) => r.set(d, o), update: (r, d) => r.set(d, { merge: true }), delete: (r) => r.delete() }));
       queue = run.catch(() => {});
       return run;
     },
@@ -60,7 +60,7 @@ function res() {
   return out;
 }
 
-function setup({ on = true, live = true, checkout = "card", now = "2026-11-16T13:00:00Z", admin = true, provider = "stripe", decline = null, calendar = null, findDiscount = null, shopTax = null, texts = null, fetchFeed = undefined } = {}) {
+function setup({ on = true, live = true, checkout = "card", now = "2026-11-16T13:00:00Z", admin = true, provider = "stripe", decline = null, calendar = null, findDiscount = null, shopTax = null, productTax = null, texts = null, fetchFeed = undefined } = {}) {
   const db = fakeDb();
   const clock = { now: new Date(now) };
   const emails = [];
@@ -139,7 +139,7 @@ function setup({ on = true, live = true, checkout = "card", now = "2026-11-16T13
   let n = 0;
   const optOuts = new Set();
   const desk = bookingActions({
-    db, calendar, findDiscount, shopTax, texts, ...(fetchFeed ? { fetchFeed } : {}),
+    db, calendar, findDiscount, shopTax, productTax, matchTaxRate: (rates, country, state) => rates.find((x) => x.country === country && x.region === state) || null, texts, ...(fetchFeed ? { fetchFeed } : {}),
     identify: async (req) => req.who || null,
     optedOut: async (e) => optOuts.has(e),
     unsubscribeUrl: (e) => `https://press.example/track?unsubscribe=1&e=${e}`,
@@ -5178,7 +5178,7 @@ describe("unified appointment + retail checkout (plan 5, phase 2)", () => {
     const t = setup();
     await t.seed();
     const cut = await t.adm({ op: "saveService", service: { name: "Haircut", minutes: 60, gapAfter: 0, priceMinor: 6000, payment: "atShop", active: true, order: 1 } });
-    await t.db.collection("books").doc("oil-1").set({ title: "Hair Oil", price: 25, stock: 4, active: true });
+    await t.db.collection("books").doc("oil-1").set({ title: "Hair Oil", retailPrice: 25, trackInventory: true, stockLevel: 4, status: "published" });
     const b = await t.adm({ op: "create", serviceId: cut.body.service.id, start: at("2026-11-20", "10:00"), name: "Ada", email: "ada@example.com", sendEmail: false });
     expect(b.statusCode).toBe(200);
 
@@ -5203,7 +5203,7 @@ describe("unified appointment + retail checkout (plan 5, phase 2)", () => {
     expect(updatedBooking.deskCheckout.retailOrderId).toBe(res.body.retailOrderId);
 
     const updatedBook = t.db.store.get("books/oil-1");
-    expect(updatedBook.stock).toBe(2);
+    expect(updatedBook.stockLevel).toBe(2);
 
     const retailOrder = t.db.store.get(`orders/${res.body.retailOrderId}`);
     expect(retailOrder).toMatchObject({ source: "desk", bookingId: b.body.id, paymentStatus: "paid", total: 50 });
@@ -5213,7 +5213,7 @@ describe("unified appointment + retail checkout (plan 5, phase 2)", () => {
     const t = setup();
     await t.seed();
     const cut = await t.adm({ op: "saveService", service: { name: "Haircut", minutes: 60, gapAfter: 0, priceMinor: 6000, payment: "atShop", active: true, order: 1 } });
-    await t.db.collection("books").doc("oil-1").set({ title: "Hair Oil", price: 20, stock: 4, active: true });
+    await t.db.collection("books").doc("oil-1").set({ title: "Hair Oil", retailPrice: 20, trackInventory: true, stockLevel: 4, status: "published" });
     const book = async (hour) => (await t.adm({ op: "create", serviceId: cut.body.service.id, start: at("2026-11-20", hour), name: "Ada", email: "ada@example.com", sendEmail: false })).body.id;
     const alone = await book("10:00");
     expect((await t.adm({ op: "deskCheckout", id: alone, discountMinor: 1000, tenders: [{ method: "cash", amountMinor: 5000 }] })).statusCode).toBe(200);
@@ -5233,7 +5233,7 @@ describe("unified appointment + retail checkout (plan 5, phase 2)", () => {
     await t.db.collection("bookingServices").doc("cut").set({ name: "Cut", minutes: 30, gapAfter: 0, payment: "atShop", priceMinor: 6000, chargeTax: true, extras: [{ id: "mask", name: "Mask", minutes: 0, priceMinor: 2000 }] });
     const book = async (hour) => (await t.adm({ op: "create", serviceId: "cut", start: at("2026-11-20", hour), name: "Ada", email: "ada@example.com", sendEmail: false })).body.id;
     const id = await book("10:00");
-    expect((await t.adm({ op: "deskTax", id })).body).toEqual({ taxPpm: 130000 });
+    expect((await t.adm({ op: "deskTax", id })).body).toEqual({ taxPpm: 130000, products: null });
     const extra = t.db.store.get("bookingServices/cut").extras[0].id;
     expect((await t.adm({ op: "deskCheckout", id, addedExtras: [extra], tenders: [{ method: "cash", amountMinor: 8780 }] })).body.code).toBe("tenders");
     expect((await t.adm({ op: "deskCheckout", id, addedExtras: [extra], tenders: [{ method: "cash", amountMinor: 9040 }] })).statusCode).toBe(200);
@@ -5241,6 +5241,43 @@ describe("unified appointment + retail checkout (plan 5, phase 2)", () => {
     const less = await book("12:00");
     expect((await t.adm({ op: "deskCheckout", id: less, discountMinor: 1130, tenders: [{ method: "cash", amountMinor: 5650 }] })).statusCode).toBe(200);
     expect(t.db.store.get(`bookings/${less}`)).toMatchObject({ priceMinor: 5650, taxMinor: 650, taxLines: [{ name: "HST ON", cents: 650 }] });
+  });
+
+  test("products sold at the desk carry their own sales tax after the discount, and the size sold comes out of stock", async () => {
+    const at13 = { country: "CA", region: "ON", rate: 13, bookName: "HST ON" }, at5 = { country: "CA", region: "ON", rate: 5, bookName: "GST", kinds: ["book"] };
+    const t = setup({ productTax: async () => ({ rates: [at13, at5], country: "CA", state: "ON" }) });
+    await t.seed();
+    const cut = await t.adm({ op: "saveService", service: { name: "Haircut", minutes: 60, gapAfter: 0, priceMinor: 6000, payment: "atShop", active: true, order: 1 } });
+    const put = (id, data) => t.db.collection("books").doc(id).set({ trackInventory: true, status: "published", ...data });
+    await put("tee", { title: "Tee", kind: "clothing", stockLevel: 5, variants: [{ id: "s", name: "Small", price: 30, stockLevel: 3 }, { id: "m", name: "Medium", price: 30, stockLevel: 2 }] });
+    await put("novel", { title: "Novel", kind: "book", retailPrice: 20, stockLevel: 4 });
+    await put("card", { title: "Card", kind: "print", retailPrice: 10, stockLevel: 9, chargeTax: false });
+    await put("gone", { title: "Old comb", kind: "other", retailPrice: 9, stockLevel: 9, status: "archived" });
+    const book = async (hour) => (await t.adm({ op: "create", serviceId: cut.body.service.id, start: at("2026-11-20", hour), name: "Ada", email: "ada@example.com", sendEmail: false })).body.id;
+    const id = await book("10:00");
+    const sell = (retailItems, cash, more = {}) => t.adm({ op: "deskCheckout", id, retailItems, tenders: [{ method: "cash", amountMinor: cash }], ...more });
+
+    // A size has to be named, more than are left is refused, and an archived product isn't sold: nothing is settled.
+    expect((await sell([{ bookId: "tee", quantity: 1 }], 9000)).body.code).toBe("missing");
+    expect((await sell([{ bookId: "tee", variantId: "m", quantity: 3 }], 15000)).body.error).toBe("Not enough stock for Tee (Medium). 2 left.");
+    expect((await sell([{ bookId: "gone", quantity: 1 }], 6900)).body.code).toBe("missing");
+    // Without the tax the payment is short.
+    const items = [{ bookId: "tee", variantId: "m", quantity: 2 }, { bookId: "novel", quantity: 1 }, { bookId: "card", quantity: 1 }];
+    expect((await sell(items, 15000)).body.code).toBe("tenders");
+    expect(t.db.store.get(`bookings/${id}`).paid).toBe(false);
+    expect(t.db.store.get("books/tee").stockLevel).toBe(5);
+
+    // $60 visit and $90 of products with $15 off: $9 off the products. Tax: 13% of $54 and 5% of $18, none on the card.
+    const res = await sell(items, 13500 + 702 + 90, { discountMinor: 1500 });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.summary).toMatchObject({ retailSubtotalMinor: 9000, retailDiscountMinor: 900, taxMinor: 792, grandTotalMinor: 14292 });
+    expect(t.db.store.get("books/tee")).toMatchObject({ stockLevel: 3, variants: [{ id: "s", stockLevel: 3 }, { id: "m", stockLevel: 0, stock: 0 }] });
+    expect(t.db.store.get("books/novel").stockLevel).toBe(3);
+    expect(t.db.store.get(`orders/${res.body.retailOrderId}`)).toMatchObject({
+      subtotal: 90, discount: 9, tax: 7.92, total: 88.92, paymentMethod: "Cash", inventoryDecrementedAt: expect.any(String), taxLines: [{ name: "HST ON", cents: 702 }, { name: "GST", cents: 90 }],
+      items: [{ id: "tee", variantId: "m", variantName: "Medium", quantity: 2, price: 30 }, { id: "novel" }, { id: "card" }],
+    });
+    expect(t.db.store.get(`bookings/${id}`)).toMatchObject({ priceMinor: 5400, deskCheckout: { retailTaxMinor: 792 } });
   });
 
   test("a gift card used at the desk goes down by what it paid, and can never pay twice", async () => {
@@ -5277,7 +5314,7 @@ describe("unified appointment + retail checkout (plan 5, phase 2)", () => {
     const t = setup();
     await t.seed();
     const cut = await t.adm({ op: "saveService", service: { name: "Haircut", minutes: 60, gapAfter: 0, priceMinor: 5000, payment: "atShop", active: true, order: 1 } });
-    await t.db.collection("books").doc("oil-1").set({ title: "Hair Oil", price: 20, stock: 1, active: true });
+    await t.db.collection("books").doc("oil-1").set({ title: "Hair Oil", retailPrice: 20, trackInventory: true, stockLevel: 1, status: "published" });
     const b = await t.adm({ op: "create", serviceId: cut.body.service.id, start: at("2026-11-20", "10:00"), name: "Ada", email: "ada@example.com", sendEmail: false });
 
     const outOfStock = await t.adm({

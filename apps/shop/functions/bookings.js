@@ -98,6 +98,9 @@ const { bookingDiscountMinor, tooSmallForCard, BookingCodeProblem } = require(".
 const { emailIdentity } = require("./discountClaims");
 const { findCountry, regionCode } = require("./shared/shippingZones");
 const { calculateDeskCheckout, validateSplitTenders, deskBookingPrice } = require("./shared/bookingCheckout");
+const { deskKey, deskProducts, deskProductTax } = require("./shared/deskProducts");
+const { readBooks, writeStock } = require("./inventory");
+const { POOLS, poolMembers } = require("./stockPools");
 const { memberBookingBenefit } = require("./shared/membershipRules");
 const { watchReads, worthWaiting } = require("./cardPages");
 const { giftCardId, last4, giftCardProblem, availableMinor, withHistory, GIFT_CARD_MESSAGES } = require("./giftCards");
@@ -452,6 +455,9 @@ function bookingActions({
   // Sales tax on services (index.js): async () → (amountMinor) → { taxMinor, taxLines } at the shop's rate for where it
   // is (Settings › Taxes matched to Settings › General › Location), or null when the shop collects none. None: no tax.
   shopTax = null,
+  // Sales tax on products sold at the desk (index.js): async () → { rates, country, state } where the shop is, or null
+  // when it collects none, and the rule that picks a place's rate.
+  productTax = null, matchTaxRate = () => null,
   // Rebook reminders (marketing mail): (email) → true when the client unsubscribed from such emails, and (email) → their
   // signed one-click unsubscribe link (may be async). Without both no rebook reminder is sent.
   optedOut = null,
@@ -4494,10 +4500,10 @@ function bookingActions({
         return res.status(200).json({ ok: true });
       }
       // The desk's add-ons carry the same tax as when booked: the rate as tax on a million cents, so Check out shows the
-      // total the server will ask for.
+      // total the server will ask for. `products`: the rates for what is sold there (shared/deskProducts.js).
       if (op === "deskTax") {
         const service = (await readServices()).find((s) => s.id === b.serviceId);
-        return res.status(200).json({ taxPpm: (await taxOn(service, 1_000_000))?.taxMinor || 0 });
+        return res.status(200).json({ taxPpm: (await taxOn(service, 1_000_000))?.taxMinor || 0, products: (await productTax?.()) || null });
       }
       if (op === "deskCheckout") {
         if (b.status !== "confirmed") return fail(res, 409, "Only a confirmed booking can be checked out.");
@@ -4512,9 +4518,10 @@ function bookingActions({
           const bookId = String(row?.bookId || "").trim();
           const qty = Number(row?.quantity);
           if (!bookId || !Number.isInteger(qty) || qty < 1 || qty > 50) return fail(res, 400, "Enter valid retail quantities (1 to 50).");
-          const existing = retailReq.find((r) => r.bookId === bookId);
+          const variantId = String(row?.variantId || "").trim() || null;
+          const existing = retailReq.find((r) => r.bookId === bookId && r.variantId === variantId);
           if (existing) existing.quantity += qty;
-          else retailReq.push({ bookId, quantity: qty });
+          else retailReq.push({ bookId, variantId, quantity: qty });
         }
 
         const service = (await readServices()).find((s) => s.id === b.serviceId);
@@ -4544,6 +4551,8 @@ function bookingActions({
           if (!cardId) return fail(res, 400, "We couldn't find that gift card. Check the code and try again.", "gift");
           giftParts.set(cardId, (giftParts.get(cardId) || 0) + t.amountMinor);
         }
+        const placeTax = retailReq.length ? (await productTax?.()) || null : null;
+        const retailLines = retailReq.map((r) => ({ id: r.bookId, variantId: r.variantId, quantity: r.quantity }));
         const giftTestMode = giftParts.size ? await shopTestMode() : false;
 
         const at = now().toISOString();
@@ -4555,42 +4564,34 @@ function bookingActions({
             const bookingSnap = await tx.get(bookingRef);
             if (!bookingSnap.exists) throw Object.assign(new Error("This booking is gone."), { deskCode: "missing", status: 404 });
             const fresh = bookingSnap.data();
-            const bookRefs = retailReq.map((r) => db.collection("books").doc(r.bookId));
-            const bookSnaps = await Promise.all(bookRefs.map((ref) => tx.get(ref)));
+            const books = retailLines.length ? await readBooks(tx, db, retailLines) : new Map();
             const giftRefs = [...giftParts.keys()].map((cardId) => db.collection("giftCards").doc(cardId));
             const giftSnaps = await Promise.all(giftRefs.map((ref) => tx.get(ref)));
 
-            const resolvedRetail = [];
-            for (let i = 0; i < retailReq.length; i++) {
-              const reqItem = retailReq[i];
-              const snap = bookSnaps[i];
-              if (!snap.exists) throw Object.assign(new Error("One of those retail items is no longer in the shop."), { deskCode: "missing", status: 404 });
-              const book = snap.data() || {};
-              const title = String(book.title || "Item");
-              if (typeof book.stock === "number" && book.stock < reqItem.quantity) {
-                throw Object.assign(new Error(`Not enough stock for ${title}.`), { deskCode: "stock", status: 409 });
+            const resolvedRetail = retailReq.map((line) => {
+              const book = books.get(line.bookId);
+              const product = book && deskProducts([{ ...book, id: line.bookId }], now()).find((p) => p.key === deskKey(line.bookId, line.variantId));
+              if (!product) throw Object.assign(new Error(book?.title ? `${book.title} can't be sold here any more. Take it off and try again.` : "One of those products is no longer in the shop."), { deskCode: "missing", status: 404 });
+              // Sizes that share one pile of copies (stockPools.js) are counted together.
+              const pile = poolMembers(books[POOLS], line.bookId, line.variantId || "_");
+              const wanted = retailReq.filter((r) => r.bookId === line.bookId && pile.includes(r.variantId || "_")).reduce((sum, r) => sum + r.quantity, 0);
+              if (product.stock !== null && product.stock < wanted) {
+                throw Object.assign(new Error(`Not enough stock for ${product.title}${product.variantName ? ` (${product.variantName})` : ""}. ${product.stock} left.`), { deskCode: "stock", status: 409 });
               }
-              const priceMinor = Math.max(0, Math.round(Number(book.price || 0) * 100));
-              resolvedRetail.push({
-                id: reqItem.bookId,
-                title,
-                priceMinor,
-                quantity: reqItem.quantity,
-                taxable: book.taxable !== false,
-                currentStock: typeof book.stock === "number" ? book.stock : null,
-                ref: bookRefs[i],
-              });
-            }
+              return { product, quantity: line.quantity };
+            });
 
-            const calc = calculateDeskCheckout({
+            const sums = {
               serviceDueMinor: balanceDue(fresh),
               addedExtras,
               extrasTaxMinor: extrasTax?.taxMinor || 0,
-              retailItems: resolvedRetail,
+              retailItems: resolvedRetail.map(({ product, quantity }) => ({ id: product.key, title: product.title, priceMinor: product.priceMinor, quantity })),
               discountMinor,
               tipMinor,
               tenders,
-            });
+            };
+            const retailTax = deskProductTax(resolvedRetail, calculateDeskCheckout(sums).retailDiscountMinor, placeTax, matchTaxRate);
+            const calc = calculateDeskCheckout({ ...sums, retailTaxMinor: retailTax.taxMinor });
             const checkTenders = validateSplitTenders(calc.grandTotalMinor, tenders);
             if (!checkTenders.ok) throw Object.assign(new Error(checkTenders.problem), { deskCode: "tenders", status: 400 });
 
@@ -4611,11 +4612,8 @@ function bookingActions({
               tx.set(ref, { balanceMinor: Math.floor(Number(card.balanceMinor) || 0) - minor, history: withHistory(card, { type: "redeemed", minor, bookingId: id, at }), updatedAt: at }, { merge: true });
             }
 
-            for (const item of resolvedRetail) {
-              if (item.currentStock !== null) {
-                tx.set(item.ref, { stock: item.currentStock - item.quantity, updatedAt: at }, { merge: true });
-              }
-            }
+            // The same stock change as a paid order: the product and its size, and sizes that share its pile.
+            if (retailLines.length) writeStock(tx, db, retailLines, books, -1, at);
 
             const mergedExtras = [...(fresh.extras || []), ...addedExtras];
             const addedMinutes = addedExtras.reduce((sum, x) => sum + (x.minutes || 0), 0);
@@ -4637,6 +4635,7 @@ function bookingActions({
                 addedExtrasMinor: calc.addedExtrasMinor,
                 retailSubtotalMinor: calc.retailSubtotalMinor,
                 extrasTaxMinor: calc.extrasTaxMinor,
+                retailTaxMinor: calc.taxMinor,
                 discountMinor: calc.discountMinor,
                 serviceDiscountMinor: calc.serviceDiscountMinor,
                 tipMinor: calc.tipMinor,
@@ -4657,6 +4656,8 @@ function bookingActions({
                 bookingId: id,
                 status: "completed",
                 paymentStatus: "paid",
+                // How it was paid at the desk; a refund then puts the copies back like any order paid by hand (manualStock.js).
+                paymentMethod: [...new Set(tenders.map((t) => ({ cash: "Cash", card: "Card", giftCard: "Gift card" })[t.method]))].join(" and ") || "Cash",
                 paidAt: at,
                 createdAt: at,
                 updatedAt: at,
@@ -4666,16 +4667,19 @@ function bookingActions({
                   email: fresh.customer?.email || "",
                   phone: fresh.customer?.phone || "",
                 },
-                items: resolvedRetail.map((item) => ({
-                  id: item.id,
-                  bookId: item.id,
-                  title: item.title,
-                  quantity: item.quantity,
-                  price: item.priceMinor / 100,
+                items: resolvedRetail.map(({ product, quantity }) => ({
+                  id: product.bookId,
+                  bookId: product.bookId,
+                  ...(product.variantId ? { variantId: product.variantId, variantName: product.variantName } : {}),
+                  title: product.title,
+                  quantity,
+                  price: product.priceMinor / 100,
                 })),
                 subtotal: calc.retailSubtotalMinor / 100,
                 ...(calc.retailDiscountMinor > 0 ? { discount: calc.retailDiscountMinor / 100 } : {}),
-                total: (calc.retailSubtotalMinor - calc.retailDiscountMinor) / 100,
+                ...(calc.taxMinor > 0 ? { tax: calc.taxMinor / 100, taxLines: retailTax.taxLines, taxWhy: retailTax.taxWhy } : {}),
+                total: (calc.retailSubtotalMinor - calc.retailDiscountMinor + calc.taxMinor) / 100,
+                inventoryDecrementedAt: at,
                 note: "Sold during appointment checkout",
               });
             }

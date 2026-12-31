@@ -1,14 +1,14 @@
 // Unified appointment + retail checkout modal (Bookings Plan 5, Phase 2).
 import { useEffect, useMemo, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
 import { CheckCircle2, Minus, Plus, Repeat, ShoppingBag, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
-import { db } from "../../lib/firebase";
 import { balanceDue, type BookingService } from "../../shared/bookingTimes";
-import { calculateDeskCheckout, deskTaxAt, validateSplitTenders, type CheckoutRetailItem, type CheckoutTender, type TenderMethod } from "../../shared/bookingCheckout";
+import { calculateDeskCheckout, deskTaxAt, validateSplitTenders, type CheckoutTender, type TenderMethod } from "../../shared/bookingCheckout";
+import { deskProducts, deskProductTax, type DeskProduct, type DeskTaxPlace } from "../../shared/deskProducts";
+import { matchTaxRate } from "../features/site/taxRate";
+import { adminApi } from "./api";
 import { bookingsAdmin, type Booking } from "./bookingsApi";
 import { moneyText } from "./bookingsView";
-import { deskCatalog, type DeskProduct } from "./deskCatalog";
 import { MONEY_SIGN } from "./moneySign";
 import { GhostButton, PrimaryButton, SearchField, SecondaryButton, SelectField, StatusBadge, TextField } from "./riso/components";
 
@@ -17,6 +17,8 @@ const TENDER_LABELS: Record<TenderMethod, string> = {
   card: "Card (at desk)",
   giftCard: "Gift card",
 };
+
+const nameOf = (product: DeskProduct): string => (product.variantName ? `${product.title}, ${product.variantName}` : product.title);
 
 /** One part of the payment; a gift card carries its code, so its balance goes down. */
 const part = (method: TenderMethod, amountMinor: number, code: string): CheckoutTender => (method === "giftCard" ? { method, amountMinor, code: code.trim() } : { method, amountMinor });
@@ -32,10 +34,11 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
   onCompleted?: () => void;
   onRebook?: (weeks: number) => void;
 }) {
-  const [catalog, setCatalog] = useState<DeskProduct[]>([]);
+  const [catalog, setCatalog] = useState<DeskProduct[] | null>(null);
+  const [catalogFailed, setCatalogFailed] = useState(false);
   const [search, setSearch] = useState("");
   const [addedExtraIds, setAddedExtraIds] = useState<string[]>([]);
-  const [retailItems, setRetailItems] = useState<CheckoutRetailItem[]>([]);
+  const [retailItems, setRetailItems] = useState<{ product: DeskProduct; quantity: number }[]>([]);
   const [discountInput, setDiscountInput] = useState("");
   const [tipPercent, setTipPercent] = useState<number>(0);
   const [split, setSplit] = useState(false);
@@ -49,9 +52,9 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
 
   useEffect(() => {
     let active = true;
-    getDocs(collection(db, "books"))
-      .then((snap) => { if (active) setCatalog(deskCatalog(snap.docs.map((d) => ({ ...d.data(), id: d.id })))); })
-      .catch(() => {});
+    adminApi.getAllBooks({ includePrivate: false })
+      .then((books) => { if (active) setCatalog(deskProducts(books)); })
+      .catch(() => { if (active) setCatalogFailed(true); });
     return () => { active = false; };
   }, []);
 
@@ -65,27 +68,33 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
     [availableExtras, addedExtraIds],
   );
 
-  // A taxed service's add-ons are taxed too. Without the rate the total would be short, so they wait for it.
+  // Products and a taxed service's add-ons carry sales tax. Without the rates the total would be short, so they wait for them.
   const extrasTaxed = !!service?.chargeTax && availableExtras.some((x) => x.priceMinor > 0);
-  const [taxPpm, setTaxPpm] = useState<number | null>(null);
+  const [tax, setTax] = useState<{ taxPpm: number; products: DeskTaxPlace } | null>(null);
+  const needsTax = extrasTaxed || !!catalog?.length;
   useEffect(() => {
-    if (!extrasTaxed) return;
+    if (!needsTax) return;
     let active = true;
-    bookingsAdmin<{ taxPpm: number }>("deskTax", { id: b.id })
-      .then((r) => { if (active) setTaxPpm(r?.taxPpm || 0); })
-      .catch(() => { if (active) toast.error("Add-ons aren't available just now. Close this and open it again to add one."); });
+    bookingsAdmin<{ taxPpm: number; products?: DeskTaxPlace }>("deskTax", { id: b.id })
+      .then((r) => { if (active) setTax({ taxPpm: r?.taxPpm || 0, products: r?.products || null }); })
+      .catch(() => { if (active) toast.error("Add-ons and products aren't available just now. Close this and open it again to add one."); });
     return () => { active = false; };
-  }, [extrasTaxed, b.id]);
-  const extrasTaxMinor = extrasTaxed ? deskTaxAt(pickedExtras.reduce((sum, x) => sum + x.priceMinor, 0), taxPpm || 0) : 0;
+  }, [needsTax, b.id]);
+  const extrasTaxMinor = extrasTaxed ? deskTaxAt(pickedExtras.reduce((sum, x) => sum + x.priceMinor, 0), tax?.taxPpm || 0) : 0;
 
   const serviceDueMinor = balanceDue(b);
   const discountNum = Number(discountInput);
   const discountMinor = Number.isFinite(discountNum) && discountNum > 0 ? Math.round(discountNum * 100) : 0;
 
-  const baseCalc = useMemo(
-    () => calculateDeskCheckout({ serviceDueMinor, addedExtras: pickedExtras, extrasTaxMinor, retailItems, discountMinor }),
-    [serviceDueMinor, pickedExtras, extrasTaxMinor, retailItems, discountMinor],
-  );
+  const sums = useMemo(() => {
+    const bill = {
+      serviceDueMinor, addedExtras: pickedExtras, extrasTaxMinor, discountMinor,
+      retailItems: retailItems.map(({ product, quantity }) => ({ id: product.key, title: product.title, priceMinor: product.priceMinor, quantity })),
+    };
+    const { taxMinor } = deskProductTax(retailItems, calculateDeskCheckout(bill).retailDiscountMinor, tax?.products || null, matchTaxRate);
+    return { ...bill, retailTaxMinor: taxMinor };
+  }, [serviceDueMinor, pickedExtras, extrasTaxMinor, retailItems, discountMinor, tax]);
+  const baseCalc = useMemo(() => calculateDeskCheckout(sums), [sums]);
 
   const tipMinor = tipPercent > 0 ? Math.round((Math.max(0, baseCalc.grandTotalMinor) * tipPercent) / 100) : 0;
   const totalDueMinor = baseCalc.grandTotalMinor + tipMinor;
@@ -102,48 +111,22 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
     return list;
   }, [totalDueMinor, split, method1, method2, splitAmountInput, giftCode1, giftCode2]);
 
-  const calc = useMemo(
-    () => calculateDeskCheckout({ serviceDueMinor, addedExtras: pickedExtras, extrasTaxMinor, retailItems, discountMinor, tipMinor, tenders }),
-    [serviceDueMinor, pickedExtras, extrasTaxMinor, retailItems, discountMinor, tipMinor, tenders],
-  );
+  const calc = useMemo(() => calculateDeskCheckout({ ...sums, tipMinor, tenders }), [sums, tipMinor, tenders]);
 
-  const matchingCatalog = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const list = q ? catalog.filter((c) => c.title.toLowerCase().includes(q)) : catalog;
-    return list.slice(0, 6);
+  const matches = useMemo(() => {
+    const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return (catalog || []).filter((p) => words.every((w) => `${p.title} ${p.variantName}`.toLowerCase().includes(w)));
   }, [catalog, search]);
 
-  const addRetail = (item: DeskProduct) => {
-    setRetailItems((prev) => {
-      const idx = prev.findIndex((p) => p.id === item.id);
-      if (idx >= 0) {
-        const nextQty = prev[idx].quantity + 1;
-        if (item.stock !== null && nextQty > item.stock) {
-          toast.error(`Only ${item.stock} left in stock.`);
-          return prev;
-        }
-        return prev.map((p, i) => (i === idx ? { ...p, quantity: nextQty } : p));
-      }
-      if (item.stock !== null && item.stock < 1) {
-        toast.error(`${item.title} is out of stock.`);
-        return prev;
-      }
-      return [...prev, { id: item.id, title: item.title, priceMinor: item.priceMinor, quantity: 1, taxable: item.taxable }];
-    });
-  };
-
-  const setRetailQty = (id: string, delta: number) => {
-    const cap = catalog.find((c) => c.id === id)?.stock ?? null;
-    setRetailItems((prev) => prev.flatMap((p) => {
-      if (p.id !== id) return [p];
-      const next = p.quantity + delta;
-      if (next <= 0) return [];
-      if (cap !== null && next > cap) {
-        toast.error(`Only ${cap} left in stock.`);
-        return [p];
-      }
-      return [{ ...p, quantity: next }];
-    }));
+  const setRetailQty = (product: DeskProduct, delta: number) => {
+    const next = (retailItems.find((r) => r.product.key === product.key)?.quantity || 0) + delta;
+    if (delta > 0 && product.stock !== null && next > product.stock) {
+      toast.error(`Only ${product.stock} left in stock.`);
+      return;
+    }
+    setRetailItems((prev) => (next <= 0 ? prev.filter((r) => r.product.key !== product.key)
+      : prev.some((r) => r.product.key === product.key) ? prev.map((r) => (r.product.key === product.key ? { ...r, quantity: next } : r))
+        : [...prev, { product, quantity: next }]));
   };
 
   const complete = async () => {
@@ -154,7 +137,7 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
       await bookingsAdmin("deskCheckout", {
         id: b.id,
         addedExtras: addedExtraIds,
-        retailItems: retailItems.map((r) => ({ bookId: r.id, quantity: r.quantity })),
+        retailItems: retailItems.map(({ product, quantity }) => ({ bookId: product.bookId, variantId: product.variantId, quantity })),
         discountMinor: calc.discountMinor,
         tipMinor: calc.tipMinor,
         tenders,
@@ -216,7 +199,7 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
                   const on = addedExtraIds.includes(x.id);
                   return (
                     <button key={x.id} type="button" className="bkg-rebook-chip" data-active={on || undefined}
-                      disabled={extrasTaxed && taxPpm === null && x.priceMinor > 0}
+                      disabled={extrasTaxed && !tax && x.priceMinor > 0}
                       onClick={() => setAddedExtraIds((prev) => (on ? prev.filter((id) => id !== x.id) : [...prev, x.id]))}>
                       {on ? "✓ " : "+ "}{x.name}{x.priceMinor ? ` (${money(x.priceMinor)})` : ""}
                     </button>
@@ -229,37 +212,40 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
 
         <div className="bkg-checkout-box">
           <p className="bkg-kicker"><ShoppingBag size={14} aria-hidden /> Retail items</p>
-          {catalog.length > 0 ? (
+          {catalog?.length ? (
             <>
               <SearchField label="Find retail item" placeholder="Search products to add…" value={search} onChange={(e) => setSearch(e.target.value)} />
-              <ul className="bkg-checkout-picks">
-                {matchingCatalog.map((item) => (
-                  <li key={item.id}>
-                    <button type="button" className="bkg-checkout-pick" onClick={() => addRetail(item)} disabled={item.stock === 0}>
-                      <span>{item.title}</span>
-                      <span>
-                        {item.stock !== null && <StatusBadge tone={item.stock > 0 ? "neutral" : "danger"}>{item.stock > 0 ? `${item.stock} left` : "Out"}</StatusBadge>}
-                        <strong>{money(item.priceMinor)}</strong>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              {matches.length > 0 ? (
+                <ul className="bkg-checkout-picks">
+                  {matches.slice(0, 6).map((item) => (
+                    <li key={item.key}>
+                      <button type="button" className="bkg-checkout-pick" onClick={() => setRetailQty(item, 1)} disabled={!tax || item.stock === 0}>
+                        <span>{nameOf(item)}</span>
+                        <span>
+                          {item.stock !== null && <StatusBadge tone={item.stock > 0 ? "neutral" : "danger"}>{item.stock > 0 ? `${item.stock} left` : "Out"}</StatusBadge>}
+                          <strong>{money(item.priceMinor)}</strong>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="bkg-quiet">No product matches that.</p>}
+              {matches.length > 6 && <p className="bkg-quiet">{matches.length - 6} more. Search to find one.</p>}
             </>
           ) : (
-            <p className="bkg-quiet">No retail products listed yet.</p>
+            <p className="bkg-quiet">{catalogFailed ? "Your products couldn't be loaded. Close this and open it again to add one." : catalog ? "No products to sell here yet." : "Loading your products…"}</p>
           )}
           {retailItems.length > 0 && (
             <ul className="bkg-checkout-bag">
-              {retailItems.map((item) => (
-                <li key={item.id} className="bkg-checkout-bag-row">
-                  <span>{item.title}</span>
+              {retailItems.map(({ product, quantity }) => (
+                <li key={product.key} className="bkg-checkout-bag-row">
+                  <span>{nameOf(product)}</span>
                   <div className="bkg-checkout-qty">
-                    <GhostButton size="sm" onClick={() => setRetailQty(item.id, -1)} aria-label={`Decrease ${item.title}`}><Minus size={14} aria-hidden /></GhostButton>
-                    <span>{item.quantity}</span>
-                    <GhostButton size="sm" onClick={() => setRetailQty(item.id, 1)} aria-label={`Increase ${item.title}`}><Plus size={14} aria-hidden /></GhostButton>
-                    <strong>{money(item.priceMinor * item.quantity)}</strong>
-                    <GhostButton size="sm" onClick={() => setRetailQty(item.id, -item.quantity)} aria-label={`Remove ${item.title}`}><Trash2 size={14} aria-hidden /></GhostButton>
+                    <GhostButton size="sm" onClick={() => setRetailQty(product, -1)} aria-label={`Decrease ${nameOf(product)}`}><Minus size={14} aria-hidden /></GhostButton>
+                    <span>{quantity}</span>
+                    <GhostButton size="sm" onClick={() => setRetailQty(product, 1)} aria-label={`Increase ${nameOf(product)}`}><Plus size={14} aria-hidden /></GhostButton>
+                    <strong>{money(product.priceMinor * quantity)}</strong>
+                    <GhostButton size="sm" onClick={() => setRetailQty(product, -quantity)} aria-label={`Remove ${nameOf(product)}`}><Trash2 size={14} aria-hidden /></GhostButton>
                   </div>
                 </li>
               ))}
@@ -290,6 +276,7 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
             {calc.addedExtrasMinor > 0 && <div><dt>Add-ons</dt><dd>{money(calc.addedExtrasMinor)}</dd></div>}
             {calc.extrasTaxMinor > 0 && <div><dt>Tax on add-ons</dt><dd>{money(calc.extrasTaxMinor)}</dd></div>}
             {calc.retailSubtotalMinor > 0 && <div><dt>Retail items</dt><dd>{money(calc.retailSubtotalMinor)}</dd></div>}
+            {calc.taxMinor > 0 && <div><dt>Tax on retail items</dt><dd>{money(calc.taxMinor)}</dd></div>}
             {calc.discountMinor > 0 && <div><dt>Discount</dt><dd>−{money(calc.discountMinor)}</dd></div>}
             {calc.tipMinor > 0 && <div><dt>Tip</dt><dd>{money(calc.tipMinor)}</dd></div>}
             <div className="bkg-checkout-grand"><dt>Total due</dt><dd>{money(calc.grandTotalMinor)}</dd></div>
