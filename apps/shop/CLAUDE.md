@@ -157,7 +157,7 @@ pnpm run test:studio             # browser checks; also test:a11y, test:admin-ph
 ## Conventions & gotchas
 
 - Path alias `@` → `src/` (see `vite.config.ts`).
-- Keep the `pnpm.overrides` for `@grpc/grpc-js` and `protobufjs` in `package.json` (a security advisory). Functions get `admin` through
+- Keep the `overrides` for `@grpc/grpc-js` and `protobufjs` in `pnpm-workspace.yaml` and `package.json` (a security advisory). Functions get `admin` through
   `functions/adminSdk.js`, never straight from firebase-admin 14.
 - React is 19 (react-router 8 needs ≥19.2.7): `inert` takes a boolean (`inert={true}`; an empty string now means off — see `inertWhen` in `StudioEditor.tsx`).
 - Animate with `m.*` from `motion/react`, never `motion.*`: one `motion.*` anywhere puts its whole engine into the shop's first load.
