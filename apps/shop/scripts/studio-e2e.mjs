@@ -2207,7 +2207,7 @@ await check("+ Add section between two sections opens Add section at that spot",
 await check("a starter's photo on the page: Move and Describe save to that photo", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
-  const photo = frame.locator("[data-fm-section] img[src='/starters/tobin/duo-a.jpg']").first();
+  const photo = frame.locator("[data-fm-section] img[src='/starters/tobin/clear/duo-a.webp']").first();
   await photo.click({ timeout: 15000 });
   await frame.getByRole("button", { name: "Move the photo" }).click({ timeout: 5000 });
   const layer = await frame.locator("[data-studio-focus]").boundingBox();
@@ -2220,7 +2220,7 @@ await check("a starter's photo on the page: Move and Describe save to that photo
   await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
   const sections = (await calls(page)).findLast(c => c.method === "saveDesign").args[0].design.heroPage.sections;
-  const split = sections.find(s => s.settings?.imageUrl === "/starters/tobin/duo-a.jpg");
+  const split = sections.find(s => s.settings?.imageUrl === "/starters/tobin/clear/duo-a.webp");
   if (split?.settings?.imageUrl__focalX !== 25 || split?.settings?.imageUrl__focalY !== 75) throw new Error(`focus not saved: ${JSON.stringify(split?.settings)}`);
   if (split.settings.imageAlt !== "A blue leather shoulder bag") throw new Error(`description not saved: ${split.settings.imageAlt}`);
 }, "?starter=aurel-editorial");

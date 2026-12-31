@@ -2,7 +2,7 @@
 // one plain grey, which is also the page's own colour, and a real maker at a real bench. It ends with the enquiry form.
 import type { Recipe } from "./starterMaker";
 import { POLISHED, plainRow } from "./recipeParts";
-const at = (n: string) => `/starters/rushton/${n}.jpg`;
+const at = (n: string) => `/starters/rushton/clear/${n}.webp`;
 const p = (title: string, file: string, category: string, price: number, weeks: string, description: string, dimensions: string, material: string, choice?: [string, string[]], more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, dimensions, material, details: { "Ready in": weeks }, ...(choice ? { options: [{ name: choice[0], values: choice[1] }] } : {}), ...more,
 });

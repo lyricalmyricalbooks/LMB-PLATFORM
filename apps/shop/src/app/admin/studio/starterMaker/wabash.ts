@@ -2,7 +2,7 @@
 // 23 December 2026 with two real photo shoots: a class at the wheels and a studio's shelves. Classes come first, pots after.
 import type { Recipe } from "./starterMaker";
 import { POLISHED, plainRow } from "./recipeParts";
-const at = (n: string) => `/starters/wabash/${n}.jpg`;
+const at = (n: string) => `/starters/wabash/clear/${n}.webp`;
 const p = (title: string, file: string, category: string, price: number, madeBy: string, description: string, dimensions: string, material: string, more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, ...(dimensions ? { dimensions } : {}), ...(material ? { material } : {}), ...(madeBy ? { details: { "Made by": madeBy } } : {}), ...more,
 });

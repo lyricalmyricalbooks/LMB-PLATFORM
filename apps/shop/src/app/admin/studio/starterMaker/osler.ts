@@ -2,7 +2,7 @@
 // photographs of Iceland, laid into real empty frames on real walls. White, black words, and no colour except the pictures.
 import type { Recipe } from "./starterMaker";
 import { POLISHED, plainRow } from "./recipeParts";
-const at = (n: string) => `/starters/osler/${n}.jpg`;
+const at = (n: string) => `/starters/osler/clear/${n}.webp`;
 const p = (title: string, file: string, category: string, price: number, wide: boolean, description: string, more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, material: "Pigment ink on 310 g cotton paper", dimensions: wide ? "40 x 30 cm, 70 x 50 cm or 100 x 70 cm" : "30 x 40 cm, 50 x 70 cm or 70 x 100 cm", details: { "Shape": wide ? "Wide" : "Tall" },
   options: [{ name: "Size", values: ["Small", "Medium", "Large"] }, { name: "Frame", values: ["No frame", "Oak", "Black"] }], ...more,

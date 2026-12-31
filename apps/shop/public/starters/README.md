@@ -50,6 +50,12 @@ is now drawn in code (flat colour shapes, no outlines or shading), at the same f
 so shops already using them show the drawings. Keep new pictures for these starters drawn in the same style; never add a
 photo or an AI-made picture to them. The photo numbers below are history only for these folders.
 
+Thirteen of them (all but pellerin and tarlow, whose drawings fill the frame) keep the pictures their starter uses in
+`<folder>/clear/<name>.webp`: the same drawings with nothing painted behind the tile, so they sit on any colour theme. The
+`.jpg` beside each is for shops that already use it; don't delete it, and don't point a starter at it. The shop also leaves out a
+photo box's waiting colour behind a `clear/` picture (`src/styles/index.css`). New ones come from `clear.py`, kept with the
+drawing sources in the project files.
+
 ## Real photographs (from 23 December 2026)
 
 All fourteen starters moved from made-up pictures to real photographs, one shoot for each shop. These come from Pexels under

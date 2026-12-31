@@ -2,7 +2,7 @@
 // one real photo shoot in one real salon. The price list comes straight after the opening, because that's what people look for.
 import type { Recipe } from "./starterMaker";
 import { POLISHED, plainRow } from "./recipeParts";
-const at = (n: string) => `/starters/palmerston/${n}.jpg`;
+const at = (n: string) => `/starters/palmerston/clear/${n}.webp`;
 const p = (title: string, file: string, category: string, price: number, goodFor: string, description: string, material: string, more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, ...(material ? { material } : {}), ...(goodFor ? { details: { "Good for": goodFor } } : {}), ...more,
 });

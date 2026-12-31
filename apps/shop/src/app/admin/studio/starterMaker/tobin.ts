@@ -3,7 +3,7 @@
 // are what "Shop by colour" searches for, so keep them when a title changes.
 import type { Recipe } from "./starterMaker";
 import { POLISHED, plainRow } from "./recipeParts";
-const at = (n: string) => `/starters/tobin/${n}.jpg`;
+const at = (n: string) => `/starters/tobin/clear/${n}.webp`;
 const HUE: Record<string, string> = { Orange: "#dd6a1f", Butter: "#ecc06f", Pink: "#dc5b93", Raspberry: "#c9294c", "Pale pink": "#dfb3d3", "Pale blue": "#b9cbd6", Lime: "#c6cb7c", Blue: "#7f95ab", Ecru: "#e9e0cd", Sky: "#a9cfd8" };
 const p = (title: string, file: string, category: string, price: number, colours: string[], description: string, material: string, sizes?: string[], more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: more.photos ? Object.values(more.photos as Record<string, string[]>).flat().filter((x) => x !== at(file)) : [at(`${file}-2`)], description, material, details: { "Made by": more.madeBy as string || "Us, in the shop" },

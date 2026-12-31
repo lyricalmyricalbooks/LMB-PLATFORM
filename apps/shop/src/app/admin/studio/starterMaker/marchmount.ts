@@ -2,7 +2,7 @@
 // baker's photographs. White, near-black and a loud bakery red. It opens with the shop's categories as very large words on red.
 import type { Recipe } from "./starterMaker";
 import { POLISHED, plainRow } from "./recipeParts";
-const at = (n: string) => `/starters/marchmount/${n}.jpg`;
+const at = (n: string) => `/starters/marchmount/clear/${n}.webp`;
 const p = (title: string, file: string, category: string, price: number, days: string, description: string, material: string, dimensions: string, choice?: [string, string[]], more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, material, dimensions, details: { "Baked on": days }, ...(choice ? { options: [{ name: choice[0], values: choice[1] }] } : {}), ...more,
 });

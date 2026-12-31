@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { THEME_LIBRARY } from "../themeLibrary";
 import { contrast, makeStarter, makeStarters, pickFrame, recipeProblems, type Recipe } from "./starterMaker";
 import { RECIPES } from "./recipes";
+import { STARTER_PAGES } from "../starterPages";
 
 const finished = (THEME_LIBRARY as any[]).filter((t) => t.content?.sampleBrand && !RECIPES.some((r) => r.id === t.id));
 const good = RECIPES[0];
@@ -46,6 +47,13 @@ describe("the starter maker", () => {
   it("has every picture its recipes name", () => {
     for (const r of RECIPES) for (const [, file] of JSON.stringify(r).matchAll(/"(\/starters\/[^"]+)"/g)) {
       expect(existsSync(join(__dirname, "../../../../../public", file)), file).toBe(true);
+    }
+  });
+
+  it("uses the see-through drawing wherever a folder has one, so no square shows in another colour", () => {
+    const pub = join(__dirname, "../../../../../public");
+    for (const [, folder, name] of JSON.stringify([RECIPES, STARTER_PAGES]).matchAll(/"\/starters\/([\w-]+)\/([\w-]+)\.jpg"/g)) {
+      expect(existsSync(join(pub, "starters", folder, "clear", `${name}.webp`)), `${folder}/${name}.jpg`).toBe(false);
     }
   });
 });

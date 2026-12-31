@@ -2,7 +2,7 @@
 // real photo shoot. Condensed type set very large on the photo, a concrete grey page and one brick red band.
 import type { Recipe } from "./starterMaker";
 import { POLISHED, plainRow } from "./recipeParts";
-const at = (n: string) => `/starters/northline/${n}.jpg`;
+const at = (n: string) => `/starters/northline/clear/${n}.webp`;
 const HUE: Record<string, string> = { Stone: "#a9a49b", Cream: "#e2dccf", Black: "#17181a", White: "#f4f4f4", Olive: "#4c5a33", Butter: "#e3d596", Grey: "#8f8b84", Steel: "#b9bcc0" };
 const p = (title: string, file: string, category: string, price: number, colour: string | string[], sizes: string[], fit: string, description: string, material: string, more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, material, details: { "Fit": fit },

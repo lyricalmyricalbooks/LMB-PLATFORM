@@ -2,7 +2,7 @@
 // picture first, page by page. One photographer's pictures of one room; the only colour is the red of the leaves in them.
 import type { Recipe } from "./starterMaker";
 import { plainRow } from "./recipeParts";
-const at = (n: string) => `/starters/tilbrook/${n}.jpg`;
+const at = (n: string) => `/starters/tilbrook/clear/${n}.webp`;
 const CUPS = "Cups", BOWLS = "Bowls and plates", VASES = "Vases", SERVING = "Serving";
 const p = (title: string, file: string, category: string, price: number, description: string, dimensions: string, holds: string, material: string, more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [], description, kind: "other", details: { Material: material }, dimensions, material, care: material === "Stoneware" ? "Dishwasher and microwave safe" : "Wash by hand, then dry",

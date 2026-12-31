@@ -95,6 +95,9 @@
 .fm-launch { display: grid; grid-template-columns: 57% 43%; min-height: min(780px, max(560px, calc(100vh - 170px))); }
 .fm-launch-flip { grid-template-columns: 43% 57%; }
 .fm-launch-flip .fm-launch-photo { order: 2; }
+/* A starter's see-through sample (public/starters/README.md, "Drawn pictures") sits on the page itself, not on the box's
+   waiting colour. A box colour somebody chose isn't --surface, so it stays. */
+:is([class*="-photo"], [class*="-thumb"], .fm-tile, .fm-showcase-lead):not(section):has(> img[src*="/clear/"], > * > img[src*="/clear/"], > * > * > img[src*="/clear/"]) { --surface: transparent; }
 .fm-launch-photo { position: relative; display: block; overflow: hidden; min-height: 420px; background: var(--surface); }
 .fm-launch-photo > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 .fm-launch-copy { min-width: 0; display: flex; flex-direction: column; padding: clamp(40px, 4.4vw, 64px) clamp(28px, 5.4vw, 80px); }

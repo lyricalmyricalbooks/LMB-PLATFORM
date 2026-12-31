@@ -3,7 +3,7 @@
 // has a dot.
 import type { Recipe } from "./starterMaker";
 import { POLISHED, plainRow } from "./recipeParts";
-const at = (n: string) => `/starters/lisgar/${n}.jpg`;
+const at = (n: string) => `/starters/lisgar/clear/${n}.webp`;
 const p = (title: string, file: string, category: string, price: number, room: string, description: string, material: string, dimensions: string, choice?: [string, string[]], more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, material, dimensions, details: { "Room": room }, ...(choice ? { options: [{ name: choice[0], values: choice[1] }] } : {}), ...more,
 });
