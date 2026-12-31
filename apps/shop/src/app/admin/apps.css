@@ -203,4 +203,4 @@
 /* A thumb needs more than a line of text to press. */
 @media (max-width: 700px) { .ap-notice .rp-link { min-height: 44px; } }
 /* On a phone a change and its reason share a line (riso/board.css): a dot between them, never run together. */
-@media (max-width: 767px) { .ap-change > .rp-hint::before { content: " · "; } }
+@media (max-width: 767px) { .ap-change > .rp-hint::before { content: "·"; margin-left: .3em; } }

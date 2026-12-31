@@ -130,7 +130,7 @@ const connect = async ({ page, check, shot, press, button, says }) => {
 const runs = [];
 for (const size of ["computer", "phone"]) {
   runs.push(["store", size, "page=settings/apps", store], ["trouble", size, "page=settings/apps/connected&pasted=on", trouble], ["connect", size, "page=settings/apps/discord", connect],
-    ["activity", size, "page=settings/apps/activity&pasted=on", async ({ page, check, shot, says }) => { check(await says("Got order"), "what apps got is in Activity"); check(!/1042\S/.test(await page.locator(".ap table").innerText()), "a reason never runs into the words before it"); await shot("activity"); }],
+    ["activity", size, "page=settings/apps/activity&pasted=on", async ({ page, check, shot, says }) => { check(await says("Got order"), "what apps got is in Activity"); const row = await page.locator(".ap table").innerText(); check(!/1042\S/.test(row), "a reason never runs into the words before it", row.match(/.{0,20}1042\S.{0,20}/)?.[0]); await shot("activity"); }],
     ["chat", size, "page=settings/apps/tawk&pasted=on&banner=off", async ({ check, shot, press, button, says }) => {
       check(await says("Your cookie banner is off"), "chat says why it isn't running");
       await shot("quiet");
