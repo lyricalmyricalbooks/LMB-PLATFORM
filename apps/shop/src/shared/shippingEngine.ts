@@ -190,12 +190,14 @@ export function quoteShipping(items: ShippingItem[], address: ShippingDestinatio
     });
   }
   // "Free delivery" is some products' own way to go; with something else in the bag that still pays, the same words would
-  // stand beside a price. The way that something goes by is the one to offer, at that price when it's the lower one.
+  // stand beside a price. The way that something goes by is the one to offer, at that price when it's the lower one, with
+  // the days that price came with: the lower price is the slower service's.
   // Two free ways with a packing fee on top have no such other way: both stay, or nothing could be sent at all.
   const spare = new Set<string>();
   for (const q of quotes) {
     const by = q.price > 0 ? quotes.find((o) => !o.free && q.paidBy.includes(o.key) && o.type !== "pickup") : undefined;
-    if (by) { by.price = Math.min(by.price, q.price); spare.add(q.key); }
+    if (by && q.price < by.price) { by.price = q.price; by.deliveryDays = q.deliveryDays; }
+    if (by) spare.add(q.key);
   }
   const sorted: ShippingQuote[] = quotes.filter((q) => !spare.has(q.key)).map(({ key: _key, free: _free, paidBy: _paidBy, ...q }) => q).sort((a, b) => a.price - b.price);
   return opts.freeAll ? sorted.map((q) => ({ ...q, price: 0 })) : sorted;

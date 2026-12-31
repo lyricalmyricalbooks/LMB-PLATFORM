@@ -44,6 +44,17 @@ export function createSettingsOutbox(store, { page = Math.random().toString(36).
       return all.filter(r => r.key.startsWith(`${key}|`) && r.key !== id(key) && !open.has(lockOf(r.key.slice(key.length + 1))) && r.queue[0] && typeof r.queue[0].data === 'string')
         .map(r => ({ id: r.key, ...r.queue[0] }));
     },
+    /** `cloudJson` with everything still waiting for this setting on top, now this page's own to send; `cloudJson` itself when
+     *  nothing waits. null is a setting the cloud doesn't have yet: what waits here may be its only copy. */
+    async takeUp(key, cloudJson, { deep = false } = {}) {
+      const left = await this.left(key).catch(() => []);
+      const own = held.get(key);
+      if (!left.length && !own) return cloudJson;
+      const json = foldWaiting(cloudJson, own ? [...left, own] : left, { deep });
+      await this.hold(key, cloudJson ?? '{}', json, { rebased: true });
+      await this.forget(left.map(w => w.id));
+      return json;
+    },
     forget: ids => Promise.all(ids.map(one => step(() => store.remove(one)))),
   };
 }

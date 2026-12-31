@@ -4,6 +4,7 @@
   Every change is held first (memory and IndexedDB), then sent by a transaction that merges it with the cloud's copy; it leaves the
   device only once that worked. Never hand one of these documents to a plain `setDoc`: offline, Firestore sends it whole later, over
   other devices. Saves of one setting take turns, and each sends the newest change.
+  Every read takes the waiting change up again (`takeUp`), also when Firestore has no such document yet: it may be the only copy.
 - **Named groups in a shared setting merge answer by answer** (`mergeSettingDoc`); a catalog item (it has a `title`) stays whole. A
   till-only item's totals can still miss a sale when two tills sell the same one offline: totals can't be told apart, it needs a row.
 - **`deduplicateDirectConsignmentSales` drops only rows with no identity.** A row with its own `sheetsId` or `recordedAt` is a sale.

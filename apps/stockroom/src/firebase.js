@@ -13,7 +13,7 @@ import { emulatorSettings } from './lib/emulators.js';
 import { BOOKKEEPER_COPY_KEY, bookkeeperCopyKey, bookkeeperTaxCopy } from './lib/bookkeeper-copy.js';
 import { lockWrites } from './lib/plan-pause.js';
 import { createSyncOverflowStore } from './lib/sync-queue-overflow.js';
-import { createSettingsOutbox, foldWaiting } from './lib/settings-outbox.js';
+import { createSettingsOutbox } from './lib/settings-outbox.js';
 
 // This shop's Firebase project comes from /shop-profile.js (src/lib/shop-profile.js).
 const firebaseConfig = { ...shopProfile.firebase };
@@ -893,16 +893,11 @@ async function writeWaitingSetting(key) {
   return value;
 }
 
-// A merged setting as the cloud has it, with what is still waiting on this device on top.
+// A merged setting as the cloud has it (null: it has none), with what is still waiting on this device on top.
 async function withWaitingSetting(key, cloudJson) {
   if (!MERGED_SETTINGS.has(key)) return cloudJson;
-  const left = await _settingsOutbox.left(key).catch(() => []);
-  const own = _settingsOutbox.get(key);
-  if (!left.length && !own) return cloudJson;
-  const json = foldWaiting(cloudJson, own ? [...left, own] : left, { deep: DEEP_MERGED.has(key) });
-  await _settingsOutbox.hold(key, cloudJson, json, { rebased: true });
-  await _settingsOutbox.forget(left.map(w => w.id));
-  retryWaitingSettings(1500);
+  const json = await _settingsOutbox.takeUp(key, cloudJson, { deep: DEEP_MERGED.has(key) });
+  if (_settingsOutbox.has(key)) retryWaitingSettings(1500);
   return json;
 }
 
@@ -984,7 +979,7 @@ window._fbLoadSettings = async (key, opts) => {
       // Transparent fallback: Firestore doc missing — read from RTDB
       console.warn(`[FB] settings/${key} not in Firestore, reading from RTDB`);
       const rtSnap = await get(ref(db, `${DATA_ROOT}/settings/${key}`));
-      return rtSnap.exists() ? safeParse(rtSnap.val().data) : null;
+      return safeParse(await withWaitingSetting(key, rtSnap.exists() ? rtSnap.val().data : null));
     }
     const s = await get(ref(db, `${DATA_ROOT}/settings/${key}`));
     return s.exists() ? safeParse(s.val().data) : null;
@@ -1380,7 +1375,7 @@ window._fbLoadCatalog = async (opts) => {
       // Transparent fallback: Firestore doc missing — read from RTDB
       console.warn('[FB] catalog not in Firestore, reading from RTDB');
       const rtSnap = await get(ref(db, `${DATA_ROOT}/settings/catalog`));
-      return rtSnap.exists() ? safeParse(rtSnap.val().data) : null;
+      return safeParse(await withWaitingSetting('catalog', rtSnap.exists() ? rtSnap.val().data : null));
     }
     const s = await get(ref(db, `${DATA_ROOT}/settings/catalog`));
     return s.exists() ? safeParse(s.val().data) : null;

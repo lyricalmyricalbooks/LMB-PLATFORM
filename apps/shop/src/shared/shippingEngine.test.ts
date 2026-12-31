@@ -31,6 +31,15 @@ describe("a bag with two profiles in it", () => {
     expect(pay([small, big], [packed, other(free("Free delivery"))]).map(([, price]) => price)).toEqual([3, 3]);
     expect(pay([small, big], [packed, other(free("Free delivery"), rate("Tracked", 5))]).map(([, price]) => price)).toEqual([3, 3, 8]);
   });
+  it("promises the slower days that a lower price came with", () => {
+    const days = (d: string) => ({ deliveryDays: d });
+    const profiles = [{ id: "general-profile", zones: canada(rate("Free delivery", 0, 0, { type: "free", ...days("7-10") }), rate("Standard", 20, 4, days("1-2"))) }, other(rate("Standard", 10, 0, days("1-2")))];
+    const [q] = quoteShipping([small, big], { country: "Canada", state: "ON" }, profiles);
+    expect(q).toMatchObject({ name: "Standard", price: 10, deliveryDays: "7-10" });
+    // At its own price the way keeps its own days.
+    const same = [{ id: "general-profile", zones: canada(rate("Free delivery", 0, 0, { type: "free", ...days("7-10") }), rate("Standard", 10, 0, days("1-2"))) }, other(rate("Standard", 10, 0, days("1-2")))];
+    expect(quoteShipping([small, big], { country: "Canada", state: "ON" }, same)).toMatchObject([{ price: 10, deliveryDays: "1-2" }]);
+  });
   it("isn't dearer because something in it earned free delivery", () => {
     expect(pay([small, big], [usual(), other(rate("Standard", 18, 8, { freeOver: 100 }))])).toEqual(pay([small], [usual()]));
   });

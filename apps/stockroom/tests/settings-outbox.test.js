@@ -41,6 +41,22 @@ describe('settings waiting for a connection', () => {
     expect(await two.left('catalog')).toHaveLength(1);
   });
 
+  it('is taken up again after the app was closed, even when the cloud never had that setting', async () => {
+    const store = device();
+    await createSettingsOutbox(store, { page: 'yesterday' }).hold('campaigns', null, j({ list: ['spring'] }));
+    const today = createSettingsOutbox(store, { page: 'today' });
+    expect(JSON.parse(await today.takeUp('campaigns', null))).toEqual({ list: ['spring'] });
+    // Now this page's own to send, and kept once on the device.
+    expect(today.keys()).toEqual(['campaigns']);
+    expect([...store.rows.keys()]).toEqual(['campaigns|today']);
+    // Should another device make the setting first, it is merged onto that and doesn't replace it.
+    expect(today.get('campaigns').base).toBe('{}');
+    // Nothing waiting: what the cloud has is what there is.
+    expect(await today.takeUp('catalog', null)).toBe(null);
+    expect(await today.takeUp('catalog', '{"a":1}')).toBe('{"a":1}');
+    expect(today.keys()).toEqual(['campaigns']);
+  });
+
   it('goes on top of what another device saved, keeping both', () => {
     const base = { businessExpenses: [cost(1, 'Rent')] };
     const cloud = { businessExpenses: [cost(2, 'Printing'), cost(1, 'Rent')] };
