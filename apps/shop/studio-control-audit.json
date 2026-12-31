@@ -1,92 +1,19 @@
 [
  {
-  "group": "cartDrawer",
-  "groupTitle": "Cart drawer (shopping bag)",
-  "key": "cartDrawerDesign",
-  "label": "Bag design",
+  "group": "navlinks",
+  "groupTitle": "Navigation links",
+  "key": "navPlacement",
+  "label": "Category bar position",
   "kind": "select",
-  "defaultValue": "",
-  "where": {
-   "overlay": "cart"
-  },
+  "where": {},
   "need": null,
   "route": "/",
-  "overlay": "cart",
+  "overlay": null,
   "device": "desktop",
   "current": null,
   "status": "visible",
-  "value": "total",
-  "changed": 80,
-  "samples": [
-   [
-    "DIV:1110,0,460,910|flex|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|2px|0px|0px|rgb(159, 160, 163) -6px 0px 0px 0px|none|non",
-    "DIV:1110,0,460,910|flex|visible|1|rgb(0, 0, 0)|none|rgb(255, 255, 255)|0px|none|rgb(255, 255, 255)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3px|non"
-   ],
-   [
-    "DIV:1112,0,458,109|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.22)|0px|solid|rgba(255, 255, 255, 0.22)|1px|0px|0px|0px|none|none|none|oklab(0.708",
-    "DIV:1110,0,460,80|flex|visible|1|rgb(159, 160, 163)|none|rgba(255, 255, 255, 0.22)|0px|none|rgba(255, 255, 255, 0.22)|0px|0px|0px|0px|none|none|none|oklab(0.708"
-   ]
-  ]
- },
- {
-  "group": "cartDrawer",
-  "groupTitle": "Cart drawer (shopping bag)",
-  "key": "cartDrawerSide",
-  "label": "Where the bag opens",
-  "kind": "select",
-  "defaultValue": "right",
-  "where": {
-   "overlay": "cart"
-  },
-  "need": null,
-  "route": "/",
-  "overlay": "cart",
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "corner",
-  "changed": 80,
-  "samples": [
-   [
-    "DIV:1110,0,460,910|flex|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|2px|0px|0px|rgb(159, 160, 163) -6px 0px 0px 0px|none|non",
-    "DIV:1126,24,420,763|flex|visible|1|rgb(0, 0, 0)|none|rgb(255, 255, 255)|0px|none|rgb(255, 255, 255)|0px|0px|0px|0px|rgba(0, 0, 0, 0.22) 0px 24px 80px 0px|none|n"
-   ],
-   [
-    "DIV:1112,0,458,109|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.22)|0px|solid|rgba(255, 255, 255, 0.22)|1px|0px|0px|0px|none|none|none|oklab(0.708",
-    "DIV:1126,24,420,109|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.22)|0px|solid|rgba(255, 255, 255, 0.22)|1px|0px|0px|0px|none|none|none|oklab(0.70"
-   ]
-  ]
- },
- {
-  "group": "cartDrawer",
-  "groupTitle": "Cart drawer (shopping bag)",
-  "key": "cartDrawerWidth",
-  "label": "Bag width",
-  "kind": "range",
-  "min": 320,
-  "max": 640,
-  "step": 10,
-  "defaultValue": 460,
-  "where": {
-   "overlay": "cart"
-  },
-  "need": null,
-  "route": "/",
-  "overlay": "cart",
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": 640,
-  "changed": 69,
-  "samples": [
-   [
-    "DIV:1110,0,460,910|flex|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|2px|0px|0px|rgb(159, 160, 163) -6px 0px 0px 0px|none|non",
-    "DIV:930,0,640,910|flex|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|2px|0px|0px|rgb(159, 160, 163) -6px 0px 0px 0px|none|none"
-   ],
-   [
-    "DIV:1112,0,458,109|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.22)|0px|solid|rgba(255, 255, 255, 0.22)|1px|0px|0px|0px|none|none|none|oklab(0.708",
-    "DIV:932,0,638,109|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.22)|0px|solid|rgba(255, 255, 255, 0.22)|1px|0px|0px|0px|none|none|none|oklab(0.708 "
-   ]
-  ]
+  "value": "below",
+  "changed": 2,
+  "samples": []
  }
 ]
