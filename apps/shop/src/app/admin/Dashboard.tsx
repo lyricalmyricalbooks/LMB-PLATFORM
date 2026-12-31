@@ -26,7 +26,9 @@ import { hiddenUntil } from "./alertHides";
 import { AlertsPill, useAlertDismissals, visibleAlerts } from "./AdminAlerts.tsx";
 import { AdminPageBoundary } from "./AdminPageBoundary";
 import { shopErrorAlert, shopErrorRows } from "./shopErrors";
-import { backupAlert, billHeadsUpAlert, storageCostAlert, buildAdminAlerts, cardAccountAlert, checkFailedAlert, inventoryLinkAlerts, lowStockAlert, settingsAlerts, type AdminAlert, type AlertRoute } from "./adminAlerts";
+import { createAppTrouble, type AppInTrouble } from "./appTrouble";
+import { APPS_CHANGED } from "./appActivity";
+import { appAlert, backupAlert, billHeadsUpAlert, storageCostAlert, buildAdminAlerts, cardAccountAlert, checkFailedAlert, inventoryLinkAlerts, lowStockAlert, settingsAlerts, type AdminAlert, type AlertRoute } from "./adminAlerts";
 import { lowStockThreshold, runningLow, type LowRow } from "./inventoryInsights";
 import type { PlatformPaymentsAnswer } from "./platformPayments";
 import { hasStockroom, platformCardsProvider, runsOnColophon } from "../../lib/shopProfile";
@@ -529,7 +531,25 @@ export function Dashboard() {
   const [searchCustomerQuery, setSearchCustomerQuery] = useState<string | undefined>(undefined);
   // What the last check read besides the orders (Stripe webhook, email log, backup, inventory link), so opening or
   // closing an order re-counts the badge and alerts from memory without reading any of it again.
-  const alertInputs = useRef<{ webhook: any; emailLog: any[]; backup: any; linkState: any; shopErrors: any[]; cardAccount: PlatformPaymentsAnswer | null; failedParts: string[]; low: LowRow[] } | null>(null);
+  const alertInputs = useRef<{ webhook: any; emailLog: any[]; backup: any; linkState: any; shopErrors: any[]; cardAccount: PlatformPaymentsAnswer | null; failedParts: string[]; low: LowRow[]; apps: AppInTrouble[] } | null>(null);
+  // Settings › Apps: an app that stopped is said here too, unless the control room has the page or its lists off.
+  const appTrouble = useRef(createAppTrouble());
+  const watchApps = useRef(false);
+  watchApps.current = runsOnColophon() && !features.off.includes("apps") && !features.off.includes("applog");
+  // Only an owner can fix an app or send again, so staff aren't told to.
+  const readApps = async (again: boolean): Promise<AppInTrouble[]> => {
+    if (!watchApps.current || (await adminApi.myRole().catch(() => null)) === "staff") return [];
+    return appTrouble.current.read({ again });
+  };
+  // Fixed, sent again or disconnected on Settings › Apps: the alert follows at once instead of within the hour.
+  useEffect(() => {
+    const on = () => void readApps(true).then((apps) => {
+      const data = peekOrders();
+      if (alertInputs.current) { alertInputs.current.apps = apps; if (data) showAlerts(data); }
+    });
+    window.addEventListener(APPS_CHANGED, on);
+    return () => window.removeEventListener(APPS_CHANGED, on);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Running low, size by size (products round two, step 16): the products are read at most every 15 minutes for it.
   const lowRead = useRef<{ at: number; rows: LowRow[] } | null>(null);
   const readLow = async (): Promise<LowRow[]> => {
@@ -548,7 +568,8 @@ export function Dashboard() {
     const errorsNote = shopErrorAlert(shopErrorRows(inputs.shopErrors));
     const cardNote = cardAccountAlert(inputs.cardAccount);
     const lowNote = lowStockAlert(inputs.low);
-    setAlerts([...(cardNote ? [cardNote] : []), ...buildAdminAlerts(data, inputs.webhook, Date.now(), inputs.emailLog), ...inventoryLinkAlerts(inputs.linkState), ...(lowNote ? [lowNote] : []), ...(backupNote ? [backupNote] : []), ...(errorsNote ? [errorsNote] : []), ...(note ? [note] : [])]);
+    const appNote = watchApps.current ? appAlert(inputs.apps) : null;
+    setAlerts([...(cardNote ? [cardNote] : []), ...buildAdminAlerts(data, inputs.webhook, Date.now(), inputs.emailLog), ...inventoryLinkAlerts(inputs.linkState), ...(appNote ? [appNote] : []), ...(lowNote ? [lowNote] : []), ...(backupNote ? [backupNote] : []), ...(errorsNote ? [errorsNote] : []), ...(note ? [note] : [])]);
   };
   useEffect(() => {
     if (!user) return;
@@ -565,7 +586,7 @@ export function Dashboard() {
       return getOrdersCached({ maxAgeMs })
         .then(async (data) => {
           const failedParts: string[] = [];
-          const [webhook, emailLog, backup, linkState, shopErrors, cardAccount, low] = await Promise.all([
+          const [webhook, emailLog, backup, linkState, shopErrors, cardAccount, low, apps] = await Promise.all([
             adminApi.getStripeWebhookStatus({ strict: true }).catch(() => { failedParts.push(`the payment status`); return null; }),
             adminApi.getRecentEmailLog(50).catch(() => { failedParts.push("the email log"); return []; }),
             adminApi.getBackupStatus().catch(() => { failedParts.push("the backup status"); return undefined; }),
@@ -575,9 +596,10 @@ export function Dashboard() {
             // Cards through Colophon: is anything on the press's Stripe account past its deadline? (plan 7.9)
             platformCardsProvider() === "stripe" ? adminApi.platformPayments("status").catch((e) => { if (e?.code !== "no_account") failedParts.push("your card account"); return null; }) : Promise.resolve(null),
             readLow().catch(() => { failedParts.push("your stock"); return lowRead.current?.rows || []; }),
+            readApps(maxAgeMs === 0),
           ]);
           if (!alive) return;
-          alertInputs.current = { webhook, emailLog, backup, linkState, shopErrors, cardAccount, failedParts, low };
+          alertInputs.current = { webhook, emailLog, backup, linkState, shopErrors, cardAccount, failedParts, low, apps };
           // The switcher's count; an unreadable link state keeps the last count rather than inventing one.
           if (linkState) {
             setInventoryLink(inventoryLinkView(linkState));

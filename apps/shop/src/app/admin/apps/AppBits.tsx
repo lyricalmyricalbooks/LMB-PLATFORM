@@ -4,7 +4,7 @@ import { BarChart3, FileSpreadsheet, Mail, MessageCircle, Package, ShoppingBag, 
 import { BrandLogo, isBrandId } from "../../components/brand/BrandLogo";
 import { StatusBadge } from "../riso/components";
 import type { AppLook, FlowPicture } from "./catalog";
-import type { AppState } from "./states";
+import { needsOwner, type AppState } from "./states";
 
 export function AppLogo({ look, size = 48 }: { look: AppLook; size?: number }) {
   return (
@@ -20,7 +20,7 @@ export const lookOf = (app: { name: string; brand?: string }): AppLook =>
 
 export function StateBadge({ state, working = "Connected" }: { state: AppState | undefined; working?: string }) {
   if (state?.status === "working") return <StatusBadge tone="success" glyph={false}>{working}</StatusBadge>;
-  if (state?.status === "fix" || state?.status === "choose") return <StatusBadge tone="warning" glyph={false}>Needs you</StatusBadge>;
+  if (needsOwner(state)) return <StatusBadge tone="warning" glyph={false}>Needs you</StatusBadge>;
   return null;
 }
 

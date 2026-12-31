@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("../../../lib/firebase", () => ({ auth: { currentUser: null }, db: {} }));
-const { ago, appStates, asListed, otherApps, connectionWords, googleState, needsOwner } = await import("./states");
+const { ago, appStates, asListed, otherApps, connectionWords, googleState, isConnected, needsOwner } = await import("./states");
 const { APP_IDS } = await import("./appIds");
 const { CATALOG, SUGGEST_ORDER } = await import("./catalog");
 
@@ -26,6 +26,30 @@ describe("how each app is doing", () => {
     expect(appStates({ ...base, platform: platform({}) }).klaviyo).toBeUndefined();
     expect(appStates({ ...base, platform: platform({ klaviyo: { state: "off" } }) }).klaviyo?.status).toBe("off");
     expect(appStates({ ...base, parcels: false, platform: platform({}) }).chitchats).toBeUndefined();
+  });
+  it("leaves a courier out of shops in a country it doesn't work in, unless it's already connected", () => {
+    const platform = (connections: any) => ready({ store: [own("chitchats")], installed: [], connections });
+    const us = (connections: any) => appStates({ ...base, country: "US", platform: platform(connections) });
+    expect(us({ stallion: { state: "off" } }).stallion).toBeUndefined();
+    expect(us({}).chitchats).toBeUndefined();
+    expect(us({ stallion: { state: "working" } }).stallion?.status).toBe("working");
+    expect(appStates({ ...base, country: "CA", platform: platform({ stallion: { state: "off" } }) }).stallion?.status).toBe("off");
+  });
+  it("keeps every app's place while the platform answers, and never calls an unread one not connected", () => {
+    const s = appStates({ ...base, platform: { state: "loading" }, ids: { state: "failed", off: false } });
+    expect(s.klaviyo?.status).toBe("checking");
+    expect(s.clarity?.status).toBe("checking");
+    expect(isConnected(s.clarity) || needsOwner(s.clarity)).toBe(false);
+  });
+  it("tells orders that didn't go from an app that stopped, and a saved app that can't run from one that can", () => {
+    const with_ = (discord: any) => appStates({ ...base, platform: ready({ store: [], installed: [], connections: { discord } as any }) }).discord;
+    expect(with_({ state: "working", counts: "orders", count: 9, failed: 2 })).toMatchObject({ status: "resend", words: "2 orders didn't go" });
+    expect(with_({ state: "fix", counts: "orders", failed: 2, problem: "Gone." })).toMatchObject({ status: "fix", words: "Gone." });
+    expect(with_({ state: "working", counts: "orders", count: 9, waiting: 1 })?.status, "it goes by itself").toBe("working");
+    const quiet = appStates({ ...base, banner: false, platform: { state: "failed", off: true } });
+    expect(quiet.facebook).toMatchObject({ status: "quiet" });
+    expect(needsOwner(quiet.facebook)).toBe(true);
+    expect(quiet.clarity?.status).toBe("off");
   });
   it("keeps Zapier by address and Colophon's own app inside Zapier apart", () => {
     const zap = (over: any) => appStates({ ...base, platform: ready({ store: [], installed: [], connections: { zapier: { state: "off" } } as any, ...over }) }).zapier;
@@ -68,6 +92,9 @@ describe("the catalog", () => {
       expect(a.flow, a.id).toHaveLength(3);
       expect(a.gets.length && a.never.length, a.id).toBeTruthy();
       expect(a.cost, a.id).toBeTruthy();
+      expect(a.words.length, a.id).toBeGreaterThan(3);
+      expect(a.off, a.id).toMatch(/\.$/);
+      if (a.job) expect(a.best && a.best.length <= 52, `${a.id}: its reason to pick it fits one line`).toBe(true);
       for (const s of a.steps) if (s.open) expect(s.open.url, a.id).toMatch(/^https:\/\//);
       if (a.connect === "paste") expect(a.fields?.length, a.id).toBeTruthy();
     }
