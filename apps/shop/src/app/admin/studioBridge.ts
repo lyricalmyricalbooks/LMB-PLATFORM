@@ -114,7 +114,7 @@ export function websiteVisibility(featureId: FeatureBridgeId, settings: any): We
   if (!live) {
     tone = "info";
     headline = "Hidden from shoppers until ready";
-    detail = `You can design the ${meta.pageLabel} page now. It appears to shoppers once you add your first ${meta.noun}.`;
+    detail = `You can design the ${meta.pageLabel} page now. Shoppers see it once you have a live ${meta.noun}.`;
     actionLabel = "Design ahead";
   } else if (!inHeader && !inFooter) {
     tone = "warn";

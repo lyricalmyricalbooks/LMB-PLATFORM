@@ -1,6 +1,7 @@
 import { Palette } from "lucide-react";
 import { SecondaryButton } from "./riso/components";
 import { openInDesigner, websiteVisibility, type FeatureBridgeId } from "./studioBridge";
+import "./onYourWebsite.css";
 import "./websiteVisibility.css";
 
 /** Calm bottom summary card on feature pages showing live/menu/draft status with a direct jump into the designer. */
@@ -17,26 +18,20 @@ export function WebsiteVisibilityBar({ feature, settings }: { feature: FeatureBr
 
   return (
     <section
-      className="wvb-bar"
+      className="oyw wvb-bar"
       data-tone={v.tone}
       data-website-visibility={feature}
+      data-on-your-website={feature}
       aria-label={`Website status for ${v.pageLabel}`}
     >
-      <div className="wvb-main">
-        <span className="wvb-dot" aria-hidden="true" />
-        <div className="wvb-copy">
-          <div className="wvb-eyebrow-row">
-            <span className="wvb-kicker">Website · {v.pageLabel}</span>
-            {pill && <span className="wvb-pill">{pill}</span>}
-          </div>
-          <strong className="wvb-headline">{v.headline}</strong>
-          <span className="wvb-detail">{v.detail}</span>
-        </div>
+      <span className="oyw-icon" aria-hidden="true"><Palette size={18} strokeWidth={1.75} /></span>
+      <div className="wvb-copy">
+        <h2>On your website{pill && <span className="wvb-pill">{pill}</span>}</h2>
+        <p><strong>{v.headline}.</strong> {v.detail}</p>
       </div>
       <div className="wvb-action">
         <SecondaryButton
           size="sm"
-          icon={<Palette size={15} aria-hidden />}
           onClick={() => openInDesigner(v.target)}
         >
           {v.actionLabel}

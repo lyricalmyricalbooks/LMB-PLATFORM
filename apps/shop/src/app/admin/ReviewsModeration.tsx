@@ -21,7 +21,7 @@ import {
   SearchField, SecondaryButton, StatusBadge, TextArea, ToastProvider, Toggle, useRisoToast, type BadgeTone,
 } from "./riso/components";
 import { productSegment } from "../lib/productHref";
-import { shopDay, shopMoment } from "./shopMoments";
+import { shopMoment, shopShortDay } from "./shopMoments";
 
 type Filter = "pending" | "approved" | "rejected" | "all";
 const TONE: Record<Review["status"], BadgeTone> = { approved: "success", rejected: "danger", pending: "warning" };
@@ -306,7 +306,7 @@ function Queue({ onOpenPost }: Opens) {
                   <div>
                     <div className="rv-top">
                       <Stars rating={r.rating} />
-                      <time dateTime={r.createdAt} title={shopMoment(r.createdAt)}>{shopDay(r.createdAt)}</time>
+                      <time dateTime={r.createdAt} title={shopMoment(r.createdAt)}>{shopShortDay(r.createdAt)}</time>
                       {filter === "all" && <StatusBadge glyph={false} tone={TONE[r.status as Review["status"]]}>{STATUS_WORD[r.status as Review["status"]] || r.status}</StatusBadge>}
                       {verified(r) && <StatusBadge tone="success">{r.source === "booking" ? "Real visit" : "Verified purchase"}</StatusBadge>}
                       {r.featured && <StatusBadge glyph={false} tone="info">Pinned to top</StatusBadge>}

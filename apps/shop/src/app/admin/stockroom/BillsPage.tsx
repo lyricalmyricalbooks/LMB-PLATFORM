@@ -4,6 +4,7 @@
 // result is shown (WRITING.md).
 import { useMemo, useRef, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
+import { shopShortDay } from "../shopMoments";
 
 import { ActionMenu, DataTable, Dialog, EmptyState, PageActions, PageHead, PrimaryButton, SecondaryButton, StatusBadge, Tabs, TextField, useConfirm, type Column } from "../riso/components";
 import { Initials, PicName } from "../riso/board";
@@ -97,7 +98,7 @@ export function BillsBoard({ initial, today = todayText(), upload = uploadReceip
     { key: "who", header: "Supplier", lead: true, render: ({ bill }) => <PicName pic={<Initials name={bill.supplier} />}><button type="button" className="rp-sr-open" disabled={bill.status === "paid"}
       onClick={() => openBill(bill)} aria-label={`Open the bill from ${bill.supplier}`}>{bill.supplier}</button></PicName> },
     { key: "what", header: "For", phone: "hide", render: ({ bill }) => <>{bill.desc || bill.cat}{bill.ref && <div className="rp-hint">No. {bill.ref}</div>}</> },
-    { key: "due", header: "Due", phone: "hide", render: ({ bill }) => bill.dueDate ? <span style={{ whiteSpace: "nowrap" }}>{fmtD(bill.dueDate)}</span> : "—" },
+    { key: "due", header: "Due", phone: "hide", render: ({ bill }) => bill.dueDate ? <span style={{ whiteSpace: "nowrap" }}>{shopShortDay(bill.dueDate)}</span> : "—" },
     { key: "amount", header: "Amount", numeric: true, render: ({ bill }) => fmt(bill.amount, bill.currency) },
     { key: "status", header: "Status", phone: "sub", render: ({ due }) => <StatusBadge tone={TONE[due.state]} glyph={due.state === "overdue" ? undefined : false}>{due.label}</StatusBadge> },
     { key: "file", header: "Bill", phone: "hide", render: ({ bill }) => bill.file ? <a href={bill.file} target="_blank" rel="noreferrer">Open</a> : <span className="rp-hint">No file</span> },
@@ -128,7 +129,7 @@ export function BillsBoard({ initial, today = todayText(), upload = uploadReceip
         {showing.length > 0 && <ul className="rp-ex-list">{showing.map(({ bill, due }) => (
           <li key={bill.id} className="rp-ex-row" data-tall="">
             <Initials name={bill.supplier} size={40} />
-            <div className="rp-ex-what"><b>{bill.supplier}</b><small>{[bill.desc || bill.cat, bill.dueDate && bill.status !== "paid" ? `due ${fmtD(bill.dueDate)}` : "", bill.ref ? `No. ${bill.ref}` : ""].filter(Boolean).join(", ")}</small></div>
+            <div className="rp-ex-what"><b>{bill.supplier}</b><small>{[bill.desc || bill.cat, bill.dueDate && bill.status !== "paid" ? `due ${shopShortDay(bill.dueDate)}` : "", bill.ref ? `No. ${bill.ref}` : ""].filter(Boolean).join(", ")}</small></div>
             <div className="rp-ex-mid"><StatusBadge tone={TONE[due.state]} glyph={false}>{due.label}</StatusBadge>
               {!readOnly && bill.status !== "paid" && <SecondaryButton size="sm" disabled={busy} onClick={() => { setNote(null); setPaying({ bill, date: today }); }} aria-label={`Mark the bill from ${bill.supplier} paid`}>Mark paid</SecondaryButton>}</div>
             <div className="rp-ex-sum"><b>{fmt(bill.amount, bill.currency)}</b></div>

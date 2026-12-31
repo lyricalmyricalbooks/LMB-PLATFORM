@@ -30,7 +30,7 @@ const MARKS: Record<string, [LucideIcon, Tone]> = {
   "The offer": [Percent, "mint"], "What's on the shelf": [Package, "sky"], Code: [Tag, "sky"], Offer: [Tag, "sky"], "What they get": [Gift, "mint"], "Who it’s for": [Users, "lilac"], "Who it's for": [Users, "lilac"], Items: [Package, "sky"],
   "Note and sending": [Send, "mint"], Note: [FileText, "lilac"], "What for": [FileText, "lilac"], "The cost": [Wallet, "mint"], Stockist: [Store, "lilac"], "Your share": [Percent, "mint"], "Settling up": [CalendarClock, "sky"],
   "Where it ships": [Globe, "sky"], Name: [Tag, "lilac"], "First price": [Coins, "mint"], "Amount and days": [CalendarClock, "apricot"], "The bill": [Receipt, "apricot"],
-  Receipt: [Receipt, "apricot"], "Type and payment": [Wallet, "mint"], "What was sold": [ShoppingBag, "mint"], "Where it sold": [MapPin, "sky"], "Who and what": [Users, "lilac"],
+  Receipt: [Receipt, "apricot"], "Type and payment": [Wallet, "mint"], "What was sold": [ShoppingBag, "mint"], "This sale": [Receipt, "lilac"], "How they paid": [Wallet, "mint"], "Who bought it": [Users, "lilac"], "When and where": [CalendarClock, "sky"], "Where it sold": [MapPin, "sky"], "Who and what": [Users, "lilac"],
   "Your counter": [Store, "mint"], "Your shelf": [Package, "sky"], "Before it can show": [Clock, "apricot"],
   Details: [FileText, "sky"], "How products get in": [Shapes, "mint"], "On your website": [Globe, "mint"], "Search words": [Search, "lilac"], Description: [FileText, "lilac"], Price: [Coins, "mint"],
   Shipping: [Truck, "sky"], Stock: [Package, "sky"], Inventory: [Package, "sky"], "Product type": [Shapes, "lilac"], "Pre-order": [CalendarClock, "apricot"], "Coming soon": [CalendarClock, "apricot"],

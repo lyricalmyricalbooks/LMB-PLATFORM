@@ -2,7 +2,8 @@
 // waiting), the payouts table and Pay by QR and links. Read-only; figures from paymentsModel.ts. A payout row opens
 // Reconcile payouts, where its orders are; the list's button opens QR codes.
 import { useEffect, useMemo, useState } from "react";
-import { fmt, fmtD } from "@stockroom/money.js";
+import { fmt } from "@stockroom/money.js";
+import { shopShortDay } from "../shopMoments";
 import { FileText } from "lucide-react";
 import { usePhotoFinder } from "../productPhotos";
 import { BigFigure, Bars, Board, BoardTile, Photo, RowBar } from "../riso/board";
@@ -54,7 +55,7 @@ export function PaymentsView({ orders, records, onOpen, now = Date.now() }: { or
             <tbody>
               {m.payouts.map((p) => (
                 <tr key={p.payoutId} data-open={onOpen ? "" : undefined} onClick={onOpen ? () => onOpen("reconcile") : undefined}>
-                  <td>{onOpen ? <button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); onOpen("reconcile"); }}>{p.date ? fmtD(p.date) : "On its way"}</button> : <span className="rp-row-name">{p.date ? fmtD(p.date) : "On its way"}</span>}</td>
+                  <td>{onOpen ? <button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); onOpen("reconcile"); }}>{p.date ? shopShortDay(p.date) : "On its way"}</button> : <span className="rp-row-name">{p.date ? shopShortDay(p.date) : "On its way"}</span>}</td>
                   <td className="rp-wide sb-split"><RowBar value={p.salesCents} max={largest} tone="mint" />
                     <span className="rp-row-sub">{money(p.salesCents)} sold, {money(p.feesCents)} in fees</span></td>
                   <td>{p.date ? <span className="rp-allgood">Paid out</span> : <StatusBadge glyph={false} tone="info">Pending</StatusBadge>}</td>

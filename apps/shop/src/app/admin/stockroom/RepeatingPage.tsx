@@ -2,7 +2,8 @@
 // or from an invoice (Repeat it). The admin makes each invoice when its day comes and, if asked, emails it; from then on
 // it is an ordinary invoice under Invoices. Rules in recurringInvoices.ts, the run in AutoReminders.tsx.
 import { useMemo, useState } from "react";
-import { fmt, fmtD } from "@stockroom/money.js";
+import { fmt } from "@stockroom/money.js";
+import { shopShortDay } from "../shopMoments";
 
 import { BigFigure, Bars, Board, BoardTile, Initials, InitialsStack, ListCard, TileList, TileRow, type Bar } from "../riso/board";
 import { ActionMenu, Drawer, EmptyState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, useConfirm } from "../riso/components";
@@ -58,12 +59,12 @@ function RepeatStory({ row, records, busy, notice, badge, onClose, onEdit, onPau
           : row.status === "active" && row.autoEmail && !row.email ? <Heads title="No email address" action={<SecondaryButton size="sm" onClick={onEdit}>Add it</SecondaryButton>}>Each one waits as a draft for you to send</Heads> : null}
         <Facts facts={[
           { label: `Every ${EACH[row.every]}`, value: repeatAmount(row), note: sendingWords(row) },
-          row.status === "active" ? { label: "Next one", value: row.nextDate ? fmtD(row.nextDate) : "Not set", note: row.endDate ? `Last day ${fmtD(row.endDate)}` : undefined } : { label: "Now", value: badge },
+          row.status === "active" ? { label: "Next one", value: row.nextDate ? shopShortDay(row.nextDate) : "Not set", note: row.endDate ? `Last day ${shopShortDay(row.endDate)}` : undefined } : { label: "Now", value: badge },
           ...(billed.length ? [{ label: "Billed so far", value: moneyText(billed), note: open.length ? `${moneyText(open)} not paid yet` : "All paid or not sent yet" }] : []),
         ]} />
         <StoryPart title="Invoices it made" aside={made.length ? String(made.length) : undefined}>
           {made.length ? <ul className="rp-storylines">{made.slice(0, 12).map((m) => (
-            <li key={`${m.num}${m.date}`}><span className="rp-storyline-main"><strong>{m.invoice?.num || m.num || "Invoice"}</strong><small>{fmtD(m.date)}</small></span>
+            <li key={`${m.num}${m.date}`}><span className="rp-storyline-main"><strong>{m.invoice?.num || m.num || "Invoice"}</strong><small>{shopShortDay(m.date)}</small></span>
               {m.invoice ? <>{statusBadge(m.invoice)}<b>{fmt(m.invoice.total, m.invoice.code)}</b></> : <small>No longer on file</small>}</li>
           ))}</ul> : <p className="rp-hint">None yet. The first is made on its day.</p>}
           {onInvoices && made.length > 0 && <SecondaryButton size="sm" onClick={onInvoices}>Go to invoices</SecondaryButton>}
@@ -144,10 +145,10 @@ export function RepeatingBoard({ initial, onOpen }: { initial: StockroomRecords;
   const view = (r: RepeatRow) => { setNotice(null); setPicked(r.id); };
   const current = rows.find((r) => r.id === picked) || null;
   const skip = async (r: RepeatRow) => {
-    if (!(await ask({ title: `Skip ${fmtD(r.nextDate)}?`, message: `${r.billedTo} isn't billed that day. The schedule goes on after it.`, confirmLabel: "Skip it" }))) return;
-    await run(r, skipRepeatChange(r.id, r.nextDate, Date.now()), `Skipped. ${r.billedTo} isn't billed on ${fmtD(r.nextDate)}.`);
+    if (!(await ask({ title: `Skip ${shopShortDay(r.nextDate)}?`, message: `${r.billedTo} isn't billed that day. The schedule goes on after it.`, confirmLabel: "Skip it" }))) return;
+    await run(r, skipRepeatChange(r.id, r.nextDate, Date.now()), `Skipped. ${r.billedTo} isn't billed on ${shopShortDay(r.nextDate)}.`);
   };
-  const pause = (r: RepeatRow) => run(r, pauseRepeatChange(r.id, r.status === "active", todayText(), Date.now()), r.status === "active" ? `Paused. Nothing more is billed to ${r.billedTo} until you start it again.` : `Started again. The next invoice is made on ${fmtD(r.nextDate < todayText() ? todayText() : r.nextDate)}.`);
+  const pause = (r: RepeatRow) => run(r, pauseRepeatChange(r.id, r.status === "active", todayText(), Date.now()), r.status === "active" ? `Paused. Nothing more is billed to ${r.billedTo} until you start it again.` : `Started again. The next invoice is made on ${shopShortDay(r.nextDate < todayText() ? todayText() : r.nextDate)}.`);
   const soon = active.filter((r) => r.nextDate).sort((a, b) => a.nextDate.localeCompare(b.nextDate)).slice(0, 3);
   const trouble = rows.find((r) => r.problem);
   const ahead = useMemo(() => monthsAhead(records), [records]);
@@ -171,7 +172,7 @@ export function RepeatingBoard({ initial, onOpen }: { initial: StockroomRecords;
             {ahead.length > 0 && <Bars tone="ink" label="Billed for you, month by month" bars={ahead} />}
           </BoardTile>
           <BoardTile title="Next to go out" chart="sky">
-            {soon.length ? <TileList label="Next to go out">{soon.map((r) => <TileRow key={r.id} media={<Initials name={r.billedTo} />} name={r.billedTo} note={`${repeatAmount(r)}, ${fmtD(r.nextDate)}`} onOpen={() => view(r)} />)}</TileList>
+            {soon.length ? <TileList label="Next to go out">{soon.map((r) => <TileRow key={r.id} media={<Initials name={r.billedTo} />} name={r.billedTo} note={`${repeatAmount(r)}, ${shopShortDay(r.nextDate)}`} onOpen={() => view(r)} />)}</TileList>
               : <p className="rp-btile-empty">Nothing is scheduled. Start one again to bill it.</p>}
           </BoardTile>
           {trouble ? (
@@ -204,8 +205,8 @@ export function RepeatingBoard({ initial, onOpen }: { initial: StockroomRecords;
                 <td className="sb-pic"><Initials name={r.billedTo} /></td>
                 <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); view(r); }} aria-label={`Open the repeating invoice for ${r.billedTo}`}>{r.billedTo}</button>
                   <span className="rp-row-sub">{sendingWords(r)}</span></td>
-                <td className="rp-wide">{r.status === "active" && r.nextDate ? fmtD(r.nextDate) : "None"}</td>
-                <td className="rp-wide">{r.lastMade ? <>{r.lastMade.num || "—"}<span className="rp-row-sub">{fmtD(r.lastMade.date)}</span></> : "Not yet"}</td>
+                <td className="rp-wide">{r.status === "active" && r.nextDate ? shopShortDay(r.nextDate) : "None"}</td>
+                <td className="rp-wide">{r.lastMade ? <>{r.lastMade.num || "—"}<span className="rp-row-sub">{shopShortDay(r.lastMade.date)}</span></> : "Not yet"}</td>
                 <td className="rp-wide">{statusCell(r)}</td>
                 <td className="rp-num">{repeatAmount(r)}<span className="rp-row-sub">{everyWord(r.every)}</span></td>
                 <td className="sb-acts" onClick={(e) => e.stopPropagation()}>

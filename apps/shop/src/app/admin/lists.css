@@ -6,6 +6,8 @@
 .ls-weeks b { font-weight: 600; font-size: var(--rp-type-body); }
 .ls-order { font-size: var(--rp-type-title); letter-spacing: -0.02em; }
 .rp-btile :is(.rp-photostack, .rp-initialstack) { margin-top: auto; padding-top: var(--rp-gap-8); }
+/* In a foot, which has that room of its own, so words beside the circles sit level with them. */
+.rp-btile .rp-btile-foot .rp-initialstack { margin-top: 0; padding-top: 0; }
 .rp-btile[data-tone="sky"] .rp-photostack .rp-photo { box-shadow: 0 0 0 2px var(--rp-tile-sky); }
 .rp-btile[data-tone] .rp-tilelist button:hover { background: color-mix(in srgb, var(--rp-on-tile) 9%, transparent); }
 .rp-btile[data-tone] .rp-tilelist-note[data-warn] { color: inherit; opacity: 1; }

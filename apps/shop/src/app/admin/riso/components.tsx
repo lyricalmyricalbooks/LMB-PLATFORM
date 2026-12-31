@@ -172,7 +172,7 @@ export function PageTabs({ label, groups, current, onPick, column, searchable }:
   return (
     <nav ref={row} className="rp-page-tabs" data-layout={column ? "column" : undefined} aria-label={label}>
       {column && searchable && (
-        <div className="rp-page-tabs-search" style={{ marginBottom: 8 }}>
+        <div className="rp-page-tabs-search">
           <SearchField
             label={searchable.placeholder}
             placeholder={searchable.placeholder}

@@ -11,9 +11,15 @@
 .rp .evt-next-ring .rp-donut { margin: 0; }
 .rp .evt-next-ring .rp-donut p { display: none; }
 .rp .evt-bento .rp-meter { margin-top: 14px; }
-.rp .evt-tile-sky { position: relative; background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+.rp .bkg-tile.evt-tile-sky { position: relative; background: var(--rp-tile-sky); color: var(--rp-on-tile); }
 .rp .evt-tile-sky .bkg-sub { color: inherit; opacity: 0.82; }
 .rp .evt-tile-sky { --rp-corner-on: var(--rp-tile-sky); }
+/* A narrow tile: each event's name has the line to itself, its bar and its money under it. */
+.rp .evt-bento .rp-rankbars { gap: var(--rp-gap-6); margin-top: 14px; }
+.rp .evt-bento .rp-rankbars li { align-items: center; }
+.rp .evt-bento .rp-rankbars-name { grid-column: 1 / -1; }
+.rp .evt-bento .rp-rankbars-text { grid-area: 2 / 2; }
+.rp .evt-bento .rp-rankbars i { grid-area: 2 / 1; }
 
 .rp .evt-list { display: grid; gap: var(--rp-gap-6); margin: 0; padding: 0; list-style: none; }
 .rp .evt-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--rp-gap-9); }
@@ -110,7 +116,5 @@
   .rp .evt-next-ring { right: 16px; width: 76px; }
 }
 
-/* On a narrow laptop the amount goes under the name, so event names are not cut off. */
-@media (min-width: 721px) and (max-width: 1360px) { .rp .bkg-tile .rp-rankbars li { grid-template-columns: minmax(0, 1fr); } }
 /* The small pictures sit under the words, never on them. */
 @media (min-width: 768px) { .rp .evt-bento:has(.rp-tileart[data-corner]) > .bkg-tile { min-height: 218px; } }

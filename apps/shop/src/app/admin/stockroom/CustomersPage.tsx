@@ -1,7 +1,8 @@
 // Stockroom › Customers, drawn by the admin itself (no frame): the people who bought, one line each, with search, the
 // stockroom's own filters and a drawer for one buyer's orders. Read-only. Grouping is the stockroom's (customers.ts).
 import { useMemo, useState } from "react";
-import { fmt, fmtD } from "@stockroom/money.js";
+import { fmt } from "@stockroom/money.js";
+import { shopShortDay } from "../shopMoments";
 
 import { DataTable, Drawer, EmptyState, PageActions, SearchField, SecondaryButton, type Column } from "../riso/components";
 import { saveTable } from "../xlsxWriter";
@@ -30,8 +31,8 @@ function BuyerDetail({ buyer }: { buyer: Customer }) {
         <div><dt>Orders</dt><dd>{buyer.orders}</dd></div>
         <div><dt>{w("Copies")} bought</dt><dd>{buyer.units || "—"}</dd></div>
         <div><dt>Total spent</dt><dd>{spendLine(buyer.spend)}</dd></div>
-        <div><dt>First purchase</dt><dd>{fmtD(buyer.first)}</dd></div>
-        <div><dt>Last purchase</dt><dd>{fmtD(buyer.last)}</dd></div>
+        <div><dt>First purchase</dt><dd>{shopShortDay(buyer.first)}</dd></div>
+        <div><dt>Last purchase</dt><dd>{shopShortDay(buyer.last)}</dd></div>
         <div><dt>Bought through</dt><dd>{list(buyer.channels.size ? buyer.channels : buyer.sources)}</dd></div>
         <div><dt>{w("Books")}</dt><dd>{list(buyer.books)}</dd></div>
       </dl>
@@ -40,7 +41,7 @@ function BuyerDetail({ buyer }: { buyer: Customer }) {
         {lines.map((l, i) => (
           <li key={`${l.num}-${i}`}>
             <span className="rp-sr-line-main"><strong>{l.num ? `Order ${l.num}` : l.source}</strong>{l.bookTitle ? ` · ${l.bookTitle}` : ""}</span>
-            <span className="rp-sr-line-meta">{fmtD(l.date)}{l.qty ? ` · ${l.qty} ${copyWord(w, l.qty)}` : ""}{l.channel ? ` · ${l.channel}` : ""}</span>
+            <span className="rp-sr-line-meta">{shopShortDay(l.date)}{l.qty ? ` · ${l.qty} ${copyWord(w, l.qty)}` : ""}{l.channel ? ` · ${l.channel}` : ""}</span>
             <span className="rp-sr-line-amount">{l.currency && l.amount ? fmt(l.amount, l.currency) : "—"}</span>
           </li>
         ))}
@@ -61,7 +62,7 @@ export function CustomersList({ records }: { records: StockroomRecords }) {
     { key: "name", header: "Name", lead: true, render: (c) => <button type="button" className="rp-sr-open" onClick={() => setOpen(c)}>{c.name || c.email}</button> },
     { key: "orders", header: "Sales", numeric: true, render: (c) => c.orders },
     { key: "spent", header: "Spent", numeric: true, render: (c) => spendLine(c.spend) },
-    { key: "last", header: "Last seen", phone: "label", render: (c) => fmtD(c.last) },
+    { key: "last", header: "Last seen", phone: "label", render: (c) => shopShortDay(c.last) },
   ];
   const clear = () => { setFilter(NO_CUSTOMER_FILTER); setLimit(PAGE); };
   const download = () => {

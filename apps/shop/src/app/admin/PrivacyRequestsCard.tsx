@@ -1,3 +1,4 @@
+import { shopShortDay } from "./shopMoments";
 import { useEffect, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
@@ -93,7 +94,7 @@ export function PrivacyRequestsCard({ beside }: { /** The tile beside the reques
       <div className="st-row-words">
         <strong>{r.email}</strong>
         <span className="st-row-tags"><StatusBadge tone={r.status === "open" ? "warning" : "success"}>{r.status === "open" ? (r.type === "delete" ? "Wants data deleted" : "Wants a copy") : r.status}</StatusBadge>{r.verified === true && <StatusBadge tone="info">Signed in: address confirmed</StatusBadge>}</span>
-        <small>{new Date(r.createdAt).toLocaleDateString("en-CA", { day: "numeric", month: "short", year: "numeric" })}{r.message ? ` · “${r.message}”` : ""}</small>
+        <small>{shopShortDay(r.createdAt)}{r.message ? ` · “${r.message}”` : ""}</small>
       </div>
       {r.status === "open" && (
         <div className="st-row-side">

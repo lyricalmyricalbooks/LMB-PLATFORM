@@ -117,7 +117,7 @@ function stockSignals(book, s, out) {
       status: 'blocked',
       icon: '⚠',
       label: 'Stock running low',
-      detail: `${book.title} is down to ${onHand} ${onHand === 1 ? 'copy' : 'copies'}${printed ? ` of ${printed} printed` : ''} — at or below the level you set for reordering.`,
+      detail: `${book.title} is down to ${onHand} ${onHand === 1 ? 'copy' : 'copies'}${printed ? ` of ${printed} printed` : ''}, at or below the level you set for reordering.`,
       bookId: book.id,
       fix: { label: 'Open book', ...openBook(book.id) },
     });
@@ -217,7 +217,7 @@ function moneySignals(book, s, out, ctx) {
       status: 'warn',
       icon: '📤',
       label: 'Invoice sent, no due date set',
-      detail: `${noDueDate} ${noDueDate === 1 ? 'invoice was' : 'invoices were'} sent for ${book.title} with no due date, so nothing here can say when it is overdue — only that it hasn't been marked paid yet.`,
+      detail: `${noDueDate} ${noDueDate === 1 ? 'invoice was' : 'invoices were'} sent for ${book.title} with no due date, so nothing here can say when it is overdue, only that it hasn't been marked paid yet.`,
       bookId: book.id,
       fix: { label: 'Open invoices', ...openBook(book.id, 'consignment', 'invoices') },
     });
@@ -229,7 +229,7 @@ function moneySignals(book, s, out, ctx) {
       status: 'info',
       icon: '✉',
       label: 'Invoice never sent',
-      detail: `${drafts} ${drafts === 1 ? 'invoice is' : 'invoices are'} still a draft for ${book.title} — nobody has been asked to pay ${drafts === 1 ? 'it' : 'them'} yet.`,
+      detail: `${drafts} ${drafts === 1 ? 'invoice is' : 'invoices are'} still a draft for ${book.title}, so nobody has been asked to pay ${drafts === 1 ? 'it' : 'them'} yet.`,
       bookId: book.id,
       fix: { label: 'Open invoices', ...openBook(book.id, 'consignment', 'invoices') },
     });
@@ -541,14 +541,14 @@ function missingCostsSignals(ctx, out) {
 
   const n = scan.gaps.length;
   const cur = ctx.taxCenter?.settings?.baseCurrency || 'CAD';
-  const amountNote = scan.totalEstimate > 0 ? ` — worth about ${fmt(scan.totalEstimate, cur)} of what you have spent on similar things before` : '';
+  const amountNote = scan.totalEstimate > 0 ? `, worth about ${fmt(scan.totalEstimate, cur)} of what you have spent on similar things before` : '';
   out.push({
     id: 'money-missing-costs',
     group: 'money',
     status: 'info',
     icon: '🔎',
     label: n === 1 ? 'A cost may be missing from your records' : `${n} costs may be missing from your records`,
-    detail: `${scan.gaps[0].title}${n > 1 ? `, and ${n - 1} more` : ''}${amountNote}. Not tax advice — just gaps between what you did and what you logged.`,
+    detail: `${scan.gaps[0].title}${n > 1 ? `, and ${n - 1} more` : ''}${amountNote}. This isn't tax advice, only the gaps between what you did and what you logged.`,
     fix: { label: 'Review', ...openTaxCenter('deductions') },
   });
 }
@@ -604,7 +604,7 @@ function automationSignals(ctx, out) {
     out.push({
       id: 'orders-review', group: 'orders', status: 'blocked', icon: '🛒',
       label: `${review} website ${plural(review, 'order needs', 'orders need')} you`,
-      detail: 'The app could not record these on its own — usually because the book wasn’t clear, or the order held more than one title. Stock hasn’t been taken off for them yet.',
+      detail: 'The app could not record these on its own, usually because the book wasn’t clear, or the order held more than one title. Stock hasn’t been taken off for them yet.',
       fix: { label: 'Sort them out', ...openTab('bigcartel') },
     });
   }
@@ -726,7 +726,7 @@ function automationSignals(ctx, out) {
     parcels[entry.deliveryState].push(entry);
   });
   const parcelText = {
-    pickup: ['is waiting at a post office', 'are waiting at a post office', 'The customer may not know — a quick email usually sorts it.'],
+    pickup: ['is waiting at a post office', 'are waiting at a post office', 'The customer may not know, and a quick email usually sorts it.'],
     returning: ['is on its way back to you', 'are on their way back to you', 'Decide whether to resend or refund when it arrives.'],
     stuck: ['hasn’t moved in over a week', 'haven’t moved in over a week', 'Worth checking with the carrier before the customer asks.'],
   };

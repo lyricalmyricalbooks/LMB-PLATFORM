@@ -1,6 +1,7 @@
 // Settings › Shipping › Overview (Julian's shipping handoff, frame 1a): what stops customers buying first, with a Fix for
 // each, then three figures and every profile at a glance. Problems come from summarizeShipping and carrierIssues.
 import { useState } from "react";
+import { Plus } from "lucide-react";
 import { MONEY_SIGN } from "../moneySign";
 import { useShopWords } from "../shopWords";
 import { isFlatPriced, type ShippingIssue } from "../shippingHealth";
@@ -84,7 +85,7 @@ export function ShippingOverview({ profiles, books, issues, liveRates, onFix, on
 
       <div className="shp-head">
         <h2>Profiles</h2>
-        <button type="button" className={shown.length ? "spw-pill" : "spw-pill ink"} onClick={onNewProfile}>+ New profile</button>
+        <button type="button" className={shown.length ? "spw-pill" : "spw-pill ink"} onClick={onNewProfile}><Plus size={16} aria-hidden /> New profile</button>
       </div>
       {profiles.length === 0 ? (
         <div className="spw-empty">No shipping profiles yet. Press New profile to set where you ship and what it costs.</div>

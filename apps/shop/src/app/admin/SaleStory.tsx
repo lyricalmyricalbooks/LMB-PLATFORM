@@ -11,8 +11,9 @@ import { Facts, StoryPart } from "./riso/story";
 import { barName, NOW, PlaceTag, say } from "./SalesBoard";
 import { channelTile, productSales, takingsTrend, type TrendSale } from "./salesTrend";
 import type { SaleRow } from "./salesList";
+import { shopShortDay } from "./shopMoments";
 
-const day = (d: string) => (d ? say(d, { month: "short", day: "numeric", year: "numeric" }) : "No date");
+const day = (d: string) => shopShortDay(d) || "No date";
 const items = (n: number) => `${n.toLocaleString()} ${n === 1 ? "item" : "items"}`;
 
 /** The rest of what this person bought in the rows on hand, newest first. A place ("Invoice 12", a fair) is no person. */

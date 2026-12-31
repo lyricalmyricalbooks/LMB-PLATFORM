@@ -159,15 +159,15 @@ export function dayText(day: string, style: "short" | "long" = "short"): string 
     : `${d.toLocaleDateString(undefined, { timeZone: "UTC", weekday: "short" })} ${d.getUTCDate()}`; // "Sat 26": the browser alone writes "26 Sat".
 }
 
-/** "November 16–22, 2026", or across months "November 30 – December 6, 2026". */
+/** "November 16–22, 2026", across months "November 30 – December 6, 2026", or across New Year "December 28, 2026 – January 3, 2027". */
 export function weekText(monday: string): string {
   const a = new Date(`${monday}T12:00:00Z`);
   const b = new Date(`${addDays(monday, 6)}T12:00:00Z`);
   const month = (d: Date) => d.toLocaleDateString(undefined, { timeZone: "UTC", month: "long" });
-  const year = b.getUTCFullYear();
+  const year = b.getUTCFullYear(), was = a.getUTCFullYear() === year ? "" : `, ${a.getUTCFullYear()}`;
   return month(a) === month(b)
     ? `${month(b)} ${a.getUTCDate()}–${b.getUTCDate()}, ${year}`
-    : `${month(a)} ${a.getUTCDate()} – ${month(b)} ${b.getUTCDate()}, ${year}`;
+    : `${month(a)} ${a.getUTCDate()}${was} – ${month(b)} ${b.getUTCDate()}, ${year}`;
 }
 
 export function moneyText(minor: number, currency: string): string {

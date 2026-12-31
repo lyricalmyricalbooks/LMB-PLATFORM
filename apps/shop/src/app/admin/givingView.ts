@@ -1,4 +1,5 @@
 // Donations & tips (beta): the admin page's own small rules (Giving.tsx), kept apart so they can be tested.
+import { shopShortDay } from "./shopMoments";
 import { settleCommas } from "./typedAmount";
 import { MAX_AMOUNTS, MAX_GIFT_MINOR, MIN_GIFT_MINOR } from "../../shared/givingRules";
 import { MAX_GOAL_MINOR, MAX_REWARDS, MIN_GOAL_MINOR, MIN_REWARD_MINOR, daysLeft, goalProgress, type PublicFundraiser, type Reward, type ShipTo } from "../../shared/fundraiserRules";
@@ -46,12 +47,8 @@ export function blockedLine(b: BlockedTries): string {
   return `${parts.join(", ")}, in the last 30 days.`;
 }
 
-/** A day the owner reads: "18 Nov 2026". */
-export function dayText(iso: string): string {
-  const ms = Date.parse(iso || "");
-  if (!Number.isFinite(ms)) return "";
-  return new Intl.DateTimeFormat("en-CA", { day: "numeric", month: "short", year: "numeric" }).format(new Date(ms));
-}
+/** A day the owner reads: "Nov 18", with the year only when it isn't this one. */
+export const dayText = (iso: string): string => shopShortDay(iso);
 
 /** A fundraiser goal typed by the owner ("3000", "$2,500.50"), in cents, or why it can't be one. */
 export function goalFromText(raw: string): { minor: number } | { problem: string } {
