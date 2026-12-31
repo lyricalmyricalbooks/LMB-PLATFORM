@@ -92,7 +92,7 @@ describe("the catalog", () => {
       expect(a.flow, a.id).toHaveLength(3);
       expect(a.gets.length && a.never.length, a.id).toBeTruthy();
       expect(a.cost, a.id).toBeTruthy();
-      expect(a.words.split(" ").length, a.id).toBeGreaterThan(3);
+      expect(a.words.length, a.id).toBeGreaterThan(3);
       expect(a.off, a.id).toMatch(/\.$/);
       if (a.job) expect(a.best && a.best.length <= 52, `${a.id}: its reason to pick it fits one line`).toBe(true);
       for (const s of a.steps) if (s.open) expect(s.open.url, a.id).toMatch(/^https:\/\//);

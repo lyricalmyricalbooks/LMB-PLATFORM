@@ -51,12 +51,12 @@ describe("apps link", () => {
   test("sending again goes for one order or all of them, and not while the control room has it off", async () => {
     const calls = [];
     const fetch = async (_url, init) => { calls.push(JSON.parse(init.body)); return { ok: true, status: 200, json: async () => ({ ok: true }) }; };
-    const ask = async (body, has) => { const r = res(); await appsLinkActions({ url: "https://p.example", shopId: "s", serviceKey: () => "k", requireAdmin: admin, fetch, ...(has ? { has } : {}) }).handleApps({ body: { step: "again", ...body } }, r); return r; };
+    const ask = async (body, logOn) => { const r = res(); await appsLinkActions({ url: "https://p.example", shopId: "s", serviceKey: () => "k", requireAdmin: admin, fetch, ...(logOn ? { logOn } : {}) }).handleApps({ body: { step: "again", ...body } }, r); return r; };
     await ask({ app: "discord", key: "al_1:orders-paid~x" });
     await ask({ app: "discord" });
     expect(calls).toEqual([{ op: "apps.again", args: { app: "discord", key: "al_1:orders-paid~x" } }, { op: "apps.again", args: { app: "discord" } }]);
     expect((await ask({ app: "discord", key: "a b/../c" })).statusCode).toBe(400);
-    const off = await ask({ app: "discord" }, async (id) => id !== "applog");
+    const off = await ask({ app: "discord" }, async () => false);
     expect([off.statusCode, off.body.code, calls.length]).toEqual([409, "off", 2]);
   });
 

@@ -51,7 +51,7 @@ function argsFor(step, body, who) {
   return {};
 }
 
-function appsLinkActions({ url, shopId, serviceKey, requireAdmin, requireOwner = requireAdmin, has = async () => true, fetch = globalThis.fetch, timeoutMs = 25000 }) {
+function appsLinkActions({ url, shopId, serviceKey, requireAdmin, requireOwner = requireAdmin, logOn = async () => true, fetch = globalThis.fetch, timeoutMs = 25000 }) {
   async function handleApps(req, res) {
     const admin = await (OWNER_STEPS.has(req.body?.step) ? requireOwner : requireAdmin)(req, res);
     if (!admin) return;
@@ -65,7 +65,7 @@ function appsLinkActions({ url, shopId, serviceKey, requireAdmin, requireOwner =
       res.status(400).json({ error: "Unknown step.", code: "bad_request" });
       return;
     }
-    if (step === "again" && !(await has("applog"))) {
+    if (step === "again" && !(await logOn())) {
       res.status(409).json({ error: "Sending again is switched off for your shop right now.", code: "off" });
       return;
     }

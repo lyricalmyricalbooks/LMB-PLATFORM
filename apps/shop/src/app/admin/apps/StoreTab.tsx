@@ -39,14 +39,14 @@ export function StoreTab({ states, others, installedIds, photo, checking, view, 
 }) {
   const { filter, find } = view;
   const cards = useMemo<Card[]>(() => [
-    ...CATALOG.filter((a) => states[a.id] && states[a.id]!.status !== "soon").map((a) => ({ id: a.id, name: a.name, line: a.line, group: a.group, look: a.look, keywords: [...a.words.split(" "), ...keywordsOf(a.line, a.kind)], state: states[a.id] })),
+    ...CATALOG.filter((a) => states[a.id] && states[a.id]!.status !== "soon").map((a) => ({ id: a.id, name: a.name, line: a.line, group: a.group, look: a.look, keywords: [...a.words, ...keywordsOf(a.line, a.kind)], state: states[a.id] })),
     ...others.map((a) => ({ id: a.appId, name: a.name, line: a.tagline, group: groupOfCategory(a.category), look: lookOf(a), keywords: keywordsOf(a.tagline, a.categoryName), state: installedIds.has(a.appId) ? { status: "working" as const } : undefined })),
   ], [states, others, installedIds]);
   const wanted = find.trim();
   // A search looks through every app, whichever kind was picked before.
   const shown = wanted ? findApps(cards, wanted) : cards.filter((c) => filter === "all" || c.group === filter);
   const later = CATALOG.filter((a) => states[a.id]?.status === "soon");
-  const soon = wanted ? findApps(later.map((a) => ({ ...a, keywords: [...a.words.split(" "), ...keywordsOf(a.line, a.kind)] })), wanted) : later;
+  const soon = wanted ? findApps(later.map((a) => ({ ...a, keywords: [...a.words, ...keywordsOf(a.line, a.kind)] })), wanted) : later;
   const plain = filter === "all" && !wanted;
 
   const fix = CATALOG.filter((a) => needsOwner(states[a.id]));
