@@ -23,8 +23,12 @@ export const newId = () => (typeof crypto !== "undefined" && crypto.randomUUID ?
 export const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v ?? null));
 const text = (v: unknown) => String(v ?? "").trim();
 export const isBlank = (v: unknown) => text(v) === "" || !Number.isFinite(amount(v));
-/** "CA$8,50" and "8.5" as 8.5; NaN when it isn't an amount. */
-export const amount = (v: unknown) => (text(v) === "" ? NaN : Number(settleCommas(text(v).replace(/[^\d.,-]/g, ""))));
+/** "CA$8,50" and "8.5" as 8.5; NaN when it isn't an amount: "n/a" is not nothing to pay, and nor is less than nothing. */
+export const amount = (v: unknown) => { const digits = settleCommas(text(v).replace(/[^\d.,-]/g, "")), n = /\d/.test(digits) ? Number(digits) : NaN; return n >= 0 ? n : NaN; };
+/** A typed weight in grams: "2 kg", "3 lb" and "350" are all weights. */
+export const grams = (v: unknown) => { const [, n = "", unit = ""] = text(v).toLowerCase().match(/^([\d.,\s]+?)\s*([a-z]*)\.?$/) || []; return parseWeightGrams(`${settleCommas(n.replace(/\s/g, ""))}${unit}`) ?? NaN; };
+/** Something typed that isn't an amount. */
+const notNumber = (v: unknown, read = amount) => text(v) !== "" && !Number.isFinite(read(v));
 export const num = (v: unknown) => { const n = amount(v); return Number.isFinite(n) ? Math.max(0, n) : 0; };
 export const money = (n: number) => `${MONEY_SIGN}${n.toFixed(2)}`;
 export const price = (n: number) => (n === 0 ? "Free" : money(n));
@@ -87,12 +91,15 @@ const numOrNull = (v: unknown) => (isBlank(v) ? null : num(v));
 export function readyProfile(p: any) {
   return {
     ...p, name: text(p.name),
-    freeShippingOver: numOrNull(p.freeShippingOver), handlingFee: numOrNull(p.handlingFee), defaultItemWeightG: numOrNull(p.defaultItemWeightG),
+    freeShippingOver: numOrNull(p.freeShippingOver), handlingFee: numOrNull(p.handlingFee), defaultItemWeightG: text(p.defaultItemWeightG) === "" || !Number.isFinite(grams(p.defaultItemWeightG)) ? null : grams(p.defaultItemWeightG),
     onlyThese: !(p.zones || []).some(isRest),
-    zones: (p.zones || []).map((z: any) => ({ ...z, name: text(z.name), rates: (z.rates || []).map((r: any) => ({ ...normalizeRate({ ...r, ...Object.fromEntries(AMOUNTS.map((k) => [k, isBlank(r[k]) ? "" : String(num(r[k]))])) }), ...(noPrice(r) ? { base: null } : {}) })) })),
+    zones: (p.zones || []).map((z: any) => ({ ...z, name: text(z.name), rates: (z.rates || []).map((r: any) => ({ ...normalizeRate({ ...r, ...Object.fromEntries(AMOUNTS.map((k) => [k, isBlank(r[k]) ? "" : String(WEIGHTS.has(k) ? grams(r[k]) : num(r[k]))])) }), ...(noPrice(r) ? { base: null } : {}) })) })),
   };
 }
+const WEIGHTS = new Set(["minWeight", "maxWeight"]);
 const AMOUNTS = ["base", "additional", "perKg", "percent", "handlingFee", "freeOver", "minPrice", "maxPrice", "minWeight", "maxWeight", "minItems", "maxItems"];
+/** An amount in a way to deliver that can't be read (its price has words of its own when it needs one). */
+const oddIn = (r: any) => AMOUNTS.some((k) => (k !== "base" || !needsBase(r)) && notNumber(r[k], WEIGHTS.has(k) ? grams : amount));
 /** The same, without the prices that aren't filled in yet: nobody can be offered those. */
 export function pricedProfile(p: any) {
   const zones = (p.zones || []).map((z: any) => ({ ...z, rates: (z.rates || []).filter((r: any) => (r.type || "flat") === "pickup" || isOffered(r)) }));
@@ -312,6 +319,8 @@ const half = (n: number) => Math.round(n * 2) / 2;
 const typed = (n: number) => n.toFixed(2);
 const PRICED = ["base", "additional", "perKg"];
 const timesRate = (r: any, times: number) => (times === 1 ? r : { ...r, ...Object.fromEntries(PRICED.filter((k) => !isBlank(r[k]) && num(r[k]) > 0).map((k) => [k, typed(half(num(r[k]) * times))])), ...(times > 1 ? { freeOver: null } : {}) });
+/** A place's ways for dearer goods: the usual prices times that, and no "Free over an amount" copied along, unless it's all there is. */
+const timesRates = (rates: any[], times: number) => { const paid = times > 1 ? rates.filter((r) => r.type !== "free") : rates; return (paid.length ? paid : rates).map((r) => timesRate(r, times)); };
 
 /** The places and prices a shop with none starts from, for what it sells and where it is. */
 export function startZones(home: string = HOME, sells?: string | null): any[] {
@@ -338,7 +347,7 @@ export function startProfile(reason: string, profiles: any[], names: string[], h
   let zones: any[] = usual?.zones?.length ? copyZones(usual.zones, newId) : startZones(home, sells);
   const isHome = (z: any) => { const p = picksOf(z); return p.countries.includes(cc) || (p.regions.length > 0 && p.regions.every((x) => x.startsWith(`${cc}-`))); };
   if (r.only) { const own = zones.filter((z) => picksOf(z).countries.includes(cc)); zones = (own.length ? own : zones.filter(isHome)).slice(0, own.length ? 1 : undefined); if (!zones.length) zones = startZones(home, sells).slice(0, 1); }
-  zones = zones.map((z) => ({ ...z, rates: (z.rates || []).map((x: any) => timesRate(x, r.times)) }));
+  zones = zones.map((z) => ({ ...z, rates: timesRates(z.rates || [], r.times) }));
   if (r.free) { const z = zones.find((x) => picksOf(x).countries.includes(cc)); if (z) z.rates = [newRate("Free delivery", { type: "free", base: 0, additional: 0, deliveryDays: z.rates[0]?.deliveryDays || "" })]; }
   const p = { id: `new-${newId()}`, name: usual ? freeName(r.as, names) : "Usual prices", zones, freeShippingOver: "", handlingFee: r.fee ? typed(r.fee) : usual?.handlingFee ?? "", defaultItemWeightG: usual?.defaultItemWeightG ?? "", onlyThese: !!r.only };
   return { p, picks: [], isNew: true, reason: r.id, touched: false, was: "" };
@@ -411,10 +420,15 @@ export function wrongWith(d: Draft, profiles: any[]): Wrong[] {
     if (isEmpty(picksOf(z)) && !isRest(z) && !text(z.region)) out.push({ text: `Pick the places in ${zoneName(z)}`, at: `shn-${z.id}-row` });
     else {
       const ways: any[] = z.rates || [], empty = ways.find((r) => r.enabled !== false && noPrice(r));
+      const odd = ways.find((r) => r.enabled !== false && oddIn(r));
+      if (odd) out.push({ text: `One of the amounts for ${zoneName(z)} isn't a number`, at: `shn-${z.id}-row` });
       if (empty) out.push({ text: ways.length > 1 && text(empty.name) ? `Add the price of ${text(empty.name)} for ${zoneName(z)}` : `Add a price for ${zoneName(z)}`, at: empty === ways[0] ? priceBox(z) : `shn-${z.id}-row` });
       else if (!offeredIn(z).length) out.push(ways.some((r) => r.enabled === false && (r.type || "flat") !== "pickup") ? { text: `Switch a price on for ${zoneName(z)}`, at: `shn-${z.id}-row` } : { text: `Add a price for ${zoneName(z)}`, at: priceBox(z) });
     }
   }
+  if (notNumber(p.freeShippingOver)) out.push({ text: "“Free over” isn't a number", at: "shn-free" });
+  if (notNumber(p.handlingFee)) out.push({ text: "The packing fee isn't a number", at: "shn-pack" });
+  if (notNumber(p.defaultItemWeightG, grams)) out.push({ text: "The weight isn't a number", at: "shn-weight" });
   return out;
 }
 /** The first price the usual profile charges in the same place; null when it doesn't go there. */
@@ -484,7 +498,7 @@ export function restZone(d: Draft, profiles: any[]) {
   const usual = usualOf(profiles), own = (usual?.zones || []).find(isRest);
   if (!own || usual.id === d.p.id) return { id: newId(), name: "Everywhere else", countries: [], continents: [], regions: [], restOfWorld: true, rates: [newRate("Standard", { deliveryDays: USUAL_DAYS.world.days })] };
   const [z] = copyZones([own], newId);
-  return { ...z, rates: z.rates.map((r: any) => timesRate(r, reasonOf(d.reason)?.times ?? 1)) };
+  return { ...z, rates: timesRates(z.rates || [], reasonOf(d.reason)?.times ?? 1) };
 }
 
 /** Prices to start a way to deliver from, worked out from what the place already has. */
@@ -502,7 +516,8 @@ export function wayProblem(r: any, z: any): { text: string; at: "name" | "base" 
   const name = text(r.name);
   if (!name) return { text: "Give it a name people will know", at: "name" };
   if ((z?.rates || []).some((x: any) => x.id !== r.id && text(x.name).toLowerCase() === name.toLowerCase())) return { text: `${zoneName(z)} already has one called ${name}`, at: "name" };
-  if (needsBase(r) && isBlank(r.base)) return { text: "Add the price", at: "base" };
+  if (needsBase(r) && isBlank(r.base)) return { text: notNumber(r.base) ? "The price isn't a number" : "Add the price", at: "base" };
+  if (oddIn(r)) return { text: "One of the amounts isn't a number", at: "rules" };
   const [first] = rateIssues(normalizeRate(r));
   if (!first) return null;
   return /higher/.test(first) ? { text: "“At least” is more than “at most”, so it would never show", at: "rules" } : { text: "Add a price, or choose Free", at: "base" };

@@ -138,7 +138,7 @@ export function quoteShipping(items: ShippingItem[], address: ShippingDestinatio
 
   const usedIds = new Set<string>();
   const uniqueId = (id: string) => { let out = String(id); let n = 2; while (usedIds.has(out)) out = `${id}-${n++}`; usedIds.add(out); return out; };
-  const quotes: ShippingQuote[] = [];
+  const quotes: (ShippingQuote & { key: string; paidBy: string[] })[] = [];
   for (const [key, label] of names) {
     const charges = perGroup.map(({ g, rates }: any) => {
       const named = rates.has(key);
@@ -153,9 +153,13 @@ export function quoteShipping(items: ShippingItem[], address: ShippingDestinatio
     if (!pickup && charges.some((c: any) => c.rate.type === "pickup")) continue;
     // The leader's base is charged once and its first item's extra is waived. Ties go to the bigger waiver, then the
     // profile id, so the price never depends on the order things were added to the bag.
-    const waiver = (c: any) => ((c.rate.type || "flat") === "flat" ? num(c.rate.additional) : 0);
+    // A group that goes free (free over an amount) has no base to lead with: leading anyway, it would waive nothing and
+    // the others would pay for their first item twice over, dearer than without it.
+    const lead = (c: any) => groupCharge(c.rate, c.g, cart, false);
+    const base = (c: any) => lead(c).fixed;
+    const waiver = (c: any) => ((c.rate.type || "flat") === "flat" && (lead(c).fixed || lead(c).variable) ? num(c.rate.additional) : 0);
     const leads = (a: any, b: any) =>
-      num(a.rate.base) - num(b.rate.base) || waiver(a) - waiver(b) || (String(a.g.profile?.id ?? "") < String(b.g.profile?.id ?? "") ? 1 : -1);
+      base(a) - base(b) || waiver(a) - waiver(b) || (String(a.g.profile?.id ?? "") < String(b.g.profile?.id ?? "") ? 1 : -1);
     const leaderIdx = charges.reduce((best: number, c: any, i: number) => (leads(c, charges[best]) > 0 ? i : best), 0);
     let fixed = 0, variable = 0, handling = 0;
     const days: string[] = [];
@@ -179,9 +183,18 @@ export function quoteShipping(items: ShippingItem[], address: ShippingDestinatio
       price: round2(price),
       deliveryDays: slowestEstimate(days),
       type: pickup ? "pickup" : (charges[leaderIdx].rate.type || "flat"),
+      key,
+      paidBy: charges.some((c: any) => c.named && c.rate.type === "free") ? charges.filter((c: any) => !c.named).map((c: any) => String(c.rate.name || "").trim().toLowerCase()) : [],
     });
   }
-  const sorted = quotes.sort((a, b) => a.price - b.price);
+  // "Free delivery" is some products' own way to go; with something else in the bag that still pays, the same words would
+  // stand beside a price. The way that something goes by is the one to offer, at that price when it's the lower one.
+  const spare = new Set<string>();
+  for (const q of quotes) {
+    const by = q.price > 0 ? quotes.find((o) => q.paidBy.includes(o.key) && o.type !== "pickup") : undefined;
+    if (by) { by.price = Math.min(by.price, q.price); spare.add(q.key); }
+  }
+  const sorted: ShippingQuote[] = quotes.filter((q) => !spare.has(q.key)).map(({ key: _key, paidBy: _paidBy, ...q }) => q).sort((a, b) => a.price - b.price);
   return opts.freeAll ? sorted.map((q) => ({ ...q, price: 0 })) : sorted;
 }
 
