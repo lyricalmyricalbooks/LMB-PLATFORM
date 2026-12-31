@@ -40,7 +40,7 @@ export function demoChoice(asked: { starter?: string | null; style?: string | nu
   const style = styles.find((s) => s.id === asked.style)?.id || styles[0]?.id || "";
   let sells = Object.hasOwn(DEMO_SELLS, String(asked.sells)) ? (asked.sells as DemoKind) : MADE_FOR[starter] || "clothing";
   const kind = asked.kind === "products" || asked.kind === "services" || asked.kind === "both" ? asked.kind : undefined;
-  if (kind === "services" && !SERVICE_DEMOS.has(sells)) sells = MADE_FOR[starter] || "studio";
+  if (kind === "services" && !SERVICE_DEMOS.has(sells)) sells = SERVICE_DEMOS.has(MADE_FOR[starter]) ? MADE_FOR[starter] : "studio";
   if (kind === "products" && SERVICE_DEMOS.has(sells)) sells = "clothing";
   const lead = kind === "both" && (asked.lead === "products" || asked.lead === "services") ? asked.lead : undefined;
   return { starter, style, sells, ...(kind ? { kind } : {}), ...(lead ? { lead } : {}) };

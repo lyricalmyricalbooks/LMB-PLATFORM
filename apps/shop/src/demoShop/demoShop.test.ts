@@ -112,6 +112,14 @@ describe("the booking starters show their own price list and team", () => {
   });
 });
 
+describe("a starter shown as a services shop", () => {
+  it("never keeps a products sample, so Homeware and Photo books show their bookings website", () => {
+    for (const starter of ["starter-homeware", "starter-photobooks"]) {
+      expect(demoChoice({ starter, kind: "services" }).sells, starter).toBe("studio");
+    }
+  });
+});
+
 describe("the demo bag's sample free-shipping rule", () => {
   it("sits at about twice a typical sample product, rounded, and is left out when nothing ships", () => {
     expect(demoShipping([{ retailPrice: 9 }, { retailPrice: 10 }, { retailPrice: 30 }])).toEqual([{ id: "demo-shipping", name: "Standard shipping", freeShippingOver: 20 }]);
