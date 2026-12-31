@@ -1,7 +1,7 @@
 // Expedition: camping gear (sample brand Pellerin). Rebuilt on 23 December 2026 with one real shoot in one forest. A dark
 // green website lit by the tent's own yellow: a tent at night, then the categories as very large words on yellow.
 import type { Recipe } from "./starterMaker";
-import { plainRow } from "./recipeParts";
+import { POLISHED, plainRow } from "./recipeParts";
 const at = (n: string) => `/starters/pellerin/${n}.jpg`;
 const p = (title: string, file: string, category: string, price: number, weight: string, description: string, material: string, dimensions: string, choice?: [string, string[]], more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, material, dimensions, details: { "Carried weight": weight }, ...(choice ? { options: [{ name: choice[0], values: choice[1] }] } : {}), ...more,
@@ -14,7 +14,7 @@ export const PELLERIN: Recipe = {
   bestFor: ["Outdoor and camping", "Sports equipment", "Ranges people compare"],
   colours: { paper: "#15211c", ink: "#f3f4ef", soft: "#22312a", muted: "#b4c0b8", line: "#3b4c43", accent: "#f7ab26", onAccent: "#15211c", footer: "#f7ab26", onFooter: "#15211c", footerMuted: "#46330a" },
   fonts: { heading: "Archivo Black", headingWeight: 400, body: "Inter" },
-  frame: { header: ["split", "open", "minimal"], product: ["open", "market", "shelf"], card: ["", "quiet", "centred"], shop: [""], footer: ["wordmark", "contact", "line"], bag: ["right", "full", "left"] },
+  frame: { header: ["split"], product: ["gallery"], card: ["quiet"], shop: [""], footer: ["wordmark"], bag: ["full"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
   notice: "Tents ship free", shopHeading: "All gear", shopIntro: "",
   sizeGuide: "Chest, measured round the fullest part: XS 84 cm, S 91 cm, M 98 cm, L 106 cm, XL 114 cm.\nThe vests are cut to go over a sweatshirt. If you'll wear yours over a tee, go down a size.",
@@ -45,7 +45,7 @@ export const PELLERIN: Recipe = {
       plainRow("Tents and spares", "All tents", "/collections/tents", { headingSize: 34, productSource: "category", productCategory: "Tents", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
       { type: "ShoppablePhotoSection", settings: { containerWidth: "full", headingSize: 52, title: "Two people, two nights, 11 kg", body: "What Marc and Elise took on a canoe trip in October. They used all of it except the second torch.", layout: "words-left", aspect: "portrait", imageUrl: at("two"), imageAlt: "A drawing of two people with packs in a forest beside a green duffel", items: [{ productSlug: "day-pack-25-litres", x: 24, y: 50 }, { productSlug: "padded-vest-red", x: 54, y: 46 }, { productSlug: "roll-mat", x: 64, y: 62 }, { productSlug: "duffel-45-litres", x: 42, y: 93 }] } },
       plainRow("Wear it to camp, wear it to work", "All clothing", "/collections/clothing", { headingSize: 34, productSource: "category", productCategory: "Clothing", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "We mend tents, ours or anyone's", subtitle: "From $25. Send a photo and we'll tell you if it's worth doing.", linkUrl: "/page/contact", imageUrl: at("peg") }] } },
+      { type: "ImageWithTextSection", settings: { design: "band", layout: "image-left", eyebrow: "", title: "We mend tents,\nours or anyone's", body: "From $25. Send a photo and we'll tell you if it's worth doing.", ctaText: "Ask about a repair", ctaUrl: "/page/contact", imageUrl: at("inside"), imageAlt: "A drawing of the inside of a tent", bandWords: "apart" } },
       { type: "FAQSection", settings: { layout: "ruled", headingSize: 34, title: "Before you order", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
         { question: "Can I see a tent put up first?", answer: "Yes. Come to the shop and we'll pitch any of them in the yard. Phone ahead if it's snowing." },
         { question: "What do the temperatures mean?", answer: "The lowest night most people sleep through in a base layer. If you're always cold, add 5 degrees." },
@@ -53,11 +53,18 @@ export const PELLERIN: Recipe = {
         { question: "How long do repairs take?", answer: "About ten days, or three weeks in June. Zips and seams are free on anything we made." } ] } },
     ],
     "page:about": [
-      { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "Shop all gear", linkUrl: "/collections/all", imageUrl: at("handover") }] } },
+      { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 640, photoHeightPhone: 280, paddingTop: 0, paddingBottom: 0, items: [{ title: "", imageUrl: at("handover"), alt: "A drawing of two campers holding a green pack between them" }] } },
+      { type: "PageContentSection", settings: { design: "story", titleOverride: "It started with a leaking tent", showTitle: true, showBody: true, titleBeside: true, bodyRows: "lines", rowHeads: "plain" } },
+    ],
+    "page:contact": [
+      { type: "ContactFormSection", settings: { layout: "photo", title: "Ask us something", subtitle: "About a size, a repair or what to bring. We answer within one working day, and faster if you're leaving on Friday.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "12 Mill Street. Monday to Saturday, 10 to 6. We'll pitch any tent in the yard.", imageUrl: at("two"), imageAlt: "A drawing of two people with packs in the hills", fieldLook: "boxes" } },
+    ],
+    "page:shipping-returns": [
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("duffel"), imageAlt: "A drawing of a green duffel bag", bodyRows: "lines", rowHeads: "plain" } },
     ],
   },
   starterPages: ["about", "shipping", "contact"],
   // A dark page: the parts a recipe has no name for would keep a light page's colours.
-  extra: { pageTitleUppercase: false, blockColor: "#f7ab26", surfaceRaisedColor: "#2a3b33", logoColor: "#f3f4ef", cartDrawerMuted: "#b4c0b8", cartDrawerSurface: "#22312a", cartDrawerBorder: "#3b4c43", overlayColor: "#0b120f", buttonColor: "#f7ab26", buttonTextColor: "#15211c", buttonHoverBgColor: "#f3f4ef", buttonHoverTextColor: "#15211c", hideNewsletter: false, footerSignup: true, footerGiantSize: 100, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: false, showQuickView: false, cardTitleFont: "Inter", cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "500", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, contentWidthMode: "margins", contentSideMargin: 1, showPdpSizeGuide: true, pdpTitleSize: 44, pdpPriceSize: 22, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 64, pageTitleSizePxMobile: 38, catalogHeadingSize: 64, catalogHeadingSizeMobile: 38, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2, wordmarkWeight: "400" },
+  extra: { ...POLISHED, pageTitleUppercase: false, blockColor: "#f7ab26", surfaceRaisedColor: "#2a3b33", logoColor: "#f3f4ef", cartDrawerMuted: "#b4c0b8", cartDrawerSurface: "#22312a", cartDrawerBorder: "#3b4c43", overlayColor: "#0b120f", buttonColor: "#f7ab26", buttonTextColor: "#15211c", buttonHoverBgColor: "#f3f4ef", buttonHoverTextColor: "#15211c", hideNewsletter: false, footerSignup: true, footerGiantSize: 100, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: false, showQuickView: false, cardTitleFont: "Inter", cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "500", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, showPdpSizeGuide: true, pdpTitleSize: 44, pdpPriceSize: 22, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 64, pageTitleSizePxMobile: 38, catalogHeadingSize: 64, catalogHeadingSizeMobile: 38, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2, wordmarkWeight: "400",
+    pageGridSide: 32, pageGridSpace: 96, footerNameFit: true, cartDrawerDesign: "band", bandColor1: "#f7ab26", bandColor2: "#f7ab26", bandColor3: "#f7ab26", bandColor4: "#f7ab26", checkoutLook: "rows", checkoutSlipNumbers: false },
 };

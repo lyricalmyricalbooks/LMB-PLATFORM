@@ -2,7 +2,7 @@
 // real furnished house. White, navy words and the pink of the living room wall. It opens with that room, and every piece in it
 // has a dot.
 import type { Recipe } from "./starterMaker";
-import { plainRow } from "./recipeParts";
+import { POLISHED, plainRow } from "./recipeParts";
 const at = (n: string) => `/starters/lisgar/${n}.jpg`;
 const p = (title: string, file: string, category: string, price: number, room: string, description: string, material: string, dimensions: string, choice?: [string, string[]], more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, material, dimensions, details: { "Room": room }, ...(choice ? { options: [{ name: choice[0], values: choice[1] }] } : {}), ...more,
@@ -15,7 +15,7 @@ export const LISGAR: Recipe = {
   bestFor: ["Furniture and home", "Larger pieces", "Shops with a showroom"],
   colours: { paper: "#ffffff", ink: "#1b2436", soft: "#f2f3f5", muted: "#586173", line: "#d6dae1", accent: "#27497a", onAccent: "#ffffff", footer: "#1b2436", onFooter: "#ffffff", footerMuted: "#b9c3d4" },
   fonts: { heading: "DM Sans", headingWeight: 600, body: "DM Sans" },
-  frame: { header: ["modern", "open", "quiet", "split", "shelf"], product: ["open", "split", "quiet", "market"], card: ["caption", "quiet", "", "centred"], shop: ["", "ruled"], footer: ["line", "full", "card", "centred", "wordmark"], bag: ["right", "left", "full"] },
+  frame: { header: ["open"], product: ["hero"], card: ["line"], shop: [""], footer: ["sides"], bag: ["right"] },
   shape: { corners: 4, photo: "4:3", columns: 3 },
   notice: "Delivery to any room, $90", shopHeading: "All furniture", shopIntro: "",
   products: [
@@ -56,10 +56,17 @@ export const LISGAR: Recipe = {
         { question: "Can I send it back?", answer: "You have 30 days. We come and get it for $90, and refund the rest." } ] } },
     ],
     "page:about": [
-      { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "See all the furniture", linkUrl: "/collections/all", imageUrl: at("strip") }] } },
+      { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 680, photoHeightPhone: 280, paddingTop: 0, paddingBottom: 0, items: [{ title: "", imageUrl: at("strip"), alt: "A drawing of a grey corner sofa, a lamp and a tray table in a blue room" }] } },
+      { type: "PageContentSection", settings: { design: "story", titleOverride: "Eleven people and a lot of beech", showTitle: true, showBody: true, titleBeside: true, bodyRows: "lines", rowHeads: "plain" } },
+    ],
+    "page:contact": [
+      { type: "ContactFormSection", settings: { layout: "photo", title: "Tell us about the room", subtitle: "Send a photo and the width of your front door. We'll tell you what fits, even when the answer is nothing.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "Showroom: 12 Mill Street, Tuesday to Saturday, 10 to 6. Please sit on everything.", imageUrl: at("living"), imageAlt: "A drawing of a coral chair, a lamp and a picture in a living room" } },
+    ],
+    "page:shipping-returns": [
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("bedroom"), imageAlt: "A drawing of a chair and a bedside table in a green room", bodyRows: "lines", rowHeads: "plain" } },
     ],
   },
   starterPages: ["about", "shipping", "contact"],
-  extra: { pageTitleUppercase: false, blockColor: "#f3c9b8", linkColorHover: "#1b2436", hideNewsletter: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: false, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 17, cardTitleWeight: "500", cardPriceSize: 16, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, contentWidthMode: "margins", contentSideMargin: 1, pdpTitleSize: 40, pdpPriceSize: 22, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 60, pageTitleSizePxMobile: 36, catalogHeadingSize: 60, catalogHeadingSizeMobile: 36, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.1, wordmarkWeight: "700", announcementBg: "#f3c9b8", announcementColor: "#1b2436", buttonRadius: 4 },
+  extra: { ...POLISHED, pageTitleUppercase: false, blockColor: "#f3c9b8", linkColorHover: "#1b2436", hideNewsletter: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: false, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 17, cardTitleWeight: "500", cardPriceSize: 16, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, pdpTitleSize: 40, pdpPriceSize: 22, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 60, pageTitleSizePxMobile: 36, catalogHeadingSize: 60, catalogHeadingSizeMobile: 36, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.1, wordmarkWeight: "700", announcementBg: "#f3c9b8", announcementColor: "#1b2436", buttonRadius: 4,
+    pageGridSide: 40, pageGridGap: 20, pageGridSpace: 112, checkoutLook: "halves", checkoutSlipBg: "#f3c9b8", utilityPagesDesign: "open" },
 };

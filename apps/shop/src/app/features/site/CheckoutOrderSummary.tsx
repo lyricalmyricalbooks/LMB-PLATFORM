@@ -55,7 +55,7 @@ export function CheckoutOrderSummary({ c, checkoutDesign, cart, booksMap, summar
           </p>
         </div>
 
-        <div className="fm-co-lines" style={checkoutLook(checkoutDesign) === "line" ? roomVars(checkoutDesign, booksMap.get(cart[0]?.id) || cart[0]) : undefined} data-numbers={slipNumbers ? "on" : "off"}>
+        <div className="fm-co-lines" style={checkoutLook(checkoutDesign) === "line" ? roomVars(checkoutDesign, booksMap.get(cart[0]?.id) || cart[0]) : undefined} data-numbers={slipNumbers && checkoutLook(checkoutDesign) !== "rows" ? "on" : "off"}>
           {cart.map((item, index) => (
             <div key={item.lineKey || `${item.id}-${item.variantId || "default"}`} className="fm-co-line">
               {slipNumbers && <span className="fm-co-line-num fm-co-mono" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>}

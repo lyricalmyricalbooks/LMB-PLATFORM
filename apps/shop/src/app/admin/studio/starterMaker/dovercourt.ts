@@ -1,7 +1,7 @@
 // Wardrobe: a fashion label told by one photo shoot (sample brand Dovercourt). Rebuilt on 23 December 2026 as the standard
 // for every starter: real photographs, plain words, and a page order of its own.
 import type { Recipe } from "./starterMaker";
-import { plainRow } from "./recipeParts";
+import { POLISHED, plainRow } from "./recipeParts";
 const at = (n: string) => `/starters/dovercourt/${n}.jpg`;
 const COLOURS: Record<string, string> = { Mint: "#8fd2a1", White: "#f4f3f0", Taupe: "#a08f88", Cream: "#efece4", Rose: "#c98690", "Pale grey": "#bcbcc8", "Black print": "#232326", "White print": "#e9eaec", Red: "#d9655c", Brown: "#5a3a35" };
 const p = (title: string, file: string, category: string, price: number, colour: string, sizes: string[], fit: string, description: string, material: string, more: Record<string, unknown> = {}) => ({
@@ -16,7 +16,7 @@ export const DOVERCOURT: Recipe = {
   bestFor: ["Clothing labels", "Small collections", "Shops with their own photography"],
   colours: { paper: "#ffffff", ink: "#111111", soft: "#efedea", muted: "#5f5c59", line: "#d5d2ce", accent: "#111111", onAccent: "#ffffff", footer: "#97d6a8", onFooter: "#111111", footerMuted: "#234a30" },
   fonts: { heading: "Archivo", headingWeight: 600, body: "Archivo" },
-  frame: { header: ["rail"], product: ["quiet", "open"], card: ["caption", ""], shop: [""], footer: ["card", "line", "centred"], bag: ["left", "right", "full"] },
+  frame: { header: ["rail"], product: ["mosaic"], card: [""], shop: ["staggered"], footer: ["signup"], bag: ["left"] },
   shape: { corners: 0, photo: "3:4", columns: 4 },
   notice: "Free delivery over $150", shopHeading: "All clothing", shopIntro: "",
   products: [
@@ -51,10 +51,16 @@ export const DOVERCOURT: Recipe = {
         { question: "Can the knits go in the machine?", answer: "Yes, at 30 degrees in a net bag. Dry them flat or they'll grow." } ] } },
     ],
     "page:about": [
-      { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 2, photoShape: "4:5", align: "left", items: [{ title: "Seamless activewear", subtitle: "Knitted by a family mill", linkUrl: "/collections/activewear", imageUrl: at("seamless") }, { title: "Cotton knits", subtitle: "Knitted in Porto, Portugal", linkUrl: "/collections/knitwear", imageUrl: at("knits-back") }] } },
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Five people above a hardware shop", showTitle: true, showBody: true, imageUrl: at("knits-back"), imageAlt: "A drawing of two people in knit tops and wide trousers", photoInside: true } },
+    ],
+    "page:contact": [
+      { type: "ContactFormSection", settings: { layout: "photo", title: "Send us a message", subtitle: "Have your order number ready, it's in your confirmation email. We answer on weekdays, usually the same day.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "Try it on: 12 Mill Street, Thursday to Saturday, 11 to 6.", imageUrl: at("suits-front"), imageAlt: "A drawing of a person in a mint green suit", photoInside: true } },
+    ],
+    "page:shipping-returns": [
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("white-scarf"), imageAlt: "A drawing of a person in a white scarf", bodyRows: "lines", rowHeads: "plain", photoInside: true } },
     ],
   },
   starterPages: ["about", "shipping", "contact"],
-  extra: { pageTitleUppercase: false, hideNewsletter: false, footerCardRadius: 0, pageTitleSizePx: 34, pageTitleSizePxMobile: 28, catalogHeadingSize: 34, catalogHeadingSizeMobile: 28, navShopLink: "link", headerActionsAsWords: true, wordmarkStyle: "two-part", wordmarkSize: 1.8, wordmarkWeight: "700", showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false,  showCollectionMeta: false, showCardSwatches: false, showCardHoverPhoto: true, showQuickView: false, announcementBg: "#97d6a8", announcementColor: "#111111", pdpTitleSize: 26, pdpPriceSize: 18, pdpDescSize: 16, pdpSwatchSize: 28, cardTitleSize: 15, cardTitleWeight: "400", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 15, navLinkWeight: "400", navLinkOpacity: 1, contentWidthMode: "margins", contentSideMargin: 1, productImageLayout: "grid" },
+  extra: { ...POLISHED, pageTitleUppercase: false, hideNewsletter: false, footerCardRadius: 0, pageTitleSizePx: 34, pageTitleSizePxMobile: 28, catalogHeadingSize: 34, catalogHeadingSizeMobile: 28, navShopLink: "link", headerActionsAsWords: true, wordmarkStyle: "two-part", wordmarkSize: 1.8, wordmarkWeight: "700", showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false,  showCollectionMeta: false, showCardSwatches: false, showCardHoverPhoto: true, showQuickView: false, announcementBg: "#97d6a8", announcementColor: "#111111", pdpTitleSize: 26, pdpPriceSize: 18, pdpDescSize: 16, pdpSwatchSize: 28, cardTitleSize: 15, cardTitleWeight: "400", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 15, navLinkWeight: "400", navLinkOpacity: 1,
+    pageGridSide: 28, pageGridSpace: 96, productImageLayout: "stack", utilityPagesDesign: "open" },
 };

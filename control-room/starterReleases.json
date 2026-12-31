@@ -1,6 +1,11 @@
 {
   "juniper-slow-season": [
     {
+      "version": 24,
+      "date": "2026-12-31",
+      "note": "Tidier on every page: a ruled shop page, a half and half part for your class, designed about, contact and delivery pages, and a footer with a picture beside it."
+    },
+    {
       "version": 23,
       "date": "2026-12-28",
       "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
@@ -118,6 +123,11 @@
   ],
   "juniper-catalogue": [
     {
+      "version": 20,
+      "date": "2026-12-31",
+      "note": "Your categories are now folder tabs across the top, the bag is a full page, the order at checkout sits on your colour, and the footer is made of boxes with your name large in one."
+    },
+    {
       "version": 19,
       "date": "2026-12-28",
       "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
@@ -214,6 +224,11 @@
     }
   ],
   "aurel-editorial": [
+    {
+      "version": 23,
+      "date": "2026-12-31",
+      "note": "Products step up and down on the shop page, one story is a bold band of colour, and the footer is a list of very large links."
+    },
     {
       "version": 22,
       "date": "2026-12-28",
@@ -326,6 +341,11 @@
     }
   ],
   "starter-gallery": [
+    {
+      "version": 25,
+      "date": "2026-12-31",
+      "note": "More space between rows, a bag and a checkout in two halves, designed about, contact and delivery pages, and a quiet one-line footer."
+    },
     {
       "version": 24,
       "date": "2026-12-28",
@@ -448,6 +468,11 @@
     }
   ],
   "starter-warehouse": [
+    {
+      "version": 26,
+      "date": "2026-12-31",
+      "note": "Product pages show the whole picture, a wide picture closes the home page, the about, contact and delivery pages have pictures, and your name fills the footer."
+    },
     {
       "version": 25,
       "date": "2026-12-28",
@@ -575,6 +600,11 @@
     }
   ],
   "starter-larder": [
+    {
+      "version": 34,
+      "date": "2026-12-31",
+      "note": "How ordering works is now three clear steps beside a picture, the about, contact and delivery pages are designed, and the footer looks like a paper ticket."
+    },
     {
       "version": 33,
       "date": "2026-12-29",
@@ -743,6 +773,11 @@
   ],
   "starter-salon": [
     {
+      "version": 21,
+      "date": "2026-12-31",
+      "note": "The hours no longer sit beside an empty map, the about page has a large picture above your team, and the footer is made of boxes with your name large in one."
+    },
+    {
       "version": 20,
       "date": "2026-12-28",
       "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
@@ -844,6 +879,11 @@
     }
   ],
   "starter-workshop": [
+    {
+      "version": 22,
+      "date": "2026-12-31",
+      "note": "The hours no longer sit beside an empty map, the about and contact pages have large pictures, and your name fills the footer."
+    },
     {
       "version": 21,
       "date": "2026-12-29",
@@ -952,6 +992,11 @@
   ],
   "starter-expedition": [
     {
+      "version": 6,
+      "date": "2026-12-31",
+      "note": "One offer is a bold band of colour, the bag and the checkout show the order large on that colour, and your name fills the footer."
+    },
+    {
       "version": 5,
       "date": "2026-12-28",
       "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
@@ -979,6 +1024,11 @@
   ],
   "starter-ritual": [
     {
+      "version": 5,
+      "date": "2026-12-31",
+      "note": "Every edge now lines up from the menu to the footer, the about, contact and delivery pages have pictures, and a sentence of yours moves across the footer."
+    },
+    {
       "version": 4,
       "date": "2026-12-29",
       "note": "The boxes to fill in at checkout are as round as this design's buttons."
@@ -1000,6 +1050,11 @@
     }
   ],
   "starter-residence": [
+    {
+      "version": 6,
+      "date": "2026-12-31",
+      "note": "The first picture fills the width of a product page, the checkout is two halves in your colour, and your name closes the page in large letters."
+    },
     {
       "version": 5,
       "date": "2026-12-29",
@@ -1028,6 +1083,11 @@
   ],
   "starter-wardrobe": [
     {
+      "version": 4,
+      "date": "2026-12-31",
+      "note": "Products step up and down on the shop page, product photos sit side by side, and the footer opens with a large invitation to join your list."
+    },
+    {
       "version": 3,
       "date": "2026-12-28",
       "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
@@ -1044,6 +1104,11 @@
     }
   ],
   "starter-toolroom": [
+    {
+      "version": 6,
+      "date": "2026-12-31",
+      "note": "The shop page is a ruled grid, the bag fills the screen, the about, contact and delivery pages are designed, and the footer is a set of tiles with a picture."
+    },
     {
       "version": 5,
       "date": "2026-12-29",
@@ -1083,6 +1148,11 @@
     }
   ],
   "starter-mural": [
+    {
+      "version": 3,
+      "date": "2026-12-31",
+      "note": "The suggestion in the bag is easy to read in every colour, the dark ones included."
+    },
     {
       "version": 2,
       "date": "2026-12-30",
@@ -1144,6 +1214,11 @@
   ],
   "starter-photobooks": [
     {
+      "version": 3,
+      "date": "2026-12-31",
+      "note": "The suggestion in the bag is easy to read in every colour, the dark ones included."
+    },
+    {
       "version": 2,
       "date": "2026-12-28",
       "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
@@ -1155,6 +1230,11 @@
     }
   ],
   "starter-denim": [
+    {
+      "version": 3,
+      "date": "2026-12-31",
+      "note": "The suggestion in the bag is easy to read in every colour, the dark ones included."
+    },
     {
       "version": 2,
       "date": "2026-12-28",
@@ -1168,6 +1248,11 @@
   ],
   "starter-homeware": [
     {
+      "version": 3,
+      "date": "2026-12-31",
+      "note": "The suggestion in the bag is easy to read in every colour, the dark ones included."
+    },
+    {
       "version": 2,
       "date": "2026-12-28",
       "note": "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black."
@@ -1179,6 +1264,11 @@
     }
   ],
   "starter-commission": [
+    {
+      "version": 23,
+      "date": "2026-12-31",
+      "note": "Your workshop's story has room beside its picture, the bag is a full page, and the footer is a picture beside an invitation to visit."
+    },
     {
       "version": 22,
       "date": "2026-12-28",

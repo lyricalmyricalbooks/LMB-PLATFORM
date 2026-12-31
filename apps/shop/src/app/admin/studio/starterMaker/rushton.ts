@@ -1,7 +1,7 @@
 // Commission: furniture made to order from old timber (sample brand Rushton). Rebuilt on 23 December 2026 with real furniture on
 // one plain grey, which is also the page's own colour, and a real maker at a real bench. It ends with the enquiry form.
 import type { Recipe } from "./starterMaker";
-import { plainRow } from "./recipeParts";
+import { POLISHED, plainRow } from "./recipeParts";
 const at = (n: string) => `/starters/rushton/${n}.jpg`;
 const p = (title: string, file: string, category: string, price: number, weeks: string, description: string, dimensions: string, material: string, choice?: [string, string[]], more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, dimensions, material, details: { "Ready in": weeks }, ...(choice ? { options: [{ name: choice[0], values: choice[1] }] } : {}), ...more,
@@ -14,7 +14,7 @@ export const RUSHTON: Recipe = {
   bestFor: ["Furniture makers", "Work made to order", "Shops that quote before they make"],
   colours: { paper: "#eeeef0", ink: "#1d1b19", soft: "#e2e2e5", muted: "#57555a", line: "#cbcbd0", accent: "#23523f", onAccent: "#ffffff", footer: "#23523f", onFooter: "#ffffff", footerMuted: "#cfe0d7" },
   fonts: { heading: "Hedvig Letters Serif", headingWeight: 400, body: "Manrope" },
-  frame: { header: ["split", "minimal", "centered"], product: ["open", "shelf", "split"], card: ["", "quiet", "centred"], shop: [""], footer: ["card", "line", "full"], bag: ["left", "full", "right"] },
+  frame: { header: ["split"], product: ["quiet"], card: [""], shop: [""], footer: ["picture"], bag: ["page"] },
   shape: { corners: 0, photo: "1:1", columns: 4 },
   notice: "Order by 10 January for delivery in March", shopHeading: "Everything we make", shopIntro: "",
   products: [
@@ -42,7 +42,7 @@ export const RUSHTON: Recipe = {
         { imageUrl: at("cat-chair"), alt: "A drawing of a ladder-back wooden chair", linkUrl: "/collections/chairs" },
         { imageUrl: at("cat-club"), alt: "A drawing of a brown leather club chair", linkUrl: "/collections/sofas" },
         { imageUrl: at("cat-desk"), alt: "A drawing of an oak desk with two drawers on each side", linkUrl: "/collections/tables" } ] } },
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "Made by three people in one workshop", subtitle: "Come and see the wood on Saturdays", linkUrl: "/page/about", imageUrl: at("opening") }] } },
+      { type: "ImageWithTextSection", settings: { design: "edge", layout: "image-left", eyebrow: "", title: "Made by three people in one workshop", body: "We build with old timber when we can find it and new oak when we can't. Come and see the boards on Saturdays.", ctaText: "About the workshop", ctaUrl: "/page/about", imageUrl: at("mark"), imageAlt: "A drawing of a maker marking a board with a pencil" } },
       plainRow("Chairs", "All chairs", "/collections/chairs", { headingSize: 38, productSource: "category", productCategory: "Chairs", productLimit: 5, productLimitMobile: 4, columnsDesktop: 5, imageAspectRatio: "1:1" }),
       { type: "MulticolumnSection", settings: { title: "How an order works", cardStyle: "plain", columns: 4, align: "left", mobileColumns: 1, headingSize: 38, items: [
         { imageUrl: at("draw"), imageAlt: "A drawing of a maker holding up a plan of a table and chair", title: "You tell us the size", body: "A photo of the room and rough measurements are enough to start." },
@@ -58,10 +58,18 @@ export const RUSHTON: Recipe = {
         { question: "What if it breaks in ten years?", answer: "Bring it in. We repair our own work for the cost of the materials." } ] } },
     ],
     "page:about": [
-      { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 3, photoShape: "4:5", align: "left", items: [{ title: "Chairs", linkUrl: "/collections/chairs", imageUrl: at("cross-2") }, { title: "Tables", linkUrl: "/collections/tables", imageUrl: at("trestle") }, { title: "Storage", linkUrl: "/collections/storage", imageUrl: at("cupboard") }] } },
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Joints first, glue second", showTitle: true, showBody: true, imageUrl: at("maker"), imageAlt: "A drawing of a maker in an apron" } },
+    ],
+    "page:contact": [
+      { type: "PageContentSection", settings: { design: "story", titleOverride: "Contact", showTitle: true, showBody: true, titleBeside: true } },
+      { type: "ContactFormSection", settings: { layout: "card", eyebrow: "", title: "Ask for a quote", subtitle: "", buttonLabel: "Send", showPhone: true, showSubject: true, subjectLabel: "What is it?", subjectChoices: "Table\nChairs\nStorage\nRepair", messageLabel: "Sizes, wood and when you need it", visitTitle: "Visit the workshop", visitAddress: "12 Mill Street", visitHours: "Saturday | 10 am to 3 pm\nWeekdays | Phone first" } },
+    ],
+    "page:shipping-returns": [
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("cupboard"), imageAlt: "A drawing of a slatted wooden cupboard", bodyRows: "lines", rowHeads: "plain" } },
     ],
   },
+  menus: { footerPhotoUrl: at("measure") },
   starterPages: ["about", "shipping", "contact"],
-  extra: { pageTitleUppercase: false, hideNewsletter: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "500", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, contentWidthMode: "margins", contentSideMargin: 1, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 60, pageTitleSizePxMobile: 38, catalogHeadingSize: 60, catalogHeadingSizeMobile: 38, navShopLink: "menu", headerActionsAsWords: true, wordmarkStyle: "two-part", wordmarkSize: 2.1, wordmarkWeight: "400", cardTitleFont: "Manrope", pdpTitleSize: 46, announcementBg: "#23523f", announcementColor: "#ffffff", buttonRadius: 0, pdpChipRadius: 0 },
+  extra: { ...POLISHED, pageTitleUppercase: false, hideNewsletter: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "500", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 60, pageTitleSizePxMobile: 38, catalogHeadingSize: 60, catalogHeadingSizeMobile: 38, navShopLink: "menu", headerActionsAsWords: true, wordmarkStyle: "two-part", wordmarkSize: 2.1, wordmarkWeight: "400", cardTitleFont: "Manrope", pdpTitleSize: 46, announcementBg: "#23523f", announcementColor: "#ffffff", buttonRadius: 0, pdpChipRadius: 0,
+    pageGridSide: 40, pageGridSpace: 112, utilityPagesDesign: "open" },
 };

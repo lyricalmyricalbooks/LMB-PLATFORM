@@ -1,7 +1,7 @@
 // Ritual: a make-up shop where every photo has its own colour (sample brand Carlaw). Rebuilt on 23 December 2026 with one
 // real photo shoot. The opening is a wall of tiles; the words stay small and plain so the colours do the work.
 import type { Recipe } from "./starterMaker";
-import { plainRow } from "./recipeParts";
+import { POLISHED, plainRow } from "./recipeParts";
 const at = (n: string) => `/starters/carlaw/${n}.jpg`;
 const p = (title: string, file: string, category: string, price: number, finish: string, description: string, material: string, choice?: [string, Record<string, string>], more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, material, details: { "Finish": finish },
@@ -14,7 +14,7 @@ export const CARLAW: Recipe = {
   bestFor: ["Make-up and nails", "Bright, colourful products", "Shops with a full range"],
   colours: { paper: "#ffffff", ink: "#120a0f", soft: "#f3eff1", muted: "#66575f", line: "#ddd2d8", accent: "#c81e4f", onAccent: "#ffffff", footer: "#f78ba6", onFooter: "#120a0f", footerMuted: "#4c1526" },
   fonts: { heading: "Syne", headingWeight: 700, body: "Figtree" },
-  frame: { header: ["split", "centered", "modern"], product: ["market", "quiet", "open"], card: ["", "centred", "framed"], shop: [""], footer: ["line", "card", "wordmark"], bag: ["left"] },
+  frame: { header: ["split"], product: ["market"], card: [""], shop: [""], footer: ["moving"], bag: ["right"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
   notice: "Free delivery over $50", shopHeading: "All make-up", shopIntro: "",
   products: [
@@ -55,12 +55,19 @@ export const CARLAW: Recipe = {
         { question: "How long does delivery take?", answer: "Two to four working days. It's free over $50 and $8 below that." } ] } },
     ],
     "page:about": [
-      { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Fifteen things, on purpose", showTitle: true, showBody: true, imageUrl: at("shades"), imageAlt: "Nine drawn foundation shades on a pink tile" } },
       { type: "ImageCollageSection", settings: { layout: "tiles", gap: 0, showCaptions: false, title: "", items: [
         { imageUrl: at("shadows-2"), alt: "A drawn palette of eight eyeshadows on a yellow tile", title: "Eyes", linkUrl: "/collections/eyes" }, { imageUrl: at("loose-powder"), alt: "A drawn jar of loose powder with its lid and a brush", title: "Face", linkUrl: "/collections/face" },
         { imageUrl: at("lip-trio"), alt: "Three drawn lipsticks standing in a row", title: "Lips", linkUrl: "/collections/lips" }, { imageUrl: at("brushes"), alt: "Three drawn make-up brushes on a green tile", title: "Brushes", linkUrl: "/collections/brushes" } ] } },
     ],
+    "page:contact": [
+      { type: "ContactFormSection", settings: { layout: "photo", title: "Send us a message", subtitle: "For a shade match, send a photo taken by a window with no make-up on. We answer within one working day.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "12 Mill Street. Wednesday to Sunday, 11 to 6.", imageUrl: at("concealer-2"), imageAlt: "A drawing of a hand holding a small green bottle", fieldLook: "boxes", photoSide: "left" } },
+    ],
+    "page:shipping-returns": [
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("lip-trio"), imageAlt: "A drawing of three lipsticks", bodyRows: "lines", rowHeads: "plain", photoSide: "left" } },
+    ],
   },
   starterPages: ["about", "shipping", "contact"],
-  extra: { pageTitleUppercase: false, footerSignup: true, cardTitleTracking: 0, hideNewsletter: false, footerCardRadius: 0, pageTitleSizePx: 44, pageTitleSizePxMobile: 32, catalogHeadingSize: 44, catalogHeadingSizeMobile: 32, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.1, wordmarkWeight: "800", showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardSwatches: true, showCardHoverPhoto: true, showQuickView: false, announcementBg: "#f78ba6", announcementColor: "#1b1016", pdpTitleSize: 40, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 32, cardTitleSize: 16, cardTitleWeight: "500", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, contentWidthMode: "margins", contentSideMargin: 1, buttonRadius: 999, pdpChipRadius: 999, productImageLayout: "grid" },
+  extra: { ...POLISHED, pageTitleUppercase: false, footerSignup: true, cardTitleTracking: 0, hideNewsletter: false, footerCardRadius: 0, pageTitleSizePx: 44, pageTitleSizePxMobile: 32, catalogHeadingSize: 44, catalogHeadingSizeMobile: 32, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.1, wordmarkWeight: "800", showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardSwatches: true, showCardHoverPhoto: true, showQuickView: false, announcementBg: "#f78ba6", announcementColor: "#1b1016", pdpTitleSize: 40, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 32, cardTitleSize: 16, cardTitleWeight: "500", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, buttonRadius: 999, pdpChipRadius: 999, productImageLayout: "grid",
+    pageGridSide: 28, pageGridSpace: 88, cartDrawerDesign: "soft", utilityPagesDesign: "soft" },
 };

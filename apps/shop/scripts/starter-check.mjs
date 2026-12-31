@@ -200,8 +200,9 @@ async function checkStarter(starter) {
           wide: document.documentElement.scrollWidth - innerWidth,
           text: document.body.innerText,
           mainHeadings: [...document.querySelectorAll("h1")].filter(shown).map((h) => h.innerText.trim().replace(/\s+/g, " ").slice(0, 40)),
-          headingFonts: headings.map((h) => [h.innerText.trim().slice(0, 40), getComputedStyle(h).fontFamily]),
-          bodyFonts: paragraphs.map((p) => [p.innerText.trim().slice(0, 40), getComputedStyle(p).fontFamily]),
+          // Small headings set to "Plain, like the text" (Page content › Those headings) are meant to be in the text's font.
+          headingFonts: headings.filter((h) => !h.closest('[data-heads="plain"]')).map((h) => [h.innerText.trim().slice(0, 40), getComputedStyle(h).fontFamily]),
+          bodyFonts: [...paragraphs, ...headings.filter((h) => h.closest('[data-heads="plain"]'))].map((p) => [p.innerText.trim().slice(0, 40), getComputedStyle(p).fontFamily]),
           broken: [...document.images].filter((i) => i.complete && i.naturalWidth === 0 && i.currentSrc && !i.currentSrc.startsWith("data:") && new URL(i.currentSrc).origin === location.origin).map((i) => i.currentSrc),
           product: [...document.querySelectorAll('main a[href*="/products/"], main a[href*="/books/"]')].map((a) => new URL(a.href).pathname)[0] || null,
         };

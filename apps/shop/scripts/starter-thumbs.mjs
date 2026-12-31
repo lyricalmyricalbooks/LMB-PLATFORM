@@ -91,6 +91,9 @@ async function take(starter, style, size) {
     // The mouse rests in the top corner, where a boxed header has the shop's name: move it off the page, or the name
     // is sometimes pictured in the colour it takes under a mouse.
     await page.mouse.move(-10, -10);
+    // The side menu is as tall as the screen and the picture is taller: carry its colour on down, or a dark colour shows
+    // a white strip no shopper ever sees.
+    await page.evaluate(() => { const h = document.querySelector('header[data-hdr-layout="rail"]'); if (h && getComputedStyle(h).position === "fixed") h.style.boxShadow = `0 ${innerHeight}px 0 0 ${getComputedStyle(h).backgroundColor}`; });
     // The picture is taken when two in a row are the same.
     const click = () => page.screenshot({ type: "jpeg", quality: 74, fullPage: true, clip: { x: 0, y: 0, width: size.view.width, height: size.tall } });
     let shot = await click();

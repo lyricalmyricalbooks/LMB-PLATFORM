@@ -2,7 +2,7 @@
 // page, dark green words and one lilac, taken from the salvias in the photos. It opens with a lilac card on a wide photo, then
 // a workbench where every tool has a dot.
 import type { Recipe } from "./starterMaker";
-import { plainRow } from "./recipeParts";
+import { POLISHED, plainRow } from "./recipeParts";
 const at = (n: string) => `/starters/haddon/${n}.jpg`;
 const p = (title: string, file: string, category: string, price: number, goodFor: string, description: string, material: string, dimensions: string, choice?: [string, string[]], more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, material, dimensions, details: { "Good for": goodFor }, ...(choice ? { options: [{ name: choice[0], values: choice[1] }] } : {}), ...more,
@@ -15,7 +15,7 @@ export const HADDON: Recipe = {
   bestFor: ["Garden and hardware shops", "Tools and supplies", "Shops with many small things"],
   colours: { paper: "#ffffff", ink: "#14281c", soft: "#f1f3ef", muted: "#53645a", line: "#d3dad4", accent: "#1f5a37", onAccent: "#ffffff", footer: "#14281c", onFooter: "#ffffff", footerMuted: "#bccbc1" },
   fonts: { heading: "Figtree", headingWeight: 700, body: "Figtree" },
-  frame: { header: ["market", "shelf", "modern"], product: ["split", "market", "open", "quiet"], card: ["", "caption", "quiet"], shop: ["", "ruled"], footer: ["card", "line", "full"], bag: ["left", "right", "full"] },
+  frame: { header: ["market"], product: ["split"], card: ["caption"], shop: ["ruled"], footer: ["tiles"], bag: ["full"] },
   shape: { corners: 6, photo: "4:5", columns: 4 },
   notice: "Free delivery over $75", shopHeading: "Everything for the garden", shopIntro: "",
   products: [
@@ -57,18 +57,18 @@ export const HADDON: Recipe = {
         { imageUrl: at("weed"), imageAlt: "A drawing of a hand weeding soil with a fork", title: "Weed before it flowers", body: "Ten minutes after rain does more than an hour in dry soil.", linkText: "Shop hand tools", linkUrl: "/collections/tools" } ] } },
     ],
     "page:about": [
-      { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "Shop everything for the garden", linkUrl: "/collections/all", imageUrl: at("path") }] } },
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Two people from an allotment waiting list", showTitle: true, showBody: true, imageUrl: at("repot"), imageAlt: "A drawing of two hands repotting a plant" } },
+    ],
+    "page:contact": [
+      { type: "PageContentSection", settings: { design: "story", titleOverride: "Contact", showTitle: true, showBody: true, titleBeside: true } },
+      { type: "ContactFormSection", settings: { layout: "card", eyebrow: "", title: "Ask us something", subtitle: "", buttonLabel: "Send message", showPhone: false, showSubject: false, visitTitle: "Visit the shop", visitAddress: "12 Mill Street", visitHours: "Wednesday to Friday | 10 to 5\nSaturday | 9 to 4\nJanuary | Closed" } },
     ],
     "page:shipping-returns": [
-      { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
-      { type: "FAQSection", settings: { layout: "ruled", headingSize: 34, title: "Plants in the post", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
-        { question: "Will a plant survive the trip?", answer: "Yes, from April to October. We post plants on Mondays only, so they never sit in a depot over a weekend." },
-        { question: "What if it arrives looking sad?", answer: "Water it and give it three days. If it still looks bad, send a photo and we'll post another." },
-        { question: "Do you ship plants?", answer: "Not plants, no. Tools, pots and hats go anywhere." },
-        { question: "Can I collect my order?", answer: "Yes, on Saturdays between 9 and 4. Choose collection when you pay." } ] } },
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("seedling-set"), imageAlt: "A drawing of three seedling tools", bodyRows: "lines", rowHeads: "plain" } },
     ],
   },
+  menus: { footerPhotoUrl: at("path") },
   starterPages: ["about", "shipping", "contact"],
-  extra: { pageTitleUppercase: false, blockColor: "#c5b3f2", linkColorHover: "#14281c", hideNewsletter: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: false, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "600", cardPriceSize: 16, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "600", navLinkOpacity: 1, contentWidthMode: "margins", contentSideMargin: 1, pdpTitleSize: 42, pdpPriceSize: 22, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 56, pageTitleSizePxMobile: 36, catalogHeadingSize: 56, catalogHeadingSizeMobile: 36, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.1, wordmarkWeight: "800", announcementBg: "#c5b3f2", announcementColor: "#14281c", buttonRadius: 6 },
+  extra: { ...POLISHED, pageTitleUppercase: false, blockColor: "#c5b3f2", linkColorHover: "#14281c", hideNewsletter: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: false, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "600", cardPriceSize: 16, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "600", navLinkOpacity: 1, pdpTitleSize: 42, pdpPriceSize: 22, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 56, pageTitleSizePxMobile: 36, catalogHeadingSize: 56, catalogHeadingSizeMobile: 36, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.1, wordmarkWeight: "800", announcementBg: "#c5b3f2", announcementColor: "#14281c", buttonRadius: 6,
+    pageGridSide: 36, pageGridSpace: 104, bandColor1: "#c5b3f2", bandColor2: "#f1f3ef", bandColor3: "#c5b3f2", bandColor4: "#f1f3ef" },
 };

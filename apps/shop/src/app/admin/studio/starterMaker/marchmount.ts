@@ -1,7 +1,7 @@
 // Larder: bread, buns and tarts (sample brand Marchmount Bread). Rebuilt on 23 December 2026 with real loaves from one home
 // baker's photographs. White, near-black and a loud bakery red. It opens with the shop's categories as very large words on red.
 import type { Recipe } from "./starterMaker";
-import { plainRow } from "./recipeParts";
+import { POLISHED, plainRow } from "./recipeParts";
 const at = (n: string) => `/starters/marchmount/${n}.jpg`;
 const p = (title: string, file: string, category: string, price: number, days: string, description: string, material: string, dimensions: string, choice?: [string, string[]], more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, material, dimensions, details: { "Baked on": days }, ...(choice ? { options: [{ name: choice[0], values: choice[1] }] } : {}), ...more,
@@ -15,7 +15,7 @@ export const MARCHMOUNT: Recipe = {
   bestFor: ["Food and drink", "Bakeries", "Coffee and tea"],
   colours: { paper: "#ffffff", ink: "#221614", soft: "#f4f2f1", muted: "#655a57", line: "#ddd7d5", accent: "#b8261a", onAccent: "#ffffff", footer: "#c4291c", onFooter: "#ffffff", footerMuted: "#ffe3df" },
   fonts: { heading: "Nunito", headingWeight: 900, body: "Nunito Sans" },
-  frame: { header: ["shelf", "market", "centered", "split", "open"], product: ["split", "market", "shelf", "quiet"], card: ["", "quiet", "caption", "centred"], shop: ["", "market"], footer: ["card", "full", "centred", "line", "wordmark"], bag: ["right", "left", "full"] },
+  frame: { header: ["shelf"], product: ["market"], card: ["centred"], shop: [""], footer: ["ticket"], bag: ["left"] },
   shape: { corners: 26, photo: "1:1", columns: 4 },
   notice: "Order by noon, collect from 8 the next morning", shopHeading: "Everything we bake", shopIntro: "",
   products: [
@@ -43,7 +43,8 @@ export const MARCHMOUNT: Recipe = {
       { type: "CollectionListSection", settings: { design: "names", title: "A small bakery. Order today, collect tomorrow.", subtitle: "", align: "left", items: [
         { title: "Bread", linkUrl: "/collections/bread", imageUrl: at("open-country") }, { title: "Buns", linkUrl: "/collections/buns-and-pastries", imageUrl: at("open-knots") }, { title: "Tarts", linkUrl: "/collections/tarts-and-cakes", imageUrl: at("open-meringue") }, { title: "Pantry", linkUrl: "/collections/pantry", imageUrl: at("open-kombucha") } ] } },
       plainRow("Bread", "All bread", "/collections/bread", { headingSize: 34, productSource: "category", productCategory: "Bread", productLimit: 6, productLimitMobile: 6, columnsDesktop: 3, imageAspectRatio: "1:1" }),
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "How ordering works", subtitle: "Pay by noon. Your bag is on the shelf by the door from 8 the next morning, with your name on it.", linkUrl: "/page/shipping-returns", imageUrl: at("loaves") }] } },
+      { type: "MulticolumnSection", settings: { cardStyle: "halves", title: "How ordering works", subtitle: "", imageUrl: at("baker"), imageAlt: "A drawing of a baker holding a tray of loaves in front of full shelves", items: [
+        { title: "By noon", body: "Pick what you want and pay here." }, { title: "Overnight", body: "We bake what was ordered, plus a few more for whoever walks in." }, { title: "From 8", body: "Your bag is on the shelf by the door, with your name on it." } ] } },
       plainRow("Buns and pastries", "All buns and pastries", "/collections/buns-and-pastries", { headingSize: 34, productSource: "category", productCategory: "Buns and pastries", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "1:1" }),
       { type: "MulticolumnSection", settings: { title: "What's baked when", cardStyle: "ruled", columns: 4, align: "left", mobileColumns: 1, headingSize: 34, items: [
         { title: "Monday", body: "Closed. We feed the starter and sleep." },
@@ -58,10 +59,17 @@ export const MARCHMOUNT: Recipe = {
         { question: "I forgot to collect my order.", answer: "It's yours until we close at 3. After that it goes to the community fridge down the street." } ] } },
     ],
     "page:about": [
-      { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "See everything we bake", linkUrl: "/collections/all", imageUrl: at("baker") }] } },
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "One oven and four people", showTitle: true, showBody: true, imageUrl: at("baker"), imageAlt: "A drawing of a baker holding a tray of loaves" } },
+    ],
+    "page:contact": [
+      { type: "PageContentSection", settings: { design: "story", titleOverride: "Contact", showTitle: true, showBody: true, titleBeside: true } },
+      { type: "ContactFormSection", settings: { layout: "card", eyebrow: "", title: "Send us a message", subtitle: "", buttonLabel: "Send message", showPhone: false, showSubject: false, visitTitle: "Find the bakery", visitAddress: "12 Mill Street", visitHours: "Tuesday to Saturday | 8 to 3\nSunday and Monday | Closed" } },
+    ],
+    "page:shipping-returns": [
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("open-country"), imageAlt: "A drawing of a round loaf on a yellow plate", bodyRows: "lines", rowHeads: "plain" } },
     ],
   },
   starterPages: ["about", "shipping", "contact"],
-  extra: { pageTitleUppercase: false, blockColor: "#c4291c", linkColorHover: "#221614", hideNewsletter: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 16, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: false, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 17, cardTitleWeight: "700", cardPriceSize: 16, cardPriceWeight: "400", navLinkSize: 17, navLinkWeight: "700", navLinkOpacity: 1, contentWidthMode: "margins", contentSideMargin: 1, pdpTitleSize: 44, pdpPriceSize: 24, pdpDescSize: 18, pdpSwatchSize: 32, pageTitleSizePx: 64, pageTitleSizePxMobile: 40, catalogHeadingSize: 64, catalogHeadingSizeMobile: 40, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 1.9, wordmarkWeight: "900", announcementBg: "#221614", announcementColor: "#ffffff", buttonRadius: 26 },
+  extra: { ...POLISHED, pageTitleUppercase: false, blockColor: "#c4291c", linkColorHover: "#221614", hideNewsletter: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 16, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: false, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 17, cardTitleWeight: "700", cardPriceSize: 16, cardPriceWeight: "400", navLinkSize: 17, navLinkWeight: "700", navLinkOpacity: 1, pdpTitleSize: 44, pdpPriceSize: 24, pdpDescSize: 18, pdpSwatchSize: 32, pageTitleSizePx: 64, pageTitleSizePxMobile: 40, catalogHeadingSize: 64, catalogHeadingSizeMobile: 40, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 1.9, wordmarkWeight: "900", announcementBg: "#221614", announcementColor: "#ffffff", buttonRadius: 26,
+    pageGridSide: 32, pageGridGap: 24, pageGridSpace: 96, cartDrawerDesign: "soft", utilityPagesDesign: "soft" },
 };
