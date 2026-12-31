@@ -51,7 +51,7 @@
   & .fm-bag-item > .fm-bag-thumb.fm-bag-thumb { grid-row: 1 / span 3; align-self: start; width: 88px; aspect-ratio: 1; }
   & .fm-bag-item > :last-child { display: contents; }
   & .fm-bag-item > :last-child > :first-child { grid-column: 2 / -1; padding: 14px 0 4px 18px; align-items: baseline; }
-  & .fm-bag-item > :last-child > p { grid-column: 2 / -1; padding-left: 18px; }
+  & .fm-bag-item .fm-bag-metas > p { grid-column: 2 / -1; padding-left: 18px; }
   & .fm-bag-item > :last-child > :has(> .fm-bag-qty) { grid-column: 2 / -1; padding: 6px 0 12px 18px; margin: 0; }
   & .fm-bag-summary { background: none; }
 }
@@ -65,7 +65,8 @@
     & .fm-bag-item > .fm-bag-thumb.fm-bag-thumb { grid-row: 1 / -1; width: 136px; height: 136px; }
     & .fm-bag-item > :last-child > :first-child { display: contents; }
     & .fm-bag-item .fm-bag-name { grid-column: 2; grid-row: 2; padding-left: 28px; font-size: 24px; }
-    & .fm-bag-item > :last-child > p { grid-column: 2; grid-row: 3; padding: 4px 0 0 28px; }
+    & .fm-bag-item .fm-bag-metas { display: flex; flex-direction: column; gap: 4px; grid-column: 2; grid-row: 3; padding: 4px 0 0 28px; }
+    & .fm-bag-item .fm-bag-metas > p { padding: 0; }
     & .fm-bag-item > :last-child > :has(> .fm-bag-qty) { grid-column: 3; grid-row: 1 / -1; padding: 0 28px; border-inline: var(--cell); }
     & .fm-bag-item .fm-bag-line { grid-column: 4; grid-row: 1 / -1; align-self: center; justify-self: end; font-size: 24px; }
     & .fm-bag-summary.fm-bag-summary { grid-column: 1; grid-row: auto; position: static; justify-self: end; width: 560px; padding: 0; margin: 0; }
@@ -118,7 +119,7 @@
   & .fm-bag-item .fm-bag-thumb.fm-bag-thumb { width: 100%; height: 100%; min-height: 172px; aspect-ratio: auto; border-right: var(--cell); }
   & .fm-bag-item > :last-child { gap: 0; }
   & .fm-bag-item > :last-child > :first-child { flex-direction: column; gap: 6px; padding: 16px 18px 4px; }
-  & .fm-bag-item > :last-child > p { padding-inline: 18px; }
+  & .fm-bag-item .fm-bag-metas > p { padding-inline: 18px; }
   & .fm-bag-item .fm-bag-name { font-size: 22px; }
   & .fm-bag-item .fm-bag-line { order: 0; font-size: 22px; }
   & .fm-bag-item > :last-child > :has(> .fm-bag-qty) { gap: 0; padding: 0; border-top: var(--cell); }

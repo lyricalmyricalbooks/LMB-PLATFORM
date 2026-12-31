@@ -14,4 +14,10 @@ describe("bag looks keep the shopper's controls", () => {
   it("never hides the delivery estimate, discount code or order note", () => {
     expect(css).not.toMatch(/> :not\(ul\)\s*\{[^}]*display:\s*none/);
   });
+
+  // Several lines of small print can't each be put in the same grid cell: the holder is placed, once.
+  it("places a line's small print as one block, so the lines never overlap", () => {
+    expect(drawer).toContain("fm-bag-metas");
+    expect(css).not.toMatch(/(?:> p|metas > p)\s*\{[^}]*grid-row/);
+  });
 });

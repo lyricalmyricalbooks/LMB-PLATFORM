@@ -401,19 +401,22 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
                               </span>
                             )}
                           </div>
-                          {item.variantName && <p className="fm-bag-meta">{item.variantName}</p>}
-                          {item.repeat && <p className="fm-bag-meta fm-bag-repeat">{everyWords(design, item.repeat)}</p>}
-                          {showLineOptions && (item.addOns || []).map((addOn) => (
-                            <p key={addOn.id} className="fm-bag-meta fm-bag-addon">
-                              {getCopy(design, "cartAddOnLine", { label: addOn.label })}
-                              {addOn.text ? <> {getCopy(design, "cartAddOnText", { text: addOn.text })}</> : null}
-                            </p>
-                          ))}
-                          {showLineOptions && item.giftCard && <p className="fm-bag-meta fm-bag-giftcard">{giftTo ? getCopy(design, "cartGiftCardTo", { recipient: giftTo }) : getCopy(design, "cartGiftCardSelf")}</p>}
-                          {showLineOptions && item.bundle && (item.bundleCount || 0) > 0 && <p className="fm-bag-meta fm-bag-boxset">{getCopy(design, "cartBoxSetIncludes", { count: item.bundleCount as number })}</p>}
-                          {showPreorder && linePreorderNote(item, (k, v) => getCopy(design, k, v)) && <p className="fm-bag-meta fm-bag-preorder">{linePreorderNote(item, (k, v) => getCopy(design, k, v))}</p>}
-                          {showUnitPrice && <p className="fm-bag-meta">{item.amount ? `${formatPrice(pricePerUnit(item.amount, item.price))} / ${perLabel(item.amount)}` : getCopy(design, "cartEachLabel", { price: formatPrice(item.price) })}</p>}
-                          {savings?.perCopy.get(item) ? <p className="fm-bag-meta fm-bag-saving" translate="no">{getCopy(design, "cartYouSaveLine", { amount: formatPrice((savings.perCopy.get(item) as number) * item.quantity) })}</p> : null}
+                          {/* One holder for the line's small print, so a grid look can place it as one block. */}
+                          <div className="fm-bag-metas contents">
+                            {item.variantName && <p className="fm-bag-meta">{item.variantName}</p>}
+                            {item.repeat && <p className="fm-bag-meta fm-bag-repeat">{everyWords(design, item.repeat)}</p>}
+                            {showLineOptions && (item.addOns || []).map((addOn) => (
+                              <p key={addOn.id} className="fm-bag-meta fm-bag-addon">
+                                {getCopy(design, "cartAddOnLine", { label: addOn.label })}
+                                {addOn.text ? <> {getCopy(design, "cartAddOnText", { text: addOn.text })}</> : null}
+                              </p>
+                            ))}
+                            {showLineOptions && item.giftCard && <p className="fm-bag-meta fm-bag-giftcard">{giftTo ? getCopy(design, "cartGiftCardTo", { recipient: giftTo }) : getCopy(design, "cartGiftCardSelf")}</p>}
+                            {showLineOptions && item.bundle && (item.bundleCount || 0) > 0 && <p className="fm-bag-meta fm-bag-boxset">{getCopy(design, "cartBoxSetIncludes", { count: item.bundleCount as number })}</p>}
+                            {showPreorder && linePreorderNote(item, (k, v) => getCopy(design, k, v)) && <p className="fm-bag-meta fm-bag-preorder">{linePreorderNote(item, (k, v) => getCopy(design, k, v))}</p>}
+                            {showUnitPrice && <p className="fm-bag-meta">{item.amount ? `${formatPrice(pricePerUnit(item.amount, item.price))} / ${perLabel(item.amount)}` : getCopy(design, "cartEachLabel", { price: formatPrice(item.price) })}</p>}
+                            {savings?.perCopy.get(item) ? <p className="fm-bag-meta fm-bag-saving" translate="no">{getCopy(design, "cartYouSaveLine", { amount: formatPrice((savings.perCopy.get(item) as number) * item.quantity) })}</p> : null}
+                          </div>
                           <div className="flex items-center justify-between gap-3 mt-auto pt-2">
                             <div className="fm-bag-qty" data-style={qtyStyle} role="group" aria-label={getCopy(design, "cartQtyAria", { title: item.title })}>
                               <button onClick={() => updateQuantity(key, -1)} disabled={item.quantity <= minSteps(item.amount || null)} aria-label={getCopy(design, "cartDecreaseAria", { title: item.title })} className="fm-bag-qty-btn min-w-[40px] min-h-[40px] flex items-center justify-center disabled:opacity-30 transition-colors"><Minus size={12} /></button>
