@@ -14,27 +14,23 @@ const clampMinor = (n) => {
 };
 /**
  * Computes exact integer-cent totals for a desk checkout combining an appointment balance,
- * last-minute service extras, retail items, discount, retail tax, tip, and split tenders.
+ * last-minute service extras, retail items, discount, retail tax, tip, and split tenders. The products' tax needs their part
+ * of the discount (`retailDiscountMinor`), so it is asked once without the tax and once with it.
  */
 function calculateDeskCheckout(input) {
     const serviceDueMinor = clampMinor(input.serviceDueMinor);
     const addedExtrasMinor = (input.addedExtras || []).reduce((sum, x) => sum + clampMinor(x.priceMinor), 0);
     const retailItems = input.retailItems || [];
     let retailSubtotalMinor = 0;
-    let taxableRetailMinor = 0;
     for (const item of retailItems) {
         const qty = Math.max(0, Math.round(Number(item.quantity) || 0));
-        const line = clampMinor(item.priceMinor) * qty;
-        retailSubtotalMinor += line;
-        if (item.taxable !== false)
-            taxableRetailMinor += line;
+        retailSubtotalMinor += clampMinor(item.priceMinor) * qty;
     }
     const extrasTaxMinor = addedExtrasMinor > 0 ? clampMinor(input.extrasTaxMinor) : 0;
     const subtotal = serviceDueMinor + addedExtrasMinor + extrasTaxMinor + retailSubtotalMinor;
     const discountMinor = Math.min(subtotal, clampMinor(input.discountMinor));
     const retailDiscountMinor = subtotal > 0 ? Math.round((discountMinor * retailSubtotalMinor) / subtotal) : 0;
-    const rate = typeof input.taxRatePercent === "number" && Number.isFinite(input.taxRatePercent) && input.taxRatePercent > 0 ? input.taxRatePercent : 0;
-    const taxMinor = rate > 0 ? Math.round((taxableRetailMinor * rate) / 100) : 0;
+    const taxMinor = retailSubtotalMinor > 0 ? clampMinor(input.retailTaxMinor) : 0;
     const tipMinor = clampMinor(input.tipMinor);
     const grandTotalMinor = Math.max(0, subtotal - discountMinor) + taxMinor + tipMinor;
     const paidMinor = (input.tenders || []).reduce((sum, t) => sum + clampMinor(t.amountMinor), 0);

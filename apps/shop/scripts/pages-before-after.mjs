@@ -35,7 +35,10 @@ const oldShop = path.join(old, path.relative(git("rev-parse", "--show-toplevel")
 let browser, sites = [];
 const worse = [], different = [], unread = [];
 try {
-  fs.symlinkSync(fs.realpathSync(path.join(root, "node_modules")), path.join(oldShop, "node_modules"));
+  // The libraries of each side are its own: with one copy for both, a library update always looked the same (31 December 2026).
+  const lock = (dir) => fs.readFileSync(path.join(dir, "pnpm-lock.yaml"), "utf8");
+  if (lock(oldShop) === lock(root)) fs.symlinkSync(fs.realpathSync(path.join(root, "node_modules")), path.join(oldShop, "node_modules"));
+  else execFileSync("pnpm", ["install", "--frozen-lockfile", "--ignore-scripts"], { cwd: oldShop, stdio: ["ignore", "ignore", "inherit"], shell: process.platform === "win32" });
   // One after the other: each build uses every core.
   const before = await buildFixture(path.join(work, "before"), ["demo.html"], oldShop), after = await buildFixture(path.join(work, "after"), ["demo.html"]);
   // The rules an owner's own publish check uses, as one script for both sides, so a changed rule never looks like a changed page.
