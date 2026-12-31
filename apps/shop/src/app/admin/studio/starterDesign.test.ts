@@ -80,7 +80,7 @@ describe("a look's colour schemes", () => {
 
 // Starter playbook part 7 (1 December 2026): a starter's own Text & labels words, under the shop's own.
 describe("a starter's own shop words", () => {
-  // The candle shop: its sample has a newsletter line of its own, and the bakery has none.
+  // Slow Season: its sample has a newsletter line of its own, and Larder has none.
   const candles: any = (THEME_LIBRARY as any[]).find((t) => t.id === "juniper-slow-season");
   const other: any = (THEME_LIBRARY as any[]).find((t) => t.id === "starter-larder");
   const line = candles.content.shopWords.newsletterHeading;
@@ -104,7 +104,7 @@ describe("a starter's own shop words", () => {
     expect(real.catalogIntro).toBeUndefined();
     expect(real.announcementText).toBeUndefined();
     const sample = applyStarter({}, candles, getSectionMeta, undefined, undefined, { sample: true });
-    expect(sample.catalogHeading).toBe("Candles and supplies");
+    expect(sample.catalogHeading).toBe("Everything in the shop");
     expect(sample.announcementText).toMatch(/Free delivery/);
   });
 

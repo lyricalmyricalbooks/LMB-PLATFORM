@@ -3,7 +3,7 @@
 // categories and any photos fill it (docs/agent-notes/studio/2026-12-29-four-starters.md).
 import type { Recipe } from "./starterMaker";
 const at = (n: string) => `/starters/hollin/${n}.webp`;
-const ORANGE = "Orange", YELLOW = "Yellow", BLUE = "Blue", PINK = "Pink";
+const ORANGE = "Orange", YELLOW = "Yellow", BLUE = "Blue", PINK = "Pink"; // its own list, by the colour each thing is drawn in
 const p = (title: string, file: string, category: string, price: number, made: string, size: string, description: string, more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}2`)], description, material: made,
   detailRows: [{ key: "custom:made", label: "Made of", value: made }, { key: "custom:size", label: "Size", value: size }, { key: "specEdition", hidden: true }, { key: "specMaterial", label: "", value: "", hidden: true }], ...more,
@@ -20,7 +20,7 @@ export const HOLLIN: Recipe = {
   frame: { header: ["giant"], product: ["band"], card: [""], shop: ["band"], footer: ["tiles"], bag: ["full"] },
   shape: { corners: 0, photo: "4:5", columns: 3 },
   notice: "", shopHeading: "Everything", shopIntro: "",
-  sizeGuide: "Measure around the widest part of your chest.\n\nXS: 84 cm\nS: 90 cm\nM: 96 cm\nL: 104 cm\nXL: 112 cm\n\nEverything is cut a little wide. Between two sizes, take the smaller one.",
+  sizeGuide: "XS: extra small\nS: small\nM: medium\nL: large\nXL: extra large\n\nBetween two sizes? Tell us and we will help you choose.",
   products: [
     p("Mini bag", "bag", ORANGE, 148, "Leather, brass clasp", "19 cm wide, 16 cm tall", "A stiff little top-handle bag. It holds a phone, cards and a lipstick, and that's about it.", { goesWith: ["Cropped jumper", "Throw", "Bud vase"], details: { "For": "Wear" } }),
     p("Gathered bag", "ruched", YELLOW, 165, "Nylon, cotton lining", "34 cm wide, 26 cm tall", "Gathered along the top, so it opens wide and closes small. It folds flat for a suitcase.", { goesWith: ["Butter tee", "Sun hat"], details: { "For": "Wear" } }),
@@ -39,19 +39,26 @@ export const HOLLIN: Recipe = {
     p("Sun hat", "hat", YELLOW, 58, "Paper straw", "Fits most heads", "Folds in half without a crease.", { soldOut: true, goesWith: ["Gathered bag", "Butter tee"], details: { "For": "Wear" } }),
     p("Romper", "romper", PINK, 118, "Linen", "Loose, with pockets", "One thing to put on and you're dressed.", { ...worn, goesWith: ["Pink tee", "Pouch"], details: { "For": "Wear" } }),
   ],
+  // Sold as any shop: some of its own drawings beside other starters', in four plain categories.
+  mix: [
+    ["starter-spectrum", "Bud vase", "New"], ["starter-spectrum", "Mini bag", "New"], ["starter-spectrum", "Cropped jumper", "New"], ["starter-roster", "Croissants", "New"], ["starter-tableau", "Tulip armchair", "New"],
+    ["starter-spectrum", "Gathered bag", "Loved"], ["starter-spectrum", "Butter tee", "Loved"], ["starter-spectrum", "Floor lamp", "Loved"], ["starter-roster", "Custard tart", "Loved"], ["starter-spectrum", "Sun hat", "Loved"],
+    ["starter-spectrum", "Bottle vase", "Gifts"], ["starter-spectrum", "Mug", "Gifts"], ["starter-spectrum", "Padded vest", "Gifts"], ["starter-spectrum", "Striped cushion", "Gifts"], ["starter-mural", "Beanie", "Gifts"],
+    ["starter-spectrum", "Pouch", "Daily"], ["starter-spectrum", "Pink tee", "Daily"], ["starter-spectrum", "Coral chair", "Daily"], ["starter-spectrum", "Romper", "Daily"],
+  ],
   pages: {
     heroPage: [
-      band("Orange", "top-left", "bud-vase, mini-bag, cropped-jumper", "Good things for every day, one colour at a time."),
-      band("Yellow", "top-right", "gathered-bag, butter-tee, floor-lamp"),
-      band("Blue", "top-left", "bottle-vase, mug, padded-vest"),
-      band("Pink", "bottom-right", "pouch, pink-tee, coral-chair"),
+      band("New", "top-left", "bud-vase, mini-bag, cropped-jumper", "Good things for every day, one colour at a time."),
+      band("Loved", "top-right", "gathered-bag, butter-tee, floor-lamp"),
+      band("Gifts", "top-left", "bottle-vase, mug, padded-vest"),
+      band("Daily", "bottom-right", "pouch, pink-tee, coral-chair"),
     ],
     productPage: [
       { type: "ProductMainSection", settings: {} },
       { type: "ProductRelatedSection", settings: {} },
     ],
   },
-  shelves: [ORANGE, YELLOW, BLUE, PINK],
+  shelves: ["New", "Loved", "Gifts", "Daily"],
   starterPages: ["about", "shipping", "contact"],
   menus: {
     regions: { productReviewsVisible: false, searchPhotoImageFit: "contain", searchPhotoBorderWidth: 0 },
@@ -64,6 +71,27 @@ export const HOLLIN: Recipe = {
       ],
     },
     footerGroups: [{ id: "explore", heading: "" }, { id: "help", heading: "" }],
+  },
+  bookings: {
+    notice: "",
+    pages: {
+      heroPage: [
+        { type: "ImageCollageSection", settings: { layout: "tiles", pageTop: true, title: "", paddingTop: 0, paddingBottom: 0, mobilePaddingTop: 0, mobilePaddingBottom: 0, items: [
+          { title: "Time with\nus", caption: "Book a time", linkUrl: "/book", tileColor: "#ffb27a", tileTextColor: "#1b1a18" },
+          { title: "Classes", linkUrl: "/book", tileColor: "#ffe27d", tileTextColor: "#1b1a18" },
+          { title: "Visits", linkUrl: "/book", tileColor: "#a7c6ff", tileTextColor: "#1b1a18" },
+          { title: "Lessons", linkUrl: "/book", tileColor: "#ffbccb", tileTextColor: "#1b1a18" } ] } },
+        { type: "ServiceMenuSection", settings: { design: "columns", eyebrow: "", align: "left", showDescription: false, title: "What you can book" } },
+        { type: "BookTimeSection", settings: { design: "photos", eyebrow: "", align: "left" } },
+        { type: "BookingHoursSection", settings: { design: "plain", eyebrow: "", align: "left" } },
+        { type: "FAQSection", settings: { layout: "ruled", headingSize: 56, title: "Before you book", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
+          { question: "Can I change my time?", answer: "Yes. Use the link in your confirmation, up to a day before." }, { question: "Do I need to bring anything?", answer: "No. Just yourself." }, { question: "Can someone else come instead of me?", answer: "Yes. Tell us their name in the notes." } ] } },
+      ],
+      "page:about": [
+        { type: "PageContentSection", settings: { design: "half", titleOverride: "A few people and four colours", showTitle: true, showBody: true, imageUrl: "/starters/hollin/lost.webp", imageUrl__focalX: 50, imageUrl__focalY: 0, imageAlt: "A drawing of someone in orange, waving" } },
+        { type: "ServiceMenuSection", settings: { design: "columns", eyebrow: "", align: "left", showDescription: false, title: "What you can book" } },
+      ],
+    },
   },
   extra: {
     bandColor1: "#ffb27a", bandColor2: "#ffe27d", bandColor3: "#a7c6ff", bandColor4: "#ffbccb", headerNameHomeOnly: true, headerDots: true, headerOnPhoto: "dark", stickyHeader: false,
@@ -78,10 +106,10 @@ export const HOLLIN: Recipe = {
     pdpStickyBar: false, showPdpTaxNote: false, showPdpWishlist: false, pdpShowBreadcrumb: false, pdpShowStock: false, pdpShowTag: false, relatedLook: "standing", relatedLimit: 3,
     footerSignupSize: 44, showFooterAccentLine: false, hideNewsletter: false, footerTextSize: 16, footerPaddingY: 72, footerPaddingYMobile: 48, showPaymentBadges: false, showSocialInFooter: false, showFooterDividers: false, showFooterLegalHeading: false,
     headerPageColour: true,
-    accountPage: { pageSchemeId: "scheme-yours", pageOwnColours: { background: "#a7c6ff", text: "#1b1a18", button: "#1b1a18" }, pagePhotoPlace: "right", pagePhotoUrl: at("vest"), pagePhotoAlt: "Someone in a blue padded vest, hands on hips", pagePhotoUrl__focalY: 6 },
-    trackingPage: { pageSchemeId: "scheme-yours", pageOwnColours: { background: "#ffe27d", text: "#1b1a18", button: "#1b1a18" }, pagePhotoPlace: "right", pagePhotoUrl: at("ruched"), pagePhotoAlt: "A yellow gathered bag" },
-    wishlistPage: { pageSchemeId: "scheme-yours", pageOwnColours: { background: "#ffbccb", text: "#1b1a18", button: "#1b1a18" }, pagePhotoPlace: "right", pagePhotoUrl: at("pink"), pagePhotoAlt: "Someone in a pink tee, hands on hips", pagePhotoUrl__focalY: 10 },
-    page404: { pageSchemeId: "scheme-yours", pageOwnColours: { background: "#ffb27a", text: "#1b1a18", button: "#1b1a18" }, pagePhotoPlace: "right", pagePhotoUrl: at("lost"), pagePhotoAlt: "Someone in an orange dress, waving", pagePhotoUrl__focalY: 22 },
+    accountPage: { pageSchemeId: "scheme-yours", pageOwnColours: { background: "#a7c6ff", text: "#1b1a18", button: "#1b1a18" }, pagePhotoPlace: "right", pagePhotoUrl: at("vest"), pagePhotoAlt: "A drawing of someone in a blue padded vest, hands on hips", pagePhotoUrl__focalY: 6 },
+    trackingPage: { pageSchemeId: "scheme-yours", pageOwnColours: { background: "#ffe27d", text: "#1b1a18", button: "#1b1a18" }, pagePhotoPlace: "right", pagePhotoUrl: at("ruched"), pagePhotoAlt: "A drawing of a yellow bag" },
+    wishlistPage: { pageSchemeId: "scheme-yours", pageOwnColours: { background: "#ffbccb", text: "#1b1a18", button: "#1b1a18" }, pagePhotoPlace: "right", pagePhotoUrl: at("pink"), pagePhotoAlt: "A drawing of someone in a pink top, hands on hips", pagePhotoUrl__focalY: 10 },
+    page404: { pageSchemeId: "scheme-yours", pageOwnColours: { background: "#ffb27a", text: "#1b1a18", button: "#1b1a18" }, pagePhotoPlace: "right", pagePhotoUrl: at("lost"), pagePhotoAlt: "A drawing of someone in orange, waving", pagePhotoUrl__focalY: 22 },
     showNotFoundSearch: false, showNotFoundProducts: false, notFoundDesign: "large",
     cartDrawerDesign: "band", checkoutLook: "band", cartDrawerShowExpress: false, cartDrawerQtyStyle: "pill", cartDrawerShowCount: false, cartDrawerShowDeliveryNote: false, cartDrawerShowShippingPreview: false, cartDrawerShowCheckoutArrow: false, showFreeShipBar: false,
     showAnnouncement: false, showRecentlyViewed: false, cartDrawerItemTitleSize: 20, buttonColor: "#1b1a18", buttonTextColor: "#ffffff", buttonHoverBgColor: "#3a3834", buttonHoverTextColor: "#ffffff", buttonRadius: 999,

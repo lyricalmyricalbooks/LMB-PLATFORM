@@ -21,10 +21,10 @@ describe("a starter's sample services in the designer", () => {
     expect(all.shopper).toMatchObject({ exact: true, off: true, services: [], staff: [] });
   });
   it("puts the shop's own first, one sample fewer for each from its own group, and leaves at four", () => {
-    const one = ask({ setup: shop(mine(1, "Nails")), live: true });
+    const one = ask({ setup: shop(mine(1, "Extras")), live: true });
     expect(one.stage?.services?.[0].name).toBe("Own 0");
     expect(one.services).toHaveLength(trade.services!.length - 1);
-    expect(one.services.filter(s => s.group === "Nails")).toHaveLength(trade.services!.filter(s => s.group === "Nails").length - 1);
+    expect(one.services.filter(s => s.group === "Extras")).toHaveLength(trade.services!.filter(s => s.group === "Extras").length - 1);
     expect(one.services.map(s => s.id)).not.toContain("own-0");
     expect(one.shopper?.services).toHaveLength(1);
     expect(one.shopper?.off).toBeUndefined();

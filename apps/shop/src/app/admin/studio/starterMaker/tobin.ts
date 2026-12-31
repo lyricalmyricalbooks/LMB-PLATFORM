@@ -1,4 +1,4 @@
-// Aurel: a small shop of bags, clothes and things for the table, sorted by colour (sample brand Tobin). Rebuilt on
+// Aurel: a small, colourful shop of any kind, sorted by colour (sample brand Tobin). Rebuilt on
 // 23 December 2026 with one real photo shoot where each photo is a single colour. The colour names in the product titles
 // are what "Shop by colour" searches for, so keep them when a title changes.
 import type { Recipe } from "./starterMaker";
@@ -13,8 +13,8 @@ const SIZES = ["XS", "S", "M", "L"];
 
 export const TOBIN: Recipe = {
   id: "aurel-editorial", name: "Aurel", brand: "Tobin",
-  mood: "For a small, colourful range: one very large photo, shopping by colour, and bags, clothes and objects side by side",
-  bestFor: ["Bags and accessories", "Small, mixed ranges", "Shops with a strong eye for colour"],
+  mood: "Two large pictures to open, shopping by colour, and square-cornered rows on soft grey",
+  bestFor: ["Bright, mixed ranges", "Strong colour", "Shopping by colour"],
   colours: { paper: "#f6f6f7", ink: "#17140f", soft: "#e9e9ec", muted: "#5d5a57", line: "#d3d2d4", accent: "#b84a0c", onAccent: "#ffffff", footer: "#f0a328", onFooter: "#17140f", footerMuted: "#4f3506" },
   fonts: { heading: "Schibsted Grotesk", headingWeight: 700, body: "Schibsted Grotesk" },
   frame: { header: ["centered"], product: ["gallery"], card: ["caption"], shop: ["staggered"], footer: ["links"], bag: ["right"] },
@@ -36,32 +36,51 @@ export const TOBIN: Recipe = {
     p("Straight mug, sky blue", "white-mug", "For the table", 26, ["Sky"], "A plain cylinder with a handle that fits four fingers. Holds 350 ml.", "Porcelain", undefined, { madeBy: "A pottery nearby" }),
     p("Bud vase, orange", "bud-vase", "For the table", 39, ["Orange"], "Holds a single stem upright. Turned from one piece of beech and dyed, with a glass tube inside for the water.", "Beech, glass. 14 cm tall.", undefined, { madeBy: "A pottery nearby" }),
   ],
+  // Sold as any shop: a few of its own drawings beside other starters', in four plain categories.
+  mix: [
+    ["aurel-editorial", "Mini bag, orange", "Just in"], ["aurel-editorial", "Cropped jumper, orange", "Just in"], ["aurel-editorial", "Playsuit, raspberry pink", "Just in"], ["starter-ritual", "Nail polish", "Just in"], ["starter-spectrum", "Striped cushion", "Just in"],
+    ["aurel-editorial", "Boxy tee, butter yellow", "Favourites"], ["aurel-editorial", "Heavy tee", "Favourites"], ["aurel-editorial", "Ruched bag, butter yellow", "Favourites"], ["aurel-editorial", "Phone pouch, pink", "Favourites"], ["aurel-editorial", "Denim vest, pale blue", "Favourites"],
+    ["aurel-editorial", "Faceted mug, blue", "At home"], ["aurel-editorial", "Bottle vase, blue", "At home"], ["aurel-editorial", "Bud vase, orange", "At home"], ["starter-workshop", "Breakfast bowl", "At home"], ["starter-spectrum", "Floor lamp", "At home"],
+    ["starter-riso", "Six postcards", "Gifts"], ["starter-toolroom", "Kalanchoe, orange", "Gifts"], ["starter-ritual", "Lipstick, set of three", "Gifts"], ["starter-photobooks", "Swan", "Gifts"],
+  ],
   pages: {
     heroPage: [
-      { type: "PhotoOpeningSection", settings: { layout: "pair", eyebrow: "", title: "Bags, clothes and tableware,\nsorted by colour", body: "", ctaText: "Shop everything", ctaUrl: "/collections/all", secondaryCtaText: "Shop bags", secondaryCtaUrl: "/collections/bags", captionLeft: "", captionRight: "", imageUrl: at("duo-a"), imageAlt: "A drawing of a person in a blue shirt on a yellow tile", secondImageUrl: at("duo-b"), secondImageAlt: "A drawing of a person in a red hoodie on a pink tile" } },
-      { type: "CollectionListSection", settings: { design: "wide", title: "Shop by colour", columns: 4, photoShape: "3:4", align: "left", items: [
-        { title: "Orange", linkUrl: "/collections/all?q=orange", imageUrl: at("orange") }, { title: "Butter yellow", linkUrl: "/collections/all?q=yellow", imageUrl: at("ruched-bag-2") },
-        { title: "Pink", linkUrl: "/collections/all?q=pink", imageUrl: at("romper") }, { title: "Blue", linkUrl: "/collections/all?q=blue", imageUrl: at("denim-vest") } ] } },
-      plainRow("Bags", "All bags", "/collections/bags", { productSource: "category", productCategory: "Bags", productLimit: 3, productLimitMobile: 3, columnsDesktop: 3, imageAspectRatio: "1:1" }),
-      { type: "ImageWithTextSection", settings: { design: "band", layout: "image-left", eyebrow: "", title: "The orange things", body: "A bag, a jumper and a bud vase, from $39", ctaText: "Shop orange", ctaUrl: "/collections/all?q=orange", imageUrl: at("mini-bag-2"), imageAlt: "A drawing of a small orange bag with a top handle", bandWords: "apart", panelColor: "#f0a328", panelTextColor: "#17140f" } },
-      plainRow("Tops", "All tops", "/collections/tops", { productSource: "category", productCategory: "Tops", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
-      plainRow("For the table", "All tableware", "/collections/for-the-table", { productSource: "category", productCategory: "For the table", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "1:1" }),
-      { type: "MulticolumnSection", settings: { title: "", cardStyle: "ruled", numbered: false, columns: 3, align: "left", items: [
-        { title: "Delivery", body: "Two to four working days, or five to eight to another country. Free over $120." },
-        { title: "Returns", body: "You have 30 days. Send it back unworn and we'll refund you the day it arrives." },
-        { title: "Repairs", body: "We mend our own bags. New stitching is free, and new hardware is $20." } ] } },
+      { type: "PhotoOpeningSection", settings: {"layout": "pair", "eyebrow": "", "title": "A small shop,\nsorted by colour", "body": "", "ctaText": "Shop everything", "ctaUrl": "/collections/all", "secondaryCtaText": "See what's new", "secondaryCtaUrl": "/collections/just-in", "captionLeft": "", "captionRight": "", "imageUrl": "/starters/tobin/clear/duo-a.webp", "imageAlt": "A drawing of a person in a blue shirt on a yellow tile", "secondImageUrl": "/starters/tobin/clear/duo-b.webp", "secondImageAlt": "A drawing of a person in a red hoodie on a pink tile"} },
+      { type: "CollectionListSection", settings: {"design": "wide", "title": "Shop by colour", "columns": 4, "photoShape": "3:4", "align": "left", "items": [{"title": "Orange", "linkUrl": "/collections/all?q=orange", "imageUrl": "/starters/tobin/clear/bud-vase.webp"}, {"title": "Butter yellow", "linkUrl": "/collections/all?q=yellow", "imageUrl": "/starters/tobin/clear/ruched-bag.webp"}, {"title": "Pink", "linkUrl": "/collections/all?q=pink", "imageUrl": "/starters/tobin/clear/pouch.webp"}, {"title": "Blue", "linkUrl": "/collections/all?q=blue", "imageUrl": "/starters/tobin/clear/bottle-vase.webp"}]} },
+      plainRow("Just in", "All new things", "/collections/just-in", {"productSource": "category", "productCategory": "Just in", "productLimit": 3, "columnsDesktop": 3, "imageAspectRatio": "1:1", "productLimitMobile": 3}),
+      { type: "ImageWithTextSection", settings: {"design": "band", "layout": "image-left", "eyebrow": "", "title": "The orange things", "body": "A bag, a jumper and a vase, from $39", "ctaText": "Shop orange", "ctaUrl": "/collections/all?q=orange", "imageUrl": "/starters/tobin/clear/mini-bag-2.webp", "imageAlt": "A drawing of a small orange bag with a top handle", "bandWords": "apart", "panelColor": "#f0a328", "panelTextColor": "#17140f"} },
+      plainRow("Favourites", "All favourites", "/collections/favourites", {"productSource": "category", "productCategory": "Favourites", "productLimit": 4, "columnsDesktop": 4, "imageAspectRatio": "4:5"}),
+      plainRow("At home", "All for the home", "/collections/at-home", {"productSource": "category", "productCategory": "At home", "productLimit": 4, "columnsDesktop": 4, "imageAspectRatio": "1:1"}),
+      { type: "MulticolumnSection", settings: {"title": "", "cardStyle": "ruled", "numbered": false, "columns": 3, "align": "left", "items": [{"title": "Delivery", "body": "Two to four working days, or five to eight to another country. Free over $120."}, {"title": "Returns", "body": "You have 30 days. Send it back unused and we'll refund you the day it arrives."}, {"title": "Questions", "body": "Write to us and a person answers, usually the same day."}]} },
     ],
     "page:about": [
-      { type: "PageContentSection", settings: { design: "half", titleOverride: "People kept asking for something orange", showTitle: true, showBody: true, imageUrl: at("orange"), imageAlt: "A drawing of a person in an orange dress with an orange bag" } },
+      { type: "PageContentSection", settings: {"design": "half", "titleOverride": "People kept asking for something orange", "showTitle": true, "showBody": true, "imageUrl": "/starters/tobin/clear/orange.webp", "imageAlt": "A drawing of a person in an orange dress with an orange bag"} },
     ],
     "page:contact": [
-      { type: "ContactFormSection", settings: { layout: "photo", title: "Contact", subtitle: "We answer within one working day. For a repair, send a photo of the damage and we'll tell you what it costs before you post it.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "12 Mill Street. Tuesday to Saturday, 11 to 6.", imageUrl: at("slip-dress"), imageAlt: "A drawing of a person in a green dress, waving", fieldLook: "boxes" } },
+      { type: "ContactFormSection", settings: {"layout": "photo", "title": "Contact", "subtitle": "We answer within one working day. Tell us what you're looking for and we'll say what we have.", "buttonLabel": "Send message", "showPhone": false, "showSubject": false, "note": "12 Mill Street. Tuesday to Saturday, 11 to 6.", "imageUrl": "/starters/tobin/clear/slip-dress.webp", "imageAlt": "A drawing of a person in a green dress, waving", "fieldLook": "boxes"} },
     ],
     "page:shipping-returns": [
-      { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("pouch-2"), imageAlt: "A drawing of a pink phone pouch", bodyRows: "lines", rowHeads: "plain", photoSide: "left" } },
+      { type: "PageContentSection", settings: {"design": "half", "titleOverride": "Delivery and returns", "showTitle": true, "showBody": true, "imageUrl": "/starters/tobin/clear/pouch-2.webp", "imageAlt": "A drawing of a pink pouch", "bodyRows": "lines", "rowHeads": "plain", "photoSide": "left"} },
     ],
   },
   starterPages: ["about", "shipping", "contact"],
+  bookings: {
+    notice: "Booking is open. Pick a time online",
+    pages: {
+      heroPage: [
+        { type: "PhotoOpeningSection", settings: {"layout": "pair", "eyebrow": "", "title": "Book a time,\nbright and early\nor late", "body": "", "ctaText": "Book a time", "ctaUrl": "/book", "secondaryCtaText": "Ask a question", "secondaryCtaUrl": "/page/contact", "captionLeft": "", "captionRight": "", "imageUrl": "/starters/tobin/clear/duo-a.webp", "imageAlt": "A drawing of a person in a blue shirt on a yellow tile", "secondImageUrl": "/starters/tobin/clear/duo-b.webp", "secondImageAlt": "A drawing of a person in a red hoodie on a pink tile"} },
+        { type: "CollectionListSection", settings: {"design": "wide", "title": "What brings you in?", "columns": 4, "photoShape": "3:4", "align": "left", "items": [{"title": "A first visit", "linkUrl": "/book", "imageUrl": "/starters/tobin/clear/orange.webp"}, {"title": "A lesson", "linkUrl": "/book", "imageUrl": "/starters/wabash/clear/class.webp"}, {"title": "Together", "linkUrl": "/book", "imageUrl": "/starters/wabash/clear/pair.webp"}, {"title": "A follow-up", "linkUrl": "/book", "imageUrl": "/starters/tobin/clear/denim-vest.webp"}]} },
+        { type: "ServiceMenuSection", settings: {"design": "columns", "eyebrow": "", "align": "left", "showDescription": false, "title": "What you can book"} },
+        { type: "ImageWithTextSection", settings: {"design": "band", "layout": "image-left", "eyebrow": "", "title": "Bring a friend", "body": "Book your places together and come in side by side", "ctaText": "Book a time", "ctaUrl": "/book", "imageUrl": "/starters/wabash/clear/pair.webp", "imageAlt": "A drawing of two people in aprons", "bandWords": "apart", "panelColor": "#f0a328", "panelTextColor": "#17140f"} },
+        { type: "BookTimeSection", settings: {"design": "photos", "eyebrow": "", "align": "left"} },
+        { type: "BookingHoursSection", settings: {"design": "plain", "eyebrow": "", "align": "left"} },
+        { type: "MulticolumnSection", settings: {"title": "", "cardStyle": "ruled", "numbered": false, "columns": 3, "align": "left", "items": [{"title": "Change a time", "body": "Use the link in your confirmation, up to a day before."}, {"title": "First visit", "body": "Come five minutes early and we'll show you where everything is."}, {"title": "Running late", "body": "Call us. We'll do what we can with the time left."}]} },
+      ],
+      "page:about": [
+        { type: "PageContentSection", settings: {"design": "half", "titleOverride": "A few people and a lot of colour", "showTitle": true, "showBody": true, "imageUrl": "/starters/wabash/clear/pair.webp", "imageAlt": "A drawing of two people in aprons"} },
+      ],
+    },
+  },
   extra: { ...POLISHED, cartDrawerDesign: "tall", pageTitleUppercase: false, cardTitleTracking: 0, hideNewsletter: false, footerSignup: true, footerCardRadius: 0, pageTitleSizePx: 48, pageTitleSizePxMobile: 32, catalogHeadingSize: 48, catalogHeadingSizeMobile: 32, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2, wordmarkWeight: "800", headerActionsAsWords: true, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardSwatches: false, showCardHoverPhoto: true, showQuickView: false, announcementBg: "#17140f", announcementColor: "#ffffff", pdpTitleSize: 40, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 32, cardTitleSize: 16, cardTitleWeight: "500", cardPriceSize: 16, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1,
     pageGridSide: 32, pageGridSpace: 104, productImageLayout: "grid", utilityPagesDesign: "open" },
 };

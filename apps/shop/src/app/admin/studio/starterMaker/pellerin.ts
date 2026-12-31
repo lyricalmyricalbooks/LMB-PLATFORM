@@ -10,14 +10,14 @@ const SIZES = ["XS", "S", "M", "L", "XL"], LIGHT = "Under 500 g", MID = "500 g t
 
 export const PELLERIN: Recipe = {
   id: "starter-expedition", name: "Expedition", brand: "Pellerin",
-  mood: "For outdoor gear: a dark website with one bright colour, categories as very large words, and what two people really carry",
-  bestFor: ["Outdoor and camping", "Sports equipment", "Ranges people compare"],
+  mood: "A dark green page with one bright colour, categories as very large words and one picture shoppers can tap",
+  bestFor: ["Bold, dark pages", "Things people compare", "Picture-led shelves"],
   colours: { paper: "#15211c", ink: "#f3f4ef", soft: "#22312a", muted: "#b4c0b8", line: "#3b4c43", accent: "#f7ab26", onAccent: "#15211c", footer: "#f7ab26", onFooter: "#15211c", footerMuted: "#46330a" },
   fonts: { heading: "Archivo Black", headingWeight: 400, body: "Inter" },
   frame: { header: ["split"], product: ["gallery"], card: ["quiet"], shop: [""], footer: ["wordmark"], bag: ["full"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
-  notice: "Tents ship free", shopHeading: "All gear", shopIntro: "",
-  sizeGuide: "Chest, measured round the fullest part: XS 84 cm, S 91 cm, M 98 cm, L 106 cm, XL 114 cm.\nThe vests are cut to go over a sweatshirt. If you'll wear yours over a tee, go down a size.",
+  notice: "Free delivery over $150", shopHeading: "Everything", shopIntro: "",
+  sizeGuide: "Clothing, chest measured round the fullest part: XS 84 cm, S 91 cm, M 98 cm, L 106 cm, XL 114 cm.\nFor anything on your feet, pick your usual size. If you're between two, choose the larger.",
   products: [
     p("Two-person tent, yellow", "tent-two", "Tents", 389, HEAVY, "Two doors, so nobody climbs over anybody. The inner is mesh and stands up on its own.", "Ripstop nylon, aluminium poles", "Packs to 45 x 16 cm, 1.9 kg"),
     p("Three-person tent with porch", "tent-three", "Tents", 498, HEAVY, "The green cover makes a porch at each end, big enough for boots and a pack. Pitches in about eight minutes.", "Ripstop polyester, aluminium poles", "Packs to 52 x 19 cm, 2.8 kg"),
@@ -36,28 +36,34 @@ export const PELLERIN: Recipe = {
     p("Wool beanie, black", "beanie", "Clothing", 34, LIGHT, "Thick merino with a deep fold. Itchy for the first hour, then not.", "100% merino wool", "One size, 70 g"),
     p("Camp boots", "boots", "Clothing", 179, MID, "Pull them on in the dark without finding laces. Half sizes: go down.", "Oiled leather, rubber sole", "1.1 kg a pair", ["Size", ["38", "39", "40", "41", "42", "43", "44"]], { soldOut: true }),
   ],
+  // Sold as any shop: a few of its own drawings beside other starters', in four plain categories.
+  mix: [
+    ["starter-expedition", "Roll mat", "Outdoors"], ["starter-toolroom", "Long wicker basket", "Outdoors"], ["starter-toolroom", "Terracotta pot", "Outdoors"], ["starter-toolroom", "Hand tools, set of three", "Outdoors"],
+    ["starter-expedition", "Day pack, 25 litres", "Everyday"], ["starter-expedition", "Duffel, 45 litres", "Everyday"], ["juniper-catalogue", "Large notebook, blue", "Everyday"], ["juniper-catalogue", "Pencils, pack of 6", "Everyday"],
+    ["starter-expedition", "Steel flask, 1 litre", "At the table"], ["starter-expedition", "Steel cup", "At the table"], ["juniper-slow-season", "Log trivet", "At the table"], ["starter-workshop", "Dinner plate", "At the table"],
+    ["starter-expedition", "Padded vest, red", "To wear"], ["starter-expedition", "Padded vest, navy", "To wear"], ["starter-expedition", "Wool beanie, black", "To wear"], ["starter-expedition", "Camp boots", "To wear"], ["starter-toolroom", "Straw hat", "To wear"],
+  ],
   pages: {
     heroPage: [
-      { type: "PhotoOpeningSection", settings: { layout: "clear", wordsLeft: 2, wordsTop: 8, wordsWidth: 52, textColor: "#15211c", eyebrow: "", title: "Good gear for bad campsites", body: "", linkStyle: "buttons", ctaText: "Shop tents", ctaUrl: "/collections/tents", secondaryCtaText: "Shop everything", secondaryCtaUrl: "/collections/all", captionLeft: "", captionRight: "", showScrollCue: false, shadeOpacity: 0, imageUrl: at("opening"), phoneImageUrl: at("opening-phone"), imageAlt: "A drawing of two campers beside a red tent in green hills" } },
+      { type: "PhotoOpeningSection", settings: { layout: "clear", wordsLeft: 2, wordsTop: 8, wordsWidth: 52, textColor: "#15211c", eyebrow: "", title: "Good things for wherever you're going", body: "", linkStyle: "buttons", ctaText: "See what's new", ctaUrl: "/collections/everyday", secondaryCtaText: "Shop everything", secondaryCtaUrl: "/collections/all", captionLeft: "", captionRight: "", showScrollCue: false, shadeOpacity: 0, imageUrl: at("opening"), phoneImageUrl: at("opening-phone"), imageAlt: "A drawing of two people beside a red tent in green hills" } },
       { type: "CollectionListSection", settings: { design: "names", title: "", subtitle: "", align: "left", items: [
-        { title: "Tents", linkUrl: "/collections/tents", imageUrl: at("tent-two") }, { title: "Sleeping", linkUrl: "/collections/sleeping", imageUrl: at("green-bag") }, { title: "Packs", linkUrl: "/collections/packs", imageUrl: at("day-pack") },
-        { title: "Kitchen", linkUrl: "/collections/kitchen", imageUrl: at("cup") }, { title: "Clothing", linkUrl: "/collections/clothing", imageUrl: at("red-vest") } ] } },
-      plainRow("Tents and spares", "All tents", "/collections/tents", { headingSize: 34, productSource: "category", productCategory: "Tents", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
-      { type: "ShoppablePhotoSection", settings: { containerWidth: "full", headingSize: 52, title: "Two people, two nights, 11 kg", body: "What Marc and Elise took on a canoe trip in October. They used all of it except the second torch.", layout: "words-left", aspect: "portrait", imageUrl: at("two"), imageAlt: "A drawing of two people with packs in a forest beside a green duffel", items: [{ productSlug: "day-pack-25-litres", x: 24, y: 50 }, { productSlug: "padded-vest-red", x: 54, y: 46 }, { productSlug: "roll-mat", x: 64, y: 62 }, { productSlug: "duffel-45-litres", x: 42, y: 93 }] } },
-      plainRow("Wear it to camp, wear it to work", "All clothing", "/collections/clothing", { headingSize: 34, productSource: "category", productCategory: "Clothing", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
-      { type: "ImageWithTextSection", settings: { design: "band", layout: "image-left", eyebrow: "", title: "We mend tents,\nours or anyone's", body: "From $25. Send a photo and we'll tell you if it's worth doing.", ctaText: "Ask about a repair", ctaUrl: "/page/contact", imageUrl: at("inside"), imageAlt: "A drawing of the inside of a tent", bandWords: "apart" } },
+        { title: "Outdoors", linkUrl: "/collections/outdoors", imageUrl: at("mat") }, { title: "Everyday", linkUrl: "/collections/everyday", imageUrl: at("day-pack") }, { title: "At the table", linkUrl: "/collections/at-the-table", imageUrl: at("cup") }, { title: "To wear", linkUrl: "/collections/to-wear", imageUrl: at("red-vest") } ] } },
+      plainRow("Outdoors", "All outdoors", "/collections/outdoors", { headingSize: 34, productSource: "category", productCategory: "Outdoors", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
+      { type: "ShoppablePhotoSection", settings: { containerWidth: "full", headingSize: 52, title: "What we take on a day out", body: "Pick a dot to see what it is and what it costs.", layout: "words-left", aspect: "portrait", imageUrl: at("two"), imageAlt: "A drawing of two people in bright jackets with packs in the hills", items: [{ productSlug: "padded-vest-red", x: 30, y: 46 }, { productSlug: "day-pack-25-litres", x: 72, y: 46 }, { productSlug: "camp-boots", x: 30, y: 91 }] } },
+      plainRow("To wear", "Everything to wear", "/collections/to-wear", { headingSize: 34, productSource: "category", productCategory: "To wear", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
+      { type: "ImageWithTextSection", settings: { design: "band", layout: "image-left", eyebrow: "", title: "Come in,\nand ask us anything", body: "Or send a photo and we'll tell you what we think.", ctaText: "Ask us something", ctaUrl: "/page/contact", imageUrl: at("cup"), imageAlt: "A drawing of a mug of tea in green hills", bandWords: "apart" } },
       { type: "FAQSection", settings: { layout: "ruled", headingSize: 34, title: "Before you order", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
-        { question: "Can I see a tent put up first?", answer: "Yes. Come to the shop and we'll pitch any of them in the yard. Phone ahead if it's snowing." },
-        { question: "What do the temperatures mean?", answer: "The lowest night most people sleep through in a base layer. If you're always cold, add 5 degrees." },
-        { question: "Can I return a tent I've slept in?", answer: "Once, within 60 days, if it's dry and clean. We sell it on as used." },
-        { question: "How long do repairs take?", answer: "About ten days, or three weeks in June. Zips and seams are free on anything we made." } ] } },
+        { question: "Can I see it first?", answer: "Yes. Come in and try anything before you buy it." },
+        { question: "How do I choose a size?", answer: "Each product page has a size guide. If you're between two, take the larger." },
+        { question: "Can I return something I've used?", answer: "Once, within 60 days, if it's clean." },
+        { question: "How long does delivery take?", answer: "Two to five working days. It's free over $150 and $11 below that." } ] } },
     ],
     "page:about": [
-      { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 640, photoHeightPhone: 280, paddingTop: 0, paddingBottom: 0, items: [{ title: "", imageUrl: at("handover"), alt: "A drawing of two campers holding a green pack between them" }] } },
-      { type: "PageContentSection", settings: { design: "story", titleOverride: "It started with a leaking tent", showTitle: true, showBody: true, titleBeside: true, bodyRows: "lines", rowHeads: "plain" } },
+      { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 640, photoHeightPhone: 280, paddingTop: 0, paddingBottom: 0, items: [{ title: "", imageUrl: at("handover"), alt: "A drawing of two people holding a green bag between them" }] } },
+      { type: "PageContentSection", settings: { design: "story", titleOverride: "It started with one good bag", showTitle: true, showBody: true, titleBeside: true, bodyRows: "lines", rowHeads: "plain" } },
     ],
     "page:contact": [
-      { type: "ContactFormSection", settings: { layout: "photo", title: "Ask us something", subtitle: "About a size, a repair or what to bring. We answer within one working day, and faster if you're leaving on Friday.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "12 Mill Street. Monday to Saturday, 10 to 6. We'll pitch any tent in the yard.", imageUrl: at("two"), imageAlt: "A drawing of two people with packs in the hills", fieldLook: "boxes" } },
+      { type: "ContactFormSection", settings: { layout: "photo", title: "Ask us something", subtitle: "About a size, an order or a visit. We answer within one working day.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "12 Mill Street. Monday to Saturday, 10 to 6. Come and see us.", imageUrl: at("two"), imageAlt: "A drawing of two people with packs in the hills", fieldLook: "boxes" } },
     ],
     "page:shipping-returns": [
       { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("duffel"), imageAlt: "A drawing of a green duffel bag", bodyRows: "lines", rowHeads: "plain" } },
@@ -65,6 +71,28 @@ export const PELLERIN: Recipe = {
   },
   starterPages: ["about", "shipping", "contact"],
   // A dark page: the parts a recipe has no name for would keep a light page's colours.
+  bookings: {
+    notice: "Booking is open. Pick a time online",
+    pages: {
+      heroPage: [
+        { type: "PhotoOpeningSection", settings: { layout: "clear", wordsLeft: 2, wordsTop: 8, wordsWidth: 52, textColor: "#15211c", eyebrow: "", title: "Time with us, booked in advance", body: "", linkStyle: "buttons", ctaText: "Book a time", ctaUrl: "/book", secondaryCtaText: "Ask us something", secondaryCtaUrl: "/page/contact", captionLeft: "", captionRight: "", showScrollCue: false, shadeOpacity: 0, imageUrl: at("opening"), phoneImageUrl: at("opening-phone"), imageAlt: "A drawing of two people beside a red tent in green hills" } },
+        { type: "CollectionListSection", settings: { design: "names", title: "", subtitle: "", align: "left", items: [
+          { title: "Visits", linkUrl: "/book", imageUrl: at("two") }, { title: "Sessions", linkUrl: "/book", imageUrl: at("handover") }, { title: "Advice", linkUrl: "/book", imageUrl: at("cup") }, { title: "Groups", linkUrl: "/book", imageUrl: at("morning") } ] } },
+        { type: "ServiceMenuSection", settings: { design: "columns", eyebrow: "", align: "left", showDescription: false, title: "What you can book" } },
+        { type: "BookTimeSection", settings: { design: "photos", eyebrow: "", align: "left", title: "Pick a time" } },
+        { type: "ImageWithTextSection", settings: { design: "band", layout: "image-left", eyebrow: "", title: "Not sure what\nto book?", body: "Tell us what you have in mind and we'll point you the right way.", ctaText: "Ask us something", ctaUrl: "/page/contact", imageUrl: at("cup"), imageAlt: "A drawing of a mug of tea in green hills", bandWords: "apart" } },
+        { type: "FAQSection", settings: { layout: "ruled", headingSize: 34, title: "Before you book", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
+          { question: "Can I change my time?", answer: "Yes. Use the link in your confirmation, up to a day before." },
+          { question: "Do I need to bring anything?", answer: "No. We'll tell you if there's something useful." },
+          { question: "Can we come as a group?", answer: "Yes. Choose a group time, or write to us for a day of your own." } ] } },
+        { type: "BookingHoursSection", settings: { design: "plain", eyebrow: "", align: "left" } },
+      ],
+      "page:about": [
+        { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 640, photoHeightPhone: 280, paddingTop: 0, paddingBottom: 0, items: [{ title: "", imageUrl: at("handover"), alt: "A drawing of two people holding a green bag between them" }] } },
+        { type: "PageContentSection", settings: { design: "story", titleOverride: "It started with one good bag", showTitle: true, showBody: true, titleBeside: true, bodyRows: "lines", rowHeads: "plain" } },
+      ],
+    },
+  },
   extra: { ...POLISHED, pageTitleUppercase: false, blockColor: "#f7ab26", surfaceRaisedColor: "#2a3b33", logoColor: "#f3f4ef", cartDrawerMuted: "#b4c0b8", cartDrawerSurface: "#22312a", cartDrawerBorder: "#3b4c43", overlayColor: "#0b120f", buttonColor: "#f7ab26", buttonTextColor: "#15211c", buttonHoverBgColor: "#f3f4ef", buttonHoverTextColor: "#15211c", hideNewsletter: false, footerSignup: true, footerGiantSize: 100, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: false, showQuickView: false, cardTitleFont: "Inter", cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "500", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, showPdpSizeGuide: true, pdpTitleSize: 44, pdpPriceSize: 22, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 64, pageTitleSizePxMobile: 38, catalogHeadingSize: 64, catalogHeadingSizeMobile: 38, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2, wordmarkWeight: "400",
     pageGridSide: 32, pageGridSpace: 96, footerNameFit: true, cartDrawerDesign: "band", bandColor1: "#f7ab26", bandColor2: "#f7ab26", bandColor3: "#f7ab26", bandColor4: "#f7ab26", checkoutLook: "rows", checkoutSlipNumbers: false },
 };

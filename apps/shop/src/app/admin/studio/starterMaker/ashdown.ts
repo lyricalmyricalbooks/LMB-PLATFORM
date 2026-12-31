@@ -11,7 +11,7 @@ const p = (title: string, file: string, category: string, price: number, size: s
 const legs = { kind: "home", options: [{ name: "Legs", values: ["Walnut", "Black"] }] };
 const seat = { kind: "home", options: [{ name: "Seat", values: ["Firm", "Soft"] }, { name: "Legs", values: ["Walnut", "Black"] }] };
 const scene = (title: string, file: string, imageAlt: string, x: number, items: [string, number, number][]) => ({
-  type: "ShoppablePhotoSection", settings: { layout: "scene", title, body: "", imageUrl: at(file), imageUrl__focalX: x, imageAlt, items: items.map(([productSlug, dx, dy], i) => ({ id: `${file}${i}`, productSlug, x: dx, y: dy })) },
+  type: "ShoppablePhotoSection", settings: { layout: "scene", title, body: "", imageUrl: file.startsWith("/") ? file : at(file), imageUrl__focalX: x, imageAlt, items: items.map(([productSlug, dx, dy], i) => ({ id: `${file.split("/").pop()!.split(".")[0]}${i}`, productSlug, x: dx, y: dy })) },
 });
 
 export const ASHDOWN: Recipe = {
@@ -40,19 +40,26 @@ export const ASHDOWN: Recipe = {
     p("Three pendants", "pendant", STORAGE, 390, "80 x 40 x 80 cm", [["The cords", "Each one shortens on its own."], ["Fitting", "One point in the ceiling for all three."]], "Hung low over a table, they keep people at it.", { goesWith: ["Pedestal table", "Navy dining chair"], details: { Room: "Dining room" } }),
     p("Bramley corner sofa", "corner", SOFAS, 4350, "270 x 150 x 103 cm", [["Seats five", "Or one, properly."], ["Which way round", "The footstool goes left or right."]], "The long one with a corner, in a grey that hides crumbs.", { ...seat, goesWith: ["Marble coffee table", "Wing chair", "Floor lamp"], details: { Room: "Living room" } }),
   ],
+  // Sold as any shop: some of its own drawings beside other starters', in four plain categories.
+  mix: [
+    ["starter-tableau", "Bramley sofa", "At home"], ["starter-tableau", "Tulip armchair", "At home"], ["starter-tableau", "Floor lamp", "At home"], ["starter-tableau", "Marble coffee table", "At home"],
+    ["starter-homeware", "Teapot", "At the table"], ["starter-homeware", "Stoneware jug", "At the table"], ["starter-homeware", "Dipped mug", "At the table"], ["starter-homeware", "Walnut bowl", "At the table"],
+    ["starter-toolroom", "Terracotta pot", "Outdoors"], ["starter-toolroom", "Green steel trowel", "Outdoors"], ["starter-toolroom", "Bypass secateurs", "Outdoors"], ["starter-toolroom", "Seagrass basket", "Outdoors"],
+    ["starter-tableau", "Cane sideboard", "Also here"], ["starter-tableau", "Navy dining chair", "Also here"], ["starter-tableau", "Wing chair", "Also here"], ["starter-tableau", "Bramley two-seater", "Also here"], ["starter-tableau", "Oatmeal armchair", "Also here"],
+  ],
   pages: {
     heroPage: [
-      scene("Come in,\nsit down", "living", "A drawing of a pink living room with a green sofa, a coral armchair, a lamp and a low table", 38, [["bramley-sofa", 55, 68.8], ["tulip-armchair", 10, 78.8], ["floor-lamp", 84, 41.3], ["marble-coffee-table", 52, 86.3]]),
-      scene("Dinner\nfor four", "dining", "A drawing of a blue dining room with a round table, two chairs, three lamps and a sideboard", 30, [["pedestal-table", 48, 75], ["cane-sideboard", 84, 68.8], ["leather-dining-chair", 28, 72.5], ["three-pendants", 48.6, 34]]),
-      { type: "ProductShowcaseGridSection", settings: { gridStyle: "line", title: "Everything on one floor", note: "Drawn to the same scale, so you can see what will fit.", linkText: "", productSource: "manual", productSort: "picked", manualSlugs: "navy-dining-chair, tulip-armchair, bramley-two-seater, wing-chair, bramley-sofa, oatmeal-armchair, bramley-corner-sofa", productLimit: 7, overlayOpacity: 0 } },
-      scene("A room to think in", "study", "A drawing of a yellow study with a desk, an armchair, a lamp and open shelves", 60, [["oatmeal-armchair", 48, 80], ["trestle-desk", 26, 73.8], ["open-shelves", 78, 52.5], ["floor-lamp", 48.5, 44]]),
+      scene("Come in,\nlook around", "living", "A drawing of a pink living room with a green sofa, a coral armchair, a lamp and a low table", 38, [["bramley-sofa", 55, 68.8], ["tulip-armchair", 10, 78.8], ["floor-lamp", 84, 41.3], ["marble-coffee-table", 52, 86.3]]),
+      scene("For the\ntable", "/starters/tilbrook/clear/shelfwide.webp", "A drawing of shelves of cups, bowls, jugs and a teapot", 50, [["teapot", 38, 76], ["stoneware-jug", 62, 48], ["dipped-mug", 31, 24], ["walnut-bowl", 64, 80]]),
+      { type: "ProductShowcaseGridSection", settings: { gridStyle: "line", title: "Side by side", note: "A few favourites, lined up so you can compare them.", linkText: "", productSource: "manual", productSort: "picked", manualSlugs: "navy-dining-chair, tulip-armchair, bramley-two-seater, wing-chair, bramley-sofa, oatmeal-armchair, cane-sideboard", productLimit: 7, overlayOpacity: 0 } },
+      scene("Close to hand", "/starters/haddon/clear/bench.webp", "A drawing of a wooden bench with a pot, hand tools and a basket", 50, [["terracotta-pot", 15, 57], ["green-steel-trowel", 28, 40], ["bypass-secateurs", 61, 46], ["seagrass-basket", 77, 50]]),
     ],
     productPage: [
       { type: "ProductMainSection", settings: {} },
       { type: "ProductRelatedSection", settings: {} },
     ],
   },
-  shelves: [SOFAS, CHAIRS, TABLES, STORAGE],
+  shelves: ["At home", "At the table", "Outdoors", "Also here"],
   starterPages: ["about", "shipping", "contact"],
   menus: {
     regions: { productReviewsVisible: false, searchPhotoImageFit: "contain", searchPhotoBorderWidth: 0 },
@@ -65,6 +72,24 @@ export const ASHDOWN: Recipe = {
       ],
     },
     footerGroups: [{ id: "explore", heading: "" }, { id: "help", heading: "" }],
+  },
+  bookings: {
+    notice: "",
+    pages: {
+      heroPage: [
+        { type: "PhotoOpeningSection", settings: { layout: "under", eyebrow: "", title: "Come in, sit down", body: "", captionLeft: "", captionRight: "", ctaText: "Book a time", ctaUrl: "/book", showScrollCue: false, imageUrl: at("living"), imageUrl__focalX: 38, imageAlt: "A drawing of a pink living room with a green sofa, a coral armchair, a lamp and a low table" } },
+        { type: "ServiceMenuSection", settings: { design: "columns", eyebrow: "", align: "left", showDescription: false, title: "What you can book" } },
+        { type: "BookTimeSection", settings: { design: "photos", eyebrow: "", align: "left" } },
+        { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 640, photoHeightPhone: 420, wordsAt: "bottom", items: [{ title: "Talk it over", imageUrl: at("study"), imageUrl__focalX: 60, imageUrl__focalY: 50, alt: "A drawing of a yellow room with a desk, an armchair, a lamp and open shelves", tileTextColor: "#1b2436" }] } },
+        { type: "BookingHoursSection", settings: { design: "plain", eyebrow: "", align: "left" } },
+        { type: "FAQSection", settings: { layout: "ruled", title: "Before you book", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
+          { question: "Can I change my time?", answer: "Yes. Use the link in your confirmation, up to a day before." }, { question: "Do I need to bring anything?", answer: "No. Just yourself." }, { question: "Can someone else come instead of me?", answer: "Yes. Tell us their name in the notes." } ] } },
+      ],
+      "page:about": [
+        { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 640, photoHeightPhone: 420, wordsAt: "bottom", items: [{ title: "Take a seat", imageUrl: at("reading"), imageUrl__focalX: 52, imageUrl__focalY: 50, alt: "A drawing of a red wing chair, a lamp and a plant in a green room", tileTextColor: "#1b2436" }] } },
+        { type: "PageContentSection", settings: { design: "story", wordsStart: "edge", titleOverride: "Why we take our time", showTitle: true, showBody: true } },
+      ],
+    },
   },
   extra: {
     bandColor1: "#f2b8a6", bandColor2: "#a9c7e8", bandColor3: "#efc65f", bandColor4: "#b9d3b0", roomFloorColor: "#c98a5e",

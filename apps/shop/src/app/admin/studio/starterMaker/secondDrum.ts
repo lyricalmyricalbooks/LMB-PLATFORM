@@ -18,13 +18,13 @@ const grid = { ...caps, headingSize: 56, mobileHeadingSize: 36, gridStyle: "", i
 
 export const SECOND_DRUM: Recipe = {
   id: "starter-riso", name: "Riso Press", brand: "Second Drum",
-  mood: "For prints and loud things: a black page, one hot red, heavy capitals, boxed products with hard shadows, and your name across the foot",
-  bestFor: ["Prints, posters and zines", "Bold small brands", "Music, skate and art shops"],
+  mood: "A black page, one hot red, heavy capitals, boxed products with hard shadows, and your name across the foot",
+  bestFor: ["Bold small brands", "Loud colour", "Short, punchy words"],
   colours: { paper: "#000000", ink: "#ffffff", soft: "#161616", muted: "#b9b6b0", line: "#4b4946", accent: "#e8402a", onAccent: "#100f0d", footer: "#e8402a", onFooter: "#100f0d", footerMuted: "#100f0d" },
   fonts: { heading: "Anton", headingWeight: 400, body: "Archivo" },
   frame: { header: ["classic"], product: [""], card: ["framed"], shop: [""], footer: ["wordmark"], bag: ["right"] },
   shape: { corners: 0, photo: "4:5", columns: 3 },
-  notice: "Printed two inks at a time · New sheets on the first Friday of the month · Posted flat or in a tube", shopHeading: "Everything we print", shopIntro: "",
+  notice: "Packed by hand · New things on the first Friday of the month · Sent within two days", shopHeading: "Everything we sell", shopIntro: "",
   products: [
     print("Good Dog", "dog", "Blue", "Blue and red", "Sat still for the photo, then ate the biscuit and left. Blue dots on a flat red ground.", { goesWith: ["Snapper", "Strawberry", "Call Your Mother", "Six postcards"] }),
     print("Snapper", "snapper", "Yellow", "Red, black and yellow", "Bought at the market, photographed, then cooked. The yellow goes down first and the scales are red on top of it."),
@@ -41,18 +41,43 @@ export const SECOND_DRUM: Recipe = {
     p("A-OK", "okay", CARDS, 5, "Green", "Green, pink and blue", "10.5 × 14.8 cm", "Printed as needed", "A card for good news, or for no news. Blank inside, with a yellow envelope."),
     p("Six postcards", "pack", CARDS, 12, "Red", "Two or three inks each", "10.5 × 14.8 cm each", "Printed as needed", "Six of our prints at postcard size. Most people post five and keep one."),
   ],
+  // Sold as any shop: its own drawings beside other starters', in four plain categories.
+  mix: [
+    ["starter-riso", "Snapper", "New in"], ["starter-riso", "Strawberry", "New in"], ["starter-riso", "Call Your Mother", "New in"], ["starter-riso", "Lemon, issue 4", "New in"], ["starter-riso", "Hang Loose", "New in"], ["starter-riso", "Cactus", "New in"],
+    ["starter-riso", "Good Dog", "Favourites"], ["starter-riso", "Heron", "Favourites"], ["aurel-editorial", "Mini bag, orange", "Favourites"], ["juniper-catalogue", "Large notebook, blue", "Favourites"],
+    ["starter-riso", "A-OK", "Gifts"], ["starter-riso", "Six postcards", "Gifts"], ["starter-riso", "Birds, Mostly", "Gifts"], ["aurel-editorial", "Bud vase, orange", "Gifts"],
+    ["starter-riso", "Swimming Club", "Everyday"], ["starter-riso", "Orange", "Everyday"], ["starter-riso", "Look Both Ways", "Everyday"], ["aurel-editorial", "Faceted mug, blue", "Everyday"], ["juniper-catalogue", "Felt pen, 0.5 mm", "Everyday"],
+  ],
   pages: {
     heroPage: [
-      { type: "PhotoOpeningSection", settings: { ...caps, layout: "clear", eyebrow: "", title: "Prints, posters\nand zines in\nvery loud ink", body: "", ctaText: "See all 14", ctaUrl: "/collections/all", linkStyle: "shop", captionLeft: "", captionRight: "", showScrollCue: false, wordsWidth: 48, wordsLeft: 4, wordsTop: 14, headingSize: 104, mobileHeadingSize: 52, textColor: "#100f0d", shadeOpacity: 0, imageUrl: at("opening"), phoneImageUrl: at("opening-phone"), imageAlt: "A dalmatian printed in blue dots in front of a red sun, on yellow" } },
-      plainRow("Just printed", "Shop all", "/collections/all", { ...grid, productSource: "manual", productSort: "picked", manualSlugs: "snapper, strawberry, call-your-mother, lemon-issue-4, hang-loose, cactus", productLimit: 6, productLimitMobile: 6, columnsDesktop: 3 }),
-      { type: "MarqueeSection", settings: { text: "Prints ✦ Posters ✦ Zines ✦ Cards", separator: "✦", speed: 40, fontSize: 84, headingLetters: true, bold: false, uppercase: true, background: "#ffc93c", color: "#100f0d" } },
-      { type: "ImageWithTextSection", settings: { ...caps, design: "edge", headingSize: 72, mobileHeadingSize: 44, layout: "image-left", eyebrow: "", title: "One colour, then the next", body: "Our machine prints a single ink at a time. Every sheet goes through once for each colour, and lands a hair to the left or right of the last one. That's why no two are the same, and why the edges glow.", ctaText: "How we print", ctaUrl: "/page/about", imageUrl: at("press-print"), imageAlt: "Hands turning the wheel of a press, printed in pink and blue dots" } },
-      { type: "StaffNotesTableSection", settings: { ...caps, title: "Notes from the print room", showCategory: true, showFormat: false, colTitleLabel: "Sheet", colCategoryLabel: "Kind", colNoteLabel: "Note", items: [
-        { slug: "good-dog", note: "The one people hold up and laugh at." }, { slug: "heron", note: "Best in a plain black frame." }, { slug: "swimming-club", note: "Read it in the bath." }, { slug: "a-ok", note: "We keep a stack by the door for ourselves." } ] } },
+      { type: "PhotoOpeningSection", settings: { ...caps, layout: "clear", eyebrow: "", title: "Good things\nin very loud\ncolour", body: "", ctaText: "See everything", ctaUrl: "/collections/all", linkStyle: "shop", captionLeft: "", captionRight: "", showScrollCue: false, wordsWidth: 48, wordsLeft: 4, wordsTop: 14, headingSize: 104, mobileHeadingSize: 52, textColor: "#100f0d", shadeOpacity: 0, imageUrl: at("opening"), phoneImageUrl: at("opening-phone"), imageAlt: "A drawing of a dalmatian in blue dots in front of a red sun, on yellow" } },
+      plainRow("Just in", "Shop all", "/collections/all", { ...grid, productSource: "manual", productSort: "picked", manualSlugs: "snapper, strawberry, call-your-mother, lemon-issue-4, hang-loose, cactus", productLimit: 6, productLimitMobile: 6, columnsDesktop: 3 }),
+      { type: "MarqueeSection", settings: { text: "New in ✦ Favourites ✦ Gifts ✦ Everyday", separator: "✦", speed: 40, fontSize: 84, headingLetters: true, bold: false, uppercase: true, background: "#ffc93c", color: "#100f0d" } },
+      { type: "ImageWithTextSection", settings: { ...caps, design: "edge", headingSize: 72, mobileHeadingSize: 44, layout: "image-left", eyebrow: "", title: "One at a time, by hand", body: "We are a small team and we like it that way. Everything passes through our hands before it reaches yours, so no two days here are quite the same.", ctaText: "About us", ctaUrl: "/page/about", imageUrl: at("press-print"), imageAlt: "A drawing of hands turning a wheel, in pink and blue dots" } },
+      { type: "StaffNotesTableSection", settings: { ...caps, title: "Notes from the back room", showCategory: true, showFormat: false, colTitleLabel: "Name", colCategoryLabel: "Kind", colNoteLabel: "Note", items: [
+        { slug: "good-dog", note: "The one people hold up and laugh at." }, { slug: "heron", note: "Best in a plain black frame." }, { slug: "swimming-club", note: "Good company in the bath." }, { slug: "a-ok", note: "We keep a stack by the door for ourselves." } ] } },
     ],
   },
-  shelves: [PRINTS, POSTERS, ZINES, CARDS],
+  shelves: ["New in", "Favourites", "Gifts", "Everyday"],
   starterPages: ["about", "shipping", "contact"],
+  bookings: {
+    notice: "Booking is open · Pick a time online · We write to you the day before",
+    pages: {
+      heroPage: [
+        { type: "PhotoOpeningSection", settings: { ...caps, layout: "clear", eyebrow: "", title: "Book a time\nand come\nsay hello", body: "", ctaText: "Book a time", ctaUrl: "/book", linkStyle: "shop", captionLeft: "", captionRight: "", showScrollCue: false, wordsWidth: 48, wordsLeft: 4, wordsTop: 14, headingSize: 104, mobileHeadingSize: 52, textColor: "#100f0d", shadeOpacity: 0, imageUrl: at("opening"), phoneImageUrl: at("opening-phone"), imageAlt: "A drawing of a dalmatian in blue dots in front of a red sun, on yellow" } },
+        { type: "BookTimeSection", settings: { ...caps, design: "photos", eyebrow: "", align: "left", headingSize: 56, mobileHeadingSize: 36 } },
+        { type: "MarqueeSection", settings: { text: "Visits ✦ Classes ✦ One to one ✦ Groups", separator: "✦", speed: 40, fontSize: 84, headingLetters: true, bold: false, uppercase: true, background: "#ffc93c", color: "#100f0d" } },
+        { type: "ImageWithTextSection", settings: { ...caps, design: "edge", headingSize: 72, mobileHeadingSize: 44, layout: "image-left", eyebrow: "", title: "Roll your sleeves up", body: "Come on your own or bring a friend. We set everything out beforehand and show you how it is done.", ctaText: "See the times", ctaUrl: "/book", imageUrl: at("press-print"), imageAlt: "A drawing of hands turning a wheel, in pink and blue dots" } },
+        { type: "ServiceMenuSection", settings: { ...caps, design: "columns", eyebrow: "", align: "left", showDescription: false, title: "What you can book" } },
+        { type: "BookingHoursSection", settings: { ...caps, design: "plain", eyebrow: "", align: "left" } },
+        { type: "FAQSection", settings: { layout: "ruled", ...caps, title: "Before you book", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
+          { question: "Can I change my time?", answer: "Yes. Use the link in your confirmation, up to a day before." }, { question: "What should I wear?", answer: "Anything you don't mind getting a mark on." }, { question: "Can we come as a group?", answer: "Yes. Write to us and we will set a time aside." } ] } },
+      ],
+      "page:about": [
+        { type: "PageContentSection", settings: { design: "half", photoInside: true, photoSide: "left", titleOverride: "Two people and an open door", showTitle: true, showBody: true, imageUrl: at("printer"), imageAlt: "A drawing of a person in a striped jumper turning a wheel" } },
+      ],
+    },
+  },
   extra: {
     navShopLink: "off", referenceCategoryLimit: 6, pageWidth: "full", pageGrid: true, pageGridSide: 56, pageGridSidePhone: 20, pageGridGap: 24, pageGridRow: 32, pageGridSpace: 96, contentWidthMode: "margins", contentSideMargin: 4, baseFontSize: 17,
     themeStyle: "riso", risoOutlineColor: "#ffffff", risoOutlineWidth: 2, risoShadowColor: "#e8402a", risoShadowOffset: 4, risoCardRadius: 0, risoUppercaseHeadings: true, risoGrain: 0, focusRingColor: "#ffc93c",
@@ -62,7 +87,7 @@ export const SECOND_DRUM: Recipe = {
     pageTitleSize: "xl", pageShowEyebrow: false, pageShowRule: true, pageRuleWidth: 2, pageTitleUppercase: true, catalogTitleTransform: "uppercase", catalogHeadingCase: "uppercase", templateHeadingCase: "uppercase", catalogHeadingSize: 88, catalogHeadingSizeMobile: 48, showCollectionMeta: false,
     cardTitleFont: "Archivo", cardTitleSize: 17, cardTitleWeight: "700", cardPriceSize: 17, cardPriceWeight: "700", showCardCreator: false, showQuickView: false, showCardHoverPhoto: true, soldOutBadgeStyle: "tag",
     productDetailsLayout: "tabs", pdpTitleSize: 64, pdpTitleSizeMobile: 44, pdpPriceSize: 24, pdpThumbPosition: "side", pdpDetailsPlacement: "column", pdpCardShadowOffset: 8, pdpCardPadding: 28, pdpDescSize: 16,
-    page404: { pagePhotoPlace: "left", pagePhotoInside: true, pagePhotoUrl: at("crossing"), pagePhotoAlt: "Someone under an umbrella crossing a road, printed in red and black dots" }, notFoundDesign: "large", showNotFoundSearch: false, showNotFoundProducts: false,
+    page404: { pagePhotoPlace: "left", pagePhotoInside: true, pagePhotoUrl: at("crossing"), pagePhotoAlt: "A drawing of someone under an umbrella crossing a road, in red and black dots" }, notFoundDesign: "large", showNotFoundSearch: false, showNotFoundProducts: false,
     hideNewsletter: false, footerSignup: true, footerTextSize: 16, showFooterAccentLine: false, footerGroupHeadingsAccent: false,
     surfaceRaisedColor: "#242321", overlayColor: "#000000", mobileNavStyle: "icon", classicPhoneMenu: true, phoneMenuFullScreen: true, phoneMenuLinkSize: 48, cartDrawerMuted: "#c9c6c0", cartDrawerSurface: "#161616", cartDrawerBorder: "#ffffff",
   },

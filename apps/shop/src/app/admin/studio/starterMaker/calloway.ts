@@ -37,11 +37,18 @@ export const CALLOWAY: Recipe = {
     p("Proving basket", "basket", PANTRY, 28, "25 cm", "Cane, no lining.", "Longer than you will.", "Dust it well the first ten times. After that it looks after itself.", { goesWith: ["Bread flour", "Country sourdough"], details: { "Good for": "Baking" } }),
     p("Apple soda", "cider", PANTRY, 6, "750 ml", "Pressed apples and bubbles.", "A year closed, two days open.", "Not too sweet. It goes with everything here, tarts included.", { goesWith: ["Apple and rhubarb", "Croissants"], details: { "Good for": "Dinner" } }),
   ],
+  // Sold as any shop: some of its own drawings beside other starters', in four plain categories.
+  mix: [
+    ["starter-roster", "Country sourdough", "Latest"], ["starter-spectrum", "Mug", "Latest"], ["starter-tableau", "Wing chair", "Latest"], ["starter-mural", "Boots", "Latest"],
+    ["starter-roster", "Croissants", "Regulars"], ["starter-roster", "Burnt cheesecake", "Regulars"], ["starter-spectrum", "Gathered bag", "Regulars"], ["starter-roster", "Proving basket", "Regulars"],
+    ["starter-roster", "Chocolate babka", "Treats"], ["starter-roster", "Lemon meringue", "Treats"], ["starter-roster", "Apple soda", "Treats"], ["starter-spectrum", "Bud vase", "Treats"],
+    ["starter-roster", "Cinnamon knots", "To give"], ["starter-spectrum", "Sun hat", "To give"], ["starter-tableau", "Floor lamp", "To give"], ["starter-mural", "Backpack", "To give"],
+  ],
   pages: {
     heroPage: [
-      { type: "ProductShowcaseGridSection", settings: { gridStyle: "rows", showBar: false, title: "", note: "Bread, buns and tarts, baked through the night and gone by about two.", linkText: "", productSource: "manual", productSort: "picked", manualSlugs: "country-sourdough, seeded-rye, sesame-plait, croissants, cinnamon-knots, burnt-cheesecake, lemon-meringue, apple-and-rhubarb, bread-flour", productLimit: 9, overlayOpacity: 0 } },
-      { type: "MulticolumnSection", settings: { cardStyle: "notes", bgColor: "#ffd25e", headingColor: "#5e120b", bodyColor: "#5e120b", title: "What's baked when", subtitle: "", columns: 4, align: "left", headingSize: 64, paddingTop: 80, paddingBottom: 56, mobilePaddingTop: 50, mobilePaddingBottom: 44, imageUrl: at("baker"), imageAlt: "A baker carrying three loaves on a board", items: [
-        { title: "Monday", body: "Closed. We sleep." }, { title: "Tuesday to Thursday", body: "All the bread, plus knots" }, { title: "Friday", body: "Bread, buns and the babka" }, { title: "Saturday", body: "Everything on this page" },
+      { type: "ProductShowcaseGridSection", settings: { gridStyle: "rows", showBar: false, title: "", note: "Everything we have, in one list. Read it from the top.", linkText: "", productSource: "manual", productSort: "picked", manualSlugs: "country-sourdough, mug, wing-chair, croissants, gathered-bag, burnt-cheesecake, boots, lemon-meringue, cinnamon-knots", productLimit: 9, overlayOpacity: 0 } },
+      { type: "MulticolumnSection", settings: { cardStyle: "notes", bgColor: "#ffd25e", headingColor: "#5e120b", bodyColor: "#5e120b", title: "When to find us", subtitle: "", columns: 4, align: "left", headingSize: 64, paddingTop: 80, paddingBottom: 56, mobilePaddingTop: 50, mobilePaddingBottom: 44, imageUrl: "/starters/hollin/lost.webp", imageAlt: "A drawing of someone in orange, waving", items: [
+        { title: "Monday", body: "Closed. We rest." }, { title: "Tuesday to Thursday", body: "Open all day" }, { title: "Friday", body: "Open late" }, { title: "Saturday", body: "Mornings and afternoons" },
       ] } },
     ],
     productPage: [
@@ -49,7 +56,7 @@ export const CALLOWAY: Recipe = {
       { type: "ProductRelatedSection", settings: {} },
     ],
   },
-  shelves: [BREAD, BUNS, TARTS, PANTRY],
+  shelves: ["Latest", "Regulars", "Treats", "To give"],
   starterPages: ["about", "shipping", "contact"],
   menus: {
     regions: { productReviewsVisible: false, searchPhotoImageFit: "contain", searchPhotoBorderWidth: 0 },
@@ -62,6 +69,24 @@ export const CALLOWAY: Recipe = {
       ],
     },
     footerGroups: [{ id: "explore", heading: "" }, { id: "help", heading: "" }],
+  },
+  bookings: {
+    notice: "",
+    pages: {
+      heroPage: [
+        { type: "ServiceMenuSection", settings: { eyebrow: "", align: "left", title: "Everything you can book", subtitle: "One list. Pick a line, then a time that suits you.", headingSize: 50 } },
+        { type: "MulticolumnSection", settings: { cardStyle: "notes", bgColor: "#ffd25e", headingColor: "#5e120b", bodyColor: "#5e120b", title: "How booking works", subtitle: "", columns: 3, align: "left", headingSize: 64, paddingTop: 80, paddingBottom: 56, mobilePaddingTop: 50, mobilePaddingBottom: 44, imageUrl: "/starters/hollin/lost.webp", imageAlt: "A drawing of someone in orange, waving", items: [
+          { title: "Pick a time", body: "Choose what you want and when." }, { title: "Get a reminder", body: "We write to you before the day." }, { title: "Come in", body: "Everything is ready when you arrive." },
+        ] } },
+        { type: "BookingHoursSection", settings: { design: "plain", eyebrow: "", align: "left" } },
+        { type: "FAQSection", settings: { layout: "ruled", title: "Before you book", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
+          { question: "Can I change my time?", answer: "Yes. Use the link in your confirmation, up to a day before." }, { question: "Do I need to bring anything?", answer: "No. Just yourself." }, { question: "Can someone else come instead of me?", answer: "Yes. Tell us their name in the notes." } ] } },
+      ],
+      "page:about": [
+        { type: "PageContentSection", settings: { design: "half", titleOverride: "A few people and one list", showTitle: true, showBody: true, imageUrl: "/starters/wabash/clear/pair.webp", imageAlt: "A drawing of two people in aprons" } },
+        { type: "ServiceMenuSection", settings: { eyebrow: "", align: "left", title: "Start here", showDescription: false } },
+      ],
+    },
   },
   extra: {
     bandColor1: "#f6e6c4", bandColor2: "#ffd35c", bandColor3: "#eb9c44", bandColor4: "#f3b8a0", showHeaderHours: false,
@@ -77,10 +102,10 @@ export const CALLOWAY: Recipe = {
     pdpStickyBar: false, showPdpTaxNote: false, showPdpWishlist: false, pdpShowBreadcrumb: false, pdpShowStock: false, pdpShowTag: false, relatedLook: "rows", relatedLimit: 3,
     showFooterHours: true, showFooterAccentLine: false, hideNewsletter: true, footerTextSize: 17, footerPaddingY: 64, footerPaddingYMobile: 44, showPaymentBadges: false, showSocialInFooter: false, showFooterDividers: false, showFooterLegalHeading: false,
     cardPriceFont: "Young Serif",
-    accountPage: { pagePhotoPlace: "right", pagePhotoUrl: at("croissants2"), pagePhotoAlt: "A croissant, close up" },
-    trackingPage: { pagePhotoPlace: "right", pagePhotoUrl: at("baker2"), pagePhotoAlt: "A baker carrying three loaves on a board" },
-    wishlistPage: { pagePhotoPlace: "right", pagePhotoUrl: at("cheesecake2"), pagePhotoAlt: "A burnt cheesecake, close up" },
-    page404: { pagePhotoPlace: "right", pagePhotoUrl: at("country2"), pagePhotoAlt: "Half a loaf" },
+    accountPage: { pagePhotoPlace: "right", pagePhotoUrl: "/starters/hollin/ruched2.webp", pagePhotoAlt: "A drawing of a yellow bag, close up" },
+    trackingPage: { pagePhotoPlace: "right", pagePhotoUrl: "/starters/hollin/mug2.webp", pagePhotoAlt: "A drawing of a blue mug, close up" },
+    wishlistPage: { pagePhotoPlace: "right", pagePhotoUrl: "/starters/hollin/budvase2.webp", pagePhotoAlt: "A drawing of a flower in a small vase" },
+    page404: { pagePhotoPlace: "right", pagePhotoUrl: "/starters/hollin/lost.webp", pagePhotoAlt: "A drawing of someone in orange, waving" },
     showNotFoundSearch: false, showNotFoundProducts: false, notFoundDesign: "large",
     cartDrawerDesign: "rows", checkoutLook: "rows", cartDrawerShowExpress: false, cartDrawerQtyStyle: "pill", cartDrawerShowCount: false, cartDrawerShowDeliveryNote: false, cartDrawerShowShippingPreview: false, cartDrawerShowCheckoutArrow: false, showFreeShipBar: false,
     showAnnouncement: false, showRecentlyViewed: false, buttonColor: "#ffd25e", buttonTextColor: "#5e120b", buttonHoverBgColor: "#ffe08c", buttonHoverTextColor: "#5e120b", buttonRadius: 999, pdpChipRadius: 999, pdpChipActiveBg: "#5e120b", pdpChipActiveText: "#ffd25e",

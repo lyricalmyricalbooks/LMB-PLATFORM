@@ -11,14 +11,14 @@ const p = (title: string, file: string, maker: string, dimensions: string, price
 });
 
 export const HALFPENNY: Recipe = {
-  id: "starter-photobooks", name: "Photo books", brand: "Halfpenny Books",
-  mood: "For books and prints: a white page, small plain words, every product at its true size, and a footer in one strong colour with your own mark in it",
-  bestFor: ["Books, zines and prints", "Small publishers", "Shops that show the work itself"],
+  id: "starter-photobooks", name: "Photo books", brand: "Halfpenny",
+  mood: "A white page, small plain words, every product shown whole, and a footer in one strong colour with your own mark in it",
+  bestFor: ["Small, careful ranges", "Shops that show the work itself", "Quiet pages with one strong colour"],
   colours: { paper: "#ffffff", ink: "#1b1a17", soft: "#ecece9", muted: "#66635b", line: "#d9d7d0", accent: "#f0682f", onAccent: "#1b1a17", footer: "#f0682f", onFooter: "#1b1a17", footerMuted: "#331a0d" },
   fonts: { heading: "Libre Baskerville", headingWeight: 400, body: "Libre Franklin" },
   frame: { header: ["own"], product: ["stack"], card: ["detail"], shop: [""], footer: ["sides"], bag: ["page"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
-  notice: "", shopHeading: "Books", shopIntro: "",
+  notice: "", shopHeading: "Everything", shopIntro: "",
   products: [
     p("Grazing", "grazing", "Ines Varela", "24 × 30 cm", 48, ANIMALS, "96, with 58 photographs", HARD, "Four summers with one herd of wild horses, photographed in the last hour of light. The pictures run from gold to deep red, and the book follows the sun down.", {
       photo: at("grazing"), morePhotos: [at("spread1"), at("spread2"), at("spread3")], alsoIn: [SIGNED], options: [{ name: "Edition", values: ["Hardback", "Signed hardback", "With a signed print"] }], choicePrices: { "Signed hardback": 60, "With a signed print": 140 }, goesWith: ["Red Season", "Swan", "Two weeks of blossom", "Out before the moon went"] }),
@@ -34,38 +34,64 @@ export const HALFPENNY: Recipe = {
     p("Two weeks of blossom", "blossom", "Piet Harmsen", "22 × 22 cm", 36, PLACES, "72, with 48 photographs", HARD, "One orchard, every day, from the first flower to bare branches."),
     p("Out before the moon went", "walking", "Tomas Reiter", "21 × 26 cm", 38, PLACES, "88, with 45 photographs", HARD, "Early walks up the same hill, starting in the dark."),
   ],
+  // Sold as any shop: its own drawings beside other starters', in four plain categories.
+  mix: [
+    ["starter-photobooks", "Grazing", "New in"], ["juniper-catalogue", "Large notebook, blue", "New in"], ["starter-photobooks", "Swan", "New in"], ["aurel-editorial", "Faceted mug, blue", "New in"],
+    ["starter-photobooks", "The Yellow Building", "Favourites"], ["starter-photobooks", "Red Season", "Favourites"], ["starter-photobooks", "Passenger", "Favourites"], ["juniper-catalogue", "Sketchbook, green", "Favourites"],
+    ["starter-gallery", "Kirkjufell in August", "For the wall"], ["starter-gallery", "Puffin, resting", "For the wall"], ["starter-gallery", "Black church", "For the wall"], ["starter-gallery", "Lava field", "For the wall"],
+    ["starter-photobooks", "Back Stairs", "Gifts"], ["starter-photobooks", "Night Windows", "Gifts"], ["starter-photobooks", "Two weeks of blossom", "Gifts"], ["juniper-catalogue", "Dip pen", "Gifts"], ["juniper-catalogue", "Black ink, 30 ml", "Gifts"],
+  ],
   pages: {
     heroPage: [
-      { type: "PhotoOpeningSection", settings: { layout: "under", eyebrow: "", title: "Photo books, printed and bound in one room", body: "", captionLeft: "", captionRight: "", ctaText: "See all 12 books", ctaUrl: "/collections/all", imageUrl: at("shelf"), phoneImageUrl: at("shelfPhone"), imageAlt: "Five Halfpenny books standing in a row at their true sizes" } },
-      plainRow("New books", "", "/collections/all", { note: "All shown at the same scale", headingSize: 28, mobileHeadingSize: 24, productSource: "manual", productSort: "picked", manualSlugs: "grazing, same-sea, swan, back-stairs, the-yellow-building, five-friends-one-boat, red-season, two-weeks-of-blossom", productLimit: 8, productLimitMobile: 8, columnsDesktop: 4, imageAspectRatio: "4:5" }),
-      { type: "ImageWithTextSection", settings: { design: "wide", layout: "image-left", bandWords: "apart", linkStyle: "button", eyebrow: "", title: "Grazing", subtitle: "Ines Varela", body: "Four summers with one herd of wild horses, photographed in the last hour of light.", note: "96 pages, sewn, hardback, $48", ctaText: "See the book", ctaUrl: "/products/grazing", imageUrl: at("spread1"), imageAlt: "A book open at a photo of a horse facing the camera" } },
+      { type: "PhotoOpeningSection", settings: { layout: "under", eyebrow: "", title: "Things worth keeping, chosen one at a time", body: "", captionLeft: "", captionRight: "", ctaText: "See everything", ctaUrl: "/collections/all", imageUrl: at("shelf"), phoneImageUrl: at("shelfPhone"), imageAlt: "A drawing of a row of covers and spines" } },
+      plainRow("New in", "", "/collections/all", { note: "", headingSize: 28, mobileHeadingSize: 24, productSource: "manual", productSort: "picked", manualSlugs: "grazing, large-notebook-blue, swan, kirkjufell-in-august, the-yellow-building, sketchbook-green, red-season, puffin-resting", productLimit: 8, productLimitMobile: 8, columnsDesktop: 4, imageAspectRatio: "4:5" }),
+      { type: "ImageWithTextSection", settings: { design: "wide", layout: "image-left", bandWords: "apart", linkStyle: "button", eyebrow: "", title: "Grazing", subtitle: "Ines Varela", body: "Four summers with one herd of wild horses, photographed in the last hour of light.", note: "Our pick this month, $48", ctaText: "See it", ctaUrl: "/products/grazing", imageUrl: at("spread1"), imageAlt: "A drawing of open pages showing a horse" } },
       { type: "ImageCollageSection", settings: { layout: "joined", photosLayout: "lead", photosInside: true, wordsAt: "under", title: "", gap: 16, photoHeight: 704, photoHeightPhone: 460, items: [
-        { title: "", caption: "We mix the ink by eye and print one colour at a time.", imageUrl: at("ink"), alt: "A hand holding a palette knife loaded with orange ink" },
-        { title: "", caption: "Covers come off the press by hand.", imageUrl: at("sheet"), alt: "An orange cover coming off the press" },
-        { title: "", caption: "Titles are set in wood and metal type.", linkText: "How we make a book", linkUrl: "/page/about", imageUrl: at("type"), alt: "Two carved wooden ampersands for printing" } ] } },
-      plainRow("Still in print", "All books", "/collections/all", { headingSize: 28, mobileHeadingSize: 24, productSource: "manual", productSort: "picked", manualSlugs: "passenger, looking-at-people-looking-at-things, night-windows, out-before-the-moon-went", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
+        { title: "", caption: "We choose every colour by eye.", imageUrl: at("ink"), alt: "A drawing of a hand holding a knife loaded with orange paint" },
+        { title: "", caption: "Each one is checked by hand.", imageUrl: at("sheet"), alt: "A drawing of two hands lifting an orange sheet" },
+        { title: "", caption: "Small details matter to us.", linkText: "More about us", linkUrl: "/page/about", imageUrl: at("type"), alt: "A drawing of two carved wooden ampersands" } ] } },
+      plainRow("Still here", "All of it", "/collections/all", { headingSize: 28, mobileHeadingSize: 24, productSource: "manual", productSort: "picked", manualSlugs: "passenger, night-windows, black-church, two-weeks-of-blossom", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
     ],
     productPage: [
       { type: "ProductMainSection", settings: {} },
-      { type: "PraiseQuotesSection", settings: { layout: "beside", title: "", eyebrow: "", items: [{ quote: "“They knew the car by the second summer. By the third they stopped looking up.”", source: "" }], note: "Ines Varela photographs animals that live near people without belonging to them. Red Season, from the same fields, is also in print.", linkText: "Books about animals", linkUrl: "/collections/animals" } },
+      { type: "PraiseQuotesSection", settings: { layout: "beside", title: "", eyebrow: "", items: [{ quote: "“We only put out what we would be glad to keep ourselves.”", source: "" }], note: "Everything here is chosen one at a time, and looked over again before it goes out.", linkText: "Our favourites", linkUrl: "/collections/favourites" } },
       { type: "ProductRelatedSection", settings: {} },
     ],
   },
-  shelves: [PLACES, PEOPLE, ANIMALS, SIGNED],
+  shelves: ["New in", "Favourites", "For the wall", "Gifts"],
   starterPages: ["about", "shipping", "contact"],
   menus: {
     // The half coin is this sample shop's own name drawn; another shop starts with a rising sun in the same rim.
     shopDrawingUrl: "/starters/drawings/coin.svg",
     regions: { productReviewsVisible: false },
-    navOneList: true, navOrder: ["shop", "menu:signed", "page:demo-about", "menu:delivery", "page:demo-contact"], navLinkOverrides: { "menu:signed": { phoneOnly: true } },
+    navOneList: true, navOrder: ["shop", "menu:gifts", "page:demo-about", "menu:delivery", "page:demo-contact"], navLinkOverrides: { "menu:gifts": { phoneOnly: true } },
     menus: {
-      header: [{ id: "signed", label: "Signed copies", type: "url", value: "/collections/signed" }, { id: "delivery", label: "Delivery", type: "page", value: "shipping-returns" }],
+      header: [{ id: "gifts", label: "Gifts", type: "url", value: "/collections/gifts" }, { id: "delivery", label: "Delivery", type: "page", value: "shipping-returns" }],
       footer: [
-        { id: "footer-shop", label: "All books", type: "url", value: "/collections/all", footerGroup: "explore" }, { id: "footer-signed", label: "Signed copies", type: "url", value: "/collections/signed", footerGroup: "explore" }, { id: "footer-page-demo-about", label: "About", type: "page", value: "about", footerGroup: "explore" },
-        { id: "footer-page-demo-shipping-returns", label: "Delivery and returns", type: "page", value: "shipping-returns", footerGroup: "connect" }, { id: "footer-page-demo-contact", label: "Contact", type: "page", value: "contact", footerGroup: "connect" }, { id: "footer-photos", label: "Send us your photos", type: "page", value: "contact", footerGroup: "connect" }, { id: "footer-track", label: "Track order", type: "url", value: "/track", footerGroup: "connect", hidden: true },
+        { id: "footer-shop", label: "Everything", type: "url", value: "/collections/all", footerGroup: "explore" }, { id: "footer-gifts", label: "Gifts", type: "url", value: "/collections/gifts", footerGroup: "explore" }, { id: "footer-page-demo-about", label: "About", type: "page", value: "about", footerGroup: "explore" },
+        { id: "footer-page-demo-shipping-returns", label: "Delivery and returns", type: "page", value: "shipping-returns", footerGroup: "connect" }, { id: "footer-page-demo-contact", label: "Contact", type: "page", value: "contact", footerGroup: "connect" }, { id: "footer-photos", label: "Ask us something", type: "page", value: "contact", footerGroup: "connect" }, { id: "footer-track", label: "Track order", type: "url", value: "/track", footerGroup: "connect", hidden: true },
       ],
     },
     footerGroups: [{ id: "explore", heading: "" }, { id: "connect", heading: "" }],
+  },
+  bookings: {
+    notice: "Booking is open. Choose a time online",
+    pages: {
+      heroPage: [
+        { type: "PhotoOpeningSection", settings: { layout: "under", eyebrow: "", title: "Come and spend a quiet hour", body: "", captionLeft: "", captionRight: "", ctaText: "Book a time", ctaUrl: "/book", imageUrl: at("reading"), imageAlt: "A drawing of two hands turning pages" } },
+        { type: "ServiceMenuSection", settings: { eyebrow: "", align: "left", title: "What you can book", showDescription: false, headingSize: 28, mobileHeadingSize: 24 } },
+        { type: "ImageWithTextSection", settings: { design: "wide", layout: "image-left", bandWords: "apart", linkStyle: "button", eyebrow: "", title: "One to one", subtitle: "An hour, just you and one of us", body: "Bring your questions. We clear the table, put the kettle on and take it slowly.", note: "", ctaText: "Book a time", ctaUrl: "/book", imageUrl: at("paper"), imageAlt: "A drawing of stacks of orange, red and blue paper" } },
+        { type: "BookTimeSection", settings: { design: "photos", eyebrow: "", align: "left" } },
+        { type: "ImageCollageSection", settings: { layout: "joined", photosLayout: "lead", photosInside: true, wordsAt: "under", title: "", gap: 16, photoHeight: 704, photoHeightPhone: 460, items: [
+          { title: "", caption: "Pick what you would like and a time that suits you.", imageUrl: at("ink"), alt: "A drawing of a hand holding a knife loaded with orange paint" },
+          { title: "", caption: "We write to you the day before.", imageUrl: at("sheet"), alt: "A drawing of two hands lifting an orange sheet" },
+          { title: "", caption: "Change your time from your confirmation.", linkText: "Ask us something", linkUrl: "/page/contact", imageUrl: at("type"), alt: "A drawing of two carved wooden ampersands" } ] } },
+        { type: "BookingHoursSection", settings: { design: "plain", eyebrow: "", align: "left" } },
+      ],
+      "page:about": [
+        { type: "PageContentSection", settings: { design: "half", photoInside: true, photoSide: "left", titleOverride: "One small room and time for you", showTitle: true, showBody: true, imageUrl: at("printer"), imageAlt: "A drawing of a person in an apron beside a black machine" } },
+      ],
+    },
   },
   extra: {
     sentenceWords: true, photosNoBackdrop: true, headingTracking: -0.02, logoColor: "#1b1a17", showQtyStepper: false, hideHeaderLine: true, pageWidth: "full", baseFontSize: 15, pageGrid: true, pageGridSide: 16, pageGridSidePhone: 16, pageGridGap: 16, pageGridRow: 48, pageGridSpace: 112, contentWidthMode: "margins", contentSideMargin: 1,
@@ -79,7 +105,7 @@ export const HALFPENNY: Recipe = {
     productImageLayout: "stack", productDetailsLayout: "sections", pdpDescriptionFirst: true, pdpChipRows: true, pdpChipBorderColor: "#c9c6bd", pdpChipActiveBg: "#ffffff", pdpChipActiveBorder: "#1b1a17", pdpChoiceNames: false, pdpPriceOnChoices: true, pdpWholePhotos: true, relatedHeadingSize: 28, relatedHeadingSizeMobile: 24, pdpChipActiveText: "#1b1a17", pdpChipTextColor: "#1b1a17", pdpChipTextSize: 15, pdpTitleSize: 44, pdpTitleSizeMobile: 32, pdpPriceSize: 15, pdpDescSize: 15,
     pdpStickyBar: false, pdpDeliveryLine: true, pdpDeliveryLink: "/page/shipping-returns", pdpViewerButtonShape: "photo", showPdpTaxNote: false, showPdpWishlist: false, pdpShowBreadcrumb: false, pdpShowStock: false,
     hideNewsletter: false, footerBigName: false, footerSignupSize: 28, footerColumnGap: 16, footerPaddingY: 40, footerPaddingYMobile: 32, footerTextSize: 15, showFooterAccentLine: false, showPaymentBadges: false, showSocialInFooter: false, showFooterLegalHeading: false,
-    showNotFoundSearch: false, showNotFoundProducts: false, notFoundDesign: "large", page404: { pagePhotoPlace: "left", pagePhotoInside: true, pagePhotoUrl: at("blank"), pagePhotoAlt: "An open book with two blank pages" },
+    showNotFoundSearch: false, showNotFoundProducts: false, notFoundDesign: "large", page404: { pagePhotoPlace: "left", pagePhotoInside: true, pagePhotoUrl: at("blank"), pagePhotoAlt: "A drawing of two blank open pages" },
     bagPageLook: "small", bagSummaryColor: "transparent", cartDrawerShowExpress: false, cartDrawerQtyStyle: "line", cartDrawerShowCount: false, cartDrawerShowDeliveryNote: false, cartDrawerShowShippingPreview: false, cartDrawerShowCheckoutArrow: false, showFreeShipBar: false,
     showAnnouncement: false, buttonColor: "#f0682f", buttonTextColor: "#1b1a17", buttonHoverBgColor: "#ff7f49", buttonHoverTextColor: "#1b1a17", linkColorHover: "#1b1a17", footerHeadingColor: "#331a0d",
   },

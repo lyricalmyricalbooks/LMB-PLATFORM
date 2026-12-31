@@ -46,4 +46,5 @@ export const NORTHLINE_FRENCH: Record<string, string> = {
   "A drawing of five people from the waist down in joggers and shorts": "Dessin de cinq personnes, de la taille aux pieds, en jogging et en short",
   "Add to bag": "Ajouter au panier",
   "Two or three emails a month. Unsubscribe whenever you like.": "Deux ou trois courriels par mois. Désabonnez-vous quand vous voulez.",
+  "Good things,\nmade well.\nNo fuss.": "De bonnes choses,\nbien faites.\nSans chichis.",
 };

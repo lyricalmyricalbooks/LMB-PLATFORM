@@ -13,7 +13,8 @@ describe("a starter's bookings website", () => {
     expect(made.content.bookings).toBeUndefined();
     expect(made.global.hideCartButton).toBe(true);
     for (const page of ["heroPage", "page:about"]) {
-      const text = JSON.stringify(presetSections(made)[page] || []);
+      // A picture tile's "size" is how big it is drawn, not something a shopper reads.
+      const text = JSON.stringify(presetSections(made)[page] || []).replace(/"size":"(big|wide)",?/g, "");
       expect(text, page).not.toMatch(/\/collections\/|\/books\/|\/products\//);
       expect(text, page).not.toMatch(PRODUCT_TALK);
       expect(text, page).not.toContain("ProductShowcaseGridSection");

@@ -1,5 +1,5 @@
-// Slow Season: candles, and what you need to make them (sample brand Tarlow). Rebuilt on 23 December 2026 with two real candle
-// making shoots. White, deep green words and the turquoise of the glazed cups. It opens with two doors: buy one, or make one.
+// Slow Season: a calm turquoise shop of any kind (sample brand Tarlow). Rebuilt on 23 December 2026 with two real candle
+// making shoots. White, deep green words and the turquoise of the glazed cups. It opens with two doors: take it home, or make your own.
 import type { Recipe } from "./starterMaker";
 import { POLISHED, plainRow } from "./recipeParts";
 const at = (n: string) => `/starters/tarlow/${n}.jpg`;
@@ -10,13 +10,13 @@ const TABLE = "A dinner table", GIFT = "A present", FIRST = "A first candle", RE
 
 export const TARLOW: Recipe = {
   id: "juniper-slow-season", name: "Slow Season", brand: "Tarlow",
-  mood: "For makers and craft shops: two big photos that send shoppers two ways, then your products and how to use them",
-  bestFor: ["Candles and scent", "Craft supplies", "Makers who also teach"],
+  mood: "Two big pictures that send visitors two ways, then rows and four steps on pale turquoise",
+  bestFor: ["Two ways in", "Calm, pale colour", "Step by step"],
   colours: { paper: "#f1f9f8", ink: "#14302f", soft: "#e0efed", muted: "#526665", line: "#d0dcdb", accent: "#0d6462", onAccent: "#ffffff", footer: "#8fdad5", onFooter: "#14302f", footerMuted: "#204b49" },
   fonts: { heading: "Newsreader", headingWeight: 500, body: "Manrope" },
   frame: { header: ["centered"], product: ["quiet"], card: ["caption"], shop: ["ruled"], footer: ["picture"], bag: ["corner"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
-  notice: "Free delivery over $80", shopHeading: "Candles and supplies", shopIntro: "",
+  notice: "Free delivery over $80", shopHeading: "Everything in the shop", shopIntro: "",
   products: [
     p("Glazed cup candle", "cup-2", "Candles", 34, GIFT, "Choose fig and black pepper, cedar or unscented. Each candle burns for 35 hours in a handmade stoneware cup.", "Soy wax, stoneware cup", "Burns for 35 hours", ["Scent", ["Fig", "Cedar", "Unscented"]], { morePhotos: [at("cup")] }),
     p("Wooden wick bowl", "bowl", "Candles", 42, TABLE, "The wick is a slice of cherry wood, and it crackles. Trim it with your fingers when it's cold.", "Soy wax, stoneware, cherry wood", "Burns for 40 hours"),
@@ -34,48 +34,64 @@ export const TARLOW: Recipe = {
     p("Log trivet", "coaster", "Glasses and tools", 18, TABLE, "Slices of cedar, pinned together. Put the hot pan on it, or six candles.", "Cedar", "22 cm wide"),
     p("First candle box", "kit", "Glasses and tools", 58, FIRST, "Pour two candles in about an hour. The box includes soy wax, two tumblers, wicks, wick bars, your choice of scent and a troubleshooting card.", "Soy wax, glass, cotton, birch", "Makes two candles", ["Scent", ["Fig", "Cedar", "Orange"]]),
   ],
+  // Sold as any shop: a few of its own drawings beside other starters', in four plain categories.
+  mix: [
+    ["juniper-slow-season", "Glazed cup candle", "This week"], ["juniper-slow-season", "Glass candles, set of three", "This week"], ["starter-workshop", "Ribbed mug", "This week"], ["juniper-slow-season", "Glass candle", "This week"], ["starter-toolroom", "Echeveria", "This week"],
+    ["juniper-slow-season", "Log trivet", "At home"], ["starter-homeware", "Ribbed carafe", "At home"], ["starter-homeware", "Tall vase", "At home"], ["starter-toolroom", "Seagrass basket", "At home"], ["starter-toolroom", "Terracotta pot", "At home"],
+    ["juniper-slow-season", "Dark cups, set of three", "To give"], ["starter-workshop", "Speckled cup", "To give"], ["starter-salon", "Fig room diffuser", "To give"], ["starter-salon", "Travel set, three bottles", "To give"],
+    ["juniper-slow-season", "First candle box", "Make your own"], ["juniper-slow-season", "Soy wax", "Make your own"], ["starter-toolroom", "Seedling tools, set of three", "Make your own"], ["starter-workshop", "Student tool set", "Make your own"],
+  ],
   pages: {
     heroPage: [
-      { type: "CollectionListSection", settings: { design: "wide", title: "Buy a candle, or make one", paddingTop: 40, mobilePaddingTop: 22, columns: 2, photoShape: "4:3", align: "center", items: [
-        { title: "Shop candles", subtitle: "Glass and stoneware from $28", linkUrl: "/collections/candles", imageUrl: at("buy") }, { title: "Shop the candle kit", subtitle: "Makes two scented candles for $58", linkUrl: "/books/first-candle-box", imageUrl: at("make") } ] } },
-      plainRow("Hand-poured candles", "All candles", "/collections/candles", { headingSize: 36, productSource: "category", productCategory: "Candles", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
-      { type: "MulticolumnSection", settings: { title: "Make your first candle", cardStyle: "plain", photoShape: "4:5", columns: 4, align: "left", mobileColumns: 2, headingSize: 36, items: [
-        { imageUrl: at("melt"), imageAlt: "A drawing of a small steel pan of melting wax", title: "Melt the wax", body: "Put the small pan in a big one of hot water. Ten minutes.", linkText: "Shop wax", linkUrl: "/books/soy-wax" },
-        { imageUrl: at("oil-2"), imageAlt: "A drawing of two bottles of scent oil", title: "Add the scent", body: "Wait until it's stopped steaming, then stir for a full minute.", linkText: "Shop scent", linkUrl: "/books/scent-oil-30-ml" },
-        { imageUrl: at("wick-step"), imageAlt: "A drawing of three wicks standing on a wooden bar", title: "Stand the wick up", body: "A drop of wax under the foot holds it. Use a bar across the top.", linkText: "Shop wicks", linkUrl: "/collections/wicks" },
-        { imageUrl: at("pour"), imageAlt: "A drawing of melted wax being poured from a jug into a glass", title: "Pour, then leave it", body: "Overnight is best. If it cracks, pour a thin layer on top.", linkText: "Shop glasses", linkUrl: "/collections/glasses-and-tools" } ] } },
-      plainRow("Glasses and tools", "All glasses and tools", "/collections/glasses-and-tools", { headingSize: 36, productSource: "category", productCategory: "Glasses and tools", productLimit: 5, productLimitMobile: 4, columnsDesktop: 5, imageAspectRatio: "4:5" }),
-      { type: "ImageWithTextSection", settings: { design: "edge", layout: "image-right", eyebrow: "", title: "Make three candles on a Saturday", body: "Two hours, six seats, $65 per person. You take home everything you pour.", ctaText: "Ask about a class", ctaUrl: "/page/contact", imageUrl: at("wide"), imageAlt: "A drawing of four lit candles on a mint background" } },
-      { type: "FAQSection", settings: { layout: "ruled", headingSize: 36, title: "Things people ask", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
-        { question: "Why is there a dip round the wick?", answer: "The first burn was too short. Next time let it melt right to the edge, which takes about two hours." },
-        { question: "How much scent do I add?", answer: "30 ml to 500 g of wax. Weigh both. Guessing is how you get a candle that won't stay lit." },
-        { question: "Can I burn one all evening?", answer: "Four hours is the limit. Then blow it out, let it cool and trim the wick to half a centimetre." },
-        { question: "Do you refill empty cups?", answer: "Yes, for $16, if you bring it to the shop clean." } ] } },
+      { type: "CollectionListSection", settings: {"design": "wide", "title": "Take it home, or make your own", "paddingTop": 40, "mobilePaddingTop": 22, "columns": 2, "photoShape": "4:3", "align": "center", "items": [{"title": "Shop ready-made", "subtitle": "Cups, vases, candles and more", "linkUrl": "/collections/at-home", "imageUrl": "/starters/wabash/clear/shelf.webp"}, {"title": "Shop for making", "subtitle": "Boxes and tools to start with", "linkUrl": "/collections/make-your-own", "imageUrl": "/starters/tarlow/kit.jpg"}]} },
+      plainRow("New this week", "All of this week", "/collections/this-week", {"productSource": "category", "productCategory": "This week", "productLimit": 4, "columnsDesktop": 4, "imageAspectRatio": "4:5", "headingSize": 36}),
+      { type: "MulticolumnSection", settings: {"title": "Four easy ways in", "cardStyle": "plain", "photoShape": "4:5", "columns": 4, "align": "left", "mobileColumns": 2, "headingSize": 36, "items": [{"imageUrl": "/starters/wabash/clear/cups.webp", "imageAlt": "A drawing of three spotted cups", "title": "Pick something", "body": "Start with what's new. It changes most weeks.", "linkText": "See this week", "linkUrl": "/collections/this-week"}, {"imageUrl": "/starters/tarlow/trio.jpg", "imageAlt": "A drawing of three candles in a box", "title": "Make it a present", "body": "We wrap it and add your note.", "linkText": "See presents", "linkUrl": "/collections/to-give"}, {"imageUrl": "/starters/tilbrook/clear/table.webp", "imageAlt": "A drawing of a jug and bowls on a small table", "title": "Give it a place", "body": "Things that earn their spot at home.", "linkText": "See for home", "linkUrl": "/collections/at-home"}, {"imageUrl": "/starters/wabash/clear/tools.webp", "imageAlt": "A drawing of hand tools standing in a blue pot", "title": "Have a go yourself", "body": "Everything you need to try it, in one place.", "linkText": "See for making", "linkUrl": "/collections/make-your-own"}]} },
+      plainRow("At home", "All for the home", "/collections/at-home", {"productSource": "category", "productCategory": "At home", "productLimit": 5, "columnsDesktop": 5, "imageAspectRatio": "4:5", "headingSize": 36, "productLimitMobile": 4}),
+      { type: "ImageWithTextSection", settings: {"design": "edge", "layout": "image-right", "eyebrow": "", "title": "Spend a Saturday with us", "body": "Small group classes, two hours, $65 per person. Ask which Saturdays are free.", "ctaText": "Ask about a class", "ctaUrl": "/page/contact", "imageUrl": "/starters/wabash/clear/class.webp", "imageAlt": "A drawing of someone in an apron teaching beside a blackboard"} },
+      { type: "FAQSection", settings: {"layout": "ruled", "title": "Things people ask", "subtitle": "", "showSearch": false, "contactText": "Ask us something else", "contactUrl": "/page/contact", "items": [{"question": "Do you wrap presents?", "answer": "Yes, for free. Add your note at checkout and we tuck it in."}, {"question": "Can I collect instead?", "answer": "Yes. Choose collection and we'll write when it's ready."}, {"question": "What if something arrives damaged?", "answer": "Send us a photo and we'll sort it out the same day."}, {"question": "Can you order something in for me?", "answer": "Often. Ask us and we'll tell you how long it takes."}], "headingSize": 36} },
     ],
     "page:about": [
-      { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 620, photoHeightPhone: 280, paddingTop: 0, paddingBottom: 0, items: [{ title: "", imageUrl: at("wide"), alt: "A drawing of four lit candles on a mint background" }] } },
-      { type: "PageContentSection", settings: { design: "story", titleOverride: "Twelve candles for a wedding", showTitle: true, showBody: true, titleBeside: true, bodyRows: "lines", rowHeads: "plain" } },
+      { type: "ImageCollageSection", settings: {"layout": "joined", "title": "", "gap": 0, "photoHeight": 620, "photoHeightPhone": 280, "items": [{"title": "", "imageUrl": "/starters/tilbrook/clear/shelfwide.webp", "alt": "A drawing of shelves of cups, bowls and a teapot"}], "paddingTop": 0, "paddingBottom": 0} },
+      { type: "PageContentSection", settings: {"design": "story", "titleOverride": "It started at a Saturday table", "showTitle": true, "showBody": true, "titleBeside": true, "bodyRows": "lines", "rowHeads": "plain"} },
     ],
     "page:contact": [
-      { type: "ContactFormSection", settings: { layout: "photo", title: "Ask us, or join a class", subtitle: "Tell us what happened to your candle and send a photo if you can. We've probably done the same thing ourselves.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "12 Mill Street. Wednesday to Saturday, 11 to 5.", imageUrl: at("pour"), imageAlt: "A drawing of melted wax being poured from a jug into a glass" } },
+      { type: "ContactFormSection", settings: {"layout": "photo", "title": "Ask us anything", "subtitle": "Tell us what you're looking for and send a photo if it helps. We answer the same day we're open.", "buttonLabel": "Send message", "showPhone": false, "showSubject": false, "note": "12 Mill Street. Wednesday to Saturday, 11 to 5.", "imageUrl": "/starters/wabash/clear/pair.webp", "imageAlt": "A drawing of two people in aprons"} },
     ],
     "page:shipping-returns": [
-      { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("kit"), imageAlt: "A drawing of a candle kit in a wooden box", bodyRows: "lines", rowHeads: "plain" } },
+      { type: "PageContentSection", settings: {"design": "half", "titleOverride": "Delivery and returns", "showTitle": true, "showBody": true, "imageUrl": "/starters/tarlow/kit.jpg", "imageAlt": "A drawing of a wooden box of things", "bodyRows": "lines", "rowHeads": "plain"} },
     ],
   },
   menus: {
     footerPhotoUrl: at("scissors"),
     regions: { productReviewsVisible: false },
-    navOneList: true, navOrder: ["shop", "menu:candles", "menu:kit", "page:demo-about", "menu:delivery", "page:demo-contact"],
+    navOneList: true, navOrder: ["shop", "menu:home", "menu:make", "page:demo-about", "menu:delivery", "page:demo-contact"],
     menus: {
       header: [
-        { id: "candles", label: "Candles", type: "url", value: "/collections/candles" },
-        { id: "kit", label: "Candle kit", type: "url", value: "/books/first-candle-box" },
+        { id: "home", label: "At home", type: "url", value: "/collections/at-home" },
+        { id: "make", label: "Make your own", type: "url", value: "/collections/make-your-own" },
         { id: "delivery", label: "Delivery", type: "page", value: "shipping-returns" },
       ],
     },
   },
   starterPages: ["about", "shipping", "contact"],
+  bookings: {
+    notice: "Booking is open. Pick a time online",
+    pages: {
+      heroPage: [
+        { type: "CollectionListSection", settings: {"design": "wide", "title": "Come on your own, or bring someone", "paddingTop": 40, "mobilePaddingTop": 22, "columns": 2, "photoShape": "4:3", "align": "center", "items": [{"title": "Just me", "subtitle": "One to one, at your pace", "linkUrl": "/book", "imageUrl": "/starters/wabash/clear/teacher.webp"}, {"title": "With others", "subtitle": "A small group round one table", "linkUrl": "/book", "imageUrl": "/starters/wabash/clear/pair.webp"}]} },
+        { type: "ServiceMenuSection", settings: {"design": "left", "eyebrow": "", "align": "left", "title": "What you can book"} },
+        { type: "MulticolumnSection", settings: {"title": "How a visit goes", "cardStyle": "plain", "photoShape": "4:5", "columns": 4, "align": "left", "mobileColumns": 2, "headingSize": 36, "items": [{"imageUrl": "/starters/palmerston/clear/room.webp", "imageAlt": "A drawing of two pink armchairs and a lamp", "title": "Arrive", "body": "Come a few minutes early and settle in."}, {"imageUrl": "/starters/wabash/clear/class.webp", "imageAlt": "A drawing of someone teaching beside a blackboard", "title": "Hear the plan", "body": "We say what we'll do, and you say what you'd like."}, {"imageUrl": "/starters/rushton/clear/measure.webp", "imageAlt": "A drawing of a person holding a tape measure", "title": "Get to it", "body": "Take your time. Questions are welcome."}, {"imageUrl": "/starters/wabash/clear/pair.webp", "imageAlt": "A drawing of two people in aprons", "title": "Come back", "body": "Book your next one before you go, if you like."}]} },
+        { type: "BookTimeSection", settings: {"design": "photos", "eyebrow": "", "align": "left"} },
+        { type: "ImageWithTextSection", settings: {"design": "edge", "layout": "image-right", "eyebrow": "", "title": "Saturdays are for groups", "body": "Two hours and six places. Come on your own, or bring five others.", "ctaText": "Book a place", "ctaUrl": "/book", "imageUrl": "/starters/wabash/clear/class.webp", "imageAlt": "A drawing of someone in an apron teaching beside a blackboard"} },
+        { type: "BookingHoursSection", settings: {"design": "plain", "eyebrow": "", "align": "left"} },
+        { type: "FAQSection", settings: {"layout": "ruled", "title": "Before you book", "subtitle": "", "showSearch": false, "contactText": "Ask us something else", "contactUrl": "/page/contact", "items": [{"question": "Can I change my time?", "answer": "Yes. Use the link in your confirmation, up to a day before."}, {"question": "Do I need to know anything first?", "answer": "No. We start from the beginning if you'd like."}, {"question": "Is it all right to book for someone else?", "answer": "Yes. Put their name in the notes."}, {"question": "Where do I go?", "answer": "12 Mill Street. The address is in your confirmation too."}], "headingSize": 36} },
+      ],
+      "page:about": [
+        { type: "ImageCollageSection", settings: {"layout": "joined", "title": "", "gap": 0, "photoHeight": 620, "photoHeightPhone": 280, "items": [{"title": "", "imageUrl": "/starters/wabash/clear/opening.webp", "alt": "A drawing of a person in an apron between two large pots"}], "paddingTop": 0, "paddingBottom": 0} },
+        { type: "PageContentSection", settings: {"design": "story", "titleOverride": "It started at a Saturday table", "showTitle": true, "showBody": true, "titleBeside": true, "bodyRows": "lines", "rowHeads": "plain"} },
+      ],
+    },
+  },
   extra: { ...POLISHED, cartDrawerDesign: "card", pageGrid: true, pageGridRow: 36, phoneMenuFooterColours: true, phoneMenuLinkSize: 32, pdpQtyBesideCta: true, pageTitleUppercase: false, blockColor: "#8fdad5", linkColorHover: "#14302f", hideNewsletter: false, footerSignup: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: true, showQuickView: true, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "600", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, productDetailsLayout: "sections", pdpDescriptionFirst: true, pdpDeliveryLine: true, pdpDeliveryLink: "/page/shipping-returns", pdpTitleSize: 46, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 44, pageTitleSizePx: 66, pageTitleSizePxMobile: 40, catalogHeadingSize: 54, catalogHeadingSizeMobile: 34, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.4, wordmarkWeight: "500", announcementBg: "#8fdad5", announcementColor: "#14302f", buttonRadius: 0,
     pageGridSide: 40, pageGridGap: 20, pageGridSpace: 112, footerPictureSide: "right", productImageLayout: "grid", utilityPagesDesign: "open" },
 };
