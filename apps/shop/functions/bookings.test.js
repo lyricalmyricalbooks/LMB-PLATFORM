@@ -5262,6 +5262,11 @@ describe("unified appointment + retail checkout (plan 5, phase 2)", () => {
     expect((await sell([{ bookId: "tee", quantity: 1 }], 9000)).body.code).toBe("missing");
     expect((await sell([{ bookId: "tee", variantId: "m", quantity: 3 }], 15000)).body.error).toBe("Not enough stock for Tee (Medium). 2 left.");
     expect((await sell([{ bookId: "gone", quantity: 1 }], 6900)).body.code).toBe("missing");
+    // A copy someone is paying for online is theirs until the hold runs out.
+    const hold = (expiresAt) => t.db.collection("stock-holds").doc("tee").set({ holds: { web1: { lines: { m: 1 }, expiresAt } } });
+    await hold(Date.parse("2099-01-01"));
+    expect((await sell([{ bookId: "tee", variantId: "m", quantity: 2 }], 12000)).body.error).toBe("Someone is paying for Tee (Medium) on your website right now, so only 1 can be sold here. Try again in a few minutes.");
+    await hold(1);
     // Without the tax the payment is short.
     const items = [{ bookId: "tee", variantId: "m", quantity: 2 }, { bookId: "novel", quantity: 1 }, { bookId: "card", quantity: 1 }];
     expect((await sell(items, 15000)).body.code).toBe("tenders");

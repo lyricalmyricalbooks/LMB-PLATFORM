@@ -101,6 +101,7 @@ const { calculateDeskCheckout, validateSplitTenders, deskBookingPrice } = requir
 const { deskKey, deskProducts, deskProductTax } = require("./shared/deskProducts");
 const { readBooks, writeStock } = require("./inventory");
 const { POOLS, poolMembers } = require("./stockPools");
+const { activeHolds, heldUnits } = require("./stockHolds");
 const { memberBookingBenefit } = require("./shared/membershipRules");
 const { watchReads, worthWaiting } = require("./cardPages");
 const { giftCardId, last4, giftCardProblem, availableMinor, withHistory, GIFT_CARD_MESSAGES } = require("./giftCards");
@@ -4565,6 +4566,11 @@ function bookingActions({
             if (!bookingSnap.exists) throw Object.assign(new Error("This booking is gone."), { deskCode: "missing", status: 404 });
             const fresh = bookingSnap.data();
             const books = retailLines.length ? await readBooks(tx, db, retailLines) : new Map();
+            // Copies set aside while someone pays for them online (stockHolds.js) aren't free to sell here.
+            const held = new Map(await Promise.all([...new Set(retailLines.map((l) => l.id))].map(async (bookId) => {
+              const snap = await tx.get(db.collection("stock-holds").doc(bookId));
+              return [bookId, activeHolds(snap.exists ? snap.data().holds : {}, now().getTime())];
+            })));
             const giftRefs = [...giftParts.keys()].map((cardId) => db.collection("giftCards").doc(cardId));
             const giftSnaps = await Promise.all(giftRefs.map((ref) => tx.get(ref)));
 
@@ -4575,8 +4581,15 @@ function bookingActions({
               // Sizes that share one pile of copies (stockPools.js) are counted together.
               const pile = poolMembers(books[POOLS], line.bookId, line.variantId || "_");
               const wanted = retailReq.filter((r) => r.bookId === line.bookId && pile.includes(r.variantId || "_")).reduce((sum, r) => sum + r.quantity, 0);
-              if (product.stock !== null && product.stock < wanted) {
-                throw Object.assign(new Error(`Not enough stock for ${product.title}${product.variantName ? ` (${product.variantName})` : ""}. ${product.stock} left.`), { deskCode: "stock", status: 409 });
+              if (product.stock !== null) {
+                const aside = pile.reduce((sum, k) => sum + heldUnits(held.get(line.bookId), k), 0);
+                const free = Math.max(0, product.stock - aside);
+                if (free < wanted) {
+                  const name = `${product.title}${product.variantName ? ` (${product.variantName})` : ""}`;
+                  throw Object.assign(new Error(aside && product.stock >= wanted
+                    ? `Someone is paying for ${name} on your website right now, so only ${free} can be sold here. Try again in a few minutes.`
+                    : `Not enough stock for ${name}. ${free} left.`), { deskCode: "stock", status: 409 });
+                }
               }
               return { product, quantity: line.quantity };
             });
