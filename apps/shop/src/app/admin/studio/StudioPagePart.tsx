@@ -86,7 +86,7 @@ function PageShows({ rows, onToggle }: { rows: { id: string; label: string; on: 
 }
 
 /** The bag's looks (`cartDrawerDesign`); "lines" is the plain one. */
-const BAG_LOOKS = [{ id: "lines", label: "Lines" }, { id: "soft", label: "Soft" }, { id: "band", label: "Colour bands" }, { id: "rows", label: "Big list" }, { id: "line", label: "On a line" }, { id: "halves", label: "Two halves" }] as const;
+const BAG_LOOKS = [{ id: "lines", label: "Lines" }, { id: "soft", label: "Soft" }, { id: "band", label: "Colour bands" }, { id: "rows", label: "Big list" }, { id: "line", label: "On a line" }, { id: "halves", label: "Two halves" }, { id: "card", label: "Small card" }, { id: "table", label: "Order table" }, { id: "tall", label: "Tall pictures" }, { id: "boxes", label: "Boxes" }, { id: "receipt", label: "Till receipt" }, { id: "window", label: "Window" }, { id: "ticket", label: "Ticket" }, { id: "letter", label: "Letter" }, { id: "cards", label: "Cards" }, { id: "total", label: "Total first" }, { id: "tray", label: "Tray" }, { id: "tiles", label: "Tiles" }] as const;
 
 export function BagLead({ design, schemes, change, onSaveColours }: { design: any; schemes: any[]; change: Change; onSaveColours: (colours: OwnColours) => void }) {
   const look = pageDesign(design, "storefront");

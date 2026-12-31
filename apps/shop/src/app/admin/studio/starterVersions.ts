@@ -44,8 +44,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 22, date: "2026-12-26", note: "The opening pictures take up less room on phones. Shoppers can preview products from the grid, read details before choosing a scent and find delivery information on the product page." },
       { version: 23, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 24, date: "2026-12-31", note: "Tidier on every page: a ruled shop page, a half and half part for your class, designed about, contact and delivery pages, and a footer with a picture beside it." },
+      { version: 25, date: "2026-12-31", note: "A new shopping bag: a small bag that opens in the top corner. Checkout is unchanged." },
     ],
-    looks: { terracotta: "1jnuj9y", sage: "18pqwcu", night: "10bx67u", ochre: "bpvo70" },
+    looks: { terracotta: "1vcgqwf", sage: "5wor53", night: "r3bw5v", ochre: "dc4md1" },
   },
   "juniper-catalogue": {
     releases: [
@@ -69,8 +70,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 18, date: "2026-12-23", note: "A new design with real photographs: a headline straight on a bright photo, a wall of products on colour, and plain rows. The colour versions are now Orange, Blue, Navy and Red." },
       { version: 19, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 20, date: "2026-12-31", note: "Your categories are now folder tabs across the top, the bag is a full page, the order at checkout sits on your colour, and the footer is made of boxes with your name large in one." },
+      { version: 21, date: "2026-12-31", note: "A new shopping bag: the bag is one ruled order table on its own page. Checkout is unchanged." },
     ],
-    looks: { acid: "pxicox", blueprint: "1ji6s15", night: "q3lhei", crimson: "1k5524" },
+    looks: { acid: "wx9v4a", blueprint: "ynkw2a", night: "d05pkz", crimson: "17yau11" },
   },
   "aurel-editorial": {
     releases: [
@@ -97,8 +99,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 21, date: "2026-12-23", note: "A new design: bright colour photos, shop by colour, clean rows of products on one plain background and plain headings. The colour versions are now Amber, Pink, Black and Blue." },
       { version: 22, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 23, date: "2026-12-31", note: "Products step up and down on the shop page, one story is a bold band of colour, and the footer is a list of very large links." },
+      { version: 24, date: "2026-12-31", note: "A new shopping bag: a bag with each product as a tall picture. Checkout is unchanged." },
     ],
-    looks: { cobalt: "dtaiz7", sand: "aep75b", night: "1sfncwv", oxblood: "43qth3" },
+    looks: { cobalt: "gxt38", sand: "1w3gj8g", night: "1f3an0w", oxblood: "144f7xk" },
   },
   "starter-gallery": {
     releases: [
@@ -158,8 +161,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 24, date: "2026-12-23", note: "A new design: your name in huge letters over one wide photo, rows of products that run off the edge, a size guide and quick view. The colour versions are now Brick, Blue, Black and Olive." },
       { version: 25, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 26, date: "2026-12-31", note: "Product pages show the whole picture, a wide picture closes the home page, the about, contact and delivery pages have pictures, and your name fills the footer." },
+      { version: 27, date: "2026-12-31", note: "A new shopping bag: a bag where every part has its own ruled box. Checkout is unchanged." },
     ],
-    looks: { signal: "1xvt1ww", cobalt: "6mnn5c", night: "1udg333", olive: "yi7vqr" },
+    looks: { signal: "14xwdde", cobalt: "jz12j6", night: "1gs4jlt", olive: "16z3w1h" },
   },
   "starter-larder": {
     releases: [
@@ -197,8 +201,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 32, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 33, date: "2026-12-29", note: "The boxes to fill in at checkout are as round as this design's buttons." },
       { version: 34, date: "2026-12-31", note: "How ordering works is now three clear steps beside a picture, the about, contact and delivery pages are designed, and the footer looks like a paper ticket." },
+      { version: 35, date: "2026-12-31", note: "A new shopping bag: a bag like a till receipt, in the top corner. Checkout is unchanged." },
     ],
-    looks: { berry: "1j7j7y0", harvest: "t69tvo", olive: "11q4c0o", night: "ar9mef" },
+    looks: { berry: "1yzsf8m", harvest: "1g74xte", olive: "f6j57q", night: "5vzh2t" },
   },
   "starter-salon": {
     releases: [
@@ -223,8 +228,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 19, date: "2026-12-23", note: "A new design with real photographs: a big opening in blue, your full price list in columns, portraits of the team, and hours with a map. The colour versions are now Blue, Coral, Black and Green." },
       { version: 20, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 21, date: "2026-12-31", note: "The hours no longer sit beside an empty map, the about page has a large picture above your team, and the footer is made of boxes with your name large in one." },
+      { version: 22, date: "2026-12-31", note: "A new shopping bag: a bag that opens as a window in the middle. Checkout is unchanged." },
     ],
-    looks: { sage: "1d9wr26", blush: "17hhy9d", night: "142veny", dusk: "1kus5jh" },
+    looks: { sage: "119jjmw", blush: "h57xnf", night: "tvkm08", dusk: "jfyj9z" },
   },
   "starter-workshop": {
     releases: [
@@ -250,8 +256,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 20, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 21, date: "2026-12-29", note: "The boxes to fill in at checkout are as round as this design's buttons." },
       { version: 22, date: "2026-12-31", note: "The hours no longer sit beside an empty map, the about and contact pages have large pictures, and your name fills the footer." },
+      { version: 23, date: "2026-12-31", note: "A new shopping bag: a bag like a ticket, with the total on the stub. Checkout is unchanged." },
     ],
-    looks: { sunny: "11xi274", mint: "1gh8p3d", night: "9i1c7d", cobalt: "hsyols" },
+    looks: { sunny: "19pq83p", mint: "mgxq5q", night: "y3cpda", cobalt: "utpdo5" },
   },
   "starter-expedition": {
     releases: [
@@ -271,8 +278,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 3, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 4, date: "2026-12-29", note: "The boxes to fill in at checkout are as round as this design's buttons." },
       { version: 5, date: "2026-12-31", note: "Every edge now lines up from the menu to the footer, the about, contact and delivery pages have pictures, and a sentence of yours moves across the footer." },
+      { version: 6, date: "2026-12-31", note: "A new shopping bag: a floating bag of rounded cards. Checkout is unchanged." },
     ],
-    looks: { plum: "13r8pjn", moss: "dnh6kg", midnight: "16bbq7r", apricot: "nh6o2z" },
+    looks: { plum: "1ifo2uc", moss: "1hxdoq9", midnight: "1awfbzc", apricot: "1vlzgpo" },
   },
   "starter-residence": {
     releases: [
@@ -282,8 +290,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 4, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 5, date: "2026-12-29", note: "The boxes to fill in at checkout are as round as this design's buttons." },
       { version: 6, date: "2026-12-31", note: "The first picture fills the width of a product page, the checkout is two halves in your colour, and your name closes the page in large letters." },
+      { version: 7, date: "2026-12-31", note: "A new shopping bag: a bag with the total and the button at the top. Checkout is unchanged." },
     ],
-    looks: { fern: "1vldb85", clay: "1xc27sq", slate: "nmpz10", evening: "hd9wg7" },
+    looks: { fern: "1et021m", clay: "2wzs7z", slate: "1p6ix2x", evening: "14r5jsc" },
   },
   "starter-wardrobe": {
     releases: [
@@ -291,8 +300,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 2, date: "2026-12-23", note: "A new design: two big photos side by side, six pieces across shown on people, and plain headings. The colour versions are now Mint, Taupe, Black and Red." },
       { version: 3, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 4, date: "2026-12-31", note: "Products step up and down on the shop page, product photos sit side by side, and the footer opens with a large invitation to join your list." },
+      { version: 5, date: "2026-12-31", note: "A new shopping bag: a bag that opens along the bottom, products side by side. Checkout is unchanged." },
     ],
-    looks: { mono: "mxvrxa", bone: "1dmene5", noir: "12k6k6", rouge: "jk3c6d" },
+    looks: { mono: "10o07qh", bone: "1ps82yg", noir: "1mvxlkx", rouge: "1k1onu8" },
   },
   "starter-toolroom": {
     releases: [
@@ -302,8 +312,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 4, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 5, date: "2026-12-29", note: "The boxes to fill in at checkout are as round as this design's buttons." },
       { version: 6, date: "2026-12-31", note: "The shop page is a ruled grid, the bag fills the screen, the about, contact and delivery pages are designed, and the footer is a set of tiles with a picture." },
+      { version: 7, date: "2026-12-31", note: "A new shopping bag: a whole-screen bag laid out in tiles. Checkout is unchanged." },
     ],
-    looks: { amber: "1juroos", daylight: "ma50nm", cobalt: "zjuxnr", ember: "kxeewn" },
+    looks: { amber: "shjqou", daylight: "1g3wbdg", cobalt: "4fwind", ember: "px6x09" },
   },
   "starter-riso": {
     releases: [
@@ -397,8 +408,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 21, date: "2026-12-23", note: "A new design with real photographs: furniture standing on one plain grey, the maker at the bench, how an order works in four photos and an enquiry form. The colour versions are now Green, Charcoal, White and Rust." },
       { version: 22, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 23, date: "2026-12-31", note: "Your workshop's story has room beside its picture, the bag is a full page, and the footer is a picture beside an invitation to visit." },
+      { version: 24, date: "2026-12-31", note: "A new shopping bag: a bag page set on one centre line, like a letter. Checkout is unchanged." },
     ],
-    looks: { walnut: "zddk5s", espresso: "1tdekz8", chalk: "1jkuxiz", cedar: "k9i4v7" },
+    looks: { walnut: "aa8kht", espresso: "14cvcpx", chalk: "ga963w", cedar: "1alytjo" },
   },
 };
 
@@ -420,20 +432,20 @@ export function releasesSince(id: string, from: number | undefined | null): Star
 
 /** Each starter in the twelve colour themes every starter comes in (colourThemes.ts, in its order), as `looks` above. */
 export const THEME_LOOKS: Record<string, string> = {
-  "juniper-slow-season": "17zu5m9 1c17pav 19pb2e6 2kkk0o 6ttdp4 1xhz3yh 1ojtubl bwo17i 37tirw 18kfxod kjn1lw 1bo9drz",
-  "juniper-catalogue": "149niyn 1wsvvfa 1vuwxl 1a5kv74 1d1g4n 1p451t9 ueiccu 18qd5mo 1dpvfbq 1gpvoes 5dtsvc mlzhvp",
-  "aurel-editorial": "305v9u 16jy7qs 1hmowxn ir62xg j69e3k 1l1j6u6 163g48m h2lmn6 170fuqm 1xmfsc4 2r5uar 1jym5n7",
+  "juniper-slow-season": "mcrone 1or6yi8 152n2uv 1g1imep 1v0exbl k8tjqa txfvru cfjszb 1daf39 4mpy8m i51zct 93vs2g",
+  "juniper-catalogue": "8eojag 1unt0e7 s0w7aa 1lmopsp 1fyu24w sg92om i8ub07 1t5iocp s9be7z 1mt6ipp 43xa7l ut76z2",
+  "aurel-editorial": "1oox7cz t7lhut 14ac71o 5etd1h 5two7l 17p6gy7 sr3ecn 3q8wr7 to34un 1ka32g5 1ofx6dw 16m9fr8",
   "starter-gallery": "1ipa5m6 j9a0od 1devht7 139nq8u 1d16g4t jw1dlh 18apc8o ejglmd wvbsco 1k4s3ro 2k714z 14ztemg",
-  "starter-warehouse": "486cjh 1q1msni krr6ys u98zpp 1k3mwvu 1gv7kdp 1q9ckio 1vwpx17 1bir728 1bvvzmy 16qhhyd 1sfxtqg",
-  "starter-larder": "1cvrc1o 10yr998 bpybad 1yaktk6 g32pgx 1jwdx0k hcafxf 1c1mpw5 1xl6uce 18c1ao4 js4oh7 1dw0t52",
-  "starter-salon": "f9dru9 zgy1n0 nu5f9x odq7l5 10k216s 1u9o70o 37zgzf p2xe8 17ba0g1 1xaplnc 1t3701j aivggs",
-  "starter-workshop": "nceq1n 19emkqy g8ezds lysm3y 1e72w1c 1aybco 1osyq42 rxpx1m mq33b5 1epqu 7aoa6x sxnvx8",
-  "starter-commission": "b37ysn vdg42g 2r1vxs 43fg94 79liit 1phrb6e 1prdml6 16h4xko 7ljzl8 atm5i7 1gxhlgu 93bjzy",
+  "starter-warehouse": "18e07un smfoz4 1mvuhc6 okx6of 2d98qk 1srpj7z o69pvm 1hbbp99 ohj876 1tuol70 x1brrb 16d587e",
+  "starter-larder": "17baju2 1v5g8mi x69gpf nh6uvo l8dcv otyziq ponqs1 487awz dwsr4c xkpeky khenqx 1ma1dg",
+  "starter-salon": "8g4pmj 1yx94ye 1il190f u6hwgj 143wvgu yrrpea 1941m91 1nqyzqy 1w9dlhn kaabvm 10i0s75 19ih0o6",
+  "starter-workshop": "1sytabk tgpga7 13tzy11 yuv3ir 57he51 i5y199 1qdta53 b5bjcf c8z7ty 1h0s8sb d7yrem 1t8y2bl",
+  "starter-commission": "b18pnc 1hemy89 1hukhk1 5ozp4p yle4c6 jdri4n 22zr63 1kk1ex ijixnh uau9ow 1abaxr 1l2hppr",
   "starter-expedition": "m699ez o6bfbc yyb9x 1qnal8f 61fd4q 1vox12m j6sqec 199kixh 16c11r3 1fsas44 165xlng 1sk5h0w",
-  "starter-ritual": "1vkquj0 11juw50 1nun12x c2lyp7 16w63os n0pbmw 1h7vzvd ewid80 ubjdyp om08oi 1k6hwkh 1b9ipe9",
-  "starter-residence": "8i7nb4 k0g7l9 1mg0xnp us1aij yg3zr0 elb5uh 1go9ltm 1ml8dfc 14m01cs evcaox 1mcata4 1tvbb6y",
-  "starter-wardrobe": "hi3v95 dv1okv axsozg i4scbm 93r2yv h5k2b 1nh53s 1uyjnq3 15lrqv7 1y49x95 185vvwo 1qklaxm",
-  "starter-toolroom": "1opo83l 13lxyed lftxoi 19laj78 1cj1087 hzd9dx 6lecv8 1nfcb4f sawewl 148nkgt 1hv60i9 vfjq9a",
+  "starter-ritual": "1mbdv19 q2os5h 1cuepyi 1bahhx8 1y1pi4d opqffd vlw3ey 10cnvpd 4wgqjm 1gucqr 1p6mnua gistc2",
+  "starter-residence": "1j1rfqd 1izum5u 1jaw7d6 1d0o74 b11o9t 13jmpku 256267 1l3oxb1 c0kk81 hux90m 4bcrr5 sbw9hr",
+  "starter-wardrobe": "19toxl0 1msv6uy 7z5o07 5k3vu5 1pvi9zm 2xgkym 15bnvs3 kbwfae 1mwaoem th9aas avbp5f 8oar6t",
+  "starter-toolroom": "krw7pf 1p9gpon 1wxbkdg 17l1cqe 1fidb55 11iaih3 r84ti 1l57hxt 1x5m23b 2q6ain t027f7 1jtrrw0",
   "starter-homeware": "4j6o97 b214c6 rgk79y 1as3xs8 41q2kz 3h0d1 1jvsnhf otmf0v 6aud2q viudi4 mlfc49 1vikosr",
   "starter-denim": "caasxy ntsc5d 1cxssej 18j0jft g4jrev 1y3tg6f ohe6di 1h2mr94 rowis5 i1vkcs 1cjnffy 6kcahp",
   "starter-photobooks": "1kxb2x6 lkl16x 9q6wcz 1dmab7w qmy2wo na8ale s21fy0 1bfk6qz 1ajb3or 1ymnnko uib9z9 1q2zs6w",

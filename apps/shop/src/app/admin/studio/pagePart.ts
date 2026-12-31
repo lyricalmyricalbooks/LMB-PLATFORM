@@ -125,7 +125,7 @@ export function firstPhoto(design: any, books: any[] = []): string {
 
 // ── The bag ──────────────────────────────────────────────────────────────────
 export const BAG_LABELS = new Set(["Cart drawer", "Bag page"]);
-export const BAG_PLACES = [{ id: "right", label: "From the right" }, { id: "left", label: "From the left" }, { id: "page", label: "Its own page" }, { id: "full", label: "Whole screen" }] as const;
+export const BAG_PLACES = [{ id: "right", label: "From the right" }, { id: "left", label: "From the left" }, { id: "page", label: "Its own page" }, { id: "full", label: "Whole screen" }, { id: "corner", label: "Top corner" }, { id: "middle", label: "Middle" }, { id: "bottom", label: "Bottom" }] as const;
 /** The bag, the header and the footer keep their colours in the design itself: the same words ColourChoice uses, and back. */
 const PLACE_COLOURS = { cartDrawer: ["cartDrawerBg", "cartDrawerText"], header: ["headerBg", "headerColor"], footer: ["footerBg", "footerTextColor"] } as const;
 export type ColouredPlace = keyof typeof PLACE_COLOURS;

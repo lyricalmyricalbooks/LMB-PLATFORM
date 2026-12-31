@@ -65,8 +65,10 @@ function breakableTitle(title: unknown) {
 const NO_LINES: ReturnType<typeof useCart>["cart"] = [];
 
 /** `page`: the bag on its own page (/cart), for shops whose bag opens as a page (Style › Bag › Where the bag opens). */
+/** Bag designs of 31 December 2026, drawn by styles/bag-looks.css: each builds the bag another way. */
+const BAG_SHAPES = ["card", "table", "tall", "boxes", "receipt", "window", "ticket", "letter", "cards", "total", "tray", "tiles"];
 /** Bag designs drawn by styles/page-looks.css. */
-const BAG_LOOKS = ["band", "rows", "line", "halves"];
+const BAG_LOOKS = ["band", "rows", "line", "halves", ...BAG_SHAPES];
 
 export function CartDrawer({ page = false }: { page?: boolean }) {
   const shopper = useCart();
@@ -330,7 +332,10 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
   /** Style › Bag › Bag design, for the designs whose look is in styles/page-looks.css. */
   const bagLook = BAG_LOOKS.includes(design?.cartDrawerDesign) ? design.cartDrawerDesign : "";
   /** "Half and half": the half with the total takes the colour of the first product in the bag, or the owner's own. */
-  const bagHalf = bagLook === "halves" ? bandVars(design?.bagSummaryColor || (cart.length ? productColour(design, booksMap.get(cart[0].id) || cart[0]) : bandColours(design)[0]), design) : undefined;
+  const bagHalf = bagLook === "halves" ? bandVars(design?.bagSummaryColor || (cart.length ? productColour(design, booksMap.get(cart[0].id) || cart[0]) : bandColours(design)[0]), design) : BAG_SHAPES.includes(bagLook) ? accentPanel(design, design?.bagSummaryColor) : undefined;
+  /** Where a panel that isn't beside the page sits: a corner, the middle or along the bottom (styles/bag-looks.css). */
+  const place = ["corner", "middle", "bottom"].includes(design.cartDrawerSide) ? design.cartDrawerSide : "";
+  const offstage = fullBag || place === "bottom" ? { y: "100%" } : place ? { y: 24, opacity: 0 } : { x: fromLeft ? "-100%" : "100%" };
   const inside = (
           <>
             <StorefrontThemeStyle design={design} />
@@ -635,10 +640,11 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
             data-bag-full={fullBag ? "" : undefined}
             data-bag-look={bagLook || undefined} data-whole={bagLook && design?.catalogImageFit === "contain" ? "" : undefined}
             data-empty={cart.length ? undefined : ""}
-            initial={fullBag ? { y: "100%" } : { x: fromLeft ? "-100%" : "100%" }} animate={fullBag ? { y: 0 } : { x: 0 }} exit={fullBag ? { y: "100%" } : { x: fromLeft ? "-100%" : "100%" }}
+            data-bag-place={place || undefined}
+            initial={offstage} animate={{ x: 0, y: 0, opacity: 1 }} exit={offstage}
             transition={{ type: "spring", damping: 28, stiffness: 220 }}
-            className={`fm-bag fixed top-0 h-[100dvh] w-full z-[70] flex flex-col ${fromLeft || fullBag ? "left-0" : "right-0"}`}
-            style={{ ...bagHalf, maxWidth: fullBag ? "none" : cartDrawerWidth(design) }}
+            className={`fm-bag fixed z-[70] flex flex-col ${place ? "" : `top-0 h-[100dvh] w-full ${fromLeft || fullBag ? "left-0" : "right-0"}`}`}
+            style={{ ...bagHalf, maxWidth: fullBag || place ? "none" : cartDrawerWidth(design) }}
           >
             {inside}
           </m.div>
