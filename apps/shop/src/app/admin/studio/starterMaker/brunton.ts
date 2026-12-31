@@ -2,7 +2,7 @@
 // and navy paper. The headline sits straight on the photo, then a wall of products on their own colours, and a shop page in rows.
 import type { Recipe } from "./starterMaker";
 import { POLISHED, plainRow } from "./recipeParts";
-const at = (n: string) => `/starters/brunton/${n}.jpg`;
+const at = (n: string) => `/starters/brunton/clear/${n}.webp`;
 const p = (title: string, file: string, category: string, price: number, use: string, description: string, material: string, dimensions: string, choice?: [string, string[]], more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, material, dimensions, details: { "Good for": use }, ...(choice ? { options: [{ name: choice[0], values: choice[1] }] } : {}), ...more,
 });

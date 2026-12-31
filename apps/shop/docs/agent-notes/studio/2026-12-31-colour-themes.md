@@ -18,5 +18,5 @@ Julian: "give me more starter colour themes that shopowners can choose from". Pi
   contrast on every starter; `WORDS_ON_PHOTOS=only COLOURS=all node scripts/starter-check.mjs` measures words over photos in all of
   them (about 15 minutes; the automatic check takes one light and one dark theme).
 
-**Known:** some sample pictures have a background painted in (Larder's bread on red, Commission's furniture on grey), so a square
-shows in a different colour. It was so in the starters' own other colours too, and goes when a shop adds its own pictures.
+Sample pictures had a background painted in, so a square showed in other colours: fixed the same day, see
+`2026-12-31-see-through-samples.md`.

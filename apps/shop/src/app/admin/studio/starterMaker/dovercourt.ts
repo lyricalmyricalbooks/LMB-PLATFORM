@@ -2,7 +2,7 @@
 // for every starter: real photographs, plain words, and a page order of its own.
 import type { Recipe } from "./starterMaker";
 import { POLISHED, plainRow } from "./recipeParts";
-const at = (n: string) => `/starters/dovercourt/${n}.jpg`;
+const at = (n: string) => `/starters/dovercourt/clear/${n}.webp`;
 const COLOURS: Record<string, string> = { Mint: "#8fd2a1", White: "#f4f3f0", Taupe: "#a08f88", Cream: "#efece4", Rose: "#c98690", "Pale grey": "#bcbcc8", "Black print": "#232326", "White print": "#e9eaec", Red: "#d9655c", Brown: "#5a3a35" };
 const p = (title: string, file: string, category: string, price: number, colour: string, sizes: string[], fit: string, description: string, material: string, more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, material, details: { "Fit": fit },

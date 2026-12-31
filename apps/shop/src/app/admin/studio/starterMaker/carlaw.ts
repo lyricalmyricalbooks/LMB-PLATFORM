@@ -2,7 +2,7 @@
 // real photo shoot. The opening is a wall of tiles; the words stay small and plain so the colours do the work.
 import type { Recipe } from "./starterMaker";
 import { POLISHED, plainRow } from "./recipeParts";
-const at = (n: string) => `/starters/carlaw/${n}.jpg`;
+const at = (n: string) => `/starters/carlaw/clear/${n}.webp`;
 const p = (title: string, file: string, category: string, price: number, finish: string, description: string, material: string, choice?: [string, Record<string, string>], more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, material, details: { "Finish": finish },
   ...(choice ? { options: [{ name: choice[0], values: Object.keys(choice[1]) }], swatches: { [choice[0]]: choice[1] } } : {}), ...more,
