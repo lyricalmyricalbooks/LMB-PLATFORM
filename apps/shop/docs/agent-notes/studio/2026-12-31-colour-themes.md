@@ -15,7 +15,8 @@ Julian: "give me more starter colour themes that shopowners can choose from". Pi
 - The control room keeps its own list, `COLOUR_THEMES` in `control-room/starterSites.js` and the colours in `shopPicture.js`; tests hold them
   level. French names: `src/demoShop/libraryFrench.ts`.
 - To add one: `colourThemes.ts`, those two control room lists, the French name, then the pictures. `themeReadability.test.ts` checks the
-  contrast on every starter.
+  contrast on every starter; `WORDS_ON_PHOTOS=only COLOURS=all node scripts/starter-check.mjs` measures words over photos in all of
+  them (about 15 minutes; the automatic check takes one light and one dark theme).
 
 **Known:** some sample pictures have a background painted in (Larder's bread on red, Commission's furniture on grey), so a square
 shows in a different colour. It was so in the starters' own other colours too, and goes when a shop adds its own pictures.

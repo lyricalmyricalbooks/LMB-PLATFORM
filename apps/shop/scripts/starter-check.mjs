@@ -12,7 +12,8 @@
 //     shared links, and the facts Google reads on a product page.
 //
 // Then the home and About pages in every colour version: words drawn over a photo are measured against the photo itself,
-// where they really sit (4.5 to 1, or 3 to 1 for big words). WORDS_ON_PHOTOS=only runs just this part, off leaves it out.
+// where they really sit (4.5 to 1, or 3 to 1 for big words). WORDS_ON_PHOTOS=only runs just this part, off leaves it out; COLOURS=all
+// adds all twelve shared colour themes, not only a light and a dark one (run it after changing colourThemes.ts).
 //
 //   node scripts/starter-check.mjs                    every starter (CI job `shop-speed` runs it)
 //   STARTERS=aurel-editorial,starter-salon …          only these
@@ -39,6 +40,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { buildFixture, serve } from "./admin-speed-check.mjs";
 import { Frozen, limited, workThrough } from "./frozenPage.mjs";
+
+const SHARED_COLOURS = ["butter", "nightsky"];
 
 const LEFTOVER = [
   // Case kept: a leftover heading starts with "Your …"; "Complete your collection" (the bag's suggestion) is real words.
@@ -251,10 +254,15 @@ if (pending.size) console.log(`Screens not reachable in the preview shop yet:\n$
 // photographed, and the words' colour is compared with the parts of it that are hardest to read against (the worst tenth
 // of the box is left out: a twig or a highlight behind one letter doesn't make a line unreadable).
 async function wordsOnPhotos(starter) {
-  const styles = stylesFor(starter.id).map((s) => s.id);
+  // Its own colours, then a light and a dark one of the twelve every starter comes in: those leave words on a picture as
+  // they are, so two stand for all of them here. COLOURS=all measures every one (about 15 minutes for every starter).
+  const styles = stylesFor(starter.id).filter((s) => !s.shared || process.env.COLOURS === "all" || SHARED_COLOURS.includes(s.id)).map((s) => s.id);
   await Promise.all(SIZES.map(async (size) => {
     const context = await openWindow(size);
-    await Promise.all((styles.length ? styles : [""]).map(async (style) => {
+    // Four colours at once: opening all sixteen together left a page waiting past its limit.
+    const waiting = styles.length ? [...styles] : [""];
+    const inTurn = async (measure) => { for (let style = waiting.shift(); style !== undefined; style = waiting.shift()) await measure(style); };
+    await Promise.all(Array.from({ length: 4 }, () => inTurn(async (style) => {
       const page = await context.newPage();
       await page.goto(`${base}/demo.html?starter=${starter.id}&frame=1${style ? `&style=${style}` : ""}`);
       await page.waitForSelector("header", { timeout: 60000 });
@@ -337,7 +345,7 @@ async function wordsOnPhotos(starter) {
         await page.evaluate(() => document.getElementById("no-words")?.remove());
       }
       await page.close();
-    }));
+    })));
     await context.close();
   }));
 }
