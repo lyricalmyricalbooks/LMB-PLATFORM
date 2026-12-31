@@ -514,14 +514,21 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     || (ENDED.has(row.status) && !deleted);
 
   /** Takes Stripe's subscription onto the row. For one of Stripe's events: null when the row already holds something newer. */
+  // Known from its first plan on (`neverOpen`); a row from before that was written has started once and never more.
+  const neverOpened = (row) => row?.neverOpen ?? (row?.starts ?? 1) <= 1;
   async function sync(shopId, sub, what, event = null) {
     const fields = fromSubscription(sub);
     if (!fields.plan) delete fields.plan;
-    if (!event) return save(shopId, fields, what);
+    // Stripe ends a plan whose first bill isn't paid within a day. A shop that has never been open isn't closing: it
+    // waits for its first card like a trial that ran out, and a card starts its plan again (cardNowPays).
+    const taken = (row) => ({
+      ...fields, ...(fields.status === "incomplete_expired" && neverOpened(row) ? { access: "paused" } : {}), ...(fields.access === "open" && row?.neverOpen ? { neverOpen: false } : {}),
+    });
+    if (!event) return save(shopId, taken, what);
     if (event.created !== null) fields.lastEvent = { subscriptionId: event.subscriptionId, created: event.created };
     // Looked at again as the row is written: a newer event handled at the same moment keeps its state.
     let older = false;
-    const saved = await save(shopId, (row) => { older = olderEvent(row, event); return older ? null : fields; }, what);
+    const saved = await save(shopId, (row) => { older = olderEvent(row, event); return older ? null : taken(row); }, what);
     return older ? null : saved;
   }
 
@@ -754,12 +761,14 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
    * first bill is paid. Every Stripe call is keyed on `key`, so a retry of the same change repeats nothing.
    */
   async function cardNowPays(shopId, card, { key, what, customer = {}, subscription = {} }) {
-    const row = await subscriptions.get(shopId);
+    let row = await subscriptions.get(shopId);
     await call("POST", `/v1/customers/${row.customerId}`, { params: { invoice_settings: { default_payment_method: card.id }, ...customer }, idempotencyKey: `${key}-customer` });
     // A saved card made primary brings no address of its own, but the account may have one from an earlier shop.
     if (!subscription.automatic_tax && (await taxLocated(row))) subscription = { ...subscription, automatic_tax: { enabled: true } };
     let sub = null;
     let reopened = false;
+    // A new shop whose first bill waited too long (sync): the card starts its plan afresh, and pays its first bill below.
+    if (row.status === "incomplete_expired" && row.access === "paused") row = await api.reopen({ shopId });
     if (row.subscriptionId && !ENDED.has(row.status)) {
       sub = await call("POST", `/v1/subscriptions/${row.subscriptionId}`, { params: { default_payment_method: card.id, ...subscription }, idempotencyKey: `${key}-subscription` });
       // A trial that ended without a card paused the plan: the card opens the shop again, billed from today.
@@ -775,7 +784,13 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       }
     }
     await save(shopId, (saved) => ({ card, hasCard: true, cardChanges: (saved.cardChanges ?? 0) + 1 }), null);
-    const result = sub ? await sync(shopId, sub, what) : await subscriptions.get(shopId);
+    let result = sub ? await sync(shopId, sub, what) : await subscriptions.get(shopId);
+    // Stripe has given up on the bill that paused this shop, so nothing would try the new card on it. A decline changes
+    // nothing: the card is saved and the bill waits under Pay now, as before.
+    if (result.status === "unpaid") {
+      const paid = await hub.payNow({ shopId }).catch((failure) => { if (failure instanceof BillingError) return null; throw failure; });
+      if (paid?.paid) { result = await subscriptions.get(shopId); reopened = result.access === "open"; }
+    }
     // The press hears about it (25.2, 25.3): a card that reopened a paused shop says so; any other new card that now
     // pays is a safety notice, so a change they didn't make doesn't go unseen.
     await notify(shopId, reopened ? "shop-reopened" : "card-changed", { card: cardWords(card) }, `${key}-${reopened ? "reopened" : "card-changed"}`);
@@ -955,6 +970,11 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         // The fee this plan started on, which it keeps (ownPrice).
         feeCents,
         seasonPause: null, endsByUs: false,
+        // Not open yet, and not for a first try whose card was declined either (sync).
+        neverOpen: !trial && (!existing?.subscriptionId || (existing.status === "incomplete_expired" && neverOpened(existing))),
+        // A shop that paid as it sold and closed comes back on this monthly plan: its old terms are over, or its own
+        // cancel would keep ending them and never this plan.
+        ...(existing?.payAsYouSell ? { paymentWay: "monthly", paymentWayFrom: at(), payAsYouSell: null } : {}),
         paidFrom: existing?.subscriptionId && !trial ? paidFromWhenBack(existing, at()) : null,
         ...invited,
         // The language is the person's, like setEmailLanguage: one chosen now is the account's; none keeps the account's.
@@ -962,6 +982,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         // A second shop of an account billed in Quebec writes in French too (hub.js saveBillingDetails sets it per account).
         ...(existing?.province === undefined ? provinceOf(others, customer.customerId) : {}),
       }, trial ? "trial-started" : "plan-started");
+      if (existing?.payAsYouSell && (await registry.getShop(shopId))) await registry.updateShop(shopId, { payAsYouSell: null });
       // After the plan is saved, never before: a start that stopped in between would ask Stripe again without the trial,
       // under the same key, and be refused for a day. Stopped here instead, the next ask finds the plan and marks it.
       if (trial) await markTrialUsed(account.accountId);
@@ -1051,6 +1072,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
      */
     async endPlan({ shopId }) {
       const row = await rowFor(shopId);
+      // A plan that never had its first payment waits as paused (sync); closing, it has ended.
+      if (row.status === "incomplete_expired" && row.access === "paused") return save(shopId, { access: "closed" }, "plan-ended");
       if (ENDED.has(row.status)) return row;
       // The closing sends its own email, with the same news and the day it is deleted, so Stripe's event sends no second one.
       await save(shopId, { closedPlanId: row.subscriptionId }, null);
@@ -1091,6 +1114,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       const row = await subscriptions.get(shopId);
       if (!row?.accountId || !row.billingEmail) throw new BillingError(404, "This shop has no plan to start again. Ask us and we'll open it for you.");
       if (!ENDED.has(row.status)) return row;
+      // Paying as they sell with no subscription is how that way works, not a plan that ended.
+      if (row.paymentWay === "payAsYouSell" && !(payAsYouSellEnds(row) && now() >= Date.parse(payAsYouSellEnds(row)))) return row;
       // Closed by Colophon (control-room/closure.js): paying doesn't open it, so nothing is taken.
       if ((await registry.getShop(shopId))?.closure) throw new BillingError(409, "We closed this shop, so starting a plan won't open it. Write to us and we'll look at it with you.");
       return api.startTrial({ account: { accountId: row.accountId, email: row.billingEmail }, shopId, pressName: row.pressName ?? "", ...(isPlan(row.plan) ? { plan: row.plan } : {}) });
@@ -1643,6 +1668,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     async runningCostAlerts({ month, soFar = {}, monthEnd = {} }) {
       await freshFees();
       const sent = [];
+      const failed = [];
       const home = homeCurrency(settings);
       // A press billed in US dollars: the cost so far (in the home currency) at the latest rate this month.
       const rates = new Map();
@@ -1663,11 +1689,17 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         const projected = fee + Math.round(running * rate);
         if (projected <= limit) continue;
         const words = { projected: moneyText(projected, cur(row)), limit: moneyText(limit, cur(row)) };
-        await notify(row.shopId, "bill-heads-up", { month: monthWords(month), ...words }, `${row.shopId}/bill-heads-up/${month}`);
-        // `headsUp` goes on the shop's own plan document too (shopPlan.js), so its admin shows it on the Alerts page.
-        await save(row.shopId, (saved) => ({ costAlert: { ...(saved.costAlert ?? {}), sentFor: month, headsUp: { month, projectedCents: projected, limitCents: limit, ...words } } }), "bill-heads-up-sent");
-        sent.push(row.shopId);
+        // One shop's trouble (an email that can't go, a record that can't be written) never keeps the others from hearing.
+        try {
+          await notify(row.shopId, "bill-heads-up", { month: monthWords(month), ...words }, `${row.shopId}/bill-heads-up/${month}`);
+          // `headsUp` goes on the shop's own plan document too (shopPlan.js), so its admin shows it on the Alerts page.
+          await save(row.shopId, (saved) => ({ costAlert: { ...(saved.costAlert ?? {}), sentFor: month, headsUp: { month, projectedCents: projected, limitCents: limit, ...words } } }), "bill-heads-up-sent");
+          sent.push(row.shopId);
+        } catch (failure) {
+          failed.push(`${row.shopId}: ${failure.message}`);
+        }
       }
+      if (failed.length) throw new Error(`The bill heads-ups went out, but ${failed.length} shop${failed.length > 1 ? "s" : ""} had trouble: ${failed.join("; ")}`);
       return sent;
     },
 

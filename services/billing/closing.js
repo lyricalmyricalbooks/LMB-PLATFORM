@@ -189,7 +189,11 @@ export function createClosingSweep({ registry, auditLog, billing, email, project
     return next;
   }
 
+  /** Its owner asked to open it again and the first bill waits for a card: Stripe ends that by itself within a day. */
+  const opening = (shop) => shop.billing?.status === "incomplete";
+
   async function remove(shop, closing) {
+    if (opening(shop)) return;
     if (!(await runHooks(shop, closing, "beforeDelete"))) return;
     closing = (await registry.getShop(shop.shopId)).closing;
     if (!deletionAllowed(closing, now())) throw new DeletionRefused(`${shop.shopId} isn't due for deletion`);
@@ -227,6 +231,7 @@ export function createClosingSweep({ registry, auditLog, billing, email, project
     let closing = shop.closing;
     if (closing?.stage === "deleted") return closing;
     if (shop.billing?.access === "open") throw new DeletionRefused("This shop has a plan again, so it isn't deleted.");
+    if (opening(shop)) throw new DeletionRefused("Its owner has just asked to open it again and is paying for it. If they don't, it can be deleted tomorrow.");
     if (!deletionAllowed(closing, now())) throw new DeletionRefused("This shop isn't due for deletion yet.");
     if (!(await runHooks(shop, closing, "beforeDelete"))) {
       throw new DeletionRefused(`Not yet: ${(await registry.getShop(shopId)).closing.problem}`);

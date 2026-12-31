@@ -646,5 +646,16 @@ export function mergeSettingDoc(baseJson, remoteJson, local, { deep = false } = 
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
   if (!isObj(base) || !isObj(remote) || !isObj(local)) return { value: local, merged: false, conflicts: [] };
   const { value, conflicts } = mergeMetadata(base, remote, local);
-  return { value, merged: true, conflicts };
+  // A named group inside the document (the Tax Centre's settings, its sent returns, its limits) holds many separate
+  // answers: taken whole, one device's new exchange rate put back the tax return another had just marked sent. So a
+  // group merges answer by answer. A catalog item is one thing with a title, and stays whole.
+  const groups = Object.keys(value).filter(k => isObj(base[k]) && isObj(remote[k]) && isObj(local[k])
+    && ![base[k], remote[k], local[k]].some(v => 'title' in v));
+  const kept = conflicts.filter(c => !groups.includes(c.key));
+  for (const key of groups) {
+    const m = mergeDeep(base[key], remote[key], local[key], `metadata.${key}`);
+    value[key] = m.value;
+    kept.push(...m.conflicts);
+  }
+  return { value, merged: true, conflicts: kept };
 }

@@ -102,6 +102,7 @@ import {
   normalizeRecurring,
   rateSchedule,
   recurringDueCharges,
+  recurringLineId,
   recurringStatus,
   relativeDayLabel,
   summarizeRecurring,
@@ -176,7 +177,7 @@ function _tcRecurringLine(sub, charge) {
   const baseAmount = fxRate.missing ? null : roundCents(chargeAmount * fxRate.rate);
 
   return {
-    id: Date.now() + Math.random(),
+    id: sub.id && charge.monthKey ? recurringLineId(sub, charge.monthKey) : Date.now() + Math.random(),
     desc: sub.desc + ' (Recurring)',
     cat: sub.cat,
     currency: origCur,

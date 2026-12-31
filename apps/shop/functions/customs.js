@@ -54,7 +54,8 @@ function customsItems(order, books, defaultOrigin) {
     const variant = item.variantId ? (book.variants || []).find(v => v.id === item.variantId) || null : null;
     // Plan 10.4: a blank box means what this kind of product ships as; a printed book (no kind) is as before.
     const kind = kindShipping(book);
-    const grams = copyGrams(variant?.weight) ?? copyGrams(book.weight);
+    // A set or a made-up line has no weight of its own on the product: what the order worked out for one copy is.
+    const grams = copyGrams(variant?.weight) ?? copyGrams(book.weight) ?? copyGrams(item.weightGrams);
     const unit = Number(item.basePrice ?? item.price) || 0;
     const addOns = (item.addOns || []).reduce((sum, a) => sum + (Number(a.price) || 0), 0);
     const lineValue = Math.max(0.01, Math.round((unit + addOns) * quantity * ratio * 100) / 100);

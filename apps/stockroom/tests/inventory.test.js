@@ -287,6 +287,29 @@ describe('deduplicateDirectConsignmentSales', () => {
     deduplicateDirectConsignmentSales(s);
     expect(s.hist).toHaveLength(3);
   });
+
+  it('keeps a direct sale that has its own id, however alike the store sale is', () => {
+    const s = state({
+      hist: [
+        { qty: 1, price: 24, date: '2026-10-15', chan: 'Direct', sheetsId: 'evt-d1', recordedAt: '2026-10-15T15:00:00.000Z' },
+        { qty: 1, price: 24, date: '2026-04-01', chan: 'Direct', sheetsId: 'evt-d2' }, // filled in after the fact: no time
+        { qty: 1, price: 24, date: '2026-04-01', chan: 'Consignment', consignmentLink: true, sheetsId: 'evt-a' }
+      ]
+    });
+    deduplicateDirectConsignmentSales(s);
+    expect(s.hist.map(h => h.sheetsId)).toEqual(['evt-d1', 'evt-d2', 'evt-a']);
+  });
+
+  it('still drops a copy that carries the store sale\'s own id', () => {
+    const s = state({
+      hist: [
+        { qty: 1, price: 24, date: '2026-04-01', chan: 'Consignment', consignmentLink: true, sheetsId: 'evt-a' },
+        { qty: 1, price: 24, date: '2026-04-01', chan: 'Direct', sheetsId: 'evt-a' }
+      ]
+    });
+    deduplicateDirectConsignmentSales(s);
+    expect(s.hist).toHaveLength(1);
+  });
 });
 
 describe('recalculateBookStatsFromHistory', () => {

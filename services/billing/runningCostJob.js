@@ -63,14 +63,19 @@ export async function storageFor({ rows, month, meters = null }) {
 export async function runRunningCosts({ billing, registry, meters = null, reader = null, now = () => new Date() }) {
   const today = now();
   const rows = (await registry.listShops()).filter((row) => row.testShop !== true);
+  // Each of the three does its work whatever happens to the one before it: a shop Stripe refuses to bill must not cost
+  // every other shop its heads-up. The run still fails at the end, with every reason, so it's seen.
+  const trouble = [];
+  const each = (work, otherwise) => work().catch((failure) => { trouble.push(failure.message); return otherwise; });
   let billed = null;
   if (today.getUTCDate() >= BILL_FROM_DAY) {
     const month = previousMonth(today.getTime());
-    billed = await billing.billRunningCosts({ month, costs: await costsFor({ rows, month, meters, reader, final: true }) });
+    billed = await each(async () => billing.billRunningCosts({ month, costs: await costsFor({ rows, month, meters, reader, final: true }) }), null);
   }
   const thisMonth = monthOf(today);
-  const told = await billing.runningCostAlerts({ month: thisMonth, soFar: await costsFor({ rows, month: thisMonth, meters, reader }), monthEnd: await monthEndsFor({ rows, month: thisMonth, meters, now: today.getTime() }) });
-  const filesNoted = billing.storageNotes ? await billing.storageNotes({ month: thisMonth, storage: await storageFor({ rows, month: thisMonth, meters }) }) : [];
+  const told = await each(async () => billing.runningCostAlerts({ month: thisMonth, soFar: await costsFor({ rows, month: thisMonth, meters, reader }), monthEnd: await monthEndsFor({ rows, month: thisMonth, meters, now: today.getTime() }) }), []);
+  const filesNoted = billing.storageNotes ? await each(async () => billing.storageNotes({ month: thisMonth, storage: await storageFor({ rows, month: thisMonth, meters }) }), []) : [];
+  if (trouble.length) throw new Error(trouble.join(" "));
   return {
     summary: `${billed ? `${billed.month}: billed ${billed.billed.length}, waiting for costs ${billed.missing.length}${billed.waiting?.length ? `, waiting for the exchange rate ${billed.waiting.length}` : ""}` : `bills from day ${BILL_FROM_DAY}`}; heads-ups sent ${told.length}${filesNoted.length ? `; files notes ${filesNoted.length}` : ""}`,
     billed, told, filesNoted,

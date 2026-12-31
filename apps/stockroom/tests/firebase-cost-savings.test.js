@@ -75,9 +75,19 @@ describe('writes skipped when nothing changed', () => {
   it('a merged setting unchanged since it was loaded or saved is not re-sent', () => {
     const start = src.indexOf('async function writeMergedSetting(');
     const body = src.slice(start, src.indexOf('\n}', start));
-    const skip = body.indexOf("if (_settingsBase[key] === localJson) return data;");
+    const skip = body.indexOf("if (_settingsBase[key] === localJson && !_settingsOutbox.has(key)) return data;");
     expect(skip).toBeGreaterThan(-1);
-    expect(skip).toBeLessThan(body.indexOf('getDocFromServer'));
+    expect(skip).toBeLessThan(body.indexOf('sendSetting('));
+  });
+
+  it('a change waiting on this device is looked for whether or not Firestore has the setting', () => {
+    for (const name of ['_fbLoadSettings', '_fbLoadCatalog']) {
+      const start = src.indexOf(`window.${name} = async`);
+      const body = src.slice(start, src.indexOf('\n};', start));
+      const global = body.slice(body.indexOf('if (useGlobalStore('), body.indexOf('\n    }\n'));
+      expect(global.match(/return /g)).toHaveLength(2);
+      expect(global.match(/return safeParse\(await withWaitingSetting\(/g)).toHaveLength(2);
+    }
   });
 
   it('the book-owner map is only written when the server copy differs', () => {

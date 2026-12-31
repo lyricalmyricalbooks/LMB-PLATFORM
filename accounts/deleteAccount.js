@@ -29,6 +29,8 @@ import { createHash } from "node:crypto";
 import { personOf, SignupError } from "../signup/signup.js";
 
 const CLOSED = new Set(["closed", "deleted", "deleting"]);
+/** Closed, or on its way to being deleted (services/billing/closing.js), with no plan starting again: nobody has to run it. */
+const isOver = (row) => CLOSED.has(row?.status) || (CLOSED.has(row?.closing?.stage) && row.billing?.access !== "open" && row.billing?.status !== "incomplete");
 const normal = (email) => String(email ?? "").trim().toLowerCase();
 
 /**
@@ -72,10 +74,13 @@ export function createAccountDeletion({ accounts, memberships, registry, shopDat
     return shops;
   }
 
+  /** The shop's other owners on its team, the longest there first. */
+  const otherOwners = async (shop, person) => (await memberships.listByShop(shop.shopId)).filter((m) => m.role === "owner" && normal(m.email) !== person.email)
+    .sort((a, b) => String(a.addedAt ?? "").localeCompare(String(b.addedAt ?? "")));
+
   /** True when someone else would still own the shop after this person goes. */
   async function anotherOwner(shop, person) {
-    const others = (await memberships.listByShop(shop.shopId)).filter((m) => m.role === "owner" && normal(m.email) !== person.email);
-    return others.length > 0 || (shop.row?.ownerEmail && normal(shop.row.ownerEmail) !== person.email);
+    return (await otherOwners(shop, person)).length > 0 || (shop.row?.ownerEmail && normal(shop.row.ownerEmail) !== person.email);
   }
 
   /** What deleting would do, for the page to show before the person confirms. */
@@ -84,7 +89,7 @@ export function createAccountDeletion({ accounts, memberships, registry, shopDat
     const shops = await shopsOf(person);
     const blockers = [];
     for (const shop of shops) {
-      if (shop.role !== "owner" || CLOSED.has(shop.status)) continue;
+      if (shop.role !== "owner" || isOver(shop.row)) continue;
       if (!(await anotherOwner(shop, person))) blockers.push({ shopId: shop.shopId, pressName: shop.pressName });
     }
     // A shop still being made: its trial began at sign-up, and the shop maker will make it with this person as its only
@@ -118,6 +123,11 @@ export function createAccountDeletion({ accounts, memberships, registry, shopDat
     // The teams first: once off a shop's members, the shop's own rules refuse this person.
     const shops = await shopsOf(person);
     for (const shop of shops) {
+      // The shop's own owner address is a way in by itself (accounts.js roleIn): it goes to an owner who stays.
+      if (normal(shop.row?.ownerEmail) === person.email) {
+        const [next] = await otherOwners(shop, person);
+        if (next) await registry.updateShop(shop.shopId, { ownerEmail: normal(next.email) });
+      }
       await shopData.remove(shop.shopId, `members/${person.email}`);
       await memberships.remove(shop.shopId, person.email);
       await log(shop.shopId, "member-deleted-account", { email: person.email, role: shop.role });

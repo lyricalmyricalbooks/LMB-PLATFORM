@@ -1,3 +1,4 @@
+import { recurringLineId } from '../src/lib/recurring.js';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -493,5 +494,12 @@ describe('recurring subscriptions panel markup', () => {
     expect(html).toContain('addRecurringRateChange()');
     expect(taxcentre).toContain('function addRecurringRateChange');
     expect(taxcentre).toContain('function removeRecurringRateChange');
+  });
+});
+
+describe('one line per charge', () => {
+  it('is the same id on every device, and another for the next period', () => {
+    expect(recurringLineId({ id: 'rec1' }, '2027-01')).toBe('rec-rec1-2027-01');
+    expect(recurringLineId({ id: 'rec1' }, '2027-02')).not.toBe(recurringLineId({ id: 'rec1' }, '2027-01'));
   });
 });

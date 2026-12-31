@@ -36,6 +36,11 @@ describe("customs by product kind", () => {
     expect(c.tariff_number).toBe("6109.10");
   });
 
+  it("a set weighs what the order worked out, not what a single one of its kind would", () => {
+    const [item] = customsItems(order(line("set", { quantity: 2, weightGrams: 180 })), { set: { title: "Zine set", weight: "" } }, "CA");
+    expect(item.net_weight).toBe("360.0");
+  });
+
   it("another kind has no tariff code to guess: the form goes without one", () => {
     const [item] = customsItems(order(line("o")), { o: { kind: "other" } }, "CA");
     expect(item.description).toBe("Merchandise");

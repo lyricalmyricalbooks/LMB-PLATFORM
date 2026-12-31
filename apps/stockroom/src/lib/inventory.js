@@ -194,6 +194,11 @@ export function buildOrderTimeline(s, book) {
 // behavior is unchanged: pass 1 prefers an exact same-date match, and pass 2 falls back
 // to a qty+price match on any date for consignment sales still without a partner. Each
 // consignment sale consumes at most one direct duplicate across both passes.
+//
+// Only a row from before sales had an identity can be such a copy. Every sale recorded now carries its own `sheetsId`
+// (and a time), so a row with one is a sale somebody made: the same copies at the same price as a store's sale is
+// ordinary, and dropping it would lose the sale, its money and its stock. A copy that shares the store sale's own id
+// is still the same sale.
 /** @param {BookState} s */
 export function deduplicateDirectConsignmentSales(s) {
   if (!s || !Array.isArray(s.hist)) return;
@@ -211,6 +216,7 @@ export function deduplicateDirectConsignmentSales(s) {
   if (consignmentSales.length === 0) return;
 
   const toRemove = new Set();
+  const storeIds = new Set(consignmentSales.map(c => c.sheetsId).filter(Boolean));
 
   // ⚡ Bolt Optimization: findDuplicate used to re-scan the ENTIRE history array
   // for every consignment sale (twice — once per pass), an O(hist × consignments)
@@ -227,6 +233,7 @@ export function deduplicateDirectConsignmentSales(s) {
     if (h.consignmentLink || h.gratuity || h.voided) return;
     const chan = (h.chan && h.chan.trim()) ? h.chan : 'Direct';
     if (chan !== 'Direct') return;
+    if (h.recordedAt || (h.sheetsId && !storeIds.has(h.sheetsId))) return;
     let qtyList = byQty.get(h.qty);
     if (!qtyList) { qtyList = []; byQty.set(h.qty, qtyList); }
     qtyList.push(idx);

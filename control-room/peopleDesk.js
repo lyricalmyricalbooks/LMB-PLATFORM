@@ -21,7 +21,7 @@ import { ControlError, adminOf } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
 import { kindWords } from "./shopEmails.js";
 import { shopEnded } from "./closure.js";
-import { EVERYBODYS, MOST_BLOCKED, blockFor, blockId, readBlock } from "../signup/blockList.js";
+import { MOST_BLOCKED, blockFor, blockId, isEverybodys, readBlock } from "../signup/blockList.js";
 import { waitingRow, waits } from "../services/email/waiting.js";
 import { HIDDEN, MAX_COPY } from "../services/email/index.js";
 
@@ -158,7 +158,7 @@ export function createPeopleDesk({ admins, registry, accounts, memberships, team
       if (!asked) throw new ControlError(400, "Type an email address, or a domain like example.com.");
       const reason = typeof why === "string" ? why.replace(/\s+/g, " ").trim().slice(0, 300) : "";
       if (reason.length < 4) throw new ControlError(400, "Say why in a few words. They don’t see it.");
-      if (asked.what === "domain" && EVERYBODYS.has(asked.value)) throw new ControlError(409, `Half the world’s email is at ${asked.value}. Block the one address instead.`);
+      if (asked.what === "domain" && isEverybodys(asked.value)) throw new ControlError(409, `Thousands of people’s email is at ${asked.value}. Block the one address instead.`);
       const id = blockId(asked);
       const item = { id, ...asked, why: reason, at: at(), by };
       if (admins.some((address) => blockFor([item], address)) || (platformDomain && blockFor([item], `x@${platformDomain}`))) throw new ControlError(409, "That would shut you out too.");
