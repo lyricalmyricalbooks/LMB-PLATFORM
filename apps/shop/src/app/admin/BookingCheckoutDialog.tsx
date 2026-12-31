@@ -1,6 +1,6 @@
 // Unified appointment + retail checkout modal (Bookings Plan 5, Phase 2).
 import { useEffect, useMemo, useState } from "react";
-import { collection, getDocs, limit, query } from "firebase/firestore";
+import { collection, getDocs } from "firebase/firestore";
 import { CheckCircle2, Minus, Plus, Repeat, ShoppingBag, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { db } from "../../lib/firebase";
@@ -8,16 +8,9 @@ import { balanceDue, type BookingService } from "../../shared/bookingTimes";
 import { calculateDeskCheckout, deskTaxAt, validateSplitTenders, type CheckoutRetailItem, type CheckoutTender, type TenderMethod } from "../../shared/bookingCheckout";
 import { bookingsAdmin, type Booking } from "./bookingsApi";
 import { moneyText } from "./bookingsView";
+import { deskCatalog, type DeskProduct } from "./deskCatalog";
 import { MONEY_SIGN } from "./moneySign";
 import { GhostButton, PrimaryButton, SearchField, SecondaryButton, SelectField, StatusBadge, TextField } from "./riso/components";
-
-type CatalogItem = {
-  id: string;
-  title: string;
-  priceMinor: number;
-  stock: number | null;
-  taxable: boolean;
-};
 
 const TENDER_LABELS: Record<TenderMethod, string> = {
   cash: "Cash",
@@ -39,7 +32,7 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
   onCompleted?: () => void;
   onRebook?: (weeks: number) => void;
 }) {
-  const [catalog, setCatalog] = useState<CatalogItem[]>([]);
+  const [catalog, setCatalog] = useState<DeskProduct[]>([]);
   const [search, setSearch] = useState("");
   const [addedExtraIds, setAddedExtraIds] = useState<string[]>([]);
   const [retailItems, setRetailItems] = useState<CheckoutRetailItem[]>([]);
@@ -56,26 +49,8 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
 
   useEffect(() => {
     let active = true;
-    getDocs(query(collection(db, "books"), limit(100)))
-      .then((snap) => {
-        if (!active) return;
-        const rows: CatalogItem[] = [];
-        for (const d of snap.docs) {
-          const data = d.data() || {};
-          if (data.active === false || data.archived === true) continue;
-          const priceMinor = Math.max(0, Math.round(Number(data.price || 0) * 100));
-          if (!data.title || priceMinor <= 0) continue;
-          rows.push({
-            id: d.id,
-            title: String(data.title),
-            priceMinor,
-            stock: typeof data.stock === "number" ? data.stock : null,
-            taxable: data.taxable !== false,
-          });
-        }
-        rows.sort((a, b) => a.title.localeCompare(b.title));
-        setCatalog(rows);
-      })
+    getDocs(collection(db, "books"))
+      .then((snap) => { if (active) setCatalog(deskCatalog(snap.docs.map((d) => ({ ...d.data(), id: d.id })))); })
       .catch(() => {});
     return () => { active = false; };
   }, []);
@@ -138,7 +113,7 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
     return list.slice(0, 6);
   }, [catalog, search]);
 
-  const addRetail = (item: CatalogItem) => {
+  const addRetail = (item: DeskProduct) => {
     setRetailItems((prev) => {
       const idx = prev.findIndex((p) => p.id === item.id);
       if (idx >= 0) {
