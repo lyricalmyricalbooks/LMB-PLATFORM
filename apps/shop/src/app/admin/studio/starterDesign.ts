@@ -190,8 +190,11 @@ const BOTH: Record<string, { lead: LeadSide; services?: { eyebrow?: string; titl
 
 /** The services design: product rows become the price list and the time picker, and hours go before the sign-up band. */
 function servicesVersion<T>(theme: T): T {
+  // A starter with its own bookings pages (31 December 2026) uses those in place of its product pages.
+  const booked = (theme as any)?.content?.bookings;
   const sections: Record<string, unknown[]> = {};
   for (const [id, list] of Object.entries(presetSections(theme as any))) {
+    if (booked?.sections?.[id]) { sections[id] = booked.sections[id]; continue; }
     let swapped = 0;
     const next: any[] = [];
     // A starter made for bookings has its own price list or classes: its product rows only step aside.
@@ -215,7 +218,8 @@ function servicesVersion<T>(theme: T): T {
   // Nothing to buy: the header starts without a bag (Studio › Style › Header shows it again), and nothing ships, so the
   // starter's Shipping & returns page stays out (About and Contact still come).
   const pages = Array.isArray(t.content?.starterPages) ? { starterPages: t.content.starterPages.filter((p: string) => p !== "shipping") } : {};
-  return { ...t, global: { ...(t.global || {}), hideCartButton: true }, content: { ...(t.content || {}), sections, ...pages } } as T;
+  const { bookings: _used, ...content } = t.content || {};
+  return { ...t, global: { ...(t.global || {}), hideCartButton: true, ...(booked?.notice ? { announcementText: booked.notice } : {}) }, content: { ...content, sections, ...pages } } as T;
 }
 
 /** The Both design: the lead half as its own design, with one row from the other half after its last row. */
@@ -226,7 +230,9 @@ function bothVersion<T>(theme: T, lead?: LeadSide | null): T {
   // Made for both (Salon and Workshop, 23 December 2026): its home page has a booking row and a product row of its own.
   const home = presetSections(t).heroPage || [];
   if (side === recipe.lead && home.some((s: any) => isBooking(s)) && home.some((s: any) => PRODUCT_SECTIONS.has(s.type))) return theme;
-  const base: any = side === "services" ? servicesVersion(theme) : goodsVersion(theme);
+  // Both keeps the product pages: the bookings pages are only for a shop with nothing to sell.
+  const { bookings: _only, ...both } = t.content || {};
+  const base: any = side === "services" ? servicesVersion({ ...t, content: both }) : goodsVersion(theme);
   const sections: Record<string, unknown[]> = {};
   for (const [id, list] of Object.entries(presetSections(base))) {
     const next: any[] = [...list];

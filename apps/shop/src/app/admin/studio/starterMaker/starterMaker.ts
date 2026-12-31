@@ -23,8 +23,14 @@ export type Recipe = {
   /** A business that mostly takes bookings: a short shelf of products is the real thing, so it needs 8, in 3 categories. */
   shortShelf?: boolean;
   products: Record<string, unknown>[];
+  /** What the sample shop sells, taken from any recipe's `products` (its own included) as [starter id, title, category].
+   *  It keeps each starter from reading as one trade; recipes.ts fills it in. */
+  mix?: [string, string, string][];
   pages: Record<string, { type: string; settings: Record<string, unknown>; own?: boolean }[]>;
   starterPages: string[];
+  /** The website for a shop that only does bookings and classes: the pages that replace the product ones, and its
+   *  top line. Same parts and layout as the recipe's own pages, so it still looks like itself. */
+  bookings?: { notice: string; pages: Record<string, { type: string; settings: Record<string, unknown> }[]> };
   /** The sample shop's own menus (header links, footer groups); a real shop's follow its pages. */
   menus?: Record<string, unknown>;
   /** The order of the sample categories, when it isn't the products' own. */
@@ -112,11 +118,12 @@ function checkoutCorners(r: Recipe) {
 export function themeFrom(r: Recipe, frame: Parts, roles: Record<string, string> = {}) {
   const c = r.colours;
   const body = r.fonts.body;
+  const made = (pages: Recipe["pages"]) => Object.fromEntries(Object.entries(pages).map(([page, list]) => [page, list.map((x) => ({ type: x.type, settings: { textTransform: "none", ...x.settings }, ...(x.own ? { own: true } : {}) }))]));
   return {
     id: r.id, name: r.name, mood: r.mood, palettePreset: "warehouse", font: body, buttonStyle: "solid", productCardStyle: "minimal",
     productHoverEffect: "zoom", imageAspectRatio: r.shape.photo, productColumnsDesktop: r.shape.columns, productColumnsMobile: 2, cardRadius: r.shape.corners,
     productCTA: "Add to bag", catalogLayoutStyle: "modern", showCatalogControls: true, homeLayoutTemplate: "starter-warehouse",
-    content: { starterPages: r.starterPages, sampleBrand: r.brand, sampleProducts: r.products, ...(r.sizeGuide ? { sizeGuide: r.sizeGuide } : {}), ...(r.menus ? { sampleMenus: r.menus } : {}), ...(r.shelves ? { sampleShelves: r.shelves } : {}), sections: Object.fromEntries(Object.entries(r.pages).map(([page, list]) => [page, list.map((x) => ({ type: x.type, settings: { textTransform: "none", ...x.settings }, ...(x.own ? { own: true } : {}) }))])), productBlocks: [{ type: "tag" }, { type: "heading" }, { type: "price" }, { type: "formats" }, { type: "buy" }, { type: "details" }] },
+    content: { starterPages: r.starterPages, sampleBrand: r.brand, sampleProducts: r.products, ...(r.sizeGuide ? { sizeGuide: r.sizeGuide } : {}), ...(r.menus ? { sampleMenus: r.menus } : {}), ...(r.shelves ? { sampleShelves: r.shelves } : {}), sections: made(r.pages), ...(r.bookings ? { bookings: { notice: r.bookings.notice, sections: made(r.bookings.pages) } } : {}), productBlocks: [{ type: "tag" }, { type: "heading" }, { type: "price" }, { type: "formats" }, { type: "buy" }, { type: "details" }] },
     global: {
       ...roles, ...HOUSE, sectionReveal: "", smallPrintCase: "none", smallPrintTracking: 0, smallPrintMinSize: 13, pdpMetaSize: 14, cartLabel: "Bag", soldOutLabel: "Sold out", buttonIcons: false, announcementCase: "none", announcementTracking: 0, announcementWeight: 500, announcementFontSize: 14, catalogTitleTransform: "none", catalogHeadingCase: "none", templateHeadingCase: "none",
       headerLayout: frame.header, pdpLayout: frame.product, cardDesign: frame.card, shopPageLayout: frame.shop, footerDesign: frame.footer, cartDrawerSide: frame.bag,

@@ -25,4 +25,18 @@ import { CALLOWAY } from "./calloway";
 import { ASHDOWN } from "./ashdown";
 import { MERRIN } from "./merrin";
 
-export const RECIPES: Recipe[] = [CARLAW, DOVERCOURT, TOBIN, NORTHLINE, PALMERSTON, WABASH, RUSHTON, HADDON, PELLERIN, OSLER, LISGAR, MARCHMOUNT, BRUNTON, TARLOW, TILBROOK, GARRICK, HALFPENNY, SECOND_DRUM, ORDWAY, HOLLIN, CALLOWAY, ASHDOWN, MERRIN];
+const OWN: Recipe[] = [CARLAW, DOVERCOURT, TOBIN, NORTHLINE, PALMERSTON, WABASH, RUSHTON, HADDON, PELLERIN, OSLER, LISGAR, MARCHMOUNT, BRUNTON, TARLOW, TILBROOK, GARRICK, HALFPENNY, SECOND_DRUM, ORDWAY, HOLLIN, CALLOWAY, ASHDOWN, MERRIN];
+
+/** A mixed shelf borrows from what each recipe lists as its own, never from another mix. */
+export function withMix(r: Recipe, all: Recipe[]): Recipe {
+  if (!r.mix) return r;
+  return { ...r, products: r.mix.map(([from, title, category]) => {
+    const found = all.find((x) => x.id === from)?.products.find((p) => p.title === title);
+    if (!found) throw new Error(`${r.name}: no product "${title}" in ${from}`);
+    // Only its own list says what is sold out: a mix must not gather everyone's.
+    const { alsoIn: _also, goesWith: _with, soldOut, ...product } = found;
+    return { ...product, category, ...(soldOut && from === r.id ? { soldOut } : {}) };
+  }) };
+}
+
+export const RECIPES: Recipe[] = OWN.map((r) => withMix(r, OWN));
