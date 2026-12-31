@@ -21,6 +21,7 @@ export function WebsiteVisibilityBar({ feature, settings }: { feature: FeatureBr
       className="oyw wvb-bar"
       data-tone={v.tone}
       data-website-visibility={feature}
+      data-on-your-website={feature}
       aria-label={`Website status for ${v.pageLabel}`}
     >
       <span className="oyw-icon" aria-hidden="true"><Palette size={18} strokeWidth={1.75} /></span>
