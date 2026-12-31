@@ -178,6 +178,9 @@ export function useNavFit(design: any, navRef: RefObject<HTMLElement | null>, be
 }
 
 const HEADER_FIT_BUFFER = 96;
+/** "Beside logo" keeps the links there until they would touch: the row's own gaps, nothing more. */
+const BESIDE_LOGO_BUFFER = 64;
+const SEARCH_BOX_GAP = 16;
 
 /**
  * How wide a row's contents are, side by side. The box itself says nothing: in its own row the category bar fills the
@@ -190,16 +193,24 @@ export function naturalRowWidth(el: HTMLElement): number {
   return shown.reduce((sum, w) => sum + w, 0) + gap * (shown.length - 1);
 }
 
+/** The Shelf's search box gives way to the links, down to its own smallest width (headerLayout.ts), so only that much is taken. */
+export function searchBoxRoom(row: HTMLElement): number {
+  const box = [...row.children].find((el) => el.classList.contains("fm-hdr-searchbox") && (el as HTMLElement).offsetWidth > 0);
+  return box ? (parseFloat(getComputedStyle(box).minWidth) || 0) + SEARCH_BOX_GAP : 0;
+}
+
 /** Keep the fit decision small and deterministic so late font/layout changes can be retested. */
-export function navNeedsOwnRow(navWidth: number, fixedWidth: number, availableWidth: number) {
-  return navWidth + fixedWidth + HEADER_FIT_BUFFER > availableWidth;
+export function navNeedsOwnRow(navWidth: number, fixedWidth: number, availableWidth: number, placement = "auto") {
+  return navWidth + fixedWidth + (placement === "inline" ? BESIDE_LOGO_BUFFER : HEADER_FIT_BUFFER) > availableWidth;
 }
 
 /**
  * Decide whether the category bar fits on the header's single line.
  * Studio › Style › Navigation links › "Category bar position": auto (default) moves
  * the bar to its own full-width row only when the links would collide with the
- * logo/icons; "inline" and "below" force a placement.
+ * logo/icons; "inline" keeps them beside the logo until they would really touch (it used to let them run into the
+ * search and the bag on tablets); "below" always gives them their own row. "held" is for layouts that place the links
+ * themselves (the side menu, Split, HeaderShapes.tsx): nothing is measured and they never move.
  * Mark the logo and right-hand controls with `data-hdr-fixed`; pass the nav ref. `row` names what the row is made of:
  * another name measures again (a different layout draws a different row).
  */
@@ -208,15 +219,15 @@ export function useNavBelow(design: any, rowRef: RefObject<HTMLElement | null>, 
   // Auto starts on the safe row. The first layout measurement may move it inline,
   // but a slow webfont or restored page data can never briefly make links overlap
   // the account/currency/cart controls.
-  const [below, setBelow] = useState(mode !== "inline");
+  const [below, setBelow] = useState(mode !== "inline" && mode !== "held");
   useLayoutEffect(() => {
-    if (mode !== "auto") { setBelow(mode === "below"); return; }
+    if (mode !== "auto" && mode !== "inline") { setBelow(mode === "below"); return; }
     const row = rowRef.current;
     if (!row) return;
     const measure = () => {
       const nav = navRef.current;
       if (!nav) return;
-      let fixedWidth = 0;
+      let fixedWidth = searchBoxRoom(row);
       // Only count top-level fixed regions. A right-positioned logo is itself
       // marked fixed inside the fixed controls region and must not be counted twice.
       row.querySelectorAll<HTMLElement>(":scope > * [data-hdr-fixed], :scope > [data-hdr-fixed]").forEach((el) => {
@@ -224,7 +235,7 @@ export function useNavBelow(design: any, rowRef: RefObject<HTMLElement | null>, 
       });
       const styles = getComputedStyle(row);
       const avail = row.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
-      setBelow(navNeedsOwnRow(naturalRowWidth(nav), fixedWidth, avail));
+      setBelow(navNeedsOwnRow(naturalRowWidth(nav), fixedWidth, avail, mode));
     };
     measure();
     const frame = requestAnimationFrame(measure);
