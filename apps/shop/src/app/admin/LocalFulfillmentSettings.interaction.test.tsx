@@ -76,7 +76,7 @@ it('one switch turns on free pickup in the shop’s own city and saves it withou
 
 it('the quick pickup switch saves only itself, not other unsaved edits', async () => {
   getSettings.mockResolvedValue({ location: VANCOUVER, localFulfillment: { enabled: false, pickupLocations: [], deliveryZones: [] } });
-  updateLocalFulfillment.mockReset().mockResolvedValue(undefined);
+  updateLocalFulfillment.mockReset().mockImplementation(async (config: unknown) => config);
   const root = createRoot(container);
   await act(async () => root.render(<LocalFulfillmentSettings />));
   const button = (label: string) => Array.from(container.querySelectorAll('button')).find(b => b.textContent === label)!;
@@ -94,7 +94,7 @@ it('the quick pickup switch saves only itself, not other unsaved edits', async (
 
 const show = async (settings: any) => {
   getSettings.mockResolvedValue(settings);
-  updateLocalFulfillment.mockReset().mockResolvedValue(undefined);
+  updateLocalFulfillment.mockReset().mockImplementation(async (config: unknown) => config);
   const root = createRoot(container);
   await act(async () => root.render(<LocalFulfillmentSettings />));
   return root;

@@ -54,6 +54,18 @@ describe("a list", () => {
     expect(host()).toBeNull();
     expect(document.activeElement).toBe(select);
   });
+  it("shows choices that arrive while it is open, and picks the one that was pressed", async () => {
+    const seen = vi.fn();
+    let arrive = () => {};
+    const Orders = () => { const [more, setMore] = useState<string[]>([]), [v, setV] = useState(""); arrive = () => setMore(["Order 12", "Order 11"]); return <select aria-label="Show it with" value={v} onChange={(e) => { setV(e.target.value); seen(e.target.value); }}><option value="">A sample order</option>{more.map((o) => <option key={o} value={o}>{o}</option>)}</select>; };
+    const { container } = render(<Orders />);
+    press(container.querySelector("select")!);
+    expect(rows().map(words)).toEqual(["A sample order"]);
+    await act(async () => { arrive(); });
+    expect(rows().map(words)).toEqual(["A sample order", "Order 12", "Order 11"]);
+    press(rows()[2]);
+    expect(seen).toHaveBeenCalledWith("Order 11");
+  });
   it("leaves what can't be picked alone, and a press elsewhere puts it away", () => {
     const seen = vi.fn();
     const { container } = render(<Box seen={seen} />);

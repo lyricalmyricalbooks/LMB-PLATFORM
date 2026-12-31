@@ -18,7 +18,7 @@ export function CartShippingPreview({ cart, design, formatPrice, onEstimate }: {
   const [country, setCountry] = useState(() => saved?.country || defaultCountry());
   const [postalCode, setPostalCode] = useState(saved?.postalCode || "");
   const [quotes, setQuotes] = useState<ShippingQuote[]>([]);
-  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error" | "digital">("idle");
+  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error" | "digital" | "fresh">("idle");
   const [selected, setSelected] = useState("");
   const request = useRef(0);
   const signature = parcelSignature(cart);
@@ -42,7 +42,7 @@ export function CartShippingPreview({ cart, design, formatPrice, onEstimate }: {
       if (!sameDestination || preferred === null || body.digitalOnly) saveCartDestination({ country, postalCode });
       setRemembered(true);
       setQuotes(rates);
-      setStatus(body.digitalOnly ? "digital" : "ready");
+      setStatus(body.digitalOnly ? "digital" : body.perishable ? "fresh" : "ready");
       setSelected(choice?.id || "");
       onEstimate(body.digitalOnly ? 0 : choice?.price ?? null);
     } catch { if (id === request.current) { setStatus("error"); setQuotes([]); onEstimate(null); } }
@@ -79,6 +79,7 @@ export function CartShippingPreview({ cart, design, formatPrice, onEstimate }: {
     {status === "ready" && <fieldset className="space-y-2"><legend className="fm-bag-meta">{c("cartEstimateOptions")}</legend>{quotes.length > 0 && !selected && <p role="status">{c("coDeliveryReviewEstimate")}</p>}{quotes.map(quote => <label key={quote.id} className="fm-bag-row fm-bag-meta min-h-[44px]"><span><input type="radio" name="cart-shipping-preview" checked={selected === quote.id} onChange={() => { setSelected(quote.id); saveCartDestination({ country, postalCode, rate: { id: quote.id, name: quote.name, price: quote.price, signature, deliveryDays: String(quote.deliveryDays ?? "") } }); onEstimate(quote.price); }} /> {quote.name}
         {quote.deliveryDays && <span className="block text-sm" data-delivery-estimate>{c("coEstimated").replace("{days}", String(quote.deliveryDays))}</span>}
       </span><span>{formatPrice(quote.price)}</span></label>)}{!quotes.length && <p role="status" className="fm-bag-meta">{c("cartEstimateNone")}</p>}</fieldset>}
+    {status === "fresh" && <p role="status" className="fm-bag-meta">{c("coPerishableNote")}</p>}
     {status === "digital" && <p role="status" className="fm-bag-meta">{c("cartEstimateDigital")}</p>}
     {status === "error" && <p role="alert" className="fm-bag-meta fm-bag-warn">{c("cartEstimateError")}</p>}
     <p className="fm-bag-meta" style={{ textTransform: "none", letterSpacing: "0.02em" }}>{c("cartEstimateNotice")}</p>

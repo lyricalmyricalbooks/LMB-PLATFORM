@@ -77,10 +77,10 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
   }
   const pickupOn = config.enabled && config.pickupLocations.some(location => location.enabled);
   async function save(next: LocalFulfillmentConfig) {
-    if (validateLocalFulfillment(next).length) { setTried(true); if (!problems.length) setNotice('Save your other changes first, then try this switch again.'); return false; }
+    if (validateLocalFulfillment(next).length) { setTried(true); if (!problems.length) setNotice('Save your other changes first, then try this switch again.'); return null; }
     setBusy(true);
-    try { await adminApi.updateLocalFulfillment(next); setSaved(next); setTried(false); setNotice('Pickup and delivery saved.'); return true; }
-    catch (error) { setNotice(friendlyError(error, 'save pickup & local delivery') + ' Your changes are still here.'); return false; }
+    try { const kept = await adminApi.updateLocalFulfillment(next, saved); setSaved(kept); setTried(false); setNotice('Pickup and delivery saved.'); return kept; }
+    catch (error) { setNotice(friendlyError(error, 'save pickup & local delivery') + ' Your changes are still here.'); return null; }
     finally { setBusy(false); }
   }
   // One click: turn on (creating a pickup in the shop's own city if there isn't one) or off, and save straight away.
@@ -98,9 +98,10 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
       goTo({ id: nextSaved.pickupLocations[0].id, field: 'state' });
       return;
     }
-    if (!(await save(nextSaved))) return;
+    const kept = await save(nextSaved);
+    if (!kept) return;
     // Keep the owner's other unsaved edits on screen, with the pickup switch applied.
-    setConfig(current => (current === base || JSON.stringify(current) === JSON.stringify(base)) ? nextSaved : withQuickPickup(current, on));
+    setConfig(current => (current === base || JSON.stringify(current) === JSON.stringify(base)) ? kept : withQuickPickup(current, on));
   }
   const pickupLive = !!saved?.enabled && saved.pickupLocations.some(location => location.enabled) && !validateLocalFulfillment(saved).length;
   const pickupHint = pickupOn && !pickupLive ? config.pickupLocations.some(l => l.enabled && !l.address.state.trim()) ? `Add the city and ${L.region} of your pickup spot below, then save.` : 'Not at checkout yet. Save to switch it on.'

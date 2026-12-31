@@ -610,7 +610,7 @@ export function NotificationEditor({ focus, monthlySearch = true, subTab, onSubT
             <div className="es-stage-head">
               <h2 className="es-stage-title" id="es-preview-title">What they see</h2>
               {!NO_ORDER_EMAILS.has(activeTab) && activeTab !== "gift_card" && (
-                <select className="es-select" aria-label="Show it with" value={previewOrderId} onFocus={loadRecentOrders} onMouseEnter={loadRecentOrders} onChange={(e) => setPreviewOrderId(e.target.value)}>
+                <select className="es-select" aria-label="Show it with" value={previewOrderId} onFocus={loadRecentOrders} onMouseEnter={loadRecentOrders} onPointerDown={loadRecentOrders} onChange={(e) => setPreviewOrderId(e.target.value)}>
                   <option value="">A sample order</option>
                   {(recentOrders || []).map((o) => <option key={o.id} value={o.id}>{o.orderId || o.id}, {o.customer?.name || o.customer?.email || "Customer"}</option>)}
                 </select>

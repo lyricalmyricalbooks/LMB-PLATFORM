@@ -3,13 +3,15 @@
 // everywhere a profile ships: the profile's own free-shipping-over amount (or the older
 // `freeThreshold`), or a "free over" amount on every rate of every zone (the highest one).
 // The bag mixes profiles, so the shop's threshold is the highest profile threshold, and a
-// profile with no such rule means no bar. E-book-only bags never pay shipping → no bar.
+// profile with no such rule means no bar. A fee that is still charged when a rate is free (packing on the profile, handling on
+// a flat rate, shared/shippingEngine.ts) means no bar either. E-book-only bags never pay shipping → no bar.
 function profileThreshold(profile: any): number | null {
   const num = (value: unknown) => { const n = Number(value); return Number.isFinite(n) && n > 0 ? n : 0; };
   const own = num(profile?.freeShippingOver) || num(profile?.freeThreshold);
   if (own) return own;
   const rates = (profile?.zones || []).map((zone: any) => zone?.rates || []);
   if (!rates.length || rates.some((list: any[]) => !list.length)) return null;
+  if (num(profile?.handlingFee) || rates.flat().some((rate: any) => (rate?.type || "flat") === "flat" && num(rate?.handlingFee))) return null;
   const amounts = rates.flat().map((rate: any) => num(rate?.freeOver));
   return amounts.every(Boolean) ? Math.max(...amounts) : null;
 }
