@@ -238,7 +238,7 @@ fixture.versions = [{ id: "v-published", kind: "published", label: "Published 8 
     const { libraryLook } = await import("../../lookGallery");
     const look: any = libraryLook(goods);
     fixture.books = starterSampleBooks(look);
-    const urls = [...new Set(JSON.stringify(look).match(/\/starters\/[\w-]+\/(?:clear\/)?[\w-]+\.(?:jpg|webp)/g) || [])];
+    const urls = [...new Set(JSON.stringify(look).match(/\/starters\/[\w-]+\/(?:(?:clear|drawn)\/)?[\w-]+\.(?:jpg|webp)/g) || [])];
     fixture.media = urls.map((url, i) => ({ id: `goods-${i}`, name: url.split("/").pop()!, alt: "", focalX: 50, focalY: 50, width: 1300, height: 1600, type: "image/jpeg", bytes: 90_000, widths: [1300],
       variants: [{ w: 1300, h: 1600, url, path: `assets/media/goods-${i}/1.jpg`, bytes: 90_000 }], createdAt: "2026-10-08T12:00:00.000Z", updatedAt: "2026-10-08T12:00:00.000Z" })) as any;
   }
