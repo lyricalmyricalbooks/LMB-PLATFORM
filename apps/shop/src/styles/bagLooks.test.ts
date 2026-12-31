@@ -20,4 +20,10 @@ describe("bag looks keep the shopper's controls", () => {
     expect(drawer).toContain("fm-bag-metas");
     expect(css).not.toMatch(/(?:> p|metas > p)\s*\{[^}]*grid-row/);
   });
+
+  // Numbers and pictures can each be switched off: a number must never take a grid cell of its own.
+  it("keeps the line number on the picture, and the grid whole without one", () => {
+    expect(css).toContain(":has(> .fm-bag-thumb) > .fm-bag-num { position: absolute");
+    expect(css).toContain(":not(:has(> .fm-bag-thumb)) { grid-template-columns");
+  });
 });
