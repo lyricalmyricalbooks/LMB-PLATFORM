@@ -9,6 +9,7 @@ import { providerName } from "./providerWords";
 import { US_SHOP } from "./moneySign";
 import type { PlatformPlan } from "./platformPlan";
 import type { LowRow } from "./inventoryInsights";
+import type { AppInTrouble } from "./appTrouble";
 // Admin-wide alerts shown above every admin page (AdminAlerts.tsx). Pure, tested.
 // Payment problems come first: money that arrived but isn't recorded, or vice versa.
 
@@ -21,7 +22,9 @@ export type AdminAlert = {
   orderIds: string[];
   /** What the alert is about when no order is (held books…): a change brings a hidden alert back. */
   key?: string;
-  action: "order" | "orders" | "webhook" | "notifications" | "payments" | "general" | "retry" | "cardAccount" | "backups" | "invoices" | "bills" | "billing" | "stock";
+  action: "order" | "orders" | "webhook" | "notifications" | "payments" | "general" | "retry" | "cardAccount" | "backups" | "invoices" | "bills" | "billing" | "stock" | "apps";
+  /** The app an alert is about, when it is about one: its button opens that app's page. */
+  app?: string;
 };
 
 /** Where an alert's button opens: an admin page and, on pages split into sub tabs, the tab holding the fix. */
@@ -34,10 +37,12 @@ const ALERT_ROUTES: Partial<Record<AdminAlert["action"], AlertRoute>> = {
   backups: { tab: "settings", settingsTab: "data" },                     // the combined admin opens Settings › Backups instead
   cardAccount: { tab: "settings", settingsTab: "payments", subTab: "pay-methods" },            // Card payments: Continue with Stripe
   billing: { tab: "settings", settingsTab: "plan" },
+  apps: { tab: "settings", settingsTab: "apps", subTab: "connected" },                          // Settings › Apps: the ones that need you
   stock: { tab: "catalog" },                                                                   // Products: Running low                                           // Running costs: where it goes, the email-me amount
 };
 /** The page (and sub tab) an alert's button opens; null for order, orders and retry, which aren't settings pages. */
-export function alertRoute(a: Pick<AdminAlert, "action">): AlertRoute | null {
+export function alertRoute(a: Pick<AdminAlert, "action" | "app">): AlertRoute | null {
+  if (a.action === "apps" && a.app) return { tab: "settings", settingsTab: "apps", subTab: a.app };
   return ALERT_ROUTES[a.action] || null;
 }
 
@@ -271,6 +276,21 @@ export function storageCostAlert(plan: Pick<PlatformPlan, "storageNote"> | null 
     key: `${n.month}|${n.amount}`,
     action: "billing",
   };
+}
+
+/** An app that stopped, or orders an app never got (appTrouble.ts). Hiding it lasts until which apps, or how many orders, change. */
+export function appAlert(apps: AppInTrouble[]): AdminAlert | null {
+  if (!apps.length) return null;
+  const stopped = apps.filter((a) => a.why === "stopped");
+  const [one] = apps;
+  const key = apps.map((a) => `${a.id}:${a.why}:${a.why === "left" ? a.left : ""}`).join("|");
+  const waiting = (n: number) => (n ? ` ${plural(n, "order is", "orders are")} still to go.` : "");
+  const common = { id: "app-trouble", tone: "warning" as const, orderIds: [], key, action: "apps" as const };
+  if (apps.length > 1) {
+    return { ...common, title: stopped.length === apps.length ? `${apps.length} apps have stopped` : `${apps.length} apps need you`, detail: `${apps.slice(0, 3).map((a) => a.name).join(", ")}${apps.length > 3 ? ` and ${apps.length - 3} more` : ""}. Each one's page says what to do.` };
+  }
+  if (one.why === "stopped") return { ...common, app: one.id, title: `${one.name} has stopped`, detail: `${one.problem || "Connect it again to carry on."}${waiting(one.left)}` };
+  return { ...common, app: one.id, title: `${plural(one.left, "order", "orders")} didn't reach ${one.name}`, detail: "Everything else went. Open it to see why, and send them again." };
 }
 
 /** Labels bought in the stockroom that the website refused for an order (the link's `shipmentIssues`). */

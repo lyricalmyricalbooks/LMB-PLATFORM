@@ -37,6 +37,8 @@ export function connectedShop(row, shop) {
     shopId: row.shopId, pressName: shop?.pressName ?? row.shopId, state: Object.hasOwn(RANK, row.state) ? row.state : "working",
     counts: row.counts === "readers" ? "readers" : "orders", count: Number(row.count) || 0, connectedAt: row.connectedAt ?? null, lastAt: row.lastAt ?? null,
     stoppedAt: row.state === "fix" ? row.since ?? null : null,
+    // Orders it still hasn't got: given up on until the shop sends them again, and waiting for the next try.
+    failed: Number(row.failed) || 0, waiting: Number(row.waiting) || 0,
     problem: row.problem ? String(row.problem).slice(0, 200) : null, note: row.note ? String(row.note).slice(0, 200) : null,
   };
 }

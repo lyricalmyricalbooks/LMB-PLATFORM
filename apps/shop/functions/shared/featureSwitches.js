@@ -105,6 +105,9 @@ exports.FEATURE_SWITCHES = {
     sheet: { pages: ["stockroom/sheets"] },
     rules: { pages: ["settings/rules"] },
     apps: { pages: ["settings/apps"] },
+    // Each app's list of what it got, Send again and the alert about a stopped app (admin/apps/SentList.tsx, admin/appTrouble.ts;
+    // functions/appsLink.js refuses `again`).
+    applog: {},
     google: { pages: ["settings/google"], settings: (s) => ({ ...s, shelf: null, analytics: without(s.analytics, ["ga4MeasurementId"]) }) },
     // The platform's own setting (Colophon's refer-a-shop), sent along with the rest while it is off.
     refer: { pages: ["settings/refer"] },

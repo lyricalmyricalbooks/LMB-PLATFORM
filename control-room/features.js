@@ -100,6 +100,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("rules", "Rules", "When this happens, do that.", "tool"),
     f("texts", "Text reminders", "A text before a booking.", "chat", "Email reminders still go.", { ...ask("sms-reminders"), needs: "bookings" }),
     f("apps", "App store", "Connect other companies’ apps.", "link", "Apps already connected keep working. Nobody new can connect one."),
+    f("applog", "What each app got", "The orders an app got, and send again.", "list", "Apps keep sending as before. Their pages show only a count again.", { needs: "apps" }),
     f("google", "Google extras", "Analytics, listings and search figures.", "globe"),
   ] },
   // Starting a shop (27 December 2026, Julian's approved design). The first one turns the rest on and off with it.
