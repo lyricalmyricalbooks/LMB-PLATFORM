@@ -64,6 +64,21 @@ test("a second shop whose first bill waited a day isn't closed: it waits for a c
   assert.equal((await w.shop("two")).closing ?? null, null);
 });
 
+test("a second shop whose first card is declined still isn't closed: another card opens it", async () => {
+  const w = make();
+  await w.start("one");
+  await w.status(await w.start("two"), "incomplete_expired");
+  w.stripe.world.payFails = { code: "card_declined" };
+  await w.addCard("two", "pm_bad").catch(() => {});
+  assert.equal((await w.row("two")).status, "incomplete");
+  await w.status(await w.row("two"), "incomplete_expired");
+  await w.closing.sweep();
+  assert.deepEqual([(await w.row("two")).access, (await w.shop("two")).closing.stage], ["paused", "paused"]);
+  w.stripe.world.payFails = null;
+  await w.addCard("two", "pm_good");
+  assert.equal((await w.row("two")).access, "open");
+});
+
 test("a second shop nobody ever pays for closes after the usual pause, and its plan reads as ended", async () => {
   const w = make();
   await w.start("one");

@@ -46,9 +46,11 @@ function rateEligible(rate, cart) {
     if (hi !== null && cart.total > hi)
         return false;
     const wlo = opt(rate.minWeight), whi = opt(rate.maxWeight);
-    if (wlo !== null && cart.weightG < wlo)
+    // Whole grams, the whole parcel at once: 4.03 kg is 4030.0000000000005 g to a computer, over an "at most 4030 g" rule.
+    const grams = Math.round(cart.weightG);
+    if (wlo !== null && grams < wlo)
         return false;
-    if (whi !== null && cart.weightG > whi)
+    if (whi !== null && grams > whi)
         return false;
     const ilo = opt(rate.minItems), ihi = opt(rate.maxItems);
     if (ilo !== null && cart.count < ilo)
@@ -205,21 +207,22 @@ function quoteShipping(items, address, profiles, opts = {}) {
             price: round2(price),
             deliveryDays: slowestEstimate(days),
             type: pickup ? "pickup" : (charges[leaderIdx].rate.type || "flat"),
-            key,
+            key, free: charges.some((c) => c.named && c.rate.type === "free"),
             paidBy: charges.some((c) => c.named && c.rate.type === "free") ? charges.filter((c) => !c.named).map((c) => String(c.rate.name || "").trim().toLowerCase()) : [],
         });
     }
     // "Free delivery" is some products' own way to go; with something else in the bag that still pays, the same words would
     // stand beside a price. The way that something goes by is the one to offer, at that price when it's the lower one.
+    // Two free ways with a packing fee on top have no such other way: both stay, or nothing could be sent at all.
     const spare = new Set();
     for (const q of quotes) {
-        const by = q.price > 0 ? quotes.find((o) => q.paidBy.includes(o.key) && o.type !== "pickup") : undefined;
+        const by = q.price > 0 ? quotes.find((o) => !o.free && q.paidBy.includes(o.key) && o.type !== "pickup") : undefined;
         if (by) {
             by.price = Math.min(by.price, q.price);
             spare.add(q.key);
         }
     }
-    const sorted = quotes.filter((q) => !spare.has(q.key)).map(({ key: _key, paidBy: _paidBy, ...q }) => q).sort((a, b) => a.price - b.price);
+    const sorted = quotes.filter((q) => !spare.has(q.key)).map(({ key: _key, free: _free, paidBy: _paidBy, ...q }) => q).sort((a, b) => a.price - b.price);
     return opts.freeAll ? sorted.map((q) => ({ ...q, price: 0 })) : sorted;
 }
 // Chooses the quote the customer selected; falls back to the cheapest.

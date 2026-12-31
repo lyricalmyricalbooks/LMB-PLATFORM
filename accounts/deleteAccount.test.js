@@ -88,6 +88,12 @@ test("a shop closed and waiting to be deleted needs no new owner first", async (
   const w = world();
   w.registry.shops.set("ada-books", { ...w.registry.shops.get("ada-books"), closing: { stage: "closed" }, billing: { access: "closed" } });
   assert.deepEqual((await w.deletion.preview(signedIn(ADA))).blockers, []);
+  // Started again and being paid for, before the nightly run has opened it: it needs its owner.
+  for (const billing of [{ access: "open", status: "active" }, { access: "paused", status: "incomplete" }]) {
+    w.registry.shops.set("ada-books", { ...w.registry.shops.get("ada-books"), billing });
+    assert.equal((await w.deletion.preview(signedIn(ADA))).blockers.length, 1);
+  }
+  w.registry.shops.set("ada-books", { ...w.registry.shops.get("ada-books"), billing: { access: "closed", status: "canceled" } });
   assert.equal((await w.deletion.deleteMe(signedIn(ADA), { confirmEmail: ADA.email })).deleted, true);
 });
 

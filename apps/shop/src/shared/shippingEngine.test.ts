@@ -25,14 +25,25 @@ describe("a bag with two profiles in it", () => {
     // The usual goods earned free delivery and the other thing didn't: what it costs alone, under its own name.
     expect(pay([{ price: 110, quantity: 1 }, big], [usual(rate("Free delivery", 0, 0, { type: "free", minPrice: 100 })), other(rate("Standard", 18, 8))])).toEqual([["Standard", 18]]);
   });
+  it("always leaves a way to send it, never a dearer one", () => {
+    const free = (name: string) => rate(name, 0, 0, { type: "free" });
+    const packed = { id: "general-profile", handlingFee: 3, zones: canada(free("Free shipping")) };
+    expect(pay([small, big], [packed, other(free("Free delivery"))]).map(([, price]) => price)).toEqual([3, 3]);
+    expect(pay([small, big], [packed, other(free("Free delivery"), rate("Tracked", 5))]).map(([, price]) => price)).toEqual([3, 3, 8]);
+  });
   it("isn't dearer because something in it earned free delivery", () => {
     expect(pay([small, big], [usual(), other(rate("Standard", 18, 8, { freeOver: 100 }))])).toEqual(pay([small], [usual()]));
   });
 });
 
-describe("a typed weight", () => {
-  it("is whole grams, so a parcel at a limit is inside it", () => {
-    for (let i = 1; i <= 3000; i++) expect(parseWeightGrams(`${(i / 100).toFixed(2)} kg`)).toBe(i * 10);
-    expect([parseWeightGrams("2 lb"), parseWeightGrams("0.5 g"), parseWeightGrams("0.1 oz")]).toEqual([907, 0.5, 2.83]);
+describe("a parcel at a weight limit", () => {
+  const limit = (maxWeight: number) => [{ id: "general-profile", zones: [{ id: "ca", name: "Canada", countries: ["CA"], rates: [
+    { id: "a", name: "Parcel", type: "flat", enabled: true, base: 10, additional: 0, maxWeight }, { id: "b", name: "Big parcel", type: "flat", enabled: true, base: 22, additional: 0, minWeight: maxWeight + 1 }] }] }];
+  const pay = (weight: string, quantity: number, max: number) => quoteShipping([{ price: 5, quantity, weightGrams: parseWeightGrams(weight) }], { country: "Canada", state: "ON" }, limit(max)).map((q) => q.price);
+  it("is inside it, whatever the weight was typed in", () => {
+    for (let i = 1; i <= 3000; i++) expect(pay(`${(i / 100).toFixed(2)} kg`, 1, i * 10)).toEqual([10]);
+    // Five pounds as ten half pounds or ten 8 oz: 2267.96 g.
+    expect([pay("0.5 lb", 10, 2268), pay("8 oz", 10, 2268), pay("2 lb", 1, 907)]).toEqual([[10], [10], [10]]);
+    expect(pay("4.04 kg", 1, 4030)).toEqual([22]);
   });
 });

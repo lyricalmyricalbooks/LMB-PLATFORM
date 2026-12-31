@@ -514,12 +514,16 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     || (ENDED.has(row.status) && !deleted);
 
   /** Takes Stripe's subscription onto the row. For one of Stripe's events: null when the row already holds something newer. */
+  // Known from its first plan on (`neverOpen`); a row from before that was written has started once and never more.
+  const neverOpened = (row) => row?.neverOpen ?? (row?.starts ?? 1) <= 1;
   async function sync(shopId, sub, what, event = null) {
     const fields = fromSubscription(sub);
     if (!fields.plan) delete fields.plan;
     // Stripe ends a plan whose first bill isn't paid within a day. A shop that has never been open isn't closing: it
     // waits for its first card like a trial that ran out, and a card starts its plan again (cardNowPays).
-    const taken = (row) => (fields.status === "incomplete_expired" && (row?.starts ?? 1) <= 1 ? { ...fields, access: "paused" } : fields);
+    const taken = (row) => ({
+      ...fields, ...(fields.status === "incomplete_expired" && neverOpened(row) ? { access: "paused" } : {}), ...(fields.access === "open" && row?.neverOpen ? { neverOpen: false } : {}),
+    });
     if (!event) return save(shopId, taken, what);
     if (event.created !== null) fields.lastEvent = { subscriptionId: event.subscriptionId, created: event.created };
     // Looked at again as the row is written: a newer event handled at the same moment keeps its state.
@@ -966,6 +970,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         // The fee this plan started on, which it keeps (ownPrice).
         feeCents,
         seasonPause: null, endsByUs: false,
+        // Not open yet, and not for a first try whose card was declined either (sync).
+        neverOpen: !trial && (!existing?.subscriptionId || (existing.status === "incomplete_expired" && neverOpened(existing))),
         // A shop that paid as it sold and closed comes back on this monthly plan: its old terms are over, or its own
         // cancel would keep ending them and never this plan.
         ...(existing?.payAsYouSell ? { paymentWay: "monthly", paymentWayFrom: at(), payAsYouSell: null } : {}),

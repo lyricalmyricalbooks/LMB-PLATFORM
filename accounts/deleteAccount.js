@@ -29,8 +29,8 @@ import { createHash } from "node:crypto";
 import { personOf, SignupError } from "../signup/signup.js";
 
 const CLOSED = new Set(["closed", "deleted", "deleting"]);
-/** Closed, or on its way to being deleted (services/billing/closing.js): it needs nobody to run it any more. */
-const isOver = (row) => CLOSED.has(row?.status) || CLOSED.has(row?.closing?.stage);
+/** Closed, or on its way to being deleted (services/billing/closing.js), with no plan starting again: nobody has to run it. */
+const isOver = (row) => CLOSED.has(row?.status) || (CLOSED.has(row?.closing?.stage) && row.billing?.access !== "open" && row.billing?.status !== "incomplete");
 const normal = (email) => String(email ?? "").trim().toLowerCase();
 
 /**

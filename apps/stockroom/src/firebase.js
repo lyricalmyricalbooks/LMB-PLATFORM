@@ -821,68 +821,75 @@ function noteSettingsBase(key, json) {
 const _settingsOutbox = createSettingsOutbox(createSyncOverflowStore(
   typeof indexedDB === 'undefined' ? null : indexedDB,
   isTestProfileActive() ? 'lm-settings-waiting-test' : 'lm-settings-waiting',
-));
+), { locks: globalThis.navigator?.locks });
 let _settingsRetry = null;
 function retryWaitingSettings(ms = 30000) {
   clearTimeout(_settingsRetry);
   _settingsRetry = setTimeout(() => { void sendWaitingSettings(); }, ms);
 }
 async function sendWaitingSettings() {
-  for (const key of _settingsOutbox.keys()) {
-    try {
-      const saved = await saveInTurn(key, () => _settingsOutbox.has(key) ? writeMergedSetting(key, JSON.parse(_settingsOutbox.get(key).data)) : null);
-      if (key === 'taxCenter' && saved && !_settingsOutbox.has(key)) void saveBookkeeperCopy(saved);
-    } catch (e) { console.warn(`[FB] settings/${key}: still waiting to be saved`, e); }
-  }
+  await Promise.all(_settingsOutbox.keys().map(async key => {
+    try { await sendSetting(key); } catch (e) { console.warn(`[FB] settings/${key}: still waiting to be saved`, e); }
+  }));
   if (_settingsOutbox.keys().length) retryWaitingSettings();
 }
 if (typeof window.addEventListener === 'function') window.addEventListener('online', () => retryWaitingSettings(500));
 
-// One save of a setting at a time: a waiting change sent as the owner saves a newer one must not land after it.
+// One save of a setting at a time, and each sends the newest change waiting: an older one can't land after a newer one.
 const _settingsTurn = {};
-function saveInTurn(key, fn) {
-  const turn = (_settingsTurn[key] || Promise.resolve()).then(fn, fn);
+function sendSetting(key) {
+  const send = () => writeWaitingSetting(key);
+  const turn = (_settingsTurn[key] || Promise.resolve()).then(send, send);
   _settingsTurn[key] = turn.catch(() => {});
   return turn;
 }
 
+// Every change goes on this device first and leaves it only once the cloud has it, so a connection lost halfway loses
+// nothing, however many saves were behind it.
 async function writeMergedSetting(key, data) {
-  const target = doc(home, 'settings', key);
   const localJson = JSON.stringify(data);
   // Unchanged since this device loaded it or last saved it: the merge below
   // would keep whatever the cloud holds now and write it straight back, so
   // skip the read and the write. Several background checks (postage sweeps,
   // start-up repairs) save the Tax Centre whether or not they changed it.
   if (_settingsBase[key] === localJson && !_settingsOutbox.has(key)) return data;
-  let value = data;
-  const deep = DEEP_MERGED.has(key);
   // A people list this device couldn't read at startup is added to, never written over: an unsubscribe made on
   // another device has to survive it.
-  const base = Object.prototype.hasOwnProperty.call(_settingsBase, key) ? _settingsBase[key] : deep ? '{}' : undefined;
-  if (base !== undefined) {
-    try {
-      const snap = await getDocFromServer(target);
-      const res = mergeSettingDoc(base, snap.exists() ? snap.data().data : null, data, { deep });
-      if (res.merged) {
-        value = res.value;
-        if (res.conflicts.length) console.warn(`[FB] settings/${key}: changed on two devices, this device's version kept`, res.conflicts);
-      }
-    } catch (e) {
-      // Not allowed: say so (the caller's toast). No connection: writing the whole document now would send it over
-      // whatever another device saves meanwhile, so it waits, on this device, to be merged.
-      if (e && e.code === 'permission-denied') throw e;
-      console.warn(`[FB] settings/${key}: no connection to merge with, kept on this device until there is`, e);
-      await _settingsOutbox.hold(key, base, localJson);
-      retryWaitingSettings();
-      return data;
-    }
+  const base = Object.prototype.hasOwnProperty.call(_settingsBase, key) ? _settingsBase[key] : DEEP_MERGED.has(key) ? '{}' : null;
+  await _settingsOutbox.hold(key, base, localJson);
+  return (await sendSetting(key)) ?? data;
+}
+
+async function writeWaitingSetting(key) {
+  const waiting = _settingsOutbox.get(key);
+  if (!waiting) return null; // the save before this one took it along
+  const target = doc(home, 'settings', key);
+  let value;
+  try {
+    // A transaction reads and writes in one step and fails with no connection; a plain write would wait in the
+    // device's own queue and then go out whole, over what another device saved meanwhile.
+    value = await runTransaction(fs, async tx => {
+      const snap = await tx.get(target);
+      const res = mergeSettingDoc(waiting.base, snap.exists() ? snap.data().data : null, JSON.parse(waiting.data), { deep: DEEP_MERGED.has(key) });
+      if (res.conflicts.length) console.warn(`[FB] settings/${key}: changed on two devices, this device's version kept`, res.conflicts);
+      tx.set(target, { data: JSON.stringify(res.value), ts: Date.now() });
+      return res.value;
+    });
+  } catch (e) {
+    // Not allowed: say so (the caller's toast), and don't try it again.
+    if (e && e.code === 'permission-denied') { if (_settingsOutbox.get(key) === waiting) void _settingsOutbox.drop(key); throw e; }
+    console.warn(`[FB] settings/${key}: no connection to merge with, kept on this device until there is`, e);
+    retryWaitingSettings();
+    return null;
   }
-  await setDoc(target, { data: JSON.stringify(value), ts: Date.now() });
   // The base is this device's copy, not the merged result: the screen still shows
   // this copy, so the next save must treat whatever the other device added as
   // theirs to keep, not as something this device deleted.
-  _settingsBase[key] = localJson;
-  void _settingsOutbox.drop(key);
+  _settingsBase[key] = waiting.data;
+  const newer = _settingsOutbox.get(key);
+  if (newer === waiting) void _settingsOutbox.drop(key);
+  else if (newer) void _settingsOutbox.hold(key, waiting.data, newer.data, { rebased: true });
+  if (key === 'taxCenter') void saveBookkeeperCopy(value);
   return value;
 }
 
@@ -928,8 +935,7 @@ window._fbSaveSettings = async (key, data) => {
     await modeFlagsSettled();
     if (window._useFirestoreGlobal()) {
       if (MERGED_SETTINGS.has(key)) {
-        const saved = await saveInTurn(key, () => writeMergedSetting(key, data));
-        if (key === 'taxCenter' && !_settingsOutbox.has(key)) void saveBookkeeperCopy(saved);
+        await writeMergedSetting(key, data);
         return true;
       }
       await setDoc(doc(home, 'settings', key), { data: JSON.stringify(data), ts: Date.now() });

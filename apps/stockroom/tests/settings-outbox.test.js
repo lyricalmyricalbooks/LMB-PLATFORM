@@ -11,7 +11,7 @@ const cost = (id, desc) => ({ id, desc });
 
 describe('settings waiting for a connection', () => {
   it('keeps the first copy the changes started from, and the newest change', async () => {
-    const box = createSettingsOutbox(device(), 'a');
+    const box = createSettingsOutbox(device(), { page: 'a' });
     await box.hold('taxCenter', 'start', 'one');
     await box.hold('taxCenter', 'one', 'two');
     expect(box.get('taxCenter')).toEqual({ base: 'start', data: 'two' });
@@ -21,13 +21,24 @@ describe('settings waiting for a connection', () => {
 
   it('is there after the app was closed, for that setting only', async () => {
     const store = device();
-    await createSettingsOutbox(store, 'yesterday').hold('taxCenter', 'b', 'd');
-    const today = createSettingsOutbox(store, 'today');
+    await createSettingsOutbox(store, { page: 'yesterday' }).hold('taxCenter', 'b', 'd');
+    const today = createSettingsOutbox(store, { page: 'today' });
     expect(await today.left('catalog')).toEqual([]);
     const left = await today.left('taxCenter');
     expect(left).toEqual([{ id: 'taxCenter|yesterday', base: 'b', data: 'd' }]);
     await today.forget(left.map(w => w.id));
     expect(store.rows.size).toBe(0);
+  });
+
+  it('leaves alone what another open tab is holding: that tab sends it', async () => {
+    const store = device();
+    const held = new Set();
+    const locks = { request: async name => { held.add(name); }, query: async () => ({ held: [...held].map(name => ({ name })) }) };
+    await createSettingsOutbox(store, { page: 'one', locks }).hold('catalog', 'b', 'd');
+    const two = createSettingsOutbox(store, { page: 'two', locks });
+    expect(await two.left('catalog')).toEqual([]);
+    held.delete('settings-waiting|one'); // closed
+    expect(await two.left('catalog')).toHaveLength(1);
   });
 
   it('goes on top of what another device saved, keeping both', () => {

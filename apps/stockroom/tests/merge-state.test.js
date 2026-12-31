@@ -518,15 +518,10 @@ describe('named groups inside a shared setting', () => {
     expect(conflicts).toEqual([]);
   });
 
-  it('adds up what two tills sold of a till-only item, once', () => {
-    const pin = (sold, revenue) => ({ id: 'pin', title: 'Pin', sold, revenue });
-    const base = { _posExtra: { pin: pin(10, 50) } };
-    const remote = { _posExtra: { pin: pin(12, 60), tote: { id: 'tote', title: 'Tote', sold: 0, revenue: 0 } } };
-    const { value } = settle(base, remote, { _posExtra: { pin: pin(13, 65) } });
-    expect(value._posExtra.pin).toEqual(pin(15, 75));
-    expect(Object.keys(value._posExtra).sort()).toEqual(['pin', 'tote']);
-    // The same save arriving twice counts once.
-    expect(settle(base, { _posExtra: { pin: pin(12, 60) } }, { _posExtra: { pin: pin(12, 60) } }).value._posExtra.pin).toEqual(pin(12, 60));
+  it('keeps a till-only item another till added', () => {
+    const pin = { id: 'pin', title: 'Pin', sold: 10, revenue: 50 }, tote = { id: 'tote', title: 'Tote', sold: 0, revenue: 0 };
+    const { value } = settle({ _posExtra: { pin } }, { _posExtra: { pin, tote } }, { _posExtra: { pin: { ...pin, sold: 11, revenue: 55 } } });
+    expect(value._posExtra).toEqual({ pin: { ...pin, sold: 11, revenue: 55 }, tote });
   });
 
   it('a catalog item stays one thing: this device\'s version of it', () => {

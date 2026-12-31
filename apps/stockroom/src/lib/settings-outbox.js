@@ -7,8 +7,17 @@
 // device's larger storage too (sync-queue-overflow.js), so closing the app doesn't lose it.
 import { mergeSettingDoc } from './merge-state.js';
 
-/** `store` is createSyncOverflowStore's shape; `page` tells this open page's records from another tab's. */
-export function createSettingsOutbox(store, page = Math.random().toString(36).slice(2, 10)) {
+/**
+ * `store` is createSyncOverflowStore's shape; `page` tells this open page's records from another tab's. `locks` is the
+ * browser's own (navigator.locks): each page holds one while it is open, so a tab never sends what another open tab is
+ * about to send itself.
+ */
+export function createSettingsOutbox(store, { page = Math.random().toString(36).slice(2, 10), locks = null } = {}) {
+  const lockOf = one => `settings-waiting|${one}`;
+  try { void locks?.request(lockOf(page), () => new Promise(() => {}))?.catch?.(() => {}); } catch (_) { /* no locks here */ }
+  const openPages = async () => {
+    try { return new Set((await locks.query()).held.map(l => l.name)); } catch (_) { return new Set(); }
+  };
   const held = new Map(); // key -> { base, data }, both stored JSON
   const id = key => `${key}|${page}`;
   // One step after another, so a clear can't land before the write it clears.
@@ -31,8 +40,8 @@ export function createSettingsOutbox(store, page = Math.random().toString(36).sl
     },
     /** What earlier or other pages on this device left waiting for this setting. */
     async left(key) {
-      const all = await step(() => store.readAll());
-      return all.filter(r => r.key.startsWith(`${key}|`) && r.key !== id(key) && r.queue[0] && typeof r.queue[0].data === 'string')
+      const [all, open] = await Promise.all([step(() => store.readAll()), openPages()]);
+      return all.filter(r => r.key.startsWith(`${key}|`) && r.key !== id(key) && !open.has(lockOf(r.key.slice(key.length + 1))) && r.queue[0] && typeof r.queue[0].data === 'string')
         .map(r => ({ id: r.key, ...r.queue[0] }));
     },
     forget: ids => Promise.all(ids.map(one => step(() => store.remove(one)))),

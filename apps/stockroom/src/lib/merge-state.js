@@ -656,21 +656,6 @@ export function mergeSettingDoc(baseJson, remoteJson, local, { deep = false } = 
     const m = mergeDeep(base[key], remote[key], local[key], `metadata.${key}`);
     value[key] = m.value;
     kept.push(...m.conflicts);
-    if (key === '_posExtra') addTallies(base[key], remote[key], local[key], value[key]);
   }
   return { value, merged: true, conflicts: kept };
-}
-
-// A till-only item carries its own running totals (it has no sales rows to count again), so what each device sold since
-// the copy they share is added up: neither one's total is the right one alone.
-function addTallies(base, remote, local, out) {
-  for (const id of Object.keys(out)) {
-    const [b, r, l] = [base[id], remote[id], local[id]];
-    if (!plainObject(b) || !plainObject(r) || !plainObject(l)) continue;
-    if (same(r, l)) continue; // the same save arriving twice, not two devices' sales
-    for (const total of ['sold', 'revenue']) {
-      const [x, y, z] = [b, r, l].map(v => Number(v[total] || 0));
-      if (y !== x && z !== x) out[id] = { ...out[id], [total]: Math.round((y + z - x) * 100) / 100 };
-    }
-  }
 }

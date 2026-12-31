@@ -77,7 +77,7 @@ describe('writes skipped when nothing changed', () => {
     const body = src.slice(start, src.indexOf('\n}', start));
     const skip = body.indexOf("if (_settingsBase[key] === localJson && !_settingsOutbox.has(key)) return data;");
     expect(skip).toBeGreaterThan(-1);
-    expect(skip).toBeLessThan(body.indexOf('getDocFromServer'));
+    expect(skip).toBeLessThan(body.indexOf('sendSetting('));
   });
 
   it('the book-owner map is only written when the server copy differs', () => {
