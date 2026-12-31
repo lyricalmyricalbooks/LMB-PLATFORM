@@ -49,6 +49,9 @@ export const WABASH: Recipe = {
     "page:about": [
       { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 560, photoHeightPhone: 280, paddingTop: 0, paddingBottom: 0, items: [{ title: "", imageUrl: at("shelf"), alt: "A drawing of a shelf with a pot, a bowl, a mug and a jug" }] } },
       { type: "PageContentSection", settings: { design: "story", titleOverride: "Six wheels in an old school", showTitle: true, showBody: true, titleBeside: true, bodyRows: "lines", rowHeads: "plain" } },
+      { type: "ImageCollageSection", settings: { layout: "tiles", gap: 0, showCaptions: false, title: "", items: [
+        { imageUrl: at("teacher"), alt: "A drawing of Peter in an apron", title: "", linkUrl: "/book" }, { imageUrl: at("pair"), alt: "A drawing of two people in aprons, one holding a mug", title: "", linkUrl: "/book" },
+        { imageUrl: at("class"), alt: "A drawing of Nora", title: "", linkUrl: "/book" }, { imageUrl: at("handles"), alt: "A drawing of two mugs", title: "", linkUrl: "/book" } ] } },
     ],
     "page:contact": [
       { type: "ContactFormSection", settings: { layout: "photo", title: "Send us a message", subtitle: "Write to us about a class, a gift or a group. We answer in the evening, once the wheels are clean.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "12 Mill Street. Weekdays 9 to 5, Thursday until 8, Saturday 10 to 4.", imageUrl: at("teacher"), imageAlt: "A drawing of a potter in an apron", fieldLook: "boxes" } },

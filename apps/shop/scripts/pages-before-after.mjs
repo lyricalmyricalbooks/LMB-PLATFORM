@@ -67,6 +67,8 @@ try {
   };
   const look = async (page, to) => {
     page.failed.length = 0;
+    // A bag that opens over the page stays open here, and its words would count as the next page's: close it first.
+    await page.keyboard.press("Escape");
     await page.evaluate((path) => { history.pushState(null, "", path); dispatchEvent(new PopStateEvent("popstate")); scrollTo(0, 0); }, to);
     await page.waitForTimeout(500);
     // Down and back, so photos that wait for the screen arrive; then until nothing has moved for a moment.

@@ -56,6 +56,9 @@ export const CARLAW: Recipe = {
     ],
     "page:about": [
       { type: "PageContentSection", settings: { design: "half", titleOverride: "Fifteen things, on purpose", showTitle: true, showBody: true, imageUrl: at("shades"), imageAlt: "Nine drawn foundation shades on a pink tile" } },
+      { type: "ImageCollageSection", settings: { layout: "tiles", gap: 0, showCaptions: false, title: "", items: [
+        { imageUrl: at("shadows-2"), alt: "A drawn palette of eight eyeshadows on a yellow tile", title: "Eyes", linkUrl: "/collections/eyes" }, { imageUrl: at("loose-powder"), alt: "A drawn jar of loose powder with its lid and a brush", title: "Face", linkUrl: "/collections/face" },
+        { imageUrl: at("lip-trio"), alt: "Three drawn lipsticks standing in a row", title: "Lips", linkUrl: "/collections/lips" }, { imageUrl: at("brushes"), alt: "Three drawn make-up brushes on a green tile", title: "Brushes", linkUrl: "/collections/brushes" } ] } },
     ],
     "page:contact": [
       { type: "ContactFormSection", settings: { layout: "photo", title: "Send us a message", subtitle: "For a shade match, send a photo taken by a window with no make-up on. We answer within one working day.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "12 Mill Street. Wednesday to Sunday, 11 to 6.", imageUrl: at("concealer-2"), imageAlt: "A drawing of a hand holding a small green bottle", fieldLook: "boxes", photoSide: "left" } },
