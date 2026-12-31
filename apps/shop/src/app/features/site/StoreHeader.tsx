@@ -24,7 +24,7 @@ import { SmartLink } from "./SmartLink";
 import { MobileStorefrontNav, PhoneHeaderMenu, phoneMenuInHeader, phoneMenuWord, SocialIconRow } from "./MobileStorefrontNav";
 import { NavDropdown, selectInPlace, type NavDropdownEntry } from "./NavDropdown";
 import { headerButtonTo, headerSearchLook, SEARCH_BOX_CSS, storefrontCategories, type HeaderSearchLook } from "./headerPieces";
-import { headerLayout, headerShape, MARKET_HEADER_CSS, RAIL_HEADER_CSS, SHELF_HEADER_CSS } from "./headerLayout";
+import { headerLayout, headerShape, MARKET_HEADER_CSS, RAIL_HEADER_CSS, SHELF_HEADER_CSS, RAIL_MIN_WIDTH } from "./headerLayout";
 import { bookingsLinkShown, useBookingsLead, useBookingsLive } from "./bookingsLive";
 import { eventsLinkShown, useEventsLive } from "./eventsLive";
 import { classesLinkShown, useClassesLive } from "./classesLive";
@@ -623,8 +623,10 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const phoneMenu = !minimal && phoneMenuInHeader({ ...design, ...design?.storefront });
   // The Classic header lists its links in rows on phones; the owner can fold them into the menu button instead.
   const classicPhoneMenu = phoneMenu && sf?.classicPhoneMenu === true;
+  // The side menu is an ordinary bar under 1024px (RAIL_HEADER_CSS), where its links need room like any other bar's.
+  const railAside = useWideScreen(`(max-width:${RAIL_MIN_WIDTH - 0.02}px)`);
   const navBelow = useNavBelow(centered || market || own?.below.includes("links") ? { ...sf, navPlacement: "below" } : own ? { ...sf, navPlacement: "auto" }
-    : splitInline || layout === "rail" || layout === "split" || shape ? { ...sf, navPlacement: "inline" } : sf, headerRowRef, navRef, placed ? JSON.stringify(placed) : "");
+    : layout === "rail" ? { ...sf, navPlacement: railAside ? "held" : "inline" } : splitInline || layout === "split" || shape ? { ...sf, navPlacement: "held" } : sf, headerRowRef, navRef, placed ? JSON.stringify(placed) : "");
   // The side menu always starts with the logo at the top of the rail; the search bar keeps it on the left; Split centres it.
   const logoPosition = centered || layout === "split" ? "center" : layout === "rail" || market ? "left" : own ? phoneLogoSide(own) : shop.logoPosition;
   const navFit = useNavFit(sf, navRef, navBelow);

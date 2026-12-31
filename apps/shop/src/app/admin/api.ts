@@ -211,7 +211,7 @@ async function tellWebsiteOfWelcome(saved?: WelcomeOfferSettings | null) {
 }
 
 /** One designer switch an admin page can flip: it goes live and into the designer's working copy, wherever the design keeps its value. */
-async function saveDesignSwitch(key: "customerAccounts" | "showCatalogControls", on: boolean, also: Record<string, unknown> = {}) {
+async function saveDesignSwitch(key: "customerAccounts" | "showCatalogControls" | "showCookieBanner", on: boolean, also: Record<string, unknown> = {}) {
   const docRef = doc(db, "settings", "website");
   const own = (design: any) => design?.storefront?.[key] !== undefined;
   const live: any = ((await getDoc(docRef)).data() as any)?.design;
@@ -1211,6 +1211,11 @@ export const adminApi = {
     await setDoc(doc(db, "settings", "website"), { shopFilters }, { mergeFields: ["shopFilters"] });
     await adminApi.recordAuditLog("catalog", "Changed the shop's filters").catch(error => console.warn("Filters saved; audit log unavailable", error));
     return shopFilters;
+  },
+  /** Turns the website's cookie banner back on, live and in the designer's working copy: chat and ad apps wait for its yes. */
+  turnOnCookieBanner: async () => {
+    await saveDesignSwitch("showCookieBanner", true);
+    await adminApi.recordAuditLog("settings", "Turned the cookie banner on").catch(error => console.warn("The banner is on; audit log unavailable", error));
   },
   /** Turns the designer's own "Search, sort & filters" switch on, live and in the designer's working copy. */
   turnOnShopFilters: async () => {

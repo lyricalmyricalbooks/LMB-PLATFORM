@@ -13,6 +13,13 @@ describe("navNeedsOwnRow", () => {
   it("treats an exact fit including the buffer as inline", () => {
     expect(navNeedsOwnRow(404, 300, 800)).toBe(false);
   });
+
+  it("keeps links set beside the logo there for longer, but never lets them touch", () => {
+    // Warehouse on a tablet: 217px of links, a 139px name, 132px of icons and the search box at its smallest.
+    expect(navNeedsOwnRow(217, 139 + 176 + 132, 720, "inline")).toBe(true);
+    expect(navNeedsOwnRow(217, 139 + 176 + 132, 740, "inline")).toBe(false);
+    expect(navNeedsOwnRow(217, 139 + 176 + 132, 740)).toBe(true);
+  });
 });
 
 describe("naturalNavWidth (shrink-to-fit category bar)", () => {

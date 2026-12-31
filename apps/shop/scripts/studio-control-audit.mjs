@@ -105,6 +105,8 @@ const KEY_ROUTES = {
 const PICTURE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='60'%3E%3Ccircle cx='40' cy='30' r='28'/%3E%3C/svg%3E";
 const SIDES = { footerDesign: "sides", footerSignup: true }, DRAWN = { shopDrawingUrl: PICTURE, footerDrawing: true };
 const WITH = {
+  // The fixture's header is full, and links only stay beside the logo where there is room.
+  navPlacement: { hideHeaderBookings: true, hideHeaderEvents: true, hideHeaderClasses: true, hideHeaderSupport: true, hideHeaderWishlist: true, hideHeaderSearch: true },
   footerCardRadius: { footerDesign: "card" }, hideCheckoutPolicyLinks: { requireCheckoutTerms: false },
   footerBigName: SIDES, footerSignupBox: SIDES, footerSignupBoxBg: { ...SIDES, footerSignupBox: "box" },
   footerPhotoShade: { footerPhotoUrl: PICTURE }, wordmarkMarkColor: { wordmarkMarkUrl: PICTURE },

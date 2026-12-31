@@ -1,8 +1,8 @@
 // Salon: a neighbourhood hair and nail salon people book online (sample brand Palmerston). Rebuilt on 23 December 2026 with
 // one real photo shoot in one real salon. The price list comes straight after the opening, because that's what people look for.
 import type { Recipe } from "./starterMaker";
-import { plainRow } from "./recipeParts";
-const at = (n: string) => `/starters/palmerston/${n}.jpg`;
+import { POLISHED, plainRow } from "./recipeParts";
+const at = (n: string) => `/starters/palmerston/clear/${n}.webp`;
 const p = (title: string, file: string, category: string, price: number, goodFor: string, description: string, material: string, more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, ...(material ? { material } : {}), ...(goodFor ? { details: { "Good for": goodFor } } : {}), ...more,
 });
@@ -13,7 +13,7 @@ export const PALMERSTON: Recipe = {
   bestFor: ["Hair and nail salons", "Beauty and wellness", "Anything booked by the hour"],
   colours: { paper: "#ffffff", ink: "#0b2a3a", soft: "#fbe9ec", muted: "#4c626e", line: "#d9dfe3", accent: "#0c4a66", onAccent: "#ffffff", footer: "#f3c3cd", onFooter: "#0b2a3a", footerMuted: "#3c3f52" },
   fonts: { heading: "Bodoni Moda", headingWeight: 500, body: "DM Sans" },
-  frame: { header: ["modern", "centered", "minimal"], product: ["quiet", "open", "split"], card: ["", "centred", "caption"], shop: [""], footer: ["line", "full", "card"], bag: ["right"] },
+  frame: { header: ["modern"], product: ["quiet"], card: ["caption"], shop: [""], footer: ["boxes"], bag: ["right"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
   notice: "Now booking for January", shopHeading: "To take home", shopIntro: "",
   products: [
@@ -44,16 +44,20 @@ export const PALMERSTON: Recipe = {
         { question: "Do I need a test before colour?", answer: "Yes, if it's your first time with us. It takes five minutes and has to be done two days before, so drop in whenever we're open." },
         { question: "Can I bring my child?", answer: "Yes. There's a low chair and a box of toys, and children under 12 have their own price." },
         { question: "What if I don't like it?", answer: "Tell us within a week and we'll fix it for free. It happens a few times a year and nobody minds." } ] } },
-      { type: "BookingHoursSection", settings: { design: "plain", eyebrow: "", title: "Hours and address", address: "12 Mill Street", showMap: true, showCancelRule: false, align: "left" } },
+      { type: "BookingHoursSection", settings: { design: "plain", eyebrow: "", title: "Hours and address", address: "12 Mill Street", showMap: false, showCancelRule: false, note: "The door is between the bakery and the shoe repair. There are two parking spots at the back.", align: "left" } },
     ],
     "page:about": [
-      { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
-      { type: "ImageCollageSection", settings: { layout: "tiles", gap: 0, showCaptions: false, title: "", items: [
-        { imageUrl: at("room"), alt: "A drawing of two pink armchairs and a lamp against a dark blue wall", title: "", linkUrl: "/book" }, { imageUrl: at("shelf"), alt: "A drawing of shelves of hair products on a pink wall", title: "", linkUrl: "/collections/all" },
-        { imageUrl: at("trim"), alt: "A drawing of hands combing and cutting hair", title: "", linkUrl: "/book" }, { imageUrl: at("nails"), alt: "A drawing of a nail file against a fingertip", title: "", linkUrl: "/book" } ] } },
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Painted pink over a weekend, and never changed back", showTitle: true, showBody: true, imageUrl: at("room"), imageAlt: "A drawing of a pink salon with two armchairs" } },
       { type: "BookingTeamSection", settings: { design: "portraits", eyebrow: "", title: "The team", showServices: false, align: "left" } },
+    ],
+    "page:contact": [
+      { type: "ContactFormSection", settings: { layout: "photo", title: "Send us a message", subtitle: "For anything about a booking, the link in your booking email is fastest. For everything else, we'll answer the same day we're open.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "12 Mill Street. Late on Thursdays, until 8.", imageUrl: at("curls"), imageAlt: "A drawing of a smiling person with curly hair", photoSide: "left" } },
+    ],
+    "page:shipping-returns": [
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("shelf"), imageAlt: "A drawing of shelves of hair products", bodyRows: "lines", rowHeads: "plain" } },
     ],
   },
   starterPages: ["about", "shipping", "contact"],
-  extra: { pageTitleUppercase: false, hideNewsletter: true, footerCardRadius: 0, footerBrandAlign: "start", showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "500", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, contentWidthMode: "margins", contentSideMargin: 1, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 64, pageTitleSizePxMobile: 40, catalogHeadingSize: 64, catalogHeadingSizeMobile: 40, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.3, wordmarkWeight: "500", cardTitleFont: "DM Sans", pdpTitleSize: 48, announcementBg: "#f3c3cd", announcementColor: "#0b2a3a", buttonColor: "#0c4a66", buttonTextColor: "#ffffff", buttonHoverBgColor: "#0b2a3a", buttonHoverTextColor: "#ffffff", buttonRadius: 0, pdpChipRadius: 0 },
+  extra: { ...POLISHED, pageTitleUppercase: false, hideNewsletter: true, footerCardRadius: 0, footerBrandAlign: "start", showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "500", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 64, pageTitleSizePxMobile: 40, catalogHeadingSize: 64, catalogHeadingSizeMobile: 40, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.3, wordmarkWeight: "500", cardTitleFont: "DM Sans", pdpTitleSize: 48, announcementBg: "#f3c3cd", announcementColor: "#0b2a3a", buttonColor: "#0c4a66", buttonTextColor: "#ffffff", buttonHoverBgColor: "#0b2a3a", buttonHoverTextColor: "#ffffff", buttonRadius: 0, pdpChipRadius: 0,
+    pageGridSide: 40, pageGridSpace: 112, utilityPagesDesign: "open" },
 };

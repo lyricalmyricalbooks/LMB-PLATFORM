@@ -20,6 +20,7 @@ const { SectionList } = await import("../../components/sectionRender");
 const { CurrentPageContext } = await import("../../components/SectionComponents");
 const { CurrencyProvider } = await import("../../CurrencyContext");
 const { CartProvider } = await import("../../CartContext");
+const { shopDrawingUrl } = await import("../../features/site/shopDrawing");
 const X = await import("../ThemeEditorExtensions");
 const { STARTER_SITES, libraryLook } = await import("../lookGallery");
 const { applyStarter, starterForShop } = await import("./starterDesign");
@@ -178,6 +179,7 @@ describe("every starter website, part by part", () => {
         const base = await draw(section);
         if (!base.replace(/<style[\s\S]*?<\/style>|<(?!img|iframe|video)[^>]+>/g, "").trim()) wrong.add(`${at} shows nothing`);
         const known = new Set([...(SHOWS_LATER[type]?.[1].split(" ") || []), ...(WAITS_FOR_THE_SHOP[type]?.[1].split(" ") || [])]);
+        if (!shopDrawingUrl(d)) known.add("showDrawing"); // The corner drawing is the shop's own, once it has one.
         const works = async (f: any, now: any, make: (v: any) => any) => {
           const values = f.kind === "select" ? f.options.map((o: any) => o.value) : f.kind === "toggle" ? [!now, !!now]
             : f.kind === "range" || f.kind === "number" ? [f.min ?? 0, f.max ?? 40, ((f.min ?? 0) + (f.max ?? 40)) / 2] : [1, 2, 3, 4].map(() => fill(f));

@@ -5,7 +5,7 @@ import { ACTION_LABEL, runAlert, type AlertWays } from "./alertWays";
 import { MONEY_SIGN } from "./moneySign";
 import { usePhotoFinder } from "./productPhotos";
 import { useShopWords } from "./shopWords";
-import { Check, ChevronRight, CreditCard, DatabaseBackup, EyeOff, FileText, Globe, Mail, Package, ReceiptText, RefreshCw, ShoppingCart, Wallet, type LucideIcon } from "lucide-react";
+import { Blocks, Check, ChevronRight, CreditCard, DatabaseBackup, EyeOff, FileText, Globe, Mail, Package, ReceiptText, RefreshCw, ShoppingCart, Wallet, type LucideIcon } from "lucide-react";
 import { Initials, PhotoStack, RowPic, type BoardTone } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
 import { InkButton, PageActions, SecondaryButton } from "./riso/components";
@@ -19,7 +19,7 @@ import "./alertsPage.css";
 
 const ICON: Partial<Record<AdminAlert["action"], LucideIcon>> = {
   retry: RefreshCw, general: DatabaseBackup, backups: DatabaseBackup, notifications: Mail, payments: CreditCard, invoices: FileText, bills: ReceiptText,
-  cardAccount: CreditCard, webhook: CreditCard, billing: Wallet, stock: Package,
+  cardAccount: CreditCard, webhook: CreditCard, billing: Wallet, stock: Package, apps: Blocks,
 };
 const AREA_LOOK: Record<Area, { icon: LucideIcon; tone: BoardTone }> = {
   payments: { icon: CreditCard, tone: "mint" }, orders: { icon: ShoppingCart, tone: "apricot" }, stock: { icon: Package, tone: "sky" },

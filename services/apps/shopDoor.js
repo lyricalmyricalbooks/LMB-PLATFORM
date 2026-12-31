@@ -9,6 +9,7 @@
 //   apps.connections             { apps: { [our app]: { state, counts, count?, lastAt?, problem?, ... } } }  (services/connectors/states.js)
 //   apps.connect { app, values, by }, apps.choose { app, choice, by }, apps.test { app }, apps.disconnect { app, by }
 //                                the app's new state (services/connectors/connectors.js); the shop let only its owner ask
+//   apps.again { app, key? }     the app's new state and { said: { sent, gone, waiting, failed } }: one order that didn't go, or all
 //   apps.phrase { app }          { phrase }   what Another app checks our messages with
 //   help.*                       Help pages written in the control room (control-room/helpPages.js `shopSide`), when `help` is passed in
 //   shippo.*                     Connect Shippo (services/shippo/link.js), when `shippo` is passed in
@@ -48,6 +49,7 @@ export function createAppShopDoor({ registry, installs, makers, connections = nu
       "apps.choose": async (shopId, args) => ({ connection: await connectors.choose(shopId, args.app, args.choice) }),
       "apps.test": async (shopId, args) => ({ connection: await connectors.test(shopId, args.app) }),
       "apps.disconnect": async (shopId, args) => ({ connection: await connectors.disconnect(shopId, args.app, args.by) }),
+      "apps.again": async (shopId, args) => ({ connection: await connectors.again(shopId, args.app, typeof args.key === "string" ? args.key : undefined) }),
       "apps.phrase": async (shopId, args) => connectors.phrase(shopId, args.app),
     } : {}),
   };

@@ -1,8 +1,8 @@
 // Gallery: landscape photographs, printed and framed (sample brand Osler). Rebuilt on 23 December 2026: one photographer's own
 // photographs of Iceland, laid into real empty frames on real walls. White, black words, and no colour except the pictures.
 import type { Recipe } from "./starterMaker";
-import { plainRow } from "./recipeParts";
-const at = (n: string) => `/starters/osler/${n}.jpg`;
+import { POLISHED, plainRow } from "./recipeParts";
+const at = (n: string) => `/starters/osler/clear/${n}.webp`;
 const p = (title: string, file: string, category: string, price: number, wide: boolean, description: string, more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, material: "Pigment ink on 310 g cotton paper", dimensions: wide ? "40 x 30 cm, 70 x 50 cm or 100 x 70 cm" : "30 x 40 cm, 50 x 70 cm or 70 x 100 cm", details: { "Shape": wide ? "Wide" : "Tall" },
   options: [{ name: "Size", values: ["Small", "Medium", "Large"] }, { name: "Frame", values: ["No frame", "Oak", "Black"] }], ...more,
@@ -14,7 +14,7 @@ export const OSLER: Recipe = {
   bestFor: ["Photographers and artists", "Prints and framed work", "Galleries"],
   colours: { paper: "#ffffff", ink: "#151515", soft: "#f0eeeb", muted: "#5c5a57", line: "#dad7d2", accent: "#151515", onAccent: "#ffffff", footer: "#f0eeeb", onFooter: "#151515", footerMuted: "#5c5a57" },
   fonts: { heading: "EB Garamond", headingWeight: 400, body: "Work Sans" },
-  frame: { header: ["quiet"], product: ["quiet"], card: ["centred"], shop: [""], footer: ["line"], bag: ["full"] },
+  frame: { header: ["split"], product: ["quiet"], card: ["centred"], shop: [""], footer: ["line"], bag: ["full"] },
   shape: { corners: 0, photo: "1:1", columns: 3 },
   notice: "Printed by us, usually within five days", shopHeading: "All prints", shopIntro: "",
   products: [
@@ -42,7 +42,7 @@ export const OSLER: Recipe = {
         { imageUrl: at("room-small"), imageAlt: "A drawing of a small framed print on a wall beside a chair", title: "Small, from $60", body: "30 by 40 cm. For a narrow wall, a shelf or a row of three." },
         { imageUrl: at("room-chair"), imageAlt: "A drawing of a framed print above a leather armchair", title: "Medium, from $120", body: "50 by 70 cm. Fits above a chair or a desk. Most people buy this one." },
         { imageUrl: at("room-desk"), imageAlt: "A drawing of a large framed print of a black church beside a wooden stool", title: "Large, from $210", body: "70 by 100 cm. Needs a wall to itself, and two people to hang it." } ] } },
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 4, photoShape: "2:3", align: "left", items: [
+      { type: "CollectionListSection", settings: { design: "wide", title: "By subject", headingSize: 32, columns: 4, photoShape: "4:5", align: "left", items: [
         { title: "Mountains", linkUrl: "/collections/mountains", imageUrl: at("lava-2") }, { title: "Water", linkUrl: "/collections/water", imageUrl: at("canyon-2") }, { title: "Wildlife", linkUrl: "/collections/wildlife", imageUrl: at("seals-2") }, { title: "Places", linkUrl: "/collections/places", imageUrl: at("ship-2") } ] } },
       plainRow("Birds, seals and one whale", "All wildlife", "/collections/wildlife", { headingSize: 32, productSource: "category", productCategory: "Wildlife", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "1:1" }),
       { type: "ImageWithTextSection", settings: { design: "edge", layout: "image-left", eyebrow: "", title: "How they're made", body: "Each print is made when you order it, on cotton paper that won't yellow. We frame it by hand in oak or black ash, with a white border and glass that doesn't reflect the window.", fact1Title: "Five days", fact1Text: "To print and frame", fact2Title: "Flat, in a crate", fact2Text: "How framed prints travel", fact3Title: "30 days", fact3Text: "To send it back", ctaText: "About Osler", ctaUrl: "/page/about", imageUrl: at("held"), imageAlt: "Someone holding a framed print of a road winding over a brown hill" } },
@@ -53,10 +53,17 @@ export const OSLER: Recipe = {
         { question: "What if the glass breaks on the way?", answer: "Send us a photo and we'll make you another. It has happened twice." } ] } },
     ],
     "page:about": [
-      { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "See all the prints", linkUrl: "/collections/all", imageUrl: at("room-window") }] } },
+      { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 640, photoHeightPhone: 280, paddingTop: 0, paddingBottom: 0, items: [{ title: "", imageUrl: at("room-window"), alt: "A drawing of framed prints in a room with an arched window" }] } },
+      { type: "PageContentSection", settings: { design: "story", titleOverride: "Five trips, mostly waiting for the rain to stop", showTitle: true, showBody: true, titleBeside: true, bodyRows: "lines", rowHeads: "plain" } },
+    ],
+    "page:contact": [
+      { type: "ContactFormSection", settings: { layout: "photo", title: "Ask about a print", subtitle: "Not sure about a size? Send a photo of the wall with something in it we can measure against. We'll send it back with the print drawn on.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "See them on the wall: 12 Mill Street, Thursday and Friday, 11 to 5.", imageUrl: at("room-chair"), imageAlt: "A drawing of a framed print above a leather armchair", photoInside: true } },
+    ],
+    "page:shipping-returns": [
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("canyon-2"), imageAlt: "A drawing of a framed print on a wall above a bench", bodyRows: "lines", rowHeads: "plain", photoInside: true } },
     ],
   },
   starterPages: ["about", "shipping", "contact"],
-  extra: { pageTitleUppercase: false, hideNewsletter: false, footerSignup: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: false, showQuickView: false, cardTitleFont: "Work Sans", cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "400", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "400", navLinkOpacity: 1, contentWidthMode: "margins", contentSideMargin: 1, pdpTitleSize: 44, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 60, pageTitleSizePxMobile: 38, catalogHeadingSize: 60, catalogHeadingSizeMobile: 38, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.2, wordmarkWeight: "400", announcementBg: "#151515", announcementColor: "#ffffff" },
+  extra: { ...POLISHED, pageTitleUppercase: false, hideNewsletter: false, footerSignup: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: false, showQuickView: false, cardTitleFont: "Work Sans", cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "400", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "400", navLinkOpacity: 1, pdpTitleSize: 44, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 60, pageTitleSizePxMobile: 38, catalogHeadingSize: 60, catalogHeadingSizeMobile: 38, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.2, wordmarkWeight: "400", announcementBg: "#151515", announcementColor: "#ffffff",
+    pageGridSide: 48, pageGridGap: 32, pageGridRow: 64, pageGridSpace: 128, cartDrawerDesign: "halves", checkoutLook: "halves", checkoutSlipBg: "#f0eeeb", bandColor1: "#f0eeeb", bandColor2: "#f0eeeb", bandColor3: "#f0eeeb", bandColor4: "#f0eeeb", utilityPagesDesign: "open", headerActionsAsWords: true },
 };

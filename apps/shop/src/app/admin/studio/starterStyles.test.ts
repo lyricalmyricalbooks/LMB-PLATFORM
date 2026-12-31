@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STARTER_STYLES, STYLED_LOOKS, styledName, stylesFor, withStyle } from "./starterStyles";
+import { COLOUR_THEMES } from "./colourThemes";
 import { THEME_LIBRARY } from "./themeLibrary";
 import { applyLook, updatedTheme } from "./themeSwitch";
 import { offeredStyles, STARTER_SITES } from "../lookGallery";
@@ -7,11 +8,12 @@ import { offeredStyles, STARTER_SITES } from "../lookGallery";
 const theme = (id: string) => (THEME_LIBRARY as any[]).find((t) => t.id === id);
 
 describe("starter styles (next starters plan phase 2)", () => {
-  it("gives every starter four styles, its own first, with unique ids", () => {
+  it("gives every starter four styles of its own, its own first, then every colour theme, with unique ids", () => {
     for (const id of STARTER_SITES) {
       const styles = stylesFor(id);
-      expect(styles.length, id).toBe(4);
-      expect(new Set(styles.map((s) => s.id)).size, id).toBe(4);
+      expect(styles.filter((s) => !s.shared), id).toHaveLength(4);
+      expect(styles.slice(4).map((s) => s.id), id).toEqual(COLOUR_THEMES.map((c) => c.id));
+      expect(new Set(styles.map((s) => s.id)).size, id).toBe(styles.length);
       expect(styles[0].global, `${id}: the first style is the starter as it ships`).toBeUndefined();
       expect(styles[0].sections).toBeUndefined();
     }
@@ -71,8 +73,8 @@ describe("starter styles (next starters plan phase 2)", () => {
   });
 
   it("lets the control room hide a style, never the starter's own", () => {
-    expect(offeredStyles("aurel-editorial").map((s) => s.id)).toEqual(["cobalt", "sand", "night", "oxblood"]);
-    expect(offeredStyles("aurel-editorial", { hiddenStyles: ["aurel-editorial/sand", "aurel-editorial/cobalt"] }).map((s) => s.id)).toEqual(["cobalt", "night", "oxblood"]);
+    expect(offeredStyles("aurel-editorial").slice(0, 4).map((s) => s.id)).toEqual(["cobalt", "sand", "night", "oxblood"]);
+    expect(offeredStyles("aurel-editorial", { hiddenStyles: ["aurel-editorial/sand", "aurel-editorial/cobalt", "aurel-editorial/oat"] }).map((s) => s.id)).toEqual(["cobalt", "night", "oxblood", ...COLOUR_THEMES.map((c) => c.id).filter((c) => c !== "oat")]);
     expect(offeredStyles("press-atlas")).toEqual([]);
   });
 });

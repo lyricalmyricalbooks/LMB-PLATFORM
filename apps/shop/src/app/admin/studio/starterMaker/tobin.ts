@@ -2,8 +2,8 @@
 // 23 December 2026 with one real photo shoot where each photo is a single colour. The colour names in the product titles
 // are what "Shop by colour" searches for, so keep them when a title changes.
 import type { Recipe } from "./starterMaker";
-import { plainRow } from "./recipeParts";
-const at = (n: string) => `/starters/tobin/${n}.jpg`;
+import { POLISHED, plainRow } from "./recipeParts";
+const at = (n: string) => `/starters/tobin/clear/${n}.webp`;
 const HUE: Record<string, string> = { Orange: "#dd6a1f", Butter: "#ecc06f", Pink: "#dc5b93", Raspberry: "#c9294c", "Pale pink": "#dfb3d3", "Pale blue": "#b9cbd6", Lime: "#c6cb7c", Blue: "#7f95ab", Ecru: "#e9e0cd", Sky: "#a9cfd8" };
 const p = (title: string, file: string, category: string, price: number, colours: string[], description: string, material: string, sizes?: string[], more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: more.photos ? Object.values(more.photos as Record<string, string[]>).flat().filter((x) => x !== at(file)) : [at(`${file}-2`)], description, material, details: { "Made by": more.madeBy as string || "Us, in the shop" },
@@ -17,7 +17,7 @@ export const TOBIN: Recipe = {
   bestFor: ["Bags and accessories", "Small, mixed ranges", "Shops with a strong eye for colour"],
   colours: { paper: "#f6f6f7", ink: "#17140f", soft: "#e9e9ec", muted: "#5d5a57", line: "#d3d2d4", accent: "#b84a0c", onAccent: "#ffffff", footer: "#f0a328", onFooter: "#17140f", footerMuted: "#4f3506" },
   fonts: { heading: "Schibsted Grotesk", headingWeight: 700, body: "Schibsted Grotesk" },
-  frame: { header: ["centered"], product: ["quiet"], card: ["caption"], shop: [""], footer: ["line"], bag: ["right"] },
+  frame: { header: ["centered"], product: ["gallery"], card: ["caption"], shop: ["staggered"], footer: ["links"], bag: ["right"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
   notice: "Free delivery over $120", shopHeading: "Everything", shopIntro: "",
   products: [
@@ -43,7 +43,7 @@ export const TOBIN: Recipe = {
         { title: "Orange", linkUrl: "/collections/all?q=orange", imageUrl: at("orange") }, { title: "Butter yellow", linkUrl: "/collections/all?q=yellow", imageUrl: at("ruched-bag-2") },
         { title: "Pink", linkUrl: "/collections/all?q=pink", imageUrl: at("romper") }, { title: "Blue", linkUrl: "/collections/all?q=blue", imageUrl: at("denim-vest") } ] } },
       plainRow("Bags", "All bags", "/collections/bags", { productSource: "category", productCategory: "Bags", productLimit: 3, productLimitMobile: 3, columnsDesktop: 3, imageAspectRatio: "1:1" }),
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "The orange things", subtitle: "A bag, a jumper and a bud vase, from $39", linkUrl: "/collections/all?q=orange", imageUrl: at("orange-wide") }] } },
+      { type: "ImageWithTextSection", settings: { design: "band", layout: "image-left", eyebrow: "", title: "The orange things", body: "A bag, a jumper and a bud vase, from $39", ctaText: "Shop orange", ctaUrl: "/collections/all?q=orange", imageUrl: at("mini-bag-2"), imageAlt: "A drawing of a small orange bag with a top handle", bandWords: "apart", panelColor: "#f0a328", panelTextColor: "#17140f" } },
       plainRow("Tops", "All tops", "/collections/tops", { productSource: "category", productCategory: "Tops", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
       plainRow("For the table", "All tableware", "/collections/for-the-table", { productSource: "category", productCategory: "For the table", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "1:1" }),
       { type: "MulticolumnSection", settings: { title: "", cardStyle: "ruled", numbered: false, columns: 3, align: "left", items: [
@@ -52,10 +52,16 @@ export const TOBIN: Recipe = {
         { title: "Repairs", body: "We mend our own bags. New stitching is free, and new hardware is $20." } ] } },
     ],
     "page:about": [
-      { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 2, photoShape: "4:5", align: "left", items: [{ title: "Bags", subtitle: "Cut and stitched in the back of the shop", linkUrl: "/collections/bags", imageUrl: at("mini-bag-2") }, { title: "For the table", subtitle: "Thrown and glazed by hand", linkUrl: "/collections/for-the-table", imageUrl: at("bottle-vase") }] } },
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "People kept asking for something orange", showTitle: true, showBody: true, imageUrl: at("orange"), imageAlt: "A drawing of a person in an orange dress with an orange bag" } },
+    ],
+    "page:contact": [
+      { type: "ContactFormSection", settings: { layout: "photo", title: "Contact", subtitle: "We answer within one working day. For a repair, send a photo of the damage and we'll tell you what it costs before you post it.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "12 Mill Street. Tuesday to Saturday, 11 to 6.", imageUrl: at("slip-dress"), imageAlt: "A drawing of a person in a green dress, waving", fieldLook: "boxes" } },
+    ],
+    "page:shipping-returns": [
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("pouch-2"), imageAlt: "A drawing of a pink phone pouch", bodyRows: "lines", rowHeads: "plain", photoSide: "left" } },
     ],
   },
   starterPages: ["about", "shipping", "contact"],
-  extra: { pageTitleUppercase: false, cardTitleTracking: 0, hideNewsletter: false, footerSignup: true, footerCardRadius: 0, pageTitleSizePx: 48, pageTitleSizePxMobile: 32, catalogHeadingSize: 48, catalogHeadingSizeMobile: 32, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2, wordmarkWeight: "800", headerActionsAsWords: true, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardSwatches: false, showCardHoverPhoto: true, showQuickView: false, announcementBg: "#17140f", announcementColor: "#ffffff", pdpTitleSize: 40, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 32, cardTitleSize: 16, cardTitleWeight: "500", cardPriceSize: 16, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, contentWidthMode: "margins", contentSideMargin: 1, productImageLayout: "grid" },
+  extra: { ...POLISHED, pageTitleUppercase: false, cardTitleTracking: 0, hideNewsletter: false, footerSignup: true, footerCardRadius: 0, pageTitleSizePx: 48, pageTitleSizePxMobile: 32, catalogHeadingSize: 48, catalogHeadingSizeMobile: 32, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2, wordmarkWeight: "800", headerActionsAsWords: true, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardSwatches: false, showCardHoverPhoto: true, showQuickView: false, announcementBg: "#17140f", announcementColor: "#ffffff", pdpTitleSize: 40, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 32, cardTitleSize: 16, cardTitleWeight: "500", cardPriceSize: 16, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1,
+    pageGridSide: 32, pageGridSpace: 104, productImageLayout: "grid", utilityPagesDesign: "open", cartDrawerDesign: "soft" },
 };

@@ -2145,7 +2145,7 @@ const { handleGoogleConnect } = googleConnectActions({ url: shopConfig.platformG
   readStock: () => require("./inventoryLinkStore").readCatalog() });
 
 // Settings › Apps: installed apps, the store and Remove, through the platform's app store door (appsLink.js, plan 26.5).
-const { handleApps } = appsLinkActions({ url: shopConfig.platformAppsUrl, shopId: platformShopId, serviceKey: platformServiceKey, requireAdmin, requireOwner });
+const { handleApps } = appsLinkActions({ url: shopConfig.platformAppsUrl, shopId: platformShopId, serviceKey: platformServiceKey, requireAdmin, requireOwner, logOn: () => shopHas(db, "applog") });
 
 // Settings › Shipping › Live rates and labels on a Colophon shop: Connect Shippo, the press's own account, through the
 // same app store door (shippoLink.js). The token lands in this shop's own Shippo record, read by getShippoToken.

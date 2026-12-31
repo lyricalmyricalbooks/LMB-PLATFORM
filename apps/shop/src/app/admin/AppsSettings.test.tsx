@@ -11,6 +11,8 @@ vi.mock("./clarityAdmin", async (real) => ({ ...(await real<any>()), clarityApi:
 vi.mock("./tawkAdmin", () => ({ tawkApi: { load: async () => settings.tawk, save: async (chat: string) => { settings.saved.push(["tawk", chat]); settings.tawk = chat; } } }));
 vi.mock("./AdPixelsCard", () => ({ adPixelsApi: { load: async () => settings.ads, save: async (company: string, id: string) => { settings.saved.push(["ads", company, id]); settings.ads = { ...settings.ads, [company]: id }; } } }));
 vi.mock("./googleConnect", async (real) => ({ ...(await real<any>()), useGoogleConnect: () => ({ mode: "ready", status: { enabled: true, connected: false } }) }));
+const features = vi.hoisted(() => ({ off: [] as string[] }));
+vi.mock("./featuresApi", async (real) => ({ ...(await real<any>()), useAdminFeatures: () => ({ off: features.off, on: [], closed: [], hidden: new Set(), paused: new Set() }) }));
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const { AppsSettings } = await import("./AppsSettings");
 const { addAddress } = await import("./appActivity");
@@ -22,7 +24,7 @@ const MAIL = { ...PAL, appId: "app_0000000000b2", own: "mailchimp", name: "Mailc
 const PK = `pk_${"a1".repeat(17)}`;
 const BAD = `pk_${"b2".repeat(17)}`;
 let root: Root | null = null;
-beforeEach(() => { settings.tawk = ""; settings.clarity = ""; settings.ads = {}; settings.saved = []; });
+beforeEach(() => { settings.tawk = ""; settings.clarity = ""; settings.ads = {}; settings.saved = []; features.off = []; vi.spyOn(adminApi, "getLiveDesign").mockResolvedValue({}); });
 afterEach(() => { act(() => root?.unmount()); root = null; document.body.innerHTML = ""; });
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const click = async (el: Element | null | undefined) => { expect(el).toBeTruthy(); await act(async () => { (el as HTMLElement).click(); }); await flush(); };
@@ -80,9 +82,11 @@ describe("Settings › Apps", () => {
     await type("abc12def34");
     await click(byText(".ap-form button", "Connect"));
     expect(settings.saved).toEqual([["clarity", "abc12def34"]]);
-    expect(page()).toContain("It's working");
+    expect(page(), "nobody has checked that anything arrives, so it only says it's on").toContain("It's on");
+    expect(page()).toContain("for shoppers who say yes to cookies");
     await click(byText("button", "Disconnect"));
     expect(settings.saved).toHaveLength(1);
+    expect(document.querySelector(".rp-dialog")!.textContent).toContain("Recordings so far stay in Clarity");
     await click(byText(".rp-dialog button", "Disconnect"));
     expect(settings.saved.at(-1)).toEqual(["clarity", ""]);
   });
@@ -194,6 +198,130 @@ describe("Settings › Apps", () => {
     expect(document.querySelector("input")!.value).toBe("phrase-1");
     await click(byText("button", "Send a test"));
     expect(page()).toContain("Sent. Look for it");
+  });
+
+  const line = (number: string, state: string, more: any = {}) => ({ key: `k${number}`, orderId: number, number, topic: "orders/paid", state, at: new Date().toISOString(), ...more });
+
+  it("lists the orders an app got, the ones that didn't go first with the reason, and sends one or all again", async () => {
+    let anyapp: any = { state: "working", counts: "orders", count: 4, failed: 2, note: "Order 1042 didn't go.", recent: [line("1043", "sent"), line("1042", "failed", { words: "It answered with an error (500)." }), line("1041", "failed", { words: "It answered with an error (500)." })] };
+    const calls: any[] = [];
+    const { api } = apiWith({
+      connections: async () => ({ anyapp }),
+      again: async (...a: any[]) => {
+        calls.push(a);
+        const recent = anyapp.recent.map((l: any) => (l.state === "failed" && (!a[1] || a[1] === l.key) ? { ...l, state: "sent" } : l));
+        anyapp = { ...anyapp, recent, failed: recent.filter((l: any) => l.state === "failed").length };
+        return { sent: 1, gone: 0, waiting: 0, failed: 0 };
+      },
+    });
+    await show(api, { open: "anyapp" });
+    const rows = () => [...document.querySelectorAll(".ap-sent li")];
+    expect(rows().map((r) => r.getAttribute("data-state"))).toEqual(["failed", "failed", "sent"]);
+    expect(rows()[0].textContent).toContain("It answered with an error (500).");
+    expect(rows()[0].querySelector("a")!.getAttribute("href")).toBe("#orders/1042");
+    expect(document.querySelector("[aria-label=\"How it's doing\"] h2")!.textContent).toBe("2 orders didn't go");
+    expect(page(), "said once, beside the order").not.toContain("Order 1042 didn't go.");
+    await click(rows()[0].querySelector("button"));
+    expect(document.querySelector("[aria-label=\"How it's doing\"] h2")!.textContent).toBe("1 order didn't go");
+    await click(byText("button", "Send it again"));
+    expect(calls).toEqual([["anyapp", "k1042"], ["anyapp", undefined]]);
+    expect(page()).toContain("It's working");
+  });
+
+  it("reads the list again when the answer never came back, tells the alert to look, and counts what it doesn't list", async () => {
+    let anyapp: any = { state: "working", counts: "orders", count: 4, failed: 3, recent: [line("1042", "failed")] };
+    let told = 0;
+    const on = () => { told += 1; };
+    window.addEventListener("colophon-apps-changed", on);
+    const { api } = apiWith({
+      connections: async () => ({ anyapp }),
+      again: async () => { anyapp = { state: "working", counts: "orders", count: 7, recent: [line("1042", "sent")] }; throw new Error("The platform didn't answer."); },
+    });
+    await show(api, { open: "anyapp" });
+    expect(page()).toContain("And 2 more still to go.");
+    expect(told).toBe(0);
+    await click(byText("button", "Send all 3 again"));
+    expect(page()).toContain("The platform didn't answer.");
+    expect(page()).toContain("It's working");
+    expect(told).toBe(1);
+    window.removeEventListener("colophon-apps-changed", on);
+  });
+
+  it("says what waits while an app is stopped, and offers no sending until it's connected again", async () => {
+    await show(apiWith({ connections: async () => ({ discord: { state: "fix", counts: "orders", count: 9, problem: "Gone.", failed: 1, waiting: 2, recent: [line("1042", "failed"), line("1043", "waiting"), line("1044", "waiting")] } }) }).api, { open: "discord" });
+    expect(page()).toContain("3 orders are still to go. Connect it again, then send them from here.");
+    expect(byText("button", "Send again")).toBeFalsy();
+    await click(byText("button", "Disconnect"));
+    expect(document.querySelector(".rp-dialog")!.textContent).toContain("The 3 orders still to go won't be sent.");
+  });
+
+  it("goes back to a plain count while the control room has the lists off", async () => {
+    features.off = ["applog"];
+    await show(apiWith({ connections: async () => ({ anyapp: { state: "working", counts: "orders", count: 4, failed: 1, note: "Order 1042 didn't go.", recent: [line("1042", "failed")] } }) }).api, { open: "anyapp" });
+    expect(document.querySelector(".ap-sent")).toBeNull();
+    expect(page()).toContain("It's working");
+    expect(page()).toContain("Order 1042 didn't go.");
+  });
+
+  it("shows what apps got in Activity, beside what they changed", async () => {
+    await show(apiWith({ connections: async () => ({ anyapp: { state: "working", counts: "orders", failed: 1, recent: [line("1042", "failed", { words: "It said no." })] }, klaviyo: { state: "working", counts: "readers", recent: [{ key: "r", state: "sent", at: new Date().toISOString(), readers: 3 }] } }) }).api, { open: "activity" });
+    expect(page()).toContain("Got order 1042");
+    expect(page()).toContain("It said no.");
+    expect(page()).toContain("Got 3 new readers");
+    expect(page()).toContain("Order on hold: author");
+  });
+
+  it("never says chat or ads work while the cookie banner is off, and turns it on with one press", async () => {
+    settings.tawk = "5f1a2b3c4d5e6f7a8b9c0d1e/1hq2abcde";
+    vi.spyOn(adminApi, "getLiveDesign").mockResolvedValue({ showCookieBanner: false });
+    const on = vi.spyOn(adminApi, "turnOnCookieBanner").mockResolvedValue(undefined as any);
+    await show(apiWith().api, { open: "tawk" });
+    await flush();
+    expect(page()).toContain("It isn't running");
+    await click(byText("button", "Turn the cookie banner on"));
+    expect(on).toHaveBeenCalledOnce();
+    expect(page()).toContain("It's on");
+  });
+
+  it("finds an app by everyday words whatever kind was picked, and offers another way when there's none", async () => {
+    const { api } = apiWith({ connections: async () => Object.fromEntries(["klaviyo", "mailerlite", "mailchimp", "slack", "anyapp"].map((id) => [id, { state: "off" }])) });
+    await show(api);
+    const find = (value: string) => act(async () => {
+      const input = document.querySelector<HTMLInputElement>(".ap-tools input")!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const found = () => [...document.querySelectorAll(".ap-card")].map((c) => c.getAttribute("data-app"));
+    await click(byText(".ap-filter", "Ads"));
+    await find("newsletter");
+    expect(found()).toEqual(expect.arrayContaining(["klaviyo", "mailerlite", "mailchimp"]));
+    expect(found()).not.toContain("slack");
+    await find("slack");
+    expect(found()[0]).toBe("slack");
+    // Opening one and coming back keeps what was typed.
+    await click(card("slack"));
+    await click(byText(".rp-back-link", "← App store"));
+    expect(document.querySelector<HTMLInputElement>(".ap-tools input")!.value).toBe("slack");
+    await find("zzqqx");
+    expect(page()).toContain("No app for “zzqqx” yet");
+    await click(byText("button", "Connect it by its address"));
+    expect(document.querySelector('[data-app-page="anyapp"]')).toBeTruthy();
+  });
+
+  it("helps choose between newsletter apps, and says so when one already gets the readers", async () => {
+    const { api } = apiWith({ connections: async () => ({ klaviyo: { state: "off" }, mailerlite: { state: "off" }, mailchimp: { state: "working", counts: "readers", count: 4 } }) });
+    await show(api, { open: "klaviyo" });
+    expect(document.querySelector(".ap-which")!.textContent).toContain("A simple newsletter you write yourself");
+    expect(page()).toContain("Mailchimp already gets your readers.");
+    await click([...document.querySelectorAll(".ap-which button")].find((b) => b.textContent!.includes("MailerLite")));
+    expect(document.querySelector('[data-app-page="mailerlite"]')).toBeTruthy();
+  });
+
+  it("goes back to the tab an app was opened from", async () => {
+    await show(apiWith({ connections: async () => ({ discord: { state: "working", counts: "orders", count: 2 } }) }).api, { open: "connected" });
+    await click(document.querySelector('.ap-list [data-app="discord"] button'));
+    await click(byText(".rp-back-link", "← Connected"));
+    expect(document.querySelector(".ap-list")).toBeTruthy();
   });
 
   it("keeps the other ad IDs when one changes", async () => {

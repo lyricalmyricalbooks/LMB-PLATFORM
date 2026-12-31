@@ -25,7 +25,7 @@ export function ConnectedTab({ states, others, checking, onOpen, onStore }: {
     <section className="ap-now" data-tone={fix.length ? "fix" : "ok"} aria-label="How your apps are doing">
       <div>
         <p className="ap-now-big">{fix.length ? (fix.length === 1 ? `${fix[0].name} needs you` : `${fix.length} apps need you`) : total === 1 ? "Your app is working" : `All ${total} apps are working`}</p>
-        <p className="ap-line">{fix.length ? (total > fix.length ? `The other ${total - fix.length === 1 ? "one is" : `${total - fix.length} are`} working.` : "Fix it below and it starts again.") : "Nothing for you to do."}</p>
+        <p className="ap-line">{fix.length ? (total > fix.length ? `The other ${total - fix.length === 1 ? "one is" : `${total - fix.length} are`} working.` : "See what to do below.") : "Nothing for you to do."}</p>
       </div>
       <div className="ap-stack">{looks.slice(0, 5).map((a) => <AppLogo key={a.id} look={a.look} />)}</div>
     </section>
@@ -39,7 +39,7 @@ export function ConnectedTab({ states, others, checking, onOpen, onStore }: {
             <AppLogo look={a.look} />
             <div className="ap-row-main"><p className="ap-name">{a.name}</p><p className="ap-line">{state.words || a.line}</p></div>
             <StateBadge state={state} working="Working" />
-            <Button size="sm" aria-label={`${fix ? "Fix" : "Manage"} ${a.name}`} onClick={() => onOpen(a.id)}>{fix ? "Fix it" : "Manage"}</Button>
+            <Button size="sm" aria-label={`${fix ? "Fix" : "Manage"} ${a.name}`} onClick={() => onOpen(a.id)}>{fix ? (state.status === "resend" ? "See them" : "Fix it") : "Manage"}</Button>
           </li>
         );
       })}

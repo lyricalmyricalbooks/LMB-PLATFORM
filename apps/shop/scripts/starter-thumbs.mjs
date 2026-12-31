@@ -91,6 +91,9 @@ async function take(starter, style, size) {
     // The mouse rests in the top corner, where a boxed header has the shop's name: move it off the page, or the name
     // is sometimes pictured in the colour it takes under a mouse.
     await page.mouse.move(-10, -10);
+    // The side menu is as tall as the screen and the picture is taller: carry its colour on down, or a dark colour shows
+    // a white strip no shopper ever sees.
+    await page.evaluate(() => { const h = document.querySelector('header[data-hdr-layout="rail"]'); if (h && getComputedStyle(h).position === "fixed") h.style.boxShadow = `0 ${innerHeight}px 0 0 ${getComputedStyle(h).backgroundColor}`; });
     // The picture is taken when two in a row are the same.
     const click = () => page.screenshot({ type: "jpeg", quality: 74, fullPage: true, clip: { x: 0, y: 0, width: size.view.width, height: size.tall } });
     let shot = await click();
@@ -133,7 +136,9 @@ const difference = (a, b) => table.evaluate(async ([one, two]) => {
 }, [a.toString("base64"), b.toString("base64")]);
 
 if (process.env.PICTURES_OUT) for (const f of ["thumbs", "phones"]) mkdirSync(`${process.env.PICTURES_OUT}/${f}`, { recursive: true });
-const jobs = STARTERS.filter((s) => !only.length || only.includes(s.id)).flatMap((s) => s.styles.flatMap((style) => SIZES.filter((size) => !size.first || style === s.styles[0]).map((size) => [s.id, style.id, size])))
+// The colour themes every starter comes in have a computer picture only, taken with the starter's own. The check looks at its
+// own four: a theme draws the same page, and starterVersions.test.ts says when a theme's colours change.
+const jobs = STARTERS.filter((s) => !only.length || only.includes(s.id)).flatMap((s) => s.styles.filter((style) => !(check && style.shared)).flatMap((style) => SIZES.filter((size) => (style.shared ? size === SIZES[0] : !size.first || style === s.styles[0])).map((size) => [s.id, style.id, size])))
   .filter((_, i) => i % parts === part - 1);
 const old = [];
 await Promise.all(Array.from({ length: Number(process.env.WORKERS || 3) }, async () => {

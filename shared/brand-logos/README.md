@@ -33,7 +33,8 @@ payment icons (`features/site/paymentIcons.tsx`); the Google button on the platf
   To change one, replace its SVG file with the owner's newer artwork and rebuild.
 - **Clear space and size.** Logos sit on a white tile (or the company's own badge colour) at three sizes, 24, 36 and
   48 pixels, with the mark at about 62% of the tile, so every logo keeps clear space on all sides and the same size in
-  every admin look, by day and by night, on phone and desktop.
+  every admin look, by day and by night, on phone and desktop. A company whose only logo is its name in a line
+  (MailerLite) is marked `"wide": true` in `sources.json` and fills 86% of the tile's width, so the name can be read.
 - **Google sign-in.** Buttons that sign in with Google follow [Google's branding
   rules](https://developers.google.com/identity/branding-guidelines): the standard four-colour G, white with a #747775
   outline (Google's dark version at night), Roboto Medium, and only the words "Sign in with Google", "Sign up with
@@ -83,13 +84,23 @@ payment icons (`features/site/paymentIcons.tsx`); the Google button on the platf
 | `snapchat` | Snapchat | Snap Inc. | Simple Icons 16.36.0 (CC0), black on Snapchat's yellow #FFFC00 | [rules](https://www.snapchat.com/brand-guidelines) |
 | `reddit` | Reddit | Reddit, Inc. | Simple Icons 16.36.0 (CC0), single colour #FF4500 | [rules](https://www.redditinc.com/brand) |
 | `ebay` | eBay | eBay Inc. | Simple Icons 16.36.0 (CC0), single colour #E53238 | [rules](https://developer.ebay.com/api-docs/static/branding-guidelines.html) |
+| `mailerlite` | MailerLite | MailerLite | MailerLite's own full-colour file, from its brand assets page | [rules](https://www.mailerlite.com/legal/intellectual-property-guidelines) |
+| `shippo` | Shippo | Shippo | Shippo's own black mark, from its newsroom's press kit | [newsroom](https://goshippo.com/newsroom) |
 | `microsoft` | Microsoft | Microsoft Corporation | Microsoft's own full-colour file | [rules](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks) |
 | `github` | GitHub | GitHub, Inc. | Simple Icons 16.36.0 (CC0), single colour #181717 | [rules](https://github.com/logos) |
 
 Google Merchant Center and Google Business Profile have no public single-mark artwork, so their screens show the Google G
-with the product's name beside it. Shippo, Klaviyo, Plaid, Slack and Twilio are not in the kit (checked 30 December
-2026: Simple Icons has none of them, and using a mark means agreeing to its owner's terms). Add their own artwork here,
-once the owner of Colophon has agreed to those, before showing them.
+with the product's name beside it.
+
+**Waiting for their owner's yes** (rules read 31 December 2026). These apps show a letter on a plain tile until then.
+Add their own artwork here once the owner of Colophon has it in writing, or has agreed to the terms himself:
+
+- **Slack**: using its marks means agreeing to its terms, and most uses need a written licence.
+- **Klaviyo**: its marks may only be used as its newsroom allows, and that offers no logo.
+- **Chit Chats** and **Stallion Express**: both ask for written permission first.
+- **Microsoft Clarity**: Microsoft's logos and product icons need a licence from Microsoft.
+- **tawk.to**: allowed, but it only offers a picture file, and the kit takes drawings (SVG).
+- **Plaid** and **Twilio**: not read yet; Simple Icons has neither.
 
 **Canada Post stays out of the kit on purpose** (checked 4 November 2026,
 https://www.canadapost-postescanada.ca/cpc/en/our-company/news-and-media/media-centre/canada-post-logos.page). Its

@@ -7,32 +7,42 @@ import type { StarterChoice } from "./lookGallery";
 import { coloursOf, starterTheme, thumbUrl } from "./websiteChoice";
 import "./websites.css";
 
+/** The colours shown at first: the starter's own, and every one once asked for or when a shared theme is on. */
+export function useColours(id: string, value: string | null, choice?: StarterChoice) {
+  const colours = coloursOf(id, choice);
+  const [open, setOpen] = useState("");
+  const all = open === id || !!colours.find((s) => s.id === value)?.shared;
+  return { colours, shown: all ? colours : colours.filter((s) => !s.shared), left: all ? 0 : colours.filter((s) => s.shared).length, showAll: () => setOpen(id) };
+}
+
 /** A starter's colour versions as named swatches; nothing when it has only one. */
 export function Colours({ id, value, onPick, choice, label }: { id: string; value: string | null; onPick: (style: string) => void; choice?: StarterChoice; label: string }) {
-  const colours = coloursOf(id, choice);
+  const { colours, shown, left, showAll } = useColours(id, value, choice);
   if (colours.length < 2) return null;
   return (
     <div role="radiogroup" aria-label={label} className="rp-colour-chips">
-      {colours.map((s) => (
+      {shown.map((s) => (
         <button key={s.id} type="button" role="radio" aria-checked={s.id === value} className="rp-colour-chip" onClick={() => onPick(s.id)}>
           <span aria-hidden className="rp-colour-dots">{s.swatches.map((c, i) => <i key={i} style={{ background: c }} />)}</span>{s.name}
         </button>
       ))}
+      {left > 0 && <button type="button" className="rp-colour-chip" data-more-colours="" onClick={showAll}>{left} more</button>}
     </div>
   );
 }
 
 /** The same colours as plain dots, each half paper and half accent, with its name for a screen reader and on hover. */
 export function ColourDots({ id, value, onPick, choice, name, disabled }: { id: string; value: string | null; onPick: (style: string) => void; choice?: StarterChoice; name: string; disabled?: boolean }) {
-  const colours = coloursOf(id, choice);
+  const { colours, shown, left, showAll } = useColours(id, value, choice);
   if (colours.length < 2) return null;
   return (
-    <div role="radiogroup" aria-label={`Colours of ${name}`} className="rp-site-dots">
-      {colours.map((s) => (
+    <div role="radiogroup" aria-label={`Colours of ${name}`} className="rp-site-dots" data-all={!left && shown.length > 6 ? "" : undefined}>
+      {shown.map((s) => (
         <button key={s.id} type="button" role="radio" aria-checked={s.id === value} aria-label={s.name} title={s.name} disabled={disabled} onClick={() => onPick(s.id)}>
           <i aria-hidden style={{ background: `linear-gradient(90deg, ${s.swatches[0]} 50%, ${s.swatches[2] ?? s.swatches[1]} 50%)` }} />
         </button>
       ))}
+      {left > 0 && <button type="button" data-more-colours="" aria-label={`Show ${left} more colours of ${name}`} title="More colours" disabled={disabled} onClick={showAll}>+{left}</button>}
     </div>
   );
 }

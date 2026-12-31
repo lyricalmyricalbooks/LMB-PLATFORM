@@ -98,7 +98,9 @@ export const coloursOf = (id: string, choice?: StarterChoice) => offeredStyles(i
 /** A real screenshot of the starter in that colour version: its home page on a computer (720 × 900) or a phone (450 × 800). */
 export function thumbUrl(id: string, style: string | null | undefined, base: string = import.meta.env.BASE_URL || "/", screen: "computer" | "phone" = "computer"): string {
   const s = style || stylesFor(id)[0]?.id || "";
-  return `${base.replace(/\/?$/, "/")}starters/thumbs/${id}-${s}${screen === "phone" ? "-phone" : ""}.jpg`;
+  // A colour theme every starter comes in has the computer's picture only.
+  const phone = screen === "phone" && !stylesFor(id).find((x) => x.id === s)?.shared;
+  return `${base.replace(/\/?$/, "/")}starters/thumbs/${id}-${s}${phone ? "-phone" : ""}.jpg`;
 }
 
 /** "Slow Season in Terracotta": the website and its colour version, as a title. */

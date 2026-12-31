@@ -55,6 +55,15 @@ export type AppEntry = {
   test?: string;
   /** Only for shops that send parcels. */
   parcels?: boolean;
+  /** Only offered to shops in this country, where the company works. One already connected stays. */
+  only?: "CA" | "US";
+  /** Everyday words an owner might look for it by, beyond its name and line. */
+  words: readonly string[];
+  /** Apps doing the same job share a `job`; `best` helps pick between them. */
+  job?: "newsletter" | "team" | "labels" | "link";
+  best?: string;
+  /** What Disconnect stops, and what stays. */
+  off: string;
   /** New, not yet tried with a real account. */
   beta?: boolean;
 };
@@ -67,6 +76,9 @@ export const CATALOG: AppEntry[] = [
   {
     id: "klaviyo", name: "Klaviyo", look: { letter: "K", ink: "sky" }, group: "email", kind: "Email and newsletters", beta: true,
     line: "Newsletter readers and what they buy, for emails that send themselves",
+    words: ["newsletter", "newsletters", "email", "emails", "marketing", "campaign", "campaigns", "automation", "automatic", "welcome", "abandoned", "win", "back", "subscribers", "mailing", "list"],
+    job: "newsletter", best: "Emails that send themselves after someone buys",
+    off: "New readers and orders stop going to Klaviyo. Everyone already there stays.",
     lead: "Welcome new readers, thank buyers and win people back, without writing each email.",
     pitch: "Write to your customers with Klaviyo",
     flow: [["shopper", "A reader buys something", "Your shop"], ["app", "Their order reaches Klaviyo", "A few minutes later"], ["mail", "Your thank-you email goes out", "Written once, by you"]],
@@ -78,8 +90,11 @@ export const CATALOG: AppEntry[] = [
     fields: [{ key: "key", label: "Klaviyo private code", placeholder: "pk_…", secret: true }],
   },
   {
-    id: "mailerlite", name: "MailerLite", look: { letter: "M", ink: "mint" }, group: "email", kind: "Email and newsletters", beta: true,
+    id: "mailerlite", name: "MailerLite", look: { brand: "mailerlite" }, group: "email", kind: "Email and newsletters", beta: true,
     line: "Your newsletter readers, kept up to date",
+    words: ["newsletter", "newsletters", "email", "emails", "marketing", "campaign", "campaigns", "subscribers", "mailing", "list"],
+    job: "newsletter", best: "A simple newsletter you write yourself",
+    off: "New readers stop going to MailerLite. Everyone already there stays.",
     lead: "Write your newsletter in MailerLite. New readers arrive by themselves, and people who leave are left alone everywhere.",
     pitch: "Send your newsletter with MailerLite",
     flow: [["shopper", "Someone joins your newsletter", "Your shop"], ["app", "They appear in MailerLite", "Within half an hour"], ["mail", "Your next newsletter reaches them", "Sent by you"]],
@@ -93,6 +108,9 @@ export const CATALOG: AppEntry[] = [
   {
     id: "mailchimp", name: "Mailchimp", look: { brand: "mailchimp" }, group: "email", kind: "Email and newsletters", beta: true,
     line: "Your newsletter readers in your Mailchimp audience",
+    words: ["newsletter", "newsletters", "email", "emails", "marketing", "campaign", "campaigns", "subscribers", "mailing", "list", "audience"],
+    job: "newsletter", best: "Your readers are already in Mailchimp",
+    off: "New readers and orders stop going to Mailchimp. Everyone already there stays.",
     lead: "Write your newsletter in Mailchimp. New readers arrive by themselves, and people who leave are left alone everywhere.",
     pitch: "Send your newsletter with Mailchimp",
     flow: [["shopper", "Someone joins your newsletter", "Your shop"], ["app", "They appear in Mailchimp", "Within half an hour"], ["mail", "Your next newsletter reaches them", "Sent by you"]],
@@ -106,6 +124,9 @@ export const CATALOG: AppEntry[] = [
   {
     id: "discord", name: "Discord", look: { brand: "discord" }, group: "email", kind: "Team messages", beta: true,
     line: "A message in your channel for each new order",
+    words: ["chat", "team", "staff", "alert", "alerts", "notification", "notifications", "new", "order", "message", "messages", "ping"],
+    job: "team", best: "Your team already talks in Discord",
+    off: "New orders stop showing in your channel. Messages already there stay.",
     lead: "Your team sees every new order the moment it comes in, in the channel you already use.",
     flow: [["shopper", "A shopper buys something", "Your shop"], ["app", "Discord gets a short message", "A minute or so later"], ["chat", "Your team knows what to pack", "Order number, items and total"]],
     gets: ["The order number", "What was bought and the total"],
@@ -118,6 +139,9 @@ export const CATALOG: AppEntry[] = [
   {
     id: "slack", name: "Slack", look: { letter: "S", ink: "apricot" }, group: "email", kind: "Team messages", beta: true,
     line: "A message in your channel for each new order",
+    words: ["chat", "team", "staff", "alert", "alerts", "notification", "notifications", "new", "order", "message", "messages", "ping"],
+    job: "team", best: "Your team already talks in Slack",
+    off: "New orders stop showing in your channel. Messages already there stay.",
     lead: "Your team sees every new order the moment it comes in, in the channel you already use.",
     flow: [["shopper", "A shopper buys something", "Your shop"], ["app", "Slack gets a short message", "A minute or so later"], ["chat", "Your team knows what to pack", "Order number, items and total"]],
     gets: ["The order number", "What was bought and the total"],
@@ -130,6 +154,9 @@ export const CATALOG: AppEntry[] = [
   {
     id: "chitchats", name: "Chit Chats", look: { letter: "C", ink: "sky" }, group: "orders", kind: "Shipping in Canada", parcels: true,
     line: "Cheaper Canadian postage, tracking comes back",
+    words: ["shipping", "postage", "courier", "parcel", "parcels", "package", "label", "labels", "tracking", "post", "usps", "cheap"],
+    job: "labels", only: "CA", best: "You already ship with Chit Chats",
+    off: "New orders stop going to Chit Chats and tracking stops coming back. Parcels already there stay.",
     lead: "Paid orders appear in Chit Chats, ready for postage. Once a parcel is on its way, your customer gets their tracking.",
     pitch: "Pay less for postage with Chit Chats",
     flow: [["shopper", "An order is paid", "Your shop"], ["parcel", "You print its label", "In Chit Chats"], ["mail", "Your customer gets tracking", "By itself"]],
@@ -139,8 +166,11 @@ export const CATALOG: AppEntry[] = [
     connect: "page", steps: [{ text: "Say yes to what it can see" }, { text: "Paste your Chit Chats details" }, { text: "Set your usual parcel" }],
   },
   {
-    id: "shippo", name: "Shippo", look: { letter: "S", ink: "sky" }, group: "orders", kind: "Shipping labels and prices", parcels: true, beta: true,
+    id: "shippo", name: "Shippo", look: { brand: "shippo" }, group: "orders", kind: "Shipping labels and prices", parcels: true, beta: true,
     line: "Carriers' real prices, and labels from your orders",
+    words: ["shipping", "postage", "courier", "carrier", "parcel", "parcels", "package", "label", "labels", "tracking", "rates", "live", "rates", "post", "usps", "ups", "fedex", "dhl", "canada", "post"],
+    job: "labels", best: "Compare carriers and print on the order's page",
+    off: "You can't print labels from your orders or show carriers' prices at checkout. Labels you bought stay.",
     lead: "Compare carriers and print a label right on the order. Your customer gets their tracking.",
     pitch: "Print shipping labels from your orders",
     flow: [["shopper", "An order is paid", "Your shop"], ["parcel", "You pick a carrier and print the label", "On the order's page"], ["mail", "Your customer gets tracking", "When you mark it sent"]],
@@ -154,6 +184,9 @@ export const CATALOG: AppEntry[] = [
   {
     id: "stallion", name: "Stallion Express", look: { letter: "S", ink: "apricot" }, group: "orders", kind: "Shipping in Canada", parcels: true, beta: true,
     line: "Paid orders ready to label, tracking comes back",
+    words: ["shipping", "postage", "courier", "parcel", "parcels", "package", "label", "labels", "tracking", "post", "usps", "cheap"],
+    job: "labels", only: "CA", best: "You already ship with Stallion",
+    off: "New orders stop going to Stallion and tracking stops coming back. Orders already there stay.",
     lead: "Paid orders appear in Stallion, ready for a label. Once you've bought it, your customer gets their tracking.",
     flow: [["shopper", "An order is paid", "Your shop"], ["parcel", "You buy its label", "In Stallion"], ["mail", "Your customer gets tracking", "By itself"]],
     gets: ["Where each paid order ships to", "What's in the parcel and its value"],
@@ -166,6 +199,8 @@ export const CATALOG: AppEntry[] = [
   {
     id: "googlesheets", name: "Google Sheets", look: { brand: "googlesheets" }, group: "orders", kind: "Your own spreadsheet", parcels: true,
     line: "Your stock, sales and costs in a spreadsheet",
+    words: ["spreadsheet", "excel", "export", "table", "inventory", "stock", "list", "accountant", "bookkeeping"],
+    off: "Your sheet stops being updated. The sheet itself stays in your Google Drive.",
     lead: "Your stock, sales and costs in a sheet you own, ready to sort, share or print.",
     pitch: "Keep every sale in your own Google Sheet",
     flow: [["shopper", "You make a sale", "Online or in person"], ["sheet", "It's added to your sheet", "In your own Google Drive"], ["chart", "You sort, share or print it", "However you like"]],
@@ -177,6 +212,8 @@ export const CATALOG: AppEntry[] = [
   {
     id: "tawk", name: "tawk.to", look: { letter: "t", ink: "mint" }, group: "website", kind: "Live chat", beta: true,
     line: "Chat with shoppers while they look around",
+    words: ["chat", "live", "chat", "support", "help", "questions", "message", "widget"],
+    off: "The chat leaves your website at once. Old chats stay in tawk.to.",
     lead: "Answer a shopper's question while they're still deciding, from your computer or phone.",
     pitch: "Answer shoppers while they browse",
     flow: [["shopper", "A shopper has a question", "On your website"], ["chat", "It pops up on your phone", "In the tawk.to app"], ["app", "You answer in the chat", "They never leave the page"]],
@@ -190,6 +227,8 @@ export const CATALOG: AppEntry[] = [
   {
     id: "google", name: "Google", look: { brand: "google" }, group: "website", kind: "Search, Shopping and visitors",
     line: "Search listings and visitor numbers",
+    words: ["analytics", "seo", "search", "console", "merchant", "center", "shopping", "visitors", "traffic", "ga4", "listings"],
+    off: "Google stops hearing about your shop.",
     lead: "Be found in Google search, list your products for free and see how many people visit.",
     pitch: "Be found on Google",
     flow: [["app", "Google learns about your shop", "One sign-in"], ["shopper", "People find you in search", "And in free Shopping listings"], ["chart", "You see who visited", "On your Overview"]],
@@ -201,6 +240,8 @@ export const CATALOG: AppEntry[] = [
   {
     id: "clarity", name: "Microsoft Clarity", look: { letter: "C", ink: "sky" }, group: "website", kind: "Visitor recordings",
     line: "Watch where shoppers click and get stuck",
+    words: ["heatmap", "heatmaps", "recording", "recordings", "replay", "session", "visitors", "analytics", "where", "people", "click"],
+    off: "Visits stop being recorded at once. Recordings so far stay in Clarity.",
     lead: "Replays and heatmaps of real visits, so you can see where people get stuck.",
     flow: [["shopper", "A shopper looks around", "Your website"], ["app", "Clarity records the visit", "Never your checkout"], ["chart", "You see where they got stuck", "About two hours later"]],
     gets: ["Clicks and scrolls, from people who agree"],
@@ -213,6 +254,8 @@ export const CATALOG: AppEntry[] = [
   {
     id: "facebook", name: "Facebook and Instagram ads", look: { brand: "facebook" }, group: "ads", kind: "Ad results",
     line: "See which ads led to a sale",
+    words: ["meta", "pixel", "instagram", "ad", "advertising", "tracking", "conversions", "sales"],
+    off: "Sales stop being counted for your Facebook and Instagram ads at once. What was counted so far stays there.",
     lead: "Find out which Facebook and Instagram ads bring buyers, so you only pay for the ones that work.",
     flow: [["shopper", "Someone taps your ad", "Facebook or Instagram"], ["app", "They buy in your shop", "After saying yes to cookies"], ["chart", "The sale is counted for that ad", "In Meta Ads Manager"]],
     gets: AD_GETS,
@@ -225,6 +268,8 @@ export const CATALOG: AppEntry[] = [
   {
     id: "pinterest", name: "Pinterest ads", look: { brand: "pinterest" }, group: "ads", kind: "Ad results",
     line: "See which pins led to a sale",
+    words: ["pin", "pins", "tag", "pixel", "ad", "advertising", "tracking", "conversions", "sales"],
+    off: "Sales stop being counted for your Pinterest ads at once. What was counted so far stays there.",
     lead: "Find out which pins bring buyers, so you only pay for the ones that work.",
     flow: [["shopper", "Someone taps your pin", "Pinterest"], ["app", "They buy in your shop", "After saying yes to cookies"], ["chart", "The sale is counted for that pin", "In Pinterest Ads"]],
     gets: AD_GETS,
@@ -237,6 +282,8 @@ export const CATALOG: AppEntry[] = [
   {
     id: "tiktok", name: "TikTok ads", look: { brand: "tiktok" }, group: "ads", kind: "Ad results",
     line: "See which videos led to a sale",
+    words: ["pixel", "video", "ad", "advertising", "tracking", "conversions", "sales"],
+    off: "Sales stop being counted for your TikTok ads at once. What was counted so far stays there.",
     lead: "Find out which videos bring buyers, so you only pay for the ones that work.",
     flow: [["shopper", "Someone taps your video", "TikTok"], ["app", "They buy in your shop", "After saying yes to cookies"], ["chart", "The sale is counted for that video", "In TikTok Ads Manager"]],
     gets: AD_GETS,
@@ -249,6 +296,8 @@ export const CATALOG: AppEntry[] = [
   {
     id: "googleads", name: "Google Ads", look: { brand: "googleads" }, group: "ads", kind: "Ad results", beta: true,
     line: "See which Google ads led to a sale",
+    words: ["adwords", "tag", "pixel", "ad", "advertising", "tracking", "conversions", "sales"],
+    off: "Sales stop being counted for your Google ads at once. What was counted so far stays there.",
     lead: "Find out which Google ads bring buyers, so you only pay for the ones that work.",
     flow: [["shopper", "Someone taps your ad", "Google"], ["app", "They buy in your shop", "After saying yes to cookies"], ["chart", "The sale is counted for that ad", "In Google Ads"]],
     gets: AD_GETS,
@@ -261,6 +310,8 @@ export const CATALOG: AppEntry[] = [
   {
     id: "snapchat", name: "Snapchat ads", look: { brand: "snapchat" }, group: "ads", kind: "Ad results", beta: true,
     line: "See which snaps led to a sale",
+    words: ["snap", "pixel", "ad", "advertising", "tracking", "conversions", "sales"],
+    off: "Sales stop being counted for your Snapchat ads at once. What was counted so far stays there.",
     lead: "Find out which Snapchat ads bring buyers, so you only pay for the ones that work.",
     flow: [["shopper", "Someone swipes up on your ad", "Snapchat"], ["app", "They buy in your shop", "After saying yes to cookies"], ["chart", "The sale is counted for that ad", "In Snapchat Ads Manager"]],
     gets: AD_GETS,
@@ -273,6 +324,8 @@ export const CATALOG: AppEntry[] = [
   {
     id: "reddit", name: "Reddit ads", look: { brand: "reddit" }, group: "ads", kind: "Ad results", beta: true,
     line: "See which Reddit ads led to a sale",
+    words: ["pixel", "ad", "advertising", "tracking", "conversions", "sales"],
+    off: "Sales stop being counted for your Reddit ads at once. What was counted so far stays there.",
     lead: "Find out which Reddit ads bring buyers, so you only pay for the ones that work.",
     flow: [["shopper", "Someone taps your ad", "Reddit"], ["app", "They buy in your shop", "After saying yes to cookies"], ["chart", "The sale is counted for that ad", "In Reddit Ads Manager"]],
     gets: AD_GETS,
@@ -285,6 +338,8 @@ export const CATALOG: AppEntry[] = [
   {
     id: "microsoftads", name: "Microsoft ads", look: { brand: "microsoft" }, group: "ads", kind: "Ad results", beta: true,
     line: "See which Bing ads led to a sale",
+    words: ["bing", "uet", "tag", "pixel", "ad", "advertising", "tracking", "conversions", "sales"],
+    off: "Sales stop being counted for your Microsoft ads at once. What was counted so far stays there.",
     lead: "Find out which ads on Bing and Microsoft bring buyers, so you only pay for the ones that work.",
     flow: [["shopper", "Someone taps your ad", "Bing"], ["app", "They buy in your shop", "After saying yes to cookies"], ["chart", "The sale is counted for that ad", "In Microsoft Advertising"]],
     gets: AD_GETS,
@@ -297,6 +352,9 @@ export const CATALOG: AppEntry[] = [
   {
     id: "make", name: "Make", look: { brand: "make" }, group: "else", kind: "Link your apps together", beta: true,
     line: "New orders start any of your Make scenarios",
+    words: ["integromat", "automation", "automate", "workflow", "integration", "integrations", "connect", "webhook"],
+    job: "link", best: "You already use Make",
+    off: "New orders stop starting your scenarios. The scenarios stay in Make.",
     lead: "When an order is paid, Make can write an invoice, message your printer, or do anything else you've set up.",
     flow: [["shopper", "An order is paid", "Your shop"], ["app", "Make starts your scenario", "A minute or so later"], ["bolt", "It does the rest", "In thousands of apps"]],
     gets: ["Each paid order: what was bought and the total", "Your customer's name, email and address"],
@@ -309,6 +367,9 @@ export const CATALOG: AppEntry[] = [
   {
     id: "zapier", name: "Zapier", look: { brand: "zapier" }, group: "else", kind: "Link your apps together", beta: true,
     line: "New orders start any of your Zaps",
+    words: ["zap", "zaps", "automation", "automate", "workflow", "integration", "integrations", "connect", "webhook"],
+    job: "link", best: "You already pay for Zapier",
+    off: "New orders stop starting your Zaps. The Zaps stay in Zapier.",
     lead: "When an order is paid, Zapier can add it to a list, text you, or do anything else you've set up.",
     flow: [["shopper", "An order is paid", "Your shop"], ["app", "Zapier starts your Zap", "A minute or so later"], ["bolt", "It does the rest", "In thousands of apps"]],
     gets: ["Each paid order: what was bought and the total", "Your customer's name, email and address"],
@@ -322,6 +383,8 @@ export const CATALOG: AppEntry[] = [
   {
     id: "quickbooks", name: "QuickBooks", look: { brand: "quickbooks" }, group: "else", kind: "Bookkeeping",
     line: "Sales, refunds and payouts, sent each night",
+    words: ["accounting", "accountant", "bookkeeping", "books", "tax", "intuit"],
+    off: "Sales stop going to QuickBooks each night. What was sent stays there.",
     lead: "Your sales, refunds and payouts go to QuickBooks each night.",
     flow: [["shopper", "You make sales all day", "Your shop"], ["app", "QuickBooks gets the day's totals", "Each night"], ["chart", "Your books stay up to date", "No typing"]],
     gets: ["Daily sales, refunds, fees and payouts"],
@@ -332,6 +395,9 @@ export const CATALOG: AppEntry[] = [
   {
     id: "anyapp", name: "Another app", look: { letter: "+", ink: "black" }, group: "else", kind: "Any app with a web address", beta: true,
     line: "Send orders to any app that gives you an address",
+    words: ["webhook", "custom", "api", "integration", "integrations", "connect", "other", "erp", "crm", "printer"],
+    job: "link", best: "Your app isn't listed, but gives you a web address",
+    off: "New orders stop going to that address.",
     lead: "If an app can give you a web address to send things to, your orders can go there.",
     flow: [["shopper", "An order is paid, sent or refunded", "Your shop"], ["app", "Your app gets the details", "A minute or so later"], ["bolt", "It takes it from there", "However you set it up"]],
     gets: ["Each order when it's paid, sent or refunded", "Your customer's name, email and address"],
@@ -342,6 +408,11 @@ export const CATALOG: AppEntry[] = [
     fields: [{ key: "address", label: "Web address", placeholder: "https://…", secret: true }],
   },
 ];
+
+/** The other apps that do the same job, for "Which one?" on an app's page. */
+export const sameJob = (entry: AppEntry): AppEntry[] => (entry.job ? CATALOG.filter((a) => a.job === entry.job && a.id !== entry.id) : []);
+/** One of these is enough: with two, a reader could get the same newsletter twice. */
+export const ONE_IS_ENOUGH: ReadonlySet<NonNullable<AppEntry["job"]>> = new Set(["newsletter"]);
 
 export const appEntry = (id: string | undefined): AppEntry | undefined => CATALOG.find((a) => a.id === id);
 

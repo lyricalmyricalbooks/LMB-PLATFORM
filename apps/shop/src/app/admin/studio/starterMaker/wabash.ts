@@ -1,8 +1,8 @@
 // Workshop: a pottery studio that runs classes and sells what's made there (sample brand Wabash Pottery). Rebuilt on
 // 23 December 2026 with two real photo shoots: a class at the wheels and a studio's shelves. Classes come first, pots after.
 import type { Recipe } from "./starterMaker";
-import { plainRow } from "./recipeParts";
-const at = (n: string) => `/starters/wabash/${n}.jpg`;
+import { POLISHED, plainRow } from "./recipeParts";
+const at = (n: string) => `/starters/wabash/clear/${n}.webp`;
 const p = (title: string, file: string, category: string, price: number, madeBy: string, description: string, dimensions: string, material: string, more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, ...(dimensions ? { dimensions } : {}), ...(material ? { material } : {}), ...(madeBy ? { details: { "Made by": madeBy } } : {}), ...more,
 });
@@ -13,7 +13,7 @@ export const WABASH: Recipe = {
   bestFor: ["Classes and workshops", "Craft studios", "Teaching with a small shop"],
   colours: { paper: "#ffffff", ink: "#1c2523", soft: "#f3f1e8", muted: "#59605c", line: "#d8d8cf", accent: "#2a5f55", onAccent: "#ffffff", footer: "#24302d", onFooter: "#ffffff", footerMuted: "#c9d2cd" },
   fonts: { heading: "Work Sans", headingWeight: 700, body: "Work Sans" },
-  frame: { header: ["centered", "minimal", "modern"], product: ["split", "open", "quiet"], card: ["caption", "", "centred"], shop: [""], footer: ["wordmark", "full", "line"], bag: ["left", "full", "right"] },
+  frame: { header: ["split"], product: ["open"], card: ["caption"], shop: [""], footer: ["wordmark"], bag: ["left"] },
   shape: { corners: 0, photo: "1:1", columns: 4 },
   notice: "January classes are open for booking", shopHeading: "Pots for sale", shopIntro: "",
   products: [
@@ -44,15 +44,23 @@ export const WABASH: Recipe = {
         { question: "What should I wear?", answer: "Anything you can wash. Clay comes out of everything except suede. Short nails help on the wheel." },
         { question: "When do I get my pots?", answer: "About three weeks later. They dry for one, then go through the kiln twice. We email you when they're on the shelf." },
         { question: "Can we book the whole studio?", answer: "Yes, on Sundays, for six to eight people. Write to us with a date and we'll send a price." } ] } },
-      { type: "BookingHoursSection", settings: { design: "plain", eyebrow: "", title: "Find the studio", address: "12 Mill Street", showMap: true, showCancelRule: false, align: "left" } },
+      { type: "BookingHoursSection", settings: { design: "plain", eyebrow: "", title: "Find the studio", address: "12 Mill Street", showMap: false, showCancelRule: false, note: "Come through the yard. The studio is the building with the blue door.", align: "left" } },
     ],
     "page:about": [
-      { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
+      { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 560, photoHeightPhone: 280, paddingTop: 0, paddingBottom: 0, items: [{ title: "", imageUrl: at("shelf"), alt: "A drawing of a shelf with a pot, a bowl, a mug and a jug" }] } },
+      { type: "PageContentSection", settings: { design: "story", titleOverride: "Six wheels in an old school", showTitle: true, showBody: true, titleBeside: true, bodyRows: "lines", rowHeads: "plain" } },
       { type: "ImageCollageSection", settings: { layout: "tiles", gap: 0, showCaptions: false, title: "", items: [
         { imageUrl: at("teacher"), alt: "A drawing of Peter in an apron", title: "", linkUrl: "/book" }, { imageUrl: at("pair"), alt: "A drawing of two people in aprons, one holding a mug", title: "", linkUrl: "/book" },
         { imageUrl: at("class"), alt: "A drawing of Nora", title: "", linkUrl: "/book" }, { imageUrl: at("handles"), alt: "A drawing of two mugs", title: "", linkUrl: "/book" } ] } },
     ],
+    "page:contact": [
+      { type: "ContactFormSection", settings: { layout: "photo", title: "Send us a message", subtitle: "Write to us about a class, a gift or a group. We answer in the evening, once the wheels are clean.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "12 Mill Street. Weekdays 9 to 5, Thursday until 8, Saturday 10 to 4.", imageUrl: at("teacher"), imageAlt: "A drawing of a potter in an apron", fieldLook: "boxes" } },
+    ],
+    "page:shipping-returns": [
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("gift"), imageAlt: "A drawing of a boxed pot", bodyRows: "lines", rowHeads: "plain" } },
+    ],
   },
   starterPages: ["about", "shipping", "contact"],
-  extra: { pageTitleUppercase: false, hideNewsletter: true, footerCardRadius: 0, footerBrandAlign: "start", showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "500", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, contentWidthMode: "margins", contentSideMargin: 1, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 56, pageTitleSizePxMobile: 38, catalogHeadingSize: 56, catalogHeadingSizeMobile: 38, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 1.9, wordmarkWeight: "700", pdpTitleSize: 44, footerGiantSize: 100, announcementBg: "#f5cf4f", announcementColor: "#1c2523", buttonRadius: 6, pdpChipRadius: 6 },
+  extra: { ...POLISHED, pageTitleUppercase: false, hideNewsletter: true, footerCardRadius: 0, footerBrandAlign: "start", showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "500", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 56, pageTitleSizePxMobile: 38, catalogHeadingSize: 56, catalogHeadingSizeMobile: 38, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 1.9, wordmarkWeight: "700", pdpTitleSize: 44, footerGiantSize: 100, announcementBg: "#f5cf4f", announcementColor: "#1c2523", buttonRadius: 6, pdpChipRadius: 6,
+    pageGridSide: 32, pageGridSpace: 104, footerNameFit: true, checkoutLook: "halves", checkoutSlipBg: "#f5cf4f" },
 };
