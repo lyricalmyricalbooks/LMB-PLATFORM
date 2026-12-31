@@ -182,3 +182,21 @@ it('says a broken saved setting is hiding pickup at checkout, and where to fix i
   expect(Array.from(container.querySelectorAll('.lf-fix button')).map(b => b.textContent)).toEqual(['New pickup spot: add a name for shoppers to see.', "New pickup spot: add a fee, or 0 if it's free.", 'New pickup spot: add the province. It sets the tax.']);
   await act(async () => root.unmount());
 });
+
+it('shows what somebody else saved meanwhile, so the next save here keeps it', async () => {
+  const spot = (id: string, name: string) => ({ id, enabled: true, name, price: 0, address: VANCOUVER, postalPrefixes: [], postalCodes: [] });
+  const zone = { id: 'theirs', enabled: true, name: 'Their zone', price: 5, minimumSubtotal: 0, postalPrefixes: ['V6B'], postalCodes: [] };
+  getSettings.mockResolvedValue({ location: VANCOUVER, localFulfillment: { enabled: true, pickupLocations: [spot('p', 'Studio')], deliveryZones: [] } });
+  // The other person's zone is in the shop by the time this page saves: the answer has it, as api.ts gives it back.
+  updateLocalFulfillment.mockReset().mockImplementation(async (next: any) => ({ ...next, deliveryZones: next.deliveryZones.length ? next.deliveryZones : [zone] }));
+  const root = createRoot(container);
+  const type = async (value: string) => { const box = Array.from(container.querySelectorAll('input')).find(i => /^Studio/.test(i.value))!; await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, value); box.dispatchEvent(new Event('input', { bubbles: true })); }); };
+  const press = async (label: RegExp) => { const b = Array.from(document.querySelectorAll('button')).filter(x => label.test(x.textContent || '')).at(-1)!; await act(async () => b.click()); };
+  await act(async () => root.render(<LocalFulfillmentSettings />));
+  await type('Studio one'); await press(/^Save/);
+  expect(updateLocalFulfillment).toHaveBeenCalledTimes(1);
+  expect(container.textContent).toContain('Their zone');
+  await type('Studio two'); await press(/^Save/);
+  expect(updateLocalFulfillment.mock.calls.at(-1)![0]).toMatchObject({ pickupLocations: [{ name: 'Studio two' }], deliveryZones: [{ id: 'theirs' }] });
+  await act(async () => root.unmount());
+});
