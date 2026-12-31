@@ -84,13 +84,14 @@ test("a wrong key or unknown shop gets the same no", async () => {
 test("connecting an app goes to the shop whose key it is, whatever the body says", async () => {
   const calls = [];
   const say = (what) => async (...args) => { calls.push([what, ...args]); return { state: "working" }; };
-  const w = await world({ connectors: { connect: say("connect"), choose: say("choose"), test: say("test"), disconnect: say("disconnect"), phrase: async (...args) => { calls.push(["phrase", ...args]); return { phrase: "p" }; } } });
+  const w = await world({ connectors: { connect: say("connect"), choose: say("choose"), test: say("test"), again: say("again"), disconnect: say("disconnect"), phrase: async (...args) => { calls.push(["phrase", ...args]); return { phrase: "p" }; } } });
   const answer = await w.shop({ op: "apps.connect", args: { app: "discord", values: { address: "x" }, by: "ada@moth.example", shopId: "kestrel" } });
   assert.deepEqual([answer.status, answer.body.connection], [200, { state: "working" }]);
   await w.shop({ op: "apps.choose", args: { app: "klaviyo", choice: "l1" } });
   await w.shop({ op: "apps.disconnect", args: { app: "discord", by: "ada@moth.example" } });
+  await w.shop({ op: "apps.again", args: { app: "discord", key: "k1", shopId: "kestrel" } });
   assert.equal((await w.shop({ op: "apps.phrase", args: { app: "anyapp" } })).body.phrase, "p");
-  assert.deepEqual(calls, [["connect", "moth-press", "discord", { address: "x" }, "ada@moth.example"], ["choose", "moth-press", "klaviyo", "l1"], ["disconnect", "moth-press", "discord", "ada@moth.example"], ["phrase", "moth-press", "anyapp"]]);
+  assert.deepEqual(calls, [["connect", "moth-press", "discord", { address: "x" }, "ada@moth.example"], ["choose", "moth-press", "klaviyo", "l1"], ["disconnect", "moth-press", "discord", "ada@moth.example"], ["again", "moth-press", "discord", "k1"], ["phrase", "moth-press", "anyapp"]]);
   const before = calls.length;
   assert.notEqual((await w.shop({ op: "apps.connect", args: { app: "discord", values: {} } }, "sk_wrong_0123456789abcdef0123456789abcdef")).status, 200);
   assert.equal(calls.length, before);

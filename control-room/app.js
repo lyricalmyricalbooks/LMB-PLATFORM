@@ -2502,8 +2502,8 @@ async function loadOwnApps() {
       linked[title] = { ready: true, lead: null, shops: shops.map((s) => ({
         shopId: s.shopId, name: s.pressName,
         sub: line(since(s.connectedAt), `${s.count ? plural(s.count, s.counts === "readers" ? "reader" : "order") : "nothing"} sent${s.lastAt ? `, last ${when(s.lastAt)}` : " yet"}`),
-        ...(s.state === "fix" ? { level: "bad", words: "Stopped", notes: [`${s.problem ?? "No reason given."}${s.stoppedAt ? ` Since ${dateOnly(s.stoppedAt)}.` : ""}`] }
-          : s.note ? { level: "warn", words: "One order not sent", notes: [s.note] }
+        ...(s.state === "fix" ? { level: "bad", words: "Stopped", notes: [`${s.problem ?? "No reason given."}${s.stoppedAt ? ` Since ${dateOnly(s.stoppedAt)}.` : ""}${s.failed + s.waiting ? ` ${plural(s.failed + s.waiting, "order")} still to go.` : ""}`] }
+          : s.note || s.failed ? { level: "warn", words: s.failed > 1 ? `${plural(s.failed, "order")} not sent` : "One order not sent", notes: s.note ? [s.note] : [] }
             : s.state === "choose" ? { level: "none", words: "Picking a list" } : { level: "good", words: "Working" }),
       })) };
     }

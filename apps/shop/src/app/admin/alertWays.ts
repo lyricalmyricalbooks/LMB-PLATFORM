@@ -4,7 +4,7 @@ import { alertRoute, type AdminAlert, type AlertRoute } from "./adminAlerts";
 
 export const ACTION_LABEL: Record<string, string> = {
   retry: "Try again", general: "Open Backups", backups: "Open Backups", notifications: "Open email deliveries",
-  payments: "Open Payments", invoices: "Open invoices", bills: "Open bills to pay", cardAccount: "Open Payments", webhook: "Open payment checks", order: "Open order", billing: "See running costs", stock: "Open products",
+  payments: "Open Payments", invoices: "Open invoices", bills: "Open bills to pay", cardAccount: "Open Payments", webhook: "Open payment checks", order: "Open order", billing: "See running costs", stock: "Open products", apps: "Open Apps",
 };
 
 /** Where an alert's button can go: the Dashboard's own ways to open a page. */

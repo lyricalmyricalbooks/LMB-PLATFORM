@@ -27,6 +27,7 @@
     "test:online-store": "node scripts/online-store-check.mjs",
     "test:pickers": "node scripts/pickers-check.mjs",
     "test:shipping": "node scripts/shipping-check.mjs",
+    "test:apps": "node scripts/apps-check.mjs",
     "test:move": "node scripts/move-check.mjs",
     "test:speed": "node scripts/speed-check.mjs",
     "test:starters": "node scripts/starter-check.mjs",

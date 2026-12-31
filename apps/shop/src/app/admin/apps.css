@@ -173,3 +173,34 @@
 .ap-now .ap-line { color: inherit; }
 
 @media (max-width: 700px) { .ap-now { padding: var(--rp-gap-9); } .ap-now-big { font-size: var(--rp-type-heading); } }
+
+/* What an app got lately: the ones that didn't go first, each with its reason and Send again. */
+.ap-sent ul, .ap-which ul { margin: 0; padding: 0; list-style: none; }
+.ap-sent { gap: var(--rp-gap-4); }
+.ap-sent li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: var(--rp-gap-6); padding: var(--rp-gap-6) 0; }
+.ap-sent li + li { border-top: 1px solid var(--rp-divider); }
+.ap-sent .ap-name { font-size: var(--rp-type-body); }
+.ap-sent .ap-name a { color: inherit; text-decoration: none; }
+.ap-sent .ap-name a:hover { text-decoration: underline; }
+.ap-sent .ap-name a:focus-visible, .ap-which-row:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: var(--rp-corner-m); }
+.ap-sent .ap-line { font-size: var(--rp-type-small); }
+.ap-sent-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--rp-surface-2); color: var(--rp-text-muted); }
+.ap-sent li:is([data-state="sent"], [data-state="tracked"]) .ap-sent-mark { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.ap-sent li[data-state="failed"] .ap-sent-mark { background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
+
+/* Not sure which? The apps that do the same job, side by side. */
+.ap-which { gap: var(--rp-gap-5); }
+.ap-which-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: var(--rp-gap-6); width: 100%; padding: var(--rp-gap-5) 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.ap-which-row > span:nth-child(2) { display: flex; flex-direction: column; min-width: 0; }
+.ap-which-row b { font-weight: 600; }
+.ap-which button { cursor: pointer; }
+.ap-which button:hover b { text-decoration: underline; }
+.ap-which li + li { border-top: 1px solid var(--rp-divider); }
+
+/* The suggestion's place while the apps are read. */
+.ap-hero-wait { background: var(--rp-surface-2); }
+
+/* A thumb needs more than a line of text to press. */
+@media (max-width: 700px) { .ap-notice .rp-link { min-height: 44px; } }
+/* On a phone a change and its reason share a line (riso/board.css): a dot between them, never run together. */
+@media (max-width: 767px) { .ap-change > .rp-hint::before { content: "·"; margin-left: .3em; } }

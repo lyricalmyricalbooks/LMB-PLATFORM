@@ -2,7 +2,7 @@
 // not ready yet. Each kind of app keeps its own record: the platform's connections (`apps.connections` on the store door),
 // the Google link, the IDs in settings/website, Shippo and QuickBooks. This is the one place that reads them all, so the store
 // cards, the Connected list and an app's own page always agree.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adPixelsApi } from "../AdPixelsCard";
 import { clarityApi } from "../clarityAdmin";
 import { tawkApi } from "../tawkAdmin";
@@ -10,9 +10,11 @@ import { useGoogleConnect, type GoogleStatus } from "../googleConnect";
 import { combinedAdmin } from "../combined";
 import { CATALOG, type AppEntry } from "./catalog";
 import { AD_APPS, AD_APP_IDS, type AdAppId, type AppId } from "./appIds";
+import { shopCountry } from "../../../lib/shopProfile";
 import type { AppConnection, AppsApi, InstalledApp, StoreApp } from "../appActivity";
 
-export type AppStatus = "checking" | "off" | "soon" | "choose" | "working" | "fix";
+/** "resend": it works, and some orders didn't go. "quiet": it's saved, and can't run while the cookie banner is off. */
+export type AppStatus = "checking" | "off" | "soon" | "choose" | "working" | "fix" | "resend" | "quiet";
 export type AppState = { status: AppStatus; words?: string; connection?: AppConnection; storeApp?: StoreApp; installed?: InstalledApp };
 export type AppStates = Partial<Record<AppId, AppState>>;
 export type QuickBooksStatus = { enabled: boolean; connected?: boolean; companyName?: string | null };
@@ -41,9 +43,19 @@ export function ago(iso: string | null | undefined, now = Date.now()): string {
   return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
+/** Orders an app hasn't got: given up on, and (while it's stopped) the ones waiting too. */
+export const leftWords = (n: number) => `${plural(n, "order", "orders")} didn't go`;
+
+/** A connection as it was before its list of orders, for a shop whose control room has `applog` off. */
+export function withoutLog(c: AppConnection): AppConnection {
+  const { recent: _recent, failed: _failed, waiting: _waiting, ...rest } = c;
+  return rest;
+}
+
 /** A platform connection's own line: what it has sent and when, or what's wrong. */
 export function connectionWords(c: AppConnection): string {
   if (c.state === "fix") return c.problem || "It stopped working. Connect it again.";
+  if (c.state === "working" && c.failed) return leftWords(c.failed);
   const last = ago(c.lastAt);
   const readers = c.counts === "readers";
   if (typeof c.count === "number" && c.count > 0) {
@@ -72,15 +84,21 @@ export function googleState(mode: string, status: GoogleStatus | null): { google
 }
 
 /** Every app's state from what was read. An app with no entry isn't offered in this shop. */
-export function appStates({ platform, google, ids, quickbooks, shippo, parcels, stockroom }: {
+export function appStates({ platform, google, ids, quickbooks, shippo, parcels, stockroom, country, banner = true }: {
   platform: Load<PlatformAnswer>; google: ReturnType<typeof googleState>; ids: Load<PublicIds>; quickbooks: Load<QuickBooksStatus> | null; shippo?: Load<ShippoStatus>; parcels: boolean; stockroom: boolean;
+  /** The shop's own country: a courier that only works elsewhere isn't offered. */
+  country?: "CA" | "US";
+  /** False when the shop's cookie banner is off: nobody can say yes, so nothing that waits for a yes runs. */
+  banner?: boolean;
 }): AppStates {
   const out: AppStates = {};
   const put = (id: AppId, state: AppState | null) => { if (state) out[id] = state; };
   put("google", google.google);
   if (stockroom) put("googlesheets", google.sheets);
   for (const id of ["tawk", "clarity", ...AD_APP_IDS] as const) {
-    put(id, ids.state === "loading" ? { status: "checking" } : ids.state === "failed" ? { status: "off" } : { status: ids.value[id] ? "working" : "off" });
+    // Couldn't be read: never "not connected", which would offer to connect what is already on.
+    put(id, ids.state !== "ready" ? { status: "checking" } : !ids.value[id] ? { status: "off" }
+      : banner ? { status: "working", words: "On, for shoppers who say yes to cookies" } : { status: "quiet", words: "Not running, because your cookie banner is off" });
   }
   if (quickbooks) {
     put("quickbooks", quickbooks.state === "loading" ? { status: "checking" }
@@ -95,6 +113,8 @@ export function appStates({ platform, google, ids, quickbooks, shippo, parcels, 
       ...(connected ? { words: practice ? "Practice code: its labels have no real postage" : "Ready for your next label" } : {}),
     });
   } else if (shippo?.state === "loading") put("shippo", { status: "checking" });
+  // Their places are kept while the platform answers, so the page doesn't jump when it does.
+  if (platform.state === "loading") for (const entry of CATALOG) if ((entry.connect === "page" || entry.connect === "paste") && !out[entry.id] && entry.id !== "shippo") put(entry.id, { status: "checking" });
   if (platform.state === "ready") {
     const { store, installed, connections } = platform.value;
     for (const entry of CATALOG) {
@@ -119,13 +139,15 @@ export function appStates({ platform, google, ids, quickbooks, shippo, parcels, 
       }
     }
   }
+  for (const entry of CATALOG) if (entry.only && country && entry.only !== country && !isConnected(out[entry.id])) delete out[entry.id];
   if (!parcels) for (const entry of CATALOG) if (entry.parcels) delete out[entry.id];
   return out;
 }
-const statusOf = (c: AppConnection): AppStatus => (c.state === "off" ? "off" : c.state === "choose" ? "choose" : c.state === "fix" ? "fix" : "working");
+const statusOf = (c: AppConnection): AppStatus => (c.state === "off" ? "off" : c.state === "choose" ? "choose" : c.state === "fix" ? "fix" : c.failed ? "resend" : "working");
 
-export const isConnected = (s: AppState | undefined) => s?.status === "working" || s?.status === "fix" || s?.status === "choose";
-export const needsOwner = (s: AppState | undefined) => s?.status === "fix" || s?.status === "choose";
+const ON: ReadonlySet<AppStatus> = new Set(["working", "fix", "choose", "resend", "quiet"]);
+export const isConnected = (s: AppState | undefined) => !!s && ON.has(s.status);
+export const needsOwner = (s: AppState | undefined) => isConnected(s) && s!.status !== "working";
 
 /** Another maker's apps: on the store or installed, and not one of ours. */
 export const otherApps = <T extends { own?: string }>(apps: T[]) => apps.filter((a) => !a.own);
@@ -136,11 +158,15 @@ export const asListed = (entry: AppEntry, state: AppState | undefined): AppEntry
 
 function useRead<T>(read: () => Promise<T>): [Load<T>, () => Promise<void>, (value: T) => void] {
   const [load, setLoad] = useState<Load<T>>({ state: "loading" });
+  // Only the newest read counts: a slow older answer never replaces it.
+  const latest = useRef(0);
   const run = useCallback(() => {
-    return read().then((value) => setLoad({ state: "ready", value }), (e: any) => setLoad({ state: "failed", off: e?.code === "not_available" }));
+    const mine = ++latest.current;
+    const keep = (next: Load<T>) => { if (mine === latest.current) setLoad(next); };
+    return read().then((value) => keep({ state: "ready", value }), (e: any) => keep({ state: "failed", off: e?.code === "not_available" }));
   }, [read]);
   useEffect(() => { void run(); }, [run]);
-  return [load, run, (value) => setLoad({ state: "ready", value })];
+  return [load, run, (value) => { latest.current += 1; setLoad({ state: "ready", value }); }];
 }
 
 export const readIds = async (): Promise<PublicIds> => {
@@ -148,26 +174,44 @@ export const readIds = async (): Promise<PublicIds> => {
   return { tawk, clarity, ...(Object.fromEntries(AD_APP_IDS.map((id) => [id, ads[AD_APPS[id]]])) as Record<AdAppId, string>) };
 };
 
-export function useAppStates({ api, quickbooks, shippo: readShippo, servicesOnly }: {
-  api: Pick<AppsApi, "installed" | "store" | "connections">; quickbooks?: () => Promise<QuickBooksStatus>; shippo: () => Promise<ShippoStatus>; servicesOnly: boolean;
+/** Whether the shop's cookie banner shows. Read only when an app that waits for a yes is on; unread counts as on. */
+function useCookieBanner(ids: PublicIds | null, read: () => Promise<any>): [boolean, () => void] {
+  const [on, setOn] = useState(true);
+  const needed = !!ids && Object.values(ids).some(Boolean);
+  useEffect(() => {
+    if (!needed) return;
+    let live = true;
+    Promise.resolve().then(read).then((design) => { if (live) setOn(design?.showCookieBanner !== false); }, () => {});
+    return () => { live = false; };
+  }, [needed, read]);
+  return [on, useCallback(() => setOn(true), [])];
+}
+
+export function useAppStates({ api, quickbooks, shippo: readShippo, design, servicesOnly, log = true }: {
+  api: Pick<AppsApi, "installed" | "store" | "connections">; quickbooks?: () => Promise<QuickBooksStatus>; shippo: () => Promise<ShippoStatus>;
+  /** The website's live design, for its cookie banner. */
+  design: () => Promise<any>; servicesOnly: boolean;
+  /** Each app's list of what it got (control room switch `applog`). */
+  log?: boolean;
 }) {
   const readPlatform = useCallback(async (): Promise<PlatformAnswer> => {
     const [store, installed, connections] = await Promise.all([api.store(), api.installed(), api.connections()]);
-    return { store: store.apps, installed, connections };
-  }, [api]);
+    return { store: store.apps, installed, connections: log ? connections : Object.fromEntries(Object.entries(connections).map(([id, c]) => [id, withoutLog(c)])) };
+  }, [api, log]);
   const noQuickBooks = useCallback(async (): Promise<QuickBooksStatus> => ({ enabled: false }), []);
   const [platform, reloadPlatform] = useRead(readPlatform);
-  const [ids, , setIds] = useRead(readIds);
+  const [ids, reloadIds, setIds] = useRead(readIds);
+  const [banner, bannerIsOn] = useCookieBanner(ids.state === "ready" ? ids.value : null, design);
   const [qb] = useRead(quickbooks ?? noQuickBooks);
   const [shippo, reloadShippo] = useRead(readShippo);
   const google = useGoogleConnect();
   const hasQuickBooks = Boolean(quickbooks);
   const states = useMemo(
-    () => appStates({ platform, google: googleState(google.mode, google.status), ids, quickbooks: hasQuickBooks ? qb : null, shippo, parcels: !servicesOnly, stockroom: combinedAdmin() }),
-    [platform, google.mode, google.status, ids, qb, hasQuickBooks, shippo, servicesOnly],
+    () => appStates({ platform, google: googleState(google.mode, google.status), ids, quickbooks: hasQuickBooks ? qb : null, shippo, parcels: !servicesOnly, stockroom: combinedAdmin(), country: shopCountry(), banner }),
+    [platform, google.mode, google.status, ids, qb, hasQuickBooks, shippo, servicesOnly, banner],
   );
   return {
-    states, platform, ids: ids.state === "ready" ? ids.value : null, setIds, reloadPlatform, reloadShippo,
+    states, platform, idsFailed: ids.state === "failed", reloadIds, bannerIsOn, ids: ids.state === "ready" ? ids.value : null, setIds, reloadPlatform, reloadShippo,
     others: platform.state === "ready" ? { store: otherApps(platform.value.store), installed: otherApps(platform.value.installed) } : { store: [], installed: [] },
     checking: platform.state === "loading" || google.mode === "loading" || ids.state === "loading",
   };
