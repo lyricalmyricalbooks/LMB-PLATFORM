@@ -24,7 +24,7 @@ const type = (label: string, v: string) => act(async () => { const el = field(la
 const master = () => act(async () => { (box.querySelector('.rp-btile [role="switch"], .rp-btile input[type="checkbox"]') as HTMLElement).click(); });
 const saved = () => api.updateLocalFulfillment.mock.calls.at(-1)![0];
 
-beforeEach(() => { (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true; box = document.body.appendChild(document.createElement("div")); api.updateLocalFulfillment.mockReset().mockResolvedValue(undefined); });
+beforeEach(() => { (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true; box = document.body.appendChild(document.createElement("div")); api.updateLocalFulfillment.mockReset().mockImplementation(async (next: unknown) => next); });
 afterEach(async () => { await act(async () => root.unmount()); document.body.innerHTML = ""; });
 
 it("shows each spot and area as a row, and what the shop's own postal code gets", async () => {
@@ -105,7 +105,7 @@ it("keeps a pause when the only spot is edited, and ends it when the only spot i
 
 it("keeps a pause that is still saving when a spot is edited meanwhile", async () => {
   await show({ enabled: true, pickupLocations: [spot("a")], deliveryZones: [zone("b")] });
-  let done = () => {}; api.updateLocalFulfillment.mockReturnValueOnce(new Promise<void>((ok) => { done = ok; }));
+  let done = () => {}; api.updateLocalFulfillment.mockImplementationOnce((next: unknown) => new Promise((ok) => { done = () => ok(next); }));
   await master();
   await press(/Spot a/); await type("Name shoppers see", "The studio"); await press("Save");
   expect(api.updateLocalFulfillment).toHaveBeenCalledTimes(1);
