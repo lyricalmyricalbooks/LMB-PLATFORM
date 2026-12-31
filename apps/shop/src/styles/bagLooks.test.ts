@@ -26,4 +26,9 @@ describe("bag looks keep the shopper's controls", () => {
     expect(css).toContain(":has(> .fm-bag-thumb) > .fm-bag-num { position: absolute");
     expect(css).toContain(":not(:has(> .fm-bag-thumb)) { grid-template-columns");
   });
+
+  it("wraps the line controls and keeps the bag page's heading in the flow", () => {
+    expect(css).toContain(":has(> .fm-bag-qty) { flex-wrap: wrap");
+    expect(css).toContain("&.fm-bag-page .fm-bag-head { position: static; }");
+  });
 });

@@ -15,6 +15,9 @@
   & .fm-bag-close { border: 0; border-radius: 999px; }
   & .fm-bag-cta { box-shadow: none; }
   & .fm-bag-thumb { outline: 0; }
+  /* Narrow columns and narrow phones: the stepper, Save for later and Remove wrap instead of running into the next cell. */
+  & .fm-bag-item :has(> .fm-bag-qty) { flex-wrap: wrap; row-gap: 0; }
+  & .fm-bag-item :has(> .fm-bag-remove) { flex-wrap: wrap; row-gap: 0; }
 }
 
 /* A see-through sample picture sits on the bag itself, not on the photo box's waiting colour. */
@@ -97,6 +100,8 @@
   & .fm-bag-close { pointer-events: auto; background: var(--bg-color); }
   &:not([data-empty]) .fm-bag-meter { order: 1; border: 0; padding-block: 16px 0; }
   &[data-empty] .fm-bag-head { position: static; }
+  /* On its own page there is no panel to pin it to, so the heading sits above the products. */
+  &.fm-bag-page .fm-bag-head { position: static; }
   /* Pictures off: nothing for the heading to sit on, so it takes its own place. */
   &:not(:has(.fm-bag-item > .fm-bag-thumb)) .fm-bag-head { position: static; }
   & .fm-bag-item:not(:has(> .fm-bag-thumb)) > .fm-bag-num { padding: 16px var(--bag-pad) 0; }
@@ -366,4 +371,10 @@
     & .fm-bag-total-n { font-size: clamp(64px, 6vw, 96px); letter-spacing: -.055em; line-height: .95; }
     & > .fm-bag-summary .fm-bag-cta { background: var(--band-ink); color: var(--band); border-color: var(--band-ink); }
   }
+}
+
+/* The narrowest phones: the looks with a large picture beside the words give the words the room back. */
+@media (max-width: 379px) {
+  .fm-bag:is([data-bag-look="window"], [data-bag-look="ticket"], [data-bag-look="tiles"]):not(#fm-x) .fm-bag-item .fm-bag-thumb.fm-bag-thumb { width: 80px; }
+  .fm-bag[data-bag-look="ticket"]:not(#fm-x) .fm-bag-item .fm-bag-thumb.fm-bag-thumb { width: 68px; }
 }
