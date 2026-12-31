@@ -16,12 +16,12 @@ const started = (id: string, sells: string | null = "clothing") => applyStarter(
 const home = (design: any) => getSections(design, { kind: "template", id: "heroPage" });
 
 describe("Make it yours: colours", () => {
-  it("offers the starter's three styles, and three more in the logo's colour", () => {
+  it("offers the starter's styles and every colour theme, and its own again in the logo's colour", () => {
     const design = started("aurel-editorial");
     expect(starterOf(design)?.theme.id).toBe("aurel-editorial");
     expect(colourChoices(design).map((c) => c.id)).toEqual(stylesFor("aurel-editorial").map((s) => s.id));
     const withLogo = colourChoices(design, ["#1a9e3f", "#ffffff"]);
-    expect(withLogo).toHaveLength(8);
+    expect(withLogo).toHaveLength(20);
     expect(withLogo.filter((c) => c.yours).map((c) => c.name)).toEqual(["Amber in your colour", "Pink in your colour", "Black in your colour", "Blue in your colour"]);
     expect(colourChoices({})).toEqual([]);
   });

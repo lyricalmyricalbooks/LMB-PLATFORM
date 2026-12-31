@@ -59,6 +59,8 @@ export default function MakeItYours({ settings, first, website, onAnother, onLea
   const wearing = useMemo(() => (draft ? currentColour(draft, choices) : ""), [draft, choices]);
   const opens = useMemo(() => (draft ? openingHeadline(draft) : ""), [draft]);
   const picked = colour ?? wearing;
+  const [more, setMore] = useState(false);
+  const every = more || !!choices.find((c) => c.id === picked)?.shared;
   const headline = words ?? opens;
   const change = (design: any, logoUrl: string | null) => {
     const choice = choices.find((c) => c.id === picked);
@@ -125,12 +127,13 @@ export default function MakeItYours({ settings, first, website, onAnother, onLea
                 <fieldset disabled={busy}>
                   <legend>Colours and fonts</legend>
                   <div className="rp-yours-colours">
-                    {choices.map((c) => (
+                    {choices.filter((c) => !c.shared || every).map((c) => (
                       <button key={c.id} type="button" aria-pressed={c.id === picked} onClick={() => setColour(c.id)}>
                         <span style={{ background: c.swatches[0] }} aria-hidden="true"><i style={{ background: c.swatches[1] }} /><i style={{ background: c.swatches[2] }} /></span>{c.name}
                       </button>
                     ))}
                   </div>
+                  {!every && choices.some((c) => c.shared) && <button type="button" className="rp-link-btn" onClick={() => setMore(true)}>{choices.filter((c) => c.shared).length} more colours</button>}
                 </fieldset>
               )}
               {hasHeadline(draft) && <TextField label="Opening words" value={headline} maxLength={60} disabled={busy} onChange={(e) => setWords(e.target.value)} />}

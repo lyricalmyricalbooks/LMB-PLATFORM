@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { parseReleases, shopReleases, starterReleases } from "./starterReleases.js";
-import { AWAITING_YES, STARTERS, STARTERS_DOC, STARTERS_RECORD, cleanRecord, createStarterSites, recordFrom, shopDocOf, starterRows, starterSitesPublicRoutes, starterSitesRoutes } from "./starterSites.js";
+import { AWAITING_YES, COLOUR_THEMES, STARTERS, STARTERS_DOC, STARTERS_RECORD, cleanRecord, createStarterSites, recordFrom, shopDocOf, starterRows, starterSitesPublicRoutes, starterSitesRoutes } from "./starterSites.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { fakeShopData } from "../accounts/fakes.js";
 import { fakeAuditLog, fakeRegistry } from "../setup/fakes.js";
@@ -150,8 +150,11 @@ test("each starter's styles are the shop's own, in the shop's order, with the na
   for (const { id, styles: list } of STARTERS) {
     const block = styles.slice(styles.indexOf(`"${id}": [`));
     const shop = [...block.slice(0, block.indexOf("\n  ],")).matchAll(/\{ id: "([^"]+)", name: "([^"]+)"/g)].map((m) => ({ id: m[1], name: m[2] }));
-    assert.deepEqual(list, shop, id);
+    assert.deepEqual(list.filter((x) => !x.shared), shop, id);
+    assert.deepEqual(list.slice(shop.length), COLOUR_THEMES, id);
   }
+  const themes = readFileSync(new URL("../apps/shop/src/app/admin/studio/colourThemes.ts", import.meta.url), "utf8");
+  assert.deepEqual(COLOUR_THEMES.map(({ id, name }) => ({ id, name })), [...themes.matchAll(/^ {2}\{ id: "([^"]+)", name: "([^"]+)"/gm)].map((m) => ({ id: m[1], name: m[2] })));
 });
 
 test("each starter's newest version is the shop's (studio/starterVersions.ts)", () => {
@@ -176,7 +179,7 @@ test("a style can be hidden from shops, never a starter's own; shops get the lis
   assert.equal(saved.status, 200, JSON.stringify(saved.body));
   assert.deepEqual((await w.shopData.get("moth-press", STARTERS_DOC)).hiddenStyles, ["juniper-catalogue/night", "aurel-editorial/sand"]);
   const aurel = saved.body.starters.find((s) => s.id === "aurel-editorial");
-  assert.deepEqual(aurel.styles.map((s) => [s.id, s.shown, s.own]), [["cobalt", true, true], ["sand", false, false], ["night", true, false], ["oxblood", true, false]]);
+  assert.deepEqual(aurel.styles.slice(0, 4).map((s) => [s.id, s.shown, s.own]), [["cobalt", true, true], ["sand", false, false], ["night", true, false], ["oxblood", true, false]]);
   // Showing the style again is a change; saving the same again is not.
   assert.equal((await w.ask(ADMIN, "/api/control/starters/save", { starters })).body.changed, false);
   const back = await w.ask(ADMIN, "/api/control/starters/save", { starters: choice() });

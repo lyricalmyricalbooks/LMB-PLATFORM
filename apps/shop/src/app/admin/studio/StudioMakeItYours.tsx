@@ -150,7 +150,7 @@ export function StudioMakeItYours({ design, sells, words, meta, samples, change,
         {step === 1 && <section className="studio-library-group">
           {colours.length ? <>
             <div className="studio-library-grid" role="radiogroup" aria-label="Styles">
-              {colours.filter((c) => !c.yours).map((c) => <button key={c.id} type="button" {...card(colourNow === c.id)} data-make-colour={c.id}
+              {colours.filter((c) => !c.yours && !c.shared).map((c) => <button key={c.id} type="button" {...card(colourNow === c.id)} data-make-colour={c.id}
                 onClick={() => change((d) => applyColours(d, c, meta, fontsPicked), { label: `Use the ${c.name} colours` })}>
                 {swatches(c.swatches)}<span className="studio-library-name">{c.name}</span>
               </button>)}
@@ -163,7 +163,16 @@ export function StudioMakeItYours({ design, sells, words, meta, samples, change,
                   {swatches(c.swatches)}<span className="studio-library-name">{c.name}</span>
                 </button>)}
               </div>
-            </> : <p className="studio-hint">Add a logo in the first step and three more styles appear here, made from its colour.</p>}
+            </> : <p className="studio-hint">Add a logo in the first step and styles in its colour appear here.</p>}
+            {colours.some((c) => c.shared) && <>
+              <h3>More colours</h3>
+              <div className="studio-library-grid" role="radiogroup" aria-label="More colours">
+                {colours.filter((c) => c.shared).map((c) => <button key={c.id} type="button" {...card(colourNow === c.id)} data-make-colour={c.id}
+                  onClick={() => change((d) => applyColours(d, c, meta, fontsPicked), { label: `Use the ${c.name} colours` })}>
+                  {swatches(c.swatches)}<span className="studio-library-name">{c.name}</span>
+                </button>)}
+              </div>
+            </>}
           </> : <p className="studio-hint">This look has no other styles. Change any colour under Style › Colours.</p>}
         </section>}
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { STARTER_SITES, libraryLook } from "../lookGallery";
 import { stylesFor, withStyle } from "./starterStyles";
 import { applyLook, lookSignature, starterUpdate, updateLookKeepingEdits, ownEdits } from "./themeSwitch";
-import { STARTER_VERSIONS, releasesSince, starterVersion } from "./starterVersions";
+import { STARTER_VERSIONS, THEME_LOOKS, releasesSince, starterVersion } from "./starterVersions";
 import { defaultSettings } from "../defaultSettings";
 
 describe("starter versions", () => {
@@ -21,10 +21,13 @@ describe("starter versions", () => {
   it("a starter's look changes only with a new release (every shop on it will be offered the update)", () => {
     const now: Record<string, Record<string, string>> = {};
     for (const id of STARTER_SITES) {
-      now[id] = Object.fromEntries(stylesFor(id).map((s) => [s.id, lookSignature(withStyle(libraryLook(id), s.id))]));
+      now[id] = Object.fromEntries(stylesFor(id).filter((s) => !s.shared).map((s) => [s.id, lookSignature(withStyle(libraryLook(id), s.id))]));
     }
     const recorded = Object.fromEntries(STARTER_SITES.map((id) => [id, STARTER_VERSIONS[id]?.looks]));
     expect(now, "A starter's look changed. Add a release in starterVersions.ts (the next number, a plain note) and copy these signatures into its `looks`.").toEqual(recorded);
+    // The colour themes every starter comes in, all twelve in one line per starter.
+    const themes = Object.fromEntries(STARTER_SITES.map((id) => [id, stylesFor(id).filter((s) => s.shared).map((s) => lookSignature(withStyle(libraryLook(id), s.id))).join(" ")]));
+    expect(themes, "A colour theme changed on a starter. Shops wearing it are offered the update: copy these into THEME_LOOKS in starterVersions.ts.").toEqual(THEME_LOOKS);
   });
 
   it("Use this look records the version, and an older version is offered as an update with what changed", () => {
