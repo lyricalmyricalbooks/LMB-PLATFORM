@@ -38,7 +38,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@google/model-viewer": "4.4.0",
-    "@stripe/stripe-js": "^10.3.0",
+    "@stripe/stripe-js": "^10.5.1",
     "barcode-detector": "^3.2.4",
     "firebase": "13.2.0",
     "lucide-react": "1.68.0",
