@@ -7,6 +7,7 @@ import type { AppPermission, InstalledApp, StoreApp } from "../appActivity";
 import type { AppEntry } from "./catalog";
 import { ago, isConnected, type AppState } from "./states";
 import { findPasted } from "./pasted";
+import { SentList, leftOver } from "./SentList";
 import { AppLogo, StateBadge, StepPicture, lookOf } from "./AppBits";
 
 /** What the page can do with this app; a missing one hides its button. */
@@ -18,6 +19,10 @@ export type AppActions = {
   open?: { label: string; onClick: () => void; outside?: boolean };
   choose?: (id: string) => Promise<void>;
   test?: () => Promise<void>;
+  /** Sends one order that didn't go, or every one. */
+  again?: (key?: string) => Promise<void>;
+  /** Puts the shop's cookie banner back on, for an app that can't run without a yes. */
+  banner?: () => Promise<void>;
   /** The private phrase the other app can check our orders with. */
   phrase?: () => Promise<string>;
   disconnect?: () => Promise<void>;
@@ -127,7 +132,7 @@ function PasteSteps({ entry, connect, onCancel }: { entry: AppEntry; connect: No
   );
 }
 
-function ConnectSteps({ entry, actions, arrived, again, onCancel }: { entry: AppEntry; actions: AppActions; arrived?: Arrived; again?: boolean; onCancel?: () => void }) {
+function ConnectSteps({ entry, actions, arrived, again, already, onCancel }: { entry: AppEntry; actions: AppActions; arrived?: Arrived; again?: boolean; /** Another app that already does this job, where one is enough. */ already?: string; onCancel?: () => void }) {
   const { busy, error, run } = useBusy();
   const [byHand, setByHand] = useState(false);
   const paste = actions.connect && entry.fields?.length ? <PasteSteps entry={entry} connect={actions.connect} onCancel={onCancel} /> : null;
@@ -136,6 +141,7 @@ function ConnectSteps({ entry, actions, arrived, again, onCancel }: { entry: App
   return (
     <section className="ap-tile-card" aria-label="Connect">
       <h2>{again ? "Connect again" : paste ? "Connect your account" : "How to connect"}</h2>
+      {already && <p className="ap-notice" role="note">{already} already gets your readers. With both connected, someone could get the same newsletter twice.</p>}
       {paste && actions.signIn && !byHand ? (
         <>
           <p>Sign in to {entry.name} and say yes. You come straight back here, with nothing to copy.</p>
@@ -159,6 +165,15 @@ function ConnectSteps({ entry, actions, arrived, again, onCancel }: { entry: App
 /** The list people mean, when one is plainly it. */
 const likelyList = (choices: Array<{ id: string; name: string }> = []) => choices.find((x) => /newsletter/i.test(x.name))?.id ?? "";
 
+const TITLE: Partial<Record<AppState["status"], string>> = { fix: "It needs you", choose: "One more step", quiet: "It isn't running" };
+/** What still hasn't gone while the app is stopped, and what happens to it. */
+const stuckWords = (failed: number, waiting: number) => {
+  const n = failed + waiting;
+  if (!n) return "";
+  const what = `${n} ${n === 1 ? "order is" : "orders are"} still to go.`;
+  return failed ? `${what} Connect it again, then send ${n === 1 ? "it" : "them"} from here.` : `${what} ${n === 1 ? "It goes" : "They go"} by ${n === 1 ? "itself" : "themselves"} once it's connected again.`;
+};
+
 /** A connected app: how it's doing, the list it uses, a test, and Disconnect. */
 function Running({ entry, state, actions, extra, onAgain }: { entry: AppEntry; state: AppState; actions: AppActions; extra?: ReactNode; onAgain?: () => void }) {
   const c = state.connection;
@@ -167,15 +182,23 @@ function Running({ entry, state, actions, extra, onAgain }: { entry: AppEntry; s
   const [picking, setPicking] = useState(state.status === "choose");
   const [tested, setTested] = useState(false);
   const [phrase, setPhrase] = useState("");
+  const [sending, setSending] = useState("");
+  const sendAgain = async (key?: string) => {
+    setSending(key ?? "all");
+    try { await run("again", () => actions.again!(key)); } finally { setSending(""); }
+  };
   const facts = ([
     ["Account", c?.account], ["Sends to", c?.choice?.name],
     [c?.counts === "readers" ? "Readers sent" : "Orders sent", typeof c?.count === "number" ? c.count.toLocaleString() : undefined],
     ["Last sent", ago(c?.lastAt)],
   ] as Array<[string, string | undefined]>).filter(([, v]) => v);
-  return (
+  return (<>
     <section className="ap-tile-card" aria-label="How it's doing">
-      <h2>{state.status === "fix" ? "It needs you" : state.status === "choose" ? "One more step" : "It's working"}</h2>
-      {state.words && state.status !== "choose" && (state.status === "fix" || !c?.count) && <p className="ap-page-words">{state.words}</p>}
+      <h2>{state.status === "resend" ? state.words : TITLE[state.status] ?? (c ? "It's working" : "It's on")}</h2>
+      {state.status === "quiet" ? <p className="ap-page-words">Your cookie banner is off, so shoppers can't say yes, and {entry.name} gets nothing until they can.</p>
+        : state.status === "resend" ? <p className="ap-page-words">Everything else went. Send {c?.failed === 1 ? "it" : "them"} again when you're ready.</p>
+          : state.words && state.status !== "choose" && (state.status === "fix" || !c?.count) && <p className="ap-page-words">{state.words}</p>}
+      {state.status === "fix" && leftOver(c) > 0 && <p className="ap-page-words">{stuckWords(c?.failed ?? 0, c?.waiting ?? 0)}</p>}
       {facts.length > 0 && <dl className="ap-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       {picking && actions.choose && (
         <form className="ap-form" onSubmit={(e) => { e.preventDefault(); if (pick) void run("choose", async () => { await actions.choose!(pick); setPicking(false); }); }}>
@@ -187,11 +210,13 @@ function Running({ entry, state, actions, extra, onAgain }: { entry: AppEntry; s
         </form>
       )}
       {extra}
-      {c?.note && <p className="ap-page-words">{c.note}</p>}
+      {c?.note && !c.recent?.length && <p className="ap-page-words">{c.note}</p>}
       {phrase && <TextField label="Signing phrase" value={phrase} readOnly hint="Give it only to that app. It proves an order really came from your shop." onFocus={(e) => e.currentTarget.select()} />}
       {error && <p role="alert" className="ap-problem">{error}</p>}
       {tested && !error && <p role="status" className="ap-line">Sent. Look for it in {entry.name}.</p>}
       <div className="ap-actions">
+        {state.status === "resend" && actions.again && <PrimaryButton busy={sending === "all"} disabled={!!sending || !!busy} onClick={() => void sendAgain()}>{c?.failed === 1 ? "Send it again" : `Send all ${c?.failed} again`}</PrimaryButton>}
+        {state.status === "quiet" && actions.banner && <PrimaryButton busy={busy === "banner"} disabled={!!busy} onClick={() => void run("banner", actions.banner!)}>Turn the cookie banner on</PrimaryButton>}
         {state.status === "fix" && onAgain && <PrimaryButton onClick={onAgain}>Connect again</PrimaryButton>}
         {actions.open && (state.status === "fix" && !onAgain
           ? <PrimaryButton icon={actions.open.outside ? <ExternalLink size={15} aria-hidden /> : undefined} onClick={actions.open.onClick}>{actions.open.label}</PrimaryButton>
@@ -203,22 +228,29 @@ function Running({ entry, state, actions, extra, onAgain }: { entry: AppEntry; s
         {actions.disconnect && <GhostButton busy={busy === "off"} disabled={!!busy} onClick={() => void run("off", actions.disconnect!)}>Disconnect</GhostButton>}
       </div>
     </section>
-  );
+    {c && <SentList connection={c} busy={sending} onAgain={actions.again && state.status !== "fix" ? (key) => void sendAgain(key) : undefined} />}
+  </>);
 }
 
-export function AppPage({ entry, state, actions, arrived, onArrivedSeen, extra, below, onBack }: {
+export function AppPage({ entry, state, actions, arrived, onArrivedSeen, extra, below, already, which, backTo = "App store", onBack }: {
   entry: AppEntry; state: AppState | undefined; actions: AppActions; arrived?: Arrived; onArrivedSeen?: () => void;
   /** More about a connected app, inside its tile. */
   extra?: ReactNode;
   /** An app whose steps are drawn right here (QuickBooks). */
-  below?: ReactNode; onBack: () => void;
+  below?: ReactNode;
+  /** The name of a connected app that already does this job, where one is enough. */
+  already?: string;
+  /** "Not sure which?", beside the steps while it isn't connected. */
+  which?: ReactNode;
+  /** The tab Back goes to. */
+  backTo?: string; onBack: () => void;
 }) {
   const [again, setAgain] = useState(false);
   const connected = isConnected(state);
   const canPaste = Boolean(actions.connect && entry.fields?.length);
   return (
     <div className="ap-page" data-app-page={entry.id} data-off={connected ? undefined : ""}>
-      <BackLink label="App store" onClick={onBack} />
+      <BackLink label={backTo} onClick={onBack} />
       <Hero entry={entry} state={state} />
       {below ?? (
         <div className="ap-page-body">
@@ -226,9 +258,10 @@ export function AppPage({ entry, state, actions, arrived, onArrivedSeen, extra, 
             {!state || state.status === "checking" ? <section className="ap-tile-card"><p className="ap-line" role="status">Checking…</p></section>
               : state.status === "soon" ? <section className="ap-tile-card"><h2>Opening soon</h2><p className="ap-line">{entry.name} isn't ready to connect yet.</p></section>
                 : connected && !again && !arrived ? <Running entry={entry} state={state} actions={actions} extra={extra} onAgain={canPaste ? () => setAgain(true) : undefined} />
-                  : <ConnectSteps entry={entry} actions={actions.connect && connected ? { ...actions, connect: async (v) => { await actions.connect!(v); setAgain(false); } } : actions} arrived={arrived} again={connected} onCancel={connected ? () => { setAgain(false); onArrivedSeen?.(); } : undefined} />}
+                  : <ConnectSteps entry={entry} actions={actions.connect && connected ? { ...actions, connect: async (v) => { await actions.connect!(v); setAgain(false); } } : actions} arrived={arrived} again={connected} already={connected ? undefined : already} onCancel={connected ? () => { setAgain(false); onArrivedSeen?.(); } : undefined} />}
           </div>
           <div className="ap-column">
+            {!connected && which}
             <section className="ap-tile-card ap-gets"><List title={entry.id === "anyapp" ? "What it gets" : `What ${entry.name.replace(/ and Instagram ads| ads$/, "")} gets`} items={entry.gets} /><List title="What it never gets" items={entry.never} no /></section>
             <section className="ap-tile-card"><h2>Cost</h2><p>{entry.cost}</p></section>
           </div>
@@ -239,14 +272,14 @@ export function AppPage({ entry, state, actions, arrived, onArrivedSeen, extra, 
 }
 
 /** Another maker's app, from its own words and the permissions it asks for. */
-export function OtherAppPage({ app, installed, addAddress, onRemove, onBack }: {
-  app: StoreApp | InstalledApp; installed: boolean; addAddress?: string; onRemove: () => Promise<void>; onBack: () => void;
+export function OtherAppPage({ app, installed, addAddress, onRemove, backTo = "App store", onBack }: {
+  app: StoreApp | InstalledApp; installed: boolean; addAddress?: string; onRemove: () => Promise<void>; backTo?: string; onBack: () => void;
 }) {
   const { busy, error, run } = useBusy();
   const store = "description" in app ? app : null;
   return (
     <div className="ap-page" data-app-page={app.appId}>
-      <BackLink label="App store" onClick={onBack} />
+      <BackLink label={backTo} onClick={onBack} />
       <section className="ap-page-hero" data-plain="">
         <div>
           <div className="ap-page-name"><AppLogo look={lookOf(app)} size={72} /><div><h2>{app.name}</h2>{store && <p>{store.categoryName}</p>}</div></div>

@@ -2108,16 +2108,21 @@ if (/page=stockroom(\/|%2F)backups/.test(window.location.search)) {
   // How the platform's connections are doing: ?appfix=1 has one that needs the owner.
   const fix = new URLSearchParams(location.search).get("appfix") === "1";
   const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
+  // What each app got lately, as the platform keeps it: order numbers only.
+  const line = (number: string, state: string, ago: number, more: any = {}) => ({ key: `k${number}${more.topic || ""}`, orderId: number, number, topic: "orders/paid", state, at: minutesAgo(ago), ...more });
+  const went = (from: number) => ["1041", "1038", "1037", "1035"].map((number, i) => line(number, "sent", from + i * 420));
   const running = new URLSearchParams(location.search).get("pasted") === "on";
   const pasted: Record<string, any> = Object.fromEntries(["klaviyo", "mailerlite", "mailchimp", "discord", "slack", "stallion", "make", "zapier", "anyapp"].map((id) => [id, { state: "off" }]));
-  if (!none) pasted.mailchimp = { state: "working", counts: "readers", count: 214, lastAt: minutesAgo(12), account: "Moth Press", choice: { id: "l1", name: "Shop readers" }, choices: [{ id: "l1", name: "Shop readers" }] };
+  if (!none) pasted.mailchimp = { state: "working", counts: "readers", count: 214, lastAt: minutesAgo(12), account: "Moth Press", choice: { id: "l1", name: "Shop readers" }, choices: [{ id: "l1", name: "Shop readers" }], recent: [{ key: "r1", state: "sent", at: minutesAgo(12), readers: 4 }, { key: "r2", state: "sent", at: minutesAgo(1500), readers: 11 }] };
   if (new URLSearchParams(location.search).get("pasted") === "off") pasted.mailchimp = { state: "off" };
   if (running) Object.assign(pasted, {
-    slack: { state: "working", counts: "orders", count: 41, lastAt: minutesAgo(35), account: "Moth Press, #orders" },
+    slack: { state: "working", counts: "orders", count: 41, lastAt: minutesAgo(35), account: "Moth Press, #orders", recent: went(35) },
     klaviyo: { state: "working", counts: "readers", count: 214, lastAt: minutesAgo(12), account: "Moth Press", choice: { id: "a", name: "Newsletter" }, choices: [{ id: "a", name: "Newsletter" }, { id: "b", name: "Shop readers" }] },
-    discord: { state: "working", counts: "orders", count: 41, lastAt: minutesAgo(35) },
-    stallion: { state: "fix", counts: "orders", count: 9, lastAt: minutesAgo(2900), problem: "Stallion didn't accept your token. Connect it again." },
-    anyapp: { state: "working", counts: "orders", count: 18, lastAt: minutesAgo(50), note: "Order 1042 didn't go through after several tries." },
+    discord: { state: "working", counts: "orders", count: 41, lastAt: minutesAgo(35), recent: went(35) },
+    stallion: { state: "fix", counts: "orders", count: 9, lastAt: minutesAgo(2900), problem: "Stallion didn't accept the token. Make a new one in Stallion and connect again.", waiting: 1, failed: 1,
+      recent: [line("1042", "waiting", 40), line("1039", "failed", 1500, { words: "Stallion didn't accept the token." }), line("1036", "tracked", 2900), line("1031", "sent", 4300)] },
+    anyapp: { state: "working", counts: "orders", count: 18, lastAt: minutesAgo(50), note: "Order 1042 didn't go. The other app answered with an error (422).", failed: 2,
+      recent: [line("1042", "failed", 50, { words: "The other app answered with an error (422)." }), line("1040", "failed", 300, { words: "The other app answered with an error (422)." }), line("1039", "sent", 320, { topic: "orders/shipped" }), ...went(400)] },
   });
   appsApi.connections = async () => (none ? pasted : {
     chitchats: fix ? { state: "fix", counts: "orders", problem: "Chit Chats didn't accept your access token. Connect it again." } : { state: "working", counts: "orders", count: 3, lastAt: minutesAgo(190) },
@@ -2135,6 +2140,14 @@ if (/page=stockroom(\/|%2F)backups/.test(window.location.search)) {
   appsApi.finish = async (app) => appsApi.connect(app, {});
   appsApi.choose = async (app, id) => { const c = pasted[app]; return (pasted[app] = { ...c, state: "working", count: 0, choice: c.choices.find((x: any) => x.id === id) }); };
   appsApi.test = async () => {};
+  // Send again gets everything through; ?again=refused has the other app say no once more.
+  appsApi.again = async (app, key) => {
+    const c = pasted[app], left = (c.recent || []).filter((l: any) => l.state === "failed" && (!key || l.key === key));
+    if (new URLSearchParams(location.search).get("again") === "refused") return { sent: 0, gone: 0, waiting: 0, failed: left.length };
+    const recent = c.recent.map((l: any) => (left.includes(l) ? { ...l, state: "sent", at: new Date().toISOString(), words: undefined } : l));
+    pasted[app] = { ...c, recent, failed: recent.filter((l: any) => l.state === "failed").length || undefined, note: undefined, count: (c.count || 0) + left.length };
+    return { sent: left.length, gone: 0, waiting: 0, failed: 0 };
+  };
   appsApi.disconnect = async (app) => { pasted[app] = { state: "off" }; };
   appsApi.phrase = async () => "made-up-phrase-3f9a1c7e";
   let installed = none ? [] : [{ ...store[0], installedAt: "2026-11-02T10:00:00Z", installedBy: "owner@example.com" }, { ...store.at(-1)!, installedAt: "2026-11-03T10:00:00Z", installedBy: "owner@example.com" }];

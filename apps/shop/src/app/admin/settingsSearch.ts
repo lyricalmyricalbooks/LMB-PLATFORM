@@ -32,7 +32,7 @@ export const SETTINGS_KEYWORDS: Record<string, string[]> = {
     "google sheet", "spreadsheet", "export", "sales log", "sync",
   ],
   "settings/apps": [
-    "quickbooks", "mailchimp", "slack", "zapier", "shippo", "chit chats", "integrations", "connected apps", "webhooks", "app store", "clarity", "pinterest", "tiktok",
+    "quickbooks", "mailchimp", "klaviyo", "mailerlite", "slack", "discord", "stallion", "make", "tawk", "live chat", "zapier", "shippo", "chit chats", "integrations", "connected apps", "webhooks", "app store", "clarity", "pinterest", "tiktok",
   ],
   "settings/data": [
     "export", "csv", "json", "privacy", "gdpr", "casl", "data request", "delete customer", "backups",

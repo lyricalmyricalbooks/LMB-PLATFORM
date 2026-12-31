@@ -11,7 +11,7 @@ export type AppRequestDoc = {
   status?: "done" | "refused"; reason?: string; result?: unknown;
   input?: { orderId?: string; trackingCarrier?: string; trackingNumber?: string; shipped?: boolean; productId?: string; variantId?: string; change?: number };
 };
-export type ActivityRow = { id: string; app: string; what: string; when: string; state: "done" | "refused" | "waiting"; reason: string };
+export type ActivityRow = { id: string; app: string; what: string; when: string; state: "done" | "refused" | "waiting" | "missed"; reason: string };
 
 export const ACTIVITY_LIMIT = 50;
 
@@ -60,7 +60,18 @@ export type AppConnection = {
   account?: string; choice?: { id: string; name: string } | null; choices?: Array<{ id: string; name: string }>;
   /** One order that didn't go, while everything else works. */
   note?: string;
+  /** What it got lately, newest first, and every order still to go (services/connectors/connectors.js `remember`). */
+  recent?: SentLine[];
+  /** Orders given up on until the owner sends them again, and ones waiting for the next try. */
+  failed?: number; waiting?: number;
 };
+/** One order an app got or didn't, or how many readers went that day. Never what was bought or by whom. */
+export type SentLine = {
+  key: string; state: "sent" | "waiting" | "failed" | "tracked"; at: string;
+  orderId?: string; number?: string; topic?: string; words?: string; readers?: number;
+};
+/** What "Send again" did, order by order. */
+export type SentAgain = { sent: number; gone: number; waiting: number; failed: number };
 
 /** Where Add sends the press: the app's own start address with this shop, as the big platforms do. */
 export function addAddress(app: Pick<StoreApp, "installAddress" | "website">, shopId: string): string {
@@ -101,6 +112,8 @@ export const appsApi = {
   finish: async (app: string, ticket: string): Promise<AppConnection> => (await door({ step: "finish", app, ticket })).connection,
   choose: async (app: string, choice: string): Promise<AppConnection> => (await door({ step: "choose", app, choice })).connection,
   test: async (app: string): Promise<void> => { await door({ step: "test", app }); },
+  /** Sends one order that didn't go, or every one, now. */
+  again: async (app: string, key?: string): Promise<SentAgain> => (await door({ step: "again", app, ...(key ? { key } : {}) })).connection?.said ?? { sent: 0, gone: 0, waiting: 0, failed: 0 },
   disconnect: async (app: string): Promise<void> => { await door({ step: "disconnect", app }); },
   phrase: async (app: string): Promise<string> => (await door({ step: "phrase", app })).phrase ?? "",
   /** Help pages Colophon wrote since this version, and what owners say about Help (writtenHelp.ts). */

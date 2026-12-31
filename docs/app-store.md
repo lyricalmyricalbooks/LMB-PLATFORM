@@ -245,6 +245,8 @@ scopes, so it reads and changes the shop only through the app connection.
   names the order. Orders paid, sent or refunded before the app was connected are ignored.
 - The `connectors` job runs every 10 minutes: newsletter readers both ways, tries again, and Stallion's tracking.
 - A refusal says so at once. No answer says so after 3 misses (orders) or 6 (readers).
+- Each link keeps `recent`: the last orders that went and every one still to go, by number and id only, and readers as a count a day.
+  `apps.again` sends one that didn't go, or all, now (31 December 2026).
 - Klaviyo, MailerLite and Mailchimp get confirmed readers only, and never re-join someone who left. Klaviyo and Mailchimp also get what readers
   bought. A buyer who isn't a reader is never sent.
 - Discord and Slack get the number, items and total. Make, Zapier and Another app get the customer's name and address too; their app pages

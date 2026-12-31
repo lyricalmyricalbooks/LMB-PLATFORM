@@ -7,7 +7,7 @@ import { createAppConnection, optOutId } from "../apps/connection.js";
 import { createAppAlerts } from "../apps/alerts.js";
 import { createOwnApps, ownAppId } from "../apps/ownApps.js";
 import { fakeAppAlertStores, fakeAppInstallStores, fakeAppStore, fakeConnectorStores } from "../apps/fakes.js";
-import { createConnectors } from "./connectors.js";
+import { createConnectors, remember } from "./connectors.js";
 import { signatureOf } from "./addresses.js";
 import { memberHash } from "./mailchimp.js";
 
@@ -279,6 +279,129 @@ test("a send that fails is tried again from the shop's own copy, and given up on
   const before = w.calls.length;
   w.pass(1100); await w.connectors.sweep();
   assert.equal(w.calls.length, before, "given up");
+});
+
+/** Discord on, answering 200 until told otherwise. */
+async function discordOn(w) {
+  w.company.answer = () => json(200, {});
+  await w.connectors.connect("alpha", "discord", { address: HOOK }, "o");
+  w.pass(1);
+}
+const sentTo = (w) => w.calls.filter((c) => c.body?.embeds).map((c) => c.body.embeds[0].title);
+const linesOf = async (w, name = "discord") => ((await w.connectors.statesFor("alpha"))[name].recent ?? []).map((e) => [e.number, e.state]);
+
+test("an app's page lists what went and what didn't, by order number only, and sends one again on a press", async () => {
+  const w = world();
+  await discordOn(w);
+  w.order("alpha", "o1");
+  await w.alerts.sweep();
+  assert.deepEqual(await linesOf(w), [["NO-o1", "sent"]]);
+
+  w.company.answer = () => json(400);
+  w.pass(1);
+  w.order("alpha", "o2");
+  await w.alerts.sweep();
+  let state = (await w.connectors.statesFor("alpha")).discord;
+  assert.deepEqual([state.failed, state.waiting, state.state], [1, undefined, "working"], "one refused order is not a broken app");
+  assert.deepEqual(await linesOf(w), [["NO-o2", "failed"], ["NO-o1", "sent"]]);
+  assert.match(state.note, /NO-o2/);
+  assert.doesNotMatch(JSON.stringify([...w.stores.rows.links]), /Field|Sam|King|example\.com/, "nothing about what was bought or by whom is kept");
+  const { key } = state.recent[0];
+
+  // Still refused: it says so, and stays.
+  state = await w.connectors.again("alpha", "discord", key);
+  assert.deepEqual([state.said, state.failed], [{ sent: 0, gone: 0, waiting: 0, failed: 1 }, 1]);
+
+  w.company.answer = () => json(200, {});
+  state = await w.connectors.again("alpha", "discord", key);
+  assert.deepEqual([state.said.sent, state.failed, state.note, state.count], [1, undefined, undefined, 2]);
+  assert.deepEqual(sentTo(w).filter((t) => /NO-o2/.test(t)).length, 3);
+  await assert.rejects(w.connectors.again("alpha", "discord", key), (e) => e.status === 404 && /already gone/.test(e.message));
+  await assert.rejects(w.connectors.again("alpha", "slack"), /Connect Slack first/);
+  w.pass(30); await w.connectors.sweep();
+  assert.equal(sentTo(w).length, 4, "nothing goes twice afterwards");
+});
+
+test("a broken app keeps its orders: connecting it again sends the waiting ones, and one press the ones given up on", async () => {
+  const w = world();
+  await discordOn(w);
+  w.company.answer = () => json(404);
+  w.order("alpha", "o1");
+  await w.alerts.sweep();
+  assert.equal((await w.connectors.statesFor("alpha")).discord.state, "fix");
+  for (let i = 0; i < 6; i += 1) { w.pass(1100); await w.connectors.sweep(); }
+  w.order("alpha", "o2");
+  await w.alerts.sweep();
+  assert.deepEqual(await linesOf(w), [["NO-o2", "waiting"], ["NO-o1", "failed"]]);
+
+  w.calls.length = 0;
+  await discordOn(w);
+  await w.connectors.sweep();
+  assert.deepEqual(sentTo(w), ["New order NO-o2"], "not after its half hour: with the next run");
+  const state = await w.connectors.again("alpha", "discord");
+  assert.deepEqual([state.said.sent, state.failed, state.waiting], [1, undefined, undefined]);
+  assert.deepEqual(sentTo(w), ["New order NO-o2", "New order NO-o1"]);
+});
+
+test("sending again never doubles one that's on its way, forgets an order that's gone, and works after the item was tidied away", async () => {
+  const w = world();
+  await discordOn(w);
+  w.company.answer = () => json(400);
+  for (const id of ["o1", "o2", "o3"]) { w.order("alpha", id); w.pass(1); }
+  await w.alerts.sweep();
+  assert.equal((await w.connectors.statesFor("alpha")).discord.failed, 3);
+
+  // Two presses at once: the second finds it on its way.
+  let let_go;
+  const held = new Promise((done) => { let_go = done; });
+  w.company.answer = async () => { await held; return json(200, {}); };
+  const { key } = (await w.connectors.statesFor("alpha")).discord.recent.find((e) => e.number === "NO-o1");
+  const before = sentTo(w).length;
+  const first = w.connectors.again("alpha", "discord", key);
+  const second = w.connectors.again("alpha", "discord", key);
+  await new Promise((done) => setTimeout(done, 20));
+  let_go();
+  await Promise.all([first, second]);
+  assert.equal(sentTo(w).length - before, 1);
+
+  delete w.docs("alpha", "orders").o2;
+  w.stores.rows.items.clear();
+  w.company.answer = () => json(200, {});
+  const all = await w.connectors.again("alpha", "discord");
+  assert.deepEqual([all.said, all.failed], [{ sent: 1, gone: 1, waiting: 0, failed: 0 }, undefined]);
+  assert.deepEqual((await linesOf(w)).map(([n]) => n).sort(), ["NO-o1", "NO-o3"]);
+
+  // The next one nobody looks at leaves the page after two weeks.
+  w.company.answer = () => json(400);
+  w.order("alpha", "o4");
+  await w.alerts.sweep();
+  w.pass(15 * 1440);
+  assert.equal((await w.connectors.statesFor("alpha")).discord.failed, undefined);
+});
+
+test("readers show as one line a day with how many went, never who, and can't be sent again", async () => {
+  const w = world();
+  mailerlite(w);
+  await w.connectors.connect("alpha", "mailerlite", { key: TOKEN }, "o");
+  w.pass(5);
+  for (const n of ["a", "b"]) w.reader("alpha", `${n}@example.com`);
+  await w.connectors.sweep();
+  w.pass(5);
+  w.reader("alpha", "c@example.com");
+  await w.connectors.sweep();
+  const { recent } = (await w.connectors.statesFor("alpha")).mailerlite;
+  assert.deepEqual(recent.map((e) => [e.state, e.readers]), [["sent", 3]]);
+  assert.doesNotMatch(JSON.stringify(recent), /example/);
+  await assert.rejects(w.connectors.again("alpha", "mailerlite"), /go by themselves/);
+});
+
+test("the list stays short: ten that went, and every one still to go up to twenty", () => {
+  let recent = [];
+  for (let i = 0; i < 40; i += 1) recent = remember(recent, { key: `s${i}`, state: "sent", at: new Date(1e12 + i * 1000).toISOString() });
+  for (let i = 0; i < 25; i += 1) recent = remember(recent, { key: `f${i}`, state: "failed", at: new Date(1e12 + i).toISOString() });
+  assert.deepEqual([recent.filter((e) => e.state === "sent").length, recent.filter((e) => e.state === "failed").length], [10, 20]);
+  assert.equal(recent[0].key, "s39", "newest first");
+  assert.equal(remember(recent, { key: "f24", state: "sent", at: new Date(2e12).toISOString() }).filter((e) => e.key === "f24").length, 1);
 });
 
 test("Make and Another app: a made-up order checks the address, real ones follow, and Another app's are signed", async () => {
