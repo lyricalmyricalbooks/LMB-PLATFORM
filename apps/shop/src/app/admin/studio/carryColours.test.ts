@@ -36,6 +36,17 @@ describe("a finished shop in another colour version", () => {
     expect(changed.length).toBeGreaterThan(5);
   });
 
+  it("never leaves words hard to read beside a colour the owner picked", () => {
+    const was = [{ type: "Words", settings: { panelColor: "#1a2a5a", panelTextColor: "#ffffff" } }];
+    const now = [{ type: "Words", settings: { panelColor: "#a9c8f5", panelTextColor: "#1b294c" } }];
+    const carried = (settings: any) => carrySectionColours([{ type: "Words", settings }], was, now)[0].settings;
+    // Their own dark panel keeps the white words, and their own pale words keep the dark panel.
+    expect(carried({ panelColor: "#101010", panelTextColor: "#ffffff" })).toEqual({ panelColor: "#101010", panelTextColor: "#ffffff" });
+    expect(carried({ panelColor: "#1a2a5a", panelTextColor: "#ffeedd" })).toEqual({ panelColor: "#1a2a5a", panelTextColor: "#ffeedd" });
+    // Their own pale panel reads well with the theme's dark words, so those come.
+    expect(carried({ panelColor: "#ffe9a8", panelTextColor: "#ffffff" }).panelTextColor).toBe("#1b294c");
+  });
+
   it("keeps a colour the owner picked and follows a section that was moved", () => {
     const was = [{ type: "Tiles", settings: { tiles: [{ tileColor: "#aa0000" }, { tileColor: "#00aa00" }] } }, { type: "Words", settings: { bgColor: "#eeeeee" } }];
     const now = [{ type: "Tiles", settings: { tiles: [{ tileColor: "#111111" }, { tileColor: "#222222" }] } }, { type: "Words", settings: { bgColor: "#333333" } }];
