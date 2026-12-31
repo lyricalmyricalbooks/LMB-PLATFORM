@@ -5,6 +5,7 @@ import { bundleComponents, isGiftCardProduct, saleActive, variantSalePrice } fro
 import { isMade, productKind } from "./productOptions";
 import { soldAmount } from "./soldByAmount";
 import { stillComingSoon } from "./launchDay";
+import { isPhysicalItem } from "./localFulfillment";
 import { chargesTax, productTaxGroup, taxPartsByKind, type KindRate } from "./taxByKind";
 import { taxBookName, taxLinesFor, type TaxLine, type TaxRateLike } from "./taxBooks";
 import { taxWhyLines, type TaxWhy } from "./taxShipping";
@@ -28,6 +29,13 @@ export const deskKey = (bookId: string, variantId?: string | null): string => `$
 const whole = (value: unknown): number => Math.max(0, Math.floor(Number(value) || 0));
 const minor = (price: unknown): number => (price === "" || price == null || !Number.isFinite(Number(price)) ? 0 : Math.max(0, Math.round(Number(price) * 100)));
 
+/** A download by its switch or its format, read as at checkout: the size's own format, a name that says one, then the product's. */
+function isDownload(book: any, variant: any): boolean {
+  const named = /digital|ebook|e-book|epub|pdf|audiobook|paperback|hardcover|hardback|softcover/i.test(String(variant?.name || ""));
+  const own = variant || book;
+  return !isPhysicalItem({ digital: own.digital === true || own.isDigital === true, format: variant?.format || (named ? variant.name : book.format) || "" });
+}
+
 /**
  * One row for each thing that can be handed over at the desk, A to Z: published products with a price, one row a size.
  * Not here: drafts and archived ones, examples, Coming soon, downloads and gift cards (they are emailed), box sets, and
@@ -42,7 +50,7 @@ export function deskProducts(books: readonly any[], now: Date = new Date()): Des
     const variants: any[] = Array.isArray(book.variants) ? book.variants.filter((v: any) => v?.id) : [];
     const counted = book.trackInventory === true && book.allowBackorder !== true;
     const add = (variant: any) => {
-      if (variant ? !isMade(variant) || variant.digital === true || variant.isDigital === true : book.digital === true || book.isDigital === true) return;
+      if ((variant && !isMade(variant)) || isDownload(book, variant)) return;
       const priceMinor = minor(variant ? variantSalePrice(book, variant, now) ?? variant.price : saleActive(book, now) ? book.salePrice : book.retailPrice);
       if (!priceMinor) return;
       rows.push({

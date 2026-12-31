@@ -19,7 +19,11 @@ describe("deskProducts", () => {
   });
 
   it("leaves out what can't be handed over at the desk", () => {
-    expect(rows({ status: "archived" }, { status: "draft" }, { isExample: true }, { comingSoon: true }, { productType: "giftCard" }, { digital: true }, { retailPrice: 0 }, { amount: { unit: "m", step: 0.1 } }, { scheduleDate: "2027-02-01" })).toEqual([]);
+    expect(rows({ status: "archived" }, { status: "draft" }, { isExample: true }, { comingSoon: true }, { productType: "giftCard" }, { digital: true }, { format: "E-book (PDF)" }, { retailPrice: 0 }, { amount: { unit: "m", step: 0.1 } }, { scheduleDate: "2027-02-01" })).toEqual([]);
+  });
+
+  it("sells the printed edition of a book that also has a download", () => {
+    expect(rows({ format: "E-book (PDF)", variants: [{ id: "p", name: "Paperback", price: 20 }, { id: "e", name: "EPUB", price: 9 }] }).map((p) => p.variantId)).toEqual(["p"]);
   });
 
   it("lists every product, however many the shop has", () => {

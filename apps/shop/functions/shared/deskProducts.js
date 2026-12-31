@@ -11,6 +11,7 @@ const promotions_1 = require("./promotions");
 const productOptions_1 = require("./productOptions");
 const soldByAmount_1 = require("./soldByAmount");
 const launchDay_1 = require("./launchDay");
+const localFulfillment_1 = require("./localFulfillment");
 const taxByKind_1 = require("./taxByKind");
 const taxBooks_1 = require("./taxBooks");
 const taxShipping_1 = require("./taxShipping");
@@ -18,6 +19,12 @@ const deskKey = (bookId, variantId) => `${bookId}|${variantId || ""}`;
 exports.deskKey = deskKey;
 const whole = (value) => Math.max(0, Math.floor(Number(value) || 0));
 const minor = (price) => (price === "" || price == null || !Number.isFinite(Number(price)) ? 0 : Math.max(0, Math.round(Number(price) * 100)));
+/** A download by its switch or its format, read as at checkout: the size's own format, a name that says one, then the product's. */
+function isDownload(book, variant) {
+    const named = /digital|ebook|e-book|epub|pdf|audiobook|paperback|hardcover|hardback|softcover/i.test(String(variant?.name || ""));
+    const own = variant || book;
+    return !(0, localFulfillment_1.isPhysicalItem)({ digital: own.digital === true || own.isDigital === true, format: variant?.format || (named ? variant.name : book.format) || "" });
+}
 /**
  * One row for each thing that can be handed over at the desk, A to Z: published products with a price, one row a size.
  * Not here: drafts and archived ones, examples, Coming soon, downloads and gift cards (they are emailed), box sets, and
@@ -35,7 +42,7 @@ function deskProducts(books, now = new Date()) {
         const variants = Array.isArray(book.variants) ? book.variants.filter((v) => v?.id) : [];
         const counted = book.trackInventory === true && book.allowBackorder !== true;
         const add = (variant) => {
-            if (variant ? !(0, productOptions_1.isMade)(variant) || variant.digital === true || variant.isDigital === true : book.digital === true || book.isDigital === true)
+            if ((variant && !(0, productOptions_1.isMade)(variant)) || isDownload(book, variant))
                 return;
             const priceMinor = minor(variant ? (0, promotions_1.variantSalePrice)(book, variant, now) ?? variant.price : (0, promotions_1.saleActive)(book, now) ? book.salePrice : book.retailPrice);
             if (!priceMinor)
