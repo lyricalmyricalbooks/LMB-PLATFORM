@@ -61,7 +61,7 @@ export const RUSHTON: Recipe = {
       { type: "PageContentSection", settings: { design: "half", titleOverride: "Joints first, glue second", showTitle: true, showBody: true, imageUrl: at("maker"), imageAlt: "A drawing of a maker in an apron" } },
     ],
     "page:contact": [
-      { type: "PageContentSection", settings: { design: "story", titleOverride: "Contact", showTitle: true, showBody: true, titleBeside: true, bodyOverride: "Send a photo of the room and rough sizes. We answer within two working days, usually with a question." } },
+      { type: "PageContentSection", settings: { design: "story", titleOverride: "Contact", showTitle: true, showBody: true, titleBeside: true } },
       { type: "ContactFormSection", settings: { layout: "card", eyebrow: "", title: "Ask for a quote", subtitle: "", buttonLabel: "Send", showPhone: true, showSubject: true, subjectLabel: "What is it?", subjectChoices: "Table\nChairs\nStorage\nRepair", messageLabel: "Sizes, wood and when you need it", visitTitle: "Visit the workshop", visitAddress: "12 Mill Street", visitHours: "Saturday | 10 am to 3 pm\nWeekdays | Phone first" } },
     ],
     "page:shipping-returns": [

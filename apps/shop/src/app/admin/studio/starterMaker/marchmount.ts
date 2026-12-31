@@ -62,7 +62,7 @@ export const MARCHMOUNT: Recipe = {
       { type: "PageContentSection", settings: { design: "half", titleOverride: "One oven and four people", showTitle: true, showBody: true, imageUrl: at("baker"), imageAlt: "A drawing of a baker holding a tray of loaves" } },
     ],
     "page:contact": [
-      { type: "PageContentSection", settings: { design: "story", titleOverride: "Contact", showTitle: true, showBody: true, titleBeside: true, bodyOverride: "For a big order or a birthday, write at least three days before." } },
+      { type: "PageContentSection", settings: { design: "story", titleOverride: "Contact", showTitle: true, showBody: true, titleBeside: true } },
       { type: "ContactFormSection", settings: { layout: "card", eyebrow: "", title: "Send us a message", subtitle: "", buttonLabel: "Send message", showPhone: false, showSubject: false, visitTitle: "Find the bakery", visitAddress: "12 Mill Street", visitHours: "Tuesday to Saturday | 8 to 3\nSunday and Monday | Closed" } },
     ],
     "page:shipping-returns": [

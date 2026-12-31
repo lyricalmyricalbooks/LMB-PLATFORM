@@ -61,7 +61,7 @@ export const BRUNTON: Recipe = {
       { type: "PageContentSection", settings: { design: "half", titleOverride: "Seventeen things, all used at our own desks", showTitle: true, showBody: true, imageUrl: at("tray"), imageAlt: "A drawing of a desk tray" } },
     ],
     "page:contact": [
-      { type: "PageContentSection", settings: { design: "story", titleOverride: "Contact", showTitle: true, showBody: true, titleBeside: true, bodyOverride: "We answer on weekdays, usually before lunch. For an office order, tell us what you need, how many and by when." } },
+      { type: "PageContentSection", settings: { design: "story", titleOverride: "Contact", showTitle: true, showBody: true, titleBeside: true } },
       { type: "ContactFormSection", settings: { layout: "card", eyebrow: "", title: "Send us a message", subtitle: "", buttonLabel: "Send message", showPhone: false, showSubject: false, visitTitle: "Visit the shop", visitAddress: "12 Mill Street", visitHours: "Thursday to Saturday | 10 to 5" } },
     ],
     "page:shipping-returns": [

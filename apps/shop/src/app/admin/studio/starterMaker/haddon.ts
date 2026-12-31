@@ -60,7 +60,7 @@ export const HADDON: Recipe = {
       { type: "PageContentSection", settings: { design: "half", titleOverride: "Two people from an allotment waiting list", showTitle: true, showBody: true, imageUrl: at("repot"), imageAlt: "A drawing of two hands repotting a plant" } },
     ],
     "page:contact": [
-      { type: "PageContentSection", settings: { design: "story", titleOverride: "Contact", showTitle: true, showBody: true, titleBeside: true, bodyOverride: "Send a photo of the plant if something's wrong with it. We answer most questions the same day." } },
+      { type: "PageContentSection", settings: { design: "story", titleOverride: "Contact", showTitle: true, showBody: true, titleBeside: true } },
       { type: "ContactFormSection", settings: { layout: "card", eyebrow: "", title: "Ask us something", subtitle: "", buttonLabel: "Send message", showPhone: false, showSubject: false, visitTitle: "Visit the shop", visitAddress: "12 Mill Street", visitHours: "Wednesday to Friday | 10 to 5\nSaturday | 9 to 4\nJanuary | Closed" } },
     ],
     "page:shipping-returns": [

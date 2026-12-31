@@ -52,7 +52,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
   "juniper-catalogue": {
     words: {
       about: page(p("Brunton is a small stationery shop, and this website. We sell seventeen things. When we add one, we usually take one away."), h2("How we choose"), p("We use each thing at our own desks for a month. The pens that leak and the notebooks that won't lie flat don't come back."), h2("Offices and schools"), p("We send boxes of the same few things to about forty offices and two schools. Ask for a price if you need twenty or more.")),
-      contact: page(p("We answer on weekdays, usually before lunch. For an office order, tell us what you need, how many and by when."), h2("The shop"), p("Thursday to Saturday, 10 to 5. You can try every pen.")),
+      contact: page(p("We answer on weekdays, usually before lunch. For an office order, tell us what you need, how many and by when."), h2("In the shop"), p("You can try every pen before you buy it.")),
       shipping: page(h2("Postage"), p("$4 for anything that fits through a letterbox and $11 for everything else. It's free over $60."), h2("When it leaves"), p("The same day if you order before 2 on a weekday. Most people get it two or three days later."), h2("Returns"), p("30 days for anything you haven't written in. We'll send you a label.")),
     },
     about: { eyebrow: "", title: "", body: "", photo: "/starters/brunton/navy.jpg", alt: "A drawing of four notebooks, pencils, paper clips and a rubber", ctaText: "See the whole list", ctaUrl: "/collections/all" },
@@ -92,7 +92,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
   "starter-larder": {
     words: {
       about: page(p("Marchmount is a small bakery with one oven and four people. We bake what's been ordered, plus a few more for whoever walks in."), h2("The flour"), p("Most of it comes from one mill, an hour and a half away. It changes a little every harvest, so the bread does too."), h2("What happens to the leftovers"), p("There isn't much. What's left at three goes to the community fridge down the street.")),
-      contact: page(p("For a big order or a birthday, write at least three days before. We can't do wedding cakes, but we know someone who can."), h2("The bakery"), p("Tuesday to Saturday, 8 to 3. The green door, not the garage.")),
+      contact: page(p("For a big order or a birthday, write at least three days before. We can't do wedding cakes, but we know someone who can."), h2("Finding us"), p("It's the green door, not the garage.")),
       shipping: page(h2("Collecting"), p("Order by noon and it's ready from 8 the next morning. We're closed on Sunday and Monday, so Saturday's orders are ready on Tuesday."), h2("Delivery"), p("Fridays and Saturdays by bicycle, within 5 km of the bakery, for $6."), h2("Something wrong?"), p("Tell us the same day and we'll bake it again or give you your money back.")),
     },
     about: { eyebrow: "", title: "", body: "", photo: "/starters/marchmount/baker.jpg", alt: "A drawing of a baker holding a tray of loaves in front of bread shelves", ctaText: "See everything we bake", ctaUrl: "/collections/all" },
@@ -411,7 +411,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
   "starter-toolroom": {
     words: {
       about: page(p("Haddon is a small garden shop run by two people who met on an allotment waiting list. We sell what we use and we stop selling it when it breaks."), h2("How we choose"), p("Everything gets one summer in our own beds first. About a third of it doesn't make it to the shop."), h2("Where the plants come from"), p("Two growers, both less than an hour away. We collect on Friday morning, so Saturday is the day to visit.")),
-      contact: page(p("Send a photo of the plant if something's wrong with it. We answer most questions the same day, except Saturdays, when we're in the shop."), h2("The shop"), p("Wednesday to Friday 10 to 5, Saturday 9 to 4. Closed in January.")),
+      contact: page(p("Send a photo of the plant if something's wrong with it. We answer most questions the same day, except Saturdays, when we're in the shop."), h2("In January"), p("The shop is closed, but we still answer messages.")),
       shipping: page(h2("Delivery"), p("Tools, pots and hats take two to four working days. It's free over $75 and $10 below that."), h2("Returns"), p("You have 45 days for anything that isn't alive. Soil on it is fine."), h2("Sharpening"), p("Bring any secateurs in on a Saturday and we'll sharpen them for $8 while you wait.")),
     },
     about: { eyebrow: "", title: "", body: "", photo: "/starters/haddon/repot.jpg", alt: "A drawing of two hands repotting a plant", ctaText: "Shop everything", ctaUrl: "/collections/all" },
@@ -421,7 +421,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
   "starter-commission": {
     words: {
       about: page(p("Rushton is three people in one workshop. We make furniture from old timber when we can find it and new oak when we can't."), h2("How we build"), p("Joints first, glue second, and screws only where something has to come apart again. Everything gets three coats of oil."), h2("What we turn down"), p("Kitchens, stairs and anything painted white. There are people nearby who do those better, and we'll give you their numbers.")),
-      contact: page(p("Send a photo of the room and rough sizes. We answer within two working days, usually with a question."), h2("Visit"), p("Saturdays 10 to 3, or phone first on a weekday. Bring your measurements and old shoes.")),
+      contact: page(p("Send a photo of the room and rough sizes. We answer within two working days, usually with a question."), h2("When you visit"), p("Phone first on a weekday. Bring your measurements and old shoes.")),
       shipping: page(h2("Delivery"), p("We bring it in our own van within 200 km of the workshop for $80. Farther away we use a furniture carrier and tell you the price before you pay."), h2("How long it takes"), p("Pieces in stock arrive within two weeks. Made to order takes six to ten, and the product page says which."), h2("Returns"), p("Stock pieces can come back within 14 days. Something made to your size can't, but we'll fix it if it isn't right.")),
     },
     about: { eyebrow: "", title: "", body: "", photo: "/starters/rushton/maker.jpg", alt: "A drawing of a furniture maker holding a thick board", ctaText: "Ask for a quote", ctaUrl: "/page/contact" },
