@@ -55,7 +55,7 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
   /** The free trial everybody gets, as Money › Prices has it now. */
   const usualDays = async () => { const days = await quietly(usualTrial); return Number.isInteger(days) && days >= 0 ? days : settings.trialDays ?? 0; };
   /** One whose last day has passed, with its daily spend up to that day written down: the days it was over cost nothing. */
-  const pastSettled = (row) => (row.perDayCents && row.until && row.until < dayOf(nowMs()) ? { ...settled(row, Date.parse(row.until), newId()), perDaySince: dayOf(nowMs()) } : row);
+  const pastSettled = (row) => (row.perDayCents && row.until && row.until < dayOf(nowMs()) ? { ...settled(row, Date.parse(`${row.until}T12:00:00Z`), newId()), perDaySince: dayOf(nowMs()) } : row);
   /** Running once more: a last day that has passed is gone. */
   const startedAgain = (was) => { const row = pastSettled(was), until = row.until && row.until < dayOf(nowMs()) ? null : row.until; return { ...row, state: "running", until, trialLog: logged(row, row.trialDays ?? 0, until ?? null) }; };
   /** What a campaign's longer trial was, and from when: someone keeps what was promised the day they came (`trialAt`). */
@@ -231,8 +231,8 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
       if (!look && reader && !NOT_A_PERSON.test(reader)) {
         const day = dayOf(nowMs());
         await quietly(() => campaigns.update(campaign.id, (row) => (row ? { ...row, days: { ...row.days, [day]: (row.days?.[day] ?? 0) + 1 } } : null)));
-        // The pricing page counts its own visit when it opens.
-        if (campaign.opens !== "pricing") await quietly(() => visits?.add(day, "campaign"));
+        // The pricing page counts its own visit when it opens. The website's own days are kept in UTC (signup/visits.js).
+        if (campaign.opens !== "pricing") await quietly(() => visits?.add(new Date(nowMs()).toISOString().slice(0, 10), "campaign"));
       }
       if (campaign.opens === "pricing") return { status: 302, headers: { Location: look ? "/pricing" : `/pricing?go=${campaign.id}`, "Cache-Control": "no-store" }, html: "" };
       const shownNow = await starters();

@@ -84,6 +84,23 @@ test("once another person owns the shop, everything about the person goes and th
   await w.deletion.deleteMe(signedIn(ADA), { confirmEmail: ADA.email });
 });
 
+test("a shop closed and waiting to be deleted needs no new owner first", async () => {
+  const w = world();
+  w.registry.shops.set("ada-books", { ...w.registry.shops.get("ada-books"), closing: { stage: "closed" }, billing: { access: "closed" } });
+  assert.deepEqual((await w.deletion.preview(signedIn(ADA))).blockers, []);
+  assert.equal((await w.deletion.deleteMe(signedIn(ADA), { confirmEmail: ADA.email })).deleted, true);
+});
+
+test("the shop's own owner address goes to the owner who stays", async () => {
+  const w = world();
+  const CAI = "cai@moth.example";
+  w.stores.memberships.rows.set(`ada-books ${CAI}`, { shopId: "ada-books", email: CAI, role: "owner", addedAt: "2026-10-02" });
+  w.stores.memberships.rows.set(`ada-books ${BEA.email}`, { shopId: "ada-books", email: BEA.email, role: "owner", addedAt: "2026-10-01" });
+  await w.deletion.deleteMe(signedIn(ADA), { confirmEmail: ADA.email });
+  assert.equal(w.registry.shops.get("ada-books").ownerEmail, BEA.email);
+  assert.equal(w.registry.shops.get("moth-press").ownerEmail, BEA.email, "someone else's shop is left as it was");
+});
+
 test("a person on no shop can delete their account", async () => {
   const w = world();
   const loner = { uid: "uid-cal", email: "cal@moth.example" };

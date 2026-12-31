@@ -1662,6 +1662,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     async runningCostAlerts({ month, soFar = {}, monthEnd = {} }) {
       await freshFees();
       const sent = [];
+      const failed = [];
       const home = homeCurrency(settings);
       // A press billed in US dollars: the cost so far (in the home currency) at the latest rate this month.
       const rates = new Map();
@@ -1682,11 +1683,17 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         const projected = fee + Math.round(running * rate);
         if (projected <= limit) continue;
         const words = { projected: moneyText(projected, cur(row)), limit: moneyText(limit, cur(row)) };
-        await notify(row.shopId, "bill-heads-up", { month: monthWords(month), ...words }, `${row.shopId}/bill-heads-up/${month}`);
-        // `headsUp` goes on the shop's own plan document too (shopPlan.js), so its admin shows it on the Alerts page.
-        await save(row.shopId, (saved) => ({ costAlert: { ...(saved.costAlert ?? {}), sentFor: month, headsUp: { month, projectedCents: projected, limitCents: limit, ...words } } }), "bill-heads-up-sent");
-        sent.push(row.shopId);
+        // One shop's trouble (an email that can't go, a record that can't be written) never keeps the others from hearing.
+        try {
+          await notify(row.shopId, "bill-heads-up", { month: monthWords(month), ...words }, `${row.shopId}/bill-heads-up/${month}`);
+          // `headsUp` goes on the shop's own plan document too (shopPlan.js), so its admin shows it on the Alerts page.
+          await save(row.shopId, (saved) => ({ costAlert: { ...(saved.costAlert ?? {}), sentFor: month, headsUp: { month, projectedCents: projected, limitCents: limit, ...words } } }), "bill-heads-up-sent");
+          sent.push(row.shopId);
+        } catch (failure) {
+          failed.push(`${row.shopId}: ${failure.message}`);
+        }
       }
+      if (failed.length) throw new Error(`The bill heads-ups went out, but ${failed.length} shop${failed.length > 1 ? "s" : ""} had trouble: ${failed.join("; ")}`);
       return sent;
     },
 

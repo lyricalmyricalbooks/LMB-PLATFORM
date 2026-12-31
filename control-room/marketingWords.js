@@ -3,6 +3,7 @@
 // that watches a limit and the page that shows it always count the same.
 
 import { MONTHS, monthUse, useCost } from "../waitlist/bill.js";
+import { lineDay } from "./siteLineWords.js";
 
 const DAY = 86_400_000;
 
@@ -47,7 +48,7 @@ export const withDays = (text, days) => (days > 0 ? String(text).replace(SENTENC
 /** The longer trial a campaign gave at a moment, in days, or 0: what it was set to then, up to the last day it had then (`trialLog`). */
 export const trialAt = (campaign, ms) => {
   const then = (campaign.trialLog ?? []).filter((one) => Date.parse(one.at) <= ms).at(-1);
-  return !then || (then.until && dayMs(then.until) + DAY <= ms) ? 0 : then.days;
+  return !then || (then.until && then.until < dayOf(ms)) ? 0 : then.days;
 };
 
 export const DEFAULT_LINE = "Pick a website, add what you sell and open. Free for 14 days, no card needed.";
@@ -90,10 +91,11 @@ export const REACH_STEPS = Object.freeze([
 ]);
 
 const dayMs = (day) => Date.parse(`${day}T00:00:00Z`);
-export const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
+/** The day it is where Colophon is: a last day lasts until midnight in Toronto, not until 7 in the evening. */
+export const dayOf = lineDay;
 
 /** Still running: not stopped, and its last day hasn't passed. */
-export const isRunning = (campaign, nowMs) => campaign.state !== "stopped" && !(campaign.until && dayMs(campaign.until) + DAY <= nowMs);
+export const isRunning = (campaign, nowMs) => campaign.state !== "stopped" && !(campaign.until && campaign.until < dayOf(nowMs));
 
 /** What each day's spend has come to since it was set, from `since` when given. It stops with the campaign's last day. */
 export function dailyCents(campaign, nowMs, since = null) {

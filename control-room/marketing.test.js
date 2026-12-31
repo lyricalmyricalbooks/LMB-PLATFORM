@@ -276,3 +276,12 @@ test("a story whose email didn't go wasn't asked, and a closed shop is never ask
     assert.equal((await w.ask("stories/ask", { shopId: "harbor" })).status, 404);
   }
 });
+
+test("a campaign's last day lasts until midnight in Toronto", async () => {
+  const { isRunning, trialAt, dayOf } = await import("./marketingWords.js");
+  const campaign = { state: "running", until: "2026-12-31", trialLog: [{ at: "2026-12-01T00:00:00.000Z", days: 60, until: "2026-12-31" }] };
+  const [evening, midnight] = [Date.parse("2027-01-01T04:30:00Z"), Date.parse("2027-01-01T05:01:00Z")]; // 11:30 PM, then 12:01 AM
+  assert.equal(dayOf(evening), "2026-12-31");
+  assert.deepEqual([isRunning(campaign, evening), trialAt(campaign, evening)], [true, 60]);
+  assert.deepEqual([isRunning(campaign, midnight), trialAt(campaign, midnight)], [false, 0]);
+});

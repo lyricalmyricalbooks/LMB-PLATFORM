@@ -13,6 +13,10 @@ const DOMAIN = /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]
 /** Everybody's mail companies: blocking one of these would shut out thousands of people. */
 export const EVERYBODYS = Object.freeze(new Set(["gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "msn.com", "yahoo.com", "yahoo.ca", "yahoo.fr", "ymail.com", "icloud.com", "me.com", "mac.com", "proton.me", "protonmail.com", "aol.com", "gmx.com", "mail.com", "zoho.com", "fastmail.com", "hey.com", "bell.net", "rogers.com", "videotron.ca", "sympatico.ca", "shaw.ca", "telus.net", "comcast.net", "verizon.net", "att.net"]));
 
+/** A mail company's address in another country (hotmail.ca, yahoo.co.uk), or a whole country's ending (co.uk). */
+const EVERYBODYS_ELSEWHERE = /^(?:(?:yahoo|ymail|hotmail|outlook|live|msn|gmx|aol)\.(?:com?\.)?[a-z]{2}|(?:com?|org|net|gov|gob|edu|ac|or|ne)\.[a-z]{2})$/;
+export const isEverybodys = (domain) => EVERYBODYS.has(domain) || EVERYBODYS_ELSEWHERE.test(domain);
+
 /** What was typed, as { what, value } or null: an address, or a domain with or without its @. */
 export function readBlock(typed) {
   const value = String(typed ?? "").trim().toLowerCase();
@@ -25,7 +29,8 @@ export const blockId = ({ what, value }) => createHash("sha256").update(`${what}
 export function inboxOf(email) {
   const [name = "", domain = ""] = String(email ?? "").trim().toLowerCase().split("@");
   const plain = name.replace(/\+.*$/, "") || name;
-  return `${/^(gmail|googlemail)\.com$/.test(domain) ? plain.replace(/\./g, "") : plain}@${domain}`;
+  // googlemail.com is gmail.com's older name: the same inbox.
+  return /^(gmail|googlemail)\.com$/.test(domain) ? `${plain.replace(/\./g, "")}@gmail.com` : `${plain}@${domain}`;
 }
 /** The line that shuts this address out, or null. A domain takes its own subdomains with it. */
 export const blockFor = (items, email) => {
