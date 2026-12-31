@@ -7,7 +7,9 @@ import { pickFailedWords } from "./ChooseLookWelcome";
 import { LoadingState, SecondaryButton } from "../riso/components";
 import { shopKindOf, type LeadSide } from "../servicesSetup";
 import type { StarterKind } from "../studio/starterDesign";
+import { useTryWebsites } from "../featuresApi";
 import { Colours, firstColour } from "../StarterCards";
+import { LiveStage } from "../StarterLive";
 import { coloursOf, startersForKind, starterTheme, thumbUrl } from "../websiteChoice";
 import { ShopWindow, StageFrame } from "./StageFrame";
 import { StageError } from "./StageParts";
@@ -47,6 +49,7 @@ export function LookStage({ publishes, settings, onDone, onRetrySettings, chosen
   lead?: LeadSide;
 }) {
   const shop = useOpenerShop();
+  const live = useTryWebsites();
   const kind: StarterKind = kindProp ?? shopKindOf({ sells: publishes || null });
   const offered = useMemo(() => startersForKind(kind, starters), [kind, starters]);
   const fresh = useMemo(() => newStarters(starters), [starters]);
@@ -105,14 +108,23 @@ export function LookStage({ publishes, settings, onDone, onRetrySettings, chosen
     const sel = id === on, style = styleOf(id);
     const title = starterTheme(id, null)?.name ?? id;
     const dots = coloursOf(id, starters).find((c) => c.id === style)?.swatches.slice(0, 3);
+    const pick = () => { if (!busy) { setPicked(id); setFailed(null); } };
+    const under = <>
+      <span className="rp-stage-tile-name">{title}
+        {fresh.includes(id) ? <small>New</small> : dots && <span aria-hidden className="rp-colour-dots">{dots.map((c, i) => <i key={i} style={{ background: c }} />)}</span>}
+      </span>
+      {sel && <span className="rp-stage-tick" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>}
+    </>;
+    // The live card holds two windows, which can't sit inside a button: the choice is the button over them, and a press
+    // on the name counts too.
+    if (live) return (
+      <div key={id} role="presentation" className="rp-stage-tile" data-look={id} data-on={sel || undefined} onClick={pick}>
+        <LiveStage id={id} style={style} name={title} pick={{ on: sel, disabled: busy }} />{under}
+      </div>
+    );
     return (
-      <button key={id} type="button" role="radio" aria-checked={sel} className="rp-stage-tile" data-look={id} disabled={busy}
-        onClick={() => { setPicked(id); setFailed(null); }}>
-        <img src={thumbUrl(id, style)} alt="" decoding="async" loading={all ? "lazy" : "eager"} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
-        <span className="rp-stage-tile-name">{title}
-          {fresh.includes(id) ? <small>New</small> : dots && <span aria-hidden className="rp-colour-dots">{dots.map((c, i) => <i key={i} style={{ background: c }} />)}</span>}
-        </span>
-        {sel && <span className="rp-stage-tick" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>}
+      <button key={id} type="button" role="radio" aria-checked={sel} className="rp-stage-tile" data-look={id} disabled={busy} onClick={pick}>
+        <img src={thumbUrl(id, style)} alt="" decoding="async" loading={all ? "lazy" : "eager"} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />{under}
       </button>
     );
   };

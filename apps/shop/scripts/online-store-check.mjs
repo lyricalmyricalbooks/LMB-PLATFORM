@@ -1,4 +1,4 @@
-// Online store with websites that open in the list (src/app/admin/StarterTry.tsx, the control room's trywebsites), used in
+// Online store with websites that open in the list (src/app/admin/StarterTry.tsx) and are live in it (StarterLive.tsx), used in
 // a real browser at computer and phone size through admin-fixture.html. Nothing reaches Firestore and nothing uses AI.
 //
 //   node scripts/online-store-check.mjs
@@ -63,7 +63,7 @@ async function visit(name, size, query, steps) {
     lines.push(...list.slice(0, 40).map((x) => `      ${x}`));
   };
   try {
-    await page.goto(`${base}/admin-fixture.html?page=design&on=trywebsites&site=starter-gallery&${query}`);
+    await page.goto(`${base}/admin-fixture.html?page=design&site=starter-gallery&${query}`);
     await page.locator("[data-starter-card]").first().waitFor({ timeout: 60000 });
     await awake("[data-testid=your-website]");
     await steps({ page, check, shot, awake, fits, tidy });
@@ -86,6 +86,31 @@ const onComputer = async ({ page, check, shot, awake, fits, tidy }) => {
   await shot("1-page", true);
   await fits("the page");
   await tidy("every website's card", ".rp-site-grid");
+  // The list itself: the first card wakes, a resting pointer scrolls its two screens together, and at the end of the
+  // website the page moves on. A wheel that only passes over a card moves the page.
+  const card = page.locator(".rp-live").first();
+  await card.scrollIntoViewIfNeeded();
+  for (const screen of ["desktop", "phone"]) await card.locator(`[data-screen=${screen}] [data-drawn]`).waitFor({ state: "attached", timeout: 60000 });
+  await page.waitForTimeout(700);
+  const spots = () => page.evaluate(() => {
+    const el = document.querySelector(".rp-live");
+    return { page: Math.round(el.getBoundingClientRect().top), at: [...el.querySelectorAll("iframe")].map((f) => { const w = f.contentWindow; return w.scrollY / (w.document.documentElement.scrollHeight - w.innerHeight); }) };
+  });
+  const turn = async (times, by) => { for (let i = 0; i < times; i++) { await page.mouse.wheel(0, by); await page.waitForTimeout(20); } await page.waitForTimeout(700); };
+  const middle = await card.boundingBox(), start = await spots();
+  await page.mouse.move(middle.x + middle.width / 2, middle.y + middle.height / 2);
+  await page.waitForTimeout(400);
+  await turn(6, 120);
+  const moved = await spots();
+  check(moved.page === start.page && moved.at[0] > 0.1, "the wheel moves the website under a resting pointer, not the page", JSON.stringify(moved));
+  check(Math.abs(moved.at[0] - moved.at[1]) < 0.02, "its computer and phone move together", moved.at.join(" and "));
+  await shot("1-scrolled");
+  await turn(60, 300);
+  check((await spots()).page < start.page - 200, "at the end of the website the page moves on");
+  const awakeNow = await page.locator(".rp-live iframe").count();
+  check(awakeNow > 2 && awakeNow <= 8, "only the shops in view run", `${awakeNow} awake`);
+  await page.mouse.move(4, 400);
+  await page.evaluate(() => document.querySelector("#website-change").scrollIntoView());
   const names = () => page.locator("[data-starter-card], [data-starter-open]").evaluateAll((all) => all.map((el) => el.dataset.starterOpen || el.dataset.starterCard));
   const before = await names();
   await page.getByRole("button", { name: "Try Larder" }).click();
@@ -97,28 +122,28 @@ const onComputer = async ({ page, check, shot, awake, fits, tidy }) => {
   await shot("2-open");
   await fits("the open website");
   await tidy("the open website", tile);
-  const inside = page.frameLocator(`${tile} iframe`);
+  const inside = page.frameLocator(`${tile} .rp-try-window iframe`);
   check((await inside.locator("body").innerText()).length > 100, "the sample shop is really there");
   // It works: scroll it, then go somewhere in it.
-  await page.locator(`${tile} iframe`).hover();
+  await page.locator(`${tile} .rp-try-window iframe`).hover();
   await page.mouse.wheel(0, 900);
   await page.waitForTimeout(700);
-  const down = await page.locator(`${tile} iframe`).evaluate((f) => f.contentWindow.scrollY);
+  const down = await page.locator(`${tile} .rp-try-window iframe`).evaluate((f) => f.contentWindow.scrollY);
   check(down > 100, "the wheel moves the sample shop", `${down}px`);
   await shot("3-scrolled");
   await page.locator(tile).getByRole("radio").nth(1).click();
   await page.waitForTimeout(900);
-  check((await page.locator(`${tile} iframe`).evaluate((f) => f.contentWindow.scrollY)) > 100, "a new colour keeps its place");
+  check((await page.locator(`${tile} .rp-try-window iframe`).evaluate((f) => f.contentWindow.scrollY)) > 100, "a new colour keeps its place");
   const top = (await page.locator(tile).boundingBox()).y;
   await page.getByRole("button", { name: "Next website" }).click();
   await awake(tile);
   check(Math.abs((await page.locator(tile).boundingBox()).y - top) < 3, "the next website stays put on the screen");
   await page.getByRole("button", { name: "Compare" }).click();
   await awake(tile, 0); await awake(tile, 1);
-  await page.locator(`${tile} iframe`).first().hover();
+  await page.locator(`${tile} .rp-try-window iframe`).first().hover();
   await page.mouse.wheel(0, 700);
   await page.waitForTimeout(700);
-  const both = await page.locator(`${tile} iframe`).evaluateAll((all) => all.map((f) => f.contentWindow.scrollY));
+  const both = await page.locator(`${tile} .rp-try-window iframe`).evaluateAll((all) => all.map((f) => f.contentWindow.scrollY));
   check(both[0] > 100 && Math.abs(both[0] - both[1]) < 4, "two scroll together", both.join(" and "));
   await shot("4-compare");
   await page.getByRole("button", { name: "Computer", exact: true }).last().click();
@@ -152,6 +177,7 @@ const onPhone = async ({ page, check, shot, awake, fits, tidy }) => {
   await tidy("the list's heading", ".rp-site-heading");
   await shot("1-page", true);
   await fits("the page");
+  check(await page.locator(".rp-live iframe").count() === 0, "on a phone the cards stay pictures");
   await page.getByRole("button", { name: "Try Larder" }).click();
   await awake(sheet);
   await shot("2-open");

@@ -38,7 +38,13 @@ export type WebsiteFrameProps = {
   onExpand?: () => void;
   onClose?: () => void;
   compact?: boolean;
+  /** Only the shop, with no address bar around it (a card in the list of websites). */
+  bare?: boolean;
+  /** A `bare` shop that is walked around itself, not through the card over it: the keyboard reaches it. */
+  walks?: boolean;
   containScroll?: boolean;
+  /** Another address than this shop's own preview: Colophon's sample shop, which needs no `state` (setup, before there is a shop). */
+  src?: string;
   poster?: string;
   placeholder?: ReactNode;
   overlay?: ReactNode;
@@ -68,7 +74,10 @@ export function WebsiteFrame({
   onExpand,
   onClose,
   compact = false,
+  bare = false,
+  walks = false,
   containScroll = false,
+  src,
   poster,
   placeholder,
   overlay,
@@ -134,6 +143,7 @@ export function WebsiteFrame({
 
   // Wire PREVIEW_READY handshake with the iframe.
   useEffect(() => {
+    if (src) return undefined;
     const onMessage = (e: MessageEvent) => {
       const win = frameRef.current?.contentWindow;
       if (!win || e.source !== win || e.data?.type !== "PREVIEW_READY") return;
@@ -151,7 +161,7 @@ export function WebsiteFrame({
       walkRef.current?.destroy();
       walkRef.current = null;
     };
-  }, [baseUrl]);
+  }, [baseUrl, src]);
 
   // Apply scrollbar + scroll containment + hero height cap whenever frame readiness or geometry changes.
   useEffect(() => {
@@ -265,11 +275,12 @@ export function WebsiteFrame({
       data-website-frame=""
       data-device={activeDevice}
       data-compact={compact || undefined}
+      data-bare={bare || undefined}
       data-drawn={drawn || undefined}
       data-ready={drawn || undefined}
       data-shop-picture=""
     >
-      <div className="rp-wf-bar">
+      {!bare && <div className="rp-wf-bar">
         <div className="rp-wf-nav">
           <button
             type="button"
@@ -346,7 +357,7 @@ export function WebsiteFrame({
             </button>
           )}
         </div>
-      </div>
+      </div>}
 
       <div className="rp-wf-body" data-device={activeDevice}>
         <div className="rp-wf-phone-shell">
@@ -358,8 +369,18 @@ export function WebsiteFrame({
             {scale > 0 && (
               <iframe
                 ref={frameRef}
-                src={previewUrl()}
+                src={src ?? previewUrl()}
+                onLoad={src ? () => {
+                  const win = frameRef.current?.contentWindow;
+                  if (!win) return;
+                  keepWalkInFrame(win);
+                  hears.current.onWindow?.(win);
+                  setReady(true);
+                  setDrawn(true);
+                  onDrawnRef.current?.();
+                } : undefined}
                 title={title}
+                tabIndex={bare && !walks ? -1 : undefined}
                 style={{ width: targetWidth, height: virtualHeight, transform: `scale(${scale})` }}
               />
             )}

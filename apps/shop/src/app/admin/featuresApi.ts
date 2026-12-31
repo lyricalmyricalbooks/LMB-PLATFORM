@@ -29,8 +29,8 @@ export function readAdminFeatures(platform: any, running: readonly FeatureId[] =
   return { off, on, closed, hidden: new Set(pagesOff({ off, kept })), paused: new Set([...kept, ...closed].flatMap((id) => KEPT_PAGES[id] || [])) };
 }
 
-/** Whether Online store's websites open in the list. Off until the control room says so, and while that is being read. */
-export const useTryWebsites = (): boolean => useAdminFeatures().on.includes("trywebsites");
+/** Whether Online store's websites are live and open in the list (31 December 2026: on, until the control room turns it off). */
+export const useTryWebsites = (): boolean => !useAdminFeatures().off.includes("trywebsites");
 
 /** Whether this admin has the new lists, calendars and top menus (pickers/newMenus.tsx). Off until the control room says so. */
 export const newMenusOn = (features: Pick<AdminFeatures, "on">): boolean => features.on.includes("newmenus");

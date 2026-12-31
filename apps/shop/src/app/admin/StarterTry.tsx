@@ -1,7 +1,7 @@
 // A website from the list, working right where it is (Online store page design, approved 27 December 2026): press a card
 // and it opens in its own place as the sample shop, to scroll, press and recolour; Compare puts two side by side. On a
 // phone it opens over the page, so a swipe on the page always moves the page. Only what is open is a real shop
-// (WebsiteFrame.tsx); every other card stays a picture, so the list is as light as before. Which websites, their words and
+// (WebsiteFrame.tsx), on a computer and a phone side by side; the cards around it wake as they are reached (StarterLive.tsx). Which websites, their words and
 // colours come from websiteChoice.ts; putting one in the draft is the caller's (`onUse`).
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -61,6 +61,17 @@ export function StarterWindow({ id, style, left, device, screens = true, expand 
   );
 }
 
+/** The same shop on a phone, beside the window. When it can't open it stays its picture: the window says what went wrong. */
+function PhoneBeside({ id, style }: { id: string; style: string | null }) {
+  const [shop, setShop] = useState<any>(null);
+  useEffect(() => {
+    let here = true;
+    import("./WebsitePage").then((m) => { if (here) setShop(m.sampleShopState(id, style)); }).catch(() => {});
+    return () => { here = false; };
+  }, [id, style]);
+  return <div className="rp-try-phone"><WebsiteFrame bare walks title={`${nameOf(id)} on a phone`} state={shop} device="phone" poster={thumbUrl(id, style, undefined, "phone")} /></div>;
+}
+
 type OneProps = {
   id: string;
   style: string | null;
@@ -111,7 +122,7 @@ export function StarterTile({ id, style, onStyle, choice, left, busy, onUse, onC
         <Use busy={busy} onUse={onUse} />
         <Walk onStep={onStep}><Close onClose={onClose} /></Walk>
       </div>
-      <div className="rp-try-view"><StarterWindow key={id} id={id} style={style} left={left} /></div>
+      <div className="rp-try-view rp-try-both"><StarterWindow key={id} id={id} style={style} left={left} /><PhoneBeside key={`${id}-phone`} id={id} style={style} /></div>
       <div className="rp-try-foot">
         <p>{STARTER_BLURB[id]}</p>
         <ul>{strengthsOf(id).map((line) => <li key={line}>{line}</li>)}</ul>

@@ -44,9 +44,10 @@
 .rp-site-choose [data-large="true"] .rp-site-pic { aspect-ratio: 1 / 1; }
 @container (max-width: 890px) {
   .rp-site-choose .rp-site-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rp-site-choose .rp-site-grid[data-large="true"] { grid-template-columns: minmax(0, 1fr); }
+  .rp-site-choose .rp-site-grid[data-large="true"]:not(:has(.rp-live)) { grid-template-columns: minmax(0, 1fr); }
 }
 @container (max-width: 580px) {
+  .rp-site-choose .rp-site-grid[data-large="true"] { grid-template-columns: minmax(0, 1fr); }
   .rp-site-choose [data-large="false"] .rp-site-meta { display: grid; gap: 0; }
   .rp-site-choose .rp-site-meta h3 { font-size: var(--rp-type-lead); }
   .rp-site-choose [data-large="true"] .rp-site-pic { aspect-ratio: 3 / 4; }
@@ -55,6 +56,8 @@
   .rp-site-choose .rp-site-dots button { width: 28px; }
 }
 .rp-site-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rp-gap-10) var(--rp-gap-9); }
+/* Live websites need the room: two a row in setup too. */
+.rp-site-grid:not([data-large]):has(.rp-live) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rp-site-card { display: grid; gap: var(--rp-gap-4); align-content: start; min-width: 0; }
 .rp-site-pic { all: unset; box-sizing: border-box; position: relative; display: block; aspect-ratio: 4 / 5; border-radius: var(--rp-corner-m); overflow: hidden; background: var(--rp-surface-sunken); box-shadow: 0 0 0 1px var(--rp-border); }
 button.rp-site-pic { cursor: pointer; transition: transform 0.25s, box-shadow 0.25s; }
@@ -127,6 +130,8 @@ button.rp-site-pic:focus-visible { outline: 3px solid var(--rp-focus); outline-o
   .rp-site-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rp-gap-9) var(--rp-gap-6); }
   .rp-site-pic { aspect-ratio: 9 / 16; }
   .rp-site-meta { display: grid; gap: 0; justify-items: start; }
+  .rp-site-grid:not([data-large]):has(.rp-live), .rp-site-choose .rp-site-grid:has(.rp-live) { grid-template-columns: minmax(0, 1fr); }
+  .rp-site-grid:has(.rp-live) .rp-site-meta { display: flex; }
   .rp-site-choose .rp-site-pic { aspect-ratio: 3 / 4; }
   .rp-site-choose [data-large="true"] .rp-site-meta { display: flex; }
   .rp-site-mix { grid-template-columns: 1fr; padding: var(--rp-gap-9) var(--rp-gap-9) 0; }

@@ -80,8 +80,8 @@ export const GUIDES: Guide[] = [
     { title: "Then set your hours", text: "Press Set up again and choose Hours & rules. People only see times when you're open.", at: ["[aria-label='Set up bookings']"] },
   ] },
   { id: "website", name: "Change your website", tone: "apricot", art: "store", page: "design", answers: ["look"], stops: [
-    { title: "Pick a website you like", text: "Press its picture to walk around a sample shop.", at: [".rp-page-body .rp-site-pic"], press: true },
-    { title: "Try its colours", text: "Press one and the shop changes with it.", at: ["~Colours"] },
+    { title: "Pick a website you like", text: "Press its picture to walk around a sample shop.", at: [".rp-page-body [data-open-website]"], press: true },
+    { title: "Try its colours", text: "Press one and the shop changes with it.", at: [".rp-try .rp-site-dots", ".rp-try-sheet .rp-site-dots", "~Colours"] },
     { title: "Use this website", text: "It goes in your draft with your own products. Shoppers see nothing until you publish.", at: [".rp-site-use"] },
   ] },
   { id: "refund", name: "Refund an order", tone: "apricot", art: "returns", page: "orders", answers: ["refund-order"], pages: ["sales"], stops: [
