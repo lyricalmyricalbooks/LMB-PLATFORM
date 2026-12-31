@@ -54,7 +54,7 @@ export const DOVERCOURT: Recipe = {
       { type: "PageContentSection", settings: { design: "half", titleOverride: "Five people above a hardware shop", showTitle: true, showBody: true, imageUrl: at("knits-back"), imageAlt: "A drawing of two people in knit tops and wide trousers", photoInside: true } },
     ],
     "page:contact": [
-      { type: "ContactFormSection", settings: { layout: "photo", title: "Send us a message", subtitle: "Have your order number ready, it's in your confirmation email. We answer on weekdays, usually the same day.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "Studio: 12 Mill Street, Thursday to Saturday, 11 to 6.", imageUrl: at("suits-front"), imageAlt: "A drawing of a person in a mint green suit", photoInside: true } },
+      { type: "ContactFormSection", settings: { layout: "photo", title: "Send us a message", subtitle: "Have your order number ready, it's in your confirmation email. We answer on weekdays, usually the same day.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "Try it on: 12 Mill Street, Thursday to Saturday, 11 to 6.", imageUrl: at("suits-front"), imageAlt: "A drawing of a person in a mint green suit", photoInside: true } },
     ],
     "page:shipping-returns": [
       { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("white-scarf"), imageAlt: "A drawing of a person in a white scarf", bodyRows: "lines", rowHeads: "plain", photoInside: true } },
