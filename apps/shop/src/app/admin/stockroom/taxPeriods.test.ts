@@ -82,6 +82,16 @@ describe("tax periods", () => {
     expect(none).toMatchObject({ taxCents: 0, salesCents: 0, salesCount: 0, rates: [] });
   });
 
+  it("counts a sale once under its own channel, with no order number or one used twice", () => {
+    const [q4] = taxPeriods(NOW);
+    const hist = [{ sheetsId: "e1", num: "", chan: "Book Fair" }, { sheetsId: "e2", num: "", chan: "Website" }, { sheetsId: "e3", num: "1001", chan: "Direct" }, { sheetsId: "e4", num: "1001", chan: "Website" }];
+    const ledgerRows = hist.map((h) => ({ sourceType: "sale", sourceId: "b", itemId: h.num, saleKey: h.sheetsId, date: "2026-11-10", baseAmount: 50 }));
+    for (const list of [hist, [...hist].reverse()]) {
+      const m = taxPeriodModel({ orders: [], ledgerRows, states: { b: { hist: list } }, period: q4, currency: "CAD" });
+      expect(m.channels.filter((c) => c.sales).map((c) => [c.id, c.salesCents])).toEqual([["fairs", 5000], ["other", 5000]]);
+    }
+  });
+
   it("reads saved filings only when they are a map", () => {
     expect(filingsOf({ filings: { "2026-Q3": { filedAt: "x", taxCents: 5 } } })).toHaveProperty("2026-Q3");
     expect(filingsOf({ filings: [1] })).toEqual({});

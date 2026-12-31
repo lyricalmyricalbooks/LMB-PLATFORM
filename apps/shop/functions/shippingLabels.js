@@ -326,7 +326,8 @@ function shippingLabelEndpoints({ onBrowserRequest, SHIPPO_API_TOKEN, applyCors,
         // Shippo dashboard with an empty Order column and can't be managed (refunded) from there, so every
         // purchase is linked to one. Reused while the address is unchanged; a new one after a correction.
         const shippoOrderBody = () => {
-          const currency = (order.checkoutCurrency || order.currency || shopCurrency()).toUpperCase();
+          // An order's own amounts are in the shop's money, whatever the shopper paid in.
+          const currency = shopCurrency().toUpperCase();
           const orderItems = (order.items || []).filter(item => item && isPhysicalItem(item));
           return {
             to_address: addressTo,

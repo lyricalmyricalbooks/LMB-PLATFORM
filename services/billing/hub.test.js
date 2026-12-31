@@ -93,7 +93,7 @@ test("a card paying another shop of the same account can't be removed from this 
   // moth-press moves to the second card; the first still pays second-shop? No: give second-shop the first card.
   await billing.makePrimary({ shopId: "second-shop", cardId: "pm_card_visa" });
   await billing.makePrimary({ shopId: "moth-press", cardId: "pm_card_two" });
-  await assert.rejects(billing.removeCard({ shopId: "moth-press", cardId: "pm_card_visa" }), /another shop on your account/);
+  await assert.rejects(billing.removeCard({ shopId: "moth-press", cardId: "pm_card_visa" }), /another shop on your account/i);
   assert.ok(stripe.world.paymentMethods.get("pm_card_visa").customer, "still saved");
   assert.equal(stores.subscriptions.rows.get("second-shop").card.id, "pm_card_visa");
 });

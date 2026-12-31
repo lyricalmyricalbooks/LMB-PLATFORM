@@ -31,6 +31,7 @@ declare module "@stockroom/cashflow.js" {
 }
 declare module "@stockroom/recurring.js" {
   export const RECURRING_FREQUENCIES: Array<{ id: string; months: number; label: string; short: string; per: string }>;
+  export function recurringLineId(sub: Row, period: string): string;
   export function recurringDueCharges(sub: Row, now?: Date): Array<{ date: string; monthKey: string; amount: number }>;
   export function newRecurringId(): string;
   export function localYmd(date?: Date): string;

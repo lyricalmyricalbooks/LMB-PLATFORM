@@ -115,9 +115,9 @@ export function ShipProfilePage({ draft, profiles, goods, home, sentFrom, live, 
 
           <section className="shn-card" aria-labelledby="shn-order"><div className="shn-cardtop"><h2 id="shn-order">For the whole order</h2></div>
             <div className="shn-three">
-              <Amount label="Free over" value={p.freeShippingOver} placeholder="Never" note="Counts everything in the bag." onChange={(v) => edit((x) => ({ ...x, freeShippingOver: v }))} />
-              <Amount label="Packing fee" value={p.handlingFee} placeholder="0.00" note="Added once to each order." onChange={(v) => edit((x) => ({ ...x, handlingFee: v }))} />
-              <Amount label="Weight if you gave none" unit="g" value={p.defaultItemWeightG} placeholder="350" note={w("For books with no weight.")} onChange={(v) => edit((x) => ({ ...x, defaultItemWeightG: v }))} />
+              <Amount id="shn-free" label="Free over" value={p.freeShippingOver} placeholder="Never" note="Counts everything in the bag." onChange={(v) => edit((x) => ({ ...x, freeShippingOver: v }))} />
+              <Amount id="shn-pack" label="Packing fee" value={p.handlingFee} placeholder="0.00" note="Added once to each order." onChange={(v) => edit((x) => ({ ...x, handlingFee: v }))} />
+              <Amount id="shn-weight" label="Weight if you gave none" unit="g" value={p.defaultItemWeightG} placeholder="350" note={w("For books with no weight.")} onChange={(v) => edit((x) => ({ ...x, defaultItemWeightG: v }))} />
             </div></section>
         </div>
 

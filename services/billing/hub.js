@@ -91,9 +91,9 @@ export function createBillingHub({ call, rowFor, save, logChange, subscriptions,
     return (list?.data ?? []).map(cardOf);
   }
 
-  /** Is this card paying another running plan of the same account? Then it can't be removed. */
+  /** Is this card paying another running plan of the same account, or its backup? Then it can't be removed. */
   async function payingElsewhere(row, cardId) {
-    return (await subscriptions.list()).some((other) => other.shopId !== row.shopId && other.customerId === row.customerId && other.card?.id === cardId && !ENDED.has(other.status));
+    return (await subscriptions.list()).some((other) => other.shopId !== row.shopId && other.customerId === row.customerId && (other.card?.id === cardId || other.backupCard?.id === cardId) && !ENDED.has(other.status));
   }
 
   /**
@@ -199,7 +199,7 @@ export function createBillingHub({ call, rowFor, save, logChange, subscriptions,
         const paying = typeof sub?.default_payment_method === "string" ? sub.default_payment_method : sub?.default_payment_method?.id;
         if (paying === cardId) throw new BillingError(409, "This card pays your plan. Make another card primary first, then remove this one.");
       }
-      if (await payingElsewhere(row, cardId)) throw new BillingError(409, "This card pays the plan of another shop on your account. Change that shop's card first.");
+      if (await payingElsewhere(row, cardId)) throw new BillingError(409, "Another shop on your account pays with this card, or keeps it as a backup. Change that shop's card first.");
       await call("POST", `/v1/payment_methods/${cardId}/detach`, { idempotencyKey: `detach-${cardId}` });
       if (row.backupCard?.id === cardId) await save(shopId, { backupCard: null }, null);
       await logChange(shopId, "card-removed", { card: cardWords(card) });

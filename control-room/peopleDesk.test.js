@@ -164,3 +164,13 @@ test("one inbox, however it's written, and a link's own key never stays in a cop
   assert.equal(row.text.includes("abcdefghijklmnop1234"), false);
   assert.equal(w.google.delivered.at(-1).text.includes("abcdefghijklmnop1234"), true);
 });
+
+test("one inbox is one inbox, and nobody can shut out a mail company or a whole country", async () => {
+  const { blockFor, isEverybodys, readBlock } = await import("../signup/blockList.js");
+  const at = (name, company = "gmail.com") => [name, company].join("@");
+  const items = [{ id: "x", ...readBlock(at("j.oe")) }];
+  for (const email of [at("joe"), at("JOE+2"), at("joe", "googlemail.com")]) assert.ok(blockFor(items, email), email);
+  assert.equal(blockFor(items, at("joe", "outlook.com")), null);
+  for (const domain of ["gmail.com", "hotmail.ca", "outlook.fr", "yahoo.co.uk", "co.uk", "com.au", "org.uk"]) assert.ok(isEverybodys(domain), domain);
+  for (const domain of ["moth.example", "bbc.co.uk", "live-music.ca", "yahoos.ca", "aco.uk"]) assert.equal(isEverybodys(domain), false, domain);
+});

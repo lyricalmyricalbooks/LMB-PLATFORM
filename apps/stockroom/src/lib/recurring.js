@@ -105,6 +105,15 @@ export function localYmd(date = new Date()) {
   return ymd(date.getFullYear(), date.getMonth() + 1, date.getDate());
 }
 
+/**
+ * The ledger line's id for one charge of a subscription, the same on every device: two devices that each post January's
+ * rent then hold one line between them, and the merge keeps one. The admin's own poster uses it too.
+ * @param {{id?: string|number}} sub @param {string} period the billing period (`monthKey`)
+ */
+export function recurringLineId(sub, period) {
+  return `rec-${sub.id}-${period}`;
+}
+
 let _idCounter = 0;
 /** Stable-enough id for a subscription that predates the id field. */
 export function newRecurringId() {

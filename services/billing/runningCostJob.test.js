@@ -69,3 +69,10 @@ test("each metered shop's files kept go to the files note every day (Digital D3b
   assert.deepEqual(notes, [{ month: "2026-12", storage: { "moth-press": { gb: 160.24, cents: 528 } } }]);
   assert.match(run.summary, /files notes 1$/);
 });
+
+test("one part's trouble doesn't stop the others, and the run still says what went wrong", async () => {
+  const billing = { ...fakeBilling(), storageNotes: async () => { billing.calls.push(["notes"]); return []; } };
+  billing.billRunningCosts = async () => { throw new Error("moth-press: the card was refused."); };
+  await assert.rejects(runRunningCosts({ billing, registry, meters, now: () => new Date("2026-12-03T03:00:00Z") }), /moth-press: the card was refused/);
+  assert.deepEqual(billing.calls.map(([kind]) => kind), ["alerts", "notes"]);
+});

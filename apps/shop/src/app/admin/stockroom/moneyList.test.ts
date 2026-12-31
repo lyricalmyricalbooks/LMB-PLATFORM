@@ -17,6 +17,12 @@ describe("money in and out, as people read it", () => {
     expect(e).toMatchObject({ amount: 20, items: [{ voided: false }, { voided: true }] });
     expect(read([sale("mug", "s2", 0, { voided: true })])[0]).toMatchObject({ voided: true, amount: 0, title: "Voided sale", note: "Stoneware mug" });
   });
+  it("a sale with no order number, or a number used twice, still goes under its own channel", () => {
+    const hist = [{ sheetsId: "e1", num: "", chan: "Book Fair" }, { sheetsId: "e2", num: "", chan: "Website" }, { sheetsId: "e3", num: "7", chan: "Book Fair" }, { sheetsId: "e4", num: "7", chan: "Website" }];
+    const rows = hist.map((h) => ({ ...sale("mug", h.num, 10), saleKey: h.sheetsId }));
+    const list = moneyEntries(rows, saleLook({ books, states: { mug: { hist } } } as any), "CAD");
+    expect(list.map((e) => [e.title, e.amount]).sort()).toEqual([["2 fair sales", 20], ["2 website sales", 20]]);
+  });
   it("costs, makers and money in another currency", () => {
     const list = read([
       { date: "2026-12-04", type: "Business Exp.", sourceType: "businessExpense", itemId: 4, desc: "Canada Post", cat: "Shipping & Postage", baseAmount: 41.2, origAmount: 30, origCurrency: "USD" },

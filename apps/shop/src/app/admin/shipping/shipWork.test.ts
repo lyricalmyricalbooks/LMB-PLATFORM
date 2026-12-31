@@ -6,7 +6,7 @@ import { picksOf } from "./zonePlaces";
 
 const rate = (id: string, name: string, base: any, additional: any = 0, more: any = {}) => ({ id, name, type: "flat", enabled: true, base, additional, deliveryDays: "3-7", ...more });
 const zone = (id: string, name: string, where: any, rates: any[]) => ({ id, name, countries: [], continents: [], regions: [], restOfWorld: false, ...where, rates });
-const usual = () => ({ id: GENERAL, name: "Usual prices", zones: [
+const usual = (more: any = {}) => ({ ...more, id: GENERAL, name: "Usual prices", zones: [
   zone("ca", "Canada", { countries: ["CA"] }, [rate("a", "Standard", 9, 4), rate("b", "Express", 19, 6)]),
   zone("far", "The territories", { regions: ["CA-NT", "CA-NU", "CA-YT"] }, [rate("c", "Standard", 16, 6)]),
   zone("us", "United States", { countries: ["US"] }, [rate("d", "Standard", 13, 5)]),
@@ -127,6 +127,27 @@ describe("a new profile", () => {
     const d = startProfile("other", profiles, [], "CA"); d.p.zones[1].rates[0].base = " "; d.p.zones[2].rates = [];
     expect(wrongWith(d, profiles).map((x) => x.text)).toEqual(["Give it a name", "Add a price for The territories", "Add a price for United States"]);
     expect(wrongWith({ ...d, p: { ...d.p, name: "fragile", zones: [] } }, profiles).map((x) => x.text)).toEqual(["You already have one called fragile", "Add a place it goes to"]);
+  });
+  it("never saves words or a minus as free: it says so, and stops Save", () => {
+    for (const typed of ["n/a", "TBD", "-9", "ask us"]) {
+      const d = editDraft(usual(), []); d.p.zones[0].rates[0].base = typed;
+      expect(wrongWith(d, []).map((x) => x.text)).toEqual(["Add the price of Standard for Canada"]);
+      expect(wayProblem(d.p.zones[0].rates[0], d.p.zones[0])).toEqual({ text: "The price isn't a number", at: "base" });
+      expect(readyProfile(d.p).zones[0].rates[0].base).toBeNull();
+    }
+    const d = editDraft(usual({ handlingFee: "two", freeShippingOver: "never", defaultItemWeightG: "heavy" }), []); d.p.zones[0].rates[0].additional = "?";
+    expect(wrongWith(d, []).map((x) => x.at)).toEqual([`shn-${d.p.zones[0].id}-row`, "shn-free", "shn-pack", "shn-weight"]);
+  });
+  it("reads a typed weight with its unit", () => {
+    const p = readyProfile({ name: "A", defaultItemWeightG: "1.5 kg", zones: [zone("a", "Canada", { countries: ["CA"] }, [rate("r", "Letter", 5, 0, { maxWeight: "2 kg", minWeight: "1,5 kg" })])] });
+    expect(p.defaultItemWeightG).toBe(1500);
+    expect(p.zones[0].rates[0]).toMatchObject({ maxWeight: 2000, minWeight: 1500 });
+  });
+  it("dearer goods don't copy the free way along with the prices", () => {
+    const u = usual(); u.zones[0].rates.push({ ...startWay(u.zones[0], "free"), minPrice: 100 });
+    const ways = (why: string) => startProfile(why, [u], [], "CA").p.zones[0].rates.map((r: any) => r.type);
+    expect(ways("heavy")).toEqual(["flat", "flat"]);
+    expect(ways("other")).toEqual(["flat", "flat", "free"]);
   });
   it("saves numbers, and remembers when it goes nowhere else on purpose", () => {
     const p = readyProfile({ name: " Heavy ", freeShippingOver: "", handlingFee: "2,50", zones: [zone("a", "Canada", { countries: ["CA"] }, [rate("r", "Standard", "CA$8.50", "")])] });

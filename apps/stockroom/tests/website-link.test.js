@@ -194,9 +194,23 @@ describe('desiredWebsiteRows', () => {
 
   it('a partial refund keeps the sale for the copies that stayed gone', () => {
     const web = makeWeb({ refundState: 'partial', refund: { amountMinor: 4000, currency: 'CAD' }, books: { hound: { net: 1, sold: 2, restocked: 1, unitCAD: 40, merchCAD: 80 } } });
-    // 72 after discount → 36 a copy. The 40 refund pays for the copy that came
-    // back (36); the other 4 comes off the copy kept.
-    expect(rowFor(web)).toMatchObject({ voided: false, qty: 1, price: 32, merchandisePaid: 32, gratuity: false, webRefundState: 'partial', webRefundCAD: 40, totalPaid: 48.68 });
+    // 72 after discount → 36 a copy. 37.89 of the 40 refund is goods and 2.11 their tax:
+    // it pays for the copy that came back (36); the other 1.89 comes off the copy kept.
+    expect(rowFor(web)).toMatchObject({ voided: false, qty: 1, price: 34.11, merchandisePaid: 34.11, gratuity: false, webRefundState: 'partial', webRefundCAD: 40, totalPaid: 48.68 });
+  });
+
+  it('the tax in a part refund never comes off the goods', () => {
+    // Two at 20 plus 13% tax: 45.20. One is refunded with its tax: 22.60. The other is still a 20 sale, on the shelf or not.
+    const totals = { subtotal: 40, discount: 0, shipping: 0, tax: 5.2, total: 45.2 };
+    for (const restocked of [0, 1]) {
+      const web = makeWeb({ refundState: 'partial', refund: { amountMinor: 2260, currency: 'CAD' }, totals, books: { hound: { net: 2 - restocked, sold: 2, restocked, unitCAD: 20, merchCAD: 40 } } });
+      expect(rowFor(web)).toMatchObject({ merchandisePaid: 20, webRefundCAD: 22.6 });
+    }
+  });
+
+  it('more money back than the copy that came back was worth comes off the copy kept', () => {
+    const web = makeWeb({ refundState: 'partial', refund: { amountMinor: 3000, currency: 'CAD' }, totals: { subtotal: 40, discount: 0, shipping: 0, tax: 0, total: 40 }, books: { hound: { net: 1, sold: 2, restocked: 1, unitCAD: 20, merchCAD: 40 } } });
+    expect(rowFor(web)).toMatchObject({ qty: 1, merchandisePaid: 10 });
   });
 
   it('a bank-rejected refund comes back as an ordinary sale', () => {
