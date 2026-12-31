@@ -25,6 +25,7 @@ import { RUSHTON_FRENCH } from "./french/rushton";
 import { WABASH_FRENCH } from "./french/wabash";
 import { LIFTED_FRENCH } from "./french/lifted";
 import { POLISHED_FRENCH } from "./french/polished";
+import { ANY_SHOP_FRENCH } from "./french/anyShop";
 
 const words: Record<string, string> = {
   "Added to your bag": "Ajouté au panier",
@@ -393,6 +394,7 @@ const words: Record<string, string> = {
   // The newest first: where two starters say the same English word, the older one keeps its French.
   ...POLISHED_FRENCH, ...HOLLIN_FRENCH, ...CALLOWAY_FRENCH, ...ASHDOWN_FRENCH, ...MERRIN_FRENCH,
   ...SECOND_DRUM_FRENCH, ...HADDON_FRENCH, ...PELLERIN_FRENCH, ...OSLER_FRENCH, ...LIFTED_FRENCH, ...CARLAW_FRENCH, ...TOBIN_FRENCH, ...NORTHLINE_FRENCH, ...LISGAR_FRENCH, ...MARCHMOUNT_FRENCH, ...TARLOW_FRENCH, ...TILBROOK_FRENCH, ...BRUNTON_FRENCH, ...WARDROBE_FRENCH,
+  ...ANY_SHOP_FRENCH,
   ...ORDWAY_FRENCH, ...GARRICK_FRENCH, ...HALFPENNY_FRENCH, ...PALMERSTON_FRENCH, ...WABASH_FRENCH, ...RUSHTON_FRENCH,
 };
 
