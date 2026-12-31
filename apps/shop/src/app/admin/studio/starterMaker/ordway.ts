@@ -16,7 +16,7 @@ const BLUES = { Blue: "#5d83c4", Black: "#3a3b40", Ecru: "#e9dfc6" }, KNITS = { 
 export const ORDWAY: Recipe = {
   id: "starter-mural", name: "Mural", brand: "Ordway",
   mood: "Products from edge to edge: one wall of joined photos, big narrow letters and a row of choices you can't miss",
-  bestFor: ["Shops with a lot to show", "Photos of every kind", "Brands with a short, strong name"],
+  bestFor: ["A lot to show", "Photos edge to edge", "Short, strong names"],
   colours: { paper: "#e4e5e4", ink: "#131415", soft: "#d8dad9", muted: "#4d5051", line: "#131415", accent: "#a2341d", onAccent: "#ffffff", footer: "#131415", onFooter: "#ffffff", footerMuted: "#c9cccb" },
   fonts: { heading: "Saira Extra Condensed", headingWeight: 800, body: "Inter" },
   frame: { header: ["boxes"], product: ["panels"], card: [""], shop: ["wall"], footer: ["links"], bag: ["right"] },

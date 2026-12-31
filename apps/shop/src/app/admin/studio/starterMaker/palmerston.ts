@@ -10,7 +10,7 @@ const p = (title: string, file: string, category: string, price: number, goodFor
 export const PALMERSTON: Recipe = {
   id: "starter-salon", name: "Salon", brand: "Palmerston", shortShelf: true,
   mood: "A big split opening in deep blue and pink, a full price list, portraits of the team and opening hours",
-  bestFor: ["Booking by the hour", "A small team", "Fine serif lettering"],
+  bestFor: ["A price list up front", "Your team", "Appointments"],
   colours: { paper: "#ffffff", ink: "#0b2a3a", soft: "#fbe9ec", muted: "#4c626e", line: "#d9dfe3", accent: "#0c4a66", onAccent: "#ffffff", footer: "#f3c3cd", onFooter: "#0b2a3a", footerMuted: "#3c3f52" },
   fonts: { heading: "Bodoni Moda", headingWeight: 500, body: "DM Sans" },
   frame: { header: ["modern"], product: ["quiet"], card: ["caption"], shop: [""], footer: ["boxes"], bag: ["middle"] },

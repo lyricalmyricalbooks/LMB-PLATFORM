@@ -14,7 +14,7 @@ const glaze = { options: [{ name: "Glaze", values: ["Clear", "Oatmeal", "Blue"] 
 export const MERRIN: Recipe = {
   id: "starter-duo", name: "Duo", brand: "Merrin",
   mood: "Every screen is two halves: a picture or a colour on one side, a plain list on the other",
-  bestFor: ["A short range that's quick to read", "Selling things and evenings side by side", "One good photo per page"],
+  bestFor: ["Half photo, half list", "Quick to read", "Products and evenings"],
   colours: { paper: "#fefefe", ink: "#1c2523", soft: "#eef1ef", muted: "#59605c", line: "#1c2523", accent: "#1c2523", onAccent: "#ffffff", footer: "#24302d", onFooter: "#ffffff", footerMuted: "#dfe6e2" },
   fonts: { heading: "Libre Franklin", headingWeight: 600, body: "Libre Franklin" },
   frame: { header: ["dock"], product: ["halves"], card: ["caption", "line"], shop: ["halves"], footer: ["picture"], bag: ["full"] },

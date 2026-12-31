@@ -14,7 +14,7 @@ const band = (title: string, word: string, slugs: string, note = "") => ({ type:
 export const HOLLIN: Recipe = {
   id: "starter-spectrum", name: "Spectrum", brand: "Hollin",
   mood: "One colour at a time: every category has its own, with a huge word behind a few products standing in a row",
-  bestFor: ["A small range with strong shapes", "Shops with clear categories", "Brands that aren't shy"],
+  bestFor: ["A small range", "A colour for each category", "A very large word"],
   colours: { paper: "#fdfcfa", ink: "#1b1a18", soft: "#f3f1ee", muted: "#5d5a55", line: "#d9d5cf", accent: "#1b1a18", onAccent: "#ffffff", footer: "#fdfcfa", onFooter: "#1b1a18", footerMuted: "#5d5a55" },
   fonts: { heading: "Hanken Grotesk", headingWeight: 700, body: "Hanken Grotesk" },
   frame: { header: ["giant"], product: ["band"], card: [""], shop: ["band"], footer: ["tiles"], bag: ["full"] },

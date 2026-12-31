@@ -12,7 +12,7 @@ const BEDS = "Beds and borders", POTS = "Pots and balconies", INSIDE = "Indoors"
 export const HADDON: Recipe = {
   id: "starter-toolroom", name: "Toolroom", brand: "Haddon",
   mood: "A coloured card on a wide picture, a scene where every item with a dot can be bought, and search up top",
-  bestFor: ["Shops with many small things", "Bright pictures", "Shoppers who search"],
+  bestFor: ["Search at the top", "A card on a wide photo", "Many small things"],
   colours: { paper: "#ffffff", ink: "#14281c", soft: "#f1f3ef", muted: "#53645a", line: "#d3dad4", accent: "#1f5a37", onAccent: "#ffffff", footer: "#14281c", onFooter: "#ffffff", footerMuted: "#bccbc1" },
   fonts: { heading: "Figtree", headingWeight: 700, body: "Figtree" },
   frame: { header: ["market"], product: ["split"], card: ["caption"], shop: ["ruled"], footer: ["tiles"], bag: ["full"] },

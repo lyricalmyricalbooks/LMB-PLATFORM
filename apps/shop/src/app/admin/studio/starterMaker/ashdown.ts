@@ -17,7 +17,7 @@ const scene = (title: string, file: string, imageAlt: string, x: number, items: 
 export const ASHDOWN: Recipe = {
   id: "starter-tableau", name: "Tableau", brand: "Ashdown",
   mood: "One wide picture at a time, with everything in it for sale, and each product standing in a room of its own colour",
-  bestFor: ["Pictures that show several things together", "Selling a whole look, not one piece", "Few words and large photos"],
+  bestFor: ["Wide pictures", "Shop from a picture", "Few words"],
   colours: { paper: "#fdfdfb", ink: "#1b2436", soft: "#eef0f3", muted: "#586173", line: "#d6dae1", accent: "#1b2436", onAccent: "#ffffff", footer: "#1b2436", onFooter: "#ffffff", footerMuted: "#c6ccd8" },
   fonts: { heading: "Outfit", headingWeight: 500, body: "DM Sans" },
   frame: { header: ["islands"], product: ["scene"], card: [""], shop: ["line"], footer: ["moving"], bag: ["full", "right"] },

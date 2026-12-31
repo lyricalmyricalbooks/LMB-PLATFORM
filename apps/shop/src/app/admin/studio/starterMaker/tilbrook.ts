@@ -12,7 +12,7 @@ const p = (title: string, file: string, category: string, price: number, descrip
 export const TILBROOK: Recipe = {
   id: "starter-homeware", name: "Homeware", brand: "Tilbrook",
   mood: "One large picture with your headline on its empty side, four products across, and lots of white",
-  bestFor: ["Small ranges", "Calm, quiet pages", "Shops with good pictures"],
+  bestFor: ["Headline beside a photo", "Four across", "Lots of white"],
   colours: { paper: "#ffffff", ink: "#1f1613", soft: "#ebe7e1", muted: "#6b5f59", line: "#ddd6cf", accent: "#4d1812", onAccent: "#ffffff", footer: "#4d1812", onFooter: "#f3ece6", footerMuted: "#dcc9c0" },
   fonts: { heading: "Albert Sans", headingWeight: 400, body: "Albert Sans" },
   frame: { header: ["modern"], product: ["gallery"], card: ["line"], shop: [""], footer: ["signup"], bag: ["page"] },

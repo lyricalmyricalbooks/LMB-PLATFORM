@@ -13,7 +13,7 @@ const SIZES = ["XS", "S", "M", "L", "XL"], ONE = ["One size"];
 export const DOVERCOURT: Recipe = {
   id: "starter-wardrobe", name: "Wardrobe", brand: "Dovercourt",
   mood: "Your pictures edge to edge, small plain type and wide rows of things in colour",
-  bestFor: ["Small collections", "Shops with their own pictures", "A quiet, sharp look"],
+  bestFor: ["Two photos side by side", "Six across", "Seasonal news"],
   colours: { paper: "#ffffff", ink: "#111111", soft: "#efedea", muted: "#5f5c59", line: "#d5d2ce", accent: "#111111", onAccent: "#ffffff", footer: "#97d6a8", onFooter: "#111111", footerMuted: "#234a30" },
   fonts: { heading: "Archivo", headingWeight: 600, body: "Archivo" },
   frame: { header: ["rail"], product: ["mosaic"], card: [""], shop: ["staggered"], footer: ["signup"], bag: ["bottom"] },

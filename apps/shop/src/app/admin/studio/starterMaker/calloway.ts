@@ -13,7 +13,7 @@ const cut = { kind: "clothing", options: [{ name: "Cut", values: ["Whole", "Slic
 export const CALLOWAY: Recipe = {
   id: "starter-roster", name: "Roster", brand: "Calloway",
   mood: "One big list: every product is a line across the page, its name very large, its picture breaking out of the line",
-  bestFor: ["A list people read from top to bottom", "Names worth reading out loud", "Shops with few photos, or none"],
+  bestFor: ["A list read top to bottom", "Very large names", "Few photos, or none"],
   colours: { paper: "#b3241a", ink: "#fff4e0", soft: "#991b12", muted: "#ffe3c8", line: "#e06a50", accent: "#ffd25e", onAccent: "#5e120b", footer: "#b3241a", onFooter: "#fff4e0", footerMuted: "#ffe3c8" },
   fonts: { heading: "Young Serif", headingWeight: 400, body: "Nunito Sans" },
   frame: { header: ["tabs"], product: ["counter"], card: [""], shop: ["rows"], footer: ["ticket"], bag: ["page"] },

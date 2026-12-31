@@ -11,7 +11,7 @@ const DESK = "Your desk", BAG = "A bag or pocket", DRAWING = "Drawing and letter
 export const BRUNTON: Recipe = {
   id: "juniper-catalogue", name: "Catalogue", brand: "Brunton",
   mood: "A headline straight on bright orange, then a wall of pictures on colour and a shop page in rows",
-  bestFor: ["Lots of small things", "Bright colour", "A list to browse"],
+  bestFor: ["A wall of colour", "Prices in view", "A list to read through"],
   colours: { paper: "#ffffff", ink: "#12203c", soft: "#f1f3f7", muted: "#525d74", line: "#d3d9e4", accent: "#1d4c96", onAccent: "#ffffff", footer: "#12203c", onFooter: "#ffffff", footerMuted: "#b4c0d8" },
   fonts: { heading: "IBM Plex Sans", headingWeight: 700, body: "IBM Plex Sans" },
   frame: { header: ["tabs"], product: ["split"], card: ["quiet"], shop: ["list"], footer: ["boxes"], bag: ["page"] },

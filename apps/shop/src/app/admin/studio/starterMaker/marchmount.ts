@@ -13,7 +13,7 @@ const W = (n: string) => `/starters/${n}.webp`;
 export const MARCHMOUNT: Recipe = {
   id: "starter-larder", name: "Larder", brand: "Marchmount",
   mood: "For food and drink: your categories in very large words on a loud colour, then plain rows and what's made on which day",
-  bestFor: ["Food and drink", "Bakeries", "Coffee and tea"],
+  bestFor: ["Very large words", "Plain rows", "A weekly rhythm"],
   colours: { paper: "#ffffff", ink: "#221614", soft: "#f4f2f1", muted: "#655a57", line: "#ddd7d5", accent: "#b8261a", onAccent: "#ffffff", footer: "#c4291c", onFooter: "#ffffff", footerMuted: "#ffe3df" },
   fonts: { heading: "Nunito", headingWeight: 900, body: "Nunito Sans" },
   frame: { header: ["shelf"], product: ["market"], card: ["centred"], shop: [""], footer: ["ticket"], bag: ["corner"] },

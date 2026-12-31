@@ -11,7 +11,7 @@ const SIZES = ["XS", "S", "M", "L", "XL"], LIGHT = "Under 500 g", MID = "500 g t
 export const PELLERIN: Recipe = {
   id: "starter-expedition", name: "Expedition", brand: "Pellerin",
   mood: "A dark green page with one bright colour, categories as very large words and one picture shoppers can tap",
-  bestFor: ["Bold, dark pages", "Things people compare", "Picture-led shelves"],
+  bestFor: ["A dark page", "One bright colour", "Very large words"],
   colours: { paper: "#15211c", ink: "#f3f4ef", soft: "#22312a", muted: "#b4c0b8", line: "#3b4c43", accent: "#f7ab26", onAccent: "#15211c", footer: "#f7ab26", onFooter: "#15211c", footerMuted: "#46330a" },
   fonts: { heading: "Archivo Black", headingWeight: 400, body: "Inter" },
   frame: { header: ["split"], product: ["gallery"], card: ["quiet"], shop: [""], footer: ["wordmark"], bag: ["full"] },

@@ -11,7 +11,7 @@ const TABLE = "A dinner table", GIFT = "A present", FIRST = "A first candle", RE
 export const TARLOW: Recipe = {
   id: "juniper-slow-season", name: "Slow Season", brand: "Tarlow",
   mood: "Two big pictures that send visitors two ways, then rows and four steps on pale turquoise",
-  bestFor: ["Two ways in", "Calm, pale colour", "Step by step"],
+  bestFor: ["Two big photos", "Step by step pictures", "Room for classes"],
   colours: { paper: "#f1f9f8", ink: "#14302f", soft: "#e0efed", muted: "#526665", line: "#d0dcdb", accent: "#0d6462", onAccent: "#ffffff", footer: "#8fdad5", onFooter: "#14302f", footerMuted: "#204b49" },
   fonts: { heading: "Newsreader", headingWeight: 500, body: "Manrope" },
   frame: { header: ["centered"], product: ["quiet"], card: ["caption"], shop: ["ruled"], footer: ["picture"], bag: ["corner"] },

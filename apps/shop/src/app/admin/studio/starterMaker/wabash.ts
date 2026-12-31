@@ -11,7 +11,7 @@ const any = (n: string) => `/starters/${n}.webp`;
 export const WABASH: Recipe = {
   id: "starter-workshop", name: "Workshop", brand: "Wabash", shortShelf: true,
   mood: "One wide picture, big picture tiles and cards with prices, in yellow and deep green, with a short shelf underneath",
-  bestFor: ["Bookings and a small shop", "A few favourite things", "Big square pictures"],
+  bestFor: ["Classes as big photos", "Prices in view", "A shelf under the classes"],
   colours: { paper: "#ffffff", ink: "#1c2523", soft: "#f3f1e8", muted: "#59605c", line: "#d8d8cf", accent: "#2a5f55", onAccent: "#ffffff", footer: "#24302d", onFooter: "#ffffff", footerMuted: "#c9d2cd" },
   fonts: { heading: "Work Sans", headingWeight: 700, body: "Work Sans" },
   frame: { header: ["split"], product: ["open"], card: ["caption"], shop: [""], footer: ["wordmark"], bag: ["left"] },

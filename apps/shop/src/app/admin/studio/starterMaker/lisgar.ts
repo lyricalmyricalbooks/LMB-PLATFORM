@@ -12,7 +12,7 @@ const LIVING = "Living room", DINING = "Dining room", BEDROOM = "Bedroom", STUDY
 export const LISGAR: Recipe = {
   id: "starter-residence", name: "Residence", brand: "Lisgar",
   mood: "A whole room to open with and big pictures shown large, in white, navy and blush",
-  bestFor: ["Large pictures", "Higher prices", "Shops with a place to visit"],
+  bestFor: ["Whole-room pictures", "Large pieces shown large", "Shop from a picture"],
   colours: { paper: "#ffffff", ink: "#1b2436", soft: "#f2f3f5", muted: "#586173", line: "#d6dae1", accent: "#27497a", onAccent: "#ffffff", footer: "#1b2436", onFooter: "#ffffff", footerMuted: "#b9c3d4" },
   fonts: { heading: "DM Sans", headingWeight: 600, body: "DM Sans" },
   frame: { header: ["open"], product: ["hero"], card: ["line"], shop: [""], footer: ["sides"], bag: ["right"] },

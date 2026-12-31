@@ -13,7 +13,7 @@ const SIZES = ["XS", "S", "M", "L", "XL", "XXL"], ONE: string[] = [];
 export const NORTHLINE: Recipe = {
   id: "starter-warehouse", name: "Warehouse", brand: "Northline",
   mood: "A headline set huge on one picture, big condensed type, a concrete grey page and one brick red band",
-  bestFor: ["Big, bold type", "Ranges with sizes", "New things often"],
+  bestFor: ["Huge lettering", "Long rows", "A big range"],
   colours: { paper: "#e4e5e4", ink: "#131415", soft: "#d5d7d6", muted: "#4d5051", line: "#b7baba", accent: "#a2341d", onAccent: "#ffffff", footer: "#131415", onFooter: "#f1f1f0", footerMuted: "#b3b5b5" },
   fonts: { heading: "Big Shoulders Display", headingWeight: 800, body: "Inter" },
   frame: { header: ["shelf"], product: ["split"], card: [""], shop: [""], footer: ["wordmark"], bag: ["left"] },

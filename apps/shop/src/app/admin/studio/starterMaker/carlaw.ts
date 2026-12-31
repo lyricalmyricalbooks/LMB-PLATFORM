@@ -12,7 +12,7 @@ const any = (n: string) => `/starters/${n}.webp`;
 export const CARLAW: Recipe = {
   id: "starter-ritual", name: "Ritual", brand: "Carlaw",
   mood: "A wall of bright picture tiles, wide rounded type and one loud pink",
-  bestFor: ["Bright, colourful things", "Small items in many colours", "Shops with a full range"],
+  bestFor: ["A wall of photos", "Colour blocks", "Shop from a picture"],
   colours: { paper: "#ffffff", ink: "#120a0f", soft: "#f3eff1", muted: "#66575f", line: "#ddd2d8", accent: "#c81e4f", onAccent: "#ffffff", footer: "#f78ba6", onFooter: "#120a0f", footerMuted: "#4c1526" },
   fonts: { heading: "Syne", headingWeight: 700, body: "Figtree" },
   frame: { header: ["split"], product: ["market"], card: [""], shop: [""], footer: ["moving"], bag: ["right"] },

@@ -13,7 +13,7 @@ const p = (title: string, file: string, maker: string, dimensions: string, price
 export const HALFPENNY: Recipe = {
   id: "starter-photobooks", name: "Photo books", brand: "Halfpenny",
   mood: "A white page, small plain words, every product shown whole, and a footer in one strong colour with your own mark in it",
-  bestFor: ["Small, careful ranges", "Shops that show the work itself", "Quiet pages with one strong colour"],
+  bestFor: ["True sizes", "Quiet white pages", "A bright footer"],
   colours: { paper: "#ffffff", ink: "#1b1a17", soft: "#ecece9", muted: "#66635b", line: "#d9d7d0", accent: "#f0682f", onAccent: "#1b1a17", footer: "#f0682f", onFooter: "#1b1a17", footerMuted: "#331a0d" },
   fonts: { heading: "Libre Baskerville", headingWeight: 400, body: "Libre Franklin" },
   frame: { header: ["own"], product: ["stack"], card: ["detail"], shop: [""], footer: ["sides"], bag: ["page"] },

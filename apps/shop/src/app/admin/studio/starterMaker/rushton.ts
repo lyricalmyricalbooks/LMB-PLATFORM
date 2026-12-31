@@ -12,7 +12,7 @@ const any = (n: string) => `/starters/${n}.webp`;
 export const RUSHTON: Recipe = {
   id: "starter-commission", name: "Commission", brand: "Rushton",
   mood: "For things made or chosen to order: one plain grey page, big pictures, four steps and an enquiry form",
-  bestFor: ["Things made to order", "A price before you buy", "Larger, careful purchases"],
+  bestFor: ["Made to order", "How an order works", "An enquiry form"],
   colours: { paper: "#eeeef0", ink: "#1d1b19", soft: "#e2e2e5", muted: "#57555a", line: "#cbcbd0", accent: "#23523f", onAccent: "#ffffff", footer: "#23523f", onFooter: "#ffffff", footerMuted: "#cfe0d7" },
   fonts: { heading: "Hedvig Letters Serif", headingWeight: 400, body: "Manrope" },
   frame: { header: ["split"], product: ["quiet"], card: [""], shop: [""], footer: ["picture"], bag: ["page"] },

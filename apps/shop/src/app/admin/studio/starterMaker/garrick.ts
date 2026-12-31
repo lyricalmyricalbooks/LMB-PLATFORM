@@ -17,7 +17,7 @@ const WAIST = { name: "Waist", values: ["26", "27", "28", "29", "30", "31", "32"
 export const GARRICK: Recipe = {
   id: "starter-denim", name: "Denim", brand: "Garrick",
   mood: "One wide picture, products four across on cool grey, and your own pattern across the foot of every page",
-  bestFor: ["A story to tell", "Made in small batches", "Shops with good pictures"],
+  bestFor: ["One wide photo", "Four across", "A picture behind the footer"],
   colours: { paper: "#f1f2f6", ink: "#14233a", soft: "#dfe2ea", muted: "#4d5c70", line: "#cdd2de", accent: "#23406b", onAccent: "#ffffff", footer: "#0e1a32", onFooter: "#ffffff", footerMuted: "#d3dae6" },
   fonts: { heading: "Familjen Grotesk", headingWeight: 600, body: "Familjen Grotesk" },
   frame: { header: ["split"], product: ["mosaic"], card: ["detail"], shop: [""], footer: ["sides"], bag: ["page"] },

@@ -11,7 +11,7 @@ const p = (title: string, file: string, category: string, price: number, wide: b
 export const OSLER: Recipe = {
   id: "starter-gallery", name: "Gallery", brand: "Osler",
   mood: "One wide picture, lots of white, serif headings and no colour except what is in the pictures",
-  bestFor: ["Quiet, white pages", "Pictures first", "Serif lettering"],
+  bestFor: ["Pictures first", "Lots of white", "Serif lettering"],
   colours: { paper: "#ffffff", ink: "#151515", soft: "#f0eeeb", muted: "#5c5a57", line: "#dad7d2", accent: "#151515", onAccent: "#ffffff", footer: "#f0eeeb", onFooter: "#151515", footerMuted: "#5c5a57" },
   fonts: { heading: "EB Garamond", headingWeight: 400, body: "Work Sans" },
   frame: { header: ["split"], product: ["quiet"], card: ["centred"], shop: [""], footer: ["line"], bag: ["full"] },

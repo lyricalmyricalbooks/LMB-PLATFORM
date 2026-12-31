@@ -19,7 +19,7 @@ const grid = { ...caps, headingSize: 56, mobileHeadingSize: 36, gridStyle: "", i
 export const SECOND_DRUM: Recipe = {
   id: "starter-riso", name: "Riso Press", brand: "Second Drum",
   mood: "A black page, one hot red, heavy capitals, boxed products with hard shadows, and your name across the foot",
-  bestFor: ["Bold small brands", "Loud colour", "Short, punchy words"],
+  bestFor: ["Loud colour", "Heavy capitals", "Hard shadows"],
   colours: { paper: "#000000", ink: "#ffffff", soft: "#161616", muted: "#b9b6b0", line: "#4b4946", accent: "#e8402a", onAccent: "#100f0d", footer: "#e8402a", onFooter: "#100f0d", footerMuted: "#100f0d" },
   fonts: { heading: "Anton", headingWeight: 400, body: "Archivo" },
   frame: { header: ["classic"], product: [""], card: ["framed"], shop: [""], footer: ["wordmark"], bag: ["right"] },

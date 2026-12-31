@@ -14,7 +14,7 @@ const SIZES = ["XS", "S", "M", "L"];
 export const TOBIN: Recipe = {
   id: "aurel-editorial", name: "Aurel", brand: "Tobin",
   mood: "Two large pictures to open, shopping by colour, and square-cornered rows on soft grey",
-  bestFor: ["Bright, mixed ranges", "Strong colour", "Shopping by colour"],
+  bestFor: ["Two opening photos", "Shop by colour", "Calm rows"],
   colours: { paper: "#f6f6f7", ink: "#17140f", soft: "#e9e9ec", muted: "#5d5a57", line: "#d3d2d4", accent: "#b84a0c", onAccent: "#ffffff", footer: "#f0a328", onFooter: "#17140f", footerMuted: "#4f3506" },
   fonts: { heading: "Schibsted Grotesk", headingWeight: 700, body: "Schibsted Grotesk" },
   frame: { header: ["centered"], product: ["gallery"], card: ["caption"], shop: ["staggered"], footer: ["links"], bag: ["right"] },
