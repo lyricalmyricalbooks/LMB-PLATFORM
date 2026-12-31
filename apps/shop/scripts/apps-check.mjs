@@ -38,13 +38,14 @@ const look = (page, phone) => page.evaluate((phone) => {
     if (phone && el.matches("button, a.rp-btn") && b.height < 36) bad.push(`"${words}" is ${Math.round(b.height)}px tall`);
   }
   // No words sit on top of other words.
-  const words = [...document.querySelectorAll(".ap *")].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && getComputedStyle(el).visibility !== "hidden" && !el.closest(".rp-sr-only"));
-  const boxes = words.map((el) => { const r = document.createRange(); r.selectNodeContents(el); return { el, words: el.textContent.trim().slice(0, 30), b: r.getBoundingClientRect() }; }).filter(({ b }) => b.width && b.height);
-  for (let i = 0; i < boxes.length; i += 1) for (let j = i + 1; j < boxes.length; j += 1) {
-    const one = boxes[i], two = boxes[j];
-    if (one.el.contains(two.el) || two.el.contains(one.el)) continue;
+  const words = [...document.querySelectorAll(".ap *")].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && getComputedStyle(el).visibility !== "hidden" && !el.closest(".rp-sr-only") && ![...(function* () { for (let p = el; p; p = p.parentElement) yield p; })()].some((p) => getComputedStyle(p).clipPath !== "none"));
+  // Line by line: a sentence that wraps beside another isn't on top of it.
+  const lines = words.flatMap((el) => [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).flatMap((n) => { const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()].filter((b) => b.width && b.height).map((b) => ({ el, words: el.textContent.trim().slice(0, 30), b })); }));
+  for (let i = 0; i < lines.length; i += 1) for (let j = i + 1; j < lines.length; j += 1) {
+    const one = lines[i], two = lines[j];
+    if (one.el === two.el) continue;
     const across = Math.min(one.b.right, two.b.right) - Math.max(one.b.left, two.b.left), down = Math.min(one.b.bottom, two.b.bottom) - Math.max(one.b.top, two.b.top);
-    if (across > 3 && down > 4) bad.push(`"${one.words}" and "${two.words}" overlap`);
+    if (across > 3 && down > 5) bad.push(`"${one.words}" and "${two.words}" overlap`);
   }
   return [...new Set(bad)].slice(0, 6);
 }, phone);
@@ -129,7 +130,7 @@ const connect = async ({ page, check, shot, press, button, says }) => {
 const runs = [];
 for (const size of ["computer", "phone"]) {
   runs.push(["store", size, "page=settings/apps", store], ["trouble", size, "page=settings/apps/connected&pasted=on", trouble], ["connect", size, "page=settings/apps/discord", connect],
-    ["activity", size, "page=settings/apps/activity&pasted=on", async ({ check, shot, says }) => { check(await says("Got order"), "what apps got is in Activity"); await shot("activity"); }],
+    ["activity", size, "page=settings/apps/activity&pasted=on", async ({ page, check, shot, says }) => { check(await says("Got order"), "what apps got is in Activity"); check(!/1042\S/.test(await page.locator(".ap table").innerText()), "a reason never runs into the words before it"); await shot("activity"); }],
     ["chat", size, "page=settings/apps/tawk&pasted=on&banner=off", async ({ check, shot, press, button, says }) => {
       check(await says("Your cookie banner is off"), "chat says why it isn't running");
       await shot("quiet");

@@ -41,7 +41,7 @@ const tabOf = (id: string): Tab | null => (id === "apps" || id === "connected" |
 const ACTIVITY_COLUMNS: Column<ActivityRow>[] = [
   { key: "app", header: "App", lead: true, render: (r) => <PicName pic={<AppLogo look={activityLook(r.app)} size={36} />}>{r.app}</PicName> },
   { key: "what", header: "Change", render: (r) => (
-    <span className="ap-change"><span>{r.what}</span>{r.reason && <span className="rp-hint">{r.reason}</span>}</span>
+    <span className="ap-change"><span>{r.what}</span>{r.reason && <span className="rp-hint">{" "}{r.reason}</span>}</span>
   ) },
   { key: "state", header: "Result", phone: "act", render: (r) => (
     r.state === "done" ? <StatusBadge tone="success">Done</StatusBadge>
