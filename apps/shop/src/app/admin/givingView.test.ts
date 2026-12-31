@@ -1,9 +1,13 @@
 // Donations & tips (beta): the admin page's amount box, suggested amounts and the blocked-tries line.
-import { describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import type { AdminGift } from "./givingApi";
 import { amountFromText, blankReward, blockedLine, giftMonths, honourText, rewardLine, rewardRowsOf, rewardsFromRows, shipToText, updateBusy, updateState, withAmount } from "./givingView";
 
 const money = (minor: number) => `$${(minor / 100).toFixed(2)}`;
+
+// The words leave the year out while it is this year, so these tests stand in one.
+beforeAll(() => { vi.useFakeTimers({ now: new Date("2026-12-01T12:00:00Z"), toFake: ["Date"] }); });
+afterAll(() => { vi.useRealTimers(); });
 
 describe("typing an amount", () => {
   test("dollars become cents, with or without a sign", () => {
@@ -79,8 +83,8 @@ describe("thank-you rewards in the drawer (G2b)", () => {
 describe("updates to supporters (G2c)", () => {
   const u = { status: "sent" as const, audience: 30, sent: 30, failed: 0, createdAt: "2026-11-12T15:00:00Z", finishedAt: "2026-11-12T15:20:00Z" };
   test("each state reads in plain words", () => {
-    expect(updateState(u)).toEqual({ tone: "success", badge: "Sent", line: "Sent to 30 people on Nov 12, 2026." });
-    expect(updateState({ ...u, sent: 29, failed: 1 }).line).toBe("Sent to 29 people on Nov 12, 2026. 1 address didn't take it.");
+    expect(updateState(u)).toEqual({ tone: "success", badge: "Sent", line: "Sent to 30 people on Nov 12." });
+    expect(updateState({ ...u, sent: 29, failed: 1 }).line).toBe("Sent to 29 people on Nov 12. 1 address didn't take it.");
     expect(updateState({ ...u, status: "queued", sent: 0 })).toMatchObject({ badge: "Sending", line: "Going to 30 people in the next 15 minutes or so." });
     expect(updateState({ ...u, status: "sending", sent: 12 }).line).toBe("Sent to 12 of 30 so far.");
     expect(updateState({ ...u, status: "paused", sent: 12 })).toMatchObject({ tone: "warning", badge: "Paused" });

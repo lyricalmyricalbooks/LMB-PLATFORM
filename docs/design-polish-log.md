@@ -754,3 +754,21 @@ Customers, Invoices, SEO, Shipping.
 - Night mode and empty, loading and error screens: two unreadable search boxes and some clumsy wording fixed (`agent-notes/admin/2026-12-30-night-and-states.md`). Phone width and most pop-ups were not checked in this round.
 - Printed papers and business emails: see `agent-notes/admin/2026-12-30-papers-and-emails.md`.
 - Old "left for later" lines: see `agent-notes/admin/2026-12-30-leftovers.md`.
+
+## 31 December 2026, daily pass (desktop only: 1440, checked at 1280)
+
+**Screens reviewed**: every shop admin page in the menu, 98 with their tabs (website side, stockroom side, Settings), the day after all its text sizes changed. Nothing had broken. Not reviewed: the designer, pop-ups, night mode.
+
+**Fixed**
+- Helper: the side column's buttons and boxes were the colour of the page. New chat, Past chats and Saved shortcuts have white faces, and Playbooks is one card.
+- Settings: the list keeps its search box in view while it slides.
+- Dates in lists (sales, payouts, quotes, repeating invoices, bills, customers, gift cards, reviews, privacy requests, donations, members) leave the year out while it is this year (`shopShortDay`). Papers, emails and exports keep it.
+- Bookings and Classes: a week across New Year names both years.
+- "On your website" at the foot of Bookings, Events, Classes, Donations, Members and Rentals is the same card as on every other page, and no longer says there are no events when there are some.
+- Events: full names under Money taken; the ticket tile has its blue back. Classes: Edit and Copy stand together. Team: "+2" is level with the circles.
+- Record a sale: every part has its picture; price and stock stand the same way on every tile.
+- Shipping: New profile has the kit's plus. Welcome offer says "the designer". The To do list lost its long dashes.
+
+**Noticed, left for later**
+- Plan & billing: "7 cents an order so far this month, across 23 orders" ends on a lone word. Stock and sales: the status line under the title holds four facts in a row.
+- Shipping's own tabs are smaller than the tabs on other Settings pages. Policies: a wide gap above "On your website".

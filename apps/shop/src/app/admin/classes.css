@@ -14,8 +14,8 @@
 .rp .cls-class { display: flex; flex-direction: column; gap: var(--rp-gap-7); padding: var(--rp-gap-4) var(--rp-gap-4) var(--rp-gap-8); }
 .rp .cls-class .bkg-service-art { height: 148px; }
 .rp .cls-class > :not(.bkg-service-art) { margin-inline: 14px; }
-.rp .cls-class-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--rp-gap-6); margin-top: auto; }
-.rp .cls-class-foot strong { font-size: var(--rp-type-heading); font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.rp .cls-class-foot { display: flex; align-items: center; gap: var(--rp-gap-4); margin-top: auto; }
+.rp .cls-class-foot strong { margin-right: auto; font-size: var(--rp-type-heading); font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .rp:not(.studio-editor) .cls-class-foot .rp-btn-secondary { border-color: transparent; background: var(--rp-surface-2); }
 .rp .cls-class[data-off] { opacity: 0.72; }
 .rp .cls-class-main { min-width: 0; display: grid; gap: var(--rp-gap-2); }

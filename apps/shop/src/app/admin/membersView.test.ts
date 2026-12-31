@@ -1,7 +1,11 @@
-import { describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { blankPlanForm, copyPlan, nextText, planFormOf, planFromForm, planPriceFromText, stateBadge, trialFromText } from "./membersView";
 
 const money = (minor: number) => `$${(minor / 100).toFixed(2)}`;
+
+// The words leave the year out while it is this year, so these tests stand in one.
+beforeAll(() => { vi.useFakeTimers({ now: new Date("2026-12-01T12:00:00Z"), toFake: ["Date"] }); });
+afterAll(() => { vi.useRealTimers(); });
 
 describe("Members page words", () => {
   test("every state has a badge", () => {
@@ -10,9 +14,9 @@ describe("Members page words", () => {
     expect(stateBadge("pending").label).toBe("Not paid yet");
   });
   test("what happens next", () => {
-    expect(nextText({ state: "active", periodEnd: "2026-12-18T12:00:00Z", trialEnd: "", endedAt: "" })).toBe("Next payment Dec 18, 2026");
+    expect(nextText({ state: "active", periodEnd: "2026-12-18T12:00:00Z", trialEnd: "", endedAt: "" })).toBe("Next payment Dec 18");
     expect(nextText({ state: "ending", periodEnd: "2026-12-18T12:00:00Z", trialEnd: "", endedAt: "" })).toContain("no more payments");
-    expect(nextText({ state: "trial", periodEnd: "", trialEnd: "2026-12-02T12:00:00Z", endedAt: "" })).toBe("Trial ends Dec 2, 2026, first payment then");
+    expect(nextText({ state: "trial", periodEnd: "", trialEnd: "2026-12-02T12:00:00Z", endedAt: "" })).toBe("Trial ends Dec 2, first payment then");
   });
   test("prices and trials typed by the owner", () => {
     expect(planPriceFromText("$15", money)).toEqual({ minor: 1500 });

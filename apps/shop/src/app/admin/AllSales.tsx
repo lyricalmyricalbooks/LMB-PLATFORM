@@ -11,6 +11,7 @@ import { PlaceTag, SalesBoard } from "./SalesBoard";
 import { SaleStory } from "./SaleStory";
 import { usePhotoFinder } from "./productPhotos";
 import { shopDayKey } from "../lib/shopDay";
+import { shopShortDay } from "./shopMoments";
 import { getOrdersCached } from "./ordersCache";
 import { stockroomBridge, type StockroomSale } from "./stockroomBridge";
 import { useShopWords } from "./shopWords";
@@ -24,7 +25,7 @@ import { SHOP_CURRENCY } from "./moneySign";
 import "./stockroom/sales.css";
 
 const PAGE_SIZE = 100;
-const day = (key: string) => (key ? new Date(`${key}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—");
+const day = (key: string) => shopShortDay(key) || "—";
 
 type StockroomState = { sales: StockroomSale[]; partial: boolean } | "loading" | "failed" | "refused";
 

@@ -192,7 +192,7 @@ export function WelcomeOffer({ settings, onBack, onOpenStudio }: { settings: any
         <li className="bb-card" aria-labelledby="wo-site">
           <div className="bb-card-head"><div><h2 id="wo-site">On your website</h2><p>Your sign-up box and pop-up say what people get.</p></div></div>
           <OnTheSite design={settings?.design} choice={draft} photo={photo} />
-          {onOpenStudio && <div className="bb-card-foot"><SecondaryButton onClick={() => { void changeSite(); }}>Change it in Studio</SecondaryButton></div>}
+          {onOpenStudio && <div className="bb-card-foot"><SecondaryButton onClick={() => { void changeSite(); }}>Change it in the designer</SecondaryButton></div>}
         </li>
         <li className="bb-card" aria-labelledby="wo-mail">
           <div className="bb-card-head"><div><h2 id="wo-mail">In their inbox</h2><p>Goes once they confirm their email.</p></div></div>

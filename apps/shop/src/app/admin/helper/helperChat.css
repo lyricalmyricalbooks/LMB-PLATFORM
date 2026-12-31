@@ -296,23 +296,34 @@
   .hp-suggest li { min-height: 46px; }
 }
 
-/* Sidebar: New chat, Playbooks, Past chats, and Saved shortcuts. */
-.hp-new-chat { width: 100%; margin-bottom: 10px; }
-.hp-playbooks, .hp-shortcuts, .hp-threads { display: grid; gap: var(--rp-gap-3); margin-top: 12px; padding-top: var(--rp-gap-6); border-top: 1px solid var(--rp-border); font-size: var(--rp-text-sm); }
-.hp-playbooks h3, .hp-shortcuts h3 { margin: 0; font: 600 var(--rp-type-small)/1.3 var(--rp-font-body); color: var(--rp-text-muted); }
-.hp-playbooks ul, .hp-threads ul, .hp-shortcuts ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--rp-gap-2); }
-.hp-playbook-btn { width: 100%; display: grid; gap: var(--rp-gap-1); padding: var(--rp-gap-4) var(--rp-gap-5); border: 1px solid var(--rp-border); border-radius: var(--rp-corner-s); background: var(--rp-surface); color: var(--rp-text); text-align: left; cursor: pointer; font: inherit; }
+/* Sidebar: New chat, Playbooks, Past chats, and Saved shortcuts. The column stands on the page's own cream, so every button
+   and box in it is white, and each part is one white card under its name. */
+.rp:not(.studio-editor) .hp-side .rp-btn-secondary { flex: none; border-color: transparent; background: var(--rp-surface); color: var(--rp-text); }
+.rp:not(.studio-editor) .hp-side .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-surface-inset); }
+.rp .hp-side .rp-input { min-height: 40px; background: var(--rp-surface); font-size: var(--rp-type-body); }
+.hp-side .hp-new-chat { width: 100%; min-height: 40px; margin-bottom: 4px; }
+.hp-side .hp-skills { border: 0; }
+.hp-playbooks, .hp-shortcuts, .hp-threads { flex: none; display: grid; gap: var(--rp-gap-5); margin-top: 10px; font-size: var(--rp-text-sm); }
+.hp-playbooks h3, .hp-shortcuts h3 { margin: 0; font: 600 var(--rp-text-sm) var(--rp-font-body); color: var(--rp-text-muted); }
+.hp-playbooks ul, .hp-threads ul, .hp-shortcuts ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--rp-gap-1); }
+.hp-playbooks ul { gap: 0; padding: var(--rp-gap-2) var(--rp-gap-3); border-radius: var(--rp-corner-m); background: var(--rp-surface); }
+.hp-playbook-btn { width: 100%; display: grid; gap: var(--rp-gap-1); padding: var(--rp-gap-5) var(--rp-gap-4); border: 0; border-radius: var(--rp-corner-s); background: none; color: var(--rp-text); text-align: left; cursor: pointer; font: inherit; line-height: 1.4; }
 .hp-playbook-btn:hover { background: var(--rp-surface-2); }
 .hp-playbook-btn:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
-.hp-playbook-btn strong { font-size: var(--rp-type-small); font-weight: 600; }
-.hp-playbook-btn span { font-size: var(--rp-type-small); color: var(--rp-text-muted); }
-.hp-threads summary { cursor: pointer; font-weight: 600; color: var(--rp-text); }
+.hp-playbook-btn strong { font-size: var(--rp-type-body); font-weight: 600; }
+.hp-playbook-btn span { font-size: var(--rp-type-small); color: var(--rp-text-muted); text-wrap: pretty; }
+.hp-threads summary { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0 var(--rp-gap-7); border-radius: var(--rp-corner-s); background: var(--rp-surface); list-style: none; cursor: pointer; font-weight: 600; color: var(--rp-text); }
+.hp-threads summary::-webkit-details-marker { display: none; }
+.hp-threads summary::after { content: ""; flex: none; width: 7px; height: 7px; margin-top: -4px; border: solid var(--rp-text-muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.hp-threads[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+.hp-threads summary:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
+.hp-threads[open] summary { margin-bottom: 6px; }
 .hp-threads li, .hp-shortcuts li { display: flex; align-items: center; justify-content: space-between; gap: var(--rp-gap-4); min-width: 0; }
 .hp-threads li[data-active="true"] .hp-thread-open { font-weight: 700; }
 .hp-thread-open { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 .hp-thread-del { flex: none; font-size: var(--rp-type-small); color: var(--rp-text-muted); }
-.hp-shortcut-form { display: grid; gap: var(--rp-gap-3); margin-top: 4px; }
+.hp-shortcut-form { display: grid; gap: var(--rp-gap-3); }
 @media (max-width: 900px) {
   .hp-playbook-btn { min-height: 44px; }
-  .hp-new-chat { min-height: 44px; }
+  .hp-side .hp-new-chat { min-height: 44px; }
 }

@@ -2,7 +2,8 @@
 // address, and turned into a draft invoice in one click once the customer says yes. Rules in quoteMake.ts; every save
 // goes through stockroomWrite.ts and its result is shown (WRITING.md).
 import { useMemo, useRef, useState } from "react";
-import { fmt, fmtD } from "@stockroom/money.js";
+import { fmt } from "@stockroom/money.js";
+import { shopShortDay } from "../shopMoments";
 
 import { BigFigure, Board, BoardTile, Donut, FilterTabs, Initials, InitialsStack, ListCard, TileList, TileRow } from "../riso/board";
 import { ActionMenu, Dialog, EmptyState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, useConfirm } from "../riso/components";
@@ -97,7 +98,7 @@ export function QuotesBoard({ initial, onOpen }: { initial: StockroomRecords; on
     const to = mailOf(r);
     if (since < NUDGE_AFTER) return null;
     return <Heads title={`${since} days with no answer`} action={to ? <SecondaryButton size="sm" onClick={() => { setNotice(null); setFollowing(r.id); }}>Follow up</SecondaryButton>
-      : <SecondaryButton size="sm" onClick={() => setOpen({ kind: "edit", form: formFromQuote(records, r) })}>Add their email</SecondaryButton>}>{r.validUntil ? `Good until ${fmtD(r.validUntil)}` : "A short note often gets a reply"}</Heads>;
+      : <SecondaryButton size="sm" onClick={() => setOpen({ kind: "edit", form: formFromQuote(records, r) })}>Add their email</SecondaryButton>}>{r.validUntil ? `Good until ${shopShortDay(r.validUntil)}` : "A short note often gets a reply"}</Heads>;
   };
 
   const run = async (r: QuoteRow, mutate: (s: Rec) => Rec, done: string) => {
@@ -189,8 +190,8 @@ export function QuotesBoard({ initial, onOpen }: { initial: StockroomRecords; on
                   <td className="sb-pic"><Initials name={r.billedTo} /></td>
                   <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); view(r); }} aria-label={`Open ${r.num || "quote"} for ${r.billedTo}`}>{r.billedTo}</button>
                     <span className="rp-row-sub">{r.num || "Quote"}{!r.person && <span className="rp-wide-only">, stockist</span>}</span></td>
-                  <td className="rp-wide">{r.date ? fmtD(r.date) : "—"}</td>
-                  <td className="rp-wide">{badge(r)}{(r.status === "sent" || r.status === "expired") && r.validUntil && <span className="rp-row-sub">{r.status === "sent" ? "Good until" : "Ran out"} {fmtD(r.validUntil)}</span>}</td>
+                  <td className="rp-wide">{r.date ? shopShortDay(r.date) : "—"}</td>
+                  <td className="rp-wide">{badge(r)}{(r.status === "sent" || r.status === "expired") && r.validUntil && <span className="rp-row-sub">{r.status === "sent" ? "Good until" : "Ran out"} {shopShortDay(r.validUntil)}</span>}</td>
                   <td className="rp-num">{fmt(r.total, r.code)}<span className="rp-narrow"><span className="rp-row-sub">{STATUS[r.status].word}</span></span></td>
                   <td className="rp-wide sb-acts" onClick={(e) => e.stopPropagation()}>{action(r)}</td>
                 </tr>
@@ -217,7 +218,7 @@ export function QuotesBoard({ initial, onOpen }: { initial: StockroomRecords; on
           </>}>
           {notice && <Note notice={notice} />}
           {nudge(current)}
-          {current.status === "accepted" && <p className="rp-hint">Accepted{current.quote.acceptedAt ? ` on ${fmtD(new Date(current.quote.acceptedAt).toLocaleDateString("en-CA"))}` : ""}. It became invoice {current.invoiceNum || "—"}.</p>}
+          {current.status === "accepted" && <p className="rp-hint">Accepted{current.quote.acceptedAt ? ` on ${shopShortDay(new Date(current.quote.acceptedAt).toLocaleDateString("en-CA"))}` : ""}. It became invoice {current.invoiceNum || "—"}.</p>}
           {Array.isArray(current.quote.emails) && current.quote.emails.length > 0 && <p className="rp-hint">Emailed {current.quote.emails.length === 1 ? "once" : `${current.quote.emails.length} times`}, last to {current.quote.emails[current.quote.emails.length - 1].to}.</p>}
           <iframe className="rp-inv-paper" title={`Quote ${current.num}`} srcDoc={invoicePage(current.quote, settings, todayText(), { quote: true })} />
         </Dialog>

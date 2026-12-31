@@ -21,6 +21,7 @@ describe("the week", () => {
   it("names the week, across months too", () => {
     expect(weekText("2026-11-16")).toMatch(/November 16.22, 2026/);
     expect(weekText("2026-11-30")).toMatch(/November 30 . December 6, 2026/);
+    expect(weekText("2026-12-28")).toMatch(/December 28, 2026 . January 3, 2027/);
   });
 });
 

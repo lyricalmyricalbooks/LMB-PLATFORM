@@ -2,7 +2,8 @@
 // search, filters, totals and a drawer for one sale. The owner records a sale and voids one here (SaleWriter.tsx,
 // rules in recordSale.ts); the reading rules are the stockroom's own (sales.ts).
 import { useMemo, useState } from "react";
-import { fmt, fmtD } from "@stockroom/money.js";
+import { fmt } from "@stockroom/money.js";
+import { shopShortDay } from "../shopMoments";
 
 import { ActionMenu, Drawer, EmptyState, PageActions, PrimaryButton, SearchField, SecondaryButton, StatusBadge } from "../riso/components";
 import { FilterTabs, ListCard, Photo } from "../riso/board";
@@ -43,19 +44,19 @@ function SaleDetail({ row }: { row: SaleRow }) {
   const w = useShopWords();
   const h = row.raw;
   const str = (v: unknown) => (v == null ? "" : String(v));
-  const voidedOn = h.voidedAt ? fmtD(typeof h.voidedAt === "number" ? new Date(h.voidedAt).toISOString() : h.voidedAt) : "";
+  const voidedOn = h.voidedAt ? shopShortDay(typeof h.voidedAt === "number" ? new Date(h.voidedAt).toISOString() : String(h.voidedAt)) : "";
   return (
     <div className="rp-sr-detail">
       {row.voided && <p className="rp-sr-note" role="status"><StatusBadge glyph={false} tone="danger">Voided</StatusBadge> {voidedOn ? `Voided on ${voidedOn}. ` : ""}This sale is not counted in any total or stock figure.</p>}
       {row.pendingArtist && <p className="rp-sr-note" role="status"><StatusBadge glyph={false} tone="warning">Pending</StatusBadge> Entered by the artist and waiting to be settled.</p>}
       <Facts items={row.kind === "consign" ? [
-        [w("Book"), row.bookTitle], ["What happened", row.movement], ["Date", fmtD(row.date)], [w("Copies"), row.qty], ["Notes", row.notes], [w("Copies") + " left after this", row.after],
+        [w("Book"), row.bookTitle], ["What happened", row.movement], ["Date", shopShortDay(row.date)], [w("Copies"), row.qty], ["Notes", row.notes], [w("Copies") + " left after this", row.after],
       ] : [
-        ["Order", row.num], [w("Book"), row.bookTitle], ["Channel", row.refunded ? `${row.channel} (refunded)` : row.gift ? "Gift (no charge)" : row.channel], ["Date", fmtD(row.date)],
+        ["Order", row.num], [w("Book"), row.bookTitle], ["Channel", row.refunded ? `${row.channel} (refunded)` : row.gift ? "Gift (no charge)" : row.channel], ["Date", shopShortDay(row.date)],
         [w("Copies"), row.qty], ["Price each", row.gift ? "" : money(row.unit, row.currency)], ["Total", row.gift ? "" : money(row.total, row.currency)],
         ["Recorded in", row.foreignCurrency ? `${row.currency}, not the ${row.bookCurrency} this ${w("book")} is priced in now` : ""],
         ["Payment", row.payment], ["Customer", str(h.shipName || h.customer)], ["Email", str(h.shipEmail || h.email)],
-        ["Shipped", h.shipped ? (h.shippedDate ? `Yes, ${fmtD(h.shippedDate)}` : "Yes") : ""], ["Invoice", str(h.invoiceNum)], ["Website order", str(h.webOrderId)],
+        ["Shipped", h.shipped ? (h.shippedDate ? `Yes, ${shopShortDay(String(h.shippedDate))}` : "Yes") : ""], ["Invoice", str(h.invoiceNum)], ["Website order", str(h.webOrderId)],
         ["Entered by", row.enteredBy === "Publisher" ? "You or your team" : row.enteredBy === "Artist" ? w("The author") : row.enteredBy], ["Notes", row.notes], [w("Copies") + " left after this sale", row.after],
       ]} />
     </div>
@@ -149,8 +150,8 @@ export function SalesRecords({ records: loaded }: { records: StockroomRecords })
               {rows.slice(0, limit).map((r) => (
                 <tr key={r.key} data-open="" className={r.voided ? "rp-sr-voided" : undefined} onClick={() => setOpen(r)}>
                   <td className="rp-sr-photo"><Photo src={photoOf({ id: r.bookId, title: r.bookTitle })} name={r.bookTitle} size={48} /></td>
-                  <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); setOpen(r); }}>{r.bookTitle}<span className="rp-sr-only">, {label(r)}, {fmtD(r.date)}</span></button>
-                    <span className="rp-row-sub">{[r.kind === "consign" ? r.movement : r.num ? `Order ${r.num}` : "", fmtD(r.date)].filter(Boolean).join(", ")}{r.voided && <> <StatusBadge glyph={false} tone="danger">Voided</StatusBadge></>}{r.pendingArtist && <> <StatusBadge glyph={false} tone="warning">Pending</StatusBadge></>}</span></td>
+                  <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); setOpen(r); }}>{r.bookTitle}<span className="rp-sr-only">, {label(r)}, {shopShortDay(r.date)}</span></button>
+                    <span className="rp-row-sub">{[r.kind === "consign" ? r.movement : r.num ? `Order ${r.num}` : "", shopShortDay(r.date)].filter(Boolean).join(", ")}{r.voided && <> <StatusBadge glyph={false} tone="danger">Voided</StatusBadge></>}{r.pendingArtist && <> <StatusBadge glyph={false} tone="warning">Pending</StatusBadge></>}</span></td>
                   <td className="rp-wide"><PlaceTag channel={r.channel} /></td>
                   <td className="rp-wide rp-sr-quiet">{r.kind === "consign" || r.gift || r.qty === 1 ? `${r.qty} ${copyWord(w, r.qty)}` : `${r.qty} at ${money(r.unit, r.currency)}`}</td>
                   <td className="rp-num">{r.kind === "consign" ? <span className="rp-sr-quiet">No sale</span> : r.refunded ? "Refunded" : r.gift ? "Gift" : money(r.total, r.currency)}</td>
@@ -171,7 +172,7 @@ export function SalesRecords({ records: loaded }: { records: StockroomRecords })
         <EmptyState sketch="rows" tone="mint" icon="🧾" title="No sales recorded yet" description={w("Sales the stockroom records, at a book fair, from your website or by hand, appear here." + (records.books.length ? "" : " Add a book first."))} action={recordButton || <GoToProducts />} />
       )}
 
-      <Drawer open={!!open} onClose={() => setOpen(null)} title={open ? label(open) : "Sale"} description={open ? `${open.bookTitle} · ${fmtD(open.date)}` : undefined}>
+      <Drawer open={!!open} onClose={() => setOpen(null)} title={open ? label(open) : "Sale"} description={open ? `${open.bookTitle} · ${shopShortDay(open.date)}` : undefined}>
         {open && <SaleDetail row={open} />}
         {open && open.kind === "sale" && (
           <div className="rp-sr-void">

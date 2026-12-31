@@ -3,6 +3,7 @@
 // the Save bar publishes it.
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import { Plus } from "lucide-react";
 import { adminApi } from "../api";
 import { Dialog } from "../riso/components";
 import { useShopWords } from "../shopWords";
@@ -196,7 +197,7 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
             </button>
           );
         })}
-        <button type="button" className="spw-newcard" onClick={() => setWizard(true)}>+ New profile</button>
+        <button type="button" className="spw-newcard" onClick={() => setWizard(true)}><Plus size={16} aria-hidden /> New profile</button>
         </div>
         <p className="spw-foot">{w("Every book is on exactly one profile. Books you haven't moved use General.")}</p>
       </aside>

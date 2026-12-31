@@ -241,6 +241,9 @@
 @media (min-width: 1024px) {
   /* As tall as the screen below the page's title, so every name (and the open one) can be reached without scrolling the page. */
   .rp .rp-page-tabs[data-layout="column"] { flex-wrap: nowrap; padding: var(--rp-gap-7) var(--rp-gap-6); gap: var(--rp-gap-5); border-radius: var(--rp-corner-l); max-height: calc(100vh - 229px); overflow-y: auto; scrollbar-width: thin; }
+  /* A list taller than the screen slides under its own search box, which is always there to type in. */
+  .rp .rp-page-tabs[data-layout="column"] .rp-page-tabs-search { position: sticky; top: calc(-1 * var(--rp-gap-7)); z-index: 1; flex: none; margin: calc(-1 * var(--rp-gap-7)) 0 0; padding: var(--rp-gap-7) 0 var(--rp-gap-4); background: var(--rp-surface); }
+  .rp .rp-page-tabs[data-layout="column"] .rp-page-tabs-search::after { content: ""; position: absolute; inset: 100% 0 auto; height: 14px; background: linear-gradient(var(--rp-surface), transparent); pointer-events: none; }
   .rp .rp-page-tabs[data-layout="column"] .rp-page-tab { min-height: 40px; padding: var(--rp-gap-2) var(--rp-gap-3) var(--rp-gap-2) var(--rp-gap-3); border-radius: 999px; font-size: var(--rp-type-body); font-weight: 500; }
   .rp .rp-page-tabs[data-layout="column"] .rp-page-tab-name { display: inline-flex; align-items: center; gap: var(--rp-gap-6); min-width: 0; }
   .rp .rp-page-tabs[data-layout="column"] .rp-page-tab-icon { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
