@@ -534,7 +534,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
                 </> : <>
                 {showShipBy && <CartShipBy design={design} />}
                 {showSummary && (
-                  <div className="space-y-2">
+                  <div className="fm-bag-ledger space-y-2">
                     <div className="fm-bag-row fm-bag-meta"><span>{getCopy(design, "cartSubtotalLabel")}</span><span translate="no">{formatPrice(cartTotal)}</span></div>
                     <div className="fm-bag-row fm-bag-meta"><span>{getCopy(design, "cartShippingLabel")}</span><span>{shippingEstimate !== null && (design.cartDrawerShowShippingPreview ?? true) ? formatPrice(shippingEstimate) : getCopy(design, "cartShippingValue")}</span></div>
                   </div>

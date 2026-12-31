@@ -37,7 +37,7 @@
   & :has(> .fm-bag-upsell) > .fm-bag-meta { display: none; }
   & .fm-bag-summary { order: 2; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 24px; padding-block: 14px 20px; border: 0; }
   & .fm-bag-summary > * { margin: 0; grid-column: 1 / -1; }
-  & .fm-bag-summary > .space-y-2 { display: none; }
+  & .fm-bag-summary > .fm-bag-ledger { display: none; }
   & .fm-bag-summary > .fm-bag-total { grid-column: 1; flex-direction: column; gap: 2px; padding: 0; border: 0; }
   & .fm-bag-summary > .fm-bag-total + .fm-bag-cta { grid-column: 2; }
   & .fm-bag-total-n { font-size: 26px; }
@@ -69,7 +69,7 @@
     & .fm-bag-item > :last-child > :has(> .fm-bag-qty) { grid-column: 3; grid-row: 1 / -1; padding: 0 28px; border-inline: var(--cell); }
     & .fm-bag-item .fm-bag-line { grid-column: 4; grid-row: 1 / -1; align-self: center; justify-self: end; font-size: 24px; }
     & .fm-bag-summary.fm-bag-summary { grid-column: 1; grid-row: auto; position: static; justify-self: end; width: 560px; padding: 0; margin: 0; }
-    & .fm-bag-summary > .space-y-2 { padding: 14px 0 0 28px; }
+    & .fm-bag-summary > .fm-bag-ledger { padding: 14px 0 0 28px; }
     & .fm-bag-summary .fm-bag-total.fm-bag-total { margin: 8px 0 20px; padding: 16px 0 16px 28px; border-block: 2px solid currentColor; }
     & .fm-bag-summary .fm-bag-total-n { font-size: 34px; }
   }
@@ -94,7 +94,7 @@
   & .fm-bag-qty { border: 0; margin-left: -14px; }
   & .fm-bag-qty-n { border: 0; }
   & .fm-bag-summary { order: 2; border: 0; padding-block: 12px 24px; }
-  & .fm-bag-summary > .space-y-2 { display: none; }
+  & .fm-bag-summary > .fm-bag-ledger { display: none; }
 }
 
 /* A wide panel holds the tall pictures side by side, so none is cut to a sliver. */
@@ -129,10 +129,11 @@
   & .fm-bag-upsell { border: var(--cell); }
   & .fm-bag-summary { padding: 0; border-top: var(--cell); }
   & .fm-bag-summary > * { margin: 0; }
-  & .fm-bag-summary > .space-y-2 { display: grid; grid-template-columns: 1fr 1fr; }
-  & .fm-bag-summary > .space-y-2 > * { margin: 0; flex-direction: column; gap: 2px; padding: 12px var(--bag-pad); }
-  & .fm-bag-summary > .space-y-2 > * + * { border-left: var(--cell); }
+  & .fm-bag-summary > .fm-bag-ledger { display: grid; grid-template-columns: 1fr 1fr; }
+  & .fm-bag-summary > .fm-bag-ledger > * { margin: 0; flex-direction: column; gap: 2px; padding: 12px var(--bag-pad); }
+  & .fm-bag-summary > .fm-bag-ledger > * + * { border-left: var(--cell); }
   & .fm-bag-summary > .fm-bag-total { padding: 16px var(--bag-pad); border-top: var(--cell); }
+  & .fm-bag-summary > [role="status"] { padding: 16px var(--bag-pad); }
   & .fm-bag-total-n { font-size: 52px; }
   & .fm-bag-summary > .fm-bag-cta { min-height: 72px; border-radius: 0; border: 0; border-top: var(--cell); font-size: 18px; }
 }
@@ -261,7 +262,7 @@
   & .overflow-y-auto > :not(ul) { margin-top: 8px; padding: 16px 20px; border-radius: 28px; background: var(--bg-color); }
   & .fm-bag-upsell { padding: 0; border: 0; background: none; }
   & > .fm-bag-summary { --bag-muted: var(--band-ink); padding: 22px 22px 20px; border: 0; border-radius: 28px; background: var(--band); color: var(--band-ink); }
-  & > .fm-bag-summary > .space-y-2 { display: none; }
+  & > .fm-bag-summary > .fm-bag-ledger { display: none; }
   & > .fm-bag-summary > .fm-bag-total { border: 0; padding: 0; }
   & > .fm-bag-summary .fm-bag-cta { background: var(--band-ink); color: var(--band); border-color: var(--band-ink); }
   & .fm-bag-total-n { font-size: 48px; }
@@ -273,7 +274,7 @@
   & > :is(.fm-bag-head, .fm-bag-summary) { --bag-muted: var(--band-ink); background: var(--band); color: var(--band-ink); border: 0; }
   & > .fm-bag-head { order: -2; padding-bottom: 0; }
   & > .fm-bag-summary { order: -1; padding-block: 28px 28px; }
-  & > .fm-bag-summary > .space-y-2 { display: none; }
+  & > .fm-bag-summary > .fm-bag-ledger { display: none; }
   & > .fm-bag-summary > .fm-bag-total { flex-direction: column; gap: 2px; padding: 0; border: 0; }
   & .fm-bag-total-n { font-size: clamp(64px, 7vw, 92px); letter-spacing: -.05em; line-height: .95; }
   & .fm-bag-title { font-size: 20px; }
@@ -340,7 +341,9 @@
     & .fm-bag-item .fm-bag-thumb img { object-fit: contain; }
     & .fm-bag-item > :last-child { flex: none; width: 100%; }
     & .fm-bag-item :is(.fm-bag-name, .fm-bag-line) { font-size: 20px; }
-    & > .overflow-y-auto > :not(ul) { display: none; }
+    /* Only the suggestion goes. Delivery estimate, discount code and order note are the shopper's tools: tiles too. */
+    & > .overflow-y-auto > :has(> .fm-bag-upsell) { display: none; }
+    & > .overflow-y-auto > :not(ul, :has(> .fm-bag-upsell)) { flex: 1 1 300px; padding: 20px 28px; border: 0; border-right: var(--cell); border-bottom: var(--cell); }
     & > .fm-bag-summary.fm-bag-pad { display: flex; flex-direction: column; justify-content: flex-end; }
     & > .fm-bag-summary > .fm-bag-total { flex-direction: column; gap: 4px; }
     & .fm-bag-total-n { font-size: clamp(64px, 6vw, 96px); letter-spacing: -.055em; line-height: .95; }
