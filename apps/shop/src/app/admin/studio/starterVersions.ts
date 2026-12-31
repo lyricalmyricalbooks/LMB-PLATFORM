@@ -320,8 +320,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
     releases: [
       { version: 1, date: "2026-12-25", note: "The first version, in Black, Cream, Blue and Pink." },
       { version: 2, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
+      { version: 3, date: "2026-12-31", note: "The sample pictures are now drawings instead of photographs. Your own pictures are not touched." },
     ],
-    looks: { black: "3n0eam", blue: "2yla3d", cream: "iahlsz", pink: "1awt1sd" },
+    looks: { black: "nm8cll", cream: "ytrg0e", blue: "1ytmll0", pink: "tgxit4" },
   },
   "starter-mural": {
     releases: [
@@ -449,7 +450,7 @@ export const THEME_LOOKS: Record<string, string> = {
   "starter-homeware": "4j6o97 b214c6 rgk79y 1as3xs8 41q2kz 3h0d1 1jvsnhf otmf0v 6aud2q viudi4 mlfc49 1vikosr",
   "starter-denim": "caasxy ntsc5d 1cxssej 18j0jft g4jrev 1y3tg6f ohe6di 1h2mr94 rowis5 i1vkcs 1cjnffy 6kcahp",
   "starter-photobooks": "1kxb2x6 lkl16x 9q6wcz 1dmab7w qmy2wo na8ale s21fy0 1bfk6qz 1ajb3or 1ymnnko uib9z9 1q2zs6w",
-  "starter-riso": "ufj8sz 1h8eky1 e9mpmj 1syrdkd 1bixr1c 1jwlkfo 54q80h 23clen ms6txh 1yxlcnl 1dh7gnl 1s5snny",
+  "starter-riso": "1ormxq6 ziecc4 gqy38m p629w8 o6uljf 1apme1r 1lcmit8 l4ad1m 1b0j4og 1rjbmf0 ldyr3w lat69l",
   "starter-mural": "r01sr7 11hbtr9 t8qcu3 1el4us4 e7etxf 1rhcl9w fyzdd4 5j2rd9 12psgez 1wzhuid iyswg2 vitdkx",
   "starter-spectrum": "6vw1yu gezvk 1xkpr2w k5pq8u 97wprg 57qcc9 1jqkc4s 1ym4c14 8cq7zk yg6q8w j2nm21 mk9opl",
   "starter-roster": "lsuge2 1efc7no eoub0k 8m03qv 3dotf2 1h2zz1w 1trxhcr 1texwle 1j1jnv5 1xvo30n lv04gy 1kb5uga",

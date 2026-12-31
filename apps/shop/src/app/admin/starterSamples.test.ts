@@ -12,7 +12,17 @@ const photosOf = (id: keyof typeof SAMPLE_SETS) => {
 };
 
 describe("starter sample sets", () => {
-  it("every photo is a file in public/samples and is listed with its licence", () => {
+  it("every picture is a drawing in public/samples/art", () => {
+    for (const id of SAMPLE_SET_IDS) {
+      for (const photo of photosOf(id)) {
+        const file = join(PUBLIC, "art", id, `${photo}.webp`);
+        expect(existsSync(file), file).toBe(true);
+        expect(statSync(file).size, file).toBeLessThan(250_000);
+      }
+    }
+  });
+
+  it("keeps the photos shops already use, each listed with its licence", () => {
     for (const id of SAMPLE_SET_IDS) {
       for (const photo of photosOf(id)) {
         const file = join(PUBLIC, id, `${photo}.webp`);
@@ -71,9 +81,9 @@ describe("starter sample sets", () => {
   });
 
   it("serves photos under the site's base address", () => {
-    expect(samplePhotoUrl("home", "mug", "/")).toBe("/samples/home/mug.webp");
-    expect(samplePhotoUrl("home", "mug", "/shop/")).toBe("/shop/samples/home/mug.webp");
-    expect(samplePhotoUrl("home", "mug", "/shop")).toBe("/shop/samples/home/mug.webp");
+    expect(samplePhotoUrl("home", "mug", "/")).toBe("/samples/art/home/mug.webp");
+    expect(samplePhotoUrl("home", "mug", "/shop/")).toBe("/shop/samples/art/home/mug.webp");
+    expect(samplePhotoUrl("home", "mug", "/shop")).toBe("/shop/samples/art/home/mug.webp");
     expect(samplePrice(28)).toBe("CA$ 28.00");
     expect(samplePrice(28, "USD")).toBe("US$ 28.00");
   });
@@ -82,10 +92,10 @@ describe("starter sample sets", () => {
 describe("photos for a starter's pictures", () => {
   it("lists the four band photos first, then the set's own items, all with alt text", () => {
     const photos = samplePhotosFor("clothing", "/");
-    expect(photos.slice(0, 4).map((p) => p.url)).toEqual(["opening", "story", "about", "banner"].map((n) => `/samples/clothing/${n}.webp`));
+    expect(photos.slice(0, 4).map((p) => p.url)).toEqual(["opening", "story", "about", "banner"].map((n) => `/samples/art/clothing/${n}.webp`));
     expect(photos).toHaveLength(12);
     expect(photos.every((p) => p.alt.length > 0)).toBe(true);
-    expect(samplePhotosFor("hair", "/")[4].url).toBe("/samples/beauty/cut-and-style.webp");
-    expect(samplePhotosFor("lessons", "/")[4].url).toBe("/samples/studio/wheel-lesson.webp");
+    expect(samplePhotosFor("hair", "/")[4].url).toBe("/samples/art/beauty/cut-and-style.webp");
+    expect(samplePhotosFor("lessons", "/")[4].url).toBe("/samples/art/studio/wheel-lesson.webp");
   });
 });

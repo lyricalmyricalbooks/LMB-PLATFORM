@@ -65,7 +65,7 @@ export const STARTERS = Object.freeze([
   { id: "starter-homeware", name: "Homeware", version: 3, styles: [{ id: "wine", name: "Wine" }, { id: "olive", name: "Olive" }, { id: "harbour", name: "Blue" }, { id: "night", name: "Dark" }] },
   { id: "starter-denim", name: "Denim", version: 3, styles: [{ id: "indigo", name: "Indigo" }, { id: "leather", name: "Brown" }, { id: "forest", name: "Green" }, { id: "black", name: "Black" }] },
   { id: "starter-photobooks", name: "Photo books", version: 3, styles: [{ id: "orange", name: "Orange" }, { id: "blue", name: "Blue" }, { id: "pink", name: "Pink" }, { id: "black", name: "Black" }] },
-  { id: "starter-riso", name: "Riso Press", version: 2, styles: [{ id: "black", name: "Black" }, { id: "cream", name: "Cream" }, { id: "blue", name: "Blue" }, { id: "pink", name: "Pink" }] },
+  { id: "starter-riso", name: "Riso Press", version: 3, styles: [{ id: "black", name: "Black" }, { id: "cream", name: "Cream" }, { id: "blue", name: "Blue" }, { id: "pink", name: "Pink" }] },
   { id: "starter-mural", name: "Mural", version: 3, styles: [{ id: "red", name: "Red" }, { id: "blue", name: "Blue" }, { id: "green", name: "Green" }, { id: "pink", name: "Pink" }] },
   { id: "starter-spectrum", name: "Spectrum", version: 2, styles: [{ id: "candy", name: "Candy" }, { id: "mineral", name: "Mineral" }, { id: "citrus", name: "Citrus" }, { id: "night", name: "Night" }] },
   { id: "starter-roster", name: "Roster", version: 2, styles: [{ id: "red", name: "Red" }, { id: "blue", name: "Blue" }, { id: "green", name: "Green" }, { id: "cream", name: "Cream" }] },
