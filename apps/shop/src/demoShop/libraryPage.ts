@@ -33,8 +33,9 @@ h2{font-size:40px;font-weight:600;line-height:1.1;letter-spacing:-.03em}
 .top p{margin-top:14px}
 .act{display:flex;align-items:center;gap:26px;flex:none}
 .colours{display:flex;flex-wrap:wrap;gap:8px;margin-top:32px}
-.colours button{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 18px 0 10px;border:0;border-radius:99px;background:#ffffff8c;color:var(--ink);font:500 16px/1 inherit;font-family:inherit;cursor:pointer}
-.colours button:hover{background:#fff}.colours [aria-pressed=true]{background:var(--ink);color:#fff}
+.colours button{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 18px 0 10px;border:0;border-radius:99px;background:#ffffff8c;color:var(--ink);font:500 16px/1 inherit;font-family:inherit;text-align:left;cursor:pointer}
+.colours [hidden]{display:none!important}.colours .all{padding:0 18px}
+.colours button:hover{background:#fff}.colours button[aria-pressed=true]{background:var(--ink);color:#fff}
 .dot{width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px #0002}
 .screens{display:grid;grid-template-columns:841fr 243fr;gap:var(--gap);margin-top:28px}
 .screen{position:relative;overflow:hidden;border-radius:24px 24px 0 0;background:#fff}
@@ -94,7 +95,7 @@ function starterView(root: HTMLElement, entries: LibraryEntry[], entry: LibraryE
   const use = h("a", { className: "btn", href: joinHref(entry, style, lang), "data-use-starter": entry.id, text: t("Start with this website", "Commencer avec ce site") });
   const see = h("a", { className: "lk", href: liveHref(entry, style, BASE, lang), text: t("Open the sample shop", "Ouvrir la boutique fictive") });
   const colours = h("div", { className: "colours", role: "group", "aria-label": t("Colours", "Couleurs") }, ...entry.styles.map((s) => h("button", {
-    type: "button", "aria-pressed": s.id === style,
+    type: "button", "aria-pressed": s.id === style, ...(s.shared ? { "data-shared": "" } : {}),
     onclick: (e: Event) => {
       style = s.id;
       for (const b of colours.children) b.setAttribute("aria-pressed", String(b === e.currentTarget));
@@ -104,6 +105,15 @@ function starterView(root: HTMLElement, entries: LibraryEntry[], entry: LibraryE
       const url = new URL(location.href); url.searchParams.set("style", style); history.replaceState(null, "", url);
     },
   }, h("span", { className: "dot", "aria-hidden": "true", style: `background:linear-gradient(90deg,${s.swatches[0]} 50%,${s.swatches[2]} 50%)` }), french ? COLOUR_FRENCH[s.name] || s.name : s.name)));
+  // The website's own colours first; the themes every website comes in open from one more button.
+  const themes = [...colours.querySelectorAll<HTMLElement>("[data-shared]")];
+  if (themes.length && !entry.styles.find((s) => s.id === style)?.shared) {
+    for (const b of themes) b.hidden = true;
+    colours.append(h("button", { type: "button", className: "all", onclick: (e: Event) => {
+      for (const b of themes) b.hidden = false;
+      (e.currentTarget as HTMLElement).remove(); themes[0].focus();
+    }, text: t(`${themes.length} more colours`, `${themes.length} autres couleurs`) }));
+  }
 
   const brand = h("a", { className: "wm", href: french ? "/fr/" : "/" });
   brand.innerHTML = `${LOGO}Colophon`;

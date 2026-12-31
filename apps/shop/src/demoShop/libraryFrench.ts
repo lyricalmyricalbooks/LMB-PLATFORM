@@ -32,4 +32,17 @@ export const COLOUR_FRENCH: Record<string, string> = {
   "Red clay": "Argile rouge", Charcoal: "Anthracite", Rust: "Rouille", "Green and yellow": "Vert et jaune", "White and yellow": "Blanc et jaune",
   "Black and orange": "Noir et orange", "Navy and sky": "Marine et ciel", Mint: "Menthe", Cream: "Crème", Blush: "Rose pâle", Taupe: "Taupe", Lilac: "Lilas", Wine: "Bordeaux", Indigo: "Indigo", Brown: "Brun",
   Candy: "Bonbon", Mineral: "Minéral", Citrus: "Agrumes", Night: "Nuit", Pastel: "Pastel", Clay: "Argile", Evening: "Soir", Forest: "Forêt", Cobalt: "Cobalt", Plum: "Prune",
+  // The colour themes every website comes in (colourThemes.ts).
+  "Butter and cobalt": "Beurre et cobalt",
+  "Lilac and moss": "Lilas et mousse",
+  "Sky and tomato": "Ciel et tomate",
+  "Peach and teal": "Pêche et sarcelle",
+  "Pistachio and plum": "Pistache et prune",
+  "Rose and wine": "Rose et bordeaux",
+  Oat: "Avoine",
+  Fog: "Brume",
+  "Mint and pink": "Menthe et rose",
+  "Pine and gold": "Pin et or",
+  "Aubergine and coral": "Aubergine et corail",
+  "Midnight and sky": "Minuit et ciel",
 };

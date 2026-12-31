@@ -2,12 +2,16 @@
 // same layout with its own colours and fonts, for example Aurel Amber, Aurel Pink and Aurel Black. The first style is
 // the starter as it ships; the others lay their `global` keys over the starter's look and their `sections` patches over
 // the settings of every section of that type the starter brings (bands with their own colour, like Slow Season's).
+// After its own styles every starter also comes in the twelve shared colour themes (colourThemes.ts, `shared: true`),
+// which the lists keep behind "12 more colours".
 //
 // A style only sets keys Studio can change, so the owner can edit every part afterwards; the theme checks run on every
 // style (`STYLED_LOOKS`). Picking a style is the same one-undo step as trying a starter. The control room can hide a
 // style from shops (`platform/starters`, `hiddenStyles`).
 import { statusColours } from "./starterMaker/starterMaker";
 import { THEME_LIBRARY } from "./themeLibrary";
+import { COLOUR_THEMES, themeStyle } from "./colourThemes";
+import { recolourSections } from "./recolourSections";
 
 export type StyleFeel = "calm" | "bold" | "classic";
 
@@ -21,6 +25,10 @@ export type StarterStyle = {
   global?: Record<string, any>;
   /** Section type → settings laid over every section of that type in the starter. */
   sections?: Record<string, Record<string, any>>;
+  /** One of the colour themes every starter comes in (colourThemes.ts): listed after the starter's own, under "More colours". */
+  shared?: boolean;
+  /** What a colour written into the starter's own sections becomes (a colour theme, colourThemes.ts). */
+  recolour?: (colour: string) => string;
 };
 
 /** Every colour the starters' looks set, for a style's palette in one line. */
@@ -271,6 +279,12 @@ for (const style of STARTER_STYLES["starter-spectrum"].slice(1)) {
   }
 }
 
+/** Every starter also comes in the shared colour themes, after its own styles. */
+for (const [id, styles] of Object.entries(STARTER_STYLES)) {
+  const starter = (THEME_LIBRARY as any[]).find((t) => t.id === id);
+  if (starter) styles.push(...COLOUR_THEMES.map((c) => themeStyle(starter, c)));
+}
+
 /** A starter's styles, its own first; empty for a look that has none. */
 export const stylesFor = (id: string | undefined): StarterStyle[] => (id && STARTER_STYLES[id]) || [];
 
@@ -288,7 +302,7 @@ export function withStyle<T>(theme: T, styleId?: string | null): T {
   const sections: Record<string, any[]> = {};
   for (const [page, list] of Object.entries((t.content?.sections || {}) as Record<string, any[]>)) {
     sections[page] = Array.isArray(list)
-      ? list.map((s: any) => (patch[s?.type] ? { ...s, settings: { ...(s.settings || {}), ...patch[s.type] } } : s))
+      ? (style.recolour ? recolourSections(list, style.recolour) : list).map((s: any) => (patch[s?.type] ? { ...s, settings: { ...(s.settings || {}), ...patch[s.type] } } : s))
       : list;
   }
   // The look's Website font (`font`) wins over Body font on the shop, so a style that brings its own body font moves

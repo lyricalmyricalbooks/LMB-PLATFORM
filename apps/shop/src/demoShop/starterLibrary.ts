@@ -44,7 +44,7 @@ export type LibraryEntry = {
   name: string;
   bestFor: string[];
   sells: DemoKind;
-  styles: { id: string; name: string; swatches: [string, string, string] }[];
+  styles: { id: string; name: string; swatches: [string, string, string]; shared?: boolean }[];
 };
 
 /** Every starter the control room offers, in its order. */
@@ -53,7 +53,7 @@ export function libraryEntries(choice: StarterChoice): LibraryEntry[] {
     const theme = libraryLook(id);
     const info = STARTER_INFO[id];
     if (!theme || !info) return [];
-    const styles = offeredStyles(id, choice).map((s) => ({ id: s.id, name: s.name, swatches: s.swatches }));
+    const styles = offeredStyles(id, choice).map((s) => ({ id: s.id, name: s.name, swatches: s.swatches, shared: s.shared }));
     return [{ id, name: String(theme.name), ...info, styles }];
   });
 }

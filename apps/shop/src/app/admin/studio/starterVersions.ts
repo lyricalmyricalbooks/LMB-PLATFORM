@@ -399,3 +399,30 @@ export function releasesSince(id: string, from: number | undefined | null): Star
   const newer = releases.filter((r) => r.version > (from || 1)).reverse();
   return newer.length ? newer : [{ version: starterVersion(id) || 1, date: "", note: "Colours and type were refined." }];
 }
+
+/** Each starter in the twelve colour themes every starter comes in (colourThemes.ts, in its order), as `looks` above. */
+export const THEME_LOOKS: Record<string, string> = {
+  "juniper-slow-season": "1p8zffd y7118f 1rfurwm 9tfxpc 101y0dc szn5bl joqbk9 1sngg2u 1jxyn10 105qrt1 120n5cc ewwljb",
+  "juniper-catalogue": "m2vd1y 3n0bb9 h7ir0d 15j0j9q 1syb7mi p6znfm 1wr1ucc 2mnoot 89vkf 1nr6l61 y1al18 fkd2dm",
+  "aurel-editorial": "1uvnhpx ihndbr 1etid32 dhv3pz uqm7gj 1yuqlxd wil1o9 1md87r9 12w5i81 88p51z 3ebokm lkt0hi",
+  "starter-gallery": "r2ffzu 205rnw 119m13y 189tn7k ryoi5w 10bwx4o 6bvaot 1exsnyq 7evlnp j01f2d deb3mp 13e5io6",
+  "starter-warehouse": "142fio0 1f05hrl 1xu6baf b9vy4w b6lfdp 1r2188g 1clpr37 1c7uan2 gxfadf n4ukj1 1kvtlns 1iwjy17",
+  "starter-larder": "r4twqy 126ws96 1kh8h6b i0vmk4 1e8ickf 1ioz8ia 1d9e53l 12f1m9v yf1ax8 x6g9rm 16q8c61 wimh90",
+  "starter-salon": "21xq6m kn598p 1n42q4y 1b5jg7a 10g5n29 1d3zrz9 12n4w9k hmn1ot xi5p8e dfdzat 16u4yic 1dpyo8p",
+  "starter-workshop": "aa1px8 1nh0j5m 13060iy 1jycstq 7owfav 1q1ksgy 1rpbfdf 1aoo01z ia9i70 1aiqaj4 8hl5e3 1rn8fe6",
+  "starter-commission": "18tbkvy udp2j3 1gkf2yv d5bfbz 1vhiom4 14u9az1 17roo6p 1ddween rfliv7 1bwm3jq 1rmcw5h uc2k39",
+  "starter-expedition": "10xs9ln 161qfow 199pviq j5thme 1pbwjxi ol64ws h3prvv 1hy51hn eyu55d muql2a esnw89 15ro6ge",
+  "starter-ritual": "19pg5lt hm6gnd 1huamb2 1vh5lwg 166f3q9 ca2c3h kkir8u 1anrwp1 tr4vhi 1f86s5j gy8fp2 161j50m",
+  "starter-residence": "1i8wjf6 9ymcby 1jxygxs a1iff0 1g4ntro jdyidw 1izhq6k 1xw9mzq r4znmw yg1l8 15r4ylb 17a5eod",
+  "starter-wardrobe": "az8d61 1gxkman 6jv5ak 1m7hp8y 1st7axj 8y34hv ei9dd4 120zz7v 172qxhv ify4zt 18kwhug xdoq3u",
+  "starter-toolroom": "1izo1rk 1byr6jw 3zeqce gqqhd6 1cda3qq 18880c2 896o8a 1g1fhhg 1xwdlba 1vohvuy d64ivx 1r6lap7",
+  "starter-homeware": "4j6o97 b214c6 rgk79y 1as3xs8 41q2kz 3h0d1 1jvsnhf otmf0v 6aud2q viudi4 mlfc49 1vikosr",
+  "starter-denim": "caasxy ntsc5d 1cxssej 18j0jft g4jrev 1y3tg6f ohe6di 1h2mr94 rowis5 i1vkcs 1cjnffy 6kcahp",
+  "starter-photobooks": "1kxb2x6 lkl16x 9q6wcz 1dmab7w qmy2wo na8ale s21fy0 1bfk6qz 1ajb3or 1ymnnko uib9z9 1q2zs6w",
+  "starter-riso": "ufj8sz 1h8eky1 e9mpmj 1syrdkd 1bixr1c 1jwlkfo 54q80h 23clen ms6txh 1yxlcnl 1dh7gnl 1s5snny",
+  "starter-mural": "r01sr7 11hbtr9 t8qcu3 1el4us4 e7etxf 1rhcl9w fyzdd4 5j2rd9 12psgez 1wzhuid iyswg2 vitdkx",
+  "starter-spectrum": "6vw1yu gezvk 1xkpr2w k5pq8u 97wprg 57qcc9 1jqkc4s 1ym4c14 8cq7zk yg6q8w j2nm21 mk9opl",
+  "starter-roster": "lsuge2 1efc7no eoub0k 8m03qv 3dotf2 1h2zz1w 1trxhcr 1texwle 1j1jnv5 1xvo30n lv04gy 1kb5uga",
+  "starter-tableau": "1gy9098 51t0v0 yyry20 x1c8vb i9qkup h1v7a3 9xwrek wtj8xx 46mvrv 1dx357m nmzufe rj8dea",
+  "starter-duo": "1d61tog 1w20u7s 1nv4yl 74sctn wbypa9 1kzbwx4 1n1r62x cw5rma 1744s93 1wo4xzj 1u53fb 1rglac8",
+};

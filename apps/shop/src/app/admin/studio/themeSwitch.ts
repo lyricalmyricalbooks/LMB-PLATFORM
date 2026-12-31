@@ -12,6 +12,10 @@ import { SAMPLE_SHOP_KEYS, themedDesign, themeLookKeys, withoutSampleWords } fro
 import { releasesSince, starterVersion, type StarterRelease } from "./starterVersions";
 import { applyThemeKeysToSurfaces, SHOP_SWITCHES } from "../themeScope";
 import { defaultSettings } from "../defaultSettings";
+import { presetSections } from "./presetContent";
+import { carrySectionColours } from "./recolourSections";
+import { getSections, setSections } from "./studioModel";
+import { isGroupSurface } from "../../features/site/sectionGroups";
 
 export type SwitchItem = {
   /** Style path, e.g. "headerBg" or "regions.footerLinksGap". */
@@ -230,10 +234,25 @@ export function withoutLastLook(design: any, next: Record<string, any>): any {
   return withoutWritten(design, wrote, next, defaultSettings().design);
 }
 
+/** The same starter in another of its colour versions: the colours it wrote into the shop's sections follow. */
+function sectionsInVersion(design: any, theme: any): any {
+  const base: ThemeBase | undefined = design?.themeBase;
+  const starter: any = base?.id === theme.id && base?.id === design?.themeLibraryPreset && (base?.style || "") !== (theme.styleId || "") && THEME_LIBRARY.find((t: any) => t.id === theme.id);
+  if (!starter) return design;
+  const was = presetSections(withStyle(starter, base!.style)), now = presetSections(theme);
+  let next = design;
+  for (const id of Object.keys(was)) {
+    const target = isGroupSurface(id) ? { kind: "global" as const, group: id } : { kind: "template" as const, id };
+    const list = getSections(next, target), worn = carrySectionColours(list, was[id], now[id] || []);
+    if (worn !== list) next = setSections(next, target, worn);
+  }
+  return next;
+}
+
 /** Apply `theme` and store it as the design's base (Use this look). */
 export function applyLook(design: any, theme: any, surfaceIds?: string[]): any {
   // A starter's sample shop words left from an earlier pick go first, so no look brings another brand's words along.
-  design = withoutSampleWords(design);
+  design = sectionsInVersion(withoutSampleWords(design), theme);
   // Colours worked out from the shop's own (stock, success) start from the owner's, never from the last look's.
   const look = themeLookKeys(theme, withoutLastLook(design, {}));
   return { ...applyThemeKeysToSurfaces(withoutLastLook(design, look), look, surfaceIds), themeBase: themeBaseFor(theme, look) };

@@ -128,10 +128,14 @@ export function renderChoices({ el, worn, starters }) {
 
 /** A starter's colours, each with its switch; its own always shows. */
 export function styleRows({ el }, starter, onStyle) {
-  return el("ul", { className: "cr-rows" }, ...starter.styles.map((x) => el("li", {}, el("div", { className: "cr-row-line" },
+  const list = (styles) => el("ul", { className: "cr-rows" }, ...styles.map((x) => el("li", {}, el("div", { className: "cr-row-line" },
     shopPicture({ name: starter.name, website: { starter: starter.id, style: x.id }, off: !x.shown }),
     el("div", { className: "cr-row-words" }, el("h3", { textContent: x.name })),
     x.own ? el("span", { className: "cr-state", textContent: "Always shown" }) : offerSwitch({ el }, x.shown, `Show ${starter.name} in ${x.name} to shops`, (on) => onStyle(x, on))))));
+  // Its own colours first; the themes every website comes in fold under them.
+  const themes = starter.styles.filter((x) => x.shared), hidden = themes.filter((x) => !x.shown).length;
+  return el("div", {}, list(starter.styles.filter((x) => !x.shared)), themes.length ? el("details", { className: "cr-row-fold cr-fold-plain" },
+    el("summary", { textContent: `${themes.length} colour themes every website comes in${hidden ? `, ${hidden} hidden` : ""}` }), list(themes)) : null);
 }
 
 /** The order shops see, moved one place at a time and saved together. */

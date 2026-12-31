@@ -2902,6 +2902,15 @@ await check("Look shows the starter's own colour versions, a hidden one isn't of
   await page.waitForTimeout(1500);
   const bg = await f.evaluate(() => getComputedStyle(document.querySelector("[data-fm-store]") || document.body).backgroundColor);
   if (bg !== "rgb(20, 19, 17)") throw new Error(`the preview isn't in the Black colours (${bg})`);
+  // The colour themes every starter comes in wait behind one button.
+  await page.locator("[data-more-colours]").click();
+  const more = page.locator(".studio-look-more");
+  if (await more.locator("[data-look]").count() !== 12) throw new Error("the twelve shared colour themes aren't all offered");
+  await more.locator("[data-look=nightsky]").click();
+  await more.locator("[data-look=nightsky][aria-checked=true]").waitFor({ timeout: 5000 });
+  await page.waitForTimeout(1500);
+  const themed = await f.evaluate(() => getComputedStyle(document.querySelector("[data-fm-store]") || document.body).backgroundColor);
+  if (themed === bg) throw new Error("a shared colour theme didn't reach the preview");
 }, "?starter=aurel-editorial&hiddenStyles=aurel-editorial/sand#designer");
 
 await check("a new version of the shop's starter: told once, previewed in the canvas only, and Update keeps the owner's change", desktop, async page => {

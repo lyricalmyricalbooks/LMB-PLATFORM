@@ -14,7 +14,7 @@
 // again for shops made since. The shop's Choose your look and Studio › Designs read it (apps/shop
 // src/app/admin/platformStarters.ts); a shop that can't read it shows every starter.
 //
-// Styles (next starters plan phase 2): every starter comes in three named styles (apps/shop studio/starterStyles.ts);
+// Styles (next starters plan phase 2): every starter comes in its own named styles, then twelve shared colour themes (apps/shop studio/starterStyles.ts);
 // `hiddenStyles` hides one from shops by `starter/style` id. The starter's own (first) style can't be hidden.
 // Versions (next starters plan phase 4): `version` is each starter's newest release (apps/shop studio/starterVersions.ts,
 // kept in step by starterSites.test.js), so the page can say how many live shops are on it.
@@ -29,6 +29,22 @@ import { ControlError, adminOf, eachInTurn } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
 import { PLANS } from "../setup/steps.js";
 import { starterReleases } from "./starterReleases.js";
+
+/** The colour themes every starter also comes in, after its own colours (apps/shop studio/colourThemes.ts). */
+export const COLOUR_THEMES = Object.freeze([
+  { id: "butter", name: "Butter and cobalt", shared: true },
+  { id: "lilac", name: "Lilac and moss", shared: true },
+  { id: "sky", name: "Sky and tomato", shared: true },
+  { id: "peach", name: "Peach and teal", shared: true },
+  { id: "pistachio", name: "Pistachio and plum", shared: true },
+  { id: "rose", name: "Rose and wine", shared: true },
+  { id: "oat", name: "Oat", shared: true },
+  { id: "fog", name: "Fog", shared: true },
+  { id: "garden", name: "Mint and pink", shared: true },
+  { id: "pine", name: "Pine and gold", shared: true },
+  { id: "aubergine", name: "Aubergine and coral", shared: true },
+  { id: "nightsky", name: "Midnight and sky", shared: true },
+]);
 
 /** The shop's starters, in the shop's own order (lookGallery.ts STARTER_SITES), with the names it shows. */
 export const STARTERS = Object.freeze([
@@ -55,7 +71,7 @@ export const STARTERS = Object.freeze([
   { id: "starter-roster", name: "Roster", version: 2, styles: [{ id: "red", name: "Red" }, { id: "blue", name: "Blue" }, { id: "green", name: "Green" }, { id: "cream", name: "Cream" }] },
   { id: "starter-tableau", name: "Tableau", version: 2, styles: [{ id: "pastel", name: "Pastel" }, { id: "clay", name: "Clay" }, { id: "mint", name: "Mint" }, { id: "evening", name: "Evening" }] },
   { id: "starter-duo", name: "Duo", version: 2, styles: [{ id: "forest", name: "Forest" }, { id: "cobalt", name: "Cobalt" }, { id: "plum", name: "Plum" }, { id: "night", name: "Night" }] },
-]);
+].map((s) => ({ ...s, styles: [...s.styles, ...COLOUR_THEMES] })));
 /**
  * New starters wait for the owner's yes: with no saved record they show as
  * "waiting" here and shops don't offer them (the shop's lookGallery.ts AWAITING_YES mirrors this list).
