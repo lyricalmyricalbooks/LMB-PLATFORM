@@ -24,7 +24,7 @@ const SIZES = {
   phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
 };
 
-/** Nothing slides sideways, no words are cut off, and on a phone every button is big enough for a thumb. */
+/** Nothing slides sideways, no words are cut off or on top of others, and on a phone every button is big enough for a thumb. */
 const look = (page, phone) => page.evaluate((phone) => {
   const bad = [];
   if (document.documentElement.scrollWidth > innerWidth + 1) bad.push(`the page slides sideways (${document.documentElement.scrollWidth}px)`);
@@ -36,6 +36,15 @@ const look = (page, phone) => page.evaluate((phone) => {
     if (own && s.display !== "inline" && el.scrollWidth > el.clientWidth + 1 && el.clientWidth) bad.push(`"${words}" is cut off`);
     if (b.right > innerWidth + 1 && !el.closest(".ap-filters, .rp-tabs, [role=tablist]")) bad.push(`"${words}" runs off the side`);
     if (phone && el.matches("button, a.rp-btn") && b.height < 36) bad.push(`"${words}" is ${Math.round(b.height)}px tall`);
+  }
+  // No words sit on top of other words.
+  const words = [...document.querySelectorAll(".ap *")].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && getComputedStyle(el).visibility !== "hidden" && !el.closest(".rp-sr-only"));
+  const boxes = words.map((el) => { const r = document.createRange(); r.selectNodeContents(el); return { el, words: el.textContent.trim().slice(0, 30), b: r.getBoundingClientRect() }; }).filter(({ b }) => b.width && b.height);
+  for (let i = 0; i < boxes.length; i += 1) for (let j = i + 1; j < boxes.length; j += 1) {
+    const one = boxes[i], two = boxes[j];
+    if (one.el.contains(two.el) || two.el.contains(one.el)) continue;
+    const across = Math.min(one.b.right, two.b.right) - Math.max(one.b.left, two.b.left), down = Math.min(one.b.bottom, two.b.bottom) - Math.max(one.b.top, two.b.top);
+    if (across > 3 && down > 4) bad.push(`"${one.words}" and "${two.words}" overlap`);
   }
   return [...new Set(bad)].slice(0, 6);
 }, phone);

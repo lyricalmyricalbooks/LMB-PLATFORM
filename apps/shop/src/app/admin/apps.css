@@ -199,3 +199,6 @@
 
 /* The suggestion's place while the apps are read. */
 .ap-hero-wait { background: var(--rp-surface-2); }
+
+/* A thumb needs more than a line of text to press. */
+@media (max-width: 700px) { .ap-notice .rp-link { min-height: 44px; } }
