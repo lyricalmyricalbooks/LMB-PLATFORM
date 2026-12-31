@@ -86,7 +86,7 @@ export function goodsWords(text: string): string {
   // So is "Book a manicure" or "Can we book the whole studio?": a thing is never called "Book a …" or "we book …".
   const kept = text.replace(/\b(b)(ook) (a time|a visit|an appointment)\b/gi, "$1\u0000$2 $3")
     .replace(/\bB(ook) (an?|your|with)\b/g, "B\u0000$1 $2")
-    .replace(/\b(we|you|people|can|to) b(ook) (an?|the|your|it|with|for)\b/gi, "$1 b\u0000$2 $3");
+    .replace(/\b(we|you|I|they|people|clients|can|to) b(ook) (an?|the|your|it|with|for|some|more)\b/gi, "$1 b\u0000$2 $3");
   return GOODS_SWAPS.reduce((out, [from, to]) => out.replace(from, to), kept).replaceAll("\u0000", "");
 }
 
