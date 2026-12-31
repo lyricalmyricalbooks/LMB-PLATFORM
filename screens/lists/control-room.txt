@@ -124,6 +124,7 @@ fold:control-room/ui/joiningUi.js#renderWebsitesWorn/details[cr-row-fold cr-fold
 fold:control-room/ui/launchUi.js#purchase/details[cr-fold-plain]
 fold:control-room/ui/launchUi.js#renderLaunchList/details[cr-fold-plain cr-fold-only]
 fold:control-room/ui/moneyUi.js#renderGoogle/details[cr-row-fold cr-fold-plain]
+fold:control-room/ui/offerUi.js#styleRows/details[cr-row-fold cr-fold-plain]
 fold:control-room/ui/offerUi.js#usedFirst/details[cr-row-fold cr-fold-plain]
 fold:control-room/ui/ownWordsUi.js#ownWordsBox/details[cr-own]
 fold:control-room/ui/rows.js#rows/details[cr-row-fold]

@@ -8,7 +8,11 @@
 /** Each starter's styles, its own style first: the colour across the top of its picture and the ink that reads on it. */
 const DARK_INK = "#1f1e1b";
 const PALE_INK = "#ffffff";
-export const PICTURES = Object.freeze({
+/** The page colour of each colour theme every starter comes in (apps/shop studio/colourThemes.ts). */
+const THEMES = { butter: "#fffcf0", lilac: "#fcfbfe", sky: "#ffffff", peach: "#fffbf7", pistachio: "#fdfef9", rose: "#fffaf8", oat: "#f6f2ea", fog: "#f0f2f3", garden: "#e2f0e7", pine: "#11271f", aubergine: "#1f1125", nightsky: "#0f1a36" };
+/** Roster is one strong colour from edge to edge, so a light theme's strong colour is its page. */
+const STRONG = { butter: "#2440b0", lilac: "#4b5a22", sky: "#bf321b", peach: "#0d5a5b", pistachio: "#6f2957", rose: "#7b1b35", oat: "#5f4930", fog: "#35525f", garden: "#14594a" };
+const OWN = {
   "juniper-slow-season": { terracotta: "#f1f9f8", sage: "#ffffff", night: "#122322", ochre: "#ffffff" },
   "juniper-catalogue": { acid: "#ffffff", blueprint: "#ffffff", night: "#12203c", crimson: "#ffffff" },
   "aurel-editorial": { cobalt: "#f6f6f7", sand: "#ffffff", night: "#141311", oxblood: "#f4f7f8" },
@@ -32,7 +36,8 @@ export const PICTURES = Object.freeze({
   "starter-denim": { indigo: "#f1f2f6", leather: "#ffffff", forest: "#f0f3f0", black: "#15171b" },
   "starter-homeware": { wine: "#ffffff", olive: "#ffffff", harbour: "#ffffff", night: "#191412" },
   "starter-toolroom": { amber: "#ffffff", daylight: "#ffffff", cobalt: "#ffffff", ember: "#141715" },
-});
+};
+export const PICTURES = Object.freeze(Object.fromEntries(Object.entries(OWN).map(([id, own]) => [id, { ...own, ...THEMES, ...(id === "starter-roster" ? STRONG : {}) }])));
 
 const isDark = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

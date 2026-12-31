@@ -10,7 +10,8 @@ describe("starter library", () => {
     const all = libraryEntries(everyone);
     expect(all.map((e) => e.id)).toEqual(STARTER_SITES);
     for (const e of all) {
-      expect(e.styles).toHaveLength(4);
+      expect(e.styles.filter((s) => !s.shared)).toHaveLength(4);
+      expect(e.styles.filter((s) => s.shared)).toHaveLength(12);
       expect(LIBRARY_FRENCH[e.id]?.bestFor, e.id).toHaveLength(e.bestFor.length);
       expect(LIBRARY_FRENCH[e.id].strengths, e.id).toHaveLength(3);
       for (const s of e.styles) expect(COLOUR_FRENCH[s.name], `${e.id} ${s.name}`).toBeTruthy();
@@ -28,7 +29,7 @@ describe("starter library", () => {
     const choice = { ...everyone, hidden: ["juniper-catalogue"], hiddenStyles: ["aurel-editorial/night"] };
     const entries = libraryEntries(choice);
     expect(entries.map((e) => e.id)).not.toContain("juniper-catalogue");
-    expect(entries.find((e) => e.id === "aurel-editorial")!.styles.map((s) => s.id)).toEqual(["cobalt", "sand", "oxblood"]);
+    expect(entries.find((e) => e.id === "aurel-editorial")!.styles.slice(0, 3).map((s) => s.id)).toEqual(["cobalt", "sand", "oxblood"]);
   });
 
   it("reads its address: the library, one starter, or a sample shop", () => {

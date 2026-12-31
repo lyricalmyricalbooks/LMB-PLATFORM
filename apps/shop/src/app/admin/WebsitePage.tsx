@@ -8,10 +8,10 @@ import { demoChoice, demoDesign, demoSnapshot } from "../../demoShop/demoShop";
 import { DEFAULT_SETTINGS } from "../features/site/constants";
 import type { StarterChoice } from "./lookGallery";
 import { DESK, PHONE, storefrontFrame, useFit } from "./ShopPicture";
-import { WebsitePicture } from "./StarterCards";
+import { useColours, WebsitePicture } from "./StarterCards";
 import { goodFor, strengthsOf } from "./studio/starterStrengths";
 import { buildPreviewState, deliverPreviewState } from "./studio/studioWorkflow";
-import { coloursOf, sampleShopUrl, STARTER_BLURB, starterTheme } from "./websiteChoice";
+import { sampleShopUrl, STARTER_BLURB, starterTheme } from "./websiteChoice";
 import "./websites.css";
 
 type Props = {
@@ -55,7 +55,8 @@ export function WebsitePage({ id, style, onStyle, choice, mix, setup, overlay, b
   const [ready, setReady] = useState(false);
   const size = useFit(view, phone ? PHONE : DESK);
   const name = mix?.name ?? starterTheme(id, null)?.name ?? "";
-  const colours = mix ? [] : coloursOf(id, choice);
+  const { colours: offered, shown, left, showAll } = useColours(id, style, choice);
+  const colours = mix ? [] : offered;
   const colour = colours.find((c) => c.id === style)?.name;
   const state = useMemo(() => (setup ? null : mix ? mix.state : sampleShopState(id, style)), [setup, mix, id, style]);
 
@@ -117,12 +118,13 @@ export function WebsitePage({ id, style, onStyle, choice, mix, setup, overlay, b
             <div>
               <h3>Colours</h3>
               <div className="rp-site-colours" role="radiogroup" aria-label={`Colours of ${name}`}>
-                {colours.map((c) => (
+                {shown.map((c) => (
                   <button key={c.id} type="button" role="radio" aria-checked={c.id === style} onClick={() => onStyle?.(c.id)}>
                     <span className="rp-site-pic"><WebsitePicture id={id} style={c.id} name={c.name} phone={false} /></span>{c.name}
                   </button>
                 ))}
               </div>
+              {left > 0 && <button type="button" className="rp-btn rp-btn-secondary" data-more-colours="" onClick={showAll}>Show {left} more colours</button>}
             </div>
           )}
         </div>

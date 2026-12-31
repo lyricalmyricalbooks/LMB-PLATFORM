@@ -95,6 +95,10 @@ export function StudioLook({ design, change, onClose, onOwnSchemes, onEverySetti
     row?.focus();
   }, [view]);
   const { looks, current } = looksFor(design, starterStyles, surfaceIds);
+  const shared = looks.filter(l => l.shared);
+  const [themes, setThemes] = useState(false), goThere = useRef(false);
+  // The button that opened them is gone: the keyboard goes on from their heading.
+  const themesOpened = (el: HTMLElement | null) => { if (el && goThere.current) { goThere.current = false; el.querySelector("h3")?.focus(); } };
   const paletteNow = currentPalette(design), fontsNow = currentPairing(design);
   const logoUrl = typeof design?.logoUrl === "string" ? design.logoUrl : "";
   const [logo, setLogo] = useState<{ of: string; colours: string[] | null } | null>(null);
@@ -137,7 +141,11 @@ export function StudioLook({ design, change, onClose, onOwnSchemes, onEverySetti
 
     {view === "looks" && <>
       <PanelPages label="Look" open={more} onOpen={setMore} />
-      {!more && <LookCards looks={looks} current={current} label="Looks" design={design} change={change} picture={picture} />}
+      {!more && <LookCards looks={looks.filter(l => !l.shared)} current={current} label="Looks" design={design} change={change} picture={picture} />}
+      {!more && shared.length > 0 && (themes || shared.some(l => l.id === current)
+        ? <section className="studio-look-more" ref={themesOpened}><h3 tabIndex={-1}>More colours</h3><LookCards looks={shared} current={current} label="More colours" design={design} change={change} picture={picture} /></section>
+        : <button type="button" className="studio-own-font-add studio-look-all" data-more-colours onClick={() => { goThere.current = true; setThemes(true); }}>
+          <span aria-hidden>{shared.slice(0, 6).map(l => <i key={l.id} style={{ background: `linear-gradient(90deg, ${l.colors.accent} 50%, ${l.colors.paper} 50%)` }} />)}</span>{shared.length} more colours</button>)}
       {more && <nav className="studio-topics" aria-label="More of the look">{rows.map(r => <section key={r.id}>
         <TopicRow group={r} data-look-row={r.id} onClick={() => r.id === "every" ? onEverySetting() : setView(r.id)} /></section>)}</nav>}
     </>}

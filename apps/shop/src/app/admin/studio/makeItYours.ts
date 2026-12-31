@@ -37,7 +37,7 @@ export function starterOf(design: any): { theme: LibraryTheme; style?: string } 
 
 // ---- Colours -------------------------------------------------------------------------------------------------------
 
-export type ColourChoice = { id: string; name: string; swatches: [string, string, string]; style: string; theme: any; yours: boolean };
+export type ColourChoice = { id: string; name: string; swatches: [string, string, string]; style: string; theme: any; yours: boolean; shared?: boolean };
 
 /**
  * The starter's own styles, then (when the logo's colour could be read) the same three styles in the logo's colour. A
@@ -47,9 +47,9 @@ export function colourChoices(design: any, logoColours?: string[] | null): Colou
   const base = starterOf(design)?.theme;
   if (!base) return [];
   const styles = stylesFor(base.id);
-  const own = styles.map((s) => ({ id: s.id, name: s.name, swatches: s.swatches, style: s.id, theme: withStyle(base, s.id), yours: false }));
+  const own = styles.map((s) => ({ id: s.id, name: s.name, swatches: s.swatches, style: s.id, theme: withStyle(base, s.id), yours: false, shared: s.shared }));
   if (!logoColours?.length) return own;
-  const yours = own.flatMap((c) => {
+  const yours = own.filter((c) => !c.shared).flatMap((c) => {
     const theme = withLogoColours(c.theme, logoColours);
     if (theme === c.theme) return [];
     const look = themeLookKeys(theme, {});

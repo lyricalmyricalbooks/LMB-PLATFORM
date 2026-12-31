@@ -65,7 +65,7 @@ describe("Choose your website (one website picker, step 4)", () => {
     const theme: any = (apply.mock.calls[0] as any[])[0];
     expect(theme.id).toBe(id);
     expect(theme.styleId || theme.style || "").not.toBe("");
-    expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ theme: id, style: stylesFor(id).at(-1)!.id }));
+    expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ theme: id, style: stylesFor(id)[3].id }));
     expect(document.querySelector("[data-testid='website-page']")).toBeNull();
   });
 

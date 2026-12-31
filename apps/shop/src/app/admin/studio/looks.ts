@@ -17,6 +17,8 @@ export type Look = {
   button?: Partial<ButtonShape>;
   /** Puts it on every page; missing on the look the owner made, which is already on. */
   apply?: (design: any) => any;
+  /** A colour theme every starter comes in: under "More colours". */
+  shared?: boolean;
 };
 
 const PAIRED: Record<string, [font: string, button: ButtonShape]> = {
@@ -61,7 +63,7 @@ const same = (offered: Look, now: Look) => offered.font === now.font
 export function looksFor(design: any, starterStyles: StarterStyle[] = [], surfaceIds?: string[]): { looks: Look[]; current: string } {
   const starter = starterStyles.length > 1 ? libraryLook(design?.themeBase?.id) : null;
   const offered = starter
-    ? starterStyles.map(s => { const theme = withStyle(starter, s.id); return fromKeys(s.id, s.name, themeLookKeys(theme, {}), d => applyLook(d, theme, surfaceIds)); })
+    ? starterStyles.map(s => { const theme = withStyle(starter, s.id); return { ...fromKeys(s.id, s.name, themeLookKeys(theme, {}), d => applyLook(d, theme, surfaceIds)), shared: s.shared }; })
     : SITE_PALETTES.map((p): Look => {
       const [font, button] = PAIRED[p.id], pair = SITE_FONTS.find(f => f.id === font)!;
       return { id: p.id, name: p.label, colors: { paper: p.bg, second: p.band, ink: p.text, accent: p.accent }, font: pair.heading, weight: pair.headingWeight, button,

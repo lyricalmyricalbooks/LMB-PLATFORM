@@ -24,7 +24,7 @@ export const GUIDED_FEELS: { id: StyleFeel; label: string; blurb: string }[] = [
 
 /** The style of a starter that answers `feel`: the first style listing it, else the starter's own. */
 export function styleForFeel(id: string, feel: StyleFeel, choice?: StarterChoice) {
-  const styles = offeredStyles(id, choice);
+  const styles = offeredStyles(id, choice).filter((s) => !s.shared);
   return styles.find((s) => s.feels.includes(feel)) || styles[0];
 }
 
