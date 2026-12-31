@@ -1,25 +1,19 @@
 [
  {
-  "group": "effects",
-  "groupTitle": "Animations & hover effects",
-  "key": "cardShadowDepth",
-  "label": "Book card shadow",
+  "group": "navlinks",
+  "groupTitle": "Navigation links",
+  "key": "navPlacement",
+  "label": "Category bar position",
   "kind": "select",
-  "defaultValue": "",
-  "where": null,
+  "where": {},
   "need": null,
   "route": "/",
   "overlay": null,
   "device": "desktop",
   "current": null,
   "status": "visible",
-  "value": "medium",
-  "changed": 1,
-  "samples": [
-   [
-    "ARTICLE:279,239,325,394|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0",
-    "ARTICLE:279,239,325,394|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|rgba(0, 0, 0, 0.12) 0px 4px 6px -1"
-   ]
-  ]
+  "value": "below",
+  "changed": 2,
+  "samples": []
  }
 ]
