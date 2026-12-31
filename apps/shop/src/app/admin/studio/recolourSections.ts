@@ -31,6 +31,20 @@ const put = (value: any, [k, ...rest]: string[], next: string): any => {
   return out;
 };
 
+/** Words and their ground move together: where the owner changed one of them and the theme's other half would be hard to
+ * read beside it, both stay as the owner left them. */
+function keepPairs(was: any, now: any): any {
+  if (was === now || !now || typeof now !== "object") return now;
+  const next: any = Array.isArray(now) ? [...now] : { ...now };
+  for (const k of Object.keys(now)) next[k] = keepPairs(was[k], now[k]);
+  for (const [words, ground] of PAIRS) {
+    const ratio = (pair: any) => (HEX.test(pair[words]) && HEX.test(pair[ground]) && contrastRatio(pair[words], pair[ground])) || null;
+    const before = ratio(was), after = ratio(now);
+    if (before && after && after < 4.5 && after < before) { next[words] = was[words]; next[ground] = was[ground]; }
+  }
+  return next;
+}
+
 type Specs = { type: string; settings?: Record<string, any> }[];
 
 /**
@@ -53,7 +67,7 @@ export function carrySectionColours(sections: any[], was: Specs, now: Specs): an
       }
       if (to && String(to).toLowerCase() !== colour) settings = put(settings, path, to);
     }
-    return settings === section.settings ? section : { ...section, settings };
+    return settings === section.settings ? section : { ...section, settings: keepPairs(section.settings, settings) };
   });
   return next.some((s, i) => s !== sections[i]) ? next : sections;
 }
