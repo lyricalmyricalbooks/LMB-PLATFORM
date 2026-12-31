@@ -20,6 +20,7 @@ const ZAP = "https://hooks.zapier.com/hooks/catch/123456/abc12de/";
 const json = (status, body) => new Response(body === undefined ? null : JSON.stringify(body), { status });
 
 function world() {
+  const w = {};
   let time = Date.parse("2026-12-23T12:00:00Z");
   const now = () => new Date(time);
   const pass = (minutes) => { time += minutes * 60_000; };
@@ -30,7 +31,7 @@ function world() {
     list: async (shop, col) => Object.entries(docs(shop, col)).map(([id, data]) => ({ id, data: structuredClone(data) })),
     find: async (shop, col, { where }) => Object.entries(docs(shop, col)).filter(([, d]) => where.every(([f, , v]) => String(d[f] ?? "") >= v)).map(([id, data]) => ({ id, data: structuredClone(data) })),
     // The shop answers a request at once, as its own function does.
-    create: async (shop, path, data) => { const [col, id] = path.split("/"); if (docs(shop, col)[id]) throw new Error("exists"); docs(shop, col)[id] = { ...data, status: "done", result: {} }; },
+    create: async (shop, path, data) => { const [col, id] = path.split("/"); if (docs(shop, col)[id]) throw new Error("exists"); docs(shop, col)[id] = { ...data, ...(w.shopAnswer ?? { status: "done", result: {} }) }; },
   };
   const registry = { getShop: async (id) => ({ pressName: id }), recordEvent: async () => {} };
   const appStore = fakeAppStore();
@@ -58,7 +59,7 @@ function world() {
   const order = (shop, id, more = {}) => { docs(shop, "orders")[id] = { orderId: `NO-${id}`, createdAt: now().toISOString(), paidAt: now().toISOString(), updatedAt: now().toISOString(), paymentStatus: "paid", currency: "CAD", total: 42, subtotal: 37, items: [{ title: "Field *Notes*", quantity: 2, price: 18.5, sku: "FN" }], customer: { name: "Sam Reader", email: "sam@example.com", address: { line1: "1 King St", city: "Toronto", state: "ON", postalCode: "M5V 2T6", country: "CA" } }, ...more }; };
   const reader = (shop, email, more = {}) => { docs(shop, "newsletter")[email] = { email, status: "subscribed", subscribedAt: now().toISOString(), ...more }; };
   const leave = (shop, email) => { docs(shop, "marketing-optout")[optOutId(email)] = { at: now().toISOString() }; };
-  return { now, pass, shops, docs, connectors, alerts, installs, installStores, stores, calls, company, order, reader, leave, appStore };
+  return Object.assign(w, { now, pass, shops, docs, connectors, alerts, installs, installStores, stores, calls, company, order, reader, leave, appStore });
 }
 
 /** MailerLite as its docs describe it. */
@@ -395,13 +396,91 @@ test("readers show as one line a day with how many went, never who, and can't be
   await assert.rejects(w.connectors.again("alpha", "mailerlite"), /go by themselves/);
 });
 
-test("the list stays short: ten that went, and every one still to go up to twenty", () => {
+test("the list stays short: ten that went, and the ones still to go, given up on before waiting", () => {
   let recent = [];
   for (let i = 0; i < 40; i += 1) recent = remember(recent, { key: `s${i}`, state: "sent", at: new Date(1e12 + i * 1000).toISOString() });
-  for (let i = 0; i < 25; i += 1) recent = remember(recent, { key: `f${i}`, state: "failed", at: new Date(1e12 + i).toISOString() });
-  assert.deepEqual([recent.filter((e) => e.state === "sent").length, recent.filter((e) => e.state === "failed").length], [10, 20]);
-  assert.equal(recent[0].key, "s39", "newest first");
-  assert.equal(remember(recent, { key: "f24", state: "sent", at: new Date(2e12).toISOString() }).filter((e) => e.key === "f24").length, 1);
+  for (let i = 0; i < 150; i += 1) recent = remember(recent, { key: `f${i}`, state: "failed", at: new Date(1e12 + i).toISOString() });
+  for (let i = 0; i < 90; i += 1) recent = remember(recent, { key: `w${i}`, state: "waiting", at: new Date(3e12 + i).toISOString() });
+  const count = (state) => recent.filter((e) => e.state === state).length;
+  assert.deepEqual([count("sent"), count("failed"), count("waiting")], [10, 150, 50]);
+  assert.equal(recent[0].key, "w89", "newest first");
+  assert.equal(remember(recent, { key: "f24", state: "sent", at: new Date(4e12).toISOString() }).filter((e) => e.key === "f24").length, 1);
+});
+
+test("a long outage: every order is counted and goes on one press, however many the page lists", async () => {
+  const w = world();
+  await discordOn(w);
+  w.company.answer = () => json(400);
+  for (let i = 0; i < 30; i += 1) { w.order("alpha", `o${i}`); w.pass(1); }
+  for (let i = 0; i < 4; i += 1) await w.alerts.sweep();
+  let state = (await w.connectors.statesFor("alpha")).discord;
+  assert.deepEqual([state.failed, state.recent.length], [30, 20]);
+  w.company.answer = () => json(200, {});
+  state = await w.connectors.again("alpha", "discord");
+  assert.deepEqual([state.said.sent, state.failed], [30, undefined]);
+  assert.equal(new Set(sentTo(w)).size, 30);
+});
+
+test("no answer in the middle of a press: the rest wait for the job, and the app isn't called broken for it", async () => {
+  const w = world();
+  await discordOn(w);
+  w.company.answer = () => json(400);
+  for (const id of ["o1", "o2", "o3", "o4"]) { w.order("alpha", id); w.pass(1); }
+  await w.alerts.sweep();
+  w.company.answer = () => json(503);
+  const before = sentTo(w).length;
+  let state = await w.connectors.again("alpha", "discord");
+  assert.deepEqual([state.said, state.state, state.waiting, state.failed], [{ sent: 0, gone: 0, waiting: 4, failed: 0 }, "working", 4, undefined]);
+  assert.equal(sentTo(w).length - before, 1, "it isn't asked four times in one breath");
+  w.company.answer = () => json(200, {});
+  w.pass(6); await w.connectors.sweep();
+  state = (await w.connectors.statesFor("alpha")).discord;
+  assert.deepEqual([state.waiting, state.count], [undefined, 4]);
+});
+
+test("an order that went while the owner connected again is known to have gone: never sent twice", async () => {
+  const w = world();
+  await discordOn(w);
+  w.company.answer = () => json(503);
+  w.order("alpha", "o1");
+  await w.alerts.sweep();
+  assert.deepEqual(await linesOf(w), [["NO-o1", "waiting"]]);
+  // The job is sending it while the owner pastes the address again.
+  let let_go;
+  const held = new Promise((done) => { let_go = done; });
+  w.company.answer = async (call) => { if (call.body?.embeds) await held; return json(200, { name: "orders" }); };
+  w.pass(6);
+  const job = w.connectors.sweep();
+  await new Promise((done) => setTimeout(done, 20));
+  const again = discordOn(w);
+  let_go();
+  await Promise.all([job, again]);
+  await w.connectors.sweep();
+  const state = (await w.connectors.statesFor("alpha")).discord;
+  assert.deepEqual([await linesOf(w), state.count], [[["NO-o1", "sent"]], 1]);
+
+  // A line left behind (we stopped half-way through writing it down) puts itself right on a press.
+  for (const row of w.stores.rows.links.values()) row.recent[0].state = "failed";
+  const before = sentTo(w).length;
+  w.pass(10 * 1440); await w.connectors.sweep();
+  const said = await w.connectors.again("alpha", "discord");
+  assert.deepEqual([said.said.sent, said.failed, sentTo(w).length - before], [1, undefined, 0]);
+});
+
+test("disconnecting in the middle of a press ends it: nothing is left for the next address", async () => {
+  const w = world();
+  await discordOn(w);
+  w.company.answer = () => json(400);
+  for (const id of ["o1", "o2", "o3"]) { w.order("alpha", id); w.pass(1); }
+  await w.alerts.sweep();
+  w.company.answer = async (call) => { if (call.body?.embeds) await w.connectors.disconnect("alpha", "discord", "o"); return json(503); };
+  await w.connectors.again("alpha", "discord");
+  assert.equal([...w.stores.rows.items.values()].length, 0);
+  w.company.answer = () => json(200, { name: "orders" });
+  w.calls.length = 0;
+  await discordOn(w);
+  w.pass(30); await w.connectors.sweep();
+  assert.deepEqual(sentTo(w).filter((t) => /NO-o/.test(t)), []);
 });
 
 test("Make and Another app: a made-up order checks the address, real ones follow, and Another app's are signed", async () => {
@@ -467,6 +546,35 @@ test("Stallion: a paid order waits there for its label, once, and its own label'
   shipments.push({ tracking_number: "CP123", service: "canada_post.expedited", status: "ready", created_at: w.now().toISOString(), to_address: { postal_code: "m5v2t6" } });
   w.pass(10); await w.connectors.sweep(); await w.connectors.sweep();
   assert.deepEqual(Object.values(w.docs("alpha", "appRequests")).map((r) => [r.op, r.input.orderId, r.input.trackingCarrier, r.input.trackingNumber]), [["order.dispatch", "o1", "Canada Post", "CP123"]]);
+});
+
+test("Stallion: tracking the shop refuses is said, never shown as back, and never sends the parcel again", async () => {
+  const w = world();
+  const orders = [];
+  let shipments = [];
+  w.company.answer = (call) => {
+    const u = new URL(call.url);
+    if (u.pathname.endsWith("/shipments")) return json(200, { data: u.searchParams.has("order_id") ? shipments : [] });
+    if (call.method === "POST") { orders.push({ id: 1, status: "awaiting_shipment", ...call.body }); return json(201, { data: orders.at(-1) }); }
+    return json(200, { data: u.searchParams.has("search") ? orders : [] });
+  };
+  await w.connectors.connect("alpha", "stallion", { key: "t".repeat(40) }, "o");
+  w.pass(1);
+  w.order("alpha", "o1");
+  await w.alerts.sweep();
+  shipments = [{ tracking_number: "CP123", service: "canada_post.expedited", status: "ready", created_at: w.now().toISOString(), to_address: { postal_code: "m5v2t6" } }];
+  // The shop hasn't answered yet: asked again later, nothing said.
+  w.shopAnswer = {};
+  w.pass(10); await w.connectors.sweep();
+  assert.deepEqual(await linesOf(w, "stallion"), [["NO-o1", "sent"]]);
+  Object.assign(Object.values(w.docs("alpha", "appRequests"))[0], { status: "refused", reason: "This order is on hold." });
+  w.pass(10); await w.connectors.sweep();
+  const state = (await w.connectors.statesFor("alpha")).stallion;
+  assert.deepEqual([await linesOf(w, "stallion"), state.failed, state.count], [[["NO-o1", "untracked"]], undefined, 1]);
+  assert.match(state.recent[0].words, /on hold/);
+  assert.match(state.note, /got no tracking/);
+  await assert.rejects(w.connectors.again("alpha", "stallion"), /already gone/);
+  assert.equal(orders.length, 1);
 });
 
 test("Stallion: no answer while an order goes in never makes it twice", async () => {

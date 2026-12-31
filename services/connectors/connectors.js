@@ -53,8 +53,10 @@ export const RETRY_MINUTES = Object.freeze([5, 30, 120, 360, 1080]);
 const MISSES = { readers: 6, send: 3, parcels: 3 };
 const CLAIM_MS = 10 * 60_000;
 const DAY = 86_400_000;
-/** What an app's page lists: the newest that went, and every one still waiting or given up on. */
-const RECENT = { went: 10, left: 20 };
+/** What a link remembers: the newest that went, and the ones still to go, given up on before waiting. */
+const RECENT = { went: 10, left: 200 };
+/** How many still to go an app's page lists; `failed` and `waiting` count them all. */
+const LISTED = 20;
 /** An order nobody sent again leaves the page after this many days. */
 const LEFT_DAYS = 14;
 /** How long "send them all" keeps the owner waiting; the job sends the rest within ten minutes. */
@@ -74,22 +76,26 @@ const shown = (row, nowMs) => (row.recent ?? []).filter((e) => !isLeft(e) || now
 export function remember(recent, entry) {
   const rest = (recent ?? []).filter((e) => e.key !== entry.key);
   const all = [entry, ...rest].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
-  const keep = new Set([...all.filter((e) => !isLeft(e)).slice(0, RECENT.went), ...all.filter(isLeft).slice(0, RECENT.left)]);
+  // One given up on needs the owner; one waiting goes by itself, so it's the first to leave a full list.
+  const left = [...all.filter((e) => e.state === "failed"), ...all.filter((e) => e.state === "waiting")];
+  const keep = new Set([...all.filter((e) => !isLeft(e)).slice(0, RECENT.went), ...left.slice(0, RECENT.left)]);
   return all.filter((e) => keep.has(e));
 }
 
 export function connectorState(name, row, nowMs) {
   const counts = CONNECTORS[name].kind === "readers" ? "readers" : "orders";
   if (!row) return { state: "off", counts };
-  const recent = shown(row, nowMs);
-  const failed = recent.filter((e) => e.state === "failed").length;
-  const waiting = recent.filter((e) => e.state === "waiting").length;
+  const all = shown(row, nowMs);
+  const listed = new Set([...all.filter((e) => e.state === "failed"), ...all.filter((e) => e.state === "waiting")].slice(0, LISTED));
+  const recent = all.filter((e) => !isLeft(e) || listed.has(e));
+  const failed = all.filter((e) => e.state === "failed").length;
+  const waiting = all.filter((e) => e.state === "waiting").length;
   const missed = row.missed && nowMs - Date.parse(row.missed.at) < 7 * DAY ? row.missed : null;
   return {
     state: row.lastProblem ? "fix" : row.stage === "choose" ? "choose" : "working", counts, count: row.count ?? 0, lastAt: row.lastAt ?? null,
     ...(row.account ? { account: row.account } : {}), ...(row.choice ? { choice: row.choice } : {}), ...(row.choices ? { choices: row.choices } : {}),
     ...(row.lastProblem ? { problem: row.lastProblem.words } : {}),
-    ...(missed ? { note: `Order ${missed.orderNumber} didn't go. ${missed.words}` } : {}),
+    ...(missed ? { note: missed.state === "untracked" ? `Order ${missed.orderNumber} got no tracking. ${missed.words}` : `Order ${missed.orderNumber} didn't go. ${missed.words}` } : {}),
     ...(recent.length ? { recent } : {}), ...(failed ? { failed } : {}), ...(waiting ? { waiting } : {}),
   };
 }
@@ -143,9 +149,11 @@ export function createConnectors({
     await links.remove(linkId(name, shopId));
     await items.removeLink(linkId(name, shopId));
   }
+  /** Whether the note is about this very line. One order's payment, parcel and refund are three. */
+  const isAbout = (note, entry) => Boolean(note) && (note.key ? note.key === entry.key : note.orderNumber === entry.number);
   /** One order's line for `recent`, and the note about it gone once it went. */
   const line = (item, state, words) => ({ key: item.key, orderId: item.orderId, number: item.orderNumber, topic: item.topic, state, at: at(), ...(words ? { words } : {}) });
-  const noted = (now_, entry) => ({ ...now_, recent: remember(now_.recent, entry), ...(entry.state !== "failed" && now_.missed?.orderNumber === entry.number ? { missed: null } : {}) });
+  const noted = (now_, entry) => ({ ...now_, recent: remember(now_.recent, entry), ...(!["failed", "untracked"].includes(entry.state) && isAbout(now_.missed, entry) ? { missed: null } : {}) });
   const worked = (row, { count = 0, entry = null, ...more } = {}) => links.update(linkId(row.name, row.shopId), (now_) => ({ ...(entry ? noted(now_, entry) : now_), ...more, count: (now_.count ?? 0) + count, ...(count ? { lastAt: at() } : {}), lastProblem: null, misses: 0 }));
   const failed = (row, error, entry = null) => links.update(linkId(row.name, row.shopId), (before) => {
     const now_ = entry ? noted(before, entry) : before;
@@ -155,12 +163,13 @@ export function createConnectors({
     const tell = error.kind === "stop" || misses >= MISSES[CONNECTORS[row.name].kind];
     return { ...now_, misses, ...(tell ? { lastProblem: { at: now_.lastProblem?.at ?? at(), words: error.message } } : {}) };
   });
-  const missed = (row, item, words) => links.update(linkId(row.name, row.shopId), (now_) => ({ ...noted(now_, line(item, "failed", words)), missed: { at: at(), orderNumber: item.orderNumber, words } }));
+  /** `state`: "failed" never got there; "untracked" did, and only its tracking couldn't come back. */
+  const missed = (row, item, words, state = "failed") => links.update(linkId(row.name, row.shopId), (now_) => ({ ...noted(now_, line(item, state, words)), missed: { at: at(), key: item.key, orderNumber: item.orderNumber, words, state } }));
 
   /** Nothing left to send for this one: it leaves the list. */
   const dropped = (row, key) => links.update(linkId(row.name, row.shopId), (now_) => {
     const gone = (now_.recent ?? []).find((e) => e.key === key);
-    return gone ? { ...now_, recent: now_.recent.filter((e) => e !== gone), ...(now_.missed?.orderNumber === gone.number ? { missed: null } : {}) } : null;
+    return gone ? { ...now_, recent: now_.recent.filter((e) => e !== gone), ...(isAbout(now_.missed, gone) ? { missed: null } : {}) } : null;
   });
 
   // ── Orders ──
@@ -188,6 +197,14 @@ export function createConnectors({
       return "sent";
     } catch (error) {
       if (!(error instanceof ConnectorError)) throw error;
+      const current = await links.get(linkId(row.name, row.shopId));
+      if (!current) { await mine.remove(item.key); return "waiting"; }
+      if (current.sealed !== row.sealed) {
+        // The owner connected again while this was on its way: the old details' answer says nothing, so it goes with the new ones.
+        await mine.put(item.key, { ...item, tries: 0, status: "waiting", claimedTo: null, nextAt: at() });
+        await links.update(linkId(row.name, row.shopId), (now_) => noted(now_, line(item, "waiting")));
+        return "waiting";
+      }
       const tries = item.tries + 1;
       const last = error.kind === "refused" || tries > RETRY_MINUTES.length;
       await mine.put(item.key, { ...item, tries, status: last ? "failed" : "waiting", claimedTo: null, nextAt: last ? null : later(RETRY_MINUTES[tries - 1] * 60_000) });
@@ -293,9 +310,9 @@ export function createConnectors({
       if (CONNECTORS[row.name].kind === "parcels" && !toPack(answer.body.order)) { await mine.put(item.key, { ...claimed, status: "skipped", nextAt: null, claimedTo: null }); await dropped(row, item.key); continue; }
       if (await deliver(row, claimed, answer.body.order) === "sent") summary.orders += 1;
     }
-    // Sent orders are only kept long enough to know a repeated alert.
+    // Kept as long as the page can offer to send one again, so an order that went is always known to have gone.
     if (CONNECTORS[row.name].kind === "send" && !(now().getTime() - Date.parse(row.tidiedAt ?? row.connectedAt) < DAY)) {
-      const old = new Date(now().getTime() - 7 * DAY).toISOString();
+      const old = new Date(now().getTime() - LEFT_DAYS * DAY).toISOString();
       for (const status of ["sent", "failed"]) for (const item of await mine.listByStatus(status)) if ((item.sentAt ?? item.createdAt) < old) await mine.remove(item.key);
       await links.update(linkId(row.name, row.shopId), (now_) => ({ ...now_, tidiedAt: at() }));
     }
@@ -309,8 +326,12 @@ export function createConnectors({
       if (!found) continue;
       const answer = await call("POST", `${V1}/orders/${encodeURIComponent(item.orderId)}/fulfillment`, { trackingCarrier: found.carrier, trackingNumber: found.number, shipped: true }, `stallion-${item.orderId}`);
       if (answer.status === 401) throw new Removed();
-      if (answer.status === 200 || answer.status === 202) { await mine.put(item.key, { ...item, status: "sent", trackedAt: at() }); await worked(row, { entry: line(item, "tracked") }); summary.tracked += 1; }
-      else if (answer.status < 500 && answer.status !== 429) { await mine.put(item.key, { ...item, status: "failed" }); await missed(row, item, "Its tracking number couldn't be added. Add it on the order's page."); }
+      // The shop hasn't said yet: asked again next time, with the same key, so nothing happens twice.
+      if (answer.status === 202) continue;
+      const request = answer.body?.request;
+      if (answer.status === 200 && request?.status === "refused") { await mine.put(item.key, { ...item, status: "untracked" }); await missed(row, item, `Your shop said no to its tracking number. ${request.reason ? `${String(request.reason).slice(0, 200)} ` : ""}Look at the order's page.`, "untracked"); continue; }
+      if (answer.status === 200) { await mine.put(item.key, { ...item, status: "sent", trackedAt: at() }); await worked(row, { entry: line(item, "tracked") }); summary.tracked += 1; }
+      else if (answer.status < 500 && answer.status !== 429) { await mine.put(item.key, { ...item, status: "untracked" }); await missed(row, item, "Its tracking number couldn't be added. Add it on the order's page.", "untracked"); }
     }
     if (row.lastProblem || row.misses) await worked(row);
   }
@@ -359,13 +380,15 @@ export function createConnectors({
     const choice = choices ? choices.find((c) => c.id === before?.choice?.id) ?? (choices.length === 1 ? choices[0] : null) : null;
     // Another list, or another account, starts from the beginning.
     const same = Boolean(before) && (!choices || (choice && choice.id === before.choice?.id));
-    if (before && !same) await items.removeLink(id);
+    // A new connection starts clean, whatever a send still on its way left behind when the last one ended.
+    if (!same) await items.removeLink(id);
     const row = {
       name, shopId, connectedAt: before?.connectedAt ?? at(), ...(same ? before : { count: 0, lastAt: null, cursors: {} }),
       sealed: seal(ownApps.sealKeyOf(ownOf(name)), id, { details, appKey }), account, connectedBy: String(by ?? "").slice(0, 200), updatedAt: at(), lastProblem: null, misses: 0,
       stage: choices && !choice ? "choose" : "connected", ...(choices ? { choice, choices, choicesAt: at() } : {}),
     };
-    await links.put(id, row);
+    // What went, or didn't, while the company was being asked stays as it was written.
+    if (!same || !(await links.update(id, (now_) => ({ ...row, count: now_.count ?? 0, lastAt: now_.lastAt ?? null, recent: now_.recent ?? [], missed: now_.missed ?? null, ...(now_.cursors ? { cursors: now_.cursors } : {}) })))) await links.put(id, row);
     // It works again: orders waiting for a later try go with the next run, in a few minutes.
     if (same && app.kind !== "readers") {
       const mine = itemsOf(row);
@@ -378,13 +401,21 @@ export function createConnectors({
   const fresh = (before, entry, more) => (before && (before.claimedTo > at() || !["waiting", "failed", "skipped"].includes(before.status)) ? null
     : { ...(before ?? { topic: entry.topic, orderId: entry.orderId, orderNumber: entry.number, createdAt: at() }), status: "waiting", tries: 0, claimedTo: null, ...more });
 
+  /** What became of one that can't be claimed. One that went is written so, whatever its line said. */
+  async function gone(row, entry) {
+    const item = await itemsOf(row).get(entry.key);
+    if (!["sent", "open", "untracked"].includes(item?.status)) return "waiting";
+    await links.update(linkId(row.name, row.shopId), (now_) => noted(now_, { ...line(item, "sent"), at: item.sentAt ?? at() }));
+    return "sent";
+  }
+
   /** Sends one order again now, for the owner who is waiting. Throws when it can't be tried at all. */
   async function sendAgain(row, entry, call) {
     const mine = itemsOf(row);
     // The item is tidied away after a week; its line on the page still says which order it was.
     const claimed = await mine.update(entry.key, (before) => fresh(before, entry, { nextAt: later(CLAIM_MS), claimedTo: later(CLAIM_MS) }));
     // Already on its way, from here or from the job, or it went meanwhile.
-    if (!claimed) return ["sent", "open"].includes((await mine.get(entry.key))?.status) ? "sent" : "waiting";
+    if (!claimed) return gone(row, entry);
     const free = (more) => mine.put(entry.key, { ...claimed, claimedTo: null, ...more });
     let answer;
     try { answer = await call("GET", `${V1}/orders/${encodeURIComponent(entry.orderId)}`); } catch (error) { await free({ nextAt: at() }); throw error; }
@@ -431,7 +462,7 @@ export function createConnectors({
       const choice = choices.find((c) => c.id === wanted);
       if (!choice) throw new SignupError(400, "Pick one from the list.");
       const moved = row.choice?.id !== choice.id;
-      const next = await links.update(linkId(name, shopId), (now_) => ({ ...now_, stage: "connected", choice, choices, choicesAt: at(), updatedAt: at(), lastProblem: null, misses: 0, ...(moved ? { cursors: {}, count: 0, lastAt: null } : {}) }));
+      const next = await links.update(linkId(name, shopId), (now_) => ({ ...now_, stage: "connected", choice, choices, choicesAt: at(), updatedAt: at(), lastProblem: null, misses: 0, ...(moved ? { cursors: {}, count: 0, lastAt: null, recent: [], missed: null } : {}) }));
       if (!next) throw new SignupError(404, `Connect ${CONNECTORS[name].title} first.`);
       if (moved) await items.removeLink(linkId(name, shopId));
       return connectorState(name, next, now().getTime());
@@ -449,24 +480,32 @@ export function createConnectors({
     async again(shopId, name, key) {
       const row = await linked(shopId, name);
       if (CONNECTORS[name].kind === "readers") throw new SignupError(400, "Readers go by themselves. There's nothing to send again.");
+      const mine = itemsOf(row);
+      const left = shown(row, now().getTime()).filter(isLeft);
+      // "Send them all" means all: a very long list drops its oldest lines, the items are still here (never one that already has a parcel).
+      if (!key) for (const item of await mine.listByStatus("failed")) if (!item.number && !left.some((e) => e.key === item.key)) left.push(line(item, "failed"));
       // The oldest first, as they were paid.
-      const left = shown(row, now().getTime()).filter(isLeft).reverse();
-      const wanted = key ? left.filter((e) => e.key === key) : left;
+      const wanted = (key ? left.filter((e) => e.key === key) : left).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
       if (!wanted.length) throw new SignupError(404, "That order has already gone.");
       const call = callOf(open(row).appKey);
       const started = Date.now();
       const said = { sent: 0, gone: 0, waiting: 0, failed: 0 };
+      let busy = false;
       for (const entry of wanted) {
-        if (Date.now() - started > AGAIN_MS) {
-          if (await itemsOf(row).update(entry.key, (was) => fresh(was, entry, { nextAt: at() }))) await links.update(linkId(name, shopId), (was) => noted(was, line({ key: entry.key, orderId: entry.orderId, orderNumber: entry.number, topic: entry.topic }, "waiting")));
-          said.waiting += 1;
-          continue;
-        }
         const now_ = await links.get(linkId(name, shopId));
         // Disconnected, or connected again with other details, while this ran: the rest is the new connection's.
         if (!now_ || now_.sealed !== row.sealed) break;
+        if (busy || Date.now() - started > AGAIN_MS) {
+          // The job takes the rest. The line first, so a send that finishes in between has the last word.
+          await links.update(linkId(name, shopId), (was) => noted(was, { key: entry.key, orderId: entry.orderId, number: entry.number, topic: entry.topic, state: "waiting", at: at() }));
+          const how = (await mine.update(entry.key, (was) => fresh(was, entry, { nextAt: at() }))) ? "waiting" : await gone(now_, entry);
+          said[how] += 1;
+          continue;
+        }
         const how = await sendAgain(now_, entry, call);
         said[how === "skipped" ? "failed" : how] += 1;
+        // No answer from the company or the shop just now: asking for the rest in the same breath only makes it look broken.
+        busy = how === "waiting";
       }
       return { ...connectorState(name, await links.get(linkId(name, shopId)), now().getTime()), said };
     },

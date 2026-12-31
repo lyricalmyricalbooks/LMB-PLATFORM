@@ -27,6 +27,7 @@ import { AlertsPill, useAlertDismissals, visibleAlerts } from "./AdminAlerts.tsx
 import { AdminPageBoundary } from "./AdminPageBoundary";
 import { shopErrorAlert, shopErrorRows } from "./shopErrors";
 import { createAppTrouble, type AppInTrouble } from "./appTrouble";
+import { APPS_CHANGED } from "./appActivity";
 import { appAlert, backupAlert, billHeadsUpAlert, storageCostAlert, buildAdminAlerts, cardAccountAlert, checkFailedAlert, inventoryLinkAlerts, lowStockAlert, settingsAlerts, type AdminAlert, type AlertRoute } from "./adminAlerts";
 import { lowStockThreshold, runningLow, type LowRow } from "./inventoryInsights";
 import type { PlatformPaymentsAnswer } from "./platformPayments";
@@ -535,6 +536,20 @@ export function Dashboard() {
   const appTrouble = useRef(createAppTrouble());
   const watchApps = useRef(false);
   watchApps.current = runsOnColophon() && !features.off.includes("apps") && !features.off.includes("applog");
+  // Only an owner can fix an app or send again, so staff aren't told to.
+  const readApps = async (again: boolean): Promise<AppInTrouble[]> => {
+    if (!watchApps.current || (await adminApi.myRole().catch(() => null)) === "staff") return [];
+    return appTrouble.current.read({ again });
+  };
+  // Fixed, sent again or disconnected on Settings › Apps: the alert follows at once instead of within the hour.
+  useEffect(() => {
+    const on = () => void readApps(true).then((apps) => {
+      const data = peekOrders();
+      if (alertInputs.current) { alertInputs.current.apps = apps; if (data) showAlerts(data); }
+    });
+    window.addEventListener(APPS_CHANGED, on);
+    return () => window.removeEventListener(APPS_CHANGED, on);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Running low, size by size (products round two, step 16): the products are read at most every 15 minutes for it.
   const lowRead = useRef<{ at: number; rows: LowRow[] } | null>(null);
   const readLow = async (): Promise<LowRow[]> => {
@@ -581,7 +596,7 @@ export function Dashboard() {
             // Cards through Colophon: is anything on the press's Stripe account past its deadline? (plan 7.9)
             platformCardsProvider() === "stripe" ? adminApi.platformPayments("status").catch((e) => { if (e?.code !== "no_account") failedParts.push("your card account"); return null; }) : Promise.resolve(null),
             readLow().catch(() => { failedParts.push("your stock"); return lowRead.current?.rows || []; }),
-            watchApps.current ? appTrouble.current.read({ again: maxAgeMs === 0 }) : Promise.resolve([]),
+            readApps(maxAgeMs === 0),
           ]);
           if (!alive) return;
           alertInputs.current = { webhook, emailLog, backup, linkState, shopErrors, cardAccount, failedParts, low, apps };

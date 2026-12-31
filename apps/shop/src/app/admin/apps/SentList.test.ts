@@ -11,6 +11,7 @@ describe("what an app got", () => {
     expect(sentWords({ ...order, state: "sent", topic: "orders/refunded" }).note).toBe("Refund sent 35 minutes ago");
     expect(sentWords({ ...order, state: "failed", words: "It has no full shipping address." }).note).toBe("It has no full shipping address.");
     expect(sentWords({ ...order, state: "tracked" }).note).toBe("Tracking came back 35 minutes ago");
+    expect(sentWords({ ...order, state: "untracked", words: "Your shop said no to its tracking number." }).note).toBe("Your shop said no to its tracking number.");
     expect(sentWords({ key: "r", state: "sent", at, readers: 1 }).title).toBe("1 new reader");
   });
   it("counts what's left, and says what sending again came to", () => {

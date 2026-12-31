@@ -228,6 +228,25 @@ describe("Settings › Apps", () => {
     expect(page()).toContain("It's working");
   });
 
+  it("reads the list again when the answer never came back, tells the alert to look, and counts what it doesn't list", async () => {
+    let anyapp: any = { state: "working", counts: "orders", count: 4, failed: 3, recent: [line("1042", "failed")] };
+    let told = 0;
+    const on = () => { told += 1; };
+    window.addEventListener("colophon-apps-changed", on);
+    const { api } = apiWith({
+      connections: async () => ({ anyapp }),
+      again: async () => { anyapp = { state: "working", counts: "orders", count: 7, recent: [line("1042", "sent")] }; throw new Error("The platform didn't answer."); },
+    });
+    await show(api, { open: "anyapp" });
+    expect(page()).toContain("And 2 more still to go.");
+    expect(told).toBe(0);
+    await click(byText("button", "Send all 3 again"));
+    expect(page()).toContain("The platform didn't answer.");
+    expect(page()).toContain("It's working");
+    expect(told).toBe(1);
+    window.removeEventListener("colophon-apps-changed", on);
+  });
+
   it("says what waits while an app is stopped, and offers no sending until it's connected again", async () => {
     await show(apiWith({ connections: async () => ({ discord: { state: "fix", counts: "orders", count: 9, problem: "Gone.", failed: 1, waiting: 2, recent: [line("1042", "failed"), line("1043", "waiting"), line("1044", "waiting")] } }) }).api, { open: "discord" });
     expect(page()).toContain("3 orders are still to go. Connect it again, then send them from here.");

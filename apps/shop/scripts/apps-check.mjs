@@ -121,6 +121,12 @@ const runs = [];
 for (const size of ["computer", "phone"]) {
   runs.push(["store", size, "page=settings/apps", store], ["trouble", size, "page=settings/apps/connected&pasted=on", trouble], ["connect", size, "page=settings/apps/discord", connect],
     ["activity", size, "page=settings/apps/activity&pasted=on", async ({ check, shot, says }) => { check(await says("Got order"), "what apps got is in Activity"); await shot("activity"); }],
+    ["chat", size, "page=settings/apps/tawk&pasted=on&banner=off", async ({ check, shot, press, button, says }) => {
+      check(await says("Your cookie banner is off"), "chat says why it isn't running");
+      await shot("quiet");
+      await press(button("Turn the cookie banner on"));
+      check(await says("It's on"), "one press puts it right");
+    }],
     ["store-night", size, "page=settings/apps&pasted=on", async ({ shot }) => { await shot("store"); }],
     ["empty", size, "page=settings/apps/connected&apps=none&gstate=ready", async ({ check, shot, says }) => { check(await says("No apps yet"), "an empty list says so"); await shot("empty"); }]);
 }

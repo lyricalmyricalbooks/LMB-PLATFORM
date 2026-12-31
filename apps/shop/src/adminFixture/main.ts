@@ -14,6 +14,9 @@ import { inventoryLinkApi } from "../app/admin/inventoryLinkApi";
 import { addressKey } from "../app/admin/fulfillment";
 import { googleConnectApi, readGoogleStatus } from "../app/admin/googleConnect";
 import { appsApi } from "../app/admin/appActivity";
+import { adPixelsApi } from "../app/admin/AdPixelsCard";
+import { clarityApi } from "../app/admin/clarityAdmin";
+import { tawkApi } from "../app/admin/tawkAdmin";
 import { loadStockroom, stockroomApi, type StockroomRecords } from "../app/admin/stockroom/stockroomData";
 import { MemoryStockroom } from "../app/admin/stockroom/stockroomMemory";
 import { createStockroomWriter, stockroomWriteApi } from "../app/admin/stockroom/stockroomWrite";
@@ -2149,6 +2152,19 @@ if (/page=stockroom(\/|%2F)backups/.test(window.location.search)) {
     return { sent: left.length, gone: 0, waiting: 0, failed: 0 };
   };
   appsApi.disconnect = async (app) => { pasted[app] = { state: "off" }; };
+  // The IDs kept in the shop's own settings: none on, or chat with ?pasted=on. ?banner=off has the cookie banner off too.
+  const publicIds = { tawk: running ? "64f0a1b2c3d4e5f6a7b8c9d0/1h9abcdef" : "", clarity: "", ads: {} as Record<string, string> };
+  tawkApi.load = async () => publicIds.tawk;
+  tawkApi.save = async (chat) => { publicIds.tawk = chat; };
+  clarityApi.load = async () => publicIds.clarity;
+  clarityApi.save = async (id) => { publicIds.clarity = id; };
+  adPixelsApi.load = async () => ({ ...publicIds.ads }) as any;
+  adPixelsApi.save = async (company, value) => { publicIds.ads[company] = value; };
+  if (new URLSearchParams(location.search).get("banner") === "off") {
+    let banner = false;
+    (adminApi as any).getLiveDesign = async () => ({ showCookieBanner: banner });
+    (adminApi as any).turnOnCookieBanner = async () => { banner = true; };
+  }
   appsApi.phrase = async () => "made-up-phrase-3f9a1c7e";
   let installed = none ? [] : [{ ...store[0], installedAt: "2026-11-02T10:00:00Z", installedBy: "owner@example.com" }, { ...store.at(-1)!, installedAt: "2026-11-03T10:00:00Z", installedBy: "owner@example.com" }];
   const categories = [["orders-shipping", "Orders and shipping"], ["marketing", "Marketing and email"], ["accounting", "Accounting and taxes"], ["other", "Something else"]].map(([id, name]) => ({ id, name }));

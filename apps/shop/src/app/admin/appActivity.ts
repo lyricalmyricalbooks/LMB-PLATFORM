@@ -60,14 +60,17 @@ export type AppConnection = {
   account?: string; choice?: { id: string; name: string } | null; choices?: Array<{ id: string; name: string }>;
   /** One order that didn't go, while everything else works. */
   note?: string;
-  /** What it got lately, newest first, and every order still to go (services/connectors/connectors.js `remember`). */
+  /** What it got lately, newest first, with up to 20 still to go (`failed` and `waiting` count them all; services/connectors/connectors.js `remember`). */
   recent?: SentLine[];
   /** Orders given up on until the owner sends them again, and ones waiting for the next try. */
   failed?: number; waiting?: number;
 };
+/** Fired after an owner connects, fixes, sends again or disconnects, so the alert about it goes or comes at once (Dashboard.tsx). */
+export const APPS_CHANGED = "colophon-apps-changed";
+
 /** One order an app got or didn't, or how many readers went that day. Never what was bought or by whom. */
 export type SentLine = {
-  key: string; state: "sent" | "waiting" | "failed" | "tracked"; at: string;
+  key: string; state: "sent" | "waiting" | "failed" | "tracked" | "untracked"; at: string;
   orderId?: string; number?: string; topic?: string; words?: string; readers?: number;
 };
 /** What "Send again" did, order by order. */

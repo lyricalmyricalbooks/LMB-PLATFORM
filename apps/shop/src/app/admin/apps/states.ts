@@ -2,7 +2,7 @@
 // not ready yet. Each kind of app keeps its own record: the platform's connections (`apps.connections` on the store door),
 // the Google link, the IDs in settings/website, Shippo and QuickBooks. This is the one place that reads them all, so the store
 // cards, the Connected list and an app's own page always agree.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adPixelsApi } from "../AdPixelsCard";
 import { clarityApi } from "../clarityAdmin";
 import { tawkApi } from "../tawkAdmin";
@@ -158,11 +158,15 @@ export const asListed = (entry: AppEntry, state: AppState | undefined): AppEntry
 
 function useRead<T>(read: () => Promise<T>): [Load<T>, () => Promise<void>, (value: T) => void] {
   const [load, setLoad] = useState<Load<T>>({ state: "loading" });
+  // Only the newest read counts: a slow older answer never replaces it.
+  const latest = useRef(0);
   const run = useCallback(() => {
-    return read().then((value) => setLoad({ state: "ready", value }), (e: any) => setLoad({ state: "failed", off: e?.code === "not_available" }));
+    const mine = ++latest.current;
+    const keep = (next: Load<T>) => { if (mine === latest.current) setLoad(next); };
+    return read().then((value) => keep({ state: "ready", value }), (e: any) => keep({ state: "failed", off: e?.code === "not_available" }));
   }, [read]);
   useEffect(() => { void run(); }, [run]);
-  return [load, run, (value) => setLoad({ state: "ready", value })];
+  return [load, run, (value) => { latest.current += 1; setLoad({ state: "ready", value }); }];
 }
 
 export const readIds = async (): Promise<PublicIds> => {

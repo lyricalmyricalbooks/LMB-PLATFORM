@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
 import { DataTable, EmptyState, PageBadge, SecondaryButton, StatusBadge, TabPanel, Tabs, useConfirm, type Column } from "./riso/components";
-import { ACTIVITY_LIMIT, addAddress, appsApi, type ActivityRow, type AppConnection, type AppsApi } from "./appActivity";
+import { ACTIVITY_LIMIT, APPS_CHANGED, addAddress, appsApi, type ActivityRow, type AppConnection, type AppsApi } from "./appActivity";
 import { adPixelsApi } from "./AdPixelsCard";
 import { clarityApi, clarityUrls, cleanClarityId } from "./clarityAdmin";
 import { PicName } from "./riso/board";
@@ -60,7 +60,7 @@ export function sentRows(states: AppStates): ActivityRow[] {
   return CATALOG.flatMap((a) => (states[a.id]?.connection?.recent ?? []).map((line): ActivityRow => {
     const { title, note } = sentWords(line);
     return {
-      id: `${a.id}-${line.key}`, app: a.name, when: line.at, reason: line.state === "failed" ? note : "",
+      id: `${a.id}-${line.key}`, app: a.name, when: line.at, reason: line.state === "failed" || line.state === "untracked" ? note : "",
       what: line.state === "tracked" ? `Brought back the tracking for ${title.toLowerCase()}` : `Got ${title[0].toLowerCase()}${title.slice(1)}`,
       state: line.state === "failed" ? "missed" : line.state === "waiting" ? "waiting" : "done",
     };
@@ -128,6 +128,8 @@ export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quick
   const back = () => go(place.current.tab);
   const log = !useAdminFeatures().off.includes("applog");
   const { states, platform, ids, idsFailed, setIds, reloadIds, bannerIsOn, reloadPlatform, reloadShippo, others, checking } = useAppStates({ api, quickbooks: quickbooks?.status, shippo: shippoStatus, design: liveDesign, servicesOnly, log });
+  // After anything an owner does to an app: this page and the alert about it both look again.
+  const changed = async () => { await reloadPlatform(); window.dispatchEvent(new Event(APPS_CHANGED)); };
   const photo = useProductPhoto();
   const [confirm, confirmDialog] = useConfirm();
 
@@ -140,7 +142,7 @@ export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quick
     if (!back.ticket) { setArrived({ app: app.id, busy: false, problem: back.denied ? `Nothing was connected, because ${app.name} was told no. Try again when you're ready.` : `${app.name} didn't finish the sign-in. Try again.` }); return; }
     setArrived({ app: app.id, busy: true, problem: "" });
     api.finish(app.id, back.ticket)
-      .then(async (now) => { toast.success(now?.state === "choose" ? `${app.name} is connected. One more step.` : `${app.name} is connected`); await reloadPlatform(); setArrived({ app: "", busy: false, problem: "" }); })
+      .then(async (now) => { toast.success(now?.state === "choose" ? `${app.name} is connected. One more step.` : `${app.name} is connected`); await changed(); setArrived({ app: "", busy: false, problem: "" }); })
       .catch((e) => setArrived({ app: app.id, busy: false, problem: e?.message || `${app.name} didn't finish the sign-in. Try again.` }));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -207,27 +209,29 @@ export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quick
       const installed = state?.installed;
       return {
         ...(app ? { open: { label: installed ? `Open ${entry.name} settings` : `Connect ${entry.name}`, outside: true, onClick: () => window.open(addAddress(app, shopId), "_blank", "noopener") } } : {}),
-        ...(installed ? { disconnect: () => off(entry.name, async () => { await api.remove(installed.appId); reloadPlatform(); }, entry) } : {}),
+        ...(installed ? { disconnect: () => off(entry.name, async () => { await api.remove(installed.appId); void changed(); }, entry) } : {}),
       };
     }
     if (entry.connect === "paste") {
       const id = entry.id;
       const connected = async (now: AppConnection) => {
         toast.success(now?.state === "choose" ? `${entry.name} is connected. One more step.` : `${entry.name} is connected`);
-        await reloadPlatform();
+        await changed();
       };
       return {
         connect: async (values) => { await connected(await api.connect(id, values)); },
         ...(state?.connection?.signIn ? { signIn: async () => { openSignIn(await api.signIn(id, returnAddress(id))); } } : {}),
-        ...(entry.choose ? { choose: async (choice) => { await api.choose(id, choice); toast.success("Saved"); await reloadPlatform(); } } : {}),
-        ...(entry.test ? { test: () => api.test(id) } : {}),
+        ...(entry.choose ? { choose: async (choice) => { await api.choose(id, choice); toast.success("Saved"); await changed(); } } : {}),
+        ...(entry.test ? { test: async () => { await api.test(id); await changed(); } } : {}),
         ...(log && state?.connection?.counts !== "readers" ? { again: async (key) => {
-          const { ok, words } = againWords(await api.again(id, key), entry.name);
-          (ok ? toast.success : toast.error)(words);
-          await reloadPlatform();
+          // Some may have gone even when the answer didn't come back, so the list is read again either way.
+          try {
+            const { ok, words } = againWords(await api.again(id, key), entry.name);
+            (ok ? toast.success : toast.error)(words);
+          } finally { await changed(); }
         } } : {}),
         ...(id === "anyapp" ? { phrase: () => api.phrase(id) } : {}),
-        disconnect: () => off(entry.name, async () => { await api.disconnect(id); await reloadPlatform(); }, entry),
+        disconnect: () => off(entry.name, async () => { await api.disconnect(id); await changed(); }, entry),
       };
     }
     return {};
@@ -257,7 +261,7 @@ export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quick
       <div className="ap">
         <PageBadge beta />
         <OtherAppPage app={store ?? installed!} installed={Boolean(installed)} addAddress={store && addAddress(store, shopId)} backTo={TAB_NAMES[place.current.tab]} onBack={back}
-          onRemove={async () => { await off((store ?? installed!).name, async () => { await api.remove(here); reloadPlatform(); }); }} />
+          onRemove={async () => { await off((store ?? installed!).name, async () => { await api.remove(here); void changed(); }); }} />
         {confirmDialog}
       </div>
     );

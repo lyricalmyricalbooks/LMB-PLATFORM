@@ -1,6 +1,6 @@
 // What an app got lately, on its page: each order (or each day's new readers), whether it went, and Send again beside the
 // ones that didn't. Order numbers only: the platform keeps nothing about what was bought or by whom.
-import { Check, Clock3, CornerUpLeft, X } from "lucide-react";
+import { Check, Clock3, CornerUpLeft, TriangleAlert, X } from "lucide-react";
 import { SecondaryButton } from "../riso/components";
 import type { AppConnection, SentAgain, SentLine } from "../appActivity";
 import { ago } from "./states";
@@ -20,6 +20,7 @@ export function sentWords(line: SentLine): { title: string; note: string } {
   const title = `Order ${line.number ?? line.orderId ?? ""}`.trim();
   if (line.state === "failed") return { title, note: line.words || "It didn't go." };
   if (line.state === "waiting") return { title, note: "Waiting to be tried again, by itself" };
+  if (line.state === "untracked") return { title, note: line.words || "It got there, but no tracking came back." };
   if (line.state === "tracked") return { title, note: `Tracking came back ${when}` };
   return { title, note: `${WENT[line.topic ?? ""] ?? "Sent"} ${when}` };
 }
@@ -35,7 +36,7 @@ export function againWords(said: SentAgain, name: string): { ok: boolean; words:
   return { ok: !said.failed, words: parts.join(" ") };
 }
 
-const MARK = { sent: { icon: Check, label: "Sent" }, tracked: { icon: CornerUpLeft, label: "Tracking" }, waiting: { icon: Clock3, label: "Waiting" }, failed: { icon: X, label: "Didn't go" } };
+const MARK = { sent: { icon: Check, label: "Sent" }, tracked: { icon: CornerUpLeft, label: "Tracking" }, waiting: { icon: Clock3, label: "Waiting" }, failed: { icon: X, label: "Didn't go" }, untracked: { icon: TriangleAlert, label: "No tracking" } };
 
 export function SentList({ connection, busy, onAgain }: {
   connection: AppConnection;
@@ -48,6 +49,7 @@ export function SentList({ connection, busy, onAgain }: {
   if (!lines.length) return null;
   // The ones that didn't go come first: they're the ones to act on.
   const ordered = [...lines.filter((l) => l.state === "failed"), ...lines.filter((l) => l.state === "waiting"), ...lines.filter((l) => !isLeft(l))];
+  const more = leftOver(connection) - lines.filter(isLeft).length;
   return (
     <section className="ap-tile-card ap-sent" aria-label="What it got lately">
       <h2>What it got lately</h2>
@@ -67,6 +69,7 @@ export function SentList({ connection, busy, onAgain }: {
           );
         })}
       </ul>
+      {more > 0 && <p className="ap-line">And {more} more still to go.</p>}
     </section>
   );
 }
