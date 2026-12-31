@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Online store with websites that open in the list (the control room's trywebsites, off to start).
+// Online store with websites that open in the list (the control room's trywebsites).
 import { act, createElement as h } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,7 +40,7 @@ let root: Root | null = null;
 let phone = false;
 beforeEach(() => {
   store.draft = gallery(); store.savedThemes = []; store.published = []; store.publishFails = false; store.sampleFails = false; store.open = false; store.readFails = false; store.rev = 1; phone = false;
-  vi.spyOn(featuresData, "watch").mockImplementation((tell) => { tell({ on: ["trywebsites"] }); return () => {}; });
+  vi.spyOn(featuresData, "watch").mockImplementation((tell) => { tell({}); return () => {}; });
   (window as any).matchMedia = (q: string) => ({ matches: phone && q.includes("max-width"), addEventListener() {}, removeEventListener() {} });
 });
 afterEach(() => { act(() => root?.unmount()); root = null; document.body.innerHTML = ""; vi.restoreAllMocks(); vi.useRealTimers(); delete (window as any).matchMedia; });
@@ -244,9 +244,10 @@ describe("trying a website in the list", () => {
     expect(document.querySelector("dialog")!.getAttribute("aria-label")).toBe("Your shop");
   });
 
-  it("is off until the control room says so", async () => {
-    vi.mocked(featuresData.watch).mockImplementation((tell) => { tell({}); return () => {}; });
+  it("goes back to pictures that open on a page of their own when the control room turns it off", async () => {
+    vi.mocked(featuresData.watch).mockImplementation((tell) => { tell({ off: ["trywebsites"] }); return () => {}; });
     await mount();
+    expect(document.querySelector(".rp-live")).toBeNull();
     expect(larder()).toBeUndefined();
     expect(document.querySelector(".rp-site-madefor")).toBeNull();
     await click(button("Open Larder"));

@@ -2,7 +2,8 @@
 // every website as a preview with its colours, Mix your own last. A picture opens the website's own page
 // (WebsitePage.tsx), and Use this website puts it in the draft that waits under the live one (DesignHome.tsx).
 // With `inPlace` (the control room's trywebsites, 27 December 2026) a card opens in the list instead, as a working shop
-// (StarterTry.tsx), over the page on a phone; two can be compared, and Made for narrows the list.
+// (StarterTry.tsx), over the page on a phone; two can be compared, and Made for narrows the list. The cards themselves
+// are live too (StarterLive.tsx, 31 December 2026).
 // The rules (which starters, in what order, what switching back keeps) live in websiteChoice.ts.
 import "./mixYourOwn.css";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -14,6 +15,7 @@ import { newStarters } from "./lookGallery";
 import { leadSideOf, shopKindOf } from "./servicesSetup";
 import { Dialog, LoadingState, PrimaryButton, SecondaryButton, useRisoToast } from "./riso/components";
 import { firstColour, WebsiteCard } from "./StarterCards";
+import { canLive } from "./StarterLive";
 import { StarterPairTile, StarterSheet, StarterTile, type LeftOn } from "./StarterTry";
 import { useGlide } from "./glide";
 import { usePhone } from "./usePhone";
@@ -132,7 +134,9 @@ export function WebsitePicker({ settings, ws, onReload, onDrafted, onLooking, in
   const mixSettings = useMemo(() => (ws?.draft ? { ...settings, design: ws.draft } : settings), [settings, ws]);
   // The website the owner is working on has its own card above, so it isn't offered again.
   const draft = ws?.draft ? currentWebsite(ws.draft) : live;
-  const [large, setLarge] = useState(false);
+  // Two a row to start, so the shops in them can be read; without them, the pictures' three.
+  const [size, setLarge] = useState<boolean | null>(null);
+  const large = size ?? inPlace;
   const fresh = newStarters(choice);
   const others = startersForKind(kind, choice).filter((id) => id !== draft.id);
   const showAs: ShowAs = { kind, ...(lead ? { lead } : {}) };
@@ -268,13 +272,13 @@ export function WebsitePicker({ settings, ws, onReload, onDrafted, onLooking, in
         </div>
         {inPlace && others.length > 3 && (
           <p className="rp-site-found" role="status">{want === "other" ? `Any website works for any shop. These ${listed.length} are good places to start.`
-            : want ? `${listed.length} ${listed.length === 1 ? "website" : "websites"} made for this. Any other works too.` : `${listed.length} websites. Scroll any of them, or press one to walk around it.`}</p>
+            : want ? `${listed.length} ${listed.length === 1 ? "website" : "websites"} made for this. Any other works too.` : `${listed.length} websites. ${canLive() ? "Scroll any of them, or press" : "Press"} one to look around.`}</p>
         )}
         <ul ref={grid} className="rp-site-grid" data-large={large} data-tries={inPlace || undefined}>
           {listed.map((id) => (inPlace && !phone && id === open
             ? two ? <StarterPairTile key="open" at={id} {...two} /> : <StarterTile key="open" {...one(id)} />
             : <WebsiteCard key={id} id={id} style={styleOf(id)} onStyle={(st) => recolour(id, st)} choice={choice}
-              isNew={fresh.includes(id)} tries={inPlace} onOpen={() => look(id)} />
+              isNew={fresh.includes(id)} tries={inPlace} live={inPlace} onOpen={() => look(id)} />
           ))}
         </ul>
         {inPlace && phone && open && <StarterSheet {...one(open)} pair={two} />}

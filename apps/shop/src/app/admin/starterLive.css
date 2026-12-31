@@ -1,17 +1,14 @@
-.rp-wf[data-bare] { grid-template-rows: minmax(0, 1fr); border-radius: 0; box-shadow: none; }
-.rp-wf[data-bare] .rp-wf-body, .rp-wf[data-bare] .rp-wf-phone-shell, .rp-wf[data-bare] .rp-wf-screen { width: 100%; height: 100%; max-width: none; padding: 0; margin: 0; border-radius: 0; background: none; box-shadow: none; }
+/* A website in the list: a computer and a phone on the website's own colour (StarterLive.tsx). `--tint` is that colour,
+   made pale here so every website sits as quietly as the next; the rest are --rp-* tokens. */
 .rp-live { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--rp-corner-l); background: oklch(from var(--tint, var(--rp-tile-mint)) 0.9 min(c, 0.075) h); }
-.rp-live-window { position: absolute; overflow: hidden; background: var(--rp-surface); box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--rp-inverse) 45%, transparent); }
-.rp-live-window[data-screen="desktop"] { left: 5%; top: 7%; width: 73%; bottom: 0; border-radius: var(--rp-corner-s) var(--rp-corner-s) 0 0; }
-.rp-live-window[data-screen="phone"] { right: 4%; bottom: 7%; width: 21%; aspect-ratio: 390 / 780; border-radius: var(--rp-corner-m); border: 4px solid var(--rp-inverse); }
-.rp-live-window img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
-.rp-live-hit { all: unset; position: absolute; inset: 0; z-index: 2; cursor: pointer; border-radius: inherit; }
+.rp-live-window { position: absolute; overflow: hidden; pointer-events: none; background: var(--rp-show-text); box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--rp-show) 45%, transparent); }
+.rp-live-window[data-screen="desktop"] { top: 7%; bottom: 0; left: 5%; width: 73%; border-radius: var(--rp-corner-s) var(--rp-corner-s) 0 0; }
+.rp-live-window[data-screen="phone"] { right: 4%; bottom: 7%; width: 21%; aspect-ratio: 9 / 16; border: 4px solid var(--rp-show); border-radius: var(--rp-corner-m); }
+.rp-live-window img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.rp-live-window .rp-wf { position: absolute; inset: 0; }
+.rp-live-hit { all: unset; position: absolute; inset: 0; z-index: 2; border-radius: inherit; cursor: pointer; }
 .rp-live-hit:focus-visible { outline: 3px solid var(--rp-focus); outline-offset: -3px; }
-.rp-live-hit span { position: absolute; left: 50%; bottom: 18px; translate: -50% 0; padding: 12px 18px; border-radius: 999px; background: var(--rp-show); color: var(--rp-show-text); font: 600 var(--rp-type-body)/1 var(--rp-font-body); opacity: 0; transition: opacity .15s; }
+.rp-live-hit span { position: absolute; bottom: 6%; left: 41.5%; translate: -50% 0; padding: var(--rp-gap-6) var(--rp-gap-8); border-radius: 999px; background: var(--rp-show); color: var(--rp-show-text); font: 600 var(--rp-type-body)/1 var(--rp-font-body); opacity: 0; transition: opacity 0.15s; }
 .rp-live-hit:hover span, .rp-live-hit:focus-visible span { opacity: 1; }
-.rp-site-choose .rp-site-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-
-.rp-try .rp-try-both { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--rp-gap-8); }
-.rp-try-both > :last-child { aspect-ratio: 390 / 800; height: 100%; overflow: hidden; border-radius: var(--rp-corner-l); border: 5px solid var(--rp-show-2); }
-.rp-try-both > :first-child .rp-wf-devices { display: none; }
-@container (max-width: 580px) { .rp-site-choose .rp-site-grid { grid-template-columns: minmax(0, 1fr) !important; } }
+@media (hover: none) { .rp-live-hit span { display: none; } }
+@media (prefers-reduced-motion: reduce) { .rp-live-hit span { transition: none; } }

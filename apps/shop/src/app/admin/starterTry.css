@@ -3,20 +3,14 @@
 
 /* ---- a card that opens where it is ---- */
 .rp-site-grid[data-tries] { grid-auto-flow: dense; }
-.rp-site-pic[data-tries] img { object-position: 50% var(--down, 0%); transition: object-position 0.35s ease-out; }
-.rp-site-try { position: absolute; right: 12px; bottom: 12px; padding: var(--rp-gap-4) var(--rp-gap-7); border-radius: 999px; background: var(--rp-show); color: var(--rp-show-text); font: 600 var(--rp-type-body)/1 var(--rp-font-body); }
-@media (hover: hover) {
-  .rp-site-try { opacity: 0; transition: opacity 0.15s; }
-  .rp-site-pic:hover .rp-site-try, .rp-site-pic:focus-visible .rp-site-try { opacity: 1; }
-}
 .rp-site-heading[data-tries] { flex-wrap: wrap; margin-bottom: 4px; }
 .rp-site-heading[data-tries] .rp-cardbox-title { flex: 1 1 auto; }
-.rp-site-madefor { display: inline-flex; align-items: center; gap: var(--rp-gap-4); color: var(--rp-text-muted); font-size: var(--rp-type-body); font-weight: 600; }
+.rp-site-madefor { display: inline-flex; align-items: center; gap: var(--rp-gap-4); color: var(--rp-text-muted); font-size: var(--rp-type-body); font-weight: 600; white-space: nowrap; }
 .rp-site-madefor .rp-select { width: auto; max-width: 100%; min-height: 44px; }
 .rp-site-found { margin: 0 0 18px; color: var(--rp-text-muted); font-size: var(--rp-type-body); }
 
 /* ---- the open one ---- */
-.rp-try { grid-column: 1 / -1; display: grid; gap: var(--rp-gap-7); min-width: 0; padding: var(--rp-gap-8); scroll-margin-top: 12px; border-radius: var(--rp-radius-lg); background: var(--rp-show); color: var(--rp-show-text); box-shadow: 0 0 0 1px var(--rp-show-2); container-type: inline-size; }
+.rp-try { grid-column: 1 / -1; display: grid; gap: var(--rp-gap-7); min-width: 0; padding: var(--rp-gap-8); scroll-margin-top: 12px; border-radius: var(--rp-radius-lg); background: var(--rp-show); color: var(--rp-show-text); box-shadow: 0 0 0 1px var(--rp-show-2); container: rp-try / inline-size; }
 .rp-try-head { display: flex; align-items: center; gap: var(--rp-gap-5); min-width: 0; padding-left: var(--rp-gap-3); }
 .rp-try-name { flex: 1 1 0; min-width: 0; }
 .rp-try-name h3 { margin: 0; color: inherit; font-size: var(--rp-type-heading); line-height: 1.15; letter-spacing: -0.03em; font-weight: 650; outline: 0; }
@@ -37,6 +31,11 @@
 
 .rp-try-view { min-width: 0; height: clamp(380px, calc(100dvh - 330px), 720px); }
 .rp-wf.rp-try-window { box-shadow: none; }
+/* The computer and the phone together, so there is nothing to switch. Where they don't both fit, the window switches. */
+.rp-try-both { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--rp-gap-8); }
+.rp-try-both .rp-try-window { height: 100%; }
+.rp-try-phone { box-sizing: border-box; height: 100%; aspect-ratio: 9 / 16; overflow: hidden; border: 5px solid var(--rp-show-2); border-radius: var(--rp-corner-l); }
+@container rp-try (min-width: 861px) { .rp-try-both .rp-wf-devices { display: none; } }
 .rp-try .rp-wf-bar { height: 48px; }
 .rp-try .rp-wf-icon { width: 36px; height: 36px; }
 .rp-try .rp-wf-devices button { height: 32px; min-width: 36px; }
@@ -66,7 +65,9 @@
 .rp-try-select { flex: 1 1 140px; min-width: 0; min-height: 44px; padding: 0 var(--rp-gap-7); border: 1px solid var(--rp-show-muted); border-radius: 999px; background: var(--rp-show-2); color: var(--rp-show-text); font: 600 var(--rp-type-lead)/1.2 var(--rp-font-body); }
 .rp-try-side .rp-try-view { height: clamp(360px, calc(100dvh - 390px), 680px); }
 
-@container (max-width: 860px) {
+@container rp-try (max-width: 860px) {
+  .rp-try-both { grid-template-columns: minmax(0, 1fr); }
+  .rp-try-phone { display: none; }
   .rp-try-head:not([data-pair]) { flex-wrap: wrap; }
   .rp-try-head:not([data-pair]) .rp-try-name { flex: 1 0 calc(100% - 150px); order: -2; }
   .rp-try-head:not([data-pair]) .rp-try-walk { order: -1; }
@@ -121,7 +122,5 @@ dialog.rp-try-sheet::backdrop { background: var(--rp-show); }
   .rp-site-madefor .rp-select { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rp-site-pic[data-tries] img { object-position: 50% 0; transition: none; }
   .rp-try-note i { animation: none; }
-  .rp-site-try { transition: none; }
 }

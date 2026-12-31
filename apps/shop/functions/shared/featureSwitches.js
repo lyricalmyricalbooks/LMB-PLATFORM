@@ -43,7 +43,7 @@ exports.FEATURE_SWITCHES = {
     questions: { pages: ["settings/questions"], parts: ["checkoutQuestions"], settings: (s) => ({ ...s, checkoutQuestions: [] }) },
     pickthree: { settings: (s) => ({ ...s, setsLive: false }) },
     // Online store's websites that open in the list (admin/StarterTry.tsx reads it by name, featuresApi.ts `useTryWebsites`).
-    trywebsites: { asked: true },
+    trywebsites: {},
     // The admin's own lists, calendars and colour boxes, and the shop status, account and shop menus (admin/pickers/newMenus.tsx).
     newmenus: { asked: true },
     // The new way to start a shop (admin/overview/startWay.ts reads these by name, `startParts` below).

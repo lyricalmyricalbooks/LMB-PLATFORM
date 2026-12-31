@@ -3,6 +3,7 @@ import { act, createElement as h } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DesignHome } from "./DesignHome";
+import { featuresData } from "./featuresApi";
 import { starterTheme } from "./websiteChoice";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -33,7 +34,8 @@ vi.mock("./RedirectsCard", () => ({ RedirectsCard: () => h("div", { "data-testid
 
 const gallery = (style?: string) => ({ themeBase: { id: "starter-gallery", name: "Gallery", ...(style ? { style } : {}) }, tokens: { bg: "#ffffff" } });
 let root: Root | null = null;
-beforeEach(() => { store.draft = gallery("stone"); store.savedThemes = []; store.published = []; store.early = []; store.fail = false; applied.calls = []; });
+// Websites as pictures: the control room's trywebsites turned off (OnlineStoreTry.test.tsx has it on).
+beforeEach(() => { featuresData.watch = (tell) => { tell({ off: ["trywebsites"] }); return () => {}; }; store.draft = gallery("stone"); store.savedThemes = []; store.published = []; store.early = []; store.fail = false; applied.calls = []; });
 afterEach(() => { act(() => root?.unmount()); root = null; document.body.innerHTML = ""; });
 const flush = async () => { for (let i = 0; i < 8; i++) await act(async () => { await new Promise((r) => setTimeout(r, 0)); }); };
 const mount = async (design: any = gallery("stone")) => {

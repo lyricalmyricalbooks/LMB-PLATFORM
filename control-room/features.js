@@ -50,7 +50,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("accounts", "Customer accounts", "Sign in to see orders and addresses.", "lock", "Orders and addresses are kept. People can still follow an order from its email."),
     f("questions", "Checkout questions", "Ask for a delivery day or a name to engrave.", "text"),
     f("pickthree", "Pick any three", "A set price for a mix of products.", "box"),
-    f("trywebsites", "Try websites in the list", "Open, look around and compare without leaving.", "grid", "Owners choose from pictures again. Their website and draft stay as they are.", { starts: "off", asked: true }),
+    f("trywebsites", "Live websites in the list", "Scroll, open and compare them without leaving.", "grid", "Owners choose from pictures again. Their website and draft stay as they are.", { gone: "Shops see pictures of the websites, and each opens on its own page." }),
     f("newmenus", "New lists and calendars", "One clear look for lists, menus and dates.", "list", "The menus from before, and the browser’s own lists and calendars, show again. Nothing anyone saved changes.", { starts: "off", asked: true }),
     f("newshipping", "New shipping pages", "Prices by place, and one page to make a profile.", "truck", "Owners go back to the earlier pages. Every price and place they saved stays.", { starts: "off", asked: true }),
     f("wallview", "See it on your wall", "A print at its real size, on a shopper’s wall.", "image", "The button leaves every product page. The sizes owners filled in are kept.", { starts: "off", asked: true }),

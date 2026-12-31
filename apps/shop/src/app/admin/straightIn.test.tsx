@@ -23,7 +23,7 @@ it("a picked website goes straight in with nothing left waiting", { timeout: 200
     open: async () => ({ draft, rev, savedThemes }), saveThemes: async (_: any, next: any[]) => { savedThemes = next; }, fieldUpdate: async () => {}, readField: async () => undefined,
     write: async (_: number, next: any, published?: any) => { draft = next; if (published) live = published; return ++rev; },
   } as any);
-  featuresData.watch = (tell) => { tell({ on: ["trywebsites"] }); return () => {}; };
+  featuresData.watch = (tell) => { tell({}); return () => {}; };
   Object.assign(adminApi, { getSettings: async () => ({ design: live }), getPages: async () => [], getAllBooks: async () => [], getFirstWeek: async () => ({ sells: "other" }), createPage: async () => {}, recordAuditLog: async () => {} });
   const host = document.createElement("div");
   document.body.append(host);

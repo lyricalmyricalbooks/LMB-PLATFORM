@@ -106,7 +106,7 @@ export function ChooseLookWelcome({ publishes, settings, onDone, onRetrySettings
     : `Welcome to ${press}. Choose your website`;
   const card = (id: string) => (
     <WebsiteCard key={id} id={id} style={styleOf(id)} onStyle={(st) => setPicked((p) => ({ ...p, [id]: st }))} choice={starters}
-      isNew={fresh.includes(id)} onOpen={() => { setFailed(null); setOpen(id); }} />
+      isNew={fresh.includes(id)} live setup={!!apply} onOpen={() => { setFailed(null); setOpen(id); }} />
   );
   const skip = keep
     ? <GhostButton size="sm" disabled={!!busy} onClick={keep.onKeep}>{keep.label}</GhostButton>

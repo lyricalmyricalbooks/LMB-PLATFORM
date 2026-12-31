@@ -174,7 +174,13 @@
   object-fit: cover;
 }
 
-.rp-stage-tile[data-look] img {
+/* The live websites (StarterLive.tsx), narrower here than on Online store, so the windows take more of the tile. */
+.rp-stage-tile .rp-live { width: 100%; aspect-ratio: 6 / 5; border-radius: var(--rp-corner-s); }
+.rp-stage-tile .rp-live-window[data-screen="desktop"] { width: 80%; }
+.rp-stage-tile .rp-live-window[data-screen="phone"] { width: 27%; border-width: 3px; border-radius: var(--rp-corner-s); }
+.rp-stage-tile .rp-live-window img { height: 100%; aspect-ratio: auto; border-radius: 0; object-position: top; }
+
+.rp-stage-tile[data-look] > img {
   aspect-ratio: 4 / 5;
   object-position: top;
 }
@@ -196,6 +202,7 @@
 
 .rp-stage-tile[aria-pressed="true"],
 .rp-stage-tile[aria-checked="true"],
+.rp-stage-tile[data-on],
 .rp-stage-card[data-on] {
   box-shadow: 0 0 0 2.5px var(--rp-text);
 }
