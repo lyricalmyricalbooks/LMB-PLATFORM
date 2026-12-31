@@ -236,3 +236,8 @@ test("the zone client writes only names under the shop domain, quoting text line
   ]);
   assert.ok(!calls.some(([, url]) => url.includes("evil")));
 });
+
+test("a name keeps its own letters: only a whole word that isn't allowed is refused", () => {
+  assert.deepEqual(["Crossley Books", "Rosslyn Ceramics", "Kissling Studio", "Nullarbor Press"].map((name) => handleCandidates(name)[0]), ["crossley-books", "rosslyn-ceramics", "kissling-studio", "nullarbor-press"]);
+  assert.equal(handleCandidates("Google Books")[0], "books");
+});

@@ -29,7 +29,7 @@ const DAY = 86_400_000;
 export const TAKEN_DOWN_DOC = "platform/takenDown";
 /** Why a product comes down: the terms' own reasons. The words for each are the page's (ui/takeDownsPage.js). */
 export const TAKE_DOWN_REASONS = Object.freeze(["banned", "copied", "untrue", "unsafe", "other"]);
-/** Products of one shop looked through for a title, and the most shown. */
+/** Products of one shop looked through for a title, and the most shown. A page's own address is looked up by itself first. */
 const PRODUCTS_READ = 2000;
 const MOST_SHOWN = 12;
 /** Most products checked each time the page opens or the daily look runs. */
@@ -183,6 +183,13 @@ export function createTakeDowns({ admins, registry, shopData, auditLog, store, i
       const books = productId && isId(productId)
         ? [{ id: productId, data: await shopData.get(id, `books/${productId}`) }].filter((book) => book.data)
         : await shopData.find(id, "books", { limit: PRODUCTS_READ });
+      // A shop with more products than are looked through: the one at this address is asked for by name.
+      const cut = !productId && books.length >= PRODUCTS_READ;
+      if (cut && slug) {
+        const byId = isId(slug) ? await shopData.get(id, `books/${slug}`) : null;
+        const named = [...await shopData.find(id, "books", { where: [["slug", "==", slug]], limit: 5 }), ...(byId ? [{ id: slug, data: byId }] : [])];
+        books.push(...named.filter((one) => !books.some((book) => book.id === one.id)));
+      }
       const inSets = (bookId) => books.filter((book) => onSale(book.data) && (book.data?.bundleItems ?? []).some((part) => part?.bookId === bookId)).map((book) => line(book.data.title, 160) || "A set");
       const words = slug || hostOf(typed) || !shopId ? [] : typed.toLowerCase().split(" ").filter(Boolean);
       const match = ({ id: bookId, data }) => (productId ? true : slug ? [data?.slug, titleSlug(data?.title), bookId].includes(slug) : words.every((word) => String(data?.title ?? "").toLowerCase().includes(word)));
@@ -192,7 +199,7 @@ export function createTakeDowns({ admins, registry, shopData, auditLog, store, i
       const before = (await store.list()).filter((item) => item.shopId === id).reduce((n, item) => n + (item.history ?? []).filter((h) => h.what === "down" && h.at > yearAgo).length, 0);
       return {
         shop: { shopId: id, name: row.pressName ?? id, website: row.website ?? null, testShop: row.testShop === true, french: shopMailLanguage(row) === "fr", before },
-        products: found.slice(0, MOST_SHOWN).map((book) => ({ ...productRow(row, book.id, book.data), down: down.has(book.id), sets: inSets(book.id).slice(0, 5) })), more: Math.max(0, found.length - MOST_SHOWN),
+        products: found.slice(0, MOST_SHOWN).map((book) => ({ ...productRow(row, book.id, book.data), down: down.has(book.id), sets: inSets(book.id).slice(0, 5) })), more: Math.max(0, found.length - MOST_SHOWN), ...(cut ? { read: PRODUCTS_READ } : {}),
       };
     },
 

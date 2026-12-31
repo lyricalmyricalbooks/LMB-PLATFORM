@@ -471,3 +471,12 @@ test("a shop-deleted email that fails is sent on a later run", async () => {
   assert.equal(t.sent("shop-deleted").length, 1);
   assert.deepEqual((await t.closing()).pending, []);
 });
+
+test("a shop whose closing failed is a failure in the job's record too, never a quiet \"checked\"", async () => {
+  const { summaryOf, createJobs } = await import("../jobs/index.js");
+  const results = [{ shopId: "fine", stage: null }, { shopId: "moth", state: "failed", detail: "No such subscription", error: "No such subscription" }];
+  assert.equal(summaryOf(results), "checked 2, failed 1");
+  const runs = [];
+  const run = await createJobs({ store: { start: async () => {}, add: async (_job, one) => runs.push(one), save: async (_job, one) => runs.push(one), list: async () => runs } }).runJob("closing", async () => results).catch((error) => ({ error: error.message }));
+  assert.match(String(run.error ?? runs.at(-1)?.error), /No such subscription/);
+});

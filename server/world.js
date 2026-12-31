@@ -166,6 +166,7 @@ import { createTakeDowns, takeDownRoutes } from "../control-room/takeDowns.js";
 import { createPrivacyDesk, privacyRoutes, stopNewsFor } from "../control-room/privacyDesk.js";
 import { createEverything } from "../control-room/everythingAbout.js";
 import { createForget } from "../control-room/forgetPerson.js";
+import { forgetStories } from "../control-room/storyOwner.js";
 import { createShopBasics, shopBasicsRoutes } from "../control-room/shopBasics.js";
 import { shopSalesRoutes } from "../control-room/salesMonths.js";
 import { bookRoutes, createBooks } from "../control-room/books.js";
@@ -468,7 +469,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     signedInUrl: shopSignIn({ identity: identityClient({ fetch, token, signRetries: 0 }), registry, log }) });
   const deletion = createAccountDeletion({
     accounts: stores.accounts, memberships: accountStores.memberships, registry, shopData, auditLog, signups: stores.signups,
-    devices: firestoreDevices(platform), authUsers: platformAuthUsers({ fetch, token, projectId }), email, now, forget: (address) => personNotes.remove(personId(address)),
+    devices: firestoreDevices(platform), authUsers: platformAuthUsers({ fetch, token, projectId }), email, now, forget: async (address) => { await personNotes.remove(personId(address)); await forgetStories({ stories: marketingStores.stories, registry }, address); },
   });
   const admins = controlRoomAdmins(env);
   // The runs that keep the platform going, started from the control room (services/release-runner/githubRuns.js).
@@ -643,7 +644,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const roomTeam = async () => [...((await platformState.get(TEAM_RECORD))?.people ?? []).map((one) => one.email), people.backupPerson].filter(Boolean);
   const held = {
     accounts: stores.accounts, signups: stores.signups, presses: firestoreFrontDoorStores(platform).presses, registry, memberships: accountStores.memberships, devices: firestoreDevices(platform), waitlist, invites: inviteStore, teamInvites: accountStores.invites,
-    notes: personNotes, support: supportStore, recoveries: recoveryStore, reports: { list: () => reportStore.list() }, authUsers: platformAuthUsers({ fetch, token, projectId }), emailLog: sentLog, apps: appStore, blockList, team: roomTeam, admins,
+    notes: personNotes, support: supportStore, recoveries: recoveryStore, reports: { list: () => reportStore.list() }, authUsers: platformAuthUsers({ fetch, token, projectId }), emailLog: sentLog, apps: appStore, stories: marketingStores.stories, blockList, team: roomTeam, admins,
   };
   const privacyStore = firestorePrivacyRequests(platform);
   const privacyDesk = createPrivacyDesk({

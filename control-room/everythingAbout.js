@@ -8,10 +8,11 @@ import { kindWords } from "./shopEmails.js";
 import { shopEnded } from "./closure.js";
 import { personId } from "./peopleDesk.js";
 import { signInsAt } from "./forgetPerson.js";
+import { storiesOf } from "./storyOwner.js";
 
 const normal = (value) => String(value ?? "").trim().toLowerCase();
 
-export function createEverything({ accounts, authUsers = null, signups, presses, registry, memberships, devices, waitlist, invites, teamInvites, notes, emailLog, apps, blockList, team, admins = [], support, recoveries, reports, plans, requests }) {
+export function createEverything({ accounts, authUsers = null, signups, presses, registry, memberships, devices, waitlist, invites, teamInvites, notes, emailLog, apps, stories = null, blockList, team, admins = [], support, recoveries, reports, plans, requests }) {
   const part = (read) => Promise.resolve().then(read).then((found) => found ?? [], () => null);
   return async function everything(address) {
     const same = (value) => normal(value) === address;
@@ -19,9 +20,9 @@ export function createEverything({ accounts, authUsers = null, signups, presses,
     // Who this is, and which shops there are: without these there is no copy to make.
     const [account, shops] = await Promise.all([accounts.findByEmail(address), registry.listShops()]);
     const byId = new Map(shops.map((row) => [row.shopId, row]));
-    const [seats, allSignups, allPresses, line, invite, asked, kept, mail, made, blocks, helpers, talks, forThem, against, told, before] = await Promise.all([
+    const [seats, allSignups, allPresses, line, invite, asked, kept, mail, made, given, blocks, helpers, talks, forThem, against, told, before] = await Promise.all([
       part(() => memberships.listByEmail(address)), part(() => signups.list()), part(() => presses.list()), part(() => waitlist.list()), part(() => invites.get(inviteId(address))), part(() => teamInvites.listByEmail(address)),
-      part(async () => (await notes.get(personId(address)))?.notes), part(() => emailLog.listByAddress(address, { limit: 2000 })), part(() => apps.listByMaker(address)), part(() => blockList.list()), part(() => team()),
+      part(async () => (await notes.get(personId(address)))?.notes), part(() => emailLog.listByAddress(address, { limit: 2000 })), part(() => apps.listByMaker(address)), part(() => stories?.list()), part(() => blockList.list()), part(() => team()),
       part(() => support.listByEmail(address)), part(() => recoveries.listByRequester(address)), part(() => recoveries.listByOld(address)), part(() => reports.list()), part(() => requests.list()),
     ]);
     const mine = allSignups?.filter((row) => same(row.ownerEmail)) ?? null;
@@ -50,6 +51,7 @@ export function createEverything({ accounts, authUsers = null, signups, presses,
       ] : null,
       agreements: agreements && [...new Map(agreements.map((entry) => [`${entry.at} ${entry.version}`, entry])).values()],
       devices: known, notes: kept, apps: made?.map((app) => app.name ?? app.appId) ?? null,
+      stories: given && storiesOf(given, address, (shopId) => byId.get(shopId)?.ownerEmail).filter((story) => story.answeredAt || story.words).map((story) => ({ at: story.answeredAt ?? story.askedAt, shop: byId.get(story.id)?.pressName ?? story.id, words: story.words ?? "", person: story.person ?? "", place: story.place ?? "", shown: story.onSite === true })),
       invites: invite === null || asked === null ? null : [...(Array.isArray(invite) ? [] : [{ at: invite.sentAt ?? invite.at }]), ...asked.map((one) => ({ at: one.sentAt ?? one.createdAt ?? one.at ?? null, shop: byId.get(one.shopId)?.pressName ?? one.shopId }))],
       requests: before?.filter((row) => same(row.email)).map((row) => ({ askedOn: row.askedOn })) ?? null,
       talks: talks?.map((t) => ({ at: t.openedAt, subject: t.subject, messages: (t.messages ?? []).map(({ from, body, at }) => ({ from, body, at })) })) ?? null,

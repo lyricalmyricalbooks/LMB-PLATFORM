@@ -120,7 +120,7 @@ export function createTakeDownsPage({ el, api, host, addButton, day, unread, wai
         found.replaceChildren(answer.products.length ? rows({ el }, answer.products.map((product) => ({
           picture: photo(product.photo) ?? undefined, ...(product.photo ? {} : { mark: "box" }), title: product.title, sub: product.down ? "Already taken down" : product.onSale ? "On sale" : "Not on sale",
           action: product.down ? null : press("Choose", "secondary", () => form({ shop: answer.shop, product, reportId, after })),
-        })), { label: "Products" }) : el("p", { className: "cr-board-lead", textContent: `${answer.shop.name} has no product like that.` }), answer.more ? el("p", { className: "rp-hint", textContent: `${answer.more} more. Type more of its name.` }) : "");
+        })), { label: "Products" }) : el("p", { className: "cr-board-lead", textContent: answer.read ? `Not among the first ${answer.read.toLocaleString("en-CA")} products of ${answer.shop.name}. Paste the address of the product’s own page.` : `${answer.shop.name} has no product like that.` }), answer.more ? el("p", { className: "rp-hint", textContent: `${answer.more} more. Type more of its name.` }) : "");
       } catch (failure) { if (mineTurn === turn) said.textContent = failure.message; }
     };
     let wait = 0;

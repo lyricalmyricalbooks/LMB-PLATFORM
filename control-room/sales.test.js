@@ -153,3 +153,19 @@ test("orders that fall out of the twelve weeks stay in the shop's total, and an 
   assert.equal((await count({})).earlier, 0, "a new shop starts at none");
   assert.equal((await count({ createdAt: ago(400) })).earlier, null);
 });
+
+test("an order paid long after it was made counts on the day it was made, once, and only its own day is read again", async () => {
+  const shopData = fakeShopData();
+  await shopData.set("moth", "orders/card", order(10));
+  await shopData.set("moth", "orders/transfer", order(10, { total: 300, paymentStatus: "pending" }));
+  const first = await countSales({ row: row(), shopData, nowMs: NOW - 4 * DAY });
+  const day = ago(10).slice(0, 10);
+  assert.deepEqual(first.days[day], { orders: 1, cents: 2000 });
+  await shopData.set("moth", "orders/transfer", order(10, { total: 300, paidAt: ago(1) }));
+  const asked = [];
+  const reading = { find: (shopId, path, query) => { asked.push(query.where); return shopData.find(shopId, path, query); } };
+  const second = await countSales({ row: row({ sales: first }), shopData: reading, nowMs: NOW });
+  assert.deepEqual(second.days[day], { orders: 2, cents: 32000 });
+  assert.deepEqual(asked.at(-1), [["createdAt", ">=", `${day}T00:00:00.000Z`], ["createdAt", "<", `${ago(9).slice(0, 10)}T00:00:00.000Z`]]);
+  assert.deepEqual((await countSales({ row: row({ sales: second }), shopData, nowMs: NOW })).days, second.days, "the next night changes nothing");
+});

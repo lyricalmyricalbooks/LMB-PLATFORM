@@ -163,6 +163,9 @@ test("the waiting list: the longest waiting first, a few a week whoever invited 
   const it = one("waitlist-in", ({ note }) => ({ waitlist: async () => ({ people }), invite: note("invite", { sent: true }), invites: { recent: async () => recent } }));
   assert.deepEqual((await it.find()).map((i) => i.email), ["old@a.example", "mid@a.example"], "five a week, three went already");
   assert.equal((await it.find(new Date("2026-12-28T04:00:00Z")))[0].notNow, true, "never at night");
+  // Blocked from starting a shop: never invited, so they hold nobody else up.
+  people.push({ email: "bad@b.example", name: "", press: "", joinedAt: ago(60 * DAY), invited: false, blocked: true });
+  assert.deepEqual((await it.find()).map((i) => i.email), ["old@a.example", "mid@a.example"]);
   await it.pilot.run();
   assert.equal(it.calls.length, 2);
   assert.doesNotMatch(JSON.stringify([...it.actions.rows.values(), await it.state.get("autopilotRuns")]), /@a\.example/);

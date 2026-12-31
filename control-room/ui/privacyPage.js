@@ -14,7 +14,7 @@ export const ASKS = Object.freeze({
 });
 const WAYS = { email: "By email", account: "From their account page", letter: "By letter", phone: "By phone", other: "Another way" };
 /** What a delete took away, by the part it says it did (forgetPerson.js). */
-const GONE = { account: "their account and sign-ins", line: "their place on the waiting list", setups: "the shop they had started", teams: "their place at a shop", invites: "their invites to a team", notes: "your notes about them", apps: "their name on their apps", mail: "our copies of emails to them" };
+const GONE = { account: "their account and sign-ins", line: "their place on the waiting list", setups: "the shop they had started", teams: "their place at a shop", invites: "their invites to a team", notes: "your notes about them", apps: "their name on their apps", stories: "what they said about their shop", mail: "our copies of emails to them" };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** How long is left, as [level, words]. */
 export function leftWords(left) {

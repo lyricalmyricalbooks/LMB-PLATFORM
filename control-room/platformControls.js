@@ -173,6 +173,7 @@ export function createPlatformControls({ blockList = null, admins, settingsStore
           email: row.email, name: row.name ?? "", press: row.press ?? "", plan: row.plan ?? "unsure",
           joinedAt: row.firstSignedUpAt ?? row.at ?? null,
           invited: invites ? await (invites.wasSent ?? invites.isInvited)(row.email) : false,
+          blocked: Boolean(await blockList?.blocks(row.email)),
         });
       }
       people.sort((a, b) => String(b.joinedAt ?? "").localeCompare(String(a.joinedAt ?? "")));

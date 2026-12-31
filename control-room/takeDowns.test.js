@@ -129,6 +129,16 @@ test("a product that found its way back is said on Today, and an answer from the
   await assert.rejects(w.desk.again(ADMIN, { id }), { status: 409 });
 });
 
+test("in a shop with more products than are looked through, a page's address still finds its product, and a name says it didn't look at all", async () => {
+  const w = await world();
+  const many = Array.from({ length: 2000 }, (_, n) => ({ id: `p${n}`, data: { title: `Print ${n}`, slug: `print-${n}` } }));
+  const real = w.shopData.find;
+  w.shopData.find = async (shopId, path, query) => (query.where ? [{ id: "last", data: { title: "Last one", slug: "last-one" } }].filter((one) => query.where[0][2] === one.data.slug) : path === "books" ? [...many] : real(shopId, path, query));
+  assert.deepEqual((await w.desk.find(ADMIN, { q: "https://www.moth.example/books/last-one" })).products.map((p) => p.productId), ["last"]);
+  const none = await w.desk.find(ADMIN, { q: "last", shopId: "moth" });
+  assert.deepEqual([none.products.length, none.read], [0, 2000]);
+});
+
 test("the product is found by its page's address, by its name inside a shop, or not at all", async () => {
   const w = await world();
   const by = async (body) => w.desk.find(ADMIN, body);

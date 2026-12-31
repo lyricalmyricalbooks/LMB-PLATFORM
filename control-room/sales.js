@@ -11,8 +11,9 @@
 // was already older than the first count, where nobody knows.
 // `lastOrderOn` is the last day with an order, kept after that day has left the 84.
 //
-// The first count reads the last 84 days. After that only the days since just before the last count are read again, so a
-// day costs a shop a handful of reads however much it sells. Practice orders, unpaid ones and orders brought over from
+// The first count reads the last 84 days. After that only the days since just before the last count are read again, plus the
+// day of an older order that was paid since (an e-Transfer or an invoice marked paid later), so a day costs a shop a
+// handful of reads however much it sells. Practice orders, unpaid ones and orders brought over from
 // an old shop never count (the same rule as the drift watch). Fair till checkouts count, one per sale number. The total
 // is what shoppers paid, before any refund, in the shop's own currency.
 //
@@ -24,7 +25,7 @@ export const SALES_DAYS = SALES_WEEKS * 7;
 /** Days read again each time: an order placed the evening before may have been paid after the last count. */
 const AGAIN_DAYS = 3;
 const PAGE = 1000;
-const FIELDS = ["paymentStatus", "isTest", "sandboxPayment", "source", "createdAt", "total"];
+const FIELDS = ["paymentStatus", "isTest", "sandboxPayment", "source", "createdAt", "paidAt", "total"];
 
 const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 const startOf = (day) => Date.parse(`${day}T00:00:00Z`);
@@ -34,18 +35,22 @@ function add(days, day, orders, cents) {
   days[day] = { orders: was.orders + orders, cents: was.cents + cents };
 }
 
-/** Every order since `from` (a day), a page at a time to the very last one: a count is whole or it fails, never cut short. */
-export async function ordersSince(shopData, shopId, from) {
+/**
+ * Every order since `from` (a day), a page at a time to the very last one: a count is whole or it fails, never cut short.
+ * `by` is the moment looked at (made, or paid), `before` the day it stops at.
+ */
+export async function ordersSince(shopData, shopId, from, { by = "createdAt", before = null } = {}) {
   const seen = new Map();
   let since = `${from}T00:00:00.000Z`;
   for (;;) {
-    const found = await shopData.find(shopId, "orders", { where: [["createdAt", ">=", since]], orderBy: [["createdAt", "asc"]], limit: PAGE, select: FIELDS });
-    const before = seen.size;
+    const where = [[by, ">=", since], ...(before ? [[by, "<", `${before}T00:00:00.000Z`]] : [])];
+    const found = await shopData.find(shopId, "orders", { where, orderBy: [[by, "asc"]], limit: PAGE, select: FIELDS });
+    const had = seen.size;
     for (const { id, data } of found) seen.set(id, data);
     if (found.length < PAGE) return [...seen.values()];
     // A whole page of one moment would be read for ever.
-    if (seen.size === before) throw new Error(`more than ${PAGE} orders at ${since}`);
-    since = found.at(-1).data.createdAt;
+    if (seen.size === had) throw new Error(`more than ${PAGE} orders at ${since}`);
+    since = found.at(-1).data[by];
   }
 }
 
@@ -82,8 +87,15 @@ export async function countSales({ row, shopData, hist = null, nowMs }) {
   // Everything again after a gap, otherwise only the last few days.
   const from = Number.isFinite(counted) ? dayOf(Math.max(startOf(oldest), startOf(dayOf(counted)) - AGAIN_DAYS * DAY)) : oldest;
   const days = Object.fromEntries(Object.entries(before?.days ?? {}).filter(([day]) => day >= oldest && day < from));
-  for (const data of await ordersSince(shopData, row.shopId, from)) {
-    if (soldOnce(data)) add(days, String(data.createdAt).slice(0, 10), 1, toCents(data.total));
+  const count = (orders) => { for (const data of orders) if (soldOnce(data)) add(days, String(data.createdAt).slice(0, 10), 1, toCents(data.total)); };
+  count(await ordersSince(shopData, row.shopId, from));
+  // An older order paid since the last count belongs to the day it was made: that whole day is added up again.
+  if (from > oldest) {
+    const late = new Set((await ordersSince(shopData, row.shopId, from, { by: "paidAt" })).map((data) => String(data.createdAt ?? "").slice(0, 10)).filter((day) => day >= oldest && day < from));
+    for (const day of late) {
+      delete days[day];
+      count(await ordersSince(shopData, row.shopId, day, { before: dayOf(startOf(day) + DAY) }));
+    }
   }
   const fair = hist ? fairByDay(hist, oldest) : before?.fair ?? {};
   // Days that fall out of the window join `earlier`, whichever list they were on.

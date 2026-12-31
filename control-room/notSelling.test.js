@@ -71,3 +71,10 @@ test("a shop whose plan ended gets no first-sale tips", async () => {
   const ended = { ...rows[0], billing: { access: "closed" } };
   assert.deepEqual((await notSellingShops({ rows: [ended], shopData: { find: async () => [] }, nowMs: NOW.getTime() })).shops, []);
 });
+
+test("tips that are paused are not said to be sent, and the shop stays on the list", async () => {
+  const updates = [], logged = [];
+  const desk = createNotSelling({ admins: ["owner@example.com"], registry: { getShop: async () => rows[0], updateShop: async (...one) => updates.push(one) }, shopData: { find: async () => [] }, email: { sendPlatform: async () => ({ id: null, alreadySent: false, paused: true }) }, activity: { record: async (one) => logged.push(one) }, now: () => NOW });
+  await assert.rejects(desk.sendTips(claims, { shopId: "quiet" }), (e) => e.status === 409 && /paused, so nothing was sent/.test(e.message));
+  assert.deepEqual([updates, logged], [[], []]);
+});

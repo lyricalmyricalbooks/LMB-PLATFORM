@@ -13,13 +13,14 @@
 //   accounts (findByEmail, get), signups (list), presses (list, remove, update), registry, memberships (listByEmail, listByShop),
 //   shopData (remove), deletion { preview, deleteMe } (accounts/deleteAccount.js), stagedFiles, waitlist (list, removeByEmail),
 //   invites (get, remove: the waiting list's), teamInvites (listByEmail, remove), notes (get, remove), emailLog
-//   (listByAddress, remove), email (moveWaiting), apps (listByMaker, put), support (listByEmail), recoveries (listByRequester,
+//   (listByAddress, remove), stories (list, remove: marketing.js), email (moveWaiting), apps (listByMaker, put), support (listByEmail), recoveries (listByRequester,
 //   listByOld), reports (list), authUsers (find), blockList (list), team() -> addresses that help run the control room, admins
 import { inviteId } from "../waitlist/invites.js";
 import { personId } from "./peopleDesk.js";
 import { blockFor } from "../signup/blockList.js";
 import { onlyProof, withoutOwner } from "../accounts/deleteAccount.js";
 import { agreementProof } from "../terms/agreeing.js";
+import { forgetStories, storiesOf } from "./storyOwner.js";
 
 export const STAYS = Object.freeze(["bills", "proof", "talks", "history", "closed", "blocked", "answers"]);
 const CLOSED = new Set(["closed", "deleted", "deleting"]);
@@ -44,20 +45,20 @@ export async function signInsAt({ accounts, authUsers = null }, address, named) 
   return own;
 }
 
-export function createForget({ accounts, signups, presses, registry, memberships, shopData, deletion, stagedFiles = null, waitlist, invites = null, teamInvites = null, notes, emailLog = null, email = null, apps = null, support = null, recoveries = null, reports = null, authUsers = null, blockList = null, now = () => new Date(), team = async () => [], admins = [] }) {
+export function createForget({ accounts, signups, presses, registry, memberships, shopData, deletion, stagedFiles = null, waitlist, invites = null, teamInvites = null, notes, emailLog = null, email = null, apps = null, stories = null, support = null, recoveries = null, reports = null, authUsers = null, blockList = null, now = () => new Date(), team = async () => [], admins = [] }) {
   /** Every part, read now. Nothing here swallows a failure. */
   async function find(address, earlier = []) {
     const same = (value) => normal(value) === address;
-    const [account, allSignups, allPresses, shops, seats, line, invite, asked, note, mail, made, blocks, helpers, ...talks] = await Promise.all([
+    const [account, allSignups, allPresses, shops, seats, line, invite, asked, note, mail, made, told, blocks, helpers, ...talks] = await Promise.all([
       accounts.findByEmail(address), signups.list(), presses.list(), registry.listShops(), memberships.listByEmail(address), waitlist.list(), invites?.get(inviteId(address)), teamInvites?.listByEmail(address),
-      notes.get(personId(address)), emailLog?.listByAddress(address, { limit: 2000 }), apps?.listByMaker(address), blockList?.list(), team(), support?.listByEmail(address), recoveries?.listByRequester(address), recoveries?.listByOld(address), reports?.list().then((rows) => rows.filter((row) => same(row.email))),
+      notes.get(personId(address)), emailLog?.listByAddress(address, { limit: 2000 }), apps?.listByMaker(address), stories?.list(), blockList?.list(), team(), support?.listByEmail(address), recoveries?.listByRequester(address), recoveries?.listByOld(address), reports?.list().then((rows) => rows.filter((row) => same(row.email))),
     ]);
     const mine = { signups: allSignups.filter((row) => same(row.ownerEmail)), presses: allPresses.filter((row) => same(row.ownerEmail)) };
     const uids = await signInsAt({ accounts, authUsers }, address, [account?.accountId, ...mine.signups.map((row) => row.accountId), ...mine.presses.map((row) => row.ownerUid), ...seats.map((row) => row.accountId), ...earlier]);
     const byId = new Map(shops.map((row) => [row.shopId, row]));
     return {
       account, uids, seats, byId, ...mine, owned: shops.filter((row) => same(row.ownerEmail)), onList: line.some((row) => same(row.email)), invite: invite ?? null, asked: asked ?? [],
-      notes: note?.notes?.length ?? 0, mail: (mail ?? []).filter((entry) => !TOLD.has(entry.kind)), apps: made ?? [], talks: talks.some((rows) => rows?.length), proof: shops.some((shop) => agreementProof({ shop, signup: allSignups.find((row) => row.shopId === shop.shopId) ?? null }).entries.some((entry) => same(entry.by))), block: blockFor(blocks ?? [], address), helps: admins.includes(address) || helpers.map(normal).includes(address),
+      notes: note?.notes?.length ?? 0, mail: (mail ?? []).filter((entry) => !TOLD.has(entry.kind)), apps: made ?? [], stories: storiesOf(told ?? [], address, (shopId) => byId.get(shopId)?.ownerEmail), talks: talks.some((rows) => rows?.length), proof: shops.some((shop) => agreementProof({ shop, signup: allSignups.find((row) => row.shopId === shop.shopId) ?? null }).entries.some((entry) => same(entry.by))), block: blockFor(blocks ?? [], address), helps: admins.includes(address) || helpers.map(normal).includes(address),
       // A press whose shop never came to be. One whose shop exists keeps its row, without them.
       half: mine.presses.filter((row) => row.status !== "open" && !(row.shopId && byId.has(row.shopId))),
     };
@@ -89,7 +90,7 @@ export function createForget({ accounts, signups, presses, registry, memberships
       goes: [
         found.account || found.uids.length ? "Their account and sign-ins" : null, ...[...leaving.values()].map((shop) => `Their place at ${shop.pressName}`), found.onList || found.invite ? "Their place on the waiting list" : null,
         loose || found.half.length ? "The shop they started and didn’t open" : null, found.asked.length ? plural(found.asked.length, "invite to a team", "invites to a team") : null,
-        found.apps.length > store.length ? "Their name on the apps they made" : null, found.notes ? plural(found.notes, "private note") : null, found.mail.length ? `Our copy of ${plural(found.mail.length, "email")} to them` : null,
+        found.apps.length > store.length ? "Their name on the apps they made" : null, found.stories.length ? "What they said about their shop, on your website" : null, found.notes ? plural(found.notes, "private note") : null, found.mail.length ? `Our copy of ${plural(found.mail.length, "email")} to them` : null,
       ].filter(Boolean),
       stays: [
         found.owned.length ? "bills" : null, found.proof ? "proof" : null, found.talks ? "talks" : null, found.owned.length || found.seats.length ? "history" : null,
@@ -117,6 +118,7 @@ export function createForget({ accounts, signups, presses, registry, memberships
     if (found.invite) { await invites.remove(inviteId(address)); await did("line"); }
     for (const one of found.asked) { await teamInvites.remove(one.id); await did("invites"); }
     for (const app of found.apps.filter((one) => !inTheStore(one))) { await apps.put(app.appId, { ...app, makerEmail: "", makerName: "", makerAccountId: null }); await did("apps"); }
+    if (found.stories.length) { await forgetStories({ stories, registry }, address); await did("stories"); }
     if (found.notes) { await notes.remove(personId(address)); await did("notes"); }
     for (const entry of found.mail) await emailLog.remove(entry.key);
     if (found.mail.length) await did("mail");
