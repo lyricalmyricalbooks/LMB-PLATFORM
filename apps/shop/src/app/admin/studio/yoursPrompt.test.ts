@@ -47,6 +47,12 @@ describe("Make it yours", () => {
     expect(open(yoursItems({ design, live: design, lookSeen: false }))).toEqual([]);
   });
 
+  it.each(["/samples/art/home/opening.webp", "/starters/second-drum/drawn/dog.webp"])("still asks for the shop's own photo while %s stands", url => {
+    const design = fresh("starter-gallery"), photo = yoursItems({ design, live: null, lookSeen: false }).find(i => i.id === "photo")!.spot as any;
+    const next = edit(design, photo.sectionId, s => ({ ...s, settings: { ...s.settings, [photo.field]: url } }));
+    expect(open(yoursItems({ design: next, live: null, lookSeen: false }))).toContain("photo");
+  });
+
   it("has no list for a website that wasn't started from a starter", () => {
     expect(yoursItems({ design: { heroPage: { sections: [] } }, live: null, lookSeen: false })).toEqual([]);
   });
