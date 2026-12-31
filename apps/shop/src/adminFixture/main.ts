@@ -914,7 +914,7 @@ if (/page=stockroom(\/|%2F)qrcodes/.test(window.location.search) && !EMPTY_STOCK
       return { ok: true };
     }
     // Text reminders: open with a price, or ?texts=soon for a platform without the text company's keys.
-    if (op === "deskTax") return { taxPpm: 130000 };
+    if (op === "deskTax") return { taxPpm: 130000, products: { rates: [{ country: "Canada", region: "ON", rate: 13 }, { country: "Canada", region: "ON", rate: 5, kinds: ["book"] }], country: "Canada", state: "ON" } };
     if (op === "textStatus") return textsSoon ? { available: false, price: "" } : { available: true, price: "1.6¢", replies: true };
     if (op === "walkIn") {
       const s = services.find((x) => x.id === body.serviceId) || services[0];

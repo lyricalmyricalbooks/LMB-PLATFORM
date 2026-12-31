@@ -2481,17 +2481,25 @@ const { handleStockistPages, handleStockistPage } = stockistPageActions({
     } catch (err) { console.error("stockist news not emailed:", err?.message || err); }
   },
 });
-// Sales tax on something done or held at the shop (a service, an event's tickets): the shop's own rate for where it
-// is, from Settings › Sales tax. Null when the shop collects none.
-async function serviceTax() {
+// The shop's tax rates and where the shop is, for what is sold there: a product at the bookings desk. Null when the shop
+// collects none.
+async function taxAtShop() {
   const settings = (await db.collection("settings").doc("website").get()).data() || {};
   if (!taxCollectionOn(settings)) return null;
   const place = settings.location || {};
-  // A service is done at the shop, so the shop's own address sets the full rate (US: state, county, city).
+  // Sold at the shop, so the shop's own address sets the full rate (US: state, county, city).
   const local = await usLocalRates.rateFor(place, place);
   const rates = local ? ratesWithLocal(settings.taxes?.rates || [], usLocalRates.usStateCode(place.state), local) : settings.taxes?.rates || [];
+  return { rates, country: place.country || "", state: place.state || "" };
+}
+// Sales tax on something done or held at the shop (a service, an event's tickets): the shop's own rate for where it
+// is, from Settings › Sales tax. Null when the shop collects none.
+async function serviceTax() {
+  const at = await taxAtShop();
+  if (!at) return null;
+  const { rates, country, state } = at;
   const general = rates.filter(rate => !(Array.isArray(rate?.kinds) && rate.kinds.length));
-  const rate = matchTaxRate(general, place.country, place.state);
+  const rate = matchTaxRate(general, country, state);
   if (!rate || !(Number(rate.rate) > 0)) return null;
   return amountMinor => {
     const taxLines = taxLinesFor([{ rate, amount: (amountMinor / 100) * (Number(rate.rate) / 100) }]);
@@ -2524,6 +2532,7 @@ const bookingDesk = require("./bookings").bookingActions({
   optedOut: async email => (await db.collection("marketing-optout").doc(optOutId(email)).get()).exists,
   unsubscribeUrl: async email => siteLink(`/track?unsubscribe=1&e=${encodeURIComponent(normMarketingEmail(email))}&t=${unsubscribeToken(email, await marketingUnsubscribeKey())}`),
   shopTax: () => serviceTax(),
+  productTax: () => taxAtShop(), matchTaxRate,
   emailBrand: async () => {
     const settings = await loadNotificationSettings();
     const brand = settings.brand || {};

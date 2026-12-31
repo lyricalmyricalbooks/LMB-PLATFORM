@@ -30,11 +30,11 @@ describe("calculateDeskCheckout", () => {
       serviceDueMinor: 5000,
       addedExtras: [{ id: "e1", name: "Deep conditioning", priceMinor: 2000 }],
       retailItems: [
-        { id: "b1", title: "Hair Oil", priceMinor: 3000, quantity: 2, taxable: true },
-        { id: "b2", title: "Book", priceMinor: 1500, quantity: 1, taxable: false },
+        { id: "b1", title: "Hair Oil", priceMinor: 3000, quantity: 2 },
+        { id: "b2", title: "Book", priceMinor: 1500, quantity: 1 },
       ],
       discountMinor: 1000,
-      taxRatePercent: 13,
+      retailTaxMinor: 780,
       tipMinor: 1000,
       tenders: [
         { method: "giftCard", amountMinor: 5000 },
@@ -43,7 +43,7 @@ describe("calculateDeskCheckout", () => {
     });
     // subtotal = 5000 + 2000 + 6000 + 1500 = 14500
     // after discount = 13500
-    // tax on 6000 @ 13% = 780
+    // tax on the products = 780
     // grandTotal = 13500 + 780 + 1000 = 15280
     expect(res.retailSubtotalMinor).toBe(7500);
     expect(res.taxMinor).toBe(780);
