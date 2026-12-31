@@ -504,3 +504,35 @@ describe('MERGED_SETTING_KEYS', () => {
     expect([...MERGED_SETTING_KEYS].sort()).toEqual(['catalog', 'supplierOrders', 'taxCenter']);
   });
 });
+
+describe('named groups inside a shared setting', () => {
+  const settle = (base, remote, local) => mergeSettingDoc(JSON.stringify(base), JSON.stringify(remote), local);
+
+  it('keeps an answer given on one device when another saves its exchange rates', () => {
+    const base = { settings: { rates: { USD_CAD: 1.36 }, lastRateSync: '2026-12-30' }, salesTaxReturns: {} };
+    const remote = { settings: { ...base.settings, inPersonTax: { rate: '13' } }, salesTaxReturns: { q4: { sent: true } } };
+    const local = { settings: { rates: { USD_CAD: 1.37 }, lastRateSync: '2026-12-31' }, salesTaxReturns: {} };
+    const { value, conflicts } = settle(base, remote, local);
+    expect(value.settings).toEqual({ rates: { USD_CAD: 1.37 }, lastRateSync: '2026-12-31', inPersonTax: { rate: '13' } });
+    expect(value.salesTaxReturns).toEqual({ q4: { sent: true } });
+    expect(conflicts).toEqual([]);
+  });
+
+  it('adds up what two tills sold of a till-only item, once', () => {
+    const pin = (sold, revenue) => ({ id: 'pin', title: 'Pin', sold, revenue });
+    const base = { _posExtra: { pin: pin(10, 50) } };
+    const remote = { _posExtra: { pin: pin(12, 60), tote: { id: 'tote', title: 'Tote', sold: 0, revenue: 0 } } };
+    const { value } = settle(base, remote, { _posExtra: { pin: pin(13, 65) } });
+    expect(value._posExtra.pin).toEqual(pin(15, 75));
+    expect(Object.keys(value._posExtra).sort()).toEqual(['pin', 'tote']);
+    // The same save arriving twice counts once.
+    expect(settle(base, { _posExtra: { pin: pin(12, 60) } }, { _posExtra: { pin: pin(12, 60) } }).value._posExtra.pin).toEqual(pin(12, 60));
+  });
+
+  it('a catalog item stays one thing: this device\'s version of it', () => {
+    const base = { ferry: { title: 'Ferry', price: 20, currency: 'CAD' } };
+    const { value, conflicts } = settle(base, { ferry: { title: 'Ferry', price: 18, currency: 'USD' } }, { ferry: { title: 'Ferry', price: 25, currency: 'CAD' } });
+    expect(value.ferry).toEqual({ title: 'Ferry', price: 25, currency: 'CAD' });
+    expect(conflicts).toHaveLength(1);
+  });
+});

@@ -87,14 +87,14 @@ export function channelOf(entry: Row | undefined): Channel | null {
   return "other";
 }
 
-/** Each stockroom sale entry by "book:id" (and "book:num"), to read its channel. */
+/** Each stockroom sale entry by the ledger row's own key for it (tax-ledger.js `saleKey`), to read its channel. An order
+ *  number is optional and can repeat, so it names a sale only when the sale has nothing better. */
 function entriesByKey(states: Record<string, Row>) {
   const map = new Map<string, Row>();
   for (const [bookId, state] of Object.entries(states || {})) {
     for (const h of Array.isArray(state?.hist) ? state.hist : []) {
-      if (!h) continue;
-      if (h.id) map.set(`${bookId}:${h.id}`, h);
-      if (h.num) map.set(`${bookId}:${h.num}`, h);
+      const key = h && (h.sheetsId || h.id || h.num);
+      if (key) map.set(`${bookId}:${key}`, h);
     }
   }
   return map;
@@ -167,7 +167,7 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency }:
   };
   for (const r of ledgerRows) {
     if (r.sourceType !== "sale" || r.voided || !r.date || r.date < period.start || r.date > period.end) continue;
-    const channel = channelOf(entries.get(`${r.sourceId}:${r.itemId}`));
+    const channel = channelOf(entries.get(`${r.sourceId}:${r.saleKey ?? r.itemId}`));
     if (!channel) continue;
     channels[channel].salesCents += toCents(r.baseAmount);
     channels[channel].sales += 1;

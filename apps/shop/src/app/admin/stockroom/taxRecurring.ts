@@ -2,7 +2,7 @@
 // stockroom's own (`@stockroom/recurring.js`: cadence, end date, pause, price changes). Pure rules here; the saves are in
 // RecurringSubscriptions.tsx through `updateSetting("taxCenter")` (WRITING.md).
 import { roundCents as cents } from "@stockroom/money.js";
-import { localYmd, newRecurringId, normalizeRecurring, recurringDueCharges, RECURRING_FREQUENCIES } from "@stockroom/recurring.js";
+import { localYmd, newRecurringId, normalizeRecurring, recurringDueCharges, recurringLineId, RECURRING_FREQUENCIES } from "@stockroom/recurring.js";
 import { baseCurrencyOf, EXPENSE_CATEGORIES, savedRate } from "./taxExpense";
 
 type Row = Record<string, any>;
@@ -28,14 +28,14 @@ export function checkSub(form: SubForm): { ok: true } | { ok: false; errors: Sub
 }
 
 /** One ledger line for a due charge: the same fields the old stockroom writes for an auto-posted charge. */
-function chargeLine(tc: Row, sub: Row, charge: { date: string; monthKey: string; amount: number }, today: string, id: number): Row {
+function chargeLine(tc: Row, sub: Row, charge: { date: string; monthKey: string; amount: number }, today: string): Row {
   const base = baseCurrencyOf(tc);
   const cur = sub.currency || base;
   let rate = savedRate(tc, cur, base);
   // A past charge has no rate of its own day here, so it is flagged for the stockroom to fill in, not booked at today's.
   if (rate && cur !== base && charge.date < today) rate = null;
   return {
-    id, desc: `${sub.desc} (Recurring)`, cat: sub.cat, currency: cur, amount: charge.amount, fxRate: rate, baseAmount: rate ? cents(charge.amount * rate) : null,
+    id: recurringLineId(sub, charge.monthKey), desc: `${sub.desc} (Recurring)`, cat: sub.cat, currency: cur, amount: charge.amount, fxRate: rate, baseAmount: rate ? cents(charge.amount * rate) : null,
     ...(rate ? {} : { fxMissing: true }), date: charge.date, ref: "Auto-Injected", recurringId: sub.id || "", recurringPeriod: charge.monthKey, receipt: "",
   };
 }
@@ -44,13 +44,12 @@ function chargeLine(tc: Row, sub: Row, charge: { date: string; monthKey: string;
 export function postDueCharges(tc: Row | null, now: Date = new Date()): { taxCenter: Row; posted: number } {
   const base: Row = tc && typeof tc === "object" ? tc : {};
   const today = localYmd(now);
-  let seq = now.getTime();
   const lines: Row[] = [];
   const subs = recurringList(base).map((sub) => {
     const withId = sub.id ? sub : { ...sub, id: newRecurringId() };
     let lastInjected = withId.lastInjected || "";
     for (const charge of recurringDueCharges(withId, now)) {
-      lines.push(chargeLine(base, withId, charge, today, ++seq));
+      lines.push(chargeLine(base, withId, charge, today));
       if (charge.monthKey > lastInjected) lastInjected = charge.monthKey;
     }
     return lastInjected === (withId.lastInjected || "") && withId === sub ? sub : { ...withId, lastInjected };

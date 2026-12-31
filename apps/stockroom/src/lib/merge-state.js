@@ -646,5 +646,31 @@ export function mergeSettingDoc(baseJson, remoteJson, local, { deep = false } = 
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
   if (!isObj(base) || !isObj(remote) || !isObj(local)) return { value: local, merged: false, conflicts: [] };
   const { value, conflicts } = mergeMetadata(base, remote, local);
-  return { value, merged: true, conflicts };
+  // A named group inside the document (the Tax Centre's settings, its sent returns, its limits) holds many separate
+  // answers: taken whole, one device's new exchange rate put back the tax return another had just marked sent. So a
+  // group merges answer by answer. A catalog item is one thing with a title, and stays whole.
+  const groups = Object.keys(value).filter(k => isObj(base[k]) && isObj(remote[k]) && isObj(local[k])
+    && ![base[k], remote[k], local[k]].some(v => 'title' in v));
+  const kept = conflicts.filter(c => !groups.includes(c.key));
+  for (const key of groups) {
+    const m = mergeDeep(base[key], remote[key], local[key], `metadata.${key}`);
+    value[key] = m.value;
+    kept.push(...m.conflicts);
+    if (key === '_posExtra') addTallies(base[key], remote[key], local[key], value[key]);
+  }
+  return { value, merged: true, conflicts: kept };
+}
+
+// A till-only item carries its own running totals (it has no sales rows to count again), so what each device sold since
+// the copy they share is added up: neither one's total is the right one alone.
+function addTallies(base, remote, local, out) {
+  for (const id of Object.keys(out)) {
+    const [b, r, l] = [base[id], remote[id], local[id]];
+    if (!plainObject(b) || !plainObject(r) || !plainObject(l)) continue;
+    if (same(r, l)) continue; // the same save arriving twice, not two devices' sales
+    for (const total of ['sold', 'revenue']) {
+      const [x, y, z] = [b, r, l].map(v => Number(v[total] || 0));
+      if (y !== x && z !== x) out[id] = { ...out[id], [total]: Math.round((y + z - x) * 100) / 100 };
+    }
+  }
 }

@@ -12,6 +12,8 @@ import { DATA_ROOT, SHOP_FOLDER, shopFilePath, shopProfile, stockroomBucketUrl, 
 import { emulatorSettings } from './lib/emulators.js';
 import { BOOKKEEPER_COPY_KEY, bookkeeperCopyKey, bookkeeperTaxCopy } from './lib/bookkeeper-copy.js';
 import { lockWrites } from './lib/plan-pause.js';
+import { createSyncOverflowStore } from './lib/sync-queue-overflow.js';
+import { createSettingsOutbox, foldWaiting } from './lib/settings-outbox.js';
 
 // This shop's Firebase project comes from /shop-profile.js (src/lib/shop-profile.js).
 const firebaseConfig = { ...shopProfile.firebase };
@@ -815,6 +817,35 @@ function noteSettingsBase(key, json) {
   if (MERGED_SETTINGS.has(key) && typeof json === 'string') _settingsBase[key] = json;
 }
 
+// A merged setting changed with no connection waits here until the cloud can be read (lib/settings-outbox.js).
+const _settingsOutbox = createSettingsOutbox(createSyncOverflowStore(
+  typeof indexedDB === 'undefined' ? null : indexedDB,
+  isTestProfileActive() ? 'lm-settings-waiting-test' : 'lm-settings-waiting',
+));
+let _settingsRetry = null;
+function retryWaitingSettings(ms = 30000) {
+  clearTimeout(_settingsRetry);
+  _settingsRetry = setTimeout(() => { void sendWaitingSettings(); }, ms);
+}
+async function sendWaitingSettings() {
+  for (const key of _settingsOutbox.keys()) {
+    try {
+      const saved = await saveInTurn(key, () => _settingsOutbox.has(key) ? writeMergedSetting(key, JSON.parse(_settingsOutbox.get(key).data)) : null);
+      if (key === 'taxCenter' && saved && !_settingsOutbox.has(key)) void saveBookkeeperCopy(saved);
+    } catch (e) { console.warn(`[FB] settings/${key}: still waiting to be saved`, e); }
+  }
+  if (_settingsOutbox.keys().length) retryWaitingSettings();
+}
+if (typeof window.addEventListener === 'function') window.addEventListener('online', () => retryWaitingSettings(500));
+
+// One save of a setting at a time: a waiting change sent as the owner saves a newer one must not land after it.
+const _settingsTurn = {};
+function saveInTurn(key, fn) {
+  const turn = (_settingsTurn[key] || Promise.resolve()).then(fn, fn);
+  _settingsTurn[key] = turn.catch(() => {});
+  return turn;
+}
+
 async function writeMergedSetting(key, data) {
   const target = doc(home, 'settings', key);
   const localJson = JSON.stringify(data);
@@ -822,7 +853,7 @@ async function writeMergedSetting(key, data) {
   // would keep whatever the cloud holds now and write it straight back, so
   // skip the read and the write. Several background checks (postage sweeps,
   // start-up repairs) save the Tax Centre whether or not they changed it.
-  if (_settingsBase[key] === localJson) return data;
+  if (_settingsBase[key] === localJson && !_settingsOutbox.has(key)) return data;
   let value = data;
   const deep = DEEP_MERGED.has(key);
   // A people list this device couldn't read at startup is added to, never written over: an unsubscribe made on
@@ -837,8 +868,13 @@ async function writeMergedSetting(key, data) {
         if (res.conflicts.length) console.warn(`[FB] settings/${key}: changed on two devices, this device's version kept`, res.conflicts);
       }
     } catch (e) {
-      // Offline or unreadable: write what we have, as before, rather than not at all.
-      console.warn(`[FB] settings/${key}: could not read the cloud copy to merge`, e);
+      // Not allowed: say so (the caller's toast). No connection: writing the whole document now would send it over
+      // whatever another device saves meanwhile, so it waits, on this device, to be merged.
+      if (e && e.code === 'permission-denied') throw e;
+      console.warn(`[FB] settings/${key}: no connection to merge with, kept on this device until there is`, e);
+      await _settingsOutbox.hold(key, base, localJson);
+      retryWaitingSettings();
+      return data;
     }
   }
   await setDoc(target, { data: JSON.stringify(value), ts: Date.now() });
@@ -846,7 +882,21 @@ async function writeMergedSetting(key, data) {
   // this copy, so the next save must treat whatever the other device added as
   // theirs to keep, not as something this device deleted.
   _settingsBase[key] = localJson;
+  void _settingsOutbox.drop(key);
   return value;
+}
+
+// A merged setting as the cloud has it, with what is still waiting on this device on top.
+async function withWaitingSetting(key, cloudJson) {
+  if (!MERGED_SETTINGS.has(key)) return cloudJson;
+  const left = await _settingsOutbox.left(key).catch(() => []);
+  const own = _settingsOutbox.get(key);
+  if (!left.length && !own) return cloudJson;
+  const json = foldWaiting(cloudJson, own ? [...left, own] : left, { deep: DEEP_MERGED.has(key) });
+  await _settingsOutbox.hold(key, cloudJson, json, { rebased: true });
+  await _settingsOutbox.forget(left.map(w => w.id));
+  retryWaitingSettings(1500);
+  return json;
 }
 
 // The bookkeeper's copy of the Tax Centre (lib/bookkeeper-copy.js): the expense fields only, saved after each Tax
@@ -878,8 +928,8 @@ window._fbSaveSettings = async (key, data) => {
     await modeFlagsSettled();
     if (window._useFirestoreGlobal()) {
       if (MERGED_SETTINGS.has(key)) {
-        const saved = await writeMergedSetting(key, data);
-        if (key === 'taxCenter') void saveBookkeeperCopy(saved);
+        const saved = await saveInTurn(key, () => writeMergedSetting(key, data));
+        if (key === 'taxCenter' && !_settingsOutbox.has(key)) void saveBookkeeperCopy(saved);
         return true;
       }
       await setDoc(doc(home, 'settings', key), { data: JSON.stringify(data), ts: Date.now() });
@@ -924,7 +974,7 @@ window._fbLoadSettings = async (key, opts) => {
   try {
     if (useGlobalStore(opts)) {
       const s = await getDoc(doc(home, 'settings', key));
-      if (s.exists()) { noteSettingsBase(key, s.data().data); return safeParse(s.data().data); }
+      if (s.exists()) { noteSettingsBase(key, s.data().data); return safeParse(await withWaitingSetting(key, s.data().data)); }
       // Transparent fallback: Firestore doc missing — read from RTDB
       console.warn(`[FB] settings/${key} not in Firestore, reading from RTDB`);
       const rtSnap = await get(ref(db, `${DATA_ROOT}/settings/${key}`));
@@ -1320,7 +1370,7 @@ window._fbLoadCatalog = async (opts) => {
   try {
     if (useGlobalStore(opts)) {
       const s = await getDoc(doc(home, 'settings', 'catalog'));
-      if (s.exists()) { noteSettingsBase('catalog', s.data().data); return safeParse(s.data().data); }
+      if (s.exists()) { noteSettingsBase('catalog', s.data().data); return safeParse(await withWaitingSetting('catalog', s.data().data)); }
       // Transparent fallback: Firestore doc missing — read from RTDB
       console.warn('[FB] catalog not in Firestore, reading from RTDB');
       const rtSnap = await get(ref(db, `${DATA_ROOT}/settings/catalog`));

@@ -26,7 +26,7 @@ export function saleLook(records: Pick<StockroomRecords, "books" | "states">): S
   const read = (bookId: string) => {
     let by = channels.get(bookId);
     if (!by) {
-      by = new Map(((records.states as Record<string, Row>)[bookId]?.hist || []).map((h: Row): [string, string] => [String(h.id || h.num), h.gratuity && !h.webRefunded ? "Gift" : channelLabel(h.chan)]));
+      by = new Map(((records.states as Record<string, Row>)[bookId]?.hist || []).map((h: Row): [string, string] => [String(h.sheetsId || h.id || h.num), h.gratuity && !h.webRefunded ? "Gift" : channelLabel(h.chan)]));
       channels.set(bookId, by!);
     }
     return by!;
@@ -65,7 +65,7 @@ export function moneyEntries(rows: Row[], look: SaleLook, homeCode: string): Mon
     const day = String(r.date || "").slice(0, 10), source = String(r.sourceType || "");
     const key = `${source}:${r.sourceId || ""}:${r.itemId ?? i}:${i}`;
     if (source === "sale" || source === "shippingIncome") {
-      const channel = look.channelOf(String(r.sourceId), String(r.itemId).replace(source === "shippingIncome" ? /-shipping-income$/ : /$^/, ""));
+      const channel = look.channelOf(String(r.sourceId), String(r.saleKey ?? r.itemId).replace(source === "shippingIncome" ? /-shipping-income$/ : /$^/, ""));
       const g = `${day}|sale|${channel}`;
       put(g, r);
     } else if (INCOME[source] && r.refund) {
