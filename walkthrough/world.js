@@ -104,6 +104,7 @@ import { createTakeDowns, takeDownRoutes } from "../control-room/takeDowns.js";
 import { createPrivacyDesk, privacyRoutes, stopNewsFor } from "../control-room/privacyDesk.js";
 import { createEverything } from "../control-room/everythingAbout.js";
 import { createForget } from "../control-room/forgetPerson.js";
+import { forgetStories } from "../control-room/storyOwner.js";
 import { createShopBasics, shopBasicsRoutes } from "../control-room/shopBasics.js";
 import { shopSalesRoutes } from "../control-room/salesMonths.js";
 import { bookRoutes, createBooks } from "../control-room/books.js";
@@ -306,7 +307,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const accounts = createAccounts({ accounts: stores.accounts, ...accountStores, registry, shopData, auditLog, email, settings, now: clock.date });
   const deletion = createAccountDeletion({
     accounts: stores.accounts, memberships: accountStores.memberships, registry, shopData, auditLog, signups: stores.signups,
-    devices: deviceStore, authUsers, email, now: clock.date, forget: (address) => personNotes.remove(personId(address)),
+    devices: deviceStore, authUsers, email, now: clock.date, forget: async (address) => { await personNotes.remove(personId(address)); await forgetStories({ stories: marketingStores.stories, registry }, address); },
   });
   // The control room and what it sits on: the platform's own settings, the waitlist and its invites, the activity log,
   // the breach register, the support inbox, account recovery and the backup person's run book (all pretend).
@@ -455,11 +456,12 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     waitlist, invites: waitlistInvites, support: supportStore, recoveries: recoveryStore, devices: deviceStore, emailLog: email.emailLog, waiting: waitingEmails, email, authUsers, blockList, notes: personNotes, activity, now: clock.date,
   });
   const shopBasics = createShopBasics({ admins, registry, billing, signups: stores.signups, auditLog, activity, now: clock.date });
+  const marketingStores = { campaigns: fakeLetters(), stories: fakeLetters(), reach: fakeLetters() };
   // What is held about one person, and deleting it, each part found by their address (everythingAbout.js, forgetPerson.js).
   const roomTeam = async () => [...((await platformState.get(TEAM_RECORD))?.people ?? []).map((one) => one.email), people.backupPerson].filter(Boolean);
   const held = {
     accounts: stores.accounts, signups: stores.signups, presses: frontDoorStores.presses, registry, memberships: accountStores.memberships, devices: deviceStore, waitlist, invites: inviteStore, teamInvites: accountStores.invites,
-    notes: personNotes, support: supportStore, recoveries: recoveryStore, reports: { list: () => reportStore.list() }, authUsers, emailLog: email.emailLog, apps: appStore, blockList, team: roomTeam, admins,
+    notes: personNotes, support: supportStore, recoveries: recoveryStore, reports: { list: () => reportStore.list() }, authUsers, emailLog: email.emailLog, apps: appStore, stories: marketingStores.stories, blockList, team: roomTeam, admins,
   };
   const privacyStore = fakeLetters();
   const everything = createEverything({ ...held, plans: billingDeps.subscriptions, requests: privacyStore });
@@ -521,7 +523,6 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const letterPhotos = fakeLetterPhotos();
   const letters = createLetters({ store: letterStore, photos: letterPhotos, state: platformState, registry, shopData, auditLog, email, messages: pressMessages, signups: stores.signups, waitlist, invites: inviteStore, activity, admins, settings: { ...settings, mailingAddress: "" }, now: clock.date });
   const signupFunnel = createSignupFunnel({ admins, registry, shopData, now: clock.date });
-  const marketingStores = { campaigns: fakeLetters(), stories: fakeLetters(), reach: fakeLetters() };
   const growth = createGrowth({ admins, registry, funnel: signupFunnel, visits: siteVisits, signups: stores.signups, presses: frontDoorStores.presses, waitlist, live, settings, now: clock.date });
   const marketing = createMarketing({ admins, ...marketingStores, growth, registry, visits: siteVisits, signups: stores.signups, state: platformState, auditLog, activity, email, settings, usualTrial: async () => (await live()).trialDays, now: clock.date });
   const siteLine = createSiteLine({ admins, state: platformState, activity, now: clock.date });

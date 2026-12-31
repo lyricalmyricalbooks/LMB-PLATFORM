@@ -3303,7 +3303,7 @@ async function applyOrderRefund(orderId, { provider, refundId = null, amountMino
       updatedAt: now,
       activity: [...(order.activity || []), {
         type: "event",
-        message: `${label} refund ${done ? "completed" : "started"}${amountText}${shouldRestock ? "; inventory restocked" : ""}${shouldRestoreGiftCards ? `; ${charged.reduce((sum, r) => sum + (Number(r.minor) || 0), 0) / 100} CAD put back on gift cards` : ""}${note ? ` — ${note}` : ""}.`,
+        message: `${label} refund ${done ? "completed" : "started"}${amountText}${shouldRestock ? "; inventory restocked" : ""}${shouldRestoreGiftCards ? `; ${charged.reduce((sum, r) => sum + (Number(r.minor) || 0), 0) / 100} ${shopCurrency()} put back on gift cards` : ""}${note ? ` — ${note}` : ""}.`,
         createdAt: now,
         actor,
       }],
@@ -3852,14 +3852,16 @@ exports.cartShippingPreview = onBrowserRequest({}, async (req, res) => {
         });
         if (weights.every(w => w != null)) weightGrams = weights.reduce((sum, w, i) => sum + w * parts[i].quantity, 0);
       }
-      return { price, quantity: item.quantity, shippingProfileId: book.shippingProfileId || null, weightGrams, digital };
+      return { price, quantity: item.quantity, shippingProfileId: book.shippingProfileId || null, weightGrams, digital, fresh: shipLimits([book]).perishable };
     }));
     const profilesSnap = await db.collection("shipping-profiles").get();
     const physical = lines.filter(item => !item.digital);
     // No invented fallback rate when shipping has not been configured.
     const profiles = profilesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-    const quotes = profiles.length ? quoteShipping(physical, { country, postalCode }, profiles).filter(quote => quote.type !== "pickup") : [];
-    res.status(200).json({ quotes, digitalOnly: physical.length === 0, preliminary: true });
+    // Fresh products never go by post (checkout says the same, resolveShipping), so no price is shown for it.
+    const perishable = physical.some(item => item.fresh);
+    const quotes = profiles.length && !perishable ? quoteShipping(physical, { country, postalCode }, profiles).filter(quote => quote.type !== "pickup") : [];
+    res.status(200).json({ quotes, digitalOnly: physical.length === 0, ...(perishable ? { perishable } : {}), preliminary: true });
   } catch (error) { res.status(error.message === "invalid_cart" ? 409 : 500).json({ error: error.message === "invalid_cart" ? "invalid_cart" : "unavailable" }); }
 });
 

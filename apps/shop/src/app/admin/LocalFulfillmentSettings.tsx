@@ -1,3 +1,4 @@
+import { mergeLocal } from './localMerge';
 import { useEffect, useState } from 'react';
 import { adminApi } from './api';
 import type { LocalFulfillmentConfig } from '../features/site/types';
@@ -77,12 +78,14 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
   }
   const pickupOn = config.enabled && config.pickupLocations.some(location => location.enabled);
   async function save(next: LocalFulfillmentConfig) {
-    if (validateLocalFulfillment(next).length) { setTried(true); if (!problems.length) setNotice('Save your other changes first, then try this switch again.'); return false; }
+    if (validateLocalFulfillment(next).length) { setTried(true); if (!problems.length) setNotice('Save your other changes first, then try this switch again.'); return null; }
     setBusy(true);
-    try { await adminApi.updateLocalFulfillment(next); setSaved(next); setTried(false); setNotice('Pickup and delivery saved.'); return true; }
-    catch (error) { setNotice(friendlyError(error, 'save pickup & local delivery') + ' Your changes are still here.'); return false; }
+    try { const kept = await adminApi.updateLocalFulfillment(next, saved); setSaved(kept); setTried(false); setNotice('Pickup and delivery saved.'); return kept; }
+    catch (error) { setNotice(friendlyError(error, 'save pickup & local delivery') + ' Your changes are still here.'); return null; }
     finally { setBusy(false); }
   }
+  // The page then shows what was saved, somebody else's changes too: left out here, the next save would take them away again.
+  async function saveAll() { const kept = await save(config); if (kept) setConfig(kept); }
   // One click: turn on (creating a pickup in the shop's own city if there isn't one) or off, and save straight away.
   // Applied to the saved settings only, so other unsaved edits on this page are never saved with it.
   const withQuickPickup = (base: LocalFulfillmentConfig, on: boolean): LocalFulfillmentConfig => on ? pickupOnHere(base, home)
@@ -98,9 +101,10 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
       goTo({ id: nextSaved.pickupLocations[0].id, field: 'state' });
       return;
     }
-    if (!(await save(nextSaved))) return;
-    // Keep the owner's other unsaved edits on screen, with the pickup switch applied.
-    setConfig(current => (current === base || JSON.stringify(current) === JSON.stringify(base)) ? nextSaved : withQuickPickup(current, on));
+    const kept = await save(nextSaved);
+    if (!kept) return;
+    // Keep the owner's other unsaved edits on screen, with the pickup switch applied and what somebody else saved meanwhile.
+    setConfig(current => (current === base || JSON.stringify(current) === JSON.stringify(base)) ? kept : mergeLocal(nextSaved, withQuickPickup(current, on), kept));
   }
   const pickupLive = !!saved?.enabled && saved.pickupLocations.some(location => location.enabled) && !validateLocalFulfillment(saved).length;
   const pickupHint = pickupOn && !pickupLive ? config.pickupLocations.some(l => l.enabled && !l.address.state.trim()) ? `Add the city and ${L.region} of your pickup spot below, then save.` : 'Not at checkout yet. Save to switch it on.'
@@ -147,7 +151,7 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
     <p role="status" className="rp-hint" style={said ? { margin: 0, padding: 12, border: `1px solid var(${noticeOk ? '--rp-success' : '--rp-danger'})`, background: `var(${noticeOk ? '--rp-success-tint' : '--rp-danger-tint'})`, color: 'var(--rp-text)' } : { margin: 0 }}>{said ? `${noticeOk ? '✓' : '✕'} ${said}` : ''}</p>
     </fieldset>
     <SaveBar dirty={dirty} saving={busy} message={problems.length === 1 ? problems[0].line : problems.length ? `${problems.length} things to finish before saving.` : 'You have unsaved pickup & delivery changes.'}
-      onSave={() => { if (!problems.length) void save(config); else { setTried(true); goTo(problems[0]); } }} onDiscard={() => { if (saved) setConfig(saved); setAreaModes({}); setTried(false); setNotice(''); }} />
+      onSave={() => { if (!problems.length) void saveAll(); else { setTried(true); goTo(problems[0]); } }} onDiscard={() => { if (saved) setConfig(saved); setAreaModes({}); setTried(false); setNotice(''); }} />
     {confirmNode}
   </div>;
 }

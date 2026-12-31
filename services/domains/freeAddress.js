@@ -31,7 +31,7 @@ export function readFreeAddressConfig(env = {}, { platformDomain = "" } = {}) {
 }
 
 /** The part before the shop domain for a press's name: "Moth Press & Co." -> "moth-press-and-co". */
-export const shopHandle = (pressName) => slugFromPressName(pressName);
+export const shopHandle = (pressName) => slugFromPressName(pressName, { leaveOut: ["google"] });
 
 /** The longest name a press may pick (room is kept for "-99"). */
 export const MAX_HANDLE = 30;

@@ -370,14 +370,15 @@ export function createClosingSweep({ registry, auditLog, billing, email, project
       await close(shop, stage === "closed" ? null : shop.closing ?? null, { sooner: true });
       return (await registry.getShop(shopId)).closing?.stage ?? null;
     },
-    /** Every shop in the registry. One shop's failure is recorded on its row and never stops the others. */
+    /** Every shop in the registry. One shop's failure is named in the job's record and never stops the others. */
     async sweep() {
       const results = [];
       for (const shop of await registry.listShops()) {
         try {
           results.push({ shopId: shop.shopId, stage: await step(shop) });
         } catch (error) {
-          results.push({ shopId: shop.shopId, error: error.message });
+          // `state: "failed"` is what the job's record counts (services/jobs failedEntries), so the control room hears of it.
+          results.push({ shopId: shop.shopId, state: "failed", detail: error.message, error: error.message });
         }
       }
       return results;

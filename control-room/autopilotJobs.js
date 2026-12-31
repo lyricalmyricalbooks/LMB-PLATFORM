@@ -208,7 +208,8 @@ export function autopilotJobs(parts) {
       words: "The people who have waited longest are invited, a few each week, in the daytime.",
       async find({ number, now }) {
         const { people } = await waitlist(parts.byItself);
-        const waiting = people.filter((p) => !p.invited && p.email).sort((a, b) => String(a.joinedAt ?? "9").localeCompare(String(b.joinedAt ?? "9")));
+        // Somebody blocked can't be invited, so they never hold a place that week.
+        const waiting = people.filter((p) => !p.invited && !p.blocked && p.email).sort((a, b) => String(a.joinedAt ?? "9").localeCompare(String(b.joinedAt ?? "9")));
         // What it may still do this week. People you invited yourself count too.
         const week = (await parts.invites.recent(new Date(now.getTime() - 7 * DAY).toISOString())).length;
         // No address and no name go into the records: they can outlive the waiting list itself.

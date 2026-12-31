@@ -29,8 +29,8 @@ export function LocalDesk({ draft }: { draft: ReturnType<typeof useLocalFulfillm
   const [code, setCode] = useState<string | null>(null), [total, setTotal] = useState("50");
   const [ask, confirmNode] = useConfirm();
   // Every save writes the whole page, so changes wait their turn and each starts from what the one before it left.
-  const latest = useRef(config), line = useRef<Promise<unknown>>(Promise.resolve());
-  if (!busy) latest.current = config;
+  const latest = useRef(config), base = useRef(saved), line = useRef<Promise<unknown>>(Promise.resolve());
+  if (!busy) { latest.current = config; base.current = saved; }
   // Something is held here, not saved: only when another spot or area still needs fixing first.
   useSettingsDirty("local-fulfillment", loaded && !!saved && JSON.stringify(saved) !== JSON.stringify(config));
   if (!loaded) return notice ? <ErrorState title="Couldn't load pickup and delivery" description="Check your connection and try again." onRetry={reload} /> : <LoadingState label="Reading your pickup and delivery…" />;
@@ -43,9 +43,9 @@ export function LocalDesk({ draft }: { draft: ReturnType<typeof useLocalFulfillm
   const keep = (change: Change, said: string): Promise<string> => {
     setBusy(true);
     const turn = line.current.then(async () => {
-      const next = change(latest.current);
+      let next = change(latest.current);
       try {
-        if (!check(next).length) { await adminApi.updateLocalFulfillment(next); setSaved(next); toast.success(said); }
+        if (!check(next).length) { next = await adminApi.updateLocalFulfillment(next, base.current); base.current = next; setSaved(next); toast.success(said); }
         latest.current = next; setConfig(next); return "";
       } catch (error) { return friendlyError(error, "save pickup & local delivery"); }
       finally { if (line.current === turn) setBusy(false); }

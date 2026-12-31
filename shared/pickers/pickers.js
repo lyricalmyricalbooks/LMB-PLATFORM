@@ -69,16 +69,23 @@ const LONG = 12;
 /* ── Days and times ─────────────────────────────────────────────────── */
 
 const MONTHS = ["jan", "feb fev", "mar", "apr avr", "may mai", "jun juin", "jul juil", "aug aou", "sep", "oct", "nov", "dec"];
-/** "Jan 5", "5 janvier", "2027-01-05" as a day, or null. Without a year it is the next such day, or with `back` the last one. */
-export function readDay(words, { back = false, today = dayKey(new Date()) } = {}) {
+/**
+ * "Jan 5", "5 janvier", "Jan 5 27", "2027-01-05" as a day, or null. Without a year it is the next such day, with `back` the last
+ * one, and with `near` the closest: an expense's date can be either side of today, and on 10 January "Dec 20" is last month.
+ */
+export function readDay(words, { back = false, near = false, today = dayKey(new Date()) } = {}) {
   const s = plain(words).trim();
   const real = (y, m, d) => { const x = new Date(y, m, d); return x.getMonth() === m && x.getDate() === d ? dayKey(x) : null; };
   if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) { const [y, m, d] = s.split("-").map(Number); return real(y, m - 1, d); }
-  const name = s.match(/[a-z]{3,}/)?.[0], year = Number(s.match(/\b\d{4}\b/)?.[0]), d = Number(s.match(/\b\d{1,2}(?=\b|st|nd|rd|th|er)/)?.[0]);
+  const name = s.match(/[a-z]{3,}/)?.[0], short = s.match(/\d.*?\D(\d{2})$/)?.[1], year = Number(s.match(/\b\d{4}\b/)?.[0]) || (short && 2000 + Number(short)), d = Number(s.match(/\b\d{1,2}(?=\b|st|nd|rd|th|er)/)?.[0]);
   const m = name ? MONTHS.findIndex((x) => x.split(" ").some((p) => name.startsWith(p))) : -1;
   if (m < 0 || !d) return null;
   const now = fromKey(today).getFullYear();
   if (year) return real(year, m, d);
+  if (near) {
+    const off = (k) => Math.abs(fromKey(k) - fromKey(today));
+    return [now, now - 1, now + 1].map((y) => real(y, m, d)).filter(Boolean).sort((a, b) => off(a) - off(b))[0] ?? null;
+  }
   const one = real(now, m, d);
   if (one && (back ? one <= today : one >= today)) return one;
   return real(now + (back ? -1 : 1), m, d) || one;
@@ -279,7 +286,11 @@ export function startPickers({ root = document, phone, leave = "", colours, used
     wrap.querySelector(".back")?.addEventListener("click", () => close());
     draw();
     startFocus();
-    now.gone = new win.MutationObserver(() => { if (now && (!now.control.isConnected || !now.host.isConnected || now.control.disabled)) close(false); });
+    now.gone = new win.MutationObserver((changes) => {
+      if (now && (!now.control.isConnected || !now.host.isConnected || now.control.disabled)) close(false);
+      // A list whose choices arrive while it is open (the shop's orders) shows them, and never picks by an old place.
+      else if (now?.kind === "list" && changes.some((one) => now.control.contains(one.target))) { now.rows = rowsNow(); drawRows(); place(); }
+    });
     now.gone.observe(doc.body, { childList: true, subtree: true });
   }
 
@@ -316,8 +327,9 @@ export function startPickers({ root = document, phone, leave = "", colours, used
     place();
   }
 
+  const rowsNow = () => optionsOf(now.control).map((r) => (r.at === undefined ? r : { ...r, also: `${r.also} ${also?.(r.label) || ""}` }));
   function listHtml() {
-    now.rows = optionsOf(now.control).map((r) => (r.at === undefined ? r : { ...r, also: `${r.also} ${also?.(r.label) || ""}` }));
+    now.rows = rowsNow();
     now.long = now.rows.filter((r) => r.at !== undefined).length > LONG;
     const find = now.long ? `<label class="find">${svg(ICONS.find)}<input type="text" data-find role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="${now.base}l" aria-label="${esc(`${now.name}: ${t("Type to find")}`)}" placeholder="${esc(t("Type to find"))}" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="ib" data-clear aria-label="${esc(t("Clear"))}" hidden>${svg(ICONS.x, 16)}</button></label>` : "";
     return `${find}<div class="rows" id="${now.base}l" role="listbox" tabindex="-1" aria-label="${esc(now.name || t("Choose"))}"></div>`;
@@ -372,7 +384,7 @@ export function startPickers({ root = document, phone, leave = "", colours, used
   function takeTyped(words) {
     const say = (why) => { $(".type span").textContent = t(why); };
     if (now.kind === "date") {
-      const { max } = bounds(), k = readDay(words, { back: !!max && max <= today() });
+      const { min, max } = bounds(), k = readDay(words, { back: !!max && max <= today(), near: !min && !max });
       if (!k) say("Try it like Jan 5"); else if (!takeDay(k)) say("That day can’t be picked here");
       return;
     }

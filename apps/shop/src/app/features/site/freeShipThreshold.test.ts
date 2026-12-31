@@ -11,6 +11,14 @@ describe("bag free-shipping threshold", () => {
     // Canada free over 50, international never free: a US shopper must not be promised free shipping.
     expect(shopFreeShipThreshold([{ zones: [{ rates: [{ freeOver: 50 }] }, { rates: [{ price: 25 }] }] }])).toBeNull();
   });
+  it("makes no promise while a fee is still charged on a free rate", () => {
+    const free = (rate = {}, profile = {}) => shopFreeShipThreshold([{ ...profile, zones: [{ rates: [{ freeOver: 50, ...rate }] }] }]);
+    expect(free({}, { handlingFee: 2 })).toBeNull();
+    expect(free({ handlingFee: 2 })).toBeNull();
+    // A per-order rate drops its handling when it is free, and a profile's own amount takes every fee off.
+    expect(free({ type: "order", handlingFee: 2 })).toBe(50);
+    expect(shopFreeShipThreshold([{ freeShippingOver: 60, handlingFee: 2 }])).toBe(60);
+  });
   it("needs a rule on every profile and uses the highest", () => {
     expect(shopFreeShipThreshold([{ freeShippingOver: 60 }, { freeShippingOver: 100 }])).toBe(100);
     expect(shopFreeShipThreshold([{ freeShippingOver: 60 }, { zones: [{ rates: [{ price: 10 }] }] }])).toBeNull();

@@ -22,6 +22,7 @@ import { drawCampaignPage } from "./campaignPage.js";
 import { ControlError, adminOf } from "./controlRoom.js";
 import { DEFAULT_LINE, FALLBACK, FOR, REACH_KINDS, REACH_STEPS, RUNS_ON, TRIALS, dayOf, withDays, trialAt, isRunning, linkName, settled, spentCents } from "./marketingWords.js";
 import { shopEnded } from "./closure.js";
+import { storyIsTheirs } from "./storyOwner.js";
 import { reachable } from "./messages.js";
 import { STARTERS, STARTERS_RECORD, starterRows } from "./starterSites.js";
 import { GO_NAME } from "../waitlist/cameBy.js";
@@ -275,7 +276,7 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
       const was = await stories.get(shopId);
       if (was?.state === "yes") throw new ControlError(409, "They already said yes.");
       if (was && nowMs() - Date.parse(was.askedAt) < 30 * DAY) throw new ControlError(409, "You asked them less than a month ago.");
-      const next = { ...(was ?? { id: shopId, key: random(16).toString("hex"), words: "", person: "", place: "" }), state: "asked", askedAt: at(), answeredAt: null, onSite: false };
+      const next = { ...(was ?? { id: shopId, key: random(16).toString("hex"), words: "", person: "", place: "" }), state: "asked", askedAt: at(), askedTo: row.ownerEmail, answeredAt: null, onSite: false };
       if (!was) await stories.create(shopId, next);
       const ask = email.sendPlatform({ kind: "story-ask", to: row.ownerEmail, shopId, language: shopMailLanguage(row), idempotencyKey: `story-ask/${shopId}/${next.askedAt.slice(0, 10)}`, data: { pressName: row.pressName ?? shopId, orders: ordersOf(row), link: `${site}/n/story?s=${shopId}&k=${next.key}` } });
       // Not sent is not asked: they can be asked again straight away.
@@ -308,13 +309,13 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
       await tell(story.id, answer === "yes" ? "story-yes" : "story-no");
       return storyPage(query, next, row);
     },
-    /** The stories on Colophon's website: only a yes, only while the shop is open. */
+    /** The stories on Colophon's website: only a yes, only while the shop is open and still belongs to who said it. */
     async onWebsite() {
       const all = (await stories.list()).filter((story) => story.state === "yes" && story.onSite === true && story.words);
       const out = [];
       for (const story of all.sort((a, b) => String(b.answeredAt).localeCompare(String(a.answeredAt))).slice(0, 6)) {
         const row = await quietly(() => registry.getShop(story.id));
-        if (!row || shopEnded(row) || row.status !== "live") continue;
+        if (!row || shopEnded(row) || row.status !== "live" || !storyIsTheirs(story, row)) continue;
         const url = String((await quietly(() => registry.getProfile(story.id)))?.siteUrl ?? "").replace(/\/+$/, "");
         const { picture, name } = storyFor(row, story);
         out.push({ name, words: story.words, person: story.person, place: story.place, picture: picture ?? (row.website?.starter && starterOf(row.website.starter) ? `/control/pictures/${row.website.starter}-${row.website.style ?? starterOf(row.website.starter).styles[0].id}.jpg` : null), ...(HTTPS.test(url) ? { url } : {}) });

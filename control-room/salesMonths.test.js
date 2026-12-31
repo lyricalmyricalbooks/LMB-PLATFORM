@@ -27,7 +27,7 @@ test("the first count reads a year once; after that the months come from the day
   const reads = counting(shopData);
   await shopData.set("moth", "orders/new", on("2026-12-23"));
   const next = await count(reads, first, NOW + DAY);
-  assert.equal(reads.asked.length, 1, "only the daily count's own read");
+  assert.equal(reads.asked.length, 2, "only the daily count’s own two: the last days, and what was paid since");
   assert.equal(next.sales.months["2026-12"].orders, 3);
   assert.deepEqual(next.sales.months["2026-02"], { orders: 2, cents: 2550 });
   assert.deepEqual((await count(shopData, next, NOW + DAY)).sales, next.sales, "twice is the same");

@@ -56,6 +56,50 @@ export const SHOP_COLLECTIONS = Object.freeze([
   ["stockists", "shops and places that stock your books"],
   ["shipping-profiles", "your shipping prices and zones"],
 ].map(([name, words]) => Object.freeze({ name, file: `${name}.csv`, words })));
+/**
+ * What only some shops keep: a file each, there only when there is something in it. `export.test.js` holds this list to the
+ * shop's own (every collection is either here or named there with why not), so a new part of the shop is never left out.
+ */
+export const EXTRA_COLLECTIONS = Object.freeze([
+  ["posts", "your blog posts"],
+  ["comments", "comments on your posts"],
+  ["contactMessages", "messages sent through your website"],
+  ["customerNotes", "your notes and tags on customers"],
+  ["customerTags", "tags your apps put on customers"],
+  ["loyalty", "customers' points"],
+  ["repeats", "repeat deliveries"],
+  ["stockAlerts", "people waiting for something to come back"],
+  ["bookings", "every booking, with who it was for and what was paid"],
+  ["bookingServices", "the services people book"],
+  ["bookingSettings", "your hours and booking rules"],
+  ["bookingForms", "your booking forms"],
+  ["bookingPacks", "packs of visits customers bought"],
+  ["bookingWaitlist", "people waiting for a time"],
+  ["bookingClients", "your rules for single clients"],
+  ["timeOff", "days off"],
+  ["rota", "who works when"],
+  ["timeClock", "hours worked"],
+  ["clientVisits", "your visit notes"],
+  ["clientFiles", "the names of files kept with clients"],
+  ["events", "your events"],
+  ["eventOrders", "tickets sold"],
+  ["rentalItems", "things you rent out"],
+  ["rentals", "every rental"],
+  ["membershipPlans", "your membership plans"],
+  ["memberships", "your members"],
+  ["membershipGifts", "memberships given as a gift"],
+  ["memberPosts", "what you wrote for members"],
+  ["fundraisers", "your fundraisers"],
+  ["gifts", "gifts people gave"],
+  ["givingPledges", "gifts that repeat"],
+  ["paymentLinks", "payment links you made"],
+  ["inventoryCosts", "what your products cost you"],
+  ["tradeRules", "your prices for trade customers"],
+  ["newsletterIssues", "newsletters you wrote"],
+  ["socialPosts", "posts you wrote for social media"],
+  ["campaignLinks", "links you made to follow visits"],
+  ["redirects", "old addresses and where they lead"],
+].map(([name, words]) => Object.freeze({ name, file: `${name}.csv`, words })));
 export const SETTINGS = Object.freeze({ name: "settings", file: "settings.json", words: "your shop's settings: name, look, shipping, emails and checkout choices" });
 
 /** The stockroom's records per book (apps/stockroom/src/lib/merge-state.js LIST_PARTS, without its own bookkeeping). */
@@ -90,7 +134,7 @@ function readme({ pressName, shopId, madeAt, expiresAt, files }) {
     "What is in it:",
     ...files.map((f) => `  ${f.file}: ${f.words} (${f.rows} ${f.rows === 1 ? "row" : "rows"})`),
     "",
-    "Your customers' names, emails and addresses are in orders.csv, customers.csv and newsletter.csv. Keep these files somewhere safe, and delete them when you no longer need them.",
+    "Your customers' names, emails and addresses are in orders.csv, customers.csv, newsletter.csv and the files about bookings, tickets, rentals, members and messages. Keep these files somewhere safe, and delete them when you no longer need them.",
     "Passwords and private sign-in settings are never included.",
   ].join("\r\n") + "\r\n";
 }
@@ -110,6 +154,10 @@ export async function buildExport({ shopId, pressName = shopId, apps = { shop: t
     for (const collection of SHOP_COLLECTIONS) {
       const rows = await shopData.list(shopId, collection.name);
       files.push({ ...collection, rows: rows.length, content: toCsv(rows), contentType: "text/csv; charset=utf-8" });
+    }
+    for (const collection of EXTRA_COLLECTIONS) {
+      const rows = await shopData.list(shopId, collection.name);
+      if (rows.length) files.push({ ...collection, rows: rows.length, content: toCsv(rows), contentType: "text/csv; charset=utf-8" });
     }
     const settings = await shopData.list(shopId, SETTINGS.name);
     const nested = Object.fromEntries(settings.map(({ id, data }) => [id, withoutPrivate(data)]));

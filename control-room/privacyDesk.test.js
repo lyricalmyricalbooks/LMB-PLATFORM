@@ -66,9 +66,9 @@ test("the copy has the plan, the invites, the team, apps and earlier requests, a
 });
 
 test("a part that couldn’t be read says so in the copy, and stops a delete", async () => {
-  const none = { email: "a@example.com", name: "", shops: null, plans: null, waitingList: null, setups: null, agreements: null, devices: null, apps: null, invites: null, requests: null, block: null, role: null, talks: null, reports: null, recoveries: null, mail: null, notes: null };
+  const none = { email: "a@example.com", name: "", shops: null, plans: null, waitingList: null, setups: null, agreements: null, devices: null, apps: null, invites: null, requests: null, block: null, role: null, talks: null, reports: null, stories: null, recoveries: null, mail: null, notes: null };
   const html = copyPage({ person: none, madeOn: "2026-12-30", platform: "Colophon" });
-  assert.equal(html.split("couldn’t be read").length - 1, 15);
+  assert.equal(html.split("couldn’t be read").length - 1, 16);
   const w = await world();
   const { id } = await w.privacyDesk.save(admin, ask({ what: "delete" }));
   w.stores.signups.list = async () => { throw new Error("down"); };
@@ -305,4 +305,25 @@ test("two years after the answer, who asked is forgotten and what was asked stay
 
 test("the days left are said plainly", () => {
   assert.deepEqual([leftWords(-1), leftWords(0), leftWords(1), leftWords(20)], [["bad", "Late by 1 day"], ["bad", "Due today"], ["warn", "1 day left"], ["none", "20 days left"]]);
+});
+
+test("what somebody said about their shop leaves Colophon’s website when they go, or when the shop isn’t theirs any more", async () => {
+  const w = await world();
+  await w.registry.createShop("noors", { shopId: "noors", pressName: "Kiln & Co", ownerEmail: "noor@example.com", status: "live", plan: "both", createdAt: START });
+  await w.registry.saveProfile("noors", { siteUrl: "https://kiln.example" });
+  const post = (path, body) => w.ask(admin, "POST", `/api/control/${path}`, body);
+  await post("stories/ask", { shopId: "noors" });
+  const { key } = await w.marketingStores.stories.get("noors");
+  await w.marketing.answerStory({ s: "noors", k: key }, new URLSearchParams({ answer: "yes", words: "I sold my first bowl.", person: "Noor", place: "Hamilton" }));
+  await post("stories/site", { shopId: "noors", on: true });
+  const shown = async () => (await w.marketing.onWebsite()).stories.map((s) => s.person);
+  assert.deepEqual(await shown(), ["Noor"]);
+  const copy = await w.privacyDesk.save(admin, ask());
+  assert.ok((await w.privacyDesk.copy(admin, { id: copy.id })).html.includes("Hamilton"), "it is in the copy of what is held");
+  await w.registry.updateShop("noors", { ownerEmail: "ben@example.com" });
+  assert.deepEqual(await shown(), [], "Ben never said it");
+  const { id } = await w.privacyDesk.save(admin, ask({ what: "delete" }));
+  assert.ok((await w.privacyDesk.plan(admin, { id })).goes.includes("What they said about their shop, on your website"));
+  await w.privacyDesk.erase(admin, { id, confirmEmail: "noor@example.com" });
+  assert.equal(await w.marketingStores.stories.get("noors"), null);
 });

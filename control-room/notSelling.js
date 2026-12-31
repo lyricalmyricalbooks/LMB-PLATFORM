@@ -57,7 +57,8 @@ export function createNotSelling({ admins, registry, shopData, email, activity =
       if (!row) throw new ControlError(404, "There's no shop with that id.");
       if (!row.ownerEmail) throw new ControlError(409, "This shop has no owner email.");
       const sentAt = at.toISOString();
-      await email.sendPlatform({ kind: FIRST_SALE_TIPS, to: row.ownerEmail, shopId, idempotencyKey: `${shopId}/${FIRST_SALE_TIPS}/${sentAt.slice(0, 10)}`, data: { pressName: row.pressName ?? shopId } });
+      const went = await email.sendPlatform({ kind: FIRST_SALE_TIPS, to: row.ownerEmail, shopId, idempotencyKey: `${shopId}/${FIRST_SALE_TIPS}/${sentAt.slice(0, 10)}`, data: { pressName: row.pressName ?? shopId } });
+      if (went?.paused) throw new ControlError(409, "This email is paused, so nothing was sent. Start it again on Emails first.");
       await registry.updateShop(shopId, { firstSaleTipsAt: sentAt });
       if (activity) await activity.record(activityEntry({ at: sentAt, by: admin, what: FIRST_SALE_TIPS, shopId }));
       return { sent: true, to: row.ownerEmail, tipsSentAt: sentAt };

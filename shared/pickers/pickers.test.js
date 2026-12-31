@@ -32,6 +32,12 @@ test("a typed day, in English and French", () => {
   assert.equal(readDay("Jan 5", { today }), "2027-01-05");
   assert.equal(readDay("5 janvier", { today }), "2027-01-05");
   assert.equal(readDay("August 3rd", { today, back: true }), "2026-08-03");
+  // A box for either side of today (an expense's date): the closest one, so December is last month in January.
+  assert.equal(readDay("Dec 20", { today: "2027-01-10", near: true }), "2026-12-20");
+  assert.equal(readDay("Jan 5", { today: "2027-01-10", near: true }), "2027-01-05");
+  assert.equal(readDay("Jan 5", { today: "2026-12-31", near: true }), "2027-01-05");
+  assert.equal(readDay("Feb 29", { today: "2027-03-01", near: true }), "2028-02-29");
+  for (const [said, day] of [["Jan 5 28", "2028-01-05"], ["5 janvier 28", "2028-01-05"], ["Jan 5, '28", "2028-01-05"], ["28 jan", "2027-01-28"]]) assert.equal(readDay(said, { today }), day, said);
   assert.equal(readDay("2027-02-28", { today }), "2027-02-28");
   assert.equal(readDay("Feb 29 2028", { today }), "2028-02-29");
   for (const not of ["Feb 30", "soon", "14", ""]) assert.equal(readDay(not, { today }), null, not);

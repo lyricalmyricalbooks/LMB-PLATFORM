@@ -7,6 +7,7 @@ import { searchedPlace } from "../../shared/searchedPages";
 import { pageInFooter, footerLinkGroups } from "../features/site/footerNavigation";
 import { redirectIndex, redirectProblemIn, normalizePath, normalizeTarget, addToIndex, type Redirect } from "../features/site/redirects";
 import { servicePath } from "../../shared/servicePages";
+import { findProduct } from "../features/site/productRoutes";
 import { checkOldLinks } from "./oldLinks";
 import type { FoundPage } from "./googleAnalytics";
 import { linkReader, addressesIn, menuLinks, shownCategories } from "./searchClimb";
@@ -74,8 +75,10 @@ const linksIn = (body: unknown) => { const text = String(body || ""); return [..
 export function brokenLinks(missed: MissedPage[], redirects: Redirect[], shop: Shop, settings: any): BrokenLink[] {
   const state = (paths: string[]) => new Map(checkOldLinks(paths, { books: shop.books, pages: shop.pages, settings, redirects }).map((l) => [l.path, l.state]));
   const live = (x: any) => (x?.status || "published") === "published";
+  // Two products with one name are linked by their ids, where capitals count: a link that opens as it is written is never broken.
+  const opens = (to: string) => { const [, slug] = /^\/(?:books|products)\/([^/?#]+)\/?(?:[?#]|$)/.exec(to) || []; return !!slug && live(findProduct(shop.books, slug, true) ?? { status: "gone" }); };
   const own = [...new Set([...menuLinks(shop, settings).filter((to) => /^\/(?!\/)/.test(to)), ...shop.pages.filter(live).flatMap((p) => linksIn(p.body)), ...shop.books.filter(live).flatMap((b) => linksIn(b.description))]
-    .map(normalizePath).filter((at) => at && !SHOPS_OWN.test(at)))];
+    .filter((to) => !opens(to)).map(normalizePath).filter((at) => at && !SHOPS_OWN.test(at)))];
   const states = state([...own, ...missed.map((m) => m.path)]);
   const lost = new Map(missed.filter((m) => { const s = states.get(normalizePath(m.path)); return !s || s === "missing"; }).map((m) => [normalizePath(m.path), m]));
   const found = own.filter((at) => states.get(at) === "missing");

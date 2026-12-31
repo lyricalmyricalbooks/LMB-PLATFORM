@@ -1,8 +1,11 @@
 // The files of a press's data export (code plan 19.16): spreadsheet (CSV) files a press can open in any spreadsheet app,
 // and one zip that holds them all, written without any library. Pure, so the shapes are tested on their own.
 
-/** Field names that hold a password or a sign-in secret: never put in an export, at any depth. */
-const PRIVATE_FIELD = /secret|password|passcode|token|privatekey|apikey|accesskey|signingkey|tokenhash/i;
+/**
+ * Field names that hold a password or a sign-in secret: never put in an export, at any depth. The keys in a customer's own
+ * links (change my booking, pay the rest, follow my order) open their page for anyone who has them, so they count too.
+ */
+const PRIVATE_FIELD = /secret|password|passcode|token|privatekey|apikey|accesskey|signingkey|tokenhash|keyhash|(?:pending|manage|pay|tracking|unsubscribe)key$|pendingcode$/i;
 
 /** A copy of a document without its private fields (see PRIVATE_FIELD). */
 export function withoutPrivate(value) {

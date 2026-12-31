@@ -254,15 +254,16 @@ export const plainLetter = (letter) => PLAIN_LETTERS[letter] ?? letter;
 /**
  * The start of a shop id from the press's name: lowercase letters, digits and hyphens, starting with a letter, at most
  * 24 characters (the server adds "-" and 5 characters, and Google allows 30). Words Google refuses in a project id
- * ("Google Books" -> "books") are left out, so the address always passes `checkAddress`.
+ * ("Google Books" -> "books") are left out, so the address always passes `checkAddress`. `leaveOut`: a name that is never
+ * a project id (a free address) keeps its letters, so "Crossley" stays crossley.
  */
-export function slugFromPressName(name) {
+export function slugFromPressName(name, { leaveOut = NOT_IN_AN_ADDRESS } = {}) {
   let words = clean(name, 200)
     .normalize("NFKD").replace(/[̀-ͯ]/g, "")
     .toLowerCase().replace(/[œæøłßđðþı]/g, plainLetter).replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-");
   for (let before = ""; before !== words;) {
     before = words;
-    for (const word of NOT_IN_AN_ADDRESS) words = words.split(word).join("");
+    for (const word of leaveOut) words = words.split(word).join("");
   }
   const base = words.replace(/-{2,}/g, "-").replace(/^[^a-z]+/, "").replace(/-+$/, "")
     .slice(0, 24).replace(/-+$/, "");

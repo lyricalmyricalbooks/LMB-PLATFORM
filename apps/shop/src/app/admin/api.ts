@@ -118,6 +118,8 @@ import { withRisoNoirDefault } from "../features/site/risoNoir";
 import type { Page } from "../features/site/types";
 import { cleanPost, type JournalPost } from "../../shared/journalPosts";
 import { validateLocalFulfillment } from "../features/site/localFulfillment";
+import { readLocalFulfillment } from "./localFulfillmentDraft";
+import { mergeLocal } from "./localMerge";
 import { returnSettings, returnSettingsProblem, type ReturnSettings } from "../../shared/returnRequests";
 import type { LocalFulfillmentConfig } from "../features/site/types";
 import { dailyTrafficBetween } from "./dailyTrafficCache";
@@ -901,11 +903,20 @@ export const adminApi = {
     return merged;
   },
 
-  updateLocalFulfillment: async (config: LocalFulfillmentConfig) => {
+  /** `opened`: what the page started from. With it, what somebody else saved since stays (localMerge.ts). Gives back what was saved. */
+  updateLocalFulfillment: async (config: LocalFulfillmentConfig, opened?: LocalFulfillmentConfig | null): Promise<LocalFulfillmentConfig> => {
     if (!await currentAdminRole(auth.currentUser, refreshMyRole)) throw new Error("Only the shop's team can change pickup or delivery.");
-    const errors = validateLocalFulfillment(config);
-    if (errors.length) throw new Error(errors.join(" "));
-    await setDoc(doc(db, "settings", "website"), { localFulfillment: JSON.parse(JSON.stringify(config)) }, { mergeFields: ["localFulfillment"] });
+    const ref = doc(db, "settings", "website");
+    return runTransaction(firestore, async tx => {
+      const there = opened ? (await tx.get(ref)).data()?.localFulfillment : null;
+      // Records from before they had ids can't be told apart, so the page's own copy is saved as it always was.
+      const known = [...(there?.pickupLocations ?? []), ...(there?.deliveryZones ?? [])].every((r: any) => typeof r?.id === "string" && r.id);
+      const next = opened && there && known ? mergeLocal(opened, config, readLocalFulfillment(there)) : config;
+      const errors = validateLocalFulfillment(next);
+      if (errors.length) throw new Error(errors.join(" "));
+      tx.set(ref, { localFulfillment: JSON.parse(JSON.stringify(next)) }, { mergeFields: ["localFulfillment"] });
+      return next;
+    });
   },
 
   /** Settings › Shipping › Returns: whether shoppers may ask for a return, and for how many days (shared/returnRequests). */

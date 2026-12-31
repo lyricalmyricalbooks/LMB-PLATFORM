@@ -53,6 +53,10 @@ describe("Can Google find you?", () => {
     const { shop } = shopOf((s) => { s.pages[0].body += '<a href="/page/gone">Our gone page</a>'; });
     expect(brokenLinks([], [], shop, shop.settings)).toEqual([expect.objectContaining({ path: "/page/gone", times: 0, from: "own" })]);
   });
+  it("never calls a product's link broken when it opens: two products with one name are linked by their ids", () => {
+    const { shop } = shopOf((s) => { s.books.push({ id: "Xk29BqLmA", title: "Twin", slug: "Xk29BqLmA", status: "published" }, { id: "Zp81CrTnB", title: "Twin", slug: "Zp81CrTnB", status: "draft" }); s.pages[0].body += '<a href="/products/Xk29BqLmA">One</a><a href="/books/Zp81CrTnB?x=1">Not on sale</a><a href="/products/Nope">Gone</a>'; });
+    expect(brokenLinks([], [], shop, shop.settings).map((l) => l.path)).toEqual(["/books/zp81crtnb", "/products/nope"]);
+  });
   it("finds a dead link of any shape, and leaves the shop's own pages, files and other languages alone", () => {
     const { shop } = shopOf((s) => { s.pages[0].body += '<a href="/old-shop/item?x=1">Old</a><a href="/events">Events</a><a href="/journal/news">News</a><a href="/fr/page/about">FR</a><a href="/files/list.pdf">List</a><a href="//other.example/x">Else</a><a href="/">Home</a>'; });
     expect(brokenLinks([], [], shop, shop.settings).map((l) => l.path)).toEqual(["/old-shop/item"]);
