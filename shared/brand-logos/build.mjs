@@ -61,6 +61,8 @@ export function build(only = null) {
       background: meta.badge?.background || null,
       viewBox,
       body,
+      // A company that gives only its name as a logo (much wider than tall): drawn larger in the tile, so it can be read.
+      ...(meta.wide ? { wide: true } : {}),
       source: full ? meta.source : `simple-icons ${simpleIconsVersion} (CC0), from ${meta.source}`,
       guidelines: meta.guidelines || meta.source,
       ...(fullArt ? { full: { viewBox: fullArt.viewBox, body: fullArt.body, source: meta.full.source } } : {}),

@@ -300,6 +300,21 @@
       "color": "#E53238",
       "source": "https://simpleicons.org/?q=ebay"
     },
+    "mailerlite": {
+      "name": "MailerLite",
+      "owner": "MailerLite",
+      "colors": "full",
+      "wide": true,
+      "source": "https://www.mailerlite.com/brand-assets",
+      "guidelines": "https://www.mailerlite.com/legal/intellectual-property-guidelines"
+    },
+    "shippo": {
+      "name": "Shippo",
+      "owner": "Shippo",
+      "colors": "full",
+      "source": "https://goshippo.com/newsroom",
+      "guidelines": "https://goshippo.com/newsroom"
+    },
     "microsoft": {
       "name": "Microsoft",
       "owner": "Microsoft Corporation",
