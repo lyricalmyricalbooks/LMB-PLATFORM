@@ -13,7 +13,7 @@ export const PALMERSTON: Recipe = {
   bestFor: ["Hair and nail salons", "Beauty and wellness", "Anything booked by the hour"],
   colours: { paper: "#ffffff", ink: "#0b2a3a", soft: "#fbe9ec", muted: "#4c626e", line: "#d9dfe3", accent: "#0c4a66", onAccent: "#ffffff", footer: "#f3c3cd", onFooter: "#0b2a3a", footerMuted: "#3c3f52" },
   fonts: { heading: "Bodoni Moda", headingWeight: 500, body: "DM Sans" },
-  frame: { header: ["modern"], product: ["quiet"], card: ["caption"], shop: [""], footer: ["boxes"], bag: ["right"] },
+  frame: { header: ["modern"], product: ["quiet"], card: ["caption"], shop: [""], footer: ["boxes"], bag: ["middle"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
   notice: "Now booking for January", shopHeading: "To take home", shopIntro: "",
   products: [
@@ -58,6 +58,6 @@ export const PALMERSTON: Recipe = {
     ],
   },
   starterPages: ["about", "shipping", "contact"],
-  extra: { ...POLISHED, pageTitleUppercase: false, hideNewsletter: true, footerCardRadius: 0, footerBrandAlign: "start", showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "500", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 64, pageTitleSizePxMobile: 40, catalogHeadingSize: 64, catalogHeadingSizeMobile: 40, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.3, wordmarkWeight: "500", cardTitleFont: "DM Sans", pdpTitleSize: 48, announcementBg: "#f3c3cd", announcementColor: "#0b2a3a", buttonColor: "#0c4a66", buttonTextColor: "#ffffff", buttonHoverBgColor: "#0b2a3a", buttonHoverTextColor: "#ffffff", buttonRadius: 0, pdpChipRadius: 0,
+  extra: { ...POLISHED, cartDrawerDesign: "window", pageTitleUppercase: false, hideNewsletter: true, footerCardRadius: 0, footerBrandAlign: "start", showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "500", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 64, pageTitleSizePxMobile: 40, catalogHeadingSize: 64, catalogHeadingSizeMobile: 40, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.3, wordmarkWeight: "500", cardTitleFont: "DM Sans", pdpTitleSize: 48, announcementBg: "#f3c3cd", announcementColor: "#0b2a3a", buttonColor: "#0c4a66", buttonTextColor: "#ffffff", buttonHoverBgColor: "#0b2a3a", buttonHoverTextColor: "#ffffff", buttonRadius: 0, pdpChipRadius: 0,
     pageGridSide: 40, pageGridSpace: 112, utilityPagesDesign: "open" },
 };

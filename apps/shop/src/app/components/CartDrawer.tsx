@@ -65,8 +65,10 @@ function breakableTitle(title: unknown) {
 const NO_LINES: ReturnType<typeof useCart>["cart"] = [];
 
 /** `page`: the bag on its own page (/cart), for shops whose bag opens as a page (Style › Bag › Where the bag opens). */
+/** Bag designs of 31 December 2026, drawn by styles/bag-looks.css: each builds the bag another way. */
+const BAG_SHAPES = ["card", "table", "tall", "boxes", "receipt", "window", "ticket", "letter", "cards", "total", "tray", "tiles"];
 /** Bag designs drawn by styles/page-looks.css. */
-const BAG_LOOKS = ["band", "rows", "line", "halves"];
+const BAG_LOOKS = ["band", "rows", "line", "halves", ...BAG_SHAPES];
 
 export function CartDrawer({ page = false }: { page?: boolean }) {
   const shopper = useCart();
@@ -330,7 +332,10 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
   /** Style › Bag › Bag design, for the designs whose look is in styles/page-looks.css. */
   const bagLook = BAG_LOOKS.includes(design?.cartDrawerDesign) ? design.cartDrawerDesign : "";
   /** "Half and half": the half with the total takes the colour of the first product in the bag, or the owner's own. */
-  const bagHalf = bagLook === "halves" ? bandVars(design?.bagSummaryColor || (cart.length ? productColour(design, booksMap.get(cart[0].id) || cart[0]) : bandColours(design)[0]), design) : undefined;
+  const bagHalf = bagLook === "halves" ? bandVars(design?.bagSummaryColor || (cart.length ? productColour(design, booksMap.get(cart[0].id) || cart[0]) : bandColours(design)[0]), design) : BAG_SHAPES.includes(bagLook) ? accentPanel(design, design?.bagSummaryColor) : undefined;
+  /** Where a panel that isn't beside the page sits: a corner, the middle or along the bottom (styles/bag-looks.css). */
+  const place = ["corner", "middle", "bottom"].includes(design.cartDrawerSide) ? design.cartDrawerSide : "";
+  const offstage = fullBag || place === "bottom" ? { y: "100%" } : place ? { y: 24, opacity: 0 } : { x: fromLeft ? "-100%" : "100%" };
   const inside = (
           <>
             <StorefrontThemeStyle design={design} />
@@ -396,19 +401,22 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
                               </span>
                             )}
                           </div>
-                          {item.variantName && <p className="fm-bag-meta">{item.variantName}</p>}
-                          {item.repeat && <p className="fm-bag-meta fm-bag-repeat">{everyWords(design, item.repeat)}</p>}
-                          {showLineOptions && (item.addOns || []).map((addOn) => (
-                            <p key={addOn.id} className="fm-bag-meta fm-bag-addon">
-                              {getCopy(design, "cartAddOnLine", { label: addOn.label })}
-                              {addOn.text ? <> {getCopy(design, "cartAddOnText", { text: addOn.text })}</> : null}
-                            </p>
-                          ))}
-                          {showLineOptions && item.giftCard && <p className="fm-bag-meta fm-bag-giftcard">{giftTo ? getCopy(design, "cartGiftCardTo", { recipient: giftTo }) : getCopy(design, "cartGiftCardSelf")}</p>}
-                          {showLineOptions && item.bundle && (item.bundleCount || 0) > 0 && <p className="fm-bag-meta fm-bag-boxset">{getCopy(design, "cartBoxSetIncludes", { count: item.bundleCount as number })}</p>}
-                          {showPreorder && linePreorderNote(item, (k, v) => getCopy(design, k, v)) && <p className="fm-bag-meta fm-bag-preorder">{linePreorderNote(item, (k, v) => getCopy(design, k, v))}</p>}
-                          {showUnitPrice && <p className="fm-bag-meta">{item.amount ? `${formatPrice(pricePerUnit(item.amount, item.price))} / ${perLabel(item.amount)}` : getCopy(design, "cartEachLabel", { price: formatPrice(item.price) })}</p>}
-                          {savings?.perCopy.get(item) ? <p className="fm-bag-meta fm-bag-saving" translate="no">{getCopy(design, "cartYouSaveLine", { amount: formatPrice((savings.perCopy.get(item) as number) * item.quantity) })}</p> : null}
+                          {/* One holder for the line's small print, so a grid look can place it as one block. */}
+                          <div className="fm-bag-metas contents">
+                            {item.variantName && <p className="fm-bag-meta">{item.variantName}</p>}
+                            {item.repeat && <p className="fm-bag-meta fm-bag-repeat">{everyWords(design, item.repeat)}</p>}
+                            {showLineOptions && (item.addOns || []).map((addOn) => (
+                              <p key={addOn.id} className="fm-bag-meta fm-bag-addon">
+                                {getCopy(design, "cartAddOnLine", { label: addOn.label })}
+                                {addOn.text ? <> {getCopy(design, "cartAddOnText", { text: addOn.text })}</> : null}
+                              </p>
+                            ))}
+                            {showLineOptions && item.giftCard && <p className="fm-bag-meta fm-bag-giftcard">{giftTo ? getCopy(design, "cartGiftCardTo", { recipient: giftTo }) : getCopy(design, "cartGiftCardSelf")}</p>}
+                            {showLineOptions && item.bundle && (item.bundleCount || 0) > 0 && <p className="fm-bag-meta fm-bag-boxset">{getCopy(design, "cartBoxSetIncludes", { count: item.bundleCount as number })}</p>}
+                            {showPreorder && linePreorderNote(item, (k, v) => getCopy(design, k, v)) && <p className="fm-bag-meta fm-bag-preorder">{linePreorderNote(item, (k, v) => getCopy(design, k, v))}</p>}
+                            {showUnitPrice && <p className="fm-bag-meta">{item.amount ? `${formatPrice(pricePerUnit(item.amount, item.price))} / ${perLabel(item.amount)}` : getCopy(design, "cartEachLabel", { price: formatPrice(item.price) })}</p>}
+                            {savings?.perCopy.get(item) ? <p className="fm-bag-meta fm-bag-saving" translate="no">{getCopy(design, "cartYouSaveLine", { amount: formatPrice((savings.perCopy.get(item) as number) * item.quantity) })}</p> : null}
+                          </div>
                           <div className="flex items-center justify-between gap-3 mt-auto pt-2">
                             <div className="fm-bag-qty" data-style={qtyStyle} role="group" aria-label={getCopy(design, "cartQtyAria", { title: item.title })}>
                               <button onClick={() => updateQuantity(key, -1)} disabled={item.quantity <= minSteps(item.amount || null)} aria-label={getCopy(design, "cartDecreaseAria", { title: item.title })} className="fm-bag-qty-btn min-w-[40px] min-h-[40px] flex items-center justify-center disabled:opacity-30 transition-colors"><Minus size={12} /></button>
@@ -529,7 +537,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
                 </> : <>
                 {showShipBy && <CartShipBy design={design} />}
                 {showSummary && (
-                  <div className="space-y-2">
+                  <div className="fm-bag-ledger space-y-2">
                     <div className="fm-bag-row fm-bag-meta"><span>{getCopy(design, "cartSubtotalLabel")}</span><span translate="no">{formatPrice(cartTotal)}</span></div>
                     <div className="fm-bag-row fm-bag-meta"><span>{getCopy(design, "cartShippingLabel")}</span><span>{shippingEstimate !== null && (design.cartDrawerShowShippingPreview ?? true) ? formatPrice(shippingEstimate) : getCopy(design, "cartShippingValue")}</span></div>
                   </div>
@@ -635,10 +643,11 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
             data-bag-full={fullBag ? "" : undefined}
             data-bag-look={bagLook || undefined} data-whole={bagLook && design?.catalogImageFit === "contain" ? "" : undefined}
             data-empty={cart.length ? undefined : ""}
-            initial={fullBag ? { y: "100%" } : { x: fromLeft ? "-100%" : "100%" }} animate={fullBag ? { y: 0 } : { x: 0 }} exit={fullBag ? { y: "100%" } : { x: fromLeft ? "-100%" : "100%" }}
+            data-bag-place={place || undefined}
+            initial={offstage} animate={{ x: 0, y: 0, opacity: 1 }} exit={offstage}
             transition={{ type: "spring", damping: 28, stiffness: 220 }}
-            className={`fm-bag fixed top-0 h-[100dvh] w-full z-[70] flex flex-col ${fromLeft || fullBag ? "left-0" : "right-0"}`}
-            style={{ ...bagHalf, maxWidth: fullBag ? "none" : cartDrawerWidth(design) }}
+            className={`fm-bag fixed z-[70] flex flex-col ${place ? "" : `top-0 h-[100dvh] w-full ${fromLeft || fullBag ? "left-0" : "right-0"}`}`}
+            style={{ ...bagHalf, maxWidth: fullBag || place ? "none" : cartDrawerWidth(design) }}
           >
             {inside}
           </m.div>

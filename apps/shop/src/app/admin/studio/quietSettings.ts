@@ -75,7 +75,7 @@ const RULES: Rule[] = [
   { id: "no-inner-lists", match: /^(navDropdownHideAll|navFlatSubcategories)$/, when: v => v("navShopLink") !== "menu" && Array.isArray(v("categories")) && !v("categories").some((c: any) => c?.parentId),
     say: "This is for categories with smaller categories inside. Yours have none yet." },
   { id: "not-on-home", match: /^hideNewsletter$/, when: v => !["card", "signup", "sides", "boxes", "tiles", "ticket", "moving"].includes(v("footerDesign")) && v("footerSignup") !== true, say: "This box is above the footer on the shop page and your category pages." },
-  { id: "bag-full", match: /^cartDrawerWidth$/, when: v => v("cartDrawerSide") === "full", say: "This is for a bag beside the page. Yours fills the screen.", way: { key: "cartDrawerSide", value: "right", label: "Slide it in" } },
+  { id: "bag-full", match: /^cartDrawerWidth$/, when: v => ["full", "middle", "bottom", "corner"].includes(v("cartDrawerSide")), say: "This is for a bag beside the page. Yours opens another way.", way: { key: "cartDrawerSide", value: "right", label: "Slide it in" } },
   { id: "corners-all", match: /^cardRadius$/, when: v => !!v("siteCorners") || !!v("radiusScale"), say: "“Corners” for the whole website decides this now. Choose Off there to set cards on their own." },
   { id: "cards-no-box", match: /^cardRadius$/, when: v => !!v("productCardStyle") && v("productCardStyle") !== "card", say: "This rounds the box around a product card. Yours have no box." },
   { id: "page-of-parts", match: /^page(?!Grid|404)[A-Z]/, when: v => v("onPageOfParts") === true,

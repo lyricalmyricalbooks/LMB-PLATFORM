@@ -15,7 +15,7 @@ export const MARCHMOUNT: Recipe = {
   bestFor: ["Food and drink", "Bakeries", "Coffee and tea"],
   colours: { paper: "#ffffff", ink: "#221614", soft: "#f4f2f1", muted: "#655a57", line: "#ddd7d5", accent: "#b8261a", onAccent: "#ffffff", footer: "#c4291c", onFooter: "#ffffff", footerMuted: "#ffe3df" },
   fonts: { heading: "Nunito", headingWeight: 900, body: "Nunito Sans" },
-  frame: { header: ["shelf"], product: ["market"], card: ["centred"], shop: [""], footer: ["ticket"], bag: ["left"] },
+  frame: { header: ["shelf"], product: ["market"], card: ["centred"], shop: [""], footer: ["ticket"], bag: ["corner"] },
   shape: { corners: 26, photo: "1:1", columns: 4 },
   notice: "Order by noon, collect from 8 the next morning", shopHeading: "Everything we bake", shopIntro: "",
   products: [
@@ -70,6 +70,6 @@ export const MARCHMOUNT: Recipe = {
     ],
   },
   starterPages: ["about", "shipping", "contact"],
-  extra: { ...POLISHED, pageTitleUppercase: false, blockColor: "#c4291c", linkColorHover: "#221614", hideNewsletter: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 16, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: false, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 17, cardTitleWeight: "700", cardPriceSize: 16, cardPriceWeight: "400", navLinkSize: 17, navLinkWeight: "700", navLinkOpacity: 1, pdpTitleSize: 44, pdpPriceSize: 24, pdpDescSize: 18, pdpSwatchSize: 32, pageTitleSizePx: 64, pageTitleSizePxMobile: 40, catalogHeadingSize: 64, catalogHeadingSizeMobile: 40, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 1.9, wordmarkWeight: "900", announcementBg: "#221614", announcementColor: "#ffffff", buttonRadius: 26,
-    pageGridSide: 32, pageGridGap: 24, pageGridSpace: 96, cartDrawerDesign: "soft", utilityPagesDesign: "soft" },
+  extra: { ...POLISHED, cartDrawerDesign: "receipt", pageTitleUppercase: false, blockColor: "#c4291c", linkColorHover: "#221614", hideNewsletter: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 16, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: false, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 17, cardTitleWeight: "700", cardPriceSize: 16, cardPriceWeight: "400", navLinkSize: 17, navLinkWeight: "700", navLinkOpacity: 1, pdpTitleSize: 44, pdpPriceSize: 24, pdpDescSize: 18, pdpSwatchSize: 32, pageTitleSizePx: 64, pageTitleSizePxMobile: 40, catalogHeadingSize: 64, catalogHeadingSizeMobile: 40, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 1.9, wordmarkWeight: "900", announcementBg: "#221614", announcementColor: "#ffffff", buttonRadius: 26,
+    pageGridSide: 32, pageGridGap: 24, pageGridSpace: 96, utilityPagesDesign: "soft" },
 };

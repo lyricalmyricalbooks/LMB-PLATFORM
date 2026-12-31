@@ -14,7 +14,7 @@ export const TARLOW: Recipe = {
   bestFor: ["Candles and scent", "Craft supplies", "Makers who also teach"],
   colours: { paper: "#f1f9f8", ink: "#14302f", soft: "#e0efed", muted: "#526665", line: "#d0dcdb", accent: "#0d6462", onAccent: "#ffffff", footer: "#8fdad5", onFooter: "#14302f", footerMuted: "#204b49" },
   fonts: { heading: "Newsreader", headingWeight: 500, body: "Manrope" },
-  frame: { header: ["centered"], product: ["quiet"], card: ["caption"], shop: ["ruled"], footer: ["picture"], bag: ["left"] },
+  frame: { header: ["centered"], product: ["quiet"], card: ["caption"], shop: ["ruled"], footer: ["picture"], bag: ["corner"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
   notice: "Free delivery over $80", shopHeading: "Candles and supplies", shopIntro: "",
   products: [
@@ -76,6 +76,6 @@ export const TARLOW: Recipe = {
     },
   },
   starterPages: ["about", "shipping", "contact"],
-  extra: { ...POLISHED, pageGrid: true, pageGridRow: 36, phoneMenuFooterColours: true, phoneMenuLinkSize: 32, pdpQtyBesideCta: true, pageTitleUppercase: false, blockColor: "#8fdad5", linkColorHover: "#14302f", hideNewsletter: false, footerSignup: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: true, showQuickView: true, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "600", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, productDetailsLayout: "sections", pdpDescriptionFirst: true, pdpDeliveryLine: true, pdpDeliveryLink: "/page/shipping-returns", pdpTitleSize: 46, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 44, pageTitleSizePx: 66, pageTitleSizePxMobile: 40, catalogHeadingSize: 54, catalogHeadingSizeMobile: 34, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.4, wordmarkWeight: "500", announcementBg: "#8fdad5", announcementColor: "#14302f", buttonRadius: 0,
+  extra: { ...POLISHED, cartDrawerDesign: "card", pageGrid: true, pageGridRow: 36, phoneMenuFooterColours: true, phoneMenuLinkSize: 32, pdpQtyBesideCta: true, pageTitleUppercase: false, blockColor: "#8fdad5", linkColorHover: "#14302f", hideNewsletter: false, footerSignup: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: true, showQuickView: true, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "600", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, productDetailsLayout: "sections", pdpDescriptionFirst: true, pdpDeliveryLine: true, pdpDeliveryLink: "/page/shipping-returns", pdpTitleSize: 46, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 44, pageTitleSizePx: 66, pageTitleSizePxMobile: 40, catalogHeadingSize: 54, catalogHeadingSizeMobile: 34, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.4, wordmarkWeight: "500", announcementBg: "#8fdad5", announcementColor: "#14302f", buttonRadius: 0,
     pageGridSide: 40, pageGridGap: 20, pageGridSpace: 112, footerPictureSide: "right", productImageLayout: "grid", utilityPagesDesign: "open" },
 };

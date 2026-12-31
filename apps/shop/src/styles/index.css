@@ -2,6 +2,7 @@
 @import './tailwind.css';
 @import './page-parts.css';
 @import './page-looks.css';
+@import './bag-looks.css';
 
 @layer base {
   /* Anchor jumps (#reviews, back-in-stock box) stop below the sticky shop header (StoreHeader measures it). */

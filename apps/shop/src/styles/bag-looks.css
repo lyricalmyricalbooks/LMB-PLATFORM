@@ -1,0 +1,380 @@
+/* The twelve bags of 31 December 2026. Each one is built another way, not only coloured another way:
+   Studio › Bag › Bag design. The parts and their words are CartDrawer.tsx; the colour behind the total is --band
+   with --band-ink on it (bandLayout.ts). */
+
+/* ---------- Where the bag opens: a corner, the middle, along the bottom ---------- */
+.fm-bag[data-bag-place]:not(#fm-x) { border: 0; box-shadow: 0 24px 80px rgb(0 0 0 / .22); }
+.fm-bag[data-bag-place="corner"] { inset: 16px 16px auto auto; width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); }
+.fm-bag[data-bag-place="middle"] { inset: 0; margin: auto; width: min(940px, calc(100vw - 32px)); height: fit-content; max-height: calc(100dvh - 32px); }
+.fm-bag[data-bag-place="bottom"] { inset: auto 0 0; max-height: calc(100dvh - 48px); }
+@media (min-width: 768px) { .fm-bag[data-bag-place="corner"] { inset: 24px 24px auto auto; max-height: calc(100dvh - 48px); } }
+
+/* ---------- Shared by the new bags ---------- */
+.fm-bag:is([data-bag-look="card"], [data-bag-look="table"], [data-bag-look="tall"], [data-bag-look="boxes"], [data-bag-look="receipt"], [data-bag-look="window"], [data-bag-look="ticket"], [data-bag-look="letter"], [data-bag-look="cards"], [data-bag-look="total"], [data-bag-look="tray"], [data-bag-look="tiles"]):not(#fm-x) {
+  & :is(.fm-bag-title, .fm-bag-name, .fm-bag-total-n) { text-transform: none; letter-spacing: -.02em; line-height: 1.12; }
+  & .fm-bag-close { border: 0; border-radius: 999px; }
+  & .fm-bag-cta { box-shadow: none; }
+  & .fm-bag-thumb { outline: 0; }
+  /* Narrow columns and narrow phones: the stepper, Save for later and Remove wrap instead of running into the next cell. */
+  & .fm-bag-item :has(> .fm-bag-qty) { flex-wrap: wrap; row-gap: 0; }
+  & .fm-bag-item :has(> .fm-bag-remove) { flex-wrap: wrap; row-gap: 0; }
+}
+
+/* A see-through sample picture sits on the bag itself, not on the photo box's waiting colour. */
+:is(.fm-bag-thumb, .fm-bag-thumb.fm-bag-thumb):has(> img[src*="/clear/"]) { --bag-surface: transparent; }
+
+/* Line numbers and pictures can each be switched off or on. In the looks built on a grid or a big picture the number
+   sits on the picture's corner, never in a cell of its own. */
+.fm-bag:is([data-bag-look="table"], [data-bag-look="boxes"], [data-bag-look="tall"]):not(#fm-x) {
+  & .fm-bag-item { position: relative; }
+  & .fm-bag-item:has(> .fm-bag-thumb) > .fm-bag-num { position: absolute; z-index: 1; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--bag-bg, var(--bg-color)); }
+}
+
+/* ---------- Small card (Slow Season): as tall as what is in it ---------- */
+.fm-bag[data-bag-look="card"]:not(#fm-x) {
+  border: 1px solid var(--bag-rule); border-radius: var(--rp-card-radius, 0);
+  & .fm-bag-head { align-items: center; padding-block: 14px 10px; border: 0; }
+  & .fm-bag-title { font-size: 20px; }
+  & .fm-bag-head .fm-bag-meta { display: none; }
+  & .fm-bag-meter { order: 1; border: 0; padding-block: 12px 0; }
+  & .fm-bag-item.fm-bag-item { gap: 16px; padding-block: 14px; }
+  & .fm-bag-item .fm-bag-thumb { width: 76px; }
+  & .fm-bag-item .fm-bag-qty { border: 0; margin-left: -14px; }
+  & .fm-bag-item .fm-bag-qty-n { border: 0; }
+  & .fm-bag-rule { border: 0; }
+  & .fm-bag-upsell { border: 0; border-top: 1px solid var(--bag-rule); background: none; padding: 14px 0 0; }
+  & :has(> .fm-bag-upsell) { padding-block: 0 16px; }
+  & :has(> .fm-bag-upsell) > .fm-bag-meta { display: none; }
+  & .fm-bag-summary { order: 2; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 24px; padding-block: 14px 20px; border: 0; }
+  & .fm-bag-summary > * { margin: 0; grid-column: 1 / -1; }
+  & .fm-bag-summary > .fm-bag-ledger { display: none; }
+  & .fm-bag-summary > .fm-bag-total { grid-column: 1; flex-direction: column; gap: 2px; padding: 0; border: 0; }
+  & .fm-bag-summary > .fm-bag-total + .fm-bag-cta { grid-column: 2; }
+  & .fm-bag-total-n { font-size: 26px; }
+}
+
+/* ---------- Order table (Catalogue): one ruled table, the total in its last column ---------- */
+.fm-bag[data-bag-look="table"]:not(#fm-x) {
+  --cell: 1px solid var(--bag-rule);
+  & .fm-bag-item.fm-bag-item { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 0; padding: 0; border: 0; border-bottom: var(--cell); }
+  & .fm-bag-lines > ul, & .overflow-y-auto > ul { border-top: 2px solid currentColor; }
+  & .fm-bag-item > .fm-bag-thumb.fm-bag-thumb { grid-row: 1 / span 3; align-self: start; width: 88px; aspect-ratio: 1; }
+  & .fm-bag-item > :last-child { display: contents; }
+  & .fm-bag-item.fm-bag-item:not(:has(> .fm-bag-thumb)) { grid-template-columns: 0 minmax(0, 1fr) auto; }
+  & .fm-bag-item:not(:has(> .fm-bag-thumb)) > .fm-bag-num { grid-column: 2 / -1; padding: 12px 0 0 18px; }
+  & .fm-bag-item > :last-child > :first-child { grid-column: 2 / -1; padding: 14px 0 4px 18px; align-items: baseline; }
+  & .fm-bag-item .fm-bag-metas > p { grid-column: 2 / -1; padding-left: 18px; }
+  & .fm-bag-item > :last-child > :has(> .fm-bag-qty) { grid-column: 2 / -1; padding: 6px 0 12px 18px; margin: 0; }
+  & .fm-bag-summary { background: none; }
+}
+@media (min-width: 1024px) {
+  .fm-bag.fm-bag-page[data-bag-look="table"]:not(#fm-x) {
+    grid-template-columns: minmax(0, 1fr); row-gap: 0;
+    & .fm-bag-head { padding-bottom: 32px; display: flex; }
+    & .fm-bag-meter { grid-row: auto; max-width: 420px; padding-top: 0; }
+    & .fm-bag-lines { grid-column: 1; }
+    & .fm-bag-item.fm-bag-item { grid-template-columns: 136px minmax(0, 1fr) 380px 180px; grid-template-rows: 1fr auto auto 1fr; min-height: 136px; align-items: stretch; }
+    & .fm-bag-item > .fm-bag-thumb.fm-bag-thumb { grid-row: 1 / -1; width: 136px; height: 136px; }
+    & .fm-bag-item.fm-bag-item:not(:has(> .fm-bag-thumb)) { grid-template-columns: 0 minmax(0, 1fr) 380px 180px; }
+    & .fm-bag-item:not(:has(> .fm-bag-thumb)) > .fm-bag-num { grid-column: 2; grid-row: 1; align-self: end; padding: 0 0 4px 28px; }
+    & .fm-bag-item > :last-child > :first-child { display: contents; }
+    & .fm-bag-item .fm-bag-name { grid-column: 2; grid-row: 2; padding-left: 28px; font-size: 24px; }
+    & .fm-bag-item .fm-bag-metas { display: flex; flex-direction: column; gap: 4px; grid-column: 2; grid-row: 3; padding: 4px 0 0 28px; }
+    & .fm-bag-item .fm-bag-metas > p { padding: 0; }
+    & .fm-bag-item > :last-child > :has(> .fm-bag-qty) { grid-column: 3; grid-row: 1 / -1; padding: 0 28px; border-inline: var(--cell); }
+    & .fm-bag-item .fm-bag-line { grid-column: 4; grid-row: 1 / -1; align-self: center; justify-self: end; font-size: 24px; }
+    & .fm-bag-summary.fm-bag-summary { grid-column: 1; grid-row: auto; position: static; justify-self: end; width: 560px; padding: 0; margin: 0; }
+    & .fm-bag-summary > .fm-bag-ledger { padding: 14px 0 0 28px; }
+    & .fm-bag-summary .fm-bag-total.fm-bag-total { margin: 8px 0 20px; padding: 16px 0 16px 28px; border-block: 2px solid currentColor; }
+    & .fm-bag-summary .fm-bag-total-n { font-size: 34px; }
+  }
+}
+
+/* ---------- Tall pictures (Aurel): each product fills the panel's width ---------- */
+.fm-bag[data-bag-look="tall"]:not(#fm-x) {
+  border: 0; box-shadow: none;
+  & .fm-bag-head { position: absolute; z-index: 2; inset: 0 0 auto; padding-block: 20px; border: 0; pointer-events: none; }
+  & .fm-bag-head > div { display: flex; align-items: baseline; gap: 10px; padding: 10px 16px; margin-left: -8px; background: var(--bag-bg, var(--bg-color)); }
+  & .fm-bag-title { font-size: 17px; }
+  & .fm-bag-head .fm-bag-meta { margin: 0; }
+  & .fm-bag-close { pointer-events: auto; background: var(--bg-color); }
+  &:not([data-empty]) .fm-bag-meter { order: 1; border: 0; padding-block: 16px 0; }
+  &[data-empty] .fm-bag-head { position: static; }
+  /* On its own page there is no panel to pin it to, so the heading sits above the products. */
+  &.fm-bag-page .fm-bag-head { position: static; }
+  /* Pictures off: nothing for the heading to sit on, so it takes its own place. */
+  &:not(:has(.fm-bag-item > .fm-bag-thumb)) .fm-bag-head { position: static; }
+  & .fm-bag-item:not(:has(> .fm-bag-thumb)) > .fm-bag-num { padding: 16px var(--bag-pad) 0; }
+  & ul:has(> .fm-bag-item) { padding: 0; }
+  & .fm-bag-item.fm-bag-item { flex-direction: column; gap: 0; padding: 0; border: 0; }
+  & .fm-bag-item .fm-bag-thumb.fm-bag-thumb { width: 100%; height: clamp(220px, 42svh, 400px); aspect-ratio: auto; }
+  & .fm-bag-item > :last-child { padding: 18px var(--bag-pad) 20px; }
+  & .fm-bag-item :is(.fm-bag-name, .fm-bag-line) { font-size: 22px; }
+  & .fm-bag-rule { border: 0; }
+  & .fm-bag-qty { border: 0; margin-left: -14px; }
+  & .fm-bag-qty-n { border: 0; }
+  & .fm-bag-summary { order: 2; border: 0; padding-block: 12px 24px; }
+  & .fm-bag-summary > .fm-bag-ledger { display: none; }
+}
+
+/* A wide panel holds the tall pictures side by side, so none is cut to a sliver. */
+.fm-bag[data-bag-look="tall"]:is([data-bag-full], [data-bag-place="middle"], [data-bag-place="bottom"]):not(#fm-x) {
+  & ul:has(> .fm-bag-item) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  & .fm-bag-item .fm-bag-thumb.fm-bag-thumb { height: clamp(220px, 36svh, 360px); }
+}
+
+/* ---------- Boxes (Warehouse): every part in its own ruled box, edge to edge ---------- */
+.fm-bag[data-bag-look="boxes"]:not(#fm-x) {
+  --cell: 1.5px solid var(--text-color);
+  border-inline: 0; border-right: var(--cell); box-shadow: none;
+  & .fm-bag-head { align-items: stretch; padding: 0; border-bottom: var(--cell); }
+  & .fm-bag-head > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex: 1; padding: 20px var(--bag-pad); }
+  & .fm-bag-title { font-size: 34px; }
+  & .fm-bag-head .fm-bag-meta { margin: 0; }
+  & .fm-bag-close { height: auto; min-width: 72px; border-left: var(--cell); border-radius: 0; }
+  & .fm-bag-meter { border-bottom: var(--cell); }
+  & ul:has(> .fm-bag-item) { padding: 0; }
+  & .fm-bag-item.fm-bag-item { display: grid; grid-template-columns: 38% minmax(0, 1fr); gap: 0; padding: 0; border: 0; border-bottom: var(--cell); }
+  & .fm-bag-item.fm-bag-item:not(:has(> .fm-bag-thumb)) { grid-template-columns: minmax(0, 1fr); }
+  & .fm-bag-item:not(:has(> .fm-bag-thumb)) > .fm-bag-num { padding: 14px 18px 0; }
+  & .fm-bag-item .fm-bag-thumb.fm-bag-thumb { width: 100%; height: 100%; min-height: 172px; aspect-ratio: auto; border-right: var(--cell); }
+  & .fm-bag-item > :last-child { gap: 0; }
+  & .fm-bag-item > :last-child > :first-child { flex-direction: column; gap: 6px; padding: 16px 18px 4px; }
+  & .fm-bag-item .fm-bag-metas > p { padding-inline: 18px; }
+  & .fm-bag-item .fm-bag-name { font-size: 22px; }
+  & .fm-bag-item .fm-bag-line { order: 0; font-size: 22px; }
+  & .fm-bag-item > :last-child > :has(> .fm-bag-qty) { gap: 0; padding: 0; border-top: var(--cell); }
+  & .fm-bag-qty { flex: 1; border: 0; border-right: var(--cell); justify-content: space-between; }
+  & .fm-bag-qty-n { border: 0; }
+  & .fm-bag-item > :last-child > div > div:last-child { flex: 1; justify-content: center; }
+  & .fm-bag-rule { border-top: 0; }
+  & .fm-bag-upsell { border: var(--cell); }
+  & .fm-bag-summary { padding: 0; border-top: var(--cell); }
+  & .fm-bag-summary > * { margin: 0; }
+  & .fm-bag-summary > .fm-bag-ledger { display: grid; grid-template-columns: 1fr 1fr; }
+  & .fm-bag-summary > .fm-bag-ledger > * { margin: 0; flex-direction: column; gap: 2px; padding: 12px var(--bag-pad); }
+  & .fm-bag-summary > .fm-bag-ledger > * + * { border-left: var(--cell); }
+  & .fm-bag-summary > .fm-bag-total { padding: 16px var(--bag-pad); border-top: var(--cell); }
+  & .fm-bag-summary > [role="status"] { padding: 16px var(--bag-pad); }
+  & .fm-bag-total-n { font-size: 52px; }
+  & .fm-bag-summary > .fm-bag-cta { min-height: 72px; border-radius: 0; border: 0; border-top: var(--cell); font-size: 18px; }
+}
+
+.fm-bag[data-bag-look="boxes"]:is([data-bag-full], [data-bag-place="middle"], [data-bag-place="bottom"]):not(#fm-x) {
+  & ul:has(> .fm-bag-item) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
+  & .fm-bag-item.fm-bag-item { border-right: var(--cell); }
+}
+
+/* ---------- Till receipt (Larder): a paper strip with a torn edge ---------- */
+.fm-bag[data-bag-look="receipt"]:not(#fm-x) {
+  --tear: 14px; border: 0; padding-block: var(--tear);
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) top / var(--tear) 51% repeat-x, conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tear) 51% repeat-x;
+  mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--tear) 51% repeat-x, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tear) 51% repeat-x;
+  & .fm-bag-head { justify-content: center; padding-block: 24px 18px; border: 0; border-bottom: 1.5px dashed currentColor; text-align: center; margin-inline: var(--bag-pad); padding-inline: 44px; position: relative; }
+  & .fm-bag-close { position: absolute; top: 12px; right: -14px; }
+  & .fm-bag-title { font-size: 28px; }
+  & .fm-bag-meter { order: 1; border: 0; text-align: center; padding-block: 0 14px; }
+  & .fm-bag-meter > .fm-bag-meta { justify-content: center; }
+  & .fm-bag-track { display: none; }
+  & .fm-bag-item.fm-bag-item { padding-block: 14px 8px; border: 0; }
+  & .fm-bag-item .fm-bag-thumb.fm-bag-thumb { width: 52px; aspect-ratio: 1; border-radius: 999px; }
+  & .fm-bag-item > :last-child > :first-child { align-items: baseline; gap: 8px; }
+  & .fm-bag-item .fm-bag-name { flex: 0 1 auto; font-family: inherit; font-size: 16px; font-weight: 600; }
+  & .fm-bag-item > :last-child > :first-child::after { content: ""; order: 1; flex: 1; min-width: 16px; border-bottom: 2px dotted currentColor; opacity: .5; }
+  & .fm-bag-item .fm-bag-line { order: 2; font-family: inherit; font-size: 16px; font-weight: 600; }
+  & .fm-bag-item > :last-child > :has(> .fm-bag-qty) { padding-top: 0; }
+  & .fm-bag-qty { border: 0; margin-left: -14px; }
+  & .fm-bag-qty-n { border: 0; }
+  & .fm-bag-rule { border: 0; }
+  & .fm-bag-upsell { border: 1.5px dashed currentColor; background: none; border-radius: 0; }
+  & .overflow-y-auto > :not(ul) { padding-bottom: 14px; }
+  & .fm-bag-summary { margin-inline: var(--bag-pad); padding: 14px 0 22px; border: 0; border-top: 1.5px dashed currentColor; }
+  & .fm-bag-summary > .fm-bag-total { border-top: 1.5px dashed currentColor; }
+  & .fm-bag-total-n { font-size: 40px; }
+}
+
+/* ---------- Window (Salon): a wide window in the middle, the total on its own colour ---------- */
+.fm-bag[data-bag-look="window"]:not(#fm-x) {
+  overflow: hidden; border-radius: var(--rp-card-radius, 0);
+  & .fm-bag-rule, & .fm-bag-head { border: 0; }
+  & .fm-bag-item .fm-bag-thumb.fm-bag-thumb { width: 112px; }
+  & .fm-bag-item .fm-bag-name { font-size: 21px; }
+  & .fm-bag-summary { --bag-muted: var(--band-ink); border: 0; background: var(--band); color: var(--band-ink); }
+  & .fm-bag-total { border-color: color-mix(in srgb, currentColor 30%, transparent); }
+  & .fm-bag-total-n { font-size: 48px; }
+}
+@media (min-width: 900px) {
+  .fm-bag[data-bag-look="window"][data-bag-place="middle"]:not(#fm-x, [data-empty]) {
+    display: grid; grid-template: "head sum" auto "lines sum" minmax(0, 1fr) "meter sum" auto / minmax(0, 1fr) 340px; min-height: min(560px, calc(100dvh - 32px));
+    & > .fm-bag-head { grid-area: head; padding-block: 32px 16px; }
+    & > .fm-bag-meter { grid-area: meter; padding-block: 12px 28px; }
+    & > .overflow-y-auto { grid-area: lines; }
+    & > .fm-bag-summary { grid-area: sum; display: flex; flex-direction: column; justify-content: flex-end; padding-block: 32px; }
+    & > .fm-bag-summary > .fm-bag-total { flex-direction: column; gap: 6px; padding-top: 20px; }
+    & .fm-bag-total-n { font-size: 68px; letter-spacing: -.04em; }
+    & .fm-bag-title { font-size: 40px; }
+    & .fm-bag-close { position: absolute; top: 24px; right: 20px; color: var(--band-ink); }
+  }
+}
+
+/* ---------- Ticket (Workshop): the total is the stub you tear off ---------- */
+.fm-bag[data-bag-look="ticket"]:not(#fm-x) {
+  border: 0; box-shadow: none; background: none; padding: 16px; gap: 0;
+  & > :is(.fm-bag-head, .fm-bag-meter, .overflow-y-auto) { background: var(--bg-color); }
+  & > .fm-bag-head { border: 0; border-radius: 22px 22px 0 0; }
+  & .fm-bag-rule { border: 0; }
+  & .fm-bag-meter { padding-block: 0 16px; }
+  & .fm-bag-item .fm-bag-thumb.fm-bag-thumb { width: 92px; border-radius: 12px; }
+  & .fm-bag-item .fm-bag-name { font-size: 18px; }
+  & > .fm-bag-summary { --bag-muted: var(--band-ink); --notch: 14px; position: relative; margin: 0; padding-block: 34px 26px; border: 0; border-radius: 0 0 22px 22px; background: var(--band); color: var(--band-ink);
+    -webkit-mask: radial-gradient(circle var(--notch) at 0 0, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle var(--notch) at 100% 0, #0000 98%, #000) right / 51% 100% no-repeat;
+    mask: radial-gradient(circle var(--notch) at 0 0, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle var(--notch) at 100% 0, #0000 98%, #000) right / 51% 100% no-repeat; }
+  & > .fm-bag-summary::before { content: ""; position: absolute; top: 0; inset-inline: 24px; border-top: 3px dotted currentColor; }
+  & > .fm-bag-summary > .fm-bag-total { border: 0; padding-top: 0; }
+  & .fm-bag-total-n { font-size: 64px; letter-spacing: -.05em; }
+  & > .fm-bag-summary .fm-bag-cta { background: var(--band-ink); color: var(--band); border-color: var(--band-ink); }
+  &[data-empty] > .overflow-y-auto { border-radius: 0 0 22px 22px; }
+}
+
+/* ---------- Letter (Commission): everything on one centre line ---------- */
+.fm-bag[data-bag-look="letter"]:not(#fm-x) {
+  & .fm-bag-item.fm-bag-item { flex-direction: column; align-items: center; gap: 18px; padding-block: 32px; border: 0; text-align: center; }
+  & .fm-bag-item .fm-bag-thumb.fm-bag-thumb { width: 200px; align-self: center; }
+  & .fm-bag-item > :last-child { align-items: center; gap: 6px; }
+  & .fm-bag-item > :last-child > :first-child { flex-direction: column; align-items: center; gap: 8px; }
+  & .fm-bag-item > :last-child > :has(> .fm-bag-qty) { gap: 20px; }
+  & .fm-bag-qty { border: 0; }
+  & .fm-bag-qty-n { border: 0; }
+  & .fm-bag-meter > .fm-bag-meta { justify-content: center; }
+  & .fm-bag-summary { background: none; }
+  & .fm-bag-summary > .fm-bag-total { flex-direction: column; align-items: center; gap: 4px; }
+  & .fm-bag-total-n { font-size: 44px; }
+}
+@media (min-width: 768px) {
+  .fm-bag.fm-bag-page[data-bag-look="letter"]:not(#fm-x) {
+    grid-template-columns: minmax(0, 1fr); justify-items: center; row-gap: 0;
+    & > :is(.fm-bag-head, .fm-bag-lines, .fm-bag-meter, .fm-bag-summary) { grid-column: 1; grid-row: auto; width: 100%; max-width: 560px; }
+    & .fm-bag-head { max-width: none; justify-content: center; text-align: center; padding-bottom: 24px; }
+    & .fm-bag-meter { max-width: 320px; border: 0; }
+    & .fm-bag-track { height: 2px; }
+    & .fm-bag-item .fm-bag-thumb.fm-bag-thumb { width: 280px; aspect-ratio: auto; background: none; }
+    & .fm-bag-lines > ul .fm-bag-name { font-size: 36px; }
+    & .fm-bag-item .fm-bag-line { font-size: 22px; font-weight: 400; }
+    & .fm-bag-summary { position: static; padding: 0; margin: 8px 0 0; }
+    & .fm-bag-summary > .fm-bag-total { border-top: 1px solid var(--bag-rule); }
+    & .fm-bag-summary .fm-bag-total-n { font-size: 64px; }
+    & .fm-bag-lines > :not(ul) { text-align: center; }
+    & .fm-bag-picks { width: 100%; }
+  }
+}
+
+/* ---------- Cards (Ritual): a floating panel of rounded cards ---------- */
+.fm-bag[data-bag-look="cards"]:not(#fm-x) {
+  --bag-pad: 12px; border: 0; box-shadow: none; background: none; padding: 12px; gap: 8px;
+  & > .fm-bag-head { align-items: center; padding: 14px 14px 14px 22px; border: 0; border-radius: 28px; background: var(--bg-color); }
+  & .fm-bag-head > div { display: flex; align-items: baseline; gap: 12px; }
+  & .fm-bag-head .fm-bag-meta { margin: 0; }
+  & > .fm-bag-meter { padding: 14px 22px; border: 0; border-radius: 28px; background: var(--bg-color); }
+  & > .overflow-y-auto > * { padding-inline: 0; }
+  & ul:has(> .fm-bag-item) { display: grid; gap: 8px; }
+  & .fm-bag-item.fm-bag-item { align-items: center; gap: 18px; padding: 16px 20px 12px 16px; border: 0; border-radius: 28px; background: var(--bg-color); }
+  & .fm-bag-item .fm-bag-thumb.fm-bag-thumb { width: 104px; align-self: center; aspect-ratio: 1; border-radius: 999px; }
+  & .fm-bag-item .fm-bag-name { font-size: 18px; }
+  & .fm-bag-rule { border: 0; }
+  & .overflow-y-auto > :not(ul) { margin-top: 8px; padding: 16px 20px; border-radius: 28px; background: var(--bg-color); }
+  & .fm-bag-upsell { padding: 0; border: 0; background: none; }
+  & > .fm-bag-summary { --bag-muted: var(--band-ink); padding: 22px 22px 20px; border: 0; border-radius: 28px; background: var(--band); color: var(--band-ink); }
+  & > .fm-bag-summary > .fm-bag-ledger { display: none; }
+  & > .fm-bag-summary > .fm-bag-total { border: 0; padding: 0; }
+  & > .fm-bag-summary .fm-bag-cta { background: var(--band-ink); color: var(--band); border-color: var(--band-ink); }
+  & .fm-bag-total-n { font-size: 48px; }
+}
+
+/* ---------- Total first (Residence): the price and the button at the top, two products to a row under them ---------- */
+.fm-bag[data-bag-look="total"]:not(#fm-x) {
+  border: 0; box-shadow: none;
+  & > :is(.fm-bag-head, .fm-bag-summary) { --bag-muted: var(--band-ink); background: var(--band); color: var(--band-ink); border: 0; }
+  & > .fm-bag-head { order: -2; padding-bottom: 0; }
+  & > .fm-bag-summary { order: -1; padding-block: 28px 28px; }
+  & > .fm-bag-summary > .fm-bag-ledger { display: none; }
+  & > .fm-bag-summary > .fm-bag-total { flex-direction: column; gap: 2px; padding: 0; border: 0; }
+  & .fm-bag-total-n { font-size: clamp(64px, 7vw, 92px); letter-spacing: -.05em; line-height: .95; }
+  & .fm-bag-title { font-size: 20px; }
+  & .fm-bag-rule { border: 0; }
+  & .fm-bag-meter { padding-block: 18px 6px; }
+  & ul:has(> .fm-bag-item) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; padding-block: 18px 8px; }
+  & .fm-bag-item.fm-bag-item { flex-direction: column; gap: 12px; padding: 0; border: 0; }
+  & .fm-bag-item .fm-bag-thumb.fm-bag-thumb { width: 100%; }
+  & .fm-bag-item > :last-child { width: 100%; }
+  & .fm-bag-item > :last-child > :first-child { flex-direction: column; gap: 2px; }
+  & .fm-bag-item :is(.fm-bag-name, .fm-bag-line) { font-size: 17px; }
+  & .fm-bag-qty { border: 0; margin-left: -14px; }
+  & .fm-bag-qty-n { border: 0; min-width: 1.5em; }
+}
+
+/* ---------- Tray (Wardrobe): a strip along the bottom, the products side by side ---------- */
+.fm-bag[data-bag-look="tray"]:not(#fm-x) {
+  border: 0; box-shadow: none;
+  & :is(.fm-bag-head, .fm-bag-rule) { border: 0; }
+  & ul:has(> .fm-bag-item) { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x proximity; }
+  & .fm-bag-item.fm-bag-item { flex: 0 0 min(190px, calc(50% - 10px)); flex-direction: column; gap: 10px; padding: 0 0 12px; border: 0; scroll-snap-align: start; }
+  & .fm-bag-item .fm-bag-thumb.fm-bag-thumb { width: 100%; }
+  & .fm-bag-item > :last-child { width: 100%; }
+  & .fm-bag-item :is(.fm-bag-name, .fm-bag-line) { font-size: 15px; }
+  & .fm-bag-qty { border: 0; margin-left: -14px; }
+  & .fm-bag-qty-n { border: 0; min-width: 1.5em; }
+}
+@media (min-width: 900px) {
+  .fm-bag[data-bag-look="tray"][data-bag-place="bottom"]:not(#fm-x, [data-empty]) {
+    display: grid; grid-template: "head lines sum" auto "meter lines sum" 1fr / 260px minmax(0, 1fr) 340px; column-gap: 40px; padding: 28px var(--page-side, 28px) 28px;
+    & .fm-bag-pad { padding-inline: 0; }
+    & > .fm-bag-head { grid-area: head; flex-direction: row-reverse; justify-content: flex-end; align-items: flex-start; gap: 8px; padding-block: 0; }
+    & .fm-bag-title { font-size: 34px; }
+    & .fm-bag-close { margin: -4px 0 0 -12px; }
+    & > .fm-bag-meter { grid-area: meter; align-self: end; padding-block: 0; }
+    & > .overflow-y-auto { grid-area: lines; display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
+    & > .overflow-y-auto > :has(> .fm-bag-upsell) { display: none; }
+    & > .fm-bag-summary { grid-area: sum; display: flex; flex-direction: column; justify-content: flex-end; padding-block: 0; border: 0; }
+    & .fm-bag-total-n { font-size: 40px; }
+  }
+}
+
+/* ---------- Tiles (Toolroom): the heading, every product and the total are tiles of one grid ---------- */
+.fm-bag[data-bag-look="tiles"]:not(#fm-x) {
+  --cell: 1px solid var(--bag-rule);
+  & .fm-bag-item .fm-bag-thumb.fm-bag-thumb { width: 110px; }
+  & .fm-bag-summary { --bag-muted: var(--band-ink); border: 0; background: var(--band); color: var(--band-ink); }
+  & .fm-bag-summary > .fm-bag-total { border-color: color-mix(in srgb, currentColor 30%, transparent); }
+  & .fm-bag-total-n { font-size: 52px; letter-spacing: -.04em; }
+}
+@media (min-width: 900px) {
+  .fm-bag[data-bag-look="tiles"][data-bag-full]:not(#fm-x, [data-empty]) {
+    display: flex; flex-flow: row wrap; align-items: stretch; align-content: stretch; gap: 0; overflow-y: auto; border: 0;
+    & > .overflow-y-auto, & > .overflow-y-auto > ul { display: contents; }
+    & > :not(style, link).fm-bag-pad { width: auto; max-width: none; margin: 0; padding: 28px; }
+    & > :is(.fm-bag-head, .fm-bag-summary), & .fm-bag-item.fm-bag-item { flex: 1 1 300px; min-height: 400px; }
+    & > .fm-bag-summary.fm-bag-summary { min-height: 340px; }
+    & > .fm-bag-head { flex-direction: column-reverse; justify-content: space-between; border: 0; border-right: var(--cell); border-bottom: var(--cell); }
+    & .fm-bag-title { font-size: clamp(44px, 4.4vw, 64px); letter-spacing: -.045em; line-height: .98; }
+    & .fm-bag-close { margin: -10px 0 0 -12px; }
+    & > .fm-bag-meter { position: absolute; left: 28px; top: 76px; width: 220px; padding: 0; border: 0; }
+    & .fm-bag-item.fm-bag-item { flex-direction: column; gap: 16px; padding: 28px; border: 0; border-right: var(--cell); border-bottom: var(--cell); }
+    & .fm-bag-item .fm-bag-thumb.fm-bag-thumb { flex: 1; width: 100%; min-height: 200px; aspect-ratio: auto; background: none; }
+    & .fm-bag-item .fm-bag-thumb img { object-fit: contain; }
+    & .fm-bag-item > :last-child { flex: none; width: 100%; }
+    & .fm-bag-item :is(.fm-bag-name, .fm-bag-line) { font-size: 20px; }
+    /* Only the suggestion goes. Delivery estimate, discount code and order note are the shopper's tools: tiles too. */
+    & > .overflow-y-auto > :has(> .fm-bag-upsell) { display: none; }
+    & > .overflow-y-auto > :not(ul, :has(> .fm-bag-upsell)) { flex: 1 1 300px; padding: 20px 28px; border: 0; border-right: var(--cell); border-bottom: var(--cell); }
+    & > .fm-bag-summary.fm-bag-pad { display: flex; flex-direction: column; justify-content: flex-end; }
+    & > .fm-bag-summary > .fm-bag-total { flex-direction: column; gap: 4px; }
+    & .fm-bag-total-n { font-size: clamp(64px, 6vw, 96px); letter-spacing: -.055em; line-height: .95; }
+    & > .fm-bag-summary .fm-bag-cta { background: var(--band-ink); color: var(--band); border-color: var(--band-ink); }
+  }
+}
+
+/* The narrowest phones: the looks with a large picture beside the words give the words the room back. */
+@media (max-width: 379px) {
+  .fm-bag:is([data-bag-look="window"], [data-bag-look="ticket"], [data-bag-look="tiles"]):not(#fm-x) .fm-bag-item .fm-bag-thumb.fm-bag-thumb { width: 80px; }
+  .fm-bag[data-bag-look="ticket"]:not(#fm-x) .fm-bag-item .fm-bag-thumb.fm-bag-thumb { width: 68px; }
+}

@@ -16,7 +16,7 @@ export const DOVERCOURT: Recipe = {
   bestFor: ["Clothing labels", "Small collections", "Shops with their own photography"],
   colours: { paper: "#ffffff", ink: "#111111", soft: "#efedea", muted: "#5f5c59", line: "#d5d2ce", accent: "#111111", onAccent: "#ffffff", footer: "#97d6a8", onFooter: "#111111", footerMuted: "#234a30" },
   fonts: { heading: "Archivo", headingWeight: 600, body: "Archivo" },
-  frame: { header: ["rail"], product: ["mosaic"], card: [""], shop: ["staggered"], footer: ["signup"], bag: ["left"] },
+  frame: { header: ["rail"], product: ["mosaic"], card: [""], shop: ["staggered"], footer: ["signup"], bag: ["bottom"] },
   shape: { corners: 0, photo: "3:4", columns: 4 },
   notice: "Free delivery over $150", shopHeading: "All clothing", shopIntro: "",
   products: [
@@ -61,6 +61,6 @@ export const DOVERCOURT: Recipe = {
     ],
   },
   starterPages: ["about", "shipping", "contact"],
-  extra: { ...POLISHED, pageTitleUppercase: false, hideNewsletter: false, footerCardRadius: 0, pageTitleSizePx: 34, pageTitleSizePxMobile: 28, catalogHeadingSize: 34, catalogHeadingSizeMobile: 28, navShopLink: "link", headerActionsAsWords: true, wordmarkStyle: "two-part", wordmarkSize: 1.8, wordmarkWeight: "700", showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false,  showCollectionMeta: false, showCardSwatches: false, showCardHoverPhoto: true, showQuickView: false, announcementBg: "#97d6a8", announcementColor: "#111111", pdpTitleSize: 26, pdpPriceSize: 18, pdpDescSize: 16, pdpSwatchSize: 28, cardTitleSize: 15, cardTitleWeight: "400", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 15, navLinkWeight: "400", navLinkOpacity: 1,
+  extra: { ...POLISHED, cartDrawerDesign: "tray", pageTitleUppercase: false, hideNewsletter: false, footerCardRadius: 0, pageTitleSizePx: 34, pageTitleSizePxMobile: 28, catalogHeadingSize: 34, catalogHeadingSizeMobile: 28, navShopLink: "link", headerActionsAsWords: true, wordmarkStyle: "two-part", wordmarkSize: 1.8, wordmarkWeight: "700", showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false,  showCollectionMeta: false, showCardSwatches: false, showCardHoverPhoto: true, showQuickView: false, announcementBg: "#97d6a8", announcementColor: "#111111", pdpTitleSize: 26, pdpPriceSize: 18, pdpDescSize: 16, pdpSwatchSize: 28, cardTitleSize: 15, cardTitleWeight: "400", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 15, navLinkWeight: "400", navLinkOpacity: 1,
     pageGridSide: 28, pageGridSpace: 96, productImageLayout: "stack", utilityPagesDesign: "open" },
 };
