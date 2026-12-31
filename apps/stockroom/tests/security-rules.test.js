@@ -138,7 +138,8 @@ describe('bookkeeper settings reads (plan 7.17)', () => {
       expect(at).toBeLessThan(flags);
     }
     const firebase = read('src/firebase.js');
-    expect(firebase.match(/if \(key === 'taxCenter'\) void saveBookkeeperCopy\(/g)).toHaveLength(2);
+    // After each save that reached the cloud: straight away, once a change that waited for a connection is sent, and the old store's.
+    expect(firebase.match(/if \(key === 'taxCenter'[^)]*(?:\([^)]*\))?[^)]*\) void saveBookkeeperCopy\(/g)).toHaveLength(3);
   });
 
   it('the bookkeeper reads every item\'s records in both stores, and writes none', () => {

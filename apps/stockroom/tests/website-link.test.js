@@ -194,9 +194,9 @@ describe('desiredWebsiteRows', () => {
 
   it('a partial refund keeps the sale for the copies that stayed gone', () => {
     const web = makeWeb({ refundState: 'partial', refund: { amountMinor: 4000, currency: 'CAD' }, books: { hound: { net: 1, sold: 2, restocked: 1, unitCAD: 40, merchCAD: 80 } } });
-    // 72 after discount → 36 a copy. The 40 refund gives back the order's tax and
-    // delivery too, so its goods are 32.48: the copy that came back covers them.
-    expect(rowFor(web)).toMatchObject({ voided: false, qty: 1, price: 36, merchandisePaid: 36, gratuity: false, webRefundState: 'partial', webRefundCAD: 40, totalPaid: 48.68 });
+    // 72 after discount → 36 a copy. 37.89 of the 40 refund is goods and 2.11 their tax:
+    // it pays for the copy that came back (36); the other 1.89 comes off the copy kept.
+    expect(rowFor(web)).toMatchObject({ voided: false, qty: 1, price: 34.11, merchandisePaid: 34.11, gratuity: false, webRefundState: 'partial', webRefundCAD: 40, totalPaid: 48.68 });
   });
 
   it('the tax in a part refund never comes off the goods', () => {

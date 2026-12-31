@@ -229,9 +229,10 @@ export function partialRefundHome(web) {
  *   line the discount covered.
  * - A partial refund (in CAD, or converted at the order's own CAD/charged
  *   ratio) first pays for the copies that came back; anything over that comes
- *   off the copies kept, shared the same way. A refund gives back its share of the
- *   tax and delivery too, so only its goods' share is taken from the books, by the
- *   same split the shop's own sales tax page uses (shared/bookkeeping.ts).
+ *   off the copies kept, shared the same way. A refund of goods gives back the tax
+ *   on them too, as the shop's refund window adds it, so the tax in it is never
+ *   taken for goods. Refunds of delivery beyond the merchandise are not taken
+ *   out of the books' sales.
  *
  * @returns {{ books: { [bookId]: { kept: number, unitNet: number } }, refundCAD: number, refundUnknown: boolean }}
  */
@@ -261,10 +262,11 @@ export function websiteBookMoney(web = {}, ids = webBookIdsWithRows(web)) {
 
   const { refundCAD, refundUnknown } = partialRefundHome(web);
   const restockedValue = ids.reduce((sum, id, i) => sum + Math.round(wholeCopies((books[id] || {}).restocked) * unitNet[i]), 0);
-  // What the customer paid for the whole order, however they paid: the refund's goods are in it as the order's are.
-  const paid = cents(totals.total) + cents(totals.giftCard);
-  const goods = Math.max(0, subtotal - discount);
-  const refundGoods = paid > goods ? Math.round((refundCAD * goods) / paid) : refundCAD;
+  // The tax added on top of the goods (none when the prices already include it: then the total has no room for it).
+  const goods = Math.max(0, subtotal - discount), delivery = Math.max(0, cents(totals.shipping));
+  const onTop = Math.max(0, Math.min(cents(totals.tax), cents(totals.total) + cents(totals.giftCard) - goods - delivery));
+  const goodsTax = goods > 0 ? (onTop * goods) / (goods + delivery) : 0;
+  const refundGoods = goodsTax > 0 ? Math.round((refundCAD * goods) / (goods + goodsTax)) : refundCAD;
   const extra = Math.max(0, refundGoods - restockedValue);
   const extraShares = splitCents(Math.min(extra, keptValue.reduce((a, b) => a + b, 0)), keptValue);
   const out = {};
