@@ -2,7 +2,7 @@
 
 Moved from the shop's `CLAUDE.md` on 26 December 2026. The rules to follow stay there; this is the detail behind them.
 
-- `package.json` `pnpm.overrides` pins `@grpc/grpc-js` ≥1.14.6 and `protobufjs` ≥7.6.5: every `firebase` release (to 13.1)
+- `overrides` in `pnpm-workspace.yaml` (and the same list in `package.json` for npm) pins `@grpc/grpc-js` ≥1.14.6 and `protobufjs` ≥7.6.5: every `firebase` release (to 13.1)
   still asks for `@grpc/grpc-js ~1.9`, which has a high advisory. Only Firestore's Node build loads it, never the browser.
   Keep the override until `@firebase/firestore` moves on. Functions run on firebase-admin 14, which has no
   `admin.firestore()` / `admin.auth()` namespace API: `functions/adminSdk.js` rebuilds that shape from the modular

@@ -1,2 +1,12 @@
 packages:
   - '.'
+
+# The versions held for every package under this folder. They live here, not under "pnpm" in package.json: the update robot
+# (Dependabot) reads only this file, and wrote lock files without them, so every one of its shop updates failed at the
+# install (31 December 2026). "overrides" in package.json is the same list for npm; change both. $vite is the version package.json asks for: the robot raises it only there.
+overrides:
+  vite: $vite
+  '@grpc/grpc-js': ^1.14.6
+  protobufjs: ^7.6.6
+  browserslist: ^4.28.7
+  source-map-js: ^1.2.2

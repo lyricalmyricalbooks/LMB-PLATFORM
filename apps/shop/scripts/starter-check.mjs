@@ -38,6 +38,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { buildFixture, serve } from "./admin-speed-check.mjs";
+import { Frozen, limited, workThrough } from "./frozenPage.mjs";
 
 const LEFTOVER = [
   // Case kept: a leftover heading starts with "Your …"; "Complete your collection" (the bag's suggestion) is real words.
@@ -105,7 +106,7 @@ const reach = ["127.0.0.1", ...(process.env.STARTER_FONTS === "1" ? ["fonts.goog
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: [`--host-resolver-rules=MAP * ~NOTFOUND , ${reach.map((h) => `EXCLUDE ${h}`).join(" , ")}`] });
 /** A window of its own at one size. Reduced motion: sections that fade in on scroll are on screen at once. */
 async function openWindow(size) {
-  const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, reducedMotion: "reduce", locale: "en-CA" });
+  const context = limited(await browser.newContext({ viewport: { width: size.width, height: size.height }, reducedMotion: "reduce", locale: "en-CA" }));
   context.on("request", (r) => { const url = new URL(r.url()); if (url.origin === base) opened.add(url.pathname.slice(1)); });
   return context;
 }
@@ -222,10 +223,8 @@ async function checkStarter(starter) {
 
 // A few starters at once, each in its own browser window (the waits below are most of the time, not the machine).
 const workers = Math.max(1, Number(process.env.STARTER_WORKERS) || 3);
-const queue = [...starters];
-await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async () => {
-  for (let starter = queue.shift(); starter; starter = queue.shift()) await checkStarter(starter);
-}));
+const queue = [...starters], frozen = new Set();
+await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, () => workThrough(queue, (starter) => starter.id, checkStarter, frozen)));
 
 await browser.close();
 if (!listCovers("starters", [...opened].flatMap((file) => chunks.get(file) || []))) problems.push("CI would skip this check for a file it loads (listed above)");
@@ -521,6 +520,7 @@ async function walkKind(starter, kind) {
           for (let i = 0; i < 20; i++) { await new Promise((r) => setTimeout(r, 150)); const now = chain(); if (now === before) return; before = now; }
         }, null, { timeout: 8000 }).catch(() => {});
       } catch (e) {
+        if (e instanceof Frozen) throw e;
         problem = `couldn't reach it: ${String(e.message || e).split("\n")[0]}`;
       }
       if (problem === "skip") { await page.close(); continue; }
