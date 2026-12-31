@@ -109,7 +109,13 @@ const isBooking = (section: any) => section?.type === "ServiceMenuSection" || se
 const PRICE_LIST = { design: "columns", eyebrow: "", align: "left", showDescription: false };
 const CLASS_PHOTOS = { design: "photos", eyebrow: "", align: "left" };
 const HOURS = { design: "plain", eyebrow: "", align: "left" };
-const toShop = (section: any) => retarget(section, "/book", "/collections/all", "See the collection");
+/** One button to the shop is enough: a second one that also leads there goes. */
+const toShop = (section: any) => {
+  const next = retarget(section, "/book", "/collections/all", "See the collection");
+  if (next === section || next.settings.ctaUrl !== "/collections/all" || !String(next.settings.secondaryCtaUrl || "").startsWith("/collections/")) return next;
+  const { secondaryCtaText: _text, secondaryCtaUrl: _url, ...settings } = next.settings;
+  return { ...next, settings };
+};
 function goodsVersion<T>(theme: T): T {
   const all = presetSections(theme as any);
   if (!Object.values(all).some((list) => list.some((s) => SERVICE_SECTIONS.has(s.type)))) return theme;
