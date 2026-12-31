@@ -57,7 +57,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     about: { eyebrow: "", title: "", body: "", photo: "/starters/brunton/navy.jpg", alt: "A drawing of four notebooks, pencils, paper clips and a rubber", ctaText: "See the whole list", ctaUrl: "/collections/all" },
     contact: { title: "Send us a message", subtitle: "", buttonLabel: "Send", map: { title: "Visit the shop", address: "12 Mill Street" } },
-    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "" },
+    shopWords: { ...CALM_WORDS, headerLine: "A small stationery shop", footerHours: "Thursday to Saturday 10 to 5", catalogAllCategories: "All", footerAbout: "" },
   },
   "aurel-editorial": {
     words: {
@@ -97,7 +97,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     about: { eyebrow: "", title: "", body: "", photo: "/starters/marchmount/baker.jpg", alt: "A drawing of a baker holding a tray of loaves in front of bread shelves", ctaText: "See everything we bake", ctaUrl: "/collections/all" },
     contact: { title: "Send us a message", subtitle: "", buttonLabel: "Send", map: { title: "Find the bakery", address: "12 Mill Street" } },
-    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "" },
+    shopWords: { ...CALM_WORDS, footerHours: "Tuesday to Saturday 8 to 3", catalogAllCategories: "All", footerAbout: "" },
   },
   "starter-salon": {
     words: {
@@ -127,7 +127,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
       { name: "Ruth", bio: "Colour, from one grey hair to a full bleach.", photo: "/starters/palmerston/team-ruth.jpg" },
       { name: "Joy", bio: "Nails, Tuesday to Saturday. Ask to see her sketchbook.", photo: "/starters/palmerston/team-joy.jpg" },
     ],
-    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "" },
+    shopWords: { ...CALM_WORDS, footerHours: "Monday to Wednesday 9 to 5\nThursday 9 to 8\nFriday 9 to 5\nSaturday 10 to 4", catalogAllCategories: "All", footerAbout: "" },
   },
   "starter-workshop": {
     words: {
@@ -168,7 +168,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     about: { eyebrow: "", title: "Shop by what it's for", body: "", photo: "/starters/carlaw/shades.jpg", alt: "Nine drawn foundation shades, from very fair to deep, on a pink tile", ctaText: "Shop everything", ctaUrl: "/collections/all" },
     contact: { title: "Send us a message", subtitle: "", buttonLabel: "Send" },
-    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", newsletterHeading: "New shades first", newsletterText: "About once a month. Unsubscribe whenever you like.", footerAbout: "" },
+    shopWords: { ...CALM_WORDS, footerMovingLine: "Fifteen things and no filler", catalogAllCategories: "All", newsletterHeading: "New shades first", newsletterText: "About once a month. Unsubscribe whenever you like.", footerAbout: "" },
   },
   "starter-homeware": {
     words: {
@@ -416,7 +416,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     about: { eyebrow: "", title: "", body: "", photo: "/starters/haddon/repot.jpg", alt: "A drawing of two hands repotting a plant", ctaText: "Shop everything", ctaUrl: "/collections/all" },
     contact: { title: "Ask us something", subtitle: "", buttonLabel: "Send", map: { title: "Visit the shop", address: "12 Mill Street" } },
-    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "" },
+    shopWords: { ...CALM_WORDS, footerHours: "Wednesday to Friday 10 to 5\nSaturday 9 to 4", catalogAllCategories: "All", footerAbout: "" },
   },
   "starter-commission": {
     words: {
@@ -426,7 +426,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     about: { eyebrow: "", title: "", body: "", photo: "/starters/rushton/maker.jpg", alt: "A drawing of a furniture maker holding a thick board", ctaText: "Ask for a quote", ctaUrl: "/page/contact" },
     contact: { title: "Ask for a quote", subtitle: "", buttonLabel: "Send", map: { title: "Visit the workshop", address: "12 Mill Street" } },
-    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "" },
+    shopWords: { ...CALM_WORDS, footerInviteHeading: "Come and see the wood on Saturdays", catalogAllCategories: "All", footerAbout: "" },
   },
 };
 

@@ -1,7 +1,7 @@
 // Catalogue: notebooks, pens and desk things (sample brand Brunton). Rebuilt on 23 December 2026 with one real shoot on orange
 // and navy paper. The headline sits straight on the photo, then a wall of products on their own colours, and a shop page in rows.
 import type { Recipe } from "./starterMaker";
-import { plainRow } from "./recipeParts";
+import { POLISHED, plainRow } from "./recipeParts";
 const at = (n: string) => `/starters/brunton/${n}.jpg`;
 const p = (title: string, file: string, category: string, price: number, use: string, description: string, material: string, dimensions: string, choice?: [string, string[]], more: Record<string, unknown> = {}) => ({
   title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, material, dimensions, details: { "Good for": use }, ...(choice ? { options: [{ name: choice[0], values: choice[1] }] } : {}), ...more,
@@ -14,7 +14,7 @@ export const BRUNTON: Recipe = {
   bestFor: ["Stationery and paper", "Books and prints", "Small ranges"],
   colours: { paper: "#ffffff", ink: "#12203c", soft: "#f1f3f7", muted: "#525d74", line: "#d3d9e4", accent: "#1d4c96", onAccent: "#ffffff", footer: "#12203c", onFooter: "#ffffff", footerMuted: "#b4c0d8" },
   fonts: { heading: "IBM Plex Sans", headingWeight: 700, body: "IBM Plex Sans" },
-  frame: { header: ["quiet", "open", "split", "modern", "shelf", "market", "centered"], product: ["quiet", "split", "open", "market"], card: ["quiet", "", "caption", "centred"], shop: ["list"], footer: ["wordmark", "full", "line", "centred", "card"], bag: ["left", "right", "full"] },
+  frame: { header: ["tabs"], product: ["split"], card: ["quiet"], shop: ["list"], footer: ["boxes"], bag: ["page"] },
   shape: { corners: 0, photo: "1:1", columns: 4 },
   notice: "Order before 2 and it's posted today", shopHeading: "Everything, in one list", shopIntro: "",
   products: [
@@ -50,7 +50,7 @@ export const BRUNTON: Recipe = {
         { imageUrl: at("eraser"), alt: "A drawing of a white rubber with a blue band", title: "Plain rubber, $3", linkUrl: "/books/plain-rubber" } ] } },
       plainRow("Notebooks", "All notebooks", "/collections/notebooks", { headingSize: 34, productSource: "category", productCategory: "Notebooks", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "1:1" }),
       plainRow("Pens and pencils", "All pens and pencils", "/collections/pens-and-pencils", { headingSize: 34, productSource: "category", productCategory: "Pens and pencils", productLimit: 5, productLimitMobile: 4, columnsDesktop: 5, imageAspectRatio: "1:1" }),
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "Buying for an office?", subtitle: "10% off from twenty of anything, and we'll put it all on one invoice.", linkUrl: "/page/contact", imageUrl: at("navy") }] } },
+      { type: "ImageWithTextSection", settings: { design: "wide", layout: "image-left", eyebrow: "", title: "Buying for an office?", body: "10% off from twenty of anything, and we'll put it all on one invoice.", ctaText: "Ask for a price", ctaUrl: "/page/contact", imageUrl: at("navy"), imageAlt: "A drawing of four notebooks, pencils, paper clips and a rubber", linkStyle: "button" } },
       { type: "FAQSection", settings: { layout: "ruled", headingSize: 34, title: "Good to know", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
         { question: "Does ink show through the pages?", answer: "Felt pen, no. A dip pen will, except in the green sketchbook." },
         { question: "What does postage cost?", answer: "$4 for anything that fits through a letterbox, $11 for everything else. Free over $60." },
@@ -58,10 +58,17 @@ export const BRUNTON: Recipe = {
         { question: "Do you have a shop?", answer: "A small one. Open Thursday to Saturday." } ] } },
     ],
     "page:about": [
-      { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "See the whole list", linkUrl: "/collections/all", imageUrl: at("navy") }] } },
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Seventeen things, all used at our own desks", showTitle: true, showBody: true, imageUrl: at("tray"), imageAlt: "A drawing of a desk tray" } },
+    ],
+    "page:contact": [
+      { type: "PageContentSection", settings: { design: "story", titleOverride: "Contact", showTitle: true, showBody: true, titleBeside: true, bodyOverride: "We answer on weekdays, usually before lunch. For an office order, tell us what you need, how many and by when." } },
+      { type: "ContactFormSection", settings: { layout: "card", eyebrow: "", title: "Send us a message", subtitle: "", buttonLabel: "Send message", showPhone: false, showSubject: false, visitTitle: "Visit the shop", visitAddress: "12 Mill Street", visitHours: "Thursday to Saturday | 10 to 5" } },
+    ],
+    "page:shipping-returns": [
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("clips-2"), imageAlt: "A drawing of paper clips", bodyRows: "lines", rowHeads: "plain" } },
     ],
   },
   starterPages: ["about", "shipping", "contact"],
-  extra: { pageTitleUppercase: false, blockColor: "#ffaf45", linkColorHover: "#12203c", hideNewsletter: true, footerGiantSize: 100, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: true, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "600", cardPriceSize: 16, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, contentWidthMode: "margins", contentSideMargin: 1, pdpTitleSize: 40, pdpPriceSize: 22, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 60, pageTitleSizePxMobile: 38, catalogHeadingSize: 60, catalogHeadingSizeMobile: 38, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2, wordmarkWeight: "700", announcementBg: "#1d4c96", announcementColor: "#ffffff", buttonRadius: 0 },
+  extra: { ...POLISHED, pageTitleUppercase: false, blockColor: "#ffaf45", linkColorHover: "#12203c", hideNewsletter: true, footerGiantSize: 100, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: true, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "600", cardPriceSize: 16, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, pdpTitleSize: 40, pdpPriceSize: 22, pdpDescSize: 17, pdpSwatchSize: 32, pageTitleSizePx: 60, pageTitleSizePxMobile: 38, catalogHeadingSize: 60, catalogHeadingSizeMobile: 38, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2, wordmarkWeight: "700", announcementBg: "#1d4c96", announcementColor: "#ffffff", buttonRadius: 0,
+    pageGridSide: 32, pageGridSpace: 88, productImageLayout: "stack", checkoutLook: "rows", checkoutSlipNumbers: false, bandColor1: "#d3d9e4", bandColor2: "#ffaf45", bandColor3: "#dcc094", bandColor4: "#b4c0d8" },
 };

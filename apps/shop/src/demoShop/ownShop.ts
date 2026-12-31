@@ -99,8 +99,9 @@ export function ownSections(sections: Section[], look: OwnLook, books: any[], fr
         const wide = set.layout === "image-top" ? null : smaller(set.titleSizePx, 6.5), phone = smaller(set.titleSizePxMobile, 10);
         return put({ ...opening, ...(wide ? { titleSizePx: wide.size } : {}), ...(phone ? { titleSizePxMobile: phone.size } : {}) });
       }
-      // Words at an exact spot fit the starter's own photo only: over another photo they go at its foot, on a shade.
-      case "PhotoOpeningSection": return put({ ...opening, ...(set.layout === "clear" && set.wordsWidth > 0 ? { layout: "bottom", wordsWidth: 0, textColor: "" } : {}) });
+      // Words at an exact spot fit the starter's own photo only: over another photo they go at its foot. A starter's plain
+      // picture needs no shade behind its words; theirs may be busy there, so it always gets one.
+      case "PhotoOpeningSection": return put({ ...opening, ...(set.layout !== "clear" ? {} : set.wordsWidth > 0 ? { layout: "bottom", wordsWidth: 0, textColor: "", shadeOpacity: .9 } : { shadeOpacity: 1 }) });
       case "ImageBannerSection": return put(opening);
       case "ImageCollageSection": return set.layout === "opening" ? put({ ...opening, items: (set.items || []).map((i: any) => ({ ...i, alt: "" })) }) : put({ items: (set.items || []).map((i: any) => ({ ...i, alt: "", caption: "", ...(set.layout === "joined" ? { title: "", linkText: "", linkUrl: "/collections/all" } : {}), ...(set.layout === "tiles" ? { title: i.imageUrl ? "" : t("Shop all", "Tout voir"), linkUrl: "/collections/all" } : {}) })) });
       case "CollectionListSection": {

@@ -1,7 +1,7 @@
 // Warehouse: plain sportswear, photographed outside on people (sample brand Northline). Rebuilt on 23 December 2026 with one
 // real photo shoot. Condensed type set very large on the photo, a concrete grey page and one brick red band.
 import type { Recipe } from "./starterMaker";
-import { plainRow } from "./recipeParts";
+import { POLISHED, plainRow } from "./recipeParts";
 const at = (n: string) => `/starters/northline/${n}.jpg`;
 const HUE: Record<string, string> = { Stone: "#a9a49b", Cream: "#e2dccf", Black: "#17181a", White: "#f4f4f4", Olive: "#4c5a33", Butter: "#e3d596", Grey: "#8f8b84", Steel: "#b9bcc0" };
 const p = (title: string, file: string, category: string, price: number, colour: string | string[], sizes: string[], fit: string, description: string, material: string, more: Record<string, unknown> = {}) => ({
@@ -16,7 +16,7 @@ export const NORTHLINE: Recipe = {
   bestFor: ["Sportswear and basics", "Ranges with sizes", "Shops that add new things often"],
   colours: { paper: "#e4e5e4", ink: "#131415", soft: "#d5d7d6", muted: "#4d5051", line: "#b7baba", accent: "#a2341d", onAccent: "#ffffff", footer: "#131415", onFooter: "#f1f1f0", footerMuted: "#b3b5b5" },
   fonts: { heading: "Big Shoulders Display", headingWeight: 800, body: "Inter" },
-  frame: { header: ["shelf"], product: ["open", "quiet", "split"], card: ["", "caption", "centred"], shop: [""], footer: ["wordmark", "line", "card", "contact", ""], bag: ["left", "right", "full"] },
+  frame: { header: ["shelf"], product: ["split"], card: [""], shop: [""], footer: ["wordmark"], bag: ["left"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
   notice: "Free delivery over $100", shopHeading: "All clothing", shopIntro: "",
   sizeGuide: "Chest, measured flat across the hoodie: XS 54 cm, S 57 cm, M 60 cm, L 63 cm, XL 66 cm, XXL 69 cm.\nWaist, for the bottoms: XS 68 cm, S 74 cm, M 80 cm, L 86 cm, XL 93 cm, XXL 100 cm.\nThe hoodies are cut wide. If you like them close, go down a size.",
@@ -46,7 +46,7 @@ export const NORTHLINE: Recipe = {
         { imageUrl: at("joggers"), alt: "A drawing of a person in white joggers and a black sweatshirt", title: "Joggers", linkUrl: "/books/fleece-joggers-white" },
         { imageUrl: at("sweat-shorts-2"), alt: "A drawing of a person in black training shorts", title: "Shorts", linkUrl: "/books/training-shorts-black" } ] } },
       plainRow("For warm days", "All tops", "/collections/tops", { headingSize: 38, productSource: "category", productCategory: "Tops", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "Everything for a hot day", subtitle: "Tees, vests and shorts, from $32", linkUrl: "/collections/all", imageUrl: at("summer") }] } },
+      { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 720, photoHeightPhone: 320, items: [{ title: "", imageUrl: at("summer"), alt: "A drawing of three people in vests, tees and shorts", linkUrl: "/collections/all" }] } },
       { type: "FAQSection", settings: { layout: "ruled", headingSize: 38, title: "Sizes, delivery and returns", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
         { question: "Which size should I get?", answer: "Your usual one. The hoodies are cut wide already, so go down a size if you want them close." },
         { question: "How fast do you ship?", answer: "Orders placed before 2 pm on a weekday leave the same day. Most people get them in two to four days." },
@@ -54,10 +54,17 @@ export const NORTHLINE: Recipe = {
         { question: "Will it shrink?", answer: "Not if you wash it at 30 degrees and hang it up. In a hot dryer the sweats lose about half a size." } ] } },
     ],
     "page:about": [
-      { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "Shop everything", linkUrl: "/collections/all", imageUrl: at("legs") }] } },
+      { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 620, photoHeightPhone: 280, paddingTop: 0, paddingBottom: 0, items: [{ title: "", imageUrl: at("legs"), alt: "A drawing of five people from the waist down in joggers and shorts" }] } },
+      { type: "PageContentSection", settings: { design: "story", titleOverride: "One factory, eighteen people, no logos", showTitle: true, showBody: true, titleBeside: true, bodyRows: "lines", rowHeads: "plain" } },
+    ],
+    "page:contact": [
+      { type: "ContactFormSection", settings: { layout: "photo", title: "Send us a message", subtitle: "We answer within one working day. For team orders of ten or more, tell us the sizes and the date you need them.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "Factory shop: 12 Mill Street, Thursday to Saturday, 10 to 5.", imageUrl: at("cream-hoodie-2"), imageAlt: "A drawing of a person in a cream hoodie", fieldLook: "boxes", fieldColor: "#ffffff" } },
+    ],
+    "page:shipping-returns": [
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("bottle"), imageAlt: "A drawing of a steel bottle", bodyRows: "lines", rowHeads: "plain" } },
     ],
   },
   starterPages: ["about", "shipping", "contact"],
-  extra: { pageTitleUppercase: false, showQuickView: true, cardTitleFont: "Inter", pdpPriceFont: "Inter", cardTitleTracking: 0, hideNewsletter: false, footerSignup: true, footerGiantSize: 100, footerCardRadius: 0, pageTitleSizePx: 84, pageTitleSizePxMobile: 48, catalogHeadingSize: 84, catalogHeadingSizeMobile: 48, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.3, wordmarkWeight: "900", showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardSwatches: false, showCardHoverPhoto: true, announcementBg: "#a2341d", announcementColor: "#ffffff", showPdpSizeGuide: true, pdpTitleSize: 56, pdpPriceSize: 20, pdpDescSize: 16, pdpSwatchSize: 32, cardTitleSize: 15, cardTitleWeight: "500", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 15, navLinkWeight: "500", navLinkOpacity: 1, contentWidthMode: "margins", contentSideMargin: 1, productImageLayout: "grid" },
+  extra: { ...POLISHED, pageTitleUppercase: false, showQuickView: true, cardTitleFont: "Inter", pdpPriceFont: "Inter", cardTitleTracking: 0, hideNewsletter: false, footerSignup: true, footerGiantSize: 100, footerCardRadius: 0, pageTitleSizePx: 84, pageTitleSizePxMobile: 48, catalogHeadingSize: 84, catalogHeadingSizeMobile: 48, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.3, wordmarkWeight: "900", showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardSwatches: false, showCardHoverPhoto: true, announcementBg: "#a2341d", announcementColor: "#ffffff", showPdpSizeGuide: true, pdpTitleSize: 56, pdpPriceSize: 20, pdpDescSize: 16, pdpSwatchSize: 32, cardTitleSize: 15, cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 15, navLinkWeight: "500", navLinkOpacity: 1,
+    pageGridSide: 24, pageGridSpace: 88, productImageLayout: "grid", footerNameFit: true, cardTitleWeight: "600" },
 };
