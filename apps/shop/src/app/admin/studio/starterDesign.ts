@@ -188,6 +188,25 @@ const BOTH: Record<string, { lead: LeadSide; services?: { eyebrow?: string; titl
   "starter-commission": { lead: "products", services: { eyebrow: "", title: "Talk to us first" } },
 };
 
+/**
+ * A starter's sample menus for a shop with nothing to sell: links to the bag, tracking, delivery and product categories
+ * go, and a link to the whole shop becomes Book a time.
+ */
+function bookingMenus(sample: any) {
+  if (!sample) return sample;
+  const gone = new Set(["shop"]);
+  const clean = (list: any[] = []) => list.flatMap((link) => {
+    if (link.value === "/collections/all") return [{ ...link, label: "Book a time", value: "/book" }];
+    if (["/cart", "/track", "shipping-returns"].includes(link.value) || String(link.value).startsWith("/collections/")) { gone.add(`menu:${link.id}`); return []; }
+    return [link];
+  });
+  const { menus, navOrder } = sample;
+  const next = { ...sample };
+  if (menus) next.menus = { ...menus, header: clean(menus.header), footer: clean(menus.footer) };
+  if (navOrder) next.navOrder = navOrder.filter((id: string) => !gone.has(id));
+  return next;
+}
+
 /** The services design: product rows become the price list and the time picker, and hours go before the sign-up band. */
 function servicesVersion<T>(theme: T): T {
   // A starter with its own bookings pages (31 December 2026) uses those in place of its product pages.
@@ -219,6 +238,7 @@ function servicesVersion<T>(theme: T): T {
   // starter's Shipping & returns page stays out (About and Contact still come).
   const pages = Array.isArray(t.content?.starterPages) ? { starterPages: t.content.starterPages.filter((p: string) => p !== "shipping") } : {};
   const { bookings: _used, ...content } = t.content || {};
+  if (content.sampleMenus) content.sampleMenus = bookingMenus(content.sampleMenus);
   return { ...t, global: { ...(t.global || {}), hideCartButton: true, ...(booked?.notice ? { announcementText: booked.notice } : {}) }, content: { ...content, sections, ...pages } } as T;
 }
 
@@ -260,7 +280,8 @@ function bothVersion<T>(theme: T, lead?: LeadSide | null): T {
   if (side === "services") { if ((t.global || {}).hideCartButton === undefined) delete global.hideCartButton; else global.hideCartButton = t.global.hideCartButton; }
   // …and so does its Shipping & returns page.
   const pages = t.content?.starterPages ? { starterPages: t.content.starterPages } : {};
-  return { ...base, global, content: { ...(base.content || {}), sections, ...pages } } as T;
+  const menus = t.content?.sampleMenus ? { sampleMenus: t.content.sampleMenus } : {};
+  return { ...base, global, content: { ...(base.content || {}), sections, ...pages, ...menus } } as T;
 }
 
 /**

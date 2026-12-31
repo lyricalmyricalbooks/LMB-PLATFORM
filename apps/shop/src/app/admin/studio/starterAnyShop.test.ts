@@ -26,4 +26,11 @@ describe("a starter's bookings website", () => {
   it("leaves a products shop and a shop that does both on the product pages", () => {
     for (const theme of starters) for (const kind of ["products", "both"]) expect(JSON.stringify(presetSections(starterForShop(theme, kind) as any).heroPage), theme.id).toContain("ProductShowcaseGridSection");
   });
+
+  it.each(starters.map((t) => [t.id, t]))("%s's menus lead to nothing for sale", (_id, theme: any) => {
+    const menus: any = (starterForShop(theme, "services") as any).content.sampleMenus?.menus || {};
+    for (const link of [...(menus.header || []), ...(menus.footer || [])]) expect(String(link.value), link.label).not.toMatch(/^\/(collections|cart|track)|shipping/);
+    // A shop that does both keeps its menus as drawn.
+    expect((starterForShop(theme, "both") as any).content.sampleMenus).toEqual(theme.content.sampleMenus);
+  });
 });
