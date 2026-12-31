@@ -7,6 +7,7 @@ import { createRequire } from "module";
 const realRequire = createRequire(import.meta.url);
 const { bookingActions, busyFrom } = realRequire("./bookings");
 const { zonedTime, DEFAULT_BOOKING_SETTINGS, cleanBookingSettings, cleanRates, cleanBirthday, birthdaysOn } = realRequire("./shared/bookingTimes");
+const { refundProviderOf } = realRequire("./paymentGuards");
 const { cleanLoyalty, rewardsDue } = realRequire("./shared/loyalty");
 
 const ZONE = "America/Toronto";
@@ -5268,15 +5269,17 @@ describe("unified appointment + retail checkout (plan 5, phase 2)", () => {
     expect(t.db.store.get("books/tee").stockLevel).toBe(5);
 
     // $60 visit and $90 of products with $15 off: $9 off the products. Tax: 13% of $54 and 5% of $18, none on the card.
-    const res = await sell(items, 13500 + 702 + 90, { discountMinor: 1500 });
+    const res = await sell(items, 0, { discountMinor: 1500, tenders: [{ method: "card", amountMinor: 10000 }, { method: "cash", amountMinor: 4292 }] });
     expect(res.statusCode).toBe(200);
     expect(res.body.summary).toMatchObject({ retailSubtotalMinor: 9000, retailDiscountMinor: 900, taxMinor: 792, grandTotalMinor: 14292 });
     expect(t.db.store.get("books/tee")).toMatchObject({ stockLevel: 3, variants: [{ id: "s", stockLevel: 3 }, { id: "m", stockLevel: 0, stock: 0 }] });
     expect(t.db.store.get("books/novel").stockLevel).toBe(3);
     expect(t.db.store.get(`orders/${res.body.retailOrderId}`)).toMatchObject({
-      subtotal: 90, discount: 9, tax: 7.92, total: 88.92, paymentMethod: "Cash", inventoryDecrementedAt: expect.any(String), taxLines: [{ name: "HST ON", cents: 702 }, { name: "GST", cents: 90 }],
+      subtotal: 90, discount: 9, tax: 7.92, total: 88.92, paymentMethod: "At the desk", note: "Sold during appointment checkout. Paid by card and cash.", inventoryDecrementedAt: expect.any(String), taxLines: [{ name: "HST ON", cents: 702 }, { name: "GST", cents: 90 }],
       items: [{ id: "tee", variantId: "m", variantName: "Medium", quantity: 2, price: 30 }, { id: "novel" }, { id: "card" }],
     });
+    // The website never took the money, so the owner can still refund it by hand.
+    expect(refundProviderOf(t.db.store.get(`orders/${res.body.retailOrderId}`))).toBe("manual");
     expect(t.db.store.get(`bookings/${id}`)).toMatchObject({ priceMinor: 5400, deskCheckout: { retailTaxMinor: 792 } });
   });
 

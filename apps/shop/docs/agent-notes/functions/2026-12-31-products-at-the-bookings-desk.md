@@ -10,5 +10,6 @@ now sells the shop's real products, with their tax and their stock.
   kind at its own rate. `deskTax` gives the dialog the rates (`products`), and both sides do the same sum.
 - Stock goes down in the same transaction as the sale through `inventory.js` (sizes and shared piles included). Selling
   more than are left is refused; a product that isn't counted, or sells on when it runs out, never is.
-- The order keeps `tax`, `taxLines` and `taxWhy` for the books, `inventoryDecrementedAt`, and how it was paid, so a refund
-  puts the copies back like any order paid by hand.
+- The order keeps `tax`, `taxLines` and `taxWhy` for the books, and `inventoryDecrementedAt`. Its `paymentMethod` is "At the
+  desk", never "Card": any card word there makes a refund look for a website payment that doesn't exist. The note says how
+  it was paid, and the refund window can put the copies back.

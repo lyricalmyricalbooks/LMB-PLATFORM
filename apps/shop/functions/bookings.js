@@ -4656,8 +4656,9 @@ function bookingActions({
                 bookingId: id,
                 status: "completed",
                 paymentStatus: "paid",
-                // How it was paid at the desk; a refund then puts the copies back like any order paid by hand (manualStock.js).
-                paymentMethod: [...new Set(tenders.map((t) => ({ cash: "Cash", card: "Card", giftCard: "Gift card" })[t.method]))].join(" and ") || "Cash",
+                // Not a word for a card: the website never took this money, so a refund is one given back by hand
+                // (paymentGuards.js `refundProviderOf`). The note says how it was paid.
+                paymentMethod: "At the desk",
                 paidAt: at,
                 createdAt: at,
                 updatedAt: at,
@@ -4680,7 +4681,7 @@ function bookingActions({
                 ...(calc.taxMinor > 0 ? { tax: calc.taxMinor / 100, taxLines: retailTax.taxLines, taxWhy: retailTax.taxWhy } : {}),
                 total: (calc.retailSubtotalMinor - calc.retailDiscountMinor + calc.taxMinor) / 100,
                 inventoryDecrementedAt: at,
-                note: "Sold during appointment checkout",
+                note: `Sold during appointment checkout. Paid by ${[...new Set(tenders.filter((t) => t.amountMinor > 0).map((t) => ({ cash: "cash", card: "card", giftCard: "gift card" })[t.method]))].join(" and ") || "nothing"}.`,
               });
             }
             return { calc };
