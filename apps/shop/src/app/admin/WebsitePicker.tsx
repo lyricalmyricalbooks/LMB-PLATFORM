@@ -268,7 +268,7 @@ export function WebsitePicker({ settings, ws, onReload, onDrafted, onLooking, in
         </div>
         {inPlace && others.length > 3 && (
           <p className="rp-site-found" role="status">{want === "other" ? `Any website works for any shop. These ${listed.length} are good places to start.`
-            : want ? `${listed.length} ${listed.length === 1 ? "website" : "websites"} made for this. Any other works too.` : `${listed.length} websites. Press one to try it here.`}</p>
+            : want ? `${listed.length} ${listed.length === 1 ? "website" : "websites"} made for this. Any other works too.` : `${listed.length} websites. Scroll any of them, or press one to walk around it.`}</p>
         )}
         <ul ref={grid} className="rp-site-grid" data-large={large} data-tries={inPlace || undefined}>
           {listed.map((id) => (inPlace && !phone && id === open

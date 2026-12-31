@@ -61,6 +61,13 @@ export function StarterWindow({ id, style, left, device, screens = true, expand 
   );
 }
 
+/** The same shop on a phone, with nothing round it. */
+function PhoneBeside({ id, style }: { id: string; style: string | null }) {
+  const [shop, setShop] = useState<any>(null);
+  useEffect(() => { let here = true; void import("./WebsitePage").then((m) => { if (here) setShop(m.sampleShopState(id, style)); }); return () => { here = false; }; }, [id, style]);
+  return <div><WebsiteFrame bare containScroll title={`${nameOf(id)} on a phone`} state={shop} device="phone" poster={thumbUrl(id, style, undefined, "phone")} /></div>;
+}
+
 type OneProps = {
   id: string;
   style: string | null;
@@ -111,7 +118,7 @@ export function StarterTile({ id, style, onStyle, choice, left, busy, onUse, onC
         <Use busy={busy} onUse={onUse} />
         <Walk onStep={onStep}><Close onClose={onClose} /></Walk>
       </div>
-      <div className="rp-try-view"><StarterWindow key={id} id={id} style={style} left={left} /></div>
+      <div className="rp-try-view rp-try-both"><StarterWindow key={id} id={id} style={style} device="desktop" left={left} /><PhoneBeside key={`${id}-phone`} id={id} style={style} /></div>
       <div className="rp-try-foot">
         <p>{STARTER_BLURB[id]}</p>
         <ul>{strengthsOf(id).map((line) => <li key={line}>{line}</li>)}</ul>

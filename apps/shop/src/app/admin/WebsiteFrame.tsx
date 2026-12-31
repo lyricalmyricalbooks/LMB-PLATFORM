@@ -38,6 +38,8 @@ export type WebsiteFrameProps = {
   onExpand?: () => void;
   onClose?: () => void;
   compact?: boolean;
+  /** Only the shop, with no address bar around it (a card in the list of websites). */
+  bare?: boolean;
   containScroll?: boolean;
   poster?: string;
   placeholder?: ReactNode;
@@ -68,6 +70,7 @@ export function WebsiteFrame({
   onExpand,
   onClose,
   compact = false,
+  bare = false,
   containScroll = false,
   poster,
   placeholder,
@@ -265,11 +268,12 @@ export function WebsiteFrame({
       data-website-frame=""
       data-device={activeDevice}
       data-compact={compact || undefined}
+      data-bare={bare || undefined}
       data-drawn={drawn || undefined}
       data-ready={drawn || undefined}
       data-shop-picture=""
     >
-      <div className="rp-wf-bar">
+      {!bare && <div className="rp-wf-bar">
         <div className="rp-wf-nav">
           <button
             type="button"
@@ -346,7 +350,7 @@ export function WebsiteFrame({
             </button>
           )}
         </div>
-      </div>
+      </div>}
 
       <div className="rp-wf-body" data-device={activeDevice}>
         <div className="rp-wf-phone-shell">
@@ -360,6 +364,7 @@ export function WebsiteFrame({
                 ref={frameRef}
                 src={previewUrl()}
                 title={title}
+                tabIndex={bare ? -1 : undefined}
                 style={{ width: targetWidth, height: virtualHeight, transform: `scale(${scale})` }}
               />
             )}

@@ -6,6 +6,7 @@ import { StatusBadge } from "./riso/components";
 import type { StarterChoice } from "./lookGallery";
 import { coloursOf, starterTheme, thumbUrl } from "./websiteChoice";
 import "./websites.css";
+import { LiveStage } from "./StarterLive";
 
 /** The colours shown at first: the starter's own, and every one once asked for or when a shared theme is on. */
 export function useColours(id: string, value: string | null, choice?: StarterChoice) {
@@ -78,11 +79,7 @@ export function WebsiteCard({ id, style, onStyle, choice, isNew, tries, onOpen }
   if (!name) return null;
   return (
     <li className="rp-site-card" data-starter-card={id}>
-      <button type="button" className="rp-site-pic" onClick={onOpen} aria-label={`${tries ? "Try" : "Open"} ${name}`} data-open-website={id}
-        {...(tries ? { "data-tries": "", onPointerMove: follow, onPointerLeave: (e: PointerEvent<HTMLElement>) => e.currentTarget.style.removeProperty("--down") } : {})}>
-        <WebsitePicture id={id} style={style} name={name} />
-        {tries && <span className="rp-site-try" aria-hidden="true">Try it</span>}
-      </button>
+      <LiveStage id={id} style={style} name={name} tries={tries} onOpen={onOpen} />
       <div className="rp-site-meta">
         <h3>{name}{isNew && <> <StatusBadge tone="info" glyph={false}>New</StatusBadge></>}</h3>
         <ColourDots id={id} value={style} onPick={onStyle} choice={choice} name={name} />
