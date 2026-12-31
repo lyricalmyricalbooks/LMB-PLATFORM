@@ -27,7 +27,12 @@ export function planSeasonalPause({
   const feeCents = Math.round(baseCents * (pauseFeePercent / 100));
   const pausedDate = now instanceof Date ? new Date(now.getTime()) : new Date(now);
   const resumeDate = new Date(pausedDate.getTime());
+  // The same day some months on, or that month's last day when it has no such day: a month from 31 January is 28
+  // February, never 3 March.
+  const day = resumeDate.getUTCDate();
+  resumeDate.setUTCDate(1);
   resumeDate.setUTCMonth(resumeDate.getUTCMonth() + months);
+  resumeDate.setUTCDate(Math.min(day, new Date(Date.UTC(resumeDate.getUTCFullYear(), resumeDate.getUTCMonth() + 1, 0)).getUTCDate()));
 
   return {
     months,
