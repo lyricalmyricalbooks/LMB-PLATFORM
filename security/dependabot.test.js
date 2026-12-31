@@ -20,9 +20,10 @@ test("weekly update requests cover every folder that has packages, and the actio
 // Dependabot's pnpm reads the held versions only from pnpm-workspace.yaml: kept in package.json alone, every shop update it
 // opened lost them and failed at the install (31 December 2026).
 test("the shop's held versions are where the update robot reads them, the same list npm has", () => {
-  const { pnpm, overrides } = JSON.parse(readFileSync("apps/shop/package.json", "utf8"));
+  const { pnpm, overrides, devDependencies } = JSON.parse(readFileSync("apps/shop/package.json", "utf8"));
   assert.equal(pnpm, undefined, "pnpm settings belong in apps/shop/pnpm-workspace.yaml");
   const list = (file) => Object.fromEntries([.../^overrides:\n((?: {2}.+\n)+)/m.exec(readFileSync(file, "utf8"))[1].matchAll(/^ {2}'?([^':]+)'?: '?([^'\n]+)'?$/gm)].map((m) => [m[1], m[2]]));
-  assert.deepEqual(list("apps/shop/pnpm-workspace.yaml"), overrides);
+  assert.equal(overrides.vite, devDependencies.vite);
+  assert.deepEqual(list("apps/shop/pnpm-workspace.yaml"), { ...overrides, vite: "$vite" });
   assert.deepEqual(list("apps/shop/pnpm-lock.yaml"), overrides);
 });

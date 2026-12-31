@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { build } from "vite";
 import { buildFixture, serve } from "./admin-speed-check.mjs";
+import { Frozen, limited, workThrough } from "./frozenPage.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
@@ -50,7 +51,7 @@ try {
   const known = new Set(JSON.parse(/export const STARTER_SITES = (\[[^\]]*\])/.exec(fs.readFileSync(path.join(oldShop, "src/app/admin/lookGallery.ts"), "utf8"))[1]));
 
   const open = async (site, id, width, height) => {
-    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce", locale: "en-CA", timezoneId: "America/Vancouver" });
+    const context = limited(await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce", locale: "en-CA", timezoneId: "America/Vancouver" }));
     const page = await context.newPage();
     page.failed = [];
     page.on("pageerror", (e) => page.failed.push(e.message));
@@ -92,13 +93,14 @@ try {
 
   const jobs = list.flatMap((id) => SIZES.map((size) => [id, size])), total = jobs.length;
   let compared = 0;
+  const frozen = new Set();
   await Promise.all(Array.from({ length: Number(process.env.PAGES_WORKERS || 4) }, async () => {
     const compare = await browser.newPage();
-    for (let job = jobs.shift(); job; job = jobs.shift()) {
+    await workThrough(jobs, ([id, [tag]]) => `${id} on a ${tag}`, async (job) => {
       const [id, [tag, width, height]] = job;
-      const [a, b] = await Promise.all(sites.map((s) => (s === sites[0] && !known.has(id) ? Promise.reject(new Error("new")) : open(s, id, width, height)).catch((e) => ({ error: e }))));
-      if (b.error) { worse.push(`${id} on a ${tag}: it doesn't open: ${String(b.error.message).split("\n")[0]}`); await a.context?.().close(); continue; }
-      if (a.error) { unread.push(`${id} on a ${tag}: new, nothing to compare with`); await b.context().close(); continue; }
+      const [a, b] = await Promise.all(sites.map((s) => (s === sites[0] && !known.has(id) ? Promise.reject(new Error("new")) : open(s, id, width, height)).catch((e) => { if (e instanceof Frozen) throw e; return { error: e }; })));
+      if (b.error) { worse.push(`${id} on a ${tag}: it doesn't open: ${String(b.error.message).split("\n")[0]}`); await a.context?.().close(); return; }
+      if (a.error) { unread.push(`${id} on a ${tag}: new, nothing to compare with`); await b.context().close(); return; }
       let product = null;
       for (const [name, fixed] of PAGES) {
         const to = fixed ?? product; if (!to) continue;
@@ -132,17 +134,17 @@ try {
         different.push(`${where}: ${part < 0.01 ? "under 1" : Math.round(part * 100)}% looks different`);
       }
       await a.context().close(); await b.context().close();
-    }
+    }, frozen);
     await compare.close();
   }));
   if (!compared && !unread.length) worse.push(`nothing was compared (${total} websites asked for)`);
   const say = [`Every website before and after: ${compared} pages compared.`,
-    different.length ? `\n${different.length} look different (before on the left, after on the right, in ${out}):\n${different.sort().map((x) => `- ${x}`).join("\n")}` : "\nEvery page looks the same.",
+    different.length ? `\n${different.length} look different (before on the left, after on the right, in ${out}):\n${[...new Set(different)].sort().map((x) => `- ${x}`).join("\n")}` : "\nEvery page looks the same.",
     unread.length ? `\n${unread.join("\n")}` : "", worse.length ? `\n${worse.length} got worse for shoppers:\n${[...new Set(worse)].sort().map((x) => `- ${x}`).join("\n")}` : ""].filter(Boolean).join("\n");
   console.log(say);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${say}\n`);
 } finally {
-  await browser?.close(); for (const s of sites) s.close();
+  await browser?.close().catch(() => {}); for (const s of sites) s.close();
   git("worktree", "remove", "--force", old);
   fs.rmSync(work, { recursive: true, force: true });
 }
