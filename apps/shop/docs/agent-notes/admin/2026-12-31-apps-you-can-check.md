@@ -15,5 +15,6 @@ Follows `2026-12-23-app-connections.md`. Julian: "Continue improving the app sto
   off, so nothing can run. Those apps say "It's on", never "It's working": nobody has checked that anything arrives.
 - `catalog.ts`: `words` (everyday search words), `off` (what Disconnect stops and what stays), `only` (couriers for one country),
   `job` and `best` ("Not sure which?"). `states.test.ts` checks each entry has them.
+- `pnpm run test:apps` (`scripts/apps-check.mjs`) uses it as an owner would on a computer and a phone; `APPS_SHOTS=dir` saves pictures.
 - Look at it: `/admin-fixture.html?page=settings/apps/anyapp&pasted=on` (two didn't go; `&again=refused`), `.../stallion&pasted=on`
   (stopped with orders waiting), `.../klaviyo` (which one, and Mailchimp already connected).
