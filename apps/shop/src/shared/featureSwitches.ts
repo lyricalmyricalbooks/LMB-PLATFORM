@@ -23,6 +23,8 @@ type Entry = {
   sections?: string[];
   /** Only in the admin, and only once the control room says so (`on`, below): there is nothing for the server to stop. */
   asked?: boolean;
+  /** Only how the admin shows something it has either way, on unless switched off: there is nothing for the server to stop. */
+  view?: boolean;
   /** The rest of the website's settings. */
   settings?: (s: any) => any;
 };
@@ -52,7 +54,7 @@ export const FEATURE_SWITCHES = {
   questions: { pages: ["settings/questions"], parts: ["checkoutQuestions"], settings: (s) => ({ ...s, checkoutQuestions: [] }) },
   pickthree: { settings: (s) => ({ ...s, setsLive: false }) },
   // Online store's websites that open in the list (admin/StarterTry.tsx reads it by name, featuresApi.ts `useTryWebsites`).
-  trywebsites: {},
+  trywebsites: { view: true },
   // The admin's own lists, calendars and colour boxes, and the shop status, account and shop menus (admin/pickers/newMenus.tsx).
   newmenus: { asked: true },
   // The new way to start a shop (admin/overview/startWay.ts reads these by name, `startParts` below).
