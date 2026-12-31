@@ -36,7 +36,7 @@
 .rp-try-both .rp-try-window { height: 100%; }
 .rp-try-phone { box-sizing: border-box; height: 100%; aspect-ratio: 9 / 16; overflow: hidden; border: 5px solid var(--rp-show-2); border-radius: var(--rp-corner-l); }
 /* Switched to the phone in a narrow window, then made wide: the switch stays, so Computer can still be picked. */
-@container rp-try (min-width: 861px) { .rp-try-both .rp-wf-devices:not(:has(> :not(:first-child)[aria-pressed="true"])) { display: none; } }
+@container rp-try (min-width: 861px) { .rp-try-both .rp-wf-devices:not(:has([aria-label="Phone"][aria-pressed="true"])) { display: none; } }
 .rp-try .rp-wf-bar { height: 48px; }
 .rp-try .rp-wf-icon { width: 36px; height: 36px; }
 .rp-try .rp-wf-devices button { height: 32px; min-width: 36px; }
