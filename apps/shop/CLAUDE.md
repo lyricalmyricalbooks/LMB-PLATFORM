@@ -1,176 +1,86 @@
-# CLAUDE.md — shop
+# CLAUDE.md: shop
 
-Guide for the platform's shop: the storefront and the shop admin.
+The platform's shop: storefront and admin, one React app, for bookshops, general shops and services shops. It began as a copy of Julian's own shop and has changed freely since.
 
-> [!NOTE]
-> **This is the platform's copy of the shop** (`LMB-PLATFORM/apps/shop`), copied from the original press shop on 27 October
-> 2026 and changed freely since. **The repo root `CLAUDE.md` comes first and wins**: all shops share one Firebase project and
-> each shop's data lives only under `shops/<shopId>/` (`docs/shared-system.md`); use test projects (`lmb-test-shop`) and
-> placeholders, never a live project id, key or real email (`apps-isolation.test.js`). Pull requests, checks, merging and
-> design rules are the root guide's. Run this folder's checks with pnpm from here.
+**The repo root `CLAUDE.md` comes first and wins.** It has the rules on shop folders, test projects, design, pull requests and the end of a reply. Run this folder's commands from here, with pnpm.
 
-## Priorities
+## When two things pull apart, protect the higher one
 
-When a change trades one of these against another, say so and protect the higher one:
-
-1. **Checkout and payment integrity**: money is never wrong, double-charged, or marked paid when it isn't.
-2. **Conversion and storefront UX**: treat every added field, step or redirect as a risk to the sale.
-3. **Catalog and SEO quality.**
-4. **Accessibility and trust**: policies, tax, consent and privacy stay intact; keep labels, keyboard use and focus working.
+1. **Checkout and payments:** money is never wrong, charged twice, or marked paid when it isn't.
+2. **Buying:** every added field, step or redirect is a risk to the sale.
+3. **Catalog and SEO.**
+4. **Accessibility and trust:** labels, keyboard and focus keep working; policies, tax, consent and privacy stay whole.
 5. **Maintainability.**
-
-## What this is
-
-An e-commerce storefront + admin (one React single-page app) for any shop on the platform: bookshops, general shops and
-services shops. Firebase (Firestore, Auth, Storage) and Cloud Functions handle payments, email and fulfilment.
-
-## Stack and layout
-
-React 19 + TypeScript on Vite 8, React Router 8, Tailwind CSS v4, `motion`, Firebase 13, Vitest. `functions/` is a separate Node 22 package.
-
-- `src/app/App.tsx` holds the routes and providers; `src/app/admin/` the admin (`api.ts` = Firestore calls, `Dashboard.tsx` = the shell, `riso/` = shared
-  pieces and Colophon colours); `src/app/features/site/` the storefront pages; `functions/index.js` every function; `src/shared/` the rules the
-  shop and the server share, copied into `functions/shared/`.
-- Firestore: `src/lib/firestoreLite.ts` for shoppers, `src/lib/firebase.ts` (full Firestore + Auth) for the admin, `src/lib/firebaseApp.ts` for the app
-  and App Check. The Firebase project is `lmb-test-shop`; the inventory app's (`lmb-test-stockroom`) is reached only by Cloud Functions.
-- Shop emails go out from the functions (Resend or SMTP through nodemailer, loaded lazily); the platform's own emails use `services/email` at the repo root.
-- Shippo does address checks and shipping labels. Payments, email and labels all go through Cloud Functions.
-
-### Routes (`src/app/App.tsx`)
-`/` storefront · `/books/:slug` · `/collections/:slug` · `/wishlist` ·
-`/account/*` · `/page/:slug` · `/admin/*` · `/checkout` · `/track`
-
-### Firestore collections
-`books`, `authors`, `orders`, `discounts`, `reviews`, `pages`, `newsletter`,
-`analytics`, plus a settings doc and audit log.
 
 ## Where the rest lives
 
-This file holds the shop-wide facts and rules. Each area keeps its own guide next to its code, and Claude Code loads it
-when you work there. **Before changing an area, read its guide** (Grep across `**/CLAUDE.md` finds any topic).
-Add a new must-follow rule to the guide of the area you changed and feature detail as a new file,
-`docs/agent-notes/<area>/YYYY-MM-DD-<topic>.md` (area: `admin`, `studio`, `site`, `functions`), not here and not in the older
-notes files listed below, which are only corrected (`scripts/claudeGuides.test.ts` keeps this file short and checks the list).
+Each area's rules sit next to its code. Claude Code loads them when you work there; other tools must open them.
 
-- **`functions/CLAUDE.md`**: Cloud Functions, payments, email and server rules. Standing rules here; older feature notes in `docs/agent-notes/functions.md`.
-- **`src/app/admin/CLAUDE.md`**: Admin dashboard. Standing rules here; older feature notes in `docs/agent-notes/admin.md`.
-- **`src/app/admin/studio/CLAUDE.md`**: Studio (the theme editor). Standing rules here; older feature notes in `docs/agent-notes/studio.md`.
-- **`.github/CLAUDE.md`**: Deployment and CI workflows. Sections: Deployment.
-- **`src/shared/CLAUDE.md`**: Rules shared by the shop and the server (one TypeScript source, a generated copy in `functions/shared/`).
-- **`src/app/features/site/CLAUDE.md`**: Storefront (shop pages, checkout, SEO, photos). Standing rules here; older feature notes in `docs/agent-notes/site.md`.
+- **`functions/CLAUDE.md`**: Cloud Functions, payments, stock, email, security rules.
+- **`src/app/admin/CLAUDE.md`**: the admin.
+- **`src/app/admin/studio/CLAUDE.md`**: Studio, the only theme editor.
+- **`src/app/features/site/CLAUDE.md`**: shop pages, checkout, SEO, photos, bundle.
+- **`src/shared/CLAUDE.md`**: rules shared by the shop and the server, and the shop's own currency, country and clock.
+- **`.github/CLAUDE.md`**: hosting settings; the workflows there never run.
 
-- `docs/agent-notes/checks.md`: how each check works. `docs/agent-notes/older-notes.md`: history to search, not to read whole.
+How a feature works, and why, is in `docs/agent-notes/<area>/` (one dated file each) and the older `docs/agent-notes/*.md`. A new must-follow rule goes in the area's guide, a feature's detail in a new note, and nothing else here (`scripts/claudeGuides.test.ts` checks the size). `docs/agent-notes/checks.md` explains each check; `older-notes.md` is history to search, not to read.
 
-Cross-cutting rules that live in those guides and apply everywhere:
-- Everything shopper-facing must be editable in Studio, with words in Text & labels and no hard-coded colours
-  (`src/app/admin/studio/CLAUDE.md` › Theme editor; enforced by the designer coverage tests).
-- After every theme-editor change, end the reply with a plain-English click path in the admin (same file).
-- Deploy order: Firestore rules, indexes and Functions go live before the frontend that needs them (`.github/CLAUDE.md`).
-- Payment, stock and webhook authority stay on the server (`functions/CLAUDE.md`).
+Rules that reach across areas:
+- Everything a shopper sees is editable in Studio, with its words in Text & labels and no hard-coded colours.
+- After a Studio change, end the reply with a plain-English click path using the real on-screen labels.
+- Rules, indexes and Functions go live before the pages that need them.
 
 ## Commands
 
 ```bash
 pnpm install --frozen-lockfile   # never plain npm install: it leaves out the optional React 19 packages
-(cd functions && npm ci)         # Cloud Functions are a separate package; pnpm test runs their tests too
-pnpm dev                         # Vite dev server (localhost:5173); /studio-fixture.html = the real Studio on made-up data
-pnpm test                        # vitest run
-pnpm run typecheck               # both ratchet baselines are empty: any new error fails
+(cd functions && npm ci)         # a separate package (Node 22); pnpm test runs its tests too
+pnpm dev                         # localhost:5173; /studio-fixture.html is the real Studio on made-up data
+pnpm test                        # vitest; one file: pnpm vitest run path/to/file.test.ts
+pnpm run typecheck               # both baselines are empty: any new error fails
 pnpm run lint
-pnpm run build                   # vite build + sitemap + prerender -> dist/
-pnpm run build:shared            # after changing src/shared: regenerates functions/shared
+pnpm run build                   # also writes the sitemap and ready-made pages to dist/
+pnpm run build:shared            # after changing src/shared/
 pnpm run test:studio             # browser checks; also test:a11y, test:admin-phone, test:page-budget, test:speed,
                                  # test:starters, test:studio-controls, test:storefront (CHROMIUM_PATH reuses a browser)
 ```
 
-## Project guardrails (do not violate)
+## Never do these
 
-- **One folder per shop.** Never read or write outside `shops/<shopId>/`; every new rule gets a two-shop check (root `CLAUDE.md`).
-- **The Stripe webhook is the single source of truth for Stripe-paid orders.** Only
-  `stripeWebhook` (in `functions/index.js`) marks a Stripe order paid, decrements
-  stock, counts discount redemptions, and records revenue. Orders are created
-  `unpaid`. Never mark a Stripe order paid, adjust its inventory, or count its discount from
-  client code or another Stripe recovery path. Preserve existing PayPal, manual/offline and free-order contracts.
-- **Tracked inventory reservations:** acquire expiring server-only holds transactionally before creating a payment and revalidate them at settlement; reservation-store failures fail closed. Release on payment/cancel and surface any already-captured payment that can no longer reserve stock for admin reconciliation.
-- **The inventory app link is never a payment path.** It may set a linked edition's stock to the inventory app's count
-  (`functions/inventoryLinkJobs.js`, per-book transactions that skip anything changed during the run) and dispatch an order
-  whose label was bought in the inventory app (same checks as Orders › Dispatch). It never marks orders paid, refunds them or
-  touches Stripe/PayPal. Only `functions/inventoryLinkStore.js` reaches the inventory app's project (`functions/CLAUDE.md`).
-- **Gift-card balances move only with a confirmed payment.** `priceOrder` (functions/index.js) prices every
-  checkout path; gift cards are held with stock (`reserveCheckout`) and debited only inside the paid transaction
-  (`settleGiftCards`), credited back once by a full refund. Never write `giftCards/*` from the browser (`functions/CLAUDE.md`).
-- **Never trust client-computed totals.** Prices, shipping, tax and discounts that decide a charge are worked out on the server; the
-  browser may show totals, never decide them.
-- **Admin access** is Google sign-in as the shop's owner (`SHOP_OWNER_EMAIL`) or a Team role, checked by the Functions and the
-  rules (see Auth & admin access). Never loosen or bypass it, or add an address, without an explicit instruction.
-- **Respect Firestore security rules.** When a read or write changes shape, update `firestore.rules` and `firestore.indexes.json` to match;
-  a mismatch breaks the live app.
-- **Unpublished design work stays private.** The Studio draft and My themes live in admin-only
-  `themes/workspace` and `savedThemes/*` (`admin/themeStore.ts`); shoppers read `getPublicSettings()`.
-- **Secrets stay out of the repo and out of client-readable data.** `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY` and
-  `SHIPPO_API_TOKEN` are Functions secrets: never hardcode, log or commit them. `settings/*` is publicly readable, so never store a key
-  there (see Security notes).
-- **Mind the base path.** The shop is served from the root of Firebase Hosting
-  (`https://lmb-test-shop.web.app`), but builds can use a sub-path (`SITE_BASE`). Use router-relative
-  navigation and `import.meta.env.BASE_URL` for asset/links — never hardcode absolute root paths. The old
-  GitHub Pages address only forwards (`.github/CLAUDE.md`); never point `SITE_URL` back at it.
-- **CORS:** every address the storefront is built for must be in `ALLOWED_ORIGINS` in
-  `functions/index.js` (`scripts/siteAddress.test.ts` checks the defaults; at deploy time
-  `scripts/siteAddressCheck.mjs` refuses a `SITE_URL` that isn't allowed there or isn't serving the shop yet).
-  See `.github/CLAUDE.md`. Never add a catch-all rewrite to `firebase.json` (unknown URLs must stay 404s).
-- **SEO:** use the helpers in `src/app/lib/seo.ts`, and refresh the sitemap with
-  `pnpm run build:sitemap` (it also runs as part of `pnpm run build`) when routes
-  or products change.
+- **Never read or write outside `shops/<shopId>/`.**
+- **Only `stripeWebhook` (`functions/index.js`) marks a Stripe order paid,** takes stock, counts a discount or records revenue. Orders start `unpaid`. No browser code and no recovery job does it instead. PayPal, manual and free orders keep their own server paths.
+- **Never charge a total the browser worked out.** The server prices every order.
+- **Stock is held on the server before payment** and checked again when it settles. If the hold can't be made, the checkout stops. A payment already taken without stock is shown to the owner, never hidden.
+- **Gift-card balances move only with a confirmed payment.** Never write `giftCards/*` from the browser.
+- **The stockroom link is never a payment path.** It may set stock and dispatch an order whose label was bought there, nothing more. Only `functions/inventoryLinkStore.js` reaches the stockroom's data.
+- **`settings/*` is public.** Keys live only in `adminSecrets/*` (`admin/privateKeys.ts` strips them from every settings save) and Functions secrets. Unpublished designs stay in `themes/workspace` and `savedThemes/*`; shoppers read `getPublicSettings()`.
+- **When what is read or written changes shape, change `firestore.rules` and `firestore.indexes.json` with it.**
+- **Never add a catch-all rewrite to `firebase.json`:** an unknown address stays a 404.
 
 ## Auth & admin access
 
-- Admin login is **Google sign-in**: the owner's address (`SHOP_OWNER_EMAIL`, `functions/shopConfig.js`) or a Team
-  role (`functions/roles.js`). There is no password-based admin anymore. The page never holds the owner's address:
-  `refreshMyRole` tells it to the owner and staff after sign-in (`src/app/lib/ownerDevice.ts` `rememberShopOwner`;
-  only the owner's own browser keeps it). The rules get it filled in at deploy (`scripts/deployConfig.mjs`).
-- **Per shop (plan 1.15):** site address and functions region come from `public/shop-profile.js` (`siteUrl`,
-  `functionsRegion`) for the pages and build scripts (`scripts/shopProfile.mjs`), and from `SITE_URL`/`SHOP_SITE_URL`
-  and `SHOP_FUNCTIONS_REGION` for the Cloud Functions (the deploy writes them from the profile). Never write a
-  `cloudfunctions.net` or `web.app` address by hand (`functionLink` in `shopConfig.js`).
-- Privileged Cloud Functions verify the Firebase ID token and need a verified admin email.
+- Sign-in is Google: the shop's owner (`SHOP_OWNER_EMAIL`, `functions/shopConfig.js`) or a Team role (`functions/roles.js`), checked by the Functions (a signed-in, verified address) and the rules. Never loosen it or add an address without being told to.
+- The page never holds the owner's address: `refreshMyRole` tells it after sign-in (`src/app/lib/ownerDevice.ts`).
+- The site address and functions region come from the shop's profile (`public/shop-profile.js`) on the pages and from the shop's record on the server. Never write a `cloudfunctions.net` or `web.app` address by hand (`functionLink` in `shopConfig.js`).
 
 ## Verification
 
-- Before pushing: `pnpm test`, `pnpm run typecheck` and `pnpm run lint`, plus the browser check for what you changed (Studio:
-  `test:studio`; an admin page: `test:admin-phone` and `test:page-budget`). The root guide lists the CI jobs.
-- Prove UI work with real screenshots at desktop and phone width; a jsdom test is not proof for focus, rich text, popovers or drag.
-- `npm run demo` at the repo root runs this shop, the stockroom and the Functions on emulators.
+- Before pushing: `pnpm test`, `pnpm run typecheck`, `pnpm run lint`, plus the browser check for what you changed (Studio: `test:studio`; an admin page: `test:admin-phone` and `test:page-budget`).
+- Focus, rich text, pop-overs and drag need a real browser; a jsdom test proves nothing there.
 - A new or changed Studio control needs its baseline file (`AUDIT_UPDATE=1 node scripts/studio-control-audit.mjs`).
 - Accessibility and page baselines only go down: fix, never raise.
 - `scripts/unusedFiles.test.ts` fails on a `src/` file nothing reaches: wire it in or delete it.
-- How each check works, and its history: `docs/agent-notes/checks.md`.
 
-## Security notes
+## Traps
 
-- **Secret keys live only in admin-only `adminSecrets/*`** (`stripe`: `secretKey`/`testSecretKey`,
-  `resend`: `apiKey`, `gmail`: `appPassword`). `admin/privateKeys.ts` strips them from every
-  `settings/website` / `settings/notifications` write (`adminApi.updateSettings`, `saveNotificationSettings`);
-  the UI only sees `*Stored` flags. Opening Settings moves any legacy public copy automatically.
-  Functions read `adminSecrets` first (`withPrivateStripeKeys`, `readAdminSecret`), then legacy settings, then
-  Functions secrets. Keys ever entered before this change were public — rotate them.
+- Links and assets use the router and `import.meta.env.BASE_URL`, never a fixed root path. Every address the shop is built for is in `ALLOWED_ORIGINS` (`functions/index.js`).
+- Animate with `m.*` from `motion/react`, never `motion.*`: one use puts the whole engine in the shop's first load.
+- React 19's `inert` takes a boolean: `inert={true}`.
+- Vite 8 names shared chunks after any module in them: find a chunk by `moduleIds`. TypeScript 7 has no JS API: scripts import `@typescript/typescript6`.
+- Keep the `overrides` for `@grpc/grpc-js` and `protobufjs` in both `pnpm-workspace.yaml` and `package.json` (security fixes). Functions get `admin` from `functions/adminSdk.js`, never straight from firebase-admin.
+- `figma:asset/…` imports resolve to `src/assets/`. SEO tags come from `src/app/lib/seo.ts`.
+- More package traps: `docs/agent-notes/site/2026-12-26-package-notes.md`.
 
-## Conventions & gotchas
+## Release note
 
-- Path alias `@` → `src/` (see `vite.config.ts`).
-- Keep the `overrides` for `@grpc/grpc-js` and `protobufjs` in `pnpm-workspace.yaml` and `package.json` (a security advisory). Functions get `admin` through
-  `functions/adminSdk.js`, never straight from firebase-admin 14.
-- React is 19 (react-router 8 needs ≥19.2.7): `inert` takes a boolean (`inert={true}`; an empty string now means off — see `inertWhen` in `StudioEditor.tsx`).
-- Animate with `m.*` from `motion/react`, never `motion.*`: one `motion.*` anywhere puts its whole engine into the shop's first load.
-- Vite 8 names shared chunks after any module in them: find a chunk by `moduleIds`, never by name. TypeScript 7 has no JS API: scripts that
-  parse code import `@typescript/typescript6`.
-- Why each of these, and other package traps: `docs/agent-notes/site/2026-12-26-package-notes.md`.
-- `figma:asset/...` imports resolve to `src/assets/` via a custom Vite plugin.
-- Admin UI composes `admin/riso/components.tsx` (buttons, fields, Dialog, DataTable, states); don't add a second kit.
-- Tests live next to source as `*.test.ts` (e.g. `features/site/*.test.ts`).
-
-## After a change
-
-- **Release note:** a PR that changes something owners or shoppers get (not docs or tests alone) adds one file, `src/app/admin/updates/YYYY-MM-DD-NN-<id>.ts`
-  (`export default { … } satisfies AppUpdate`; `NN` = the next number that day; shortcuts use ids from `riso/nav.ts`). Never edit
-  another PR's note. Plain words, honest about what was checked; it shows in the admin's What's new box.
-- **Next moves:** end the reply with the list the root guide describes, written for the shop owner.
+A pull request that changes something owners or shoppers get (not docs or tests alone) adds one new file, `src/app/admin/updates/YYYY-MM-DD-NN-<id>.ts` (`export default { … } satisfies AppUpdate`; `NN` = the next number that day; shortcuts use ids from `riso/nav.ts`). Plain words, honest about what was checked. Never edit another's note.

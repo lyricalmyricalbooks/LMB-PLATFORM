@@ -10,7 +10,7 @@ const index = guide.slice(guide.indexOf('## Where the rest lives'), guide.indexO
 
 describe('agent guides', () => {
   it('keeps the root guide under its size budget', () => {
-    expect(guide.length, 'Move area notes into that folder\'s CLAUDE.md').toBeLessThan(16_000);
+    expect(guide.length, 'Move area notes into that folder\'s CLAUDE.md').toBeLessThan(10_000);
   });
   it('has no AGENTS.md beside it (owner, 25 December 2026)', () => {
     expect(existsSync(join(root, 'AGENTS.md')), 'Put rules in CLAUDE.md').toBe(false);
@@ -19,7 +19,7 @@ describe('agent guides', () => {
     // An area guide is loaded in full whenever work happens in its folder, so it holds standing rules only.
     for (const [, path] of index.matchAll(/^- \*\*`([^`]+CLAUDE\.md)`\*\*/gm)) {
       expect(readFileSync(join(root, path), 'utf8').length, `${path}: move feature detail to docs/agent-notes/`)
-        .toBeLessThan(32_000);
+        .toBeLessThan(13_000);
     }
   });
   it('lists only area guides that exist, and every one that does', () => {
