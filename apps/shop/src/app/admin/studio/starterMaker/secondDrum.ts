@@ -1,9 +1,10 @@
 // Riso Press (sample brand Second Drum). Built on 25 December 2026, when the owner asked for the old Riso Press look as a
 // whole website: its black page, one hot red, heavy capitals, outlined boxes and hard offset shadows, now with a sample
-// shop of its own. Every sheet was printed for it from real photographs, dot by dot, in two inks.
+// shop of its own. Its pictures are flat drawings printed to look like two or three inks (31 December 2026, at the owner's ask); the
+// earlier photo pictures stay beside them for shops already using them.
 import type { Recipe } from "./starterMaker";
 import { plainRow } from "./recipeParts";
-const at = (n: string) => `/starters/second-drum/${n}.webp`;
+const at = (n: string) => `/starters/second-drum/drawn/${n}.webp`;
 const PRINTS = "Prints", POSTERS = "Posters", ZINES = "Zines", CARDS = "Cards";
 const A3 = "29.7 × 42 cm";
 const p = (title: string, file: string, category: string, price: number, ink: string, inks: string, dimensions: string, run: string, description: string, more: Record<string, unknown> = {}) => ({

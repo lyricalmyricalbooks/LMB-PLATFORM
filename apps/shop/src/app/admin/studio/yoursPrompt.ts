@@ -12,7 +12,7 @@ export type YoursItem = { id: "name" | "product" | "headline" | "photo" | "story
 
 const HOME = { kind: "template" as const, id: "heroPage" };
 const STORY = /^(ImageWithText|StoryOrbit|RichText|TextContent)Section$/;
-const SAMPLE_PHOTO = /(^|\/)(starters|samples)\/[^/]+\/(clear\/)?[^/]+$/;
+const SAMPLE_PHOTO = /(^|\/)(starters|samples)\/(art\/)?[^/]+\/((clear|drawn)\/)?[^/]+$/;
 const own = (v: unknown) => typeof v === "string" && v.trim() !== "";
 const same = (a: unknown, b: unknown) => String(a ?? "").trim() === String(b ?? "").trim();
 

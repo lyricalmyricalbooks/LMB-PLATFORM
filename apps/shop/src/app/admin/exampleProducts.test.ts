@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { exampleProducts, isExampleProduct } from "./exampleProducts";
 
 describe("example products", () => {
-  test("four examples from the shop's sample set, all flagged and published, each with its licensed photo", () => {
+  test("four examples from the shop's sample set, all flagged and published, each with its drawn picture", () => {
     for (const sells of [undefined, "books", "clothing", "other", "hair"]) {
       const list = exampleProducts(sells);
       expect(list).toHaveLength(4);
@@ -11,7 +11,7 @@ describe("example products", () => {
         expect(p.status).toBe("published");
         expect(String(p.title)).toMatch(/^Example /);
         expect(Number(p.retailPrice)).toBeGreaterThan(0);
-        expect((p.photos as { url: string }[])[0].url).toMatch(/\/samples\/\w+\/[\w-]+\.webp$/);
+        expect((p.photos as { url: string }[])[0].url).toMatch(/\/samples\/art\/\w+\/[\w-]+\.webp$/);
         expect(Object.values(p).join(" ").toLowerCase()).not.toMatch(/\bauthor\b/);
       }
     }

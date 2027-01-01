@@ -22,7 +22,7 @@ describe("starters arrive with the shop's sample photos", () => {
       for (const photo of own) expect(filled, id).toContain(photo);
       expect(filled.includes("/samples/") || !/"imageUrl":""/.test(plain), id).toBe(true);
       // Empty pictures come from the shop's own set; a photo the starter brings (its own sample shop) stays.
-      for (const photo of filled.match(/\/samples\/[^"]+/g) || []) expect(own.includes(photo) || photo.startsWith("/samples/clothing/"), `${id} ${photo}`).toBe(true);
+      for (const photo of filled.match(/\/samples\/[^"]+/g) || []) expect(own.includes(photo) || photo.startsWith("/samples/art/clothing/"), `${id} ${photo}`).toBe(true);
     }
   });
 });

@@ -152,7 +152,7 @@ describe("browsing the looks (theme store)", () => {
     expect(sampleProducts("lessons")[0].title).toBe("Example one-to-one session");
     for (const s of ["books", "prints", "clothing", "shoes", "jewelry", "music", "other"]) expect(sampleProducts(s).length, s).toBeGreaterThanOrEqual(8);
     for (const p of sampleProducts("clothing")) {
-      expect(p.photo).toMatch(/\/samples\/clothing\/[a-z-]+\.webp$/);
+      expect(p.photo).toMatch(/\/samples\/art\/clothing\/[a-z-]+\.webp$/);
       expect(p.maker).toBe("Sample");
     }
   });
