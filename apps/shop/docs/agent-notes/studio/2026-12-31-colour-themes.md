@@ -10,7 +10,7 @@ Julian: "give me more starter colour themes that shopowners can choose from". Pi
 - Words on a picture keep their own colour: the picture doesn't change with the theme.
 - Lists show the starter's own styles and keep the shared ones behind "12 more colours" (Look, Make it yours, Online store, the public
   website page, the control room's drawer). Only a style that is on, or a press, opens them.
-- Card pictures: computer size only, `public/starters/thumbs/<starter>-<theme>.jpg`, made by `scripts/starter-thumbs.mjs`. CI's
+- Card pictures: computer and phone, `public/starters/thumbs/<starter>-<theme>.webp` and `-phone.webp`, made by `scripts/starter-thumbs.mjs`. CI's
   `--check` skips them, so retake them by hand when a starter's look changes.
 - The control room keeps its own list, `COLOUR_THEMES` in `control-room/starterSites.js` and the colours in `shopPicture.js`; tests hold them
   level. French names: `src/demoShop/libraryFrench.ts`.

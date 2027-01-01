@@ -45,8 +45,8 @@ const icon = (id) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 export function drawHome(box, answers, { making = false, website = null } = {}) {
   const v = homeView(answers), name = answers.name || "Your shop", cards = v.cards.length;
   const hero = website
-    ? `<div class="mh-hero"><b>Your website</b><small>${esc(website.name)}</small><span class="mh-shot"><img src="${website.lookStyle ? `/control/pictures/${website.look}-${website.lookStyle}.jpg` : `./phones/${website.look}.jpg`}" alt=""></span></div>`
-    : `<div class="mh-hero" data-next><b>Choose your website</b><small>You can change it any time.</small><span class="mh-phones">${v.websites.map((id) => `<img src="./phones/${id}.jpg" alt="">`).join("")}</span></div>`;
+    ? `<div class="mh-hero"><b>Your website</b><small>${esc(website.name)}</small><span class="mh-shot"><img src="${website.lookStyle ? `/control/pictures/${website.look}-${website.lookStyle}.webp` : `./phones/${website.look}.webp`}" alt=""></span></div>`
+    : `<div class="mh-hero" data-next><b>Choose your website</b><small>You can change it any time.</small><span class="mh-phones">${v.websites.map((id) => `<img src="./phones/${id}.webp" alt="">`).join("")}</span></div>`;
   const html = `<div class="mh-side"><p><i>${esc(name[0].toUpperCase())}</i><span><b>${esc(name)}</b><small>Colophon</small></span></p>${v.menu.map(([id, label], i) => `<span class="mh-item"${i ? "" : " data-on"}>${icon(id)}${label}</span>`).join("")}</div>
 <div class="mh-page"><div class="mh-top"><span>Search products, orders, customers…</span><em>${making ? '<i class="spin"></i>Making your shop' : "Shop closed"}</em></div>
 <div class="mh-head"><div><b>${esc(v.title)}</b><small>Start anywhere. Everything saves as you go.</small></div><span>0 of ${cards + 1} done</span></div>

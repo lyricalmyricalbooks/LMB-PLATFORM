@@ -37,7 +37,7 @@ const POLICY = "default-src 'none'; style-src 'self' 'unsafe-inline' https://fon
 export function drawCampaignPage({ campaign, starter, style, site }) {
   const to = (path, more = {}) => `${path}?${new URLSearchParams({ ...more, by: "campaign", go: campaign.id })}`.replace(/&/g, "&amp;");
   const join = to("/join/", { starter: starter.id, style, name: starter.name });
-  const picture = `/control/pictures/${starter.id}-${style}.jpg`;
+  const picture = `/control/pictures/${starter.id}-${style}.webp`;
   const title = escape(campaign.headline);
   const line = escape(campaign.line);
   const free = campaign.trialDays && !saysDays(campaign.headline) && !saysDays(campaign.line) ? `<small class="go-free">Free for ${Number(campaign.trialDays)} days. No card needed.</small>` : "";

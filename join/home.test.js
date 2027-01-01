@@ -24,5 +24,5 @@ test("what they sell decides the cards and the menu", () => {
 });
 
 test("every website it shows has a phone picture", () => {
-  for (const id of Object.values(WEBSITES).flat()) assert.ok(existsSync(new URL(`../apps/shop/public/starters/phones/${id}.jpg`, import.meta.url)), id);
+  for (const id of Object.values(WEBSITES).flat()) assert.ok(existsSync(new URL(`../apps/shop/public/starters/phones/${id}.webp`, import.meta.url)), id);
 });

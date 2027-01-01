@@ -16,8 +16,10 @@ describe("website picker", () => {
       expect(STARTER_BLURB[id], id).toBeTruthy();
       expect(STARTER_BLURB[id].length, id).toBeLessThanOrEqual(110);
       for (const s of stylesFor(id)) {
-        const url = thumbUrl(id, s.id, "/");
-        expect(existsSync(join(__dirname, "../../../public", url)), url).toBe(true);
+        for (const screen of ["computer", "phone"] as const) {
+          const url = thumbUrl(id, s.id, "/", screen);
+          expect(existsSync(join(__dirname, "../../../public", url)), url).toBe(true);
+        }
       }
     }
   });
