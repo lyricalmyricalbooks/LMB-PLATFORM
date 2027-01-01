@@ -5,6 +5,7 @@
 // receipt links. `day` (not a time) means it is written at most once a day unless a figure changes.
 import { roundCents as round } from "@stockroom/money.js";
 import { balanceSheet, balanceSheetRows, cashForecast, type BalanceSheet, type Forecast, type StatementInput } from "./moneyStatements";
+import type { ItemTax } from "./inPersonTax";
 import { yearFigures } from "./yearReport";
 import { stockroomWriteApi } from "./stockroomWrite";
 
@@ -14,6 +15,7 @@ export const BOOKKEEPER_REPORTS_KEY = "reportsForBookkeeper";
 export type ProfitAndLoss = { year: string; revenue: number; cogs: number; opex: number; shares: number; profit: number };
 export type BookkeeperReports = {
   day: string; pressName: string; currency: string; balance: BalanceSheet; yearEnd: BalanceSheet | null; forecast: Forecast; pl: ProfitAndLoss[];
+  /** What each item is for its tax (ids and kinds), so the accountant's returns count books at the books rate too. */ itemTax?: ItemTax;
 };
 
 
@@ -33,6 +35,7 @@ export function bookkeeperReports(input: StatementInput, pressName: string): Boo
     // Invoice lines (sent and repeating) lose who was billed: the copy carries no customer names.
     forecast: { ...forecast, items: forecast.items.filter((it) => it.source !== "sales").slice(0, 80)
       .map((it) => (it.source === "invoice" || it.source === "repeat" ? { ...it, label: it.label.replace(/ from .*$/, "") } : it)) }, pl,
+    ...(input.records.itemTax ? { itemTax: input.records.itemTax } : {}),
   };
 }
 
@@ -40,6 +43,21 @@ export function bookkeeperReports(input: StatementInput, pressName: string): Boo
 export async function saveBookkeeperReports(input: StatementInput, pressName: string): Promise<void> {
   try { await stockroomWriteApi.saveSetting(BOOKKEEPER_REPORTS_KEY, bookkeeperReports(input, pressName)); }
   catch (error) { console.warn("[reports] the bookkeeper's copy was not saved", error); }
+}
+
+let caughtUp = "";
+/**
+ * The accountant's returns count till and fair tax from the owner's own rate and what each item is. Copies saved before
+ * 1 January 2027 hold neither, so the owner's Tax centre puts them there when it opens, once a visit. Never throws.
+ */
+export async function catchUpBookkeeper(taxCenter: Row | null, itemTax: ItemTax | undefined): Promise<void> {
+  const own = taxCenter?.settings?.inPersonTax, now = JSON.stringify([own || null, itemTax || null]);
+  if ((!own && !itemTax) || now === caughtUp) return;
+  caughtUp = now;
+  try {
+    if (own) await stockroomWriteApi.updateSetting("taxCenter", (stored) => stored);
+    if (itemTax) await stockroomWriteApi.updateSetting(BOOKKEEPER_REPORTS_KEY, (stored) => ({ ...(stored as Row | null), itemTax }));
+  } catch (error) { console.warn("[reports] the bookkeeper's copy did not catch up", error); }
 }
 
 /** A stored copy read back, or null when it isn't one (never saved, or an older shape). */

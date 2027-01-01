@@ -5,6 +5,7 @@
 // (`shops/<id>/settings/…`, `shops/<id>/books/<book>/data/<part>`), with an older copy in the Realtime Database under
 // `shops/<id>/lyrical`. `settings/modeFlags` says which store holds the catalogue and each item; a store that turns
 // out empty falls back to the other, exactly as the stockroom reads them.
+import type { ItemTax } from "./inPersonTax";
 import type { ServiceSale } from "./serviceSales";
 import { get, ref } from "firebase/database";
 import { collection, doc, getDoc, getDocs, type DocumentReference } from "firebase/firestore";
@@ -31,6 +32,8 @@ export type StockroomRecords = {
   serviceSales?: ServiceSale[];
   /** The card fees of the paid website orders as cost lines (cardFees.ts cardFeeRows), added by the same loader; never saved. */
   cardFees?: Record<string, any>[];
+  /** What each item is for its tax, where the shop has a rate of its own for books, groceries…, added by the same loader; never saved. */
+  itemTax?: ItemTax;
 };
 
 /** The stockroom's own place in the shop's project, as the page's profile names it (missing: the project's defaults). */
@@ -174,7 +177,7 @@ export function taxCenterFromCopy(copy: unknown): Record<string, unknown> | null
   const c = copy as Record<string, unknown>;
   const rates = c.rates && typeof c.rates === "object" ? c.rates : {};
   return {
-    settings: { baseCurrency: homeCurrency(c.baseCurrency), rates },
+    settings: { baseCurrency: homeCurrency(c.baseCurrency), rates, ...(c.inPersonTax && typeof c.inPersonTax === "object" ? { inPersonTax: c.inPersonTax } : {}) },
     ...Object.fromEntries([...FIGURE_KEYS, "drives", "closedMonths", "makers"].filter((k) => c[k] && typeof c[k] === "object").map((k) => [k, c[k]])),
     businessExpenses: Array.isArray(c.businessExpenses) ? c.businessExpenses : [],
     bookkeeperQuestions: Array.isArray(c.questions) ? c.questions : [],
@@ -187,14 +190,17 @@ export function taxCenterFromCopy(copy: unknown): Record<string, unknown> | null
 export async function loadForBookkeeper(reads: StockroomReads = liveReads()): Promise<StockroomRecords> {
   const flags = await reads.flags();
   const global = flags.fs_mode_global === true;
-  const [catalog, copy] = await Promise.all([readSetting(reads, "catalog", global), readSetting(reads, "taxCentreForBookkeeper", global)]);
+  const [catalog, copy, reports] = await Promise.all([readSetting(reads, "catalog", global), readSetting(reads, "taxCentreForBookkeeper", global),
+    // Only for what each item is (its tax): the page stands without it.
+    readSetting(reads, "reportsForBookkeeper", global).catch(() => null)]);
   const books = catalogBooks(catalog);
   const states: StockroomRecords["states"] = {};
   await Promise.all(books.map(async (book) => {
     const state = await readBook(reads, book.id, flags[`fs_mode_${book.id}`] === true || global);
     if (state) states[book.id] = state;
   }));
-  return { books, states, taxCenter: taxCenterFromCopy(copy), invoiceSettings: null, extras: tillOnlyItems(catalog) };
+  const itemTax = (reports as { itemTax?: unknown } | null)?.itemTax;
+  return { books, states, taxCenter: taxCenterFromCopy(copy), invoiceSettings: null, extras: tillOnlyItems(catalog), ...(itemTax && typeof itemTax === "object" ? { itemTax: itemTax as ItemTax } : {}) };
 }
 
 /** One setting a bookkeeper may read (the mode flags say which store holds it): `reportsForBookkeeper`. */

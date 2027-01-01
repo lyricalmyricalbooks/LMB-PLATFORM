@@ -14,6 +14,7 @@ import { membersAdmin, type MemberPayment } from "../membersApi";
 import { eventsAdmin } from "../eventsApi";
 import { rentalsAdmin } from "../rentalsApi";
 import { stockroomApi, type StockroomRecords } from "./stockroomData";
+import { inPersonRule, itemTaxOf, type ItemTax } from "./inPersonTax";
 
 /** Bookings are read from this day on (before Bookings existed). */
 const FIRST_DAY = "2026-01-01T00:00:00.000Z";
@@ -76,8 +77,25 @@ async function readCardFees() {
   catch (error) { console.warn("Orders could not be read for the card fees", error); return []; }
 }
 
+/**
+ * What each stockroom item is for its tax, from the website product it is matched to. Read only where it changes a figure:
+ * the shop collects sales tax and its answers have a rate where it is. A rate typed for everything in person doesn't use
+ * it, but the owner can clear that rate with the page open, and the return must be right at once. It matters with a single
+ * rate too, since a product can be sold without tax. Left out when it can't be read: those sales count at the full rate.
+ */
+export async function readItemTax(): Promise<ItemTax | undefined> {
+  try {
+    const { adminApi } = await import("../api");
+    if (!inPersonRule(await adminApi.getSettings(), null, SHOP_CURRENCY)) return undefined;
+    const { inventoryLinkApi } = await import("../inventoryLinkApi");
+    const [links, products] = await Promise.all([inventoryLinkApi.links(), adminApi.getAllBooks({ includePrivate: false })]);
+    return itemTaxOf(links, products);
+  } catch (error) { console.warn("What each item is could not be read for the sales tax return", error); return undefined; }
+}
+
 /** The stockroom's records with the service sales and the card fees added. */
 export async function loadMoneyRecords(load: () => Promise<StockroomRecords> = stockroomApi.load): Promise<StockroomRecords> {
   const [records, sales, fees] = await Promise.all([load(), readServiceSales(), readCardFees()]);
-  return { ...records, ...(sales.length ? { serviceSales: sales } : {}), ...(fees.length ? { cardFees: fees } : {}) };
+  const itemTax = await readItemTax();
+  return { ...records, ...(itemTax ? { itemTax } : {}), ...(sales.length ? { serviceSales: sales } : {}), ...(fees.length ? { cardFees: fees } : {}) };
 }

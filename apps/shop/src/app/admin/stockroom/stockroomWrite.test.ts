@@ -319,6 +319,10 @@ describe("saving settings", () => {
     expect(result.status).toBe("saved");
     const copy = JSON.parse(mem.settings.get("taxCentreForBookkeeper") as string);
     expect(copy.businessExpenses.map((e: { id: number }) => e.id)).toEqual([1, 2]);
+    // A copy from before a figure was added to it catches up without the Tax Centre changing.
+    mem.settings.set("taxCentreForBookkeeper", JSON.stringify({ businessExpenses: [] }));
+    expect((await createStockroomWriter(mem.device()).updateSetting("taxCenter", (stored) => stored)).status).toBe("unchanged");
+    expect(JSON.parse(mem.settings.get("taxCentreForBookkeeper") as string).businessExpenses).toHaveLength(2);
   });
 
   it("does not save a Tax Centre that is still the device's startup copy", async () => {

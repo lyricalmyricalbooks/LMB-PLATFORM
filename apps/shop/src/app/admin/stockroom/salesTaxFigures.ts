@@ -3,6 +3,7 @@
 // every figure comes from salesTaxReturns.ts.
 import { HST_RATE, homeProvince, costsMissingTax, costTaxRows, type OfficeReturn, type SavedReturn } from "./salesTaxReturns";
 import type { BookkeepingOrderLine } from "../../../shared/bookkeeping";
+import type { InPersonPart } from "@stockroom/bookkeeping-days.js";
 
 type Row = Record<string, any>;
 
@@ -63,10 +64,11 @@ export function withCostTax(tc: Row | null, typed: Record<string, string>): Row 
 }
 
 export type Behind = { id: string; date: string; name: string; cents: number; taxCents: number };
-/** Every website sale and refund with tax in a period, and every cost whose tax comes back: what a return is made of. */
-export function behindReturn(lines: BookkeepingOrderLine[], tc: Row | null, start: string, end: string): { sales: Behind[]; costs: Behind[] } {
+/** Every website sale and refund with tax in a period, each day's till and fair sales, and every cost whose tax comes back: what a return is made of. */
+export function behindReturn(lines: BookkeepingOrderLine[], tc: Row | null, start: string, end: string, days: InPersonPart[] = []): { sales: Behind[]; costs: Behind[] } {
   const total = (taxes: Record<string, number> | undefined) => Object.values(taxes || {}).reduce((n, c) => n + c, 0);
   const sales = lines.map((l, i) => ({ id: `${l.kind}:${l.orderId}:${i}`, date: l.date, name: l.kind === "Refund" ? `Refund, order ${l.orderId}` : `Order ${l.orderId}`, cents: l.kind === "Refund" ? -(l.salesBackCents || 0) : l.salesCents - l.discountsCents, taxCents: l.kind === "Refund" ? -total(l.taxBack) : total(l.taxes) }));
+  sales.push(...days.map((d) => ({ id: `till:${d.date}:${d.name}:${d.rate}`, date: d.date, name: `Till and fair sales, ${d.name}`, cents: d.salesCents, taxCents: d.taxCents })));
   const costs = costTaxRows(tc, start, end).map(({ cost, cents, taxCents }) => ({
     id: String(cost.id), date: String(cost.date), name: [cost.desc, cost.vendor].filter(Boolean).join(", ") || "A cost", cents, taxCents,
   }));

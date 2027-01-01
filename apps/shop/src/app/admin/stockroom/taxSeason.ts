@@ -6,7 +6,9 @@ export { artistEarningsInYear } from "@stockroom/financial-period.js";
 
 type Row = Record<string, any>;
 /** `serviceSales`: what the shop's bookings brought in (serviceSales.ts), counted as sales in the year figures. */
-export type TaxSeasonInput = { books: Row[]; states: Record<string, Row>; taxCenter: Row | null; fxRateCache: Record<string, number>; serviceSales?: ServiceSale[] };
+export type TaxSeasonInput = { books: Row[]; states: Record<string, Row>; taxCenter: Row | null; fxRateCache: Record<string, number>; serviceSales?: ServiceSale[];
+  /** The tax on one in-person sale and the rates in words (inPersonTax.ts withTaxInUse), for the year file. */
+  saleTax?: (row: Row) => { rate: number; name: string; included: boolean } | null; saleTaxWords?: string; saleTaxIncluded?: boolean };
 
 export function isExpenseAwaitingRate(e: Row | null | undefined): boolean {
   return !!e && expenseValue(e, {}, SHOP_CURRENCY).missing;

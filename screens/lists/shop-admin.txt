@@ -1,7 +1,6 @@
 ask:src/app/admin/AddressFinderCard.tsx#AddressFinderCard/ask[Remove the Google key?]
 ask:src/app/admin/Ads.tsx#Ads/ask[End *?]
 ask:src/app/admin/AiWriterCard.tsx#KeySlot/ask[Remove the * key?]
-ask:src/app/admin/AppsSettings.tsx#AppsSettings/ask[Disconnect *?]
 ask:src/app/admin/BookEditor.tsx#BookEditor/ask[*]
 ask:src/app/admin/BookEditor.tsx#BookEditor/ask[Improve the description with AI?]
 ask:src/app/admin/BookEditor.tsx#BookEditor/ask[Leave without saving?]
@@ -914,6 +913,7 @@ popup:src/app/admin/stockroom/ExpensesView.tsx#ExpensesView/Drawer[Sorting rules
 popup:src/app/admin/stockroom/ExpensesView.tsx#ExpensesView/Drawer[Trips and events]
 popup:src/app/admin/stockroom/HangTagsDialog.tsx#HangTagsDialog/Dialog[Hang tags]
 popup:src/app/admin/stockroom/HomeCard.tsx#HomeDialog/Dialog[Part of your home in *]
+popup:src/app/admin/stockroom/InPersonTaxDialog.tsx#InPersonTaxDialog/Dialog[Tax on in-person sales]
 popup:src/app/admin/stockroom/IncomeTaxView.tsx#LinesDialog/Dialog[Where each kind of cost goes]
 popup:src/app/admin/stockroom/InvoiceDialogs.tsx#InvoiceSettingsDialog/Dialog[Invoice details]
 popup:src/app/admin/stockroom/InvoiceDialogs.tsx#InvoiceView/Dialog[Invoice]
@@ -974,7 +974,6 @@ popup:src/app/admin/stockroom/TallySheetDialog.tsx#TallySheetDialog/Dialog[Tally
 popup:src/app/admin/stockroom/TaxCenterPage.tsx#TaxCenterView/Dialog
 popup:src/app/admin/stockroom/TaxCenterPage.tsx#TaxCenterView/Dialog[Log several at once]
 popup:src/app/admin/stockroom/TaxDatesCard.tsx#TaxDateDialog/Dialog
-popup:src/app/admin/stockroom/TaxPackDialog.tsx#TaxPackDialog/Dialog[Tax on in-person sales]
 popup:src/app/admin/stockroom/TaxPackDialog.tsx#TaxPackDialog/Dialog[Your * tax pack]
 popup:src/app/admin/stockroom/TaxReturnsCard.tsx#ReturnDialog/Dialog[*, *]
 popup:src/app/admin/stockroom/TillDay.tsx#EndOfDay/Dialog[End of day]

@@ -1,13 +1,15 @@
 // The top of the Tax centre (redesign, 11 November 2026): sales tax for a period (this quarter, the last two, or the
 // year so far). Pure. Website sales tax comes from the shop's own orders by the bookkeeping rules
 // (src/shared/bookkeeping.ts: real paid orders only, each tax by its name in the books, refunds on their own day);
-// fair, stockist and other stockroom sales come from the ledger, where no tax is recorded. Nothing is invented: a
-// figure with no source says so.
+// fair, stockist and other stockroom sales come from the ledger, where no tax is recorded. Fair and till sales get theirs
+// from the shop's own in-person tax (inPersonTax.ts), once it collects. Nothing is invented: a figure with no source says so.
 import { bookkeepingLinesBetween, type BookkeepingOrder, type BookkeepingOrderLine } from "../../../shared/bookkeeping";
 import { SHOP_TZ, shopDayKey } from "../../lib/shopDay";
 import { MEMBERSHIP_SOURCE, OTHER_SALES, SERVICE_SOURCE } from "./serviceSales";
 import { addTaxed, taxedMoney, type TaxedMoney } from "./taxOffices";
 import { toCents } from "@stockroom/cents.js";
+import { inPersonParts } from "@stockroom/bookkeeping-days.js";
+import { inPersonRateFor, inPersonWords, needsItems, saleTaxOf, type InPersonTax } from "./inPersonTax";
 
 type Row = Record<string, any>;
 
@@ -106,10 +108,11 @@ export type CheckLine = { id: string; text: string; done: boolean };
 
 /**
  * One period's figures. `ledgerRows` are the stockroom ledger's rows (any year: they are filtered by date here),
- * money in the ledger's base currency, which the shop's orders share.
+ * money in the ledger's base currency, which the shop's orders share. `inPerson`: how tax is counted on till and fair
+ * sales; left out, they have none recorded. A stockist's sales never do: the store charges and sends its own.
  */
-export function taxPeriodModel({ orders, ledgerRows, states, period, currency }: {
-  orders: BookkeepingOrder[]; ledgerRows: Row[]; states: Record<string, Row>; period: TaxPeriod; currency: string;
+export function taxPeriodModel({ orders, ledgerRows, states, period, currency, inPerson: inPersonTax }: {
+  orders: BookkeepingOrder[]; ledgerRows: Row[]; states: Record<string, Row>; period: TaxPeriod; currency: string; inPerson?: InPersonTax | null;
 }) {
   const lines = websiteLines(orders, period, currency);
   const sales = lines.filter((l) => l.kind === "Sale");
@@ -165,13 +168,37 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency }:
     stockists: { id: "stockists", name: CHANNEL_WORDS.stockists, salesCents: 0, taxCents: null, sales: 0 },
     other: { id: "other", name: CHANNEL_WORDS.other, salesCents: 0, taxCents: null, sales: 0 },
   };
+  const faceToFace: { date: string; amount: number; tax: ReturnType<typeof saleTaxOf> & object | null }[] = [];
+  const sold = new Set<string>();
+  let elsewhere = 0, unmatched = 0;
   for (const r of ledgerRows) {
     if (r.sourceType !== "sale" || r.voided || !r.date || r.date < period.start || r.date > period.end) continue;
     const channel = channelOf(entries.get(`${r.sourceId}:${r.saleKey ?? r.itemId}`));
     if (!channel) continue;
+    if (channel === "fairs" && inPersonTax) {
+      const tax = saleTaxOf(inPersonTax, r);
+      if (tax === "elsewhere") elsewhere += 1;
+      else {
+        sold.add(String(r.sourceId));
+        if (needsItems(inPersonTax.rule) && !inPersonTax.items?.[String(r.sourceId)] && toCents(r.baseAmount)) unmatched += 1;
+        if (tax) { faceToFace.push({ date: r.date, amount: Number(r.baseAmount) || 0, tax }); channels.fairs.sales += 1; continue; }
+      }
+    }
     channels[channel].salesCents += toCents(r.baseAmount);
     channels[channel].sales += 1;
   }
+  // Till and fair sales with tax: before tax in the sales, the tax under its own rate.
+  const faced = inPersonParts(faceToFace), facedRates = new Map<string, RateLine>(), facedTaxed = new Map<string, TaxedMoney>();
+  const untaxedFairs = { salesCents: channels.fairs.salesCents, sales: channels.fairs.sales - faceToFace.length };
+  for (const p of faced) {
+    channels.fairs.salesCents += p.salesCents;
+    channels.fairs.taxCents = (channels.fairs.taxCents || 0) + p.taxCents;
+    const rate = facedRates.get(p.name) || { id: `fairs-tax:${p.name}`, name: p.name, note: CHANNEL_WORDS.fairs, netCents: 0, taxCents: 0, orders: 0 };
+    rate.netCents += p.salesCents; rate.taxCents += p.taxCents; rate.orders += p.count;
+    facedRates.set(p.name, rate);
+    for (const into of [taxed, facedTaxed]) addTaxed(into, [{ name: p.name, taxCents: p.taxCents, baseCents: p.salesCents }]);
+  }
+  const inPersonTaxCents = channels.fairs.taxCents || 0;
   const inPerson = Object.values(channels).filter((c) => c.sales);
   // Bookings, memberships, tickets and rentals (serviceSales.ts): what was kept, net of the sales tax charged on it.
   const ways = [{ source: SERVICE_SOURCE, id: "bookings", name: "Bookings", taxId: "booking-tax" }, ...OTHER_SALES.map((o) => ({ source: o.source, id: o.id, name: o.name, taxId: `${o.id}-tax` }))]
@@ -206,7 +233,7 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency }:
   const waysSum = (f: (line: ChannelLine) => number) => ways.reduce((sum, way) => sum + f(way.line), 0);
 
   const websiteTaxCents = sales.reduce((sum, l) => sum + Object.values(l.taxes).reduce((a, b) => a + b, 0), 0) - taxBackCents;
-  const taxCents = websiteTaxCents + waysSum((l) => l.taxCents || 0);
+  const taxCents = websiteTaxCents + inPersonTaxCents + waysSum((l) => l.taxCents || 0);
   const refundsCents = refunds.reduce((sum, l) => sum + l.refundsCents, 0);
   const fees = sales.filter((l) => l.feeCents !== null);
   const feesCents = fees.reduce((sum, l) => sum + (l.feeCents || 0), 0);
@@ -216,7 +243,9 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency }:
 
   const rates = [...byName.values()].sort((a, b) => b.taxCents - a.taxCents);
   if (noTax) rates.push(noTax);
-  for (const c of inPerson) rates.push({ id: `chan:${c.id}`, name: c.name, note: "No tax recorded", netCents: c.salesCents, taxCents: 0, orders: c.sales });
+  rates.push(...[...facedRates.values()].sort((a, b) => b.taxCents - a.taxCents));
+  const noneRecorded = inPerson.map((c) => (c.id === "fairs" ? { ...c, ...untaxedFairs } : c)).filter((c) => c.sales);
+  for (const c of noneRecorded) rates.push({ id: `chan:${c.id}`, name: c.name, note: c.id === "fairs" && inPersonTax ? "No tax on them" : "No tax recorded", netCents: c.salesCents, taxCents: 0, orders: c.sales });
   for (const way of ways) rates.push(...way.rates);
 
   const website: ChannelLine = { id: "website", name: "Website", salesCents: sales.reduce((s, l) => s + net(l), 0), taxCents: websiteTaxCents, sales: sales.length };
@@ -231,13 +260,19 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency }:
       ? { id: "payouts", text: `${unpaidOut} ${unpaidOut === 1 ? "payment is" : "payments are"} not in a payout yet`, done: false }
       : { id: "payouts", text: "Fees matched to payouts", done: true },
   ];
-  if (inPerson.length) checks.push({ id: "in-person", text: "Fair and stockist sales have no tax recorded", done: false });
+  const sale = (n: number) => `${n} till or fair ${n === 1 ? "sale" : "sales"}`;
+  if (faceToFace.length) checks.push({ id: "in-person-tax", text: `${sale(faceToFace.length)} counted with ${inPersonWords(inPersonTax!.rule)}, ${inPersonTax!.rule.included ? "in the prices" : "on top"}`, done: true });
+  if (unmatched) checks.push({ id: "in-person-match", text: `${sale(unmatched)} ${unmatched === 1 ? "is" : "are"} of items not matched to a product on your website, so ${inPersonRateFor(inPersonTax!.rule) ? "the full rate is used" : "no tax is counted"}`, done: false });
+  if (elsewhere) checks.push({ id: "in-person-abroad", text: `${sale(elsewhere)} in another currency ${elsewhere === 1 ? "has" : "have"} no tax counted`, done: false });
+  if (!inPersonTax) { if (inPerson.length) checks.push({ id: "in-person", text: "Fair and stockist sales have no tax recorded", done: false }); }
+  else if (channels.stockists.sales || channels.other.sales) checks.push({ id: "in-person", text: `${[channels.stockists.sales && "Stockist sales", channels.other.sales && "Other sales"].filter(Boolean).join(" and ").replace("and Other", "and other")} have no tax recorded`, done: false });
   const members = ways.find((way) => way.source === MEMBERSHIP_SOURCE);
   if (members?.untaxed) checks.push({ id: "memberships", text: members.untaxed === members.line.sales ? "Membership payments have no tax charged on them" : `${members.untaxed} membership ${members.untaxed === 1 ? "payment has" : "payments have"} no tax charged`, done: false });
 
   return {
     taxCents, taxBackCents, salesBackCents, salesCents, deliveryCents, taxed: [...taxed.values()], salesCount, refundsCents, refunds: refunds.length,
     feesCents, feesKnown: fees.length > 0, unpaidOut,
+    /** Till and fair sales by day and rate, and the tax on them by office name (salesTaxReturns.ts). */ inPersonDays: faced, inPersonTaxed: [...facedTaxed.values()], /** The items those sales were of. */ inPersonSold: [...sold],
     rates, channels: [website, ...inPerson, ...ways.map((way) => way.line)], checks,
   };
 }

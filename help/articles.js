@@ -646,7 +646,7 @@ export const ARTICLES = Object.freeze([
     id: "file-sales-tax",
     topic: "Selling",
     question: "How do I file my sales tax?",
-    answer: ["The Tax centre adds up each return for you. Log the sales tax on what you buy too. In Canada it comes off what you owe."],
+    answer: ["The Tax centre adds up each return for you, with your website, till and fair sales in it. Log the sales tax on what you buy too. In Canada it comes off what you owe."],
     steps: [
       "Open Tax & Bookkeeping › Tax centre. The next return is in green.",
       "Press See the return. Copy figures gives you what to type in.",

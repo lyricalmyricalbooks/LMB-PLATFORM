@@ -17,6 +17,7 @@ import { mainReturn } from "./salesTaxFigures";
 import { SalesTaxView } from "./SalesTaxView";
 import { TaxDateDialog, TaxDatesCard, type ShownDate } from "./TaxDatesCard";
 import { shortDay } from "./taxDateWords";
+import type { InPersonTax } from "./inPersonTax";
 import { nextInstalment, ReturnDialog, SalesTaxReturnsCard } from "./TaxReturnsCard";
 import type { TaxSeasonInput } from "./taxSeason";
 import { slipsComing } from "./yearSlips";
@@ -28,8 +29,8 @@ import "./taxCentre.css";
 type Row = Record<string, any>;
 type Tab = "sales" | "income";
 
-export function TaxCentreView({ settings, orders, ledgerRows, input, year, currency, now, today, services, onTaxCenter, onOpen }: {
-  settings: Row | null; orders: Row[] | "loading" | "failed"; ledgerRows: Row[]; input: TaxSeasonInput; year: string; currency: string; now: number; today: string; services: boolean;
+export function TaxCentreView({ settings, orders, ledgerRows, input, year, currency, now, today, services, inPerson, onTaxCenter, onOpen }: {
+  settings: Row | null; orders: Row[] | "loading" | "failed"; ledgerRows: Row[]; input: TaxSeasonInput; year: string; currency: string; now: number; today: string; services: boolean; /** Tax on till and fair sales, as it is counted now. */ inPerson: InPersonTax | null;
   /** Missing for the accountant, who changes nothing. */ onTaxCenter?: (taxCenter: Row) => void; onOpen?: (page: string) => void;
 }) {
   const w = useShopWords();
@@ -40,8 +41,8 @@ export function TaxCentreView({ settings, orders, ledgerRows, input, year, curre
   const [note, setNote] = useState<SaveNote | null>(null), [undo, setUndo] = useState(""), [busy, setBusy] = useState(false);
   const thisYear = today.slice(0, 4), money = (cents: number) => fmt(cents / 100, currency);
 
-  const returns = useMemo(() => (ready && registered && setup ? salesTaxReturns({ setup, home: homeProvince(settings), services, orders: orders as Row[], ledgerRows, states, taxCenter: tc, currency, now }, year === thisYear ? 6 : 24) : []),
-    [ready, registered, setup, settings, services, orders, ledgerRows, states, tc, currency, now, year, thisYear]);
+  const returns = useMemo(() => (ready && registered && setup ? salesTaxReturns({ setup, home: homeProvince(settings), services, orders: orders as Row[], ledgerRows, states, taxCenter: tc, currency, now, inPerson }, year === thisYear ? 6 : 24) : []),
+    [ready, registered, setup, settings, services, orders, ledgerRows, states, tc, currency, now, inPerson, year, thisYear]);
   const main = useMemo(() => mainReturn(returns, year, thisYear), [returns, year, thisYear]);
   const open = returns.find((r) => r.key === openKey) || null;
   const watch = useMemo(() => {
@@ -86,7 +87,7 @@ export function TaxCentreView({ settings, orders, ledgerRows, input, year, curre
         {onTaxCenter && <a className="rp-btn rp-btn-secondary rp-btn-sm" href="#settings/taxes">Tax settings</a>}</div>
       {note && note.tone !== "busy" && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}{undo && note.tone === "ok" && <> <button type="button" className="rp-tc-link" onClick={() => void save((t) => withDateDone(t, undo, ""), "It’s back on your dates.")}>Undo</button></>}</p>}
       {tab === "income" ? <IncomeTaxView input={input} year={year} today={today} taxComesBack={country === "CA" && registered && setup?.method !== "quick"} sharesWord={makersWord} money={(n) => fmt(n, currency)} busy={busy} onSave={onTaxCenter ? save : undefined} onOpen={onOpen} />
-        : ready && registered ? <SalesTaxView returns={returns} main={main} year={year} orders={orders as Row[]} ledgerRows={ledgerRows} states={states} taxCenter={tc} settings={settings} currency={currency} watch={watch} busy={busy} onOpen={setOpenKey} onSaveTax={onTaxCenter ? save : undefined} />
+        : ready && registered ? <SalesTaxView returns={returns} main={main} year={year} orders={orders as Row[]} ledgerRows={ledgerRows} states={states} taxCenter={tc} settings={settings} currency={currency} watch={watch} busy={busy} onTaxCenter={onTaxCenter} onOpen={setOpenKey} onSaveTax={onTaxCenter ? save : undefined} />
         : <SalesTaxReturnsCard settings={settings} orders={settings ? orders : "loading"} ledgerRows={ledgerRows} states={states} taxCenter={tc} currency={currency} now={now} services={services} onTaxCenter={onTaxCenter} />}
       {open && <ReturnDialog key={open.key} r={open} money={money} onClose={() => setOpenKey("")} onTaxCenter={onTaxCenter} />}
       {openDate && <TaxDateDialog date={openDate} busy={busy} onClose={() => setOpenDate(null)}

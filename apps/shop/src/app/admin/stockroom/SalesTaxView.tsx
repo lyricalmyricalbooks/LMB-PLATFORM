@@ -15,25 +15,26 @@ import type { OfficeReturn } from "./salesTaxReturns";
 import { movedWords, shortDay } from "./taxDateWords";
 import { taxPeriodModel, websiteLines, type TaxPeriod } from "./taxPeriods";
 import { AmountInput } from "../riso/AmountInput";
+import { InPersonTaxDialog } from "./InPersonTaxDialog";
 
 type Row = Record<string, any>;
 const MORE = 5;
 
-export function SalesTaxView({ returns, main, year, orders, ledgerRows, states, taxCenter, settings, currency, watch, busy, onOpen, onSaveTax }: {
+export function SalesTaxView({ returns, main, year, orders, ledgerRows, states, taxCenter, settings, currency, watch, busy, onTaxCenter, onOpen, onSaveTax }: {
   returns: OfficeReturn[]; main: OfficeReturn | null; year: string; orders: Row[]; ledgerRows: Row[]; states: Record<string, Row>; taxCenter: Row | null; settings: Row | null; currency: string;
-  /** A US shop's states near the point where a permit is needed. */ watch?: string | null; busy: boolean;
+  /** A US shop's states near the point where a permit is needed. */ watch?: string | null; busy: boolean; /** Missing for the accountant. */ onTaxCenter?: (tc: Row) => void;
   onOpen: (key: string) => void; /** Saves the tax typed on costs; missing for the accountant. */ onSaveTax?: (mutate: (tc: Row | null) => Row, done: string) => Promise<boolean>;
 }) {
-  const [behind, setBehind] = useState(false), [adding, setAdding] = useState(false), [all, setAll] = useState(false);
+  const [behind, setBehind] = useState(false), [adding, setAdding] = useState(false), [rating, setRating] = useState(false), [all, setAll] = useState(false);
   const money = (cents: number) => fmt(cents / 100, currency);
   const others = useMemo(() => otherReturns(returns, main, year), [returns, main, year]);
   const period = useMemo<TaxPeriod | null>(() => (main ? { id: main.period.id, label: main.period.label, start: main.period.start, end: main.period.end, open: main.period.open, quarter: false } : null), [main]);
-  const model = useMemo(() => (period ? taxPeriodModel({ orders: orders as BookkeepingOrder[], ledgerRows, states, period, currency }) : null), [orders, ledgerRows, states, period, currency]);
+  const model = useMemo(() => (period ? taxPeriodModel({ orders: orders as BookkeepingOrder[], ledgerRows, states, period, currency, inPerson: main?.inPersonTax }) : null), [orders, ledgerRows, states, period, currency, main]);
   const missing = useMemo(() => (main ? untaxedCosts(taxCenter, main, settings, currency) : { rows: [], about: 0 }), [taxCenter, main, settings, currency]);
   if (!main || !model || !period) return <SectionCard title="Sales tax" collapsible={false}><EmptyState inline title={`No returns in ${year}`} description="Pick another year at the top of the page." /></SectionCard>;
 
   const thisYear = String(new Date().getFullYear()), moved = movedWords(main.period.due, main.period.named);
-  const noTax = model.checks.find((c) => c.id === "no-tax"), inPerson = model.checks.find((c) => c.id === "in-person");
+  const noTax = model.checks.find((c) => c.id === "no-tax"), faceToFace = model.checks.filter((c) => c.id.startsWith("in-person"));
   const shown = all ? others : others.slice(0, MORE), next = nextInstalment(main);
   const unpaid = others.find((r) => r.state === "filed");
   const about = Math.round(missing.about);
@@ -45,7 +46,8 @@ export function SalesTaxView({ returns, main, year, orders, ledgerRows, states, 
           <ul className="rp-ov-checks">
             {noTax && <CheckLine ok={noTax.done} text={noTax.done ? "Every website sale has tax on it" : noTax.text} />}
             {model.refunds > 0 && <CheckLine ok text={`Tax on ${model.refunds} ${model.refunds === 1 ? "refund" : "refunds"} taken off`} />}
-            {inPerson && !inPerson.done && <CheckLine ok={false} text={inPerson.text} />}
+            {faceToFace.map((c) => <CheckLine key={c.id} ok={c.done} text={c.text} action={c.id === "in-person-tax" && onTaxCenter && !main.saved.filedAt ? <SecondaryButton size="sm" onClick={() => setRating(true)}>Change</SecondaryButton> : undefined} />)}
+            {!!main.missedInPersonCents && <CheckLine ok={false} text={`Sent without the tax on till and fair sales, about ${money(main.missedInPersonCents)}`} />}
             {missing.rows.length > 0 && <CheckLine ok={false} text={`${missing.rows.length} ${missing.rows.length === 1 ? "cost has" : "costs have"} no tax typed in${about >= 1 ? `, about ${fmt(about, currency).replace(/\.00$/, "")} back to you` : ""}`}
               action={onSaveTax ? <SecondaryButton size="sm" onClick={() => setAdding(true)}>Add it</SecondaryButton> : undefined} />}
             {main.period.open && <CheckLine ok={false} text={`It ends ${shortDay(main.period.end, thisYear)}, so the figures still grow`} />}
@@ -82,7 +84,8 @@ export function SalesTaxView({ returns, main, year, orders, ledgerRows, states, 
           ]} />
         {watch && <p className="rp-tax-sub rp-tax-watch" role="status">{watch}</p>}
       </SectionCard>
-      {behind && <BehindDialog label={main.period.label} showCosts={main.office.id === "ca-cra" && !main.quick} {...behindReturn(websiteLines(orders as BookkeepingOrder[], period, currency), taxCenter, period.start, period.end)} money={money} onClose={() => setBehind(false)} />}
+      {behind && <BehindDialog label={main.period.label} showCosts={main.office.id === "ca-cra" && !main.quick} {...behindReturn(websiteLines(orders as BookkeepingOrder[], period, currency), taxCenter, period.start, period.end, model.inPersonDays)} money={money} onClose={() => setBehind(false)} />}
+      {rating && onTaxCenter && <InPersonTaxDialog taxCenter={taxCenter} onTaxCenter={onTaxCenter} onClose={() => setRating(false)} />}
       {adding && onSaveTax && <AddTaxDialog rows={missing.rows} busy={busy} onClose={() => setAdding(false)}
         onSave={async (typed) => { if (await onSaveTax((tc) => withCostTax(tc, typed), "Saved. The return is worked out again.")) setAdding(false); }} />}
     </>
@@ -98,12 +101,12 @@ function BehindDialog({ label, sales, costs, showCosts, money, onClose }: { labe
   return (
     <Dialog open onClose={onClose} title={`What makes up ${label}`} mark={{ icon: <ReceiptText size={20} />, tone: "mint" }} footer={<SecondaryButton onClick={onClose}>Close</SecondaryButton>}>
       {showCosts && <div className="rp-ov-pills" role="group" aria-label="Show">
-        <button type="button" aria-pressed={side === "sales"} onClick={() => { setSide("sales"); setMany(false); }}>Website sales</button>
+        <button type="button" aria-pressed={side === "sales"} onClick={() => { setSide("sales"); setMany(false); }}>Sales</button>
         <button type="button" aria-pressed={side === "costs"} onClick={() => { setSide("costs"); setMany(false); }}>Costs with tax</button>
       </div>}
       {rows.length ? <table className="rp-tc-behind"><thead><tr><th scope="col">{side === "sales" ? "Sale" : "Cost"}</th><th scope="col">Amount</th><th scope="col">Tax</th></tr></thead>
         <tbody>{shown.map((r) => <tr key={r.id}><td>{r.name}<small>{shortDay(r.date)}</small></td><td>{money(r.cents)}</td><td>{money(r.taxCents)}</td></tr>)}</tbody>
-      </table> : <EmptyState inline title={side === "sales" ? "No website sales in this period" : "No costs with tax typed in"} />}
+      </table> : <EmptyState inline title={side === "sales" ? "No sales in this period" : "No costs with tax typed in"} />}
       {rows.length > shown.length && <GhostButton size="sm" onClick={() => setMany(true)}>Show all {rows.length}</GhostButton>}
     </Dialog>
   );

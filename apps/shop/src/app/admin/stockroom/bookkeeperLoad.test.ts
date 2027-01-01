@@ -1,10 +1,14 @@
 // The accountant's desk (Team role "bookkeeper", BookkeeperDesk.tsx) reads the books as the owner's pages do, but takes
 // the Tax centre from its key-free copy and never asks for the documents the stockroom's rules keep from the role.
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("../../../lib/firebase", () => ({ auth: { currentUser: null }, app: {}, db: {} }));
 import { FIGURE_KEYS, bookkeeperTaxCopy } from "@stockroom/bookkeeper-copy.js";
 import { loadForBookkeeper, taxCenterFromCopy, type StockroomReads } from "./stockroomData";
 import { mileageYear } from "./mileage";
+import { catchUpBookkeeper } from "./bookkeeperReports";
+import { stockroomWriteApi } from "./stockroomWrite";
 
 const TAX_CENTER = {
   settings: { baseCurrency: "CAD", geminiKey: "secret-gemini", rates: { USD_CAD: 1.37 } },
@@ -30,7 +34,8 @@ describe("the accountant's books", () => {
   it("reads the catalogue, each item's records and the key-free Tax centre copy, and nothing else", async () => {
     const asked: string[] = [];
     const records = await loadForBookkeeper(fakeReads(asked));
-    expect(asked.sort()).toEqual(["catalog", "taxCentreForBookkeeper"]);
+    // The reports copy is one the role may read too; here it was never saved, and the books stand without it.
+    expect(asked.sort()).toEqual(["catalog", "reportsForBookkeeper", "taxCentreForBookkeeper"]);
     expect(records.books.map((b) => b.id)).toEqual(["salt-hours"]);
     expect(records.states["salt-hours"]).toEqual({ hist: [{ qty: 2, price: 20, date: "2026-03-01" }] });
     expect(records.taxCenter).toEqual({
@@ -39,6 +44,25 @@ describe("the accountant's books", () => {
     });
     expect(JSON.stringify(records)).not.toContain("secret-gemini");
     expect(JSON.stringify(records)).not.toContain("Dear publisher");
+  });
+
+  it("counts till and fair tax as the owner does: their own rate, and what each item is", async () => {
+    const reads = fakeReads([]), setting = reads.setting, itemTax = { "salt-hours": { kind: "book", group: "group:books", taxed: true } };
+    reads.setting = async (key) => (key === "reportsForBookkeeper" ? JSON.stringify({ day: "2026-05-01", itemTax }) : setting(key));
+    expect((await loadForBookkeeper(reads)).itemTax).toEqual(itemTax);
+    const inPersonTax = { rate: "13", bookName: "HST ON", included: false };
+    expect(taxCenterFromCopy(bookkeeperTaxCopy({ ...TAX_CENTER, settings: { ...TAX_CENTER.settings, inPersonTax } }))).toMatchObject({ settings: { inPersonTax } });
+  });
+
+  it("puts the owner's rate and what each item is in copies saved before they held them, once", async () => {
+    const write = vi.spyOn(stockroomWriteApi, "updateSetting").mockImplementation(async (_k, change) => { const value = await change({ day: "2026-12-30" }); return { status: "saved", value, conflicts: [], merged: false }; });
+    await catchUpBookkeeper({ settings: {} }, undefined);
+    expect(write).not.toHaveBeenCalled();
+    const itemTax = { novel: { kind: "book", group: "group:books", taxed: true } }, tc = { settings: { inPersonTax: { rate: "0" } } };
+    await catchUpBookkeeper(tc, itemTax); await catchUpBookkeeper(tc, itemTax);
+    expect(write.mock.calls.map(([key]) => key)).toEqual(["taxCenter", "reportsForBookkeeper"]);
+    expect((await write.mock.results[1].value).value).toEqual({ day: "2026-12-30", itemTax });
+    write.mockRestore();
   });
 
   it("an owner who never saved the Tax centre leaves it empty, not broken", () => {
