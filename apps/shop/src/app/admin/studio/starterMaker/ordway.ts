@@ -43,7 +43,7 @@ export const ORDWAY: Recipe = {
   ],
   // Sold as any shop: some of its own drawings beside other starters', in four plain categories.
   mix: [
-    ["starter-mural", "Denim jacket", "New in"], ["juniper-catalogue", "Large notebook, blue", "New in"], ["starter-larder", "Cinnamon knots, box of 6", "New in"], ["starter-mural", "Duffel", "New in"],
+    ["starter-mural", "Denim jacket", "Just in"], ["juniper-catalogue", "Large notebook, blue", "Just in"], ["starter-larder", "Cinnamon knots, box of 6", "Just in"], ["starter-mural", "Duffel", "Just in"],
     ["starter-mural", "Rib jumper", "Favourites"], ["starter-workshop", "Ribbed mug", "Favourites"], ["starter-toolroom", "Echeveria", "Favourites"], ["starter-mural", "Quilted jacket", "Favourites"],
     ["juniper-slow-season", "Glass candle", "Gifts"], ["starter-mural", "Backpack", "Gifts"], ["starter-mural", "Boots", "Gifts"], ["starter-salon", "Everyday shampoo", "Gifts"],
     ["starter-mural", "Beanie", "Everyday"], ["juniper-catalogue", "Pencils, pack of 6", "Everyday"], ["starter-mural", "Boxy tee", "Everyday"], ["starter-larder", "Country sourdough", "Everyday"],
@@ -57,7 +57,7 @@ export const ORDWAY: Recipe = {
       { type: "ProductRelatedSection", settings: {} },
     ],
   },
-  shelves: ["New in", "Favourites", "Gifts", "Everyday"],
+  shelves: ["Just in", "Favourites", "Gifts", "Everyday"],
   starterPages: ["about", "shipping", "contact"],
   menus: {
     regions: { productReviewsVisible: false },
@@ -65,7 +65,7 @@ export const ORDWAY: Recipe = {
     menus: {
       header: [],
       footer: [
-        { id: "footer-new", label: "New in", type: "url", value: "/collections/new-in", footerGroup: "explore" }, { id: "footer-favourites", label: "Favourites", type: "url", value: "/collections/favourites", footerGroup: "explore" }, { id: "footer-gifts", label: "Gifts", type: "url", value: "/collections/gifts", footerGroup: "explore" }, { id: "footer-everyday", label: "Everyday", type: "url", value: "/collections/everyday", footerGroup: "explore" },
+        { id: "footer-new", label: "Just in", type: "url", value: "/collections/just-in", footerGroup: "explore" }, { id: "footer-favourites", label: "Favourites", type: "url", value: "/collections/favourites", footerGroup: "explore" }, { id: "footer-gifts", label: "Gifts", type: "url", value: "/collections/gifts", footerGroup: "explore" }, { id: "footer-everyday", label: "Everyday", type: "url", value: "/collections/everyday", footerGroup: "explore" },
         { id: "footer-page-demo-shipping-returns", label: "Delivery and returns", type: "page", value: "shipping-returns", footerGroup: "help" }, { id: "footer-track", label: "Track order", type: "url", value: "/track", footerGroup: "help" },
         { id: "footer-page-demo-about", label: "About", type: "page", value: "about", footerGroup: "connect" }, { id: "footer-page-demo-contact", label: "Contact", type: "page", value: "contact", footerGroup: "connect" },
       ],

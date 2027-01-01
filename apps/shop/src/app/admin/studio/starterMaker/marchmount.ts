@@ -41,7 +41,7 @@ export const MARCHMOUNT: Recipe = {
   ],
   // Sold as any shop: a few of its own drawings beside other starters', in four plain categories.
   mix: [
-    ["starter-workshop", "Ribbed mug", "New in"], ["juniper-slow-season", "Glazed cup candle", "New in"], ["starter-larder", "Country sourdough", "New in"], ["starter-homeware", "Stoneware jug", "New in"], ["starter-salon", "Everyday shampoo", "New in"], ["starter-larder", "Cinnamon knots, box of 6", "New in"],
+    ["starter-workshop", "Ribbed mug", "Just in"], ["juniper-slow-season", "Glazed cup candle", "Just in"], ["starter-larder", "Country sourdough", "Just in"], ["starter-homeware", "Stoneware jug", "Just in"], ["starter-salon", "Everyday shampoo", "Just in"], ["starter-larder", "Cinnamon knots, box of 6", "Just in"],
     ["juniper-slow-season", "Glass candles, set of three", "Favourites"], ["starter-homeware", "Teapot", "Favourites"], ["starter-larder", "Lemon meringue tart", "Favourites"], ["starter-workshop", "Dinner plate", "Favourites"],
     ["juniper-slow-season", "First candle box", "Gifts"], ["starter-workshop", "Speckled cup", "Gifts"], ["starter-larder", "Passion fruit tart", "Gifts"], ["starter-salon", "Fig room diffuser", "Gifts"],
     ["starter-larder", "Bread flour, 2 kg", "Everyday"], ["starter-larder", "Kombucha, 1 litre", "Everyday"], ["starter-homeware", "Round board", "Everyday"], ["starter-workshop", "Pinch bowl", "Everyday"],
@@ -49,8 +49,8 @@ export const MARCHMOUNT: Recipe = {
   pages: {
     heroPage: [
       { type: "CollectionListSection", settings: { design: "names", title: "A small shop with a few good things.", subtitle: "", align: "left", items: [
-        { title: "New", linkUrl: "/collections/new-in", imageUrl: "/starters/wabash/clear/mug.webp" }, { title: "Loved", linkUrl: "/collections/favourites", imageUrl: "/starters/tarlow/trio.jpg" }, { title: "Gifts", linkUrl: "/collections/gifts", imageUrl: "/starters/tarlow/kit.jpg" }, { title: "Daily", linkUrl: "/collections/everyday", imageUrl: "/starters/marchmount/clear/kombucha.webp" } ] } },
-      plainRow("New in", "All new things", "/collections/new-in", { headingSize: 34, productSource: "category", productCategory: "New in", productLimit: 6, productLimitMobile: 6, columnsDesktop: 3, imageAspectRatio: "1:1" }),
+        { title: "New", linkUrl: "/collections/just-in", imageUrl: "/starters/wabash/clear/mug.webp" }, { title: "Loved", linkUrl: "/collections/favourites", imageUrl: "/starters/tarlow/trio.jpg" }, { title: "Gifts", linkUrl: "/collections/gifts", imageUrl: "/starters/tarlow/kit.jpg" }, { title: "Daily", linkUrl: "/collections/everyday", imageUrl: "/starters/marchmount/clear/kombucha.webp" } ] } },
+      plainRow("New in", "All new things", "/collections/just-in", { headingSize: 34, productSource: "category", productCategory: "Just in", productLimit: 6, productLimitMobile: 6, columnsDesktop: 3, imageAspectRatio: "1:1" }),
       { type: "MulticolumnSection", settings: { cardStyle: "halves", title: "How ordering works", subtitle: "", imageUrl: "/starters/tilbrook/clear/shelfwide.webp", imageAlt: "A drawing of shelves in the shop", items: [
         { title: "Choose", body: "Pick what you want and pay here." }, { title: "We get it ready", body: "We put it together and tell you when it is done." }, { title: "Collect or delivery", body: "Pick it up in the shop, or have it sent to you." } ] } },
       plainRow("Favourites", "All favourites", "/collections/favourites", { headingSize: 34, productSource: "category", productCategory: "Favourites", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "1:1" }),

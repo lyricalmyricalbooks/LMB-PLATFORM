@@ -36,7 +36,7 @@ export const HALFPENNY: Recipe = {
   ],
   // Sold as any shop: its own drawings beside other starters', in four plain categories.
   mix: [
-    ["starter-photobooks", "Grazing", "New in"], ["juniper-catalogue", "Large notebook, blue", "New in"], ["starter-photobooks", "Swan", "New in"], ["aurel-editorial", "Faceted mug, blue", "New in"],
+    ["starter-photobooks", "Grazing", "Just in"], ["juniper-catalogue", "Large notebook, blue", "Just in"], ["starter-photobooks", "Swan", "Just in"], ["aurel-editorial", "Faceted mug, blue", "Just in"],
     ["starter-photobooks", "The Yellow Building", "Favourites"], ["starter-photobooks", "Red Season", "Favourites"], ["starter-photobooks", "Passenger", "Favourites"], ["juniper-catalogue", "Sketchbook, green", "Favourites"],
     ["starter-gallery", "Kirkjufell in August", "For the wall"], ["starter-gallery", "Puffin, resting", "For the wall"], ["starter-gallery", "Black church", "For the wall"], ["starter-gallery", "Lava field", "For the wall"],
     ["starter-photobooks", "Back Stairs", "Gifts"], ["starter-photobooks", "Night Windows", "Gifts"], ["starter-photobooks", "Two weeks of blossom", "Gifts"], ["juniper-catalogue", "Dip pen", "Gifts"], ["juniper-catalogue", "Black ink, 30 ml", "Gifts"],
@@ -58,7 +58,7 @@ export const HALFPENNY: Recipe = {
       { type: "ProductRelatedSection", settings: {} },
     ],
   },
-  shelves: ["New in", "Favourites", "For the wall", "Gifts"],
+  shelves: ["Just in", "Favourites", "For the wall", "Gifts"],
   starterPages: ["about", "shipping", "contact"],
   menus: {
     // The half coin is this sample shop's own name drawn; another shop starts with a rising sun in the same rim.

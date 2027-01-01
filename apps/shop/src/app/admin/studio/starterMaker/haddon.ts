@@ -41,7 +41,7 @@ export const HADDON: Recipe = {
   ],
   // Sold as any shop: its own drawings beside other starters', in four plain categories.
   mix: [
-    ["starter-toolroom", "Wide sun hat, mustard", "New in"], ["aurel-editorial", "Mini bag, orange", "New in"], ["juniper-catalogue", "Large notebook, blue", "New in"], ["starter-toolroom", "Enamel jug, green", "New in"],
+    ["starter-toolroom", "Wide sun hat, mustard", "Just in"], ["aurel-editorial", "Mini bag, orange", "Just in"], ["juniper-catalogue", "Large notebook, blue", "Just in"], ["starter-toolroom", "Enamel jug, green", "Just in"],
     ["starter-toolroom", "Terracotta pot", "For home"], ["starter-toolroom", "Seagrass basket", "For home"], ["juniper-slow-season", "Wooden wick bowl", "For home"], ["aurel-editorial", "Faceted mug, blue", "For home"],
     ["starter-toolroom", "Garden snips", "Everyday"], ["starter-toolroom", "Bypass secateurs", "Everyday"], ["starter-toolroom", "Green steel trowel", "Everyday"], ["juniper-catalogue", "Pencils, pack of 6", "Everyday"], ["starter-salon", "Everyday shampoo", "Everyday"],
     ["starter-toolroom", "Kalanchoe, orange", "Gifts"], ["starter-toolroom", "Echeveria", "Gifts"], ["starter-toolroom", "Blue salvia", "Gifts"], ["starter-toolroom", "White asters", "Gifts"], ["starter-salon", "Gift card, $50", "Gifts"],
@@ -60,7 +60,7 @@ export const HADDON: Recipe = {
         { imageUrl: at("path"), alt: "A drawing of a gardener waving among plants", title: "Open on Saturdays", linkUrl: "/page/contact", size: "wide" } ] } },
       { type: "MulticolumnSection", settings: { title: "Three things we do", cardStyle: "plain", columns: 3, align: "left", mobileColumns: 1, headingSize: 34, items: [
         { imageUrl: at("repot"), imageAlt: "A drawing of two hands repotting a plant", title: "We try things first", body: "Everything spends a while with us before it goes on the shelf.", linkText: "Shop for home", linkUrl: "/collections/for-home" },
-        { imageUrl: at("prune"), imageAlt: "A drawing of a hand cutting a stem with red secateurs", title: "We keep it short", body: "When something new comes in, something else usually makes room.", linkText: "See what's new", linkUrl: "/collections/new-in" },
+        { imageUrl: at("prune"), imageAlt: "A drawing of a hand cutting a stem with red secateurs", title: "We keep it short", body: "When something new comes in, something else usually makes room.", linkText: "See what's new", linkUrl: "/collections/just-in" },
         { imageUrl: at("weed"), imageAlt: "A drawing of a hand weeding soil with a fork", title: "We put it right", body: "If something isn't as it should be, tell us and we sort it out.", linkText: "Ask us", linkUrl: "/page/contact" } ] } },
     ],
     "page:about": [

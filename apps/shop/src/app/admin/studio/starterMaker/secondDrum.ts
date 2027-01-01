@@ -43,7 +43,7 @@ export const SECOND_DRUM: Recipe = {
   ],
   // Sold as any shop: its own drawings beside other starters', in four plain categories.
   mix: [
-    ["starter-riso", "Snapper", "New in"], ["starter-riso", "Strawberry", "New in"], ["starter-riso", "Call Your Mother", "New in"], ["starter-riso", "Lemon, issue 4", "New in"], ["starter-riso", "Hang Loose", "New in"], ["starter-riso", "Cactus", "New in"],
+    ["starter-riso", "Snapper", "Just in"], ["starter-riso", "Strawberry", "Just in"], ["starter-riso", "Call Your Mother", "Just in"], ["starter-riso", "Lemon, issue 4", "Just in"], ["starter-riso", "Hang Loose", "Just in"], ["starter-riso", "Cactus", "Just in"],
     ["starter-riso", "Good Dog", "Favourites"], ["starter-riso", "Heron", "Favourites"], ["aurel-editorial", "Mini bag, orange", "Favourites"], ["juniper-catalogue", "Large notebook, blue", "Favourites"],
     ["starter-riso", "A-OK", "Gifts"], ["starter-riso", "Six postcards", "Gifts"], ["starter-riso", "Birds, Mostly", "Gifts"], ["aurel-editorial", "Bud vase, orange", "Gifts"],
     ["starter-riso", "Swimming Club", "Everyday"], ["starter-riso", "Orange", "Everyday"], ["starter-riso", "Look Both Ways", "Everyday"], ["aurel-editorial", "Faceted mug, blue", "Everyday"], ["juniper-catalogue", "Felt pen, 0.5 mm", "Everyday"],
@@ -52,13 +52,13 @@ export const SECOND_DRUM: Recipe = {
     heroPage: [
       { type: "PhotoOpeningSection", settings: { ...caps, layout: "clear", eyebrow: "", title: "Good things\nin very loud\ncolour", body: "", ctaText: "See everything", ctaUrl: "/collections/all", linkStyle: "shop", captionLeft: "", captionRight: "", showScrollCue: false, wordsWidth: 48, wordsLeft: 4, wordsTop: 14, headingSize: 104, mobileHeadingSize: 52, textColor: "#100f0d", shadeOpacity: 0, imageUrl: at("opening"), phoneImageUrl: at("opening-phone"), imageAlt: "A drawing of a dalmatian in blue dots in front of a red sun, on yellow" } },
       plainRow("Just in", "Shop all", "/collections/all", { ...grid, productSource: "manual", productSort: "picked", manualSlugs: "snapper, strawberry, call-your-mother, lemon-issue-4, hang-loose, cactus", productLimit: 6, productLimitMobile: 6, columnsDesktop: 3 }),
-      { type: "MarqueeSection", settings: { text: "New in ✦ Favourites ✦ Gifts ✦ Everyday", separator: "✦", speed: 40, fontSize: 84, headingLetters: true, bold: false, uppercase: true, background: "#ffc93c", color: "#100f0d" } },
+      { type: "MarqueeSection", settings: { text: "Just in ✦ Favourites ✦ Gifts ✦ Everyday", separator: "✦", speed: 40, fontSize: 84, headingLetters: true, bold: false, uppercase: true, background: "#ffc93c", color: "#100f0d" } },
       { type: "ImageWithTextSection", settings: { ...caps, design: "edge", headingSize: 72, mobileHeadingSize: 44, layout: "image-left", eyebrow: "", title: "One at a time, by hand", body: "We are a small team and we like it that way. Everything passes through our hands before it reaches yours, so no two days here are quite the same.", ctaText: "About us", ctaUrl: "/page/about", imageUrl: at("press-print"), imageAlt: "A drawing of hands turning a wheel, in pink and blue dots" } },
       { type: "StaffNotesTableSection", settings: { ...caps, title: "Notes from the back room", showCategory: true, showFormat: false, colTitleLabel: "Name", colCategoryLabel: "Kind", colNoteLabel: "Note", items: [
         { slug: "good-dog", note: "The one people hold up and laugh at." }, { slug: "heron", note: "Best in a plain black frame." }, { slug: "swimming-club", note: "Good company in the bath." }, { slug: "a-ok", note: "We keep a stack by the door for ourselves." } ] } },
     ],
   },
-  shelves: ["New in", "Favourites", "Gifts", "Everyday"],
+  shelves: ["Just in", "Favourites", "Gifts", "Everyday"],
   starterPages: ["about", "shipping", "contact"],
   bookings: {
     notice: "Booking is open · Pick a time online · We write to you the day before",

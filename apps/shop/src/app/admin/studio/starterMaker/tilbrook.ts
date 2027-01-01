@@ -34,7 +34,7 @@ export const TILBROOK: Recipe = {
   ],
   // Sold as any shop: its own drawings beside other starters', in four plain categories.
   mix: [
-    ["starter-homeware", "Clay tumbler", "New in"], ["starter-homeware", "Tall vase", "New in"], ["starter-homeware", "Breakfast bowl", "New in"], ["starter-homeware", "Stoneware jug", "New in"],
+    ["starter-homeware", "Clay tumbler", "Just in"], ["starter-homeware", "Tall vase", "Just in"], ["starter-homeware", "Breakfast bowl", "Just in"], ["starter-homeware", "Stoneware jug", "Just in"],
     ["starter-residence", "Clay pendant lamp", "For home"], ["starter-residence", "Oak floor lamp", "For home"], ["starter-homeware", "Walnut bowl", "For home"], ["starter-homeware", "Round board", "For home"],
     ["starter-homeware", "Pleated vase", "Gifts"], ["starter-homeware", "Teapot", "Gifts"], ["juniper-slow-season", "Glazed cup candle", "Gifts"], ["starter-salon", "Fig room diffuser", "Gifts"],
     ["starter-homeware", "Dipped mug", "Everyday"], ["starter-homeware", "Speckled tumbler", "Everyday"], ["starter-homeware", "Pasta bowl", "Everyday"], ["juniper-catalogue", "Pocket notebook", "Everyday"], ["aurel-editorial", "Phone pouch, pink", "Everyday"], ["starter-salon", "Detangling brush", "Everyday"],
@@ -54,7 +54,7 @@ export const TILBROOK: Recipe = {
         { title: "Breakages", body: "If something arrives broken, send us a photo and we post another one." } ] } },
     ],
   },
-  shelves: ["New in", "For home", "Gifts", "Everyday"],
+  shelves: ["Just in", "For home", "Gifts", "Everyday"],
   starterPages: ["about", "shipping", "contact"],
   // The sample shop's own: a real shop's reviews show, and its shop page has no photo until the owner picks one.
   menus: {

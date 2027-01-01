@@ -42,14 +42,14 @@ export const GARRICK: Recipe = {
   ],
   // Sold as any shop: its own drawings beside other starters', in four plain categories.
   mix: [
-    ["starter-denim", "Straight jean", "New in"], ["starter-denim", "Quilted jacket", "New in"], ["aurel-editorial", "Mini bag, orange", "New in"], ["starter-denim", "Trucker jacket", "New in"],
+    ["starter-denim", "Straight jean", "Just in"], ["starter-denim", "Quilted jacket", "Just in"], ["aurel-editorial", "Mini bag, orange", "Just in"], ["starter-denim", "Trucker jacket", "Just in"],
     ["starter-denim", "Patch down jacket", "Favourites"], ["starter-denim", "Cropped work jacket", "Favourites"], ["starter-denim", "Loose trucker", "Favourites"], ["starter-denim", "Belted coat", "Favourites"],
     ["aurel-editorial", "Bud vase, orange", "Gifts"], ["aurel-editorial", "Straight mug, sky blue", "Gifts"], ["starter-ritual", "Lipstick", "Gifts"], ["juniper-catalogue", "Sketchbook, green", "Gifts"],
     ["starter-denim", "White T-shirt", "Everyday"], ["aurel-editorial", "Ruched bag, butter yellow", "Everyday"], ["starter-ritual", "Nail polish", "Everyday"], ["juniper-catalogue", "Clipboard", "Everyday"], ["aurel-editorial", "Bottle vase, blue", "Everyday"],
   ],
   pages: {
     heroPage: [
-      { type: "PhotoOpeningSection", settings: { layout: "clear", linkStyle: "shop", height: "full", headingSize: 44, mobileHeadingSize: 42, wordsLeft: 39, wordsTop: 57, wordsWidth: 24.5, wordsAlign: "center", phoneImageUrl: at("walk"), phoneWordsAt: "foot", textColor: "#14233a", eyebrow: "", title: "Good things, made in small batches", body: "", captionLeft: "", captionRight: "", ctaText: "See what's new", ctaUrl: "/collections/new-in", imageUrl: at("hero"), imageAlt: "A drawing of two people pulling a blue jacket between them" } },
+      { type: "PhotoOpeningSection", settings: { layout: "clear", linkStyle: "shop", height: "full", headingSize: 44, mobileHeadingSize: 42, wordsLeft: 39, wordsTop: 57, wordsWidth: 24.5, wordsAlign: "center", phoneImageUrl: at("walk"), phoneWordsAt: "foot", textColor: "#14233a", eyebrow: "", title: "Good things, made in small batches", body: "", captionLeft: "", captionRight: "", ctaText: "See what's new", ctaUrl: "/collections/just-in", imageUrl: at("hero"), imageAlt: "A drawing of two people pulling a blue jacket between them" } },
       plainRow("New this month", "See everything", "/collections/all", { headingSize: 36, mobileHeadingSize: 30, paddingTop: 72, mobilePaddingTop: 52, productSource: "all", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "3:4" }),
       { type: "ImageCollageSection", settings: { layout: "joined", wordsAt: "under", title: "", gap: 0, photoHeight: 860, photoHeightPhone: 440, items: [
         { title: "Favourites", caption: "The ones people come back for.", linkText: "See them", imageUrl: at("stack"), alt: "A drawing of a neat stack in shades of blue", linkUrl: "/collections/favourites" },
@@ -68,7 +68,7 @@ export const GARRICK: Recipe = {
       { type: "ProductRelatedSection", settings: {} },
     ],
   },
-  shelves: ["New in", "Favourites", "Gifts", "Everyday"],
+  shelves: ["Just in", "Favourites", "Gifts", "Everyday"],
   starterPages: ["about", "shipping", "contact"],
   menus: {
     regions: { productReviewsVisible: false }, shopPhotoUrl: at("linesit"), shopPhotoAlt: "A drawing of a person sitting under a washing line",
