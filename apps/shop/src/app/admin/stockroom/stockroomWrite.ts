@@ -301,7 +301,8 @@ export function createStockroomWriter(io: StockroomIO, options: WriterOptions = 
     if (!stored.ok) return stored.result;
     const result = outcome as SettingSaved | null;
     if (!result) return { status: "failed", reason: "write-failed", message: "The change couldn't be stored, so nothing was changed. Try again." };
-    if (key === "taxCenter" && result.status === "saved") await saveBookkeeperCopy(result.value, global);
+    // Also when nothing changed: a copy made before a figure was added to it catches up (bookkeeperReports.ts).
+    if (key === "taxCenter") await saveBookkeeperCopy(result.value, global);
     return result;
   }
 

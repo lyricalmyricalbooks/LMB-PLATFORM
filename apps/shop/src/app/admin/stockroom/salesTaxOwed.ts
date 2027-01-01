@@ -23,7 +23,8 @@ export function savedAsOf(taxCenter: Row | null, asOf: string): Record<string, S
   return Object.fromEntries(Object.entries(savedReturns(taxCenter)).map(([key, s]) => {
     const payments = (s.payments || []).filter((p) => day(p.at) <= asOf);
     if (!s.filedAt || day(s.filedAt) <= asOf) return [key, { ...s, payments }];
-    return [key, { payments }];
+    // Not sent yet that day, and already counted the way it went in, or an older balance sheet would change with today's rate.
+    return [key, { payments, inPersonTax: s.inPersonTax ?? null }];
   }));
 }
 
@@ -41,7 +42,9 @@ export function taxPosition({ tax, orders, ledgerRows, states, taxCenter, curren
   const returns = salesTaxReturns({ ...tax, orders, ledgerRows, states, taxCenter: { ...(taxCenter || {}), salesTaxReturns: saved }, currency, now: Date.parse(`${asOf}T17:00:00Z`), until: asOf }, 60);
   if (!returns.length) return { owedCents: 0, backCents: 0, heldCents: 0, lines: [], due: [] };
   const start = returns.map((r) => r.period.start).sort()[0];
-  const all = taxPeriodModel({ orders, ledgerRows, states, currency, inPerson: tax.inPerson, period: { id: "held", label: "", start, end: asOf, open: false, quarter: false } }), charged = all.taxCents - all.taxInsideCents;
+  const all = taxPeriodModel({ orders, ledgerRows, states, currency, period: { id: "held", label: "", start, end: asOf, open: false, quarter: false } });
+  // Till and fair tax on top of the prices came in on top of the recorded sales; each return says how it was charged.
+  const charged = all.taxCents + returns.reduce((n, r) => n + r.inPersonOnTopCents, 0);
   const paid = Object.values(saved).flatMap((s) => s.payments || []).reduce((n, p) => n + Math.round(Number(p.cents) || 0), 0);
   const many = new Set(returns.map((r) => r.office.id)).size > 1;
   const name = (r: OfficeReturn) => (many ? `${r.office.id === "ca-cra" ? r.office.tax : r.office.name} ${r.period.label}` : r.period.label);

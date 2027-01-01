@@ -45,6 +45,21 @@ export async function saveBookkeeperReports(input: StatementInput, pressName: st
   catch (error) { console.warn("[reports] the bookkeeper's copy was not saved", error); }
 }
 
+let caughtUp = "";
+/**
+ * The accountant's returns count till and fair tax from the owner's own rate and what each item is. Copies saved before
+ * 1 January 2027 hold neither, so the owner's Tax centre puts them there when it opens, once a visit. Never throws.
+ */
+export async function catchUpBookkeeper(taxCenter: Row | null, itemTax: ItemTax | undefined): Promise<void> {
+  const own = taxCenter?.settings?.inPersonTax, now = JSON.stringify([own || null, itemTax || null]);
+  if ((!own && !itemTax) || now === caughtUp) return;
+  caughtUp = now;
+  try {
+    if (own) await stockroomWriteApi.updateSetting("taxCenter", (stored) => stored);
+    if (itemTax) await stockroomWriteApi.updateSetting(BOOKKEEPER_REPORTS_KEY, (stored) => ({ ...(stored as Row | null), itemTax }));
+  } catch (error) { console.warn("[reports] the bookkeeper's copy did not catch up", error); }
+}
+
 /** A stored copy read back, or null when it isn't one (never saved, or an older shape). */
 export function readBookkeeperReports(raw: unknown): BookkeeperReports | null {
   const v = typeof raw === "string" ? (() => { try { return JSON.parse(raw); } catch { return null; } })() : raw;

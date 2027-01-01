@@ -41,9 +41,11 @@ type HomeRate = { country: string; region: string; rate: string; bookName: strin
  * rate later must never change a return that already went in.
  */
 export type InPersonRule = { included: boolean; currency: string; country: string; state: string; /** The owner typed one rate for everything. */ flat: boolean; rates: HomeRate[] };
-/** What an item is, for its tax, by the stockroom's id for it: books are 5% in Ontario where a mug is 13%. */
-export type ItemTax = Record<string, { kind: string; group: string; taxed: boolean }>;
+/** What an item is, for its tax, by the stockroom's id for it: books are 5% in Ontario where a mug is 13%. null: matched to no product. */
+export type ItemTax = Record<string, { kind: string; group: string; taxed: boolean } | null>;
 export type InPersonTax = { rule: InPersonRule; items?: ItemTax };
+/** What a return keeps when it is sent: the rule, and what each item in it was then (an item matched later must not change it). */
+export type SentInPerson = InPersonRule & { items?: ItemTax };
 
 /** What each stockroom item is, from the website products matched to them (systemStatus/inventoryLink). */
 export function itemTaxOf(links: InventoryLinks, products: readonly Row[]): ItemTax {
@@ -75,6 +77,19 @@ export function inPersonTaxInUse(settings: Row | null, taxCenter: Row | null, cu
 
 /** True when the rate depends on what was sold, so an item nobody matched to a product may be counted too high. */
 export const needsItems = (rule: InPersonRule) => !rule.flat && ratesUseKinds(rule.rates);
+
+/** The part a return keeps; `sold` are the items its till and fair sales were of. */
+export function inPersonToKeep(tax: InPersonTax | null, sold: readonly string[]): SentInPerson | null {
+  if (!tax) return null;
+  return needsItems(tax.rule) ? { ...tax.rule, items: Object.fromEntries(sold.map((id) => [id, tax.items?.[id] || null])) } : tax.rule;
+}
+
+/** A sent return's tax read back. An item it never had (a sale written down late) goes by what it is now. */
+export function inPersonKept(sent: SentInPerson | null | undefined, now?: ItemTax): InPersonTax | null {
+  if (!sent) return null;
+  const { items, ...rule } = sent;
+  return { rule, items: { ...now, ...items } };
+}
 
 /** The tax on one item sold in person, by the rule checkout uses for the same item at the shop's own address. */
 export function inPersonRateFor(rule: InPersonRule, item?: ItemTax[string]): { rate: number; name: string; included: boolean } | null {

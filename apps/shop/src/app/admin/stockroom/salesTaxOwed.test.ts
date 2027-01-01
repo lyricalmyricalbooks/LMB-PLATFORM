@@ -27,7 +27,7 @@ describe("sales tax owed on a day", () => {
   it("reads a return sent or paid later as still owed on the day", () => {
     const key = salesTaxReturns({ ...tax, orders, ledgerRows: [], states: {}, taxCenter: null, currency: "CAD", now: Date.parse("2026-12-01T17:00:00Z") }).find((r) => r.period.start === "2026-07-01")!.key;
     const taxCenter = { businessExpenses: costs, salesTaxReturns: { [key]: { filedAt: "2026-10-20", netCents: 910, payments: [{ at: "2026-10-28", cents: 910 }] } } };
-    expect(savedAsOf(taxCenter, "2026-10-10")[key]).toEqual({ payments: [] });
+    expect(savedAsOf(taxCenter, "2026-10-10")[key]).toEqual({ payments: [], inPersonTax: null });
     expect(at("2026-10-10", taxCenter).owedCents).toBe(910);
     // Sent on the 20th, paid on the 28th: owed until the money left.
     expect(at("2026-10-24", taxCenter).owedCents).toBe(910);

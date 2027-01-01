@@ -17,7 +17,7 @@ import { StockAdjustDialog } from "./StockAdjustDialog";
 import { TaxPackDialog } from "./TaxPackDialog";
 import { saveBookkeeperReports } from "./bookkeeperReports";
 import { incomeTaxReturn } from "./incomeTax";
-import { inPersonTaxInUse, withTaxInUse } from "./inPersonTax";
+import { inPersonTaxInUse } from "./inPersonTax";
 import { drivesCsv, mileageYear } from "./mileage";
 import { categoriesCsv, ledgerCsvFile, type MoneySources, type taxCenterModel } from "./moneyReports";
 import { balanceSheet, balanceSheetCsv, cashForecast, forecastCsv, type StatementInput } from "./moneyStatements";
@@ -94,7 +94,7 @@ export function ReportsView({ records, sources, input, model, allRows, orders, s
 
   async function pack(say: (text: string) => void): Promise<SaveNote> {
     try {
-      return await downloadTaxPack({ records, orders: statement.orders, year, today, pressName: press, now, salesTax: tax, season: withTaxInUse(input, settings, currency, records.itemTax), onReceipt: (at, of) => say(`Adding receipts: ${at} of ${of}…`) });
+      return await downloadTaxPack({ records, orders: statement.orders, year, today, pressName: press, now, salesTax: tax, settings, onReceipt: (at, of) => say(`Adding receipts: ${at} of ${of}…`) });
     } catch (error) {
       console.error("Tax pack failed", error);
       return { tone: "error", text: "The tax pack couldn't be made. Nothing was downloaded. Try again." };

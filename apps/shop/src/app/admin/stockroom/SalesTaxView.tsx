@@ -15,22 +15,21 @@ import type { OfficeReturn } from "./salesTaxReturns";
 import { movedWords, shortDay } from "./taxDateWords";
 import { taxPeriodModel, websiteLines, type TaxPeriod } from "./taxPeriods";
 import { AmountInput } from "../riso/AmountInput";
-import type { InPersonTax } from "./inPersonTax";
 import { InPersonTaxDialog } from "./InPersonTaxDialog";
 
 type Row = Record<string, any>;
 const MORE = 5;
 
-export function SalesTaxView({ returns, main, year, orders, ledgerRows, states, taxCenter, settings, currency, watch, busy, inPerson, onTaxCenter, onOpen, onSaveTax }: {
+export function SalesTaxView({ returns, main, year, orders, ledgerRows, states, taxCenter, settings, currency, watch, busy, onTaxCenter, onOpen, onSaveTax }: {
   returns: OfficeReturn[]; main: OfficeReturn | null; year: string; orders: Row[]; ledgerRows: Row[]; states: Record<string, Row>; taxCenter: Row | null; settings: Row | null; currency: string;
-  /** A US shop's states near the point where a permit is needed. */ watch?: string | null; busy: boolean; /** Tax on till and fair sales, as it is counted now. */ inPerson: InPersonTax | null; /** Missing for the accountant. */ onTaxCenter?: (tc: Row) => void;
+  /** A US shop's states near the point where a permit is needed. */ watch?: string | null; busy: boolean; /** Missing for the accountant. */ onTaxCenter?: (tc: Row) => void;
   onOpen: (key: string) => void; /** Saves the tax typed on costs; missing for the accountant. */ onSaveTax?: (mutate: (tc: Row | null) => Row, done: string) => Promise<boolean>;
 }) {
   const [behind, setBehind] = useState(false), [adding, setAdding] = useState(false), [rating, setRating] = useState(false), [all, setAll] = useState(false);
   const money = (cents: number) => fmt(cents / 100, currency);
   const others = useMemo(() => otherReturns(returns, main, year), [returns, main, year]);
   const period = useMemo<TaxPeriod | null>(() => (main ? { id: main.period.id, label: main.period.label, start: main.period.start, end: main.period.end, open: main.period.open, quarter: false } : null), [main]);
-  const model = useMemo(() => (period ? taxPeriodModel({ orders: orders as BookkeepingOrder[], ledgerRows, states, period, currency, inPerson: main?.inPersonTax ? { rule: main.inPersonTax, items: inPerson?.items } : null }) : null), [orders, ledgerRows, states, period, currency, main, inPerson]);
+  const model = useMemo(() => (period ? taxPeriodModel({ orders: orders as BookkeepingOrder[], ledgerRows, states, period, currency, inPerson: main?.inPersonTax }) : null), [orders, ledgerRows, states, period, currency, main]);
   const missing = useMemo(() => (main ? untaxedCosts(taxCenter, main, settings, currency) : { rows: [], about: 0 }), [taxCenter, main, settings, currency]);
   if (!main || !model || !period) return <SectionCard title="Sales tax" collapsible={false}><EmptyState inline title={`No returns in ${year}`} description="Pick another year at the top of the page." /></SectionCard>;
 

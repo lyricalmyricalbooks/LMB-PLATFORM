@@ -77,6 +77,53 @@ describe("the GST/HST return", () => {
     expect(q3(input(later, rows, withUnfiled(sent, r.key))).netCents).toBe(Math.round(11300 - 11300 / 1.15));
   });
 
+  it("keeps what each item was when it was sent: matching it, or losing the match, later changes nothing sent", () => {
+    const rows = [row("novel", "b", 1050), row("novel", "b", 21, "2026-10-12")], settings = ontario();
+    const now = (known: any, tc: any, s = settings) => salesTaxReturns({ ...input(s, rows, tc), inPerson: inPersonTaxInUse(s, tc, "CAD", known) });
+    const at = (all: any[], start: string) => all.find((r) => r.period.start === start)!;
+    for (const [known, later, cents] of [[items, undefined, 5000], [undefined, items, 12080]] as const) {
+      const sent = JSON.parse(JSON.stringify(withFiled(null, at(now(known, null), "2026-07-01"), "", "2026-10-20T12:00:00Z")));
+      expect(sent.salesTaxReturns[at(now(known, null), "2026-07-01").key].netCents).toBe(cents);
+      for (const tc of [sent, { ...sent, settings: { inPersonTax: { rate: "13" } } }, { ...sent, settings: { inPersonTax: { rate: "0" } } }]) {
+        const all = now(later, tc);
+        expect(at(all, "2026-07-01")).toMatchObject({ netCents: cents, changedCents: 0 });
+        expect(at(all, "2026-10-01").carriedFrom).toEqual({});
+      }
+    }
+  });
+
+  it("gives the Quick Method's 1% on the first $30,000 to what earlier returns really counted", () => {
+    const quick = ontario({ method: "quick" }), rows = [row("mug", "a", 28250, "2026-02-10"), row("mug", "a", 11300, "2026-05-10")];
+    const key = "ca-cra:2026-01-01~2026-03-31", credit = (tc: any) => lines(salesTaxReturns(input(quick, rows, tc)).find((r) => r.period.start === "2026-04-01"))[107];
+    expect(credit({ salesTaxReturns: { [key]: { filedAt: "2026-04-20T12:00:00Z", netCents: 0 } } })).toBe(11300);
+    expect(credit(null)).toBe(1750);
+    // A monthly filer's year has more returns than the page lists.
+    const monthly = ontario({ method: "quick", frequency: "monthly" }), jan = { salesTaxReturns: { "ca-cra:2026-01-01~2026-01-31": { filedAt: "2026-02-20T12:00:00Z", netCents: 0 } } };
+    const october = (tc: any) => lines(salesTaxReturns(input(monthly, [row("mug", "a", 28250, "2026-01-10"), row("mug", "a", 11300, "2026-10-10")], tc), 3).find((r) => r.period.start === "2026-10-01"))[107];
+    expect([october(jan), october(null)]).toEqual([11300, 1750]);
+  });
+
+  it("says about what a Quick Method return left out by the Quick Method's share, not the whole tax", () => {
+    const quick = ontario({ method: "quick" }), rows = [row("mug", "a", 113)], key = q3(input(quick, rows)).key;
+    // 4.4% of $113 is $4.97, less the 1% credit of $1.13.
+    expect(q3(input(quick, rows, { salesTaxReturns: { [key]: { filedAt: "2026-10-20T12:00:00Z", netCents: 0 } } })).missedInPersonCents).toBe(384);
+  });
+
+  it("keeps an older balance sheet as it was when the rate changes, or when a return went in without this tax", () => {
+    const sheet = (settings: any, tc: any, asOf: string, price = 113) => { const i = input(settings, [row("mug", "a", price)], tc);
+      const p = taxPosition({ tax: { setup: i.setup, home: "ON", services: false, inPerson: i.inPerson }, orders: [], ledgerRows: i.ledgerRows, states: hist, taxCenter: tc, currency: "CAD", asOf }); return [p.owedCents, p.heldCents]; };
+    const own = (included: boolean, rate = "13") => ({ settings: { inPersonTax: { rate, included } } });
+    const sent = (tc: any, price = 113) => ({ ...withFiled(tc, q3(input(ontario(), [row("mug", "a", price)], tc)), "", "2026-10-20T12:00:00Z") }) as any;
+    const plain = { salesTaxReturns: { "ca-cra:2026-07-01~2026-09-30": { filedAt: "2026-10-20T12:00:00Z", netCents: 0 } } };
+    for (const day of ["2026-09-30", "2026-12-05"]) {
+      expect(sheet(ontario(), plain, day)).toEqual([0, 0]);
+      expect(sheet(ontario(), { ...plain, ...own(false) }, day)).toEqual([0, 0]);
+      expect(sheet(ontario(), { ...sent(own(true)), ...own(true, "15") }, day)).toEqual([1300, 0]);
+      expect(sheet(ontario(), { ...sent(own(true)), ...own(false) }, day)).toEqual([1300, 0]);
+      expect(sheet(ontario(), { ...sent(own(false), 100), ...own(true) }, day, 100)).toEqual([1300, 1300]);
+    }
+  });
+
   it("owes the tax without counting the same money twice as cash", () => {
     const at = (included: boolean) => { const tc = { settings: { inPersonTax: { rate: "13", included } } }; const i = input(ontario(), [row("mug", "a", included ? 113 : 100)], tc);
       return taxPosition({ tax: { setup: i.setup, home: "ON", services: false, inPerson: i.inPerson }, orders: [], ledgerRows: i.ledgerRows, states: hist, taxCenter: tc, currency: "CAD", asOf: "2026-12-05" }); };

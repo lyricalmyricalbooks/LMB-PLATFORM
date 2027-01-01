@@ -169,6 +169,7 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency, i
     other: { id: "other", name: CHANNEL_WORDS.other, salesCents: 0, taxCents: null, sales: 0 },
   };
   const faceToFace: { date: string; amount: number; tax: ReturnType<typeof saleTaxOf> & object | null }[] = [];
+  const sold = new Set<string>();
   let elsewhere = 0, unmatched = 0;
   for (const r of ledgerRows) {
     if (r.sourceType !== "sale" || r.voided || !r.date || r.date < period.start || r.date > period.end) continue;
@@ -178,6 +179,7 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency, i
       const tax = saleTaxOf(inPersonTax, r);
       if (tax === "elsewhere") elsewhere += 1;
       else {
+        sold.add(String(r.sourceId));
         if (needsItems(inPersonTax.rule) && !inPersonTax.items?.[String(r.sourceId)] && toCents(r.baseAmount)) unmatched += 1;
         if (tax) { faceToFace.push({ date: r.date, amount: Number(r.baseAmount) || 0, tax }); channels.fairs.sales += 1; continue; }
       }
@@ -185,8 +187,7 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency, i
     channels[channel].salesCents += toCents(r.baseAmount);
     channels[channel].sales += 1;
   }
-  // Till and fair sales with tax: before tax in the sales, the tax under its own rate. `inside` is the part the recorded
-  // prices already hold, which the money pages have counted as money in.
+  // Till and fair sales with tax: before tax in the sales, the tax under its own rate.
   const faced = inPersonParts(faceToFace), facedRates = new Map<string, RateLine>(), facedTaxed = new Map<string, TaxedMoney>();
   const untaxedFairs = { salesCents: channels.fairs.salesCents, sales: channels.fairs.sales - faceToFace.length };
   for (const p of faced) {
@@ -198,7 +199,6 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency, i
     for (const into of [taxed, facedTaxed]) addTaxed(into, [{ name: p.name, taxCents: p.taxCents, baseCents: p.salesCents }]);
   }
   const inPersonTaxCents = channels.fairs.taxCents || 0;
-  const taxInsideCents = inPersonTax?.rule.included ? inPersonTaxCents : 0;
   const inPerson = Object.values(channels).filter((c) => c.sales);
   // Bookings, memberships, tickets and rentals (serviceSales.ts): what was kept, net of the sales tax charged on it.
   const ways = [{ source: SERVICE_SOURCE, id: "bookings", name: "Bookings", taxId: "booking-tax" }, ...OTHER_SALES.map((o) => ({ source: o.source, id: o.id, name: o.name, taxId: `${o.id}-tax` }))]
@@ -272,7 +272,7 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency, i
   return {
     taxCents, taxBackCents, salesBackCents, salesCents, deliveryCents, taxed: [...taxed.values()], salesCount, refundsCents, refunds: refunds.length,
     feesCents, feesKnown: fees.length > 0, unpaidOut,
-    /** Till and fair sales by day and rate, and the tax on them by office name (salesTaxReturns.ts). */ inPersonDays: faced, inPersonTaxed: [...facedTaxed.values()], taxInsideCents,
+    /** Till and fair sales by day and rate, and the tax on them by office name (salesTaxReturns.ts). */ inPersonDays: faced, inPersonTaxed: [...facedTaxed.values()], /** The items those sales were of. */ inPersonSold: [...sold],
     rates, channels: [website, ...inPerson, ...ways.map((way) => way.line)], checks,
   };
 }

@@ -117,8 +117,8 @@ export const downloadFile: Finisher = card({
   async run({ what, period }) {
     if (what === "tax_pack") {
       const orders = await getOrdersCached().then((o) => o as Rec[], () => null);
-      const records = await loadMoneyRecords();
-      return (await downloadTaxPack({ records, orders, year: period, today: today(), pressName: shop(), salesTax: await salesTaxNow(records) })).text;
+      const [records, settings] = await Promise.all([loadMoneyRecords(), adminApi.getSettings()]);
+      return (await downloadTaxPack({ records, orders, year: period, today: today(), pressName: shop(), settings: settings as Rec, salesTax: await salesTaxNow(records) })).text;
     }
     const { name, text } = await FILES[what](period);
     downloadCsv(text, name);

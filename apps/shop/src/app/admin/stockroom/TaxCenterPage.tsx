@@ -63,6 +63,7 @@ import { ReportsView } from "./ReportsView";
 import { TripsCard, type TripRow } from "./TripsCard";
 import { MileageCard } from "./MileageCard";
 import { inPersonTaxInUse } from "./inPersonTax";
+import { catchUpBookkeeper } from "./bookkeeperReports";
 import { buildStockists } from "./stockists";
 import { GapsCard } from "./GapsCard";
 import { gapTitle } from "./needsYouList";
@@ -174,6 +175,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, onBooks, ord
   const stockistNames = useMemo(() => { try { return buildStockists(records).stockists.map((k) => k.name).filter(Boolean); } catch { return []; } }, [records]);
   const tcRec = records.taxCenter as Record<string, any> | null;
   const inPerson = useMemo(() => inPersonTaxInUse(shopSettings, tcRec, cur, records.itemTax), [shopSettings, tcRec, cur, records.itemTax]);
+  useEffect(() => { if (onTaxCenter && inPerson) void catchUpBookkeeper(tcRec, records.itemTax); }, [!!onTaxCenter, inPerson]);
   const s = model.summary;
   const [categoryName, setCategory] = useState<string | null>(null);
   const openCategory = categoryName ? model.categories.list.find((c) => c.name === categoryName) : undefined;
