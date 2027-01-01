@@ -321,30 +321,34 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 1, date: "2026-12-25", note: "The first version, in Black, Cream, Blue and Pink." },
       { version: 2, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 3, date: "2026-12-31", note: "The sample pictures are now drawings instead of photographs. Your own pictures are not touched." },
+      { version: 4, date: "2027-01-01", note: "Now suits any kind of shop: a wider mix of sample products, plainer words, and its own pages for a shop that only takes bookings." },
     ],
-    looks: { black: "nm8cll", cream: "ytrg0e", blue: "1ytmll0", pink: "tgxit4" },
+    looks: { "black": "du2z5h", "cream": "mt1fa2", "blue": "1nzlkg", "pink": "yx7flw" },
   },
   "starter-mural": {
     releases: [
       { version: 1, date: "2026-12-29", note: "The first version, in Red, Blue, Green and Pink." },
       { version: 2, date: "2026-12-30", note: "The header is now a row of ruled boxes, and the footer shows your links very large." },
       { version: 3, date: "2026-12-31", note: "The suggestion in the bag is easy to read in every colour, the dark ones included." },
+      { version: 4, date: "2027-01-01", note: "Now suits any kind of shop: a wider mix of sample products, plainer words, and its own pages for a shop that only takes bookings." },
     ],
-    looks: { red: "sxnawb", blue: "1b4wb5w", green: "1c68heh", pink: "1jin3jw" },
+    looks: { "red": "1miqca5", "blue": "15rf78m", "green": "1wy5juj", "pink": "1qluqji" },
   },
   "starter-spectrum": {
     releases: [
       { version: 1, date: "2026-12-29", note: "The first version, in Candy, Mineral, Citrus and Night." },
       { version: 2, date: "2026-12-30", note: "Your shop's name now runs edge to edge across the top, and the footer is a set of coloured tiles." },
+      { version: 3, date: "2027-01-01", note: "Now suits any kind of shop: a wider mix of sample products, plainer words, and its own pages for a shop that only takes bookings." },
     ],
-    looks: { candy: "d6tcua", mineral: "8t7qr9", citrus: "1x097he", night: "1h0hza7" },
+    looks: { "candy": "1wxrosr", "mineral": "1ywb5j2", "citrus": "7w4017", "night": "160enig" },
   },
   "starter-roster": {
     releases: [
       { version: 1, date: "2026-12-29", note: "The first version, in Red, Blue, Green and Cream." },
       { version: 2, date: "2026-12-30", note: "Your categories are now coloured tabs across the top, and the footer looks like a paper ticket with your opening hours on it." },
+      { version: 3, date: "2027-01-01", note: "Now suits any kind of shop: a wider mix of sample products, plainer words, and its own pages for a shop that only takes bookings." },
     ],
-    looks: { red: "18tzxx5", blue: "16awss0", green: "xfredy", cream: "12g20zz" },
+    looks: { "red": "134gke7", "blue": "1lbf1ee", "green": "yzy9do", "cream": "jfbcz9" },
   },
   "starter-tableau": {
     releases: [
@@ -357,24 +361,27 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
     releases: [
       { version: 1, date: "2026-12-29", note: "The first version, in Forest, Cobalt, Plum and Night." },
       { version: 2, date: "2026-12-30", note: "The menu and the bag now sit in a bar at the bottom of the screen, and the footer has a picture beside large words." },
+      { version: 3, date: "2027-01-01", note: "Now suits any kind of shop: a wider mix of sample products, plainer words, and its own pages for a shop that only takes bookings." },
     ],
-    looks: { forest: "1n640ep", cobalt: "1bx24co", plum: "yrw2uj", night: "1dxlcvv" },
+    looks: { "forest": "1uluyi3", "cobalt": "aaw2iq", "plum": "r4gi85", "night": "1943hrp" },
   },
   "starter-photobooks": {
     releases: [
       { version: 1, date: "2026-12-25", note: "The first version, in Orange, Blue, Pink and Black." },
       { version: 2, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 3, date: "2026-12-31", note: "The suggestion in the bag is easy to read in every colour, the dark ones included." },
+      { version: 4, date: "2027-01-01", note: "Now suits any kind of shop: a wider mix of sample products, plainer words, and its own pages for a shop that only takes bookings." },
     ],
-    looks: { orange: "7uclou", blue: "yba4cj", pink: "1hz08f3", black: "1je0nzt" },
+    looks: { "orange": "1skid16", "blue": "k0btpr", "pink": "13o1xsb", "black": "1532dd1" },
   },
   "starter-denim": {
     releases: [
       { version: 1, date: "2026-12-25", note: "The first version, in Indigo, Brown, Green and Black." },
       { version: 2, date: "2026-12-28", note: "Softer lines and boxes in the shopping bag, in this design's own colours instead of near black." },
       { version: 3, date: "2026-12-31", note: "The suggestion in the bag is easy to read in every colour, the dark ones included." },
+      { version: 4, date: "2027-01-01", note: "Now suits any kind of shop: a wider mix of sample products, plainer words, and its own pages for a shop that only takes bookings." },
     ],
-    looks: { indigo: "35kghv", leather: "ba7ldo", forest: "110bwhz", black: "1eud4de" },
+    looks: { "indigo": "1pvry2t", "leather": "1sspdha", "forest": "dos5e1", "black": "os4wys" },
   },
   "starter-homeware": {
     releases: [
@@ -448,12 +455,12 @@ export const THEME_LOOKS: Record<string, string> = {
   "starter-wardrobe": "19toxl0 1msv6uy 7z5o07 5k3vu5 1pvi9zm 2xgkym 15bnvs3 kbwfae 1mwaoem th9aas avbp5f 8oar6t",
   "starter-toolroom": "krw7pf 1p9gpon 1wxbkdg 17l1cqe 1fidb55 11iaih3 r84ti 1l57hxt 1x5m23b 2q6ain t027f7 1jtrrw0",
   "starter-homeware": "4j6o97 b214c6 rgk79y 1as3xs8 41q2kz 3h0d1 1jvsnhf otmf0v 6aud2q viudi4 mlfc49 1vikosr",
-  "starter-denim": "caasxy ntsc5d 1cxssej 18j0jft g4jrev 1y3tg6f ohe6di 1h2mr94 rowis5 i1vkcs 1cjnffy 6kcahp",
-  "starter-photobooks": "1kxb2x6 lkl16x 9q6wcz 1dmab7w qmy2wo na8ale s21fy0 1bfk6qz 1ajb3or 1ymnnko uib9z9 1q2zs6w",
-  "starter-riso": "1ormxq6 ziecc4 gqy38m p629w8 o6uljf 1apme1r 1lcmit8 l4ad1m 1b0j4og 1rjbmf0 ldyr3w lat69l",
-  "starter-mural": "r01sr7 11hbtr9 t8qcu3 1el4us4 e7etxf 1rhcl9w fyzdd4 5j2rd9 12psgez 1wzhuid iyswg2 vitdkx",
-  "starter-spectrum": "6vw1yu gezvk 1xkpr2w k5pq8u 97wprg 57qcc9 1jqkc4s 1ym4c14 8cq7zk yg6q8w j2nm21 mk9opl",
-  "starter-roster": "lsuge2 1efc7no eoub0k 8m03qv 3dotf2 1h2zz1w 1trxhcr 1texwle 1j1jnv5 1xvo30n lv04gy 1kb5uga",
+  "starter-denim": "13xzfjc cl6w77 1ptmkod bepoh7 1bq1gjt 7htlft br71pk 1r2gfcq ho4biv 1wl09e6 vzvgi8 vruhcv",
+  "starter-photobooks": "16mcsae 79mqk5 1ugcnpb zbc0l4 cbzs9w 8z9zym dr35b8 x4lw47 w8ct1z 1kbpcxw g7czch 1bs1hk4",
+  "starter-riso": "1ljulka 1vqkasg ht0o6q c0g4pw 18hpg3b 1l7cvt7 10xk9u0 ies0uu 81me8s fczvs8 197jmiw 17ya5ad",
+  "starter-mural": "1nxlp9x 1tci16v yk6cn1 ohyjna dnwwmd 5ualw6 drqy6i 1gjyx8v 1w3b74t rizf13 10f2m2s ooq9hf",
+  "starter-spectrum": "8z1eu7 1dachk9 o11e69 qg9eef 1ole54l 1lw2f5u 1cxiwt1 1b0opbl f8e4hl 1g083nt 18qj6ya 9cpkg2",
+  "starter-roster": "cliqyo 130jl3e 16kzte2 bwri71 os2uqc x2sjei 1ei8zq9 38srhk 9g8t4n yfu5f1 lsya0 52yp9s",
   "starter-tableau": "1gy9098 51t0v0 yyry20 x1c8vb i9qkup h1v7a3 9xwrek wtj8xx 46mvrv 1dx357m nmzufe rj8dea",
-  "starter-duo": "1d61tog 1w20u7s 1nv4yl 74sctn wbypa9 1kzbwx4 1n1r62x cw5rma 1744s93 1wo4xzj 1u53fb 1rglac8",
+  "starter-duo": "14h38hm yl8aia 2fyrg7 4rf5xh 1ckocyj 1ytoyq 16xcuqr qgl5vw gm45lt 1g503bd foa4pd 1kaang2",
 };
