@@ -149,9 +149,10 @@ export function measureTop() {
   const lines = [];
   for (const t of controls.map(top).sort((a, b) => a - b)) if (!lines.length || t - lines[lines.length - 1] > 14) lines.push(t);
   // Sentences between the title and the list (a hint, a beta line, an explainer), not the words inside a control or tile.
+  // An empty list's own message (.rp-state) stands where the list is: every list is empty on 1 January.
   const NOTE = "p, .rp-hint, [role=status], [role=note], .rp-notice, .rp-banner";
   const notes = [...main.querySelectorAll(NOTE)]
-    .filter(shown).filter(above).filter((e) => !e.closest("[data-on-your-website], .rp-page-header, button, [role=tab], label, .rp-menu, .rp-tile, .rp-tax-tile, .bk-tile, .rp-metric, .rp-board, .an-tiles"))
+    .filter(shown).filter(above).filter((e) => !e.closest("[data-on-your-website], .rp-page-header, .rp-state, button, [role=tab], label, .rp-menu, .rp-tile, .rp-tax-tile, .bk-tile, .rp-metric, .rp-board, .an-tiles"))
     .filter((e) => !e.parentElement?.closest(NOTE))
     .filter((e) => (e.innerText || "").trim().split(/\s+/).length >= 4);
   // A count shown twice above the list: a tile and a pill or tab with the same name and the same number.
