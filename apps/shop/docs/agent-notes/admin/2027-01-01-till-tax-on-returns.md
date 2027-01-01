@@ -6,7 +6,8 @@ Julian chose to count it. Before, every return showed those sales with no tax.
   the Sales tax answers at the shop's address. `saleTaxOf` gives one sale its tax. Only the `fairs` channel: a stockist sends its own
   tax, "Direct" sales say nothing about tax, and a sale in another currency was likely abroad. Each of those is a line under the return.
 - **Books at 5%.** With a rate for a kind of product, or a product sold without tax, each item needs to be known: `moneyRecords.ts readItemTax` matches stockroom items
-  to website products (`systemStatus/inventoryLink`). Products are read unless one rate was typed for everything. An item with no match counts at the full rate
+  to website products (`systemStatus/inventoryLink`). Products are read for
+  every shop that collects, also while one typed rate covers everything: the owner can clear it with the page open. An item with no match counts at the full rate
   and the return says so. The accountant gets the kinds from `reportsForBookkeeper`; the owner's Tax centre
   fills older copies once a visit (`catchUpBookkeeper`).
 - **A return keeps the rule it was sent with** and what each item in it was (`salesTaxReturns[key].inPersonTax`, null for none; `inPersonToKeep`).

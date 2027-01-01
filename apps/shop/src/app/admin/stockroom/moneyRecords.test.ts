@@ -51,19 +51,18 @@ describe("the money pages' service sales", () => {
 describe("what each item is, for the sales tax return", () => {
   const shop = (rates: object[], registered = true) => ({ location: { country: "Canada", state: "ON" }, taxes: { setup: { country: "CA", registered }, rates } });
   const hst = { country: "Canada", region: "Ontario", rate: "13" }, books = { country: "Canada", region: "Ontario", rate: "5", kinds: ["group:books"] };
-  it("is read from the matched products, unless one rate was typed for everything", async () => {
+  it("is read from the matched products, in a shop that collects tax", async () => {
     links.mockResolvedValue({ web: { _: "stock", v2: "stock-2" } });
     allBooks.mockResolvedValue([{ id: "web", taxGroup: "books" }, { id: "other" }]);
     settings.mockResolvedValue(shop([hst, books], false));
-    expect(await readItemTax(null)).toBeUndefined();
-    settings.mockResolvedValue(shop([hst, books]));
-    expect(await readItemTax({ settings: { inPersonTax: { rate: "13" } } })).toBeUndefined();
+    expect(await readItemTax()).toBeUndefined();
     expect(allBooks).not.toHaveBeenCalled();
-    expect(await readItemTax(null)).toEqual({ stock: { kind: "book", group: "group:books", taxed: true }, "stock-2": { kind: "book", group: "group:books", taxed: true } });
+    settings.mockResolvedValue(shop([hst, books]));
+    expect(await readItemTax()).toEqual({ stock: { kind: "book", group: "group:books", taxed: true }, "stock-2": { kind: "book", group: "group:books", taxed: true } });
   });
   it("is left out when it can't be read, and the page still opens", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     settings.mockRejectedValue(new Error("no"));
-    expect(await readItemTax(null)).toBeUndefined();
+    expect(await readItemTax()).toBeUndefined();
   });
 });

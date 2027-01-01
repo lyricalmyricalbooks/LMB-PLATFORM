@@ -79,14 +79,14 @@ async function readCardFees() {
 
 /**
  * What each stockroom item is for its tax, from the website product it is matched to. Read only where it changes a figure:
- * the shop collects sales tax and goes by its answers (one rate typed for everything needs none). It matters with a single
+ * the shop collects sales tax and its answers have a rate where it is. A rate typed for everything in person doesn't use
+ * it, but the owner can clear that rate with the page open, and the return must be right at once. It matters with a single
  * rate too, since a product can be sold without tax. Left out when it can't be read: those sales count at the full rate.
  */
-export async function readItemTax(taxCenter: Record<string, unknown> | null): Promise<ItemTax | undefined> {
+export async function readItemTax(): Promise<ItemTax | undefined> {
   try {
     const { adminApi } = await import("../api");
-    const rule = inPersonRule(await adminApi.getSettings(), taxCenter, SHOP_CURRENCY);
-    if (!rule || rule.flat) return undefined;
+    if (!inPersonRule(await adminApi.getSettings(), null, SHOP_CURRENCY)) return undefined;
     const { inventoryLinkApi } = await import("../inventoryLinkApi");
     const [links, products] = await Promise.all([inventoryLinkApi.links(), adminApi.getAllBooks({ includePrivate: false })]);
     return itemTaxOf(links, products);
@@ -96,6 +96,6 @@ export async function readItemTax(taxCenter: Record<string, unknown> | null): Pr
 /** The stockroom's records with the service sales and the card fees added. */
 export async function loadMoneyRecords(load: () => Promise<StockroomRecords> = stockroomApi.load): Promise<StockroomRecords> {
   const [records, sales, fees] = await Promise.all([load(), readServiceSales(), readCardFees()]);
-  const itemTax = await readItemTax(records.taxCenter);
+  const itemTax = await readItemTax();
   return { ...records, ...(itemTax ? { itemTax } : {}), ...(sales.length ? { serviceSales: sales } : {}), ...(fees.length ? { cardFees: fees } : {}) };
 }

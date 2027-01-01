@@ -1,7 +1,7 @@
 // Tax on till and fair sales, counted on the sales tax return (1 January 2027).
 import { describe, expect, it } from "vitest";
 import { taxSeasonFile } from "@stockroom/tax-season.js";
-import { inPersonTaxInUse, inPersonWords, itemTaxOf, withTaxInUse } from "./inPersonTax";
+import { inPersonTaxInUse, inPersonWords, itemTaxOf, withInPersonTax, withTaxInUse } from "./inPersonTax";
 import { salesTaxReturns, withFiled, withUnfiled } from "./salesTaxReturns";
 import { taxPosition } from "./salesTaxOwed";
 import { taxPeriodModel } from "./taxPeriods";
@@ -67,6 +67,13 @@ describe("the GST/HST return", () => {
     const own = (rate: string, included: boolean) => ({ settings: { inPersonTax: { rate, included } } });
     expect(lines(q3(input(ontario(), [row("mug", "a", 100), row("novel", "b", 100)], own("13", false))))).toMatchObject({ 101: 20000, 103: 2600 });
     expect(lines(q3(input(ontario(), [row("mug", "a", 100)], own("0", true))))).toMatchObject({ 101: 10000, 103: 0 });
+  });
+
+  it("is right as soon as a typed rate is cleared, with the page still open", () => {
+    // moneyRecords.ts reads what each item is even while the typed rate is in use, so it is there when the rate goes.
+    const rows = [row("novel", "b", 105), row("free", "c", 40)], tc = { settings: { inPersonTax: { rate: "13" } } };
+    expect(lines(q3(input(ontario(), rows, tc)))[103]).toBe(Math.round(14500 - 14500 / 1.13));
+    expect(lines(q3(input(ontario(), rows, withInPersonTax(tc, { rate: "", bookName: "", included: true }))))[103]).toBe(500);
   });
 
   it("uses the Quick Method's rates on them, and Quebec's two offices", () => {
