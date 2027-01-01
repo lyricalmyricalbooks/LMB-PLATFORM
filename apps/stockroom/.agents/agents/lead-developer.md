@@ -47,7 +47,7 @@ graph TD
 - Identify the domains touched: UI/UX, Backend/Storage, Financial math, Test coverage, or Release.
 
 ### Step 2: Delegate & Coordinate
-- Do the work yourself, following the matching domain skill. Use a subagent only for large, independent pieces or when the owner asks.
+- Do the work yourself, following the matching persona. Use a subagent only for large, independent pieces or when the owner asks.
 - Maintain seamless context handoffs across subtasks.
 
 ### Step 3: Code Synthesis
