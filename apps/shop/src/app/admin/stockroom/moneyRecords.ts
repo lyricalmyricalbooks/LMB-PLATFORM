@@ -14,7 +14,7 @@ import { membersAdmin, type MemberPayment } from "../membersApi";
 import { eventsAdmin } from "../eventsApi";
 import { rentalsAdmin } from "../rentalsApi";
 import { stockroomApi, type StockroomRecords } from "./stockroomData";
-import { inPersonRule, itemTaxOf, needsItems, type ItemTax } from "./inPersonTax";
+import { inPersonRule, itemTaxOf, type ItemTax } from "./inPersonTax";
 
 /** Bookings are read from this day on (before Bookings existed). */
 const FIRST_DAY = "2026-01-01T00:00:00.000Z";
@@ -79,14 +79,14 @@ async function readCardFees() {
 
 /**
  * What each stockroom item is for its tax, from the website product it is matched to. Read only where it changes a figure:
- * the shop collects sales tax and has a rate of its own for books, groceries or another kind. Left out when it can't be
- * read; the return then says which sales it counted at the full rate.
+ * the shop collects sales tax and goes by its answers (one rate typed for everything needs none). It matters with a single
+ * rate too, since a product can be sold without tax. Left out when it can't be read: those sales count at the full rate.
  */
 export async function readItemTax(taxCenter: Record<string, unknown> | null): Promise<ItemTax | undefined> {
   try {
     const { adminApi } = await import("../api");
     const rule = inPersonRule(await adminApi.getSettings(), taxCenter, SHOP_CURRENCY);
-    if (!rule || !needsItems(rule)) return undefined;
+    if (!rule || rule.flat) return undefined;
     const { inventoryLinkApi } = await import("../inventoryLinkApi");
     const [links, products] = await Promise.all([inventoryLinkApi.links(), adminApi.getAllBooks({ includePrivate: false })]);
     return itemTaxOf(links, products);

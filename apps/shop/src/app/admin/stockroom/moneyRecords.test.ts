@@ -51,10 +51,11 @@ describe("the money pages' service sales", () => {
 describe("what each item is, for the sales tax return", () => {
   const shop = (rates: object[], registered = true) => ({ location: { country: "Canada", state: "ON" }, taxes: { setup: { country: "CA", registered }, rates } });
   const hst = { country: "Canada", region: "Ontario", rate: "13" }, books = { country: "Canada", region: "Ontario", rate: "5", kinds: ["group:books"] };
-  it("is read from the matched products, only where a kind has its own rate", async () => {
+  it("is read from the matched products, unless one rate was typed for everything", async () => {
     links.mockResolvedValue({ web: { _: "stock", v2: "stock-2" } });
     allBooks.mockResolvedValue([{ id: "web", taxGroup: "books" }, { id: "other" }]);
-    for (const s of [shop([hst]), shop([hst, books], false)]) { settings.mockResolvedValue(s); expect(await readItemTax(null)).toBeUndefined(); }
+    settings.mockResolvedValue(shop([hst, books], false));
+    expect(await readItemTax(null)).toBeUndefined();
     settings.mockResolvedValue(shop([hst, books]));
     expect(await readItemTax({ settings: { inPersonTax: { rate: "13" } } })).toBeUndefined();
     expect(allBooks).not.toHaveBeenCalled();

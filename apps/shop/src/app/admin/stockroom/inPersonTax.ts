@@ -81,7 +81,7 @@ export const needsItems = (rule: InPersonRule) => !rule.flat && ratesUseKinds(ru
 /** The part a return keeps; `sold` are the items its till and fair sales were of. */
 export function inPersonToKeep(tax: InPersonTax | null, sold: readonly string[]): SentInPerson | null {
   if (!tax) return null;
-  return needsItems(tax.rule) ? { ...tax.rule, items: Object.fromEntries(sold.map((id) => [id, tax.items?.[id] || null])) } : tax.rule;
+  return !tax.rule.flat ? { ...tax.rule, items: Object.fromEntries(sold.map((id) => [id, tax.items?.[id] || null])) } : tax.rule;
 }
 
 /** A sent return's tax read back. An item it never had (a sale written down late) goes by what it is now. */

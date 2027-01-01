@@ -35,6 +35,14 @@ describe("the GST/HST return", () => {
     expect(m.rates.reduce((n, x) => n + x.orders, 0)).toBe(3);
   });
 
+  it("leaves a product sold without tax out in a shop with a single rate, also once that return is sent", () => {
+    const one = ontario(); one.taxes.rates = one.taxes.rates.slice(0, 1);
+    const rows = [row("free", "c", 113), row("mug", "a", 113)], r = q3(input(one, rows));
+    expect(lines(r)).toMatchObject({ 101: 21300, 103: 1300 });
+    const sent = JSON.parse(JSON.stringify(withFiled(null, r, "", "2026-10-20T12:00:00Z")));
+    expect(q3({ ...input(one, rows, sent), inPerson: inPersonTaxInUse(one, sent, "CAD") })).toMatchObject({ netCents: 1300, changedCents: 0 });
+  });
+
   it("counts an item nobody matched to a product at the full rate, and says so", () => {
     const i = input(ontario(), [row("loose", "d", 113)]);
     expect(lines(q3(i))).toMatchObject({ 103: 1300 });
