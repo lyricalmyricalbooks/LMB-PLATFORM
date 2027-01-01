@@ -51,7 +51,7 @@ function drawSite(doc, box, { site, name, address, french, country }) {
   const query = new URLSearchParams({ embed: "1", starter: site.id, ...(site.style ? { style: site.style } : {}), ...(name ? { name } : {}), ...(country === "US" ? { country } : {}), ...(french ? { lang: "fr" } : {}) });
   const make = (tag, props = {}) => Object.assign(doc.createElement(tag), props);
   const win = make("div", { className: "window" }), bar = make("span", { textContent: address || name }), page = make("div", { className: "window-page" });
-  const picture = make("img", { alt: "", src: `/control/pictures/${site.id}-${site.style}.jpg` });
+  const picture = make("img", { alt: "", src: `/control/pictures/${site.id}-${site.style}.webp` });
   picture.addEventListener("error", () => picture.remove());
   const frame = make("iframe", { title: name || site.name, tabIndex: -1 });
   const fit = () => { const scale = page.clientWidth / 1280; if (scale) Object.assign(frame.style, { transform: `scale(${scale})`, height: `${Math.ceil(page.clientHeight / scale)}px` }); };

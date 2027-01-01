@@ -11,15 +11,15 @@ test("every starter and every style has a picture and a colour, its own style fi
     assert.equal(Object.keys(PICTURES[starter.id])[0], starter.styles[0].id, starter.id);
     for (const { id } of starter.styles) {
       assert.match(PICTURES[starter.id][id], /^#[0-9a-f]{6}$/);
-      assert.ok(existsSync(new URL(`../apps/shop/public/starters/thumbs/${starter.id}-${id}.jpg`, import.meta.url)), `${starter.id}-${id}`);
+      assert.ok(existsSync(new URL(`../apps/shop/public/starters/thumbs/${starter.id}-${id}.webp`, import.meta.url)), `${starter.id}-${id}`);
     }
   }
 });
 
 test("a shop's picture: its starter in its style, the starter's own style when none is kept, none for another look", () => {
-  assert.deepEqual(pictureOf({ starter: "aurel-editorial", style: "night" }), { src: "/control/pictures/aurel-editorial-night.jpg", paper: "#141311", ink: "#ffffff" });
-  assert.equal(pictureOf({ starter: "aurel-editorial", style: null }).src, "/control/pictures/aurel-editorial-cobalt.jpg");
-  assert.equal(pictureOf({ starter: "aurel-editorial", style: "constructor" }).src, "/control/pictures/aurel-editorial-cobalt.jpg");
+  assert.deepEqual(pictureOf({ starter: "aurel-editorial", style: "night" }), { src: "/control/pictures/aurel-editorial-night.webp", paper: "#141311", ink: "#ffffff" });
+  assert.equal(pictureOf({ starter: "aurel-editorial", style: null }).src, "/control/pictures/aurel-editorial-cobalt.webp");
+  assert.equal(pictureOf({ starter: "aurel-editorial", style: "constructor" }).src, "/control/pictures/aurel-editorial-cobalt.webp");
   for (const website of [null, undefined, {}, { starter: "my-own" }, { starter: "constructor" }]) assert.equal(pictureOf(website), null);
 });
 

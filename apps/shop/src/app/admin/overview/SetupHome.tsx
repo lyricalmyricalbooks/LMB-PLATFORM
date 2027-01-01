@@ -12,7 +12,7 @@ const LiveShop = lazy(() => import("./LiveShop").then((m) => ({ default: m.LiveS
 const ICONS: Record<Exclude<SetupTileId, "website">, LucideIcon> = { product: Package, service: CalendarPlus, pay: CreditCard, delivery: Truck, hours: CalendarDays, address: Globe };
 
 /** A starter's phone picture (scripts/starter-thumbs.mjs makes them beside the cards' pictures). */
-export const phoneShot = (id: string, base: string = import.meta.env.BASE_URL || "/") => `${base.replace(/\/?$/, "/")}starters/phones/${id}.jpg`;
+export const phoneShot = (id: string, base: string = import.meta.env.BASE_URL || "/") => `${base.replace(/\/?$/, "/")}starters/phones/${id}.webp`;
 
 /** The website's name as the owner chose it: "Slow Season, Terracotta" (pure). */
 export function websiteName(look: { theme: string; style?: string | null } | null | undefined, starters?: StarterChoice): string {
