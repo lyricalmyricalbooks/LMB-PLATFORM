@@ -45,4 +45,5 @@ export const TOBIN_FRENCH: Record<string, string> = {
   "A drawing of a small orange bag with a top handle": "Dessin d’un petit sac orange à poignée",
   "Add to bag": "Ajouter au panier",
   "What's new, by colour. Unsubscribe whenever you like.": "Les nouveautés, par couleur. Désabonnez-vous quand vous voulez.",
+  "A small shop,\nsorted by colour": "Une petite boutique,\nclassée par couleur",
 };

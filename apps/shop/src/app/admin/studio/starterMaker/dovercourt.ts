@@ -12,13 +12,13 @@ const SIZES = ["XS", "S", "M", "L", "XL"], ONE = ["One size"];
 
 export const DOVERCOURT: Recipe = {
   id: "starter-wardrobe", name: "Wardrobe", brand: "Dovercourt",
-  mood: "For a fashion label: your photos edge to edge, small plain type, and rows of clothes on people",
-  bestFor: ["Clothing labels", "Small collections", "Shops with their own photography"],
+  mood: "Your pictures edge to edge, small plain type and wide rows of things in colour",
+  bestFor: ["Two photos side by side", "Six across", "Seasonal news"],
   colours: { paper: "#ffffff", ink: "#111111", soft: "#efedea", muted: "#5f5c59", line: "#d5d2ce", accent: "#111111", onAccent: "#ffffff", footer: "#97d6a8", onFooter: "#111111", footerMuted: "#234a30" },
   fonts: { heading: "Archivo", headingWeight: 600, body: "Archivo" },
   frame: { header: ["rail"], product: ["mosaic"], card: [""], shop: ["staggered"], footer: ["signup"], bag: ["bottom"] },
   shape: { corners: 0, photo: "3:4", columns: 4 },
-  notice: "Free delivery over $150", shopHeading: "All clothing", shopIntro: "",
+  notice: "New things every few weeks", shopHeading: "Everything", shopIntro: "",
   products: [
     p("Oversized blazer, mint", "mint-blazer", "Tailoring", 345, "Mint", SIZES, "Oversized", "Single-breasted, one button, with a dropped shoulder and flap pockets. Marta is 178 cm and wears a small.", "68% viscose, 28% linen, 4% elastane. Lined."),
     p("Flared trousers, mint", "mint-trousers", "Tailoring", 210, "Mint", SIZES, "Regular", "Flat front, side pockets and a slight flare from the knee. The hem comes unfinished at 86 cm so it can be taken up.", "68% viscose, 28% linen, 4% elastane"),
@@ -37,30 +37,56 @@ export const DOVERCOURT: Recipe = {
     p("Silk square, white line", "white-scarf", "Accessories", 72, "White print", ONE, "One size", "70 by 70 cm with a hand-rolled edge. The line print is drawn off-centre, so it folds differently each way.", "100% silk twill"),
     p("Oval sunglasses, brown", "brown-glasses", "Accessories", 120, "Brown", ONE, "One size", "Thin metal frame, 48 mm lenses. Category 3 tint. Comes with a cotton pouch.", "Stainless steel, CR-39 lenses"),
   ],
+  // Sold as any shop: a few of its own drawings beside other starters', in four plain categories.
+  mix: [
+    ["starter-wardrobe", "Oversized blazer, mint", "To wear"], ["starter-wardrobe", "Cropped trousers, white", "To wear"], ["starter-wardrobe", "Sleeveless knit top, taupe", "To wear"], ["starter-wardrobe", "Wide knit trousers, cream", "To wear"], ["starter-wardrobe", "Seamless leggings, rose", "To wear"], ["starter-toolroom", "Straw hat", "To wear"],
+    ["starter-wardrobe", "Silk square, black stripe", "Accessories"], ["starter-wardrobe", "Oval sunglasses, red", "Accessories"], ["starter-wardrobe", "Silk square, white line", "Accessories"], ["starter-wardrobe", "Oval sunglasses, brown", "Accessories"],
+    ["starter-homeware", "Speckled tumbler", "At home"], ["starter-homeware", "Tall vase", "At home"], ["starter-workshop", "Breakfast bowl", "At home"], ["juniper-slow-season", "Dark cups, set of three", "At home"],
+    ["starter-salon", "Gift card, $100", "Gifts"], ["starter-salon", "Travel set, three bottles", "Gifts"], ["juniper-catalogue", "Sketchbook, green", "Gifts"], ["starter-toolroom", "Echeveria", "Gifts"],
+  ],
   pages: {
     heroPage: [
-      { type: "PhotoOpeningSection", settings: { layout: "pair", eyebrow: "", title: "The linen suit, in mint and white", body: "", ctaText: "Shop tailoring", ctaUrl: "/collections/tailoring", secondaryCtaText: "Shop everything", secondaryCtaUrl: "/collections/all", captionLeft: "", captionRight: "", imageUrl: at("suits-back"), imageAlt: "A drawing of a person in a white suit on a lilac tile", secondImageUrl: at("suits-front"), secondImageAlt: "A drawing of a person in a mint green suit on a green tile" } },
-      plainRow("New this week", "All clothing", "/collections/all", { productSource: "all", productLimit: 6, productLimitMobile: 4, columnsDesktop: 6 }),
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "Scarves and sunglasses", subtitle: "Two silk squares and two tints, from $72", linkUrl: "/collections/accessories", imageUrl: at("scarves") }] } },
-      plainRow("Knitwear", "All knitwear", "/collections/knitwear", { productSource: "category", productCategory: "Knitwear", productLimit: 4, columnsDesktop: 4, leadImageUrl: at("knits"), leadImageAlt: "Two drawn people in matching knit tops and wide trousers, one taupe and one cream", leadLinkUrl: "/collections/knitwear", leadSide: "right" }),
-      plainRow("Activewear", "All activewear", "/collections/activewear", { productSource: "category", productCategory: "Activewear", productLimit: 4, columnsDesktop: 4 }),
+      { type: "PhotoOpeningSection", settings: { layout: "pair", eyebrow: "", title: "Something new, in mint and white", body: "", ctaText: "See what to wear", ctaUrl: "/collections/to-wear", secondaryCtaText: "Shop everything", secondaryCtaUrl: "/collections/all", captionLeft: "", captionRight: "", imageUrl: at("suits-back"), imageAlt: "A drawing of a person in white on a lilac tile", secondImageUrl: at("suits-front"), secondImageAlt: "A drawing of a person in mint green on a green tile" } },
+      plainRow("New this week", "Everything", "/collections/all", { productSource: "all", productLimit: 6, productLimitMobile: 4, columnsDesktop: 6 }),
+      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "The small things", subtitle: "Silk squares and sunglasses, from $72", linkUrl: "/collections/accessories", imageUrl: at("scarves") }] } },
+      plainRow("To wear", "Everything to wear", "/collections/to-wear", { productSource: "category", productCategory: "To wear", productLimit: 4, columnsDesktop: 4, leadImageUrl: at("knits"), leadImageAlt: "Two drawn people in matching tops and trousers, one taupe and one cream", leadLinkUrl: "/collections/to-wear", leadSide: "right" }),
+      plainRow("At home", "All at home", "/collections/at-home", { productSource: "category", productCategory: "At home", productLimit: 4, columnsDesktop: 4 }),
       { type: "FAQSection", settings: { layout: "ruled", title: "Sizing, delivery and returns", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
-        { question: "What size are the models wearing?", answer: "Both are 178 cm and wear a small in everything. The blazers are cut two sizes wide, so take your usual size." },
+        { question: "How do I choose a size?", answer: "Each product page says how it fits. If you're between two, write to us and we'll help." },
         { question: "How long does delivery take?", answer: "Two to four working days, or five to eight to another country. It's free over $150 and $12 below that." },
-        { question: "How do returns work?", answer: "You have 30 days. Print the label from your order email and drop the parcel at any post office. We refund you within three days of getting it back." },
-        { question: "Can the knits go in the machine?", answer: "Yes, at 30 degrees in a net bag. Dry them flat or they'll grow." } ] } },
+        { question: "How do returns work?", answer: "You have 30 days. Print the label from your order email and drop the parcel at any post office." },
+        { question: "Do you wrap gifts?", answer: "Yes. Ask in the order notes and it costs nothing." } ] } },
     ],
     "page:about": [
-      { type: "PageContentSection", settings: { design: "half", titleOverride: "Five people above a hardware shop", showTitle: true, showBody: true, imageUrl: at("knits-back"), imageAlt: "A drawing of two people in knit tops and wide trousers", photoInside: true } },
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Five people and one long table", showTitle: true, showBody: true, imageUrl: at("knits-back"), imageAlt: "A drawing of two people in matching cream and taupe", photoInside: true } },
     ],
     "page:contact": [
-      { type: "ContactFormSection", settings: { layout: "photo", title: "Send us a message", subtitle: "Have your order number ready, it's in your confirmation email. We answer on weekdays, usually the same day.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "Try it on: 12 Mill Street, Thursday to Saturday, 11 to 6.", imageUrl: at("suits-front"), imageAlt: "A drawing of a person in a mint green suit", photoInside: true } },
+      { type: "ContactFormSection", settings: { layout: "photo", title: "Send us a message", subtitle: "Have your order number ready if you have one. We answer on weekdays, usually the same day.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "Come and see us: 12 Mill Street, Thursday to Saturday, 11 to 6.", imageUrl: at("suits-front"), imageAlt: "A drawing of a person in mint green", photoInside: true } },
     ],
     "page:shipping-returns": [
       { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("white-scarf"), imageAlt: "A drawing of a person in a white scarf", bodyRows: "lines", rowHeads: "plain", photoInside: true } },
     ],
   },
   starterPages: ["about", "shipping", "contact"],
+  bookings: {
+    notice: "Booking is open. Pick a time online",
+    pages: {
+      heroPage: [
+        { type: "PhotoOpeningSection", settings: { layout: "pair", eyebrow: "", title: "Book a visit with us", body: "", ctaText: "Book a time", ctaUrl: "/book", secondaryCtaText: "Ask us something", secondaryCtaUrl: "/page/contact", captionLeft: "", captionRight: "", imageUrl: at("suits-back"), imageAlt: "A drawing of a person in white on a lilac tile", secondImageUrl: at("suits-front"), secondImageAlt: "A drawing of a person in mint green on a green tile" } },
+        { type: "ServiceMenuSection", settings: { design: "columns", eyebrow: "", align: "left", showDescription: false, title: "What you can book" } },
+        { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "Bring a friend", subtitle: "There's room for two, or a small group", linkUrl: "/book", imageUrl: at("scarves") }] } },
+        { type: "BookTimeSection", settings: { design: "photos", eyebrow: "", align: "left", title: "Pick a time" } },
+        { type: "FAQSection", settings: { layout: "ruled", title: "Before you book", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
+          { question: "How long should I allow?", answer: "Each time shows how long it takes. Come a few minutes early if you can." },
+          { question: "Can I change my time?", answer: "Yes. Use the link in your confirmation, up to a day before." },
+          { question: "Do I need to bring anything?", answer: "No. Just yourself, and any questions." } ] } },
+        { type: "BookingHoursSection", settings: { design: "plain", eyebrow: "", align: "left" } },
+      ],
+      "page:about": [
+        { type: "PageContentSection", settings: { design: "half", titleOverride: "Five people and one long table", showTitle: true, showBody: true, imageUrl: at("knits-back"), imageAlt: "A drawing of two people in matching cream and taupe", photoInside: true } },
+      ],
+    },
+  },
   extra: { ...POLISHED, cartDrawerDesign: "tray", pageTitleUppercase: false, hideNewsletter: false, footerCardRadius: 0, pageTitleSizePx: 34, pageTitleSizePxMobile: 28, catalogHeadingSize: 34, catalogHeadingSizeMobile: 28, navShopLink: "link", headerActionsAsWords: true, wordmarkStyle: "two-part", wordmarkSize: 1.8, wordmarkWeight: "700", showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false,  showCollectionMeta: false, showCardSwatches: false, showCardHoverPhoto: true, showQuickView: false, announcementBg: "#97d6a8", announcementColor: "#111111", pdpTitleSize: 26, pdpPriceSize: 18, pdpDescSize: 16, pdpSwatchSize: 28, cardTitleSize: 15, cardTitleWeight: "400", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 15, navLinkWeight: "400", navLinkOpacity: 1,
     pageGridSide: 28, pageGridSpace: 96, productImageLayout: "stack", utilityPagesDesign: "open" },
 };

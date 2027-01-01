@@ -1192,6 +1192,11 @@
   ],
   "starter-riso": [
     {
+      "version": 4,
+      "date": "2027-01-01",
+      "note": "Now suits any kind of shop: a wider mix of sample products, plainer words, and its own pages for a shop that only takes bookings."
+    },
+    {
       "version": 3,
       "date": "2026-12-31",
       "note": "The sample pictures are now drawings instead of photographs. Your own pictures are not touched."
@@ -1208,6 +1213,11 @@
     }
   ],
   "starter-mural": [
+    {
+      "version": 4,
+      "date": "2027-01-01",
+      "note": "Now suits any kind of shop: a wider mix of sample products, plainer words, and its own pages for a shop that only takes bookings."
+    },
     {
       "version": 3,
       "date": "2026-12-31",
@@ -1226,6 +1236,11 @@
   ],
   "starter-spectrum": [
     {
+      "version": 3,
+      "date": "2027-01-01",
+      "note": "Now suits any kind of shop: a wider mix of sample products, plainer words, and its own pages for a shop that only takes bookings."
+    },
+    {
       "version": 2,
       "date": "2026-12-30",
       "note": "Your shop's name now runs edge to edge across the top, and the footer is a set of coloured tiles."
@@ -1237,6 +1252,11 @@
     }
   ],
   "starter-roster": [
+    {
+      "version": 3,
+      "date": "2027-01-01",
+      "note": "Now suits any kind of shop: a wider mix of sample products, plainer words, and its own pages for a shop that only takes bookings."
+    },
     {
       "version": 2,
       "date": "2026-12-30",
@@ -1262,6 +1282,11 @@
   ],
   "starter-duo": [
     {
+      "version": 3,
+      "date": "2027-01-01",
+      "note": "Now suits any kind of shop: a wider mix of sample products, plainer words, and its own pages for a shop that only takes bookings."
+    },
+    {
       "version": 2,
       "date": "2026-12-30",
       "note": "The menu and the bag now sit in a bar at the bottom of the screen, and the footer has a picture beside large words."
@@ -1273,6 +1298,11 @@
     }
   ],
   "starter-photobooks": [
+    {
+      "version": 4,
+      "date": "2027-01-01",
+      "note": "Now suits any kind of shop: a wider mix of sample products, plainer words, and its own pages for a shop that only takes bookings."
+    },
     {
       "version": 3,
       "date": "2026-12-31",
@@ -1290,6 +1320,11 @@
     }
   ],
   "starter-denim": [
+    {
+      "version": 4,
+      "date": "2027-01-01",
+      "note": "Now suits any kind of shop: a wider mix of sample products, plainer words, and its own pages for a shop that only takes bookings."
+    },
     {
       "version": 3,
       "date": "2026-12-31",

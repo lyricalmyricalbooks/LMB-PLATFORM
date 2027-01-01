@@ -300,12 +300,11 @@ export function withStyle<T>(theme: T, styleId?: string | null): T {
   const style = styles.find((s) => s.id === styleId);
   if (!style || style === styles[0]) return theme;
   const patch = style.sections || {};
-  const sections: Record<string, any[]> = {};
-  for (const [page, list] of Object.entries((t.content?.sections || {}) as Record<string, any[]>)) {
-    sections[page] = Array.isArray(list)
-      ? (style.recolour ? recolourSections(list, style.recolour) : list).map((s: any) => (patch[s?.type] ? { ...s, settings: { ...(s.settings || {}), ...patch[s.type] } } : s))
-      : list;
-  }
+  const recoloured = (pages: Record<string, any[]>) => Object.fromEntries(Object.entries(pages).map(([page, list]) => [page, Array.isArray(list)
+    ? (style.recolour ? recolourSections(list, style.recolour) : list).map((s: any) => (patch[s?.type] ? { ...s, settings: { ...(s.settings || {}), ...patch[s.type] } } : s))
+    : list]));
+  const sections = recoloured(t.content?.sections || {});
+  const bookings = t.content?.bookings ? { bookings: { ...t.content.bookings, sections: recoloured(t.content.bookings.sections) } } : {};
   // The look's Website font (`font`) wins over Body font on the shop, so a style that brings its own body font moves
   // the Website font with it; otherwise the style's body font never shows.
   const bodyFont = (style.global as any)?.bodyFont;
@@ -315,7 +314,7 @@ export function withStyle<T>(theme: T, styleId?: string | null): T {
     styleId: style.id,
     styleName: style.name,
     global: { ...(t.global || {}), ...(style.global || {}) },
-    content: t.content ? { ...t.content, sections } : t.content,
+    content: t.content ? { ...t.content, sections, ...bookings } : t.content,
   } as T;
 }
 

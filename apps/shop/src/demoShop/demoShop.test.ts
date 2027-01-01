@@ -105,8 +105,17 @@ describe("the booking starters show their own price list and team", () => {
       expect(books.length, starter).toBeGreaterThanOrEqual(4);
       for (const b of books) {
         expect(b.title, starter).not.toMatch(/example|sample/i);
-        expect(b.photos[0].url, starter).toMatch(new RegExp(`^/demo/starters/${PHOTOS[starter]}/`));
+        // Both sell a mix of things, so their pictures come from several sample shops.
+        expect(b.photos[0].url, starter).toMatch(/^\/demo\/starters\//);
       }
+    }
+  });
+});
+
+describe("a starter shown as a services shop", () => {
+  it("never keeps a products sample, so Homeware and Photo books show their bookings website", () => {
+    for (const starter of ["starter-homeware", "starter-photobooks"]) {
+      expect(demoChoice({ starter, kind: "services" }).sells, starter).toBe("studio");
     }
   });
 });

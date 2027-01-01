@@ -182,7 +182,8 @@ describe("every starter website, part by part", () => {
         if (!shopDrawingUrl(d)) known.add("showDrawing"); // The corner drawing is the shop's own, once it has one.
         const works = async (f: any, now: any, make: (v: any) => any) => {
           const values = f.kind === "select" ? f.options.map((o: any) => o.value) : f.kind === "toggle" ? [!now, !!now]
-            : f.kind === "range" || f.kind === "number" ? [f.min ?? 0, f.max ?? 40, ((f.min ?? 0) + (f.max ?? 40)) / 2] : [1, 2, 3, 4].map(() => fill(f));
+            : f.kind === "range" || f.kind === "number" ? [f.min ?? 0, f.max ?? 40, ((f.min ?? 0) + (f.max ?? 40)) / 2]
+            : f.kind === "category" ? [...new Set(shop.books.flatMap((b: any) => b.categories || []))] : [1, 2, 3, 4].map(() => fill(f)); // every category, so chance never picks only the one already set
           if (values[0] === undefined) return true;
           for (const v of values) if (await draw({ ...section, settings: make(v) }) !== base) return true;
           return false;

@@ -16,13 +16,13 @@ const BLUES = { Blue: "#5d83c4", Black: "#3a3b40", Ecru: "#e9dfc6" }, KNITS = { 
 export const ORDWAY: Recipe = {
   id: "starter-mural", name: "Mural", brand: "Ordway",
   mood: "Products from edge to edge: one wall of joined photos, big narrow letters and a row of choices you can't miss",
-  bestFor: ["Shops with a lot to show", "Photos of every kind", "Brands with a short, strong name"],
+  bestFor: ["A lot to show", "Photos edge to edge", "Short, strong names"],
   colours: { paper: "#e4e5e4", ink: "#131415", soft: "#d8dad9", muted: "#4d5051", line: "#131415", accent: "#a2341d", onAccent: "#ffffff", footer: "#131415", onFooter: "#ffffff", footerMuted: "#c9cccb" },
   fonts: { heading: "Saira Extra Condensed", headingWeight: 800, body: "Inter" },
   frame: { header: ["boxes"], product: ["panels"], card: [""], shop: ["wall"], footer: ["links"], bag: ["right"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
-  notice: "", shopHeading: "Everything we make", shopIntro: "Fourteen things, made to be worn together.",
-  sizeGuide: "Measure around the widest part of your chest.\n\nXS: 84 cm\nS: 90 cm\nM: 96 cm\nL: 104 cm\nXL: 112 cm\n\nBetween two sizes? Take the bigger one for a jacket and the smaller one for a jumper.",
+  notice: "", shopHeading: "Everything", shopIntro: "A few good things, picked to go together.",
+  sizeGuide: "XS: extra small\nS: small\nM: medium\nL: large\nXL: extra large\n\nBetween two sizes? Tell us and we will help you choose.",
   products: [
     p("Denim jacket", "denim", JACKETS, 180, "13 oz cotton", "Straight, ends at the hip", "Stiff on the first day and yours by the end of the month. The pockets are deep enough for gloves.", {
       options: [colours(BLUES), { name: "Size", values: LETTERS }], swatches: { Colour: BLUES }, morePhotos: [at("denim2"), at("denim-black"), at("denim-ecru")], choicePhotos: { Blue: [at("denim")], Black: [at("denim-black")], Ecru: [at("denim-ecru")] }, soldOutChoices: ["XL"], goesWith: ["Mint trousers", "Boots"] }),
@@ -41,16 +41,23 @@ export const ORDWAY: Recipe = {
     p("Hoodie", "hoodie", TOPS, 98, "Brushed cotton", "Roomy", "Soft on the inside, and the hood is lined so it holds its shape.", { goesWith: ["Skirt", "Beanie"] }),
     p("Backpack", "pack", EXTRAS, 125, "Waxed cotton", "18 litres", "Fits a laptop, a lunch and a jumper, in that order.", { options: [], goesWith: ["Duffel", "Zip jacket"] }),
   ],
+  // Sold as any shop: some of its own drawings beside other starters', in four plain categories.
+  mix: [
+    ["starter-mural", "Denim jacket", "Just in"], ["juniper-catalogue", "Large notebook, blue", "Just in"], ["starter-larder", "Cinnamon knots, box of 6", "Just in"], ["starter-mural", "Duffel", "Just in"],
+    ["starter-mural", "Rib jumper", "Favourites"], ["starter-workshop", "Ribbed mug", "Favourites"], ["starter-toolroom", "Echeveria", "Favourites"], ["starter-mural", "Quilted jacket", "Favourites"],
+    ["juniper-slow-season", "Glass candle", "Gifts"], ["starter-mural", "Backpack", "Gifts"], ["starter-mural", "Boots", "Gifts"], ["starter-salon", "Everyday shampoo", "Gifts"],
+    ["starter-mural", "Beanie", "Everyday"], ["juniper-catalogue", "Pencils, pack of 6", "Everyday"], ["starter-mural", "Boxy tee", "Everyday"], ["starter-larder", "Country sourdough", "Everyday"],
+  ],
   pages: {
     heroPage: [
-      { type: "ProductShowcaseGridSection", settings: { gridStyle: "wall", title: "Made to be worn together", note: "Every piece goes with every other. Start anywhere.", linkText: "See everything", linkUrl: "/collections/all", wordsAfter: 4, firstLarge: true, showBar: true, showPick: true, productSource: "all", productLimit: 12, columnsDesktop: 4, columnsMobile: 2, overlayOpacity: 0, paddingTop: 0, paddingBottom: 0, mobilePaddingTop: 0, mobilePaddingBottom: 0 } },
+      { type: "ProductShowcaseGridSection", settings: { gridStyle: "wall", title: "Good things, side by side", note: "A bit of everything we do. Start anywhere.", linkText: "See everything", linkUrl: "/collections/all", wordsAfter: 4, firstLarge: true, showBar: true, showPick: true, productSource: "all", productLimit: 12, columnsDesktop: 4, columnsMobile: 2, overlayOpacity: 0, paddingTop: 0, paddingBottom: 0, mobilePaddingTop: 0, mobilePaddingBottom: 0 } },
     ],
     productPage: [
       { type: "ProductMainSection", settings: {} },
       { type: "ProductRelatedSection", settings: {} },
     ],
   },
-  shelves: [JACKETS, TOPS, BOTTOMS, EXTRAS],
+  shelves: ["Just in", "Favourites", "Gifts", "Everyday"],
   starterPages: ["about", "shipping", "contact"],
   menus: {
     regions: { productReviewsVisible: false },
@@ -58,12 +65,38 @@ export const ORDWAY: Recipe = {
     menus: {
       header: [],
       footer: [
-        { id: "footer-jackets", label: "Jackets", type: "url", value: "/collections/jackets", footerGroup: "explore" }, { id: "footer-tops", label: "Tops", type: "url", value: "/collections/tops", footerGroup: "explore" }, { id: "footer-bottoms", label: "Bottoms", type: "url", value: "/collections/bottoms", footerGroup: "explore" }, { id: "footer-accessories", label: "Accessories", type: "url", value: "/collections/accessories", footerGroup: "explore" },
+        { id: "footer-new", label: "Just in", type: "url", value: "/collections/just-in", footerGroup: "explore" }, { id: "footer-favourites", label: "Favourites", type: "url", value: "/collections/favourites", footerGroup: "explore" }, { id: "footer-gifts", label: "Gifts", type: "url", value: "/collections/gifts", footerGroup: "explore" }, { id: "footer-everyday", label: "Everyday", type: "url", value: "/collections/everyday", footerGroup: "explore" },
         { id: "footer-page-demo-shipping-returns", label: "Delivery and returns", type: "page", value: "shipping-returns", footerGroup: "help" }, { id: "footer-track", label: "Track order", type: "url", value: "/track", footerGroup: "help" },
         { id: "footer-page-demo-about", label: "About", type: "page", value: "about", footerGroup: "connect" }, { id: "footer-page-demo-contact", label: "Contact", type: "page", value: "contact", footerGroup: "connect" },
       ],
     },
     footerGroups: [{ id: "explore", heading: "" }, { id: "help", heading: "" }, { id: "connect", heading: "" }],
+  },
+  bookings: {
+    notice: "",
+    pages: {
+      heroPage: [
+        { type: "ImageCollageSection", settings: { layout: "tiles", pageTop: true, title: "", paddingTop: 0, paddingBottom: 0, mobilePaddingTop: 0, mobilePaddingBottom: 0, items: [
+          { title: "Time with\nus", linkUrl: "/book", tileColor: "#a2341d", tileTextColor: "#ffffff" },
+          { imageUrl: "/starters/wabash/clear/class.webp", title: "Classes", linkUrl: "/book", alt: "A drawing of someone teaching at a board" },
+          { imageUrl: "/starters/palmerston/clear/room.webp", title: "Visits", linkUrl: "/book", alt: "A drawing of two armchairs and a lamp" },
+          { imageUrl: "/starters/wabash/clear/pair.webp", title: "Lessons", linkUrl: "/book", alt: "A drawing of two people in aprons" },
+          { imageUrl: "/starters/tarlow/kit.jpg", title: "Gifts", linkUrl: "/book", alt: "A drawing of a gift box" },
+          { title: "Pick a\ntime", caption: "Book a time", linkUrl: "/book", tileColor: "#131415", tileTextColor: "#ffffff" },
+          { imageUrl: "/starters/palmerston/clear/mirror.webp", title: "Appointments", linkUrl: "/book", alt: "A drawing of someone looking in a round mirror" },
+          { imageUrl: "/starters/pellerin/two.jpg", title: "Days out", linkUrl: "/book", alt: "A drawing of two people with backpacks" } ] } },
+        { type: "ServiceMenuSection", settings: { design: "columns", eyebrow: "", align: "left", showDescription: false, title: "What you can book" } },
+        { type: "BookTimeSection", settings: { design: "photos", eyebrow: "", align: "left" } },
+        { type: "BookingHoursSection", settings: { design: "plain", eyebrow: "", align: "left" } },
+        { type: "FAQSection", settings: { layout: "ruled", title: "Before you book", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
+          { question: "Can I change my time?", answer: "Yes. Use the link in your confirmation, up to a day before." }, { question: "Do I need to bring anything?", answer: "No. Just yourself." }, { question: "Can someone else come instead of me?", answer: "Yes. Tell us their name in the notes." } ] } },
+      ],
+      "page:about": [
+        { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 720, photoHeightPhone: 320, paddingTop: 0, paddingBottom: 0, items: [{ title: "", imageUrl: "/starters/ordway/crew.webp", imageUrl__focalX: 50, imageUrl__focalY: 50, alt: "A drawing of four people side by side, on yellow" }] } },
+        { type: "PageContentSection", settings: { design: "story", wordsStart: "edge", titleOverride: "A few people and a lot of time for you", showTitle: true, showBody: true } },
+        { type: "BookTimeSection", settings: { design: "photos", eyebrow: "", align: "left" } },
+      ],
+    },
   },
   extra: {
     // Paid, unpaid and a form's mistake sit on the raised panel here, a little darker than the page.
@@ -79,7 +112,7 @@ export const ORDWAY: Recipe = {
     pdpStickyBar: false, showPdpTaxNote: false, showPdpWishlist: false, pdpShowBreadcrumb: false, pdpShowStock: false,
     relatedLook: "wall", relatedLimit: 2,
     hideNewsletter: true, hideFooterBrand: true, footerBigName: true, footerNameFit: true, footerNameLast: true, footerTextSize: 15, footerPaddingY: 64, footerPaddingYMobile: 44, showFooterAccentLine: true, footerAccentLineWidth: 2, footerAccentColor: "#e4e5e4", footerGroupHeadingsAccent: false, showFooterDividers: false, footerLinksAlign: "spread", footerColumnGap: 120, showPaymentBadges: false, showSocialInFooter: false, showFooterLegalHeading: false,
-    showNotFoundSearch: false, showNotFoundProducts: false, notFoundDesign: "large", page404: { pagePhotoPlace: "behind", pagePhotoUrl: at("lost"), pagePhotoUrl__focalX: 24, pagePhotoUrl__focalY: 50, pagePhotoAlt: "Someone kicking one leg up, on a pale blue wall" },
+    showNotFoundSearch: false, showNotFoundProducts: false, notFoundDesign: "large", page404: { pagePhotoPlace: "behind", pagePhotoUrl: at("lost"), pagePhotoUrl__focalX: 24, pagePhotoUrl__focalY: 50, pagePhotoAlt: "A drawing of someone kicking one leg up, on a pale blue wall" },
     cartDrawerShowExpress: false, cartDrawerQtyStyle: "line", cartDrawerShowCount: false, cartDrawerShowDeliveryNote: false, cartDrawerShowShippingPreview: false, cartDrawerShowCheckoutArrow: false, showFreeShipBar: false,
     showAnnouncement: false, showRecentlyViewed: false, cartDrawerItemTitleSize: 18, buttonColor: "#a2341d", buttonTextColor: "#ffffff", buttonHoverBgColor: "#131415", buttonHoverTextColor: "#ffffff",
   },

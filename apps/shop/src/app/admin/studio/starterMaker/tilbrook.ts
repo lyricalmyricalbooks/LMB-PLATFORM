@@ -11,8 +11,8 @@ const p = (title: string, file: string, category: string, price: number, descrip
 
 export const TILBROOK: Recipe = {
   id: "starter-homeware", name: "Homeware", brand: "Tilbrook",
-  mood: "For cups, bowls and things for the home: one large photo with your headline on its empty side, four products across, and lots of white",
-  bestFor: ["Homeware and tableware", "Small ranges", "Shops with good photos"],
+  mood: "One large picture with your headline on its empty side, four products across, and lots of white",
+  bestFor: ["Headline beside a photo", "Four across", "Lots of white"],
   colours: { paper: "#ffffff", ink: "#1f1613", soft: "#ebe7e1", muted: "#6b5f59", line: "#ddd6cf", accent: "#4d1812", onAccent: "#ffffff", footer: "#4d1812", onFooter: "#f3ece6", footerMuted: "#dcc9c0" },
   fonts: { heading: "Albert Sans", headingWeight: 400, body: "Albert Sans" },
   frame: { header: ["modern"], product: ["gallery"], card: ["line"], shop: [""], footer: ["signup"], bag: ["page"] },
@@ -32,13 +32,20 @@ export const TILBROOK: Recipe = {
     p("Walnut bowl", "walnut-bowls", BOWLS, 46, "Turned from one piece and finished with oil. Rub a little more in twice a year.", "20 cm across, 7 cm tall", "", "Walnut", { morePhotos: [at("table")] }),
     p("Round board", "board", SERVING, 54, "For bread, cheese or carrying four cups at once. One side is flat, the other has a lip.", "34 cm across, 2 cm thick", "", "Walnut", { morePhotos: [at("flatlay")] }),
   ],
+  // Sold as any shop: its own drawings beside other starters', in four plain categories.
+  mix: [
+    ["starter-homeware", "Clay tumbler", "Just in"], ["starter-homeware", "Tall vase", "Just in"], ["starter-homeware", "Breakfast bowl", "Just in"], ["starter-homeware", "Stoneware jug", "Just in"],
+    ["starter-residence", "Clay pendant lamp", "For home"], ["starter-residence", "Oak floor lamp", "For home"], ["starter-homeware", "Walnut bowl", "For home"], ["starter-homeware", "Round board", "For home"],
+    ["starter-homeware", "Pleated vase", "Gifts"], ["starter-homeware", "Teapot", "Gifts"], ["juniper-slow-season", "Glazed cup candle", "Gifts"], ["starter-salon", "Fig room diffuser", "Gifts"],
+    ["starter-homeware", "Dipped mug", "Everyday"], ["starter-homeware", "Speckled tumbler", "Everyday"], ["starter-homeware", "Pasta bowl", "Everyday"], ["juniper-catalogue", "Pocket notebook", "Everyday"], ["aurel-editorial", "Phone pouch, pink", "Everyday"], ["starter-salon", "Detangling brush", "Everyday"],
+  ],
   pages: {
     heroPage: [
-      { type: "PhotoOpeningSection", settings: { layout: "clear", linkStyle: "shop", height: "full", headingSize: 88, mobileHeadingSize: 48, phoneImageUrl: at("hero-phone"), textColor: "#1f1613", eyebrow: "", title: "Cups, bowls and vases we use ourselves", body: "", captionLeft: "", captionRight: "", ctaText: "Shop all", ctaUrl: "/collections/all", imageUrl: at("hero"), imageAlt: "A drawing of a tall vase of dark red leaves, a clay cup and a jug" } },
+      { type: "PhotoOpeningSection", settings: { layout: "clear", linkStyle: "shop", height: "full", headingSize: 88, mobileHeadingSize: 48, phoneImageUrl: at("hero-phone"), textColor: "#1f1613", eyebrow: "", title: "A few good things we use ourselves", body: "", captionLeft: "", captionRight: "", ctaText: "Shop all", ctaUrl: "/collections/all", imageUrl: at("hero"), imageAlt: "A drawing of a tall vase of dark red leaves, a clay cup and a jug" } },
       plainRow("New in", "See everything", "/collections/all", { headingSize: 40, mobileHeadingSize: 30, paddingTop: 88, mobilePaddingTop: 56, productSource: "all", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
       { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 980, items: [
-        { title: "Vases", imageUrl: at("dark"), alt: "A drawing of a vase of red leaves", linkUrl: "/collections/vases", tileTextColor: "#1f1613" },
-        { title: "Cups", imageUrl: at("stacks"), alt: "A drawing of stacked cups", linkUrl: "/collections/cups", tileTextColor: "#1f1613" } ] } },
+        { title: "Gifts", imageUrl: at("dark"), alt: "A drawing of a vase of red leaves", linkUrl: "/collections/gifts", tileTextColor: "#1f1613" },
+        { title: "Everyday", imageUrl: at("stacks"), alt: "A drawing of stacked cups", linkUrl: "/collections/everyday", tileTextColor: "#1f1613" } ] } },
       { type: "ProductShowcaseGridSection", settings: { gridStyle: "names", overlayOpacity: 0, headingSize: 40, mobileHeadingSize: 30, eyebrow: "", title: "On the shelf", linkText: "", linkUrl: "/collections/all", leadImageUrl: at("shelf"), leadImageAlt: "A drawing of cups, bowls, a jug and a teapot on three shelves", leadLinkUrl: "/collections/all", productSource: "manual", productSort: "picked", manualSlugs: "clay-tumbler, speckled-tumbler, dipped-mug, stoneware-jug, breakfast-bowl, pasta-bowl, walnut-bowl, teapot", productLimit: 8 } },
       { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 860, photoHeightPhone: 440, items: [{ title: "", imageUrl: at("flatlay"), alt: "A drawing of bowls, cups and boards seen from above", linkUrl: "" }] } },
       { type: "MulticolumnSection", settings: { cardStyle: "notes", paddingTop: 88, paddingBottom: 88, mobilePaddingTop: 56, mobilePaddingBottom: 56, title: "", subtitle: "", columns: 3, align: "left", items: [
@@ -47,7 +54,7 @@ export const TILBROOK: Recipe = {
         { title: "Breakages", body: "If something arrives broken, send us a photo and we post another one." } ] } },
     ],
   },
-  shelves: ["Cups", "Bowls and plates", "Vases", "Serving"],
+  shelves: ["Just in", "For home", "Gifts", "Everyday"],
   starterPages: ["about", "shipping", "contact"],
   // The sample shop's own: a real shop's reviews show, and its shop page has no photo until the owner picks one.
   menus: {
@@ -61,6 +68,27 @@ export const TILBROOK: Recipe = {
       ],
     },
     footerGroups: [{ id: "explore", heading: "" }, { id: "connect", heading: "" }],
+  },
+  bookings: {
+    notice: "Booking is open. Choose a day and a time",
+    pages: {
+      heroPage: [
+        { type: "PhotoOpeningSection", settings: { layout: "clear", linkStyle: "shop", height: "full", headingSize: 88, mobileHeadingSize: 48, phoneImageUrl: at("hero-phone"), textColor: "#1f1613", eyebrow: "", title: "Come and spend an hour with us", body: "", captionLeft: "", captionRight: "", ctaText: "Book a time", ctaUrl: "/book", imageUrl: at("hero"), imageAlt: "A drawing of a tall vase of dark red leaves, a clay cup and a jug" } },
+        { type: "ServiceMenuSection", settings: { eyebrow: "", align: "left", title: "What you can book", showDescription: false, headingSize: 40, mobileHeadingSize: 30 } },
+        { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 860, items: [
+          { title: "Visits", imageUrl: at("armchair"), alt: "A drawing of a leather armchair beside a stool with a cup", linkUrl: "/book", tileTextColor: "#1f1613" },
+          { title: "Classes", imageUrl: at("room"), alt: "A drawing of a wooden table with a vase and a clay cup", linkUrl: "/book", tileTextColor: "#1f1613" } ] } },
+        { type: "BookTimeSection", settings: { design: "photos", eyebrow: "", align: "left" } },
+        { type: "MulticolumnSection", settings: { cardStyle: "notes", paddingTop: 88, paddingBottom: 88, mobilePaddingTop: 56, mobilePaddingBottom: 56, title: "", subtitle: "", columns: 3, align: "left", items: [
+          { title: "Changing your time", body: "Use the link in your confirmation, up to a day before." },
+          { title: "Reminders", body: "We write to you the day before, so you don't have to remember." },
+          { title: "Running late", body: "Send us a message and we'll do our best to fit you in." } ] } },
+        { type: "BookingHoursSection", settings: { design: "plain", eyebrow: "", align: "left" } },
+      ],
+      "page:about": [
+        { type: "PageContentSection", settings: { design: "half", titleOverride: "We keep our days unhurried", showTitle: true, showBody: true, imageUrl: at("chair"), imageAlt: "A drawing of a wooden chair" } },
+      ],
+    },
   },
   extra: { sentenceWords: true, hideHeaderLine: true, pageWidth: "full", pageTitleSizePx: 88, pageTitleSizePxMobile: 48, pageTitleWeight: "400", pageTextWidthPx: 680, pageBodySize: "lg", pageShowEyebrow: false, pageShowRule: false, showFooterLegalHeading: false, utilityPagesDesign: "open", wordmarkWeight: 500, phoneHeaderBagOnly: true, pdpQtyBesideCta: true, pdpStickyBar: false, cartDrawerShowExpress: false, cartDrawerQtyStyle: "line", navGap: 32, pdpDeliveryLine: true, pdpDeliveryLink: "/page/shipping-returns", hideNewsletter: false, showNotFoundSearch: false, showNotFoundProducts: false, showPdpTaxNote: false, showPdpWishlist: false, pdpShowBreadcrumb: false, pdpShowStock: false, showCollectionMeta: false, showCatalogControls: false, shopControlsStyle: "plain", cartDrawerShowCount: false, cartDrawerShowDeliveryNote: false, cartDrawerShowShippingPreview: false, showFreeShipBar: false, cartDrawerShowCheckoutArrow: false, hideHeaderAccount: true, navShopLink: "only", showShopFilterBar: true, shopFilterBarLook: "words", shopFilterBarInStock: false, shopFilterBarCounts: false, showCategoryChips: false, pdpViewerButtonShape: "photo", footerLinksSpace: 192, footerColumnGap: 80, footerPaddingY: 112, footerPaddingYMobile: 72, showFooterAccentLine: false, showPaymentBadges: false, showSocialInFooter: false, footerTextSize: 17, pageTitleUppercase: false, showAnnouncement: false, pageGrid: true, productImageLayout: "grid", productDetailsLayout: "sections", pdpDescriptionFirst: true, pdpSwatchStyle: "photos", shopDrawingUrl: "/starters/drawings/branch.svg", shopDrawingOneColour: true, footerDrawing: true, footerDrawingSize: 760, notFoundDrawing: true, notFoundDesign: "large", mobileNavStyle: "icon", phoneMenuFullScreen: true, phoneMenuWord: true, phoneMenuFooterColours: true, phoneMenuLinkSize: 52, headerActionsAsWords: true, headerWordsSize: 17, headerRowHeight: 88, phoneMenuDrawing: true, showQuickView: false, contentWidthMode: "margins", contentSideMargin: 3, navCentred: true, transparentHeader: true, catalogHeadingSize: 88, catalogHeadingSizeMobile: 48, cardTitleSize: 17, cardTitleWeight: "400", cardPriceSize: 17, cardPriceWeight: "400", navLinkSize: 17, navLinkWeight: "400", navLinkOpacity: 1, pdpTitleSize: 64, pdpTitleSizeMobile: 44, pdpPriceSize: 24, pdpDescSize: 17, buttonColor: "#4d1812", buttonHoverBgColor: "#35100c", buttonRadius: 0, baseFontSize: 17 },
 };

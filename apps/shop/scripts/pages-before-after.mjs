@@ -88,7 +88,7 @@ try {
       for (let i = 0; i < 40 && same < 3; i++) { await new Promise((r) => setTimeout(r, 120)); const now = `${document.body.scrollHeight}|${document.body.innerText.length}|${[...document.images].filter((x) => !x.complete).length}`; same = now === last ? same + 1 : 0; last = now; }
     });
     const seen = await page.evaluate(() => ({
-      findings: window.PublishCheck.publishFindings(document, window, { base: "/", device: innerWidth < 600 ? "mobile" : "desktop" }).map(({ title }) => ({ title })),
+      findings: window.PublishCheck.publishFindings(document, window, { base: "/", device: innerWidth < 600 ? "mobile" : "desktop" }).map(({ title, detail }) => ({ title, detail })),
       photos: [...document.images].filter((i) => i.naturalWidth > 0 && i.getBoundingClientRect().width > 60 && i.getBoundingClientRect().height > 60).length,
       words: (document.querySelector("main") || document.body).innerText.trim().length,
       product: [...document.querySelectorAll('main a[href*="/products/"], main a[href*="/books/"]')].map((a) => new URL(a.href).pathname)[0] || null,
@@ -112,13 +112,16 @@ try {
         let [was, now] = await Promise.all([look(a, to), look(b, to)]);
         if (name === "shop") product = now.product && now.product === was.product ? now.product : null;
         compared++;
-        const where = `${id}, ${name} on a ${tag}`, had = new Set(was.findings.map((f) => f.title));
-        const worseNow = () => [...now.findings.filter((f) => !had.has(f.title)).map((f) => f.title), ...now.errors.filter((e) => !was.errors.includes(e)).map((e) => `page error: ${e}`),
+        // A hard-to-read word is not new when the same two colours were already hard to read there: only the words changed.
+        const colours = (f) => f.detail?.match(/#\w+ text on #\w+/)?.[0];
+        const marks = (f) => [f.title, colours(f)].filter(Boolean);
+        const where = `${id}, ${name} on a ${tag}`, had = new Set(was.findings.flatMap(marks));
+        const worseNow = () => [...now.findings.filter((f) => !marks(f).some((m) => had.has(m))).map((f) => f.title), ...now.errors.filter((e) => !was.errors.includes(e)).map((e) => `page error: ${e}`),
           ...(was.photos > 1 && now.photos < was.photos / 2 ? [`${was.photos} photos became ${now.photos}`] : []), ...(was.words > 80 && now.words < was.words / 2 ? ["half its words are gone"] : [])];
         // Looked at again before anything is said: a photo or a word can be late once.
         const same = () => Buffer.compare(was.shot, now.shot) === 0;
         for (let again = 0; again < 2 && (!same() || worseNow().length); again++) {
-          [was, now] = await Promise.all([look(a, to), look(b, to)]); for (const f of was.findings) had.add(f.title);
+          [was, now] = await Promise.all([look(a, to), look(b, to)]); for (const m of was.findings.flatMap(marks)) had.add(m);
         }
         worse.push(...worseNow().map((x) => `${where}: ${x}`));
         if (same()) continue;

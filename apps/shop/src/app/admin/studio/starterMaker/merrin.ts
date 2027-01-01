@@ -14,7 +14,7 @@ const glaze = { options: [{ name: "Glaze", values: ["Clear", "Oatmeal", "Blue"] 
 export const MERRIN: Recipe = {
   id: "starter-duo", name: "Duo", brand: "Merrin",
   mood: "Every screen is two halves: a picture or a colour on one side, a plain list on the other",
-  bestFor: ["A short range that's quick to read", "Selling things and evenings side by side", "One good photo per page"],
+  bestFor: ["Half photo, half list", "Quick to read", "Products and evenings"],
   colours: { paper: "#fefefe", ink: "#1c2523", soft: "#eef1ef", muted: "#59605c", line: "#1c2523", accent: "#1c2523", onAccent: "#ffffff", footer: "#24302d", onFooter: "#ffffff", footerMuted: "#dfe6e2" },
   fonts: { heading: "Libre Franklin", headingWeight: 600, body: "Libre Franklin" },
   frame: { header: ["dock"], product: ["halves"], card: ["caption", "line"], shop: ["halves"], footer: ["picture"], bag: ["full"] },
@@ -37,35 +37,64 @@ export const MERRIN: Recipe = {
     p("Woven pot", "woven", VASES, 74, "28 cm high", [["For a plant", "There's a hole in the bottom and a saucer in the box."], ["Outside", "Fine until it freezes."]], "Clay pretending to be a basket.", { goesWith: ["Wide clay vase", "Round blue vase"], details: { "Good for": "Plants" } }),
     p("Picture mug", "picture", MUGS, 34, "400 ml", [["The picture", "The hill we can see from the window, on a good day."], ["Dishwasher", "Yes."]], "A small view, and a lot of coffee.", { goesWith: ["Red mug", "Yellow sun plate", "Clay teapot"], details: { "Good for": "Drinks" } }),
   ],
+  // Sold as any shop: some of its own drawings beside other starters', in four plain categories.
+  mix: [
+    ["starter-duo", "Two hours on the wheel", "Evenings"], ["starter-duo", "Glaze night", "Evenings"],
+    ["starter-duo", "Red mug", "At the table"], ["starter-duo", "Nest of four bowls", "At the table"], ["starter-duo", "Clay teapot", "At the table"], ["starter-duo", "Yellow sun plate", "At the table"],
+    ["juniper-catalogue", "Large notebook, blue", "At the desk"], ["juniper-catalogue", "Pencils, pack of 6", "At the desk"], ["juniper-catalogue", "Black ink, 30 ml", "At the desk"], ["juniper-catalogue", "Sketchbook, green", "At the desk"],
+    ["starter-duo", "Picture mug", "To give"], ["starter-duo", "Woven pot", "To give"], ["starter-duo", "Wide clay vase", "To give"], ["aurel-editorial", "Mini bag, orange", "To give"], ["aurel-editorial", "Phone pouch, pink", "To give"], ["aurel-editorial", "Bottle vase, blue", "To give"],
+  ],
   pages: {
     heroPage: [
-      { type: "ProductShowcaseGridSection", settings: { gridStyle: "halves", title: "Pots to keep, and evenings to make your own", note: "", leadImageUrl: at("wheel"), leadImageUrl__focalX: 50, leadImageAlt: "A drawing of two hands shaping a clay pot on a wheel", linkText: "See everything", linkUrl: "/collections/all", productSource: "manual", productSort: "picked", manualSlugs: "two-hours-on-the-wheel, handles-and-spouts, three-stacked-mugs, wide-clay-vase, nest-of-four-bowls", productLimit: 5, overlayOpacity: 0 } },
-      { type: "MulticolumnSection", settings: { cardStyle: "halves", leadSide: "right", title: "What happens in an evening", subtitle: "", imageUrl: at("tools"), imageAlt: "A drawing of clay tools in a blue pot", items: [
-        { title: "18:30", body: "Apron on. You get a lump of clay the size of a grapefruit." }, { title: "19:00", body: "First pot. It wobbles. They all do." }, { title: "19:45", body: "Second pot. Noticeably less wobble." }, { title: "3 weeks", body: "We email you when it's fired, glazed and on the shelf." },
+      { type: "ProductShowcaseGridSection", settings: { gridStyle: "halves", title: "Things to take home, and time to spend with us", note: "", leadImageUrl: at("teachers"), leadImageUrl__focalX: 50, leadImageAlt: "A drawing of two people in aprons, one holding a jug", linkText: "See everything", linkUrl: "/collections/all", productSource: "manual", productSort: "picked", manualSlugs: "two-hours-on-the-wheel, red-mug, large-notebook-blue, wide-clay-vase, mini-bag-orange", productLimit: 5, overlayOpacity: 0 } },
+      { type: "MulticolumnSection", settings: { cardStyle: "halves", leadSide: "right", title: "How it works", subtitle: "", imageUrl: "/starters/tarlow/kit.jpg", imageAlt: "A drawing of a gift box", items: [
+        { title: "Choose", body: "Pick what you like, or a time to come in." }, { title: "Pay", body: "Pay here and we write to say we have it." }, { title: "We get ready", body: "We put it together and tell you when it is done." }, { title: "Yours", body: "Collect it, or have it sent to you." },
       ] } },
-      { type: "MulticolumnSection", settings: { cardStyle: "halves", title: "Who you'll meet", subtitle: "", imageUrl: at("teachers"), imageAlt: "A drawing of two potters in aprons, one holding a jug", items: [
-        { title: "Joan", body: "Throws the big ones. Here on Tuesdays and Thursdays." }, { title: "Isla", body: "Never uses the wheel. Makes everything by hand, faster than Joan." }, { title: "Amir", body: "Mixes the glazes and looks after the kiln." },
+      { type: "MulticolumnSection", settings: { cardStyle: "halves", title: "Who you'll meet", subtitle: "", imageUrl: at("teacher"), imageAlt: "A drawing of someone in a clay-coloured apron", items: [
+        { title: "Joan", body: "Here Tuesdays and Thursdays. Ask Joan anything." }, { title: "Isla", body: "Looks after orders and writes back fast." }, { title: "Amir", body: "Opens up in the morning and locks up at night." },
       ] } },
-      { type: "ProductShowcaseGridSection", settings: { gridStyle: "halves", leadSide: "right", title: "Out of the kiln this month", note: "", linkText: "", productSource: "manual", productSort: "picked", manualSlugs: "picture-mug, blue-rim-jug, yellow-sun-plate, woven-pot, clay-teapot", productCategory: "Mugs", productLimit: 5, overlayOpacity: 0 } },
+      { type: "ProductShowcaseGridSection", settings: { gridStyle: "halves", leadSide: "right", title: "New this month", note: "", linkText: "", productSource: "manual", productSort: "picked", manualSlugs: "picture-mug, clay-teapot, yellow-sun-plate, woven-pot, phone-pouch-pink", productCategory: "To give", productLimit: 5, overlayOpacity: 0 } },
     ],
     productPage: [
       { type: "ProductMainSection", settings: {} },
       { type: "ProductRelatedSection", settings: {} },
     ],
   },
-  shelves: [CLASSES, MUGS, BOWLS, VASES, JUGS],
+  shelves: ["Evenings", "At the table", "At the desk", "To give"],
   starterPages: ["about", "shipping", "contact"],
   menus: {
     regions: { productReviewsVisible: false },
-    footerPhotoUrl: at("shelf"), navOneList: true, navOrder: ["shop", "menu:classes", "page:about"],
+    footerPhotoUrl: "/starters/tilbrook/clear/shelfwide.webp", navOneList: true, navOrder: ["shop", "menu:evenings", "page:about"],
     menus: {
-      header: [{ id: "classes", label: "Classes", type: "url", value: "/collections/classes" }],
+      header: [{ id: "evenings", label: "Evenings", type: "url", value: "/collections/evenings" }],
       footer: [
         { id: "footer-shop", label: "Everything", type: "url", value: "/collections/all", footerGroup: "explore" }, { id: "footer-page-demo-about", label: "About", type: "page", value: "about", footerGroup: "explore" }, { id: "footer-page-demo-contact", label: "Contact", type: "page", value: "contact", footerGroup: "explore" },
         { id: "footer-page-demo-shipping-returns", label: "Delivery and returns", type: "page", value: "shipping-returns", footerGroup: "help" }, { id: "footer-track", label: "Track order", type: "url", value: "/track", footerGroup: "help" },
       ],
     },
     footerGroups: [{ id: "explore", heading: "" }, { id: "help", heading: "" }],
+  },
+  bookings: {
+    notice: "",
+    pages: {
+      heroPage: [
+        { type: "MulticolumnSection", settings: { cardStyle: "halves", title: "Come in and spend an hour with us", subtitle: "Pick a time online. We do the rest.", imageUrl: at("teachers"), imageAlt: "A drawing of two people in aprons, one holding a jug", items: [
+          { title: "Pick a time", body: "Choose what you want and when suits you." }, { title: "Get a reminder", body: "We write to you before the day." }, { title: "Come in", body: "Everything is ready when you arrive." },
+        ] } },
+        { type: "ServiceMenuSection", settings: { design: "columns", eyebrow: "", align: "left", showDescription: false, title: "What you can book" } },
+        { type: "BookTimeSection", settings: { design: "photos", eyebrow: "", align: "left" } },
+        { type: "MulticolumnSection", settings: { cardStyle: "halves", leadSide: "right", title: "Who you'll meet", subtitle: "", imageUrl: at("teacher"), imageAlt: "A drawing of someone in a clay-coloured apron", items: [
+          { title: "Joan", body: "Here Tuesdays and Thursdays. Ask Joan anything." }, { title: "Isla", body: "Looks after bookings and writes back fast." }, { title: "Amir", body: "Opens up in the morning and locks up at night." },
+        ] } },
+        { type: "BookingHoursSection", settings: { design: "plain", eyebrow: "", align: "left" } },
+        { type: "FAQSection", settings: { layout: "ruled", title: "Before you book", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
+          { question: "Can I change my time?", answer: "Yes. Use the link in your confirmation, up to a day before." }, { question: "Do I need to bring anything?", answer: "No. Just yourself." }, { question: "Can someone else come instead of me?", answer: "Yes. Tell us their name in the notes." } ] } },
+      ],
+      "page:about": [
+        { type: "PageContentSection", settings: { design: "half", photoSide: "left", titleOverride: "A long room and a kettle", showTitle: true, showBody: true, imageUrl: at("three"), imageAlt: "A drawing of someone laughing, in a red shirt and brown apron" } },
+        { type: "BookTimeSection", settings: { design: "photos", eyebrow: "", align: "left" } },
+      ],
+    },
   },
   extra: {
     bandColor1: "#f3c4b0", bandColor2: "#a7c6ff", bandColor3: "#f5cf4f", bandColor4: "#2a5f55",
@@ -79,8 +108,8 @@ export const MERRIN: Recipe = {
     productDetailsLayout: "sections", productDetailsLayoutPhone: "accordions", pdpDescriptionFirst: true, pdpTitleSize: 62, pdpTitleSizeMobile: 42, pdpPriceSize: 26, pdpDescSize: 20, pdpMetaSize: 16, pdpThumbPosition: "hidden", pdpPhotoDots: "never", showQtyStepper: false, pdpChipRows: true, pdpButtonPrice: true, pdpDetailLines: "thin",
     pdpStickyBar: false, showPdpTaxNote: false, showPdpWishlist: false, pdpShowBreadcrumb: false, pdpShowStock: false, pdpShowTag: false, relatedLook: "halves", relatedLimit: 3, buttonIcons: false,
     hideFooterBrand: true, footerGiantSize: 92, showFooterAccentLine: false, hideNewsletter: true, footerTextSize: 16, footerPaddingY: 64, footerPaddingYMobile: 44, showPaymentBadges: false, showSocialInFooter: false, showFooterDividers: false, showFooterLegalHeading: false,
-    accountPage: { pagePhotoPlace: "left", pagePhotoUrl: at("three"), pagePhotoAlt: "A drawing of a laughing potter in a red shirt and brown apron" },
-    trackingPage: { pagePhotoPlace: "left", pagePhotoUrl: at("four"), pagePhotoAlt: "A drawing of a potter in a clay-coloured apron" },
+    accountPage: { pagePhotoPlace: "left", pagePhotoUrl: at("three"), pagePhotoAlt: "A drawing of someone laughing, in a red shirt and brown apron" },
+    trackingPage: { pagePhotoPlace: "left", pagePhotoUrl: at("four"), pagePhotoAlt: "A drawing of someone in a clay-coloured apron" },
     wishlistPage: { pagePhotoPlace: "right", pagePhotoUrl: at("round"), pagePhotoAlt: "A drawing of a round blue vase with green leaves" },
     page404: { pagePhotoPlace: "left", pagePhotoUrl: at("spouts2"), pagePhotoAlt: "A drawing of a clay mug, close up" },
     showNotFoundSearch: false, showNotFoundProducts: false, notFoundDesign: "large",

@@ -1,7 +1,7 @@
 // What a shop sells, shared by the admin and the server's emails (plan 10.23): src/shared/shopSells.ts.
 import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
-import { emailDefaultsFor, goodsDownloadNote, GOODS_EMAILS, sellsBooks, withShopEmailWords } from "./shopSells";
+import { emailDefaultsFor, goodsDownloadNote, goodsWords, GOODS_EMAILS, sellsBooks, withShopEmailWords } from "./shopSells";
 
 const require = createRequire(import.meta.url);
 const BOOKS = {
@@ -29,6 +29,11 @@ describe("what a shop sells", () => {
     }
     expect(goodsDownloadNote(10)).toContain("up to 10 times");
     expect(goodsDownloadNote(10)).not.toMatch(/\bbooks?\b/i);
+  });
+
+  it("'Book' as something a person does keeps its word", () => {
+    for (const text of ["Can I book for a friend?", "Book a manicure", "Can we book the whole studio?", "If they book some time"]) expect(goodsWords(text)).toBe(text);
+    expect(goodsWords("Your book is on its way")).toBe("Your product is on its way");
   });
 
   it("a saved field at the books default becomes the shop's; the owner's own words stay", () => {

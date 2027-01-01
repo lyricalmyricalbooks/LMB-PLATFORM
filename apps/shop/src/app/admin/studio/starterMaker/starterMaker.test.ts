@@ -22,7 +22,7 @@ describe("the starter maker", () => {
   it("stops a recipe with faint words, too few products or categories, or a picture nobody described", () => {
     expect(contrast("#000000", "#ffffff")).toBeCloseTo(21);
     const bad: Recipe = {
-      ...good, colours: { ...good.colours, muted: "#c9cdd0" }, products: good.products.filter((p) => p.category === "Brushes"),
+      ...good, colours: { ...good.colours, muted: "#c9cdd0" }, products: good.products.filter((p) => p.category === "Care"),
       pages: { heroPage: [{ type: "ImageWithTextSection", settings: { title: "Hi", imageUrl: "/x.jpg" } }] },
     };
     const problems = recipeProblems(bad).join("\n");

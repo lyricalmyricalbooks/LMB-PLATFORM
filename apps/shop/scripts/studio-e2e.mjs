@@ -2154,7 +2154,7 @@ await check("Every opening layout keeps the photo and headline, readable on a co
         const photo = [...part.querySelectorAll("img")].reduce((sum, i) => { const r = i.getBoundingClientRect(); return i.complete && i.naturalWidth ? sum + r.width * r.height : sum; }, 0);
         return { inside: t.top >= p.top - 1 && t.bottom <= p.bottom + 1 && t.left >= p.left - 1 && t.right <= p.right + 1, wide: el.scrollWidth <= el.clientWidth + 1, photo: photo / (p.width * p.height), text: el.textContent, color: getComputedStyle(el).color };
       });
-      if (!/Hoodies/.test(at.text)) wrong.push(`${id} on a ${device}: headline reads "${at.text}"`);
+      if (!/Good things/.test(at.text)) wrong.push(`${id} on a ${device}: headline reads "${at.text}"`);
       if (!at.inside || !at.wide) wrong.push(`${id} on a ${device}: the headline runs out of the part`);
       if (!/~(words|drawing)$/.test(id) && at.photo < 0.2) wrong.push(`${id} on a ${device}: the photo is missing or tiny (${at.photo.toFixed(2)})`);
       const shot = (await title.screenshot({ animations: "disabled" })).toString("base64");
@@ -4031,9 +4031,9 @@ await check("Look: a shop's own font file, one corner and photo shape everywhere
 await check("One big wall: a products part turns into a wall and back, and its first product, its words and its bar each change", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await showList(page);
-  await page.locator(".studio-tree-section .studio-tree-label").filter({ hasText: "Made to be worn together" }).first().click();
+  await page.locator(".studio-tree-section .studio-tree-label").filter({ hasText: "Good things, side by side" }).first().click();
   const designs = page.locator("[data-studio-design-switch]"), frame = page.frameLocator("iframe").first();
-  const wall = frame.locator("[data-fm-section] .fm-wall"), words = frame.locator("[data-fm-section]").getByText("Made to be worn together").first();
+  const wall = frame.locator("[data-fm-section] .fm-wall"), words = frame.locator("[data-fm-section]").getByText("Good things, side by side").first();
   await wall.waitFor({ timeout: 10000 });
   await designs.getByRole("button", { name: "Edge to edge", exact: true }).click();
   await wall.waitFor({ state: "detached", timeout: 8000 });
@@ -4066,9 +4066,9 @@ await check("The wall's settings: Find opens each one where it lives", desktop, 
 const heightsDiffer = part => part.locator(".fm-stand-item img").evaluateAll(all => { const h = all.map(i => Math.round(i.getBoundingClientRect().height)); return Math.max(...h) - Math.min(...h) > 4; });
 for (const own of [
   { id: "spectrum", row: "Your first category", part: ".fm-band", design: "One band of colour", change: s => s.getByLabel("Colour band: height").selectOption("short"), changed: p => p.first().getAttribute("data-tall").then(v => v === "short") },
-  { id: "roster", row: "", part: ".fm-rows", design: "One big list", change: s => s.getByRole("switch", { name: "Show prices" }).click(), changed: p => p.locator(".fm-card-price-wrap").count().then(n => n === 0) },
-  { id: "tableau", row: "Everything on one floor", part: ".fm-line", design: "All on one line", change: s => s.getByLabel("On a line: how tall the products stand").selectOption("even"), changed: p => heightsDiffer(p).then(d => !d) },
-  { id: "duo", row: "Pots to keep", part: ".fm-hv", design: "Half photo, half list", change: s => s.getByRole("button", { name: "Right", exact: true }).or(s.getByRole("radio", { name: "Right", exact: true })).first().click(), changed: p => p.first().getAttribute("data-side").then(v => v === "right") },
+  { id: "roster", row: "", part: ".fm-rows", design: "One big list", change: s => s.getByRole("switch", { name: "Show prices" }).click(), changed: p => p.locator(".fm-card-price-wrap").filter({ hasText: /\d/ }).count().then(n => n === 0) },
+  { id: "tableau", row: "Side by side", part: ".fm-line", design: "All on one line", change: s => s.getByLabel("On a line: how tall the products stand").selectOption("even"), changed: p => heightsDiffer(p).then(d => !d) },
+  { id: "duo", row: "Things to take home", part: ".fm-hv", design: "Half photo, half list", change: s => s.getByRole("button", { name: "Right", exact: true }).or(s.getByRole("radio", { name: "Right", exact: true })).first().click(), changed: p => p.first().getAttribute("data-side").then(v => v === "right") },
 ]) await check(`${own.design}: a products part turns into an older design and back, and a setting of its own changes the page`, desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await showList(page);
@@ -5438,7 +5438,7 @@ for (const [where, viewport] of [["computer", { width: 1440, height: 900 }], ["p
     await own.waitFor({ timeout: 10000 });
     if (await own.locator("[data-studio-sample]").count()) throw new Error("the shop's own service was marked Sample");
     const [saved] = await calls("bookings.saveService");
-    if (saved.args[0].service.group !== "Cuts" || (await calls("bookings.setLive"))[0]?.args[0].live !== true) throw new Error("it wasn't put in its group and opened for booking");
+    if (saved.args[0].service.group !== "Visits" || (await calls("bookings.setLive"))[0]?.args[0].live !== true) throw new Error("it wasn't put in its group and opened for booking");
     if (where !== "phone") {
       await page.locator("[data-studio-editor]").getByRole("button", { name: /shopper/i }).first().click();
       await frame.locator("html[data-studio-mode=browse]").waitFor({ state: "attached" });

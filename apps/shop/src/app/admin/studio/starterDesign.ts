@@ -109,7 +109,13 @@ const isBooking = (section: any) => section?.type === "ServiceMenuSection" || se
 const PRICE_LIST = { design: "columns", eyebrow: "", align: "left", showDescription: false };
 const CLASS_PHOTOS = { design: "photos", eyebrow: "", align: "left" };
 const HOURS = { design: "plain", eyebrow: "", align: "left" };
-const toShop = (section: any) => retarget(section, "/book", "/collections/all", "See the collection");
+/** One button to the shop is enough: a second one that also leads there goes. */
+const toShop = (section: any) => {
+  const next = retarget(section, "/book", "/collections/all", "See the collection");
+  if (next === section || next.settings.ctaUrl !== "/collections/all" || !String(next.settings.secondaryCtaUrl || "").startsWith("/collections/")) return next;
+  const { secondaryCtaText: _text, secondaryCtaUrl: _url, ...settings } = next.settings;
+  return { ...next, settings };
+};
 function goodsVersion<T>(theme: T): T {
   const all = presetSections(theme as any);
   if (!Object.values(all).some((list) => list.some((s) => SERVICE_SECTIONS.has(s.type)))) return theme;
@@ -164,21 +170,21 @@ const toBooking = (section: any) => {
  */
 const BOTH: Record<string, { lead: LeadSide; services?: { eyebrow?: string; title: string }; products?: { eyebrow?: string; title: string }; time?: boolean }> = {
   "aurel-editorial": { lead: "products", services: { eyebrow: "", title: "Book a time" } },
-  "juniper-slow-season": { lead: "products", services: { eyebrow: "", title: "Book a class" }, time: true },
+  "juniper-slow-season": { lead: "products", services: { eyebrow: "", title: "Book a time" }, time: true },
   "juniper-catalogue": { lead: "products", services: { eyebrow: "", title: "Services and classes" } },
-  "starter-gallery": { lead: "products", services: { eyebrow: "", title: "Book a sitting" } },
-  "starter-warehouse": { lead: "products", services: { eyebrow: "", title: "Classes and training" } },
-  "starter-larder": { lead: "products", services: { eyebrow: "", title: "Book a class" }, time: true },
+  "starter-gallery": { lead: "products", services: { eyebrow: "", title: "Book a time" } },
+  "starter-warehouse": { lead: "products", services: { eyebrow: "", title: "Services and classes" } },
+  "starter-larder": { lead: "products", services: { eyebrow: "", title: "Book a time" }, time: true },
   "starter-salon": { lead: "services", products: { eyebrow: "", title: "To take home" } },
-  "starter-workshop": { lead: "services", products: { eyebrow: "", title: "Made here, for sale" } },
-  "starter-expedition": { lead: "products", services: { eyebrow: "", title: "Lessons and trips" } },
-  "starter-ritual": { lead: "products", services: { eyebrow: "", title: "Book a make-up session" } },
+  "starter-workshop": { lead: "services", products: { eyebrow: "", title: "To take home" } },
+  "starter-expedition": { lead: "products", services: { eyebrow: "", title: "Book a time" } },
+  "starter-ritual": { lead: "products", services: { eyebrow: "", title: "Book a time" } },
   "starter-residence": { lead: "products", services: { eyebrow: "", title: "Book a visit" } },
-  "starter-wardrobe": { lead: "products", services: { eyebrow: "", title: "Book a fitting" } },
+  "starter-wardrobe": { lead: "products", services: { eyebrow: "", title: "Book a time" } },
   "starter-toolroom": { lead: "products", services: { eyebrow: "", title: "Book some help" } },
   "starter-homeware": { lead: "products", services: { eyebrow: "", title: "Book a visit" } },
-  "starter-denim": { lead: "products", services: { eyebrow: "", title: "Book a fitting" } },
-  "starter-riso": { lead: "products", services: { eyebrow: "", title: "Book a print day" } },
+  "starter-denim": { lead: "products", services: { eyebrow: "", title: "Book a time" } },
+  "starter-riso": { lead: "products", services: { eyebrow: "", title: "Book a time" } },
   "starter-mural": { lead: "products", services: { eyebrow: "", title: "Book a time" } },
   "starter-spectrum": { lead: "products", services: { eyebrow: "", title: "Book a time" } },
   "starter-roster": { lead: "products", services: { eyebrow: "", title: "Book a time" } },
@@ -188,10 +194,32 @@ const BOTH: Record<string, { lead: LeadSide; services?: { eyebrow?: string; titl
   "starter-commission": { lead: "products", services: { eyebrow: "", title: "Talk to us first" } },
 };
 
+/**
+ * A starter's sample menus for a shop with nothing to sell: links to the bag, tracking, delivery and product categories
+ * go, and a link to the whole shop becomes Book a time.
+ */
+function bookingMenus(sample: any) {
+  if (!sample) return sample;
+  const gone = new Set(["shop"]);
+  const clean = (list: any[] = []) => list.flatMap((link) => {
+    if (link.value === "/collections/all") return [{ ...link, label: "Book a time", value: "/book" }];
+    if (["/cart", "/track", "shipping-returns"].includes(link.value) || String(link.value).startsWith("/collections/")) { gone.add(`menu:${link.id}`); return []; }
+    return [link];
+  });
+  const { menus, navOrder } = sample;
+  const next = { ...sample };
+  if (menus) next.menus = { ...menus, header: clean(menus.header), footer: clean(menus.footer) };
+  if (navOrder) next.navOrder = navOrder.filter((id: string) => !gone.has(id));
+  return next;
+}
+
 /** The services design: product rows become the price list and the time picker, and hours go before the sign-up band. */
 function servicesVersion<T>(theme: T): T {
+  // A starter with its own bookings pages (31 December 2026) uses those in place of its product pages.
+  const booked = (theme as any)?.content?.bookings;
   const sections: Record<string, unknown[]> = {};
   for (const [id, list] of Object.entries(presetSections(theme as any))) {
+    if (booked?.sections?.[id]) { sections[id] = booked.sections[id]; continue; }
     let swapped = 0;
     const next: any[] = [];
     // A starter made for bookings has its own price list or classes: its product rows only step aside.
@@ -215,7 +243,9 @@ function servicesVersion<T>(theme: T): T {
   // Nothing to buy: the header starts without a bag (Studio › Style › Header shows it again), and nothing ships, so the
   // starter's Shipping & returns page stays out (About and Contact still come).
   const pages = Array.isArray(t.content?.starterPages) ? { starterPages: t.content.starterPages.filter((p: string) => p !== "shipping") } : {};
-  return { ...t, global: { ...(t.global || {}), hideCartButton: true }, content: { ...(t.content || {}), sections, ...pages } } as T;
+  const { bookings: _used, ...content } = t.content || {};
+  if (content.sampleMenus) content.sampleMenus = bookingMenus(content.sampleMenus);
+  return { ...t, global: { ...(t.global || {}), hideCartButton: true, ...(booked?.notice ? { announcementText: booked.notice } : {}) }, content: { ...content, sections, ...pages } } as T;
 }
 
 /** The Both design: the lead half as its own design, with one row from the other half after its last row. */
@@ -226,7 +256,9 @@ function bothVersion<T>(theme: T, lead?: LeadSide | null): T {
   // Made for both (Salon and Workshop, 23 December 2026): its home page has a booking row and a product row of its own.
   const home = presetSections(t).heroPage || [];
   if (side === recipe.lead && home.some((s: any) => isBooking(s)) && home.some((s: any) => PRODUCT_SECTIONS.has(s.type))) return theme;
-  const base: any = side === "services" ? servicesVersion(theme) : goodsVersion(theme);
+  // Both keeps the product pages: the bookings pages are only for a shop with nothing to sell.
+  const { bookings: _only, ...both } = t.content || {};
+  const base: any = side === "services" ? servicesVersion({ ...t, content: both }) : goodsVersion(theme);
   const sections: Record<string, unknown[]> = {};
   for (const [id, list] of Object.entries(presetSections(base))) {
     const next: any[] = [...list];
@@ -254,7 +286,8 @@ function bothVersion<T>(theme: T, lead?: LeadSide | null): T {
   if (side === "services") { if ((t.global || {}).hideCartButton === undefined) delete global.hideCartButton; else global.hideCartButton = t.global.hideCartButton; }
   // …and so does its Shipping & returns page.
   const pages = t.content?.starterPages ? { starterPages: t.content.starterPages } : {};
-  return { ...base, global, content: { ...(base.content || {}), sections, ...pages } } as T;
+  const menus = t.content?.sampleMenus ? { sampleMenus: t.content.sampleMenus } : {};
+  return { ...base, global, content: { ...(base.content || {}), sections, ...pages, ...menus } } as T;
 }
 
 /**

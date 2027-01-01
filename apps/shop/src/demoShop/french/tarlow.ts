@@ -118,4 +118,5 @@ export const TARLOW_FRENCH: Record<string, string> = {
   "Steel": "Acier",
   "14 cm long": "14 cm de long",
   "22 cm wide": "22 cm de large",
+  "Take it home, or make your own": "Emportez-le, ou faites le vôtre",
 };

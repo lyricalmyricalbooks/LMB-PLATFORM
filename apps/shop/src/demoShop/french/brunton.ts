@@ -114,4 +114,5 @@ export const BRUNTON_FRENCH: Record<string, string> = {
   "15 cm long": "15 cm de long",
   "9 cm wide": "9 cm de large",
   "6 cm long": "6 cm de long",
+  "Small things,\nwell chosen": "De petites choses,\nbien choisies",
 };

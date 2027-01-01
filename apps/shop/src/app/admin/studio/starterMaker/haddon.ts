@@ -11,13 +11,13 @@ const BEDS = "Beds and borders", POTS = "Pots and balconies", INSIDE = "Indoors"
 
 export const HADDON: Recipe = {
   id: "starter-toolroom", name: "Toolroom", brand: "Haddon",
-  mood: "For tools and supplies: a coloured card on a wide photo, a workbench where every tool can be bought, and search up top",
-  bestFor: ["Garden and hardware shops", "Tools and supplies", "Shops with many small things"],
+  mood: "A coloured card on a wide picture, a scene where every item with a dot can be bought, and search up top",
+  bestFor: ["Search at the top", "A card on a wide photo", "Many small things"],
   colours: { paper: "#ffffff", ink: "#14281c", soft: "#f1f3ef", muted: "#53645a", line: "#d3dad4", accent: "#1f5a37", onAccent: "#ffffff", footer: "#14281c", onFooter: "#ffffff", footerMuted: "#bccbc1" },
   fonts: { heading: "Figtree", headingWeight: 700, body: "Figtree" },
   frame: { header: ["market"], product: ["split"], card: ["caption"], shop: ["ruled"], footer: ["tiles"], bag: ["full"] },
   shape: { corners: 6, photo: "4:5", columns: 4 },
-  notice: "Free delivery over $75", shopHeading: "Everything for the garden", shopIntro: "",
+  notice: "Free delivery over $75", shopHeading: "Everything in the shop", shopIntro: "",
   products: [
     p("Green steel trowel", "trowel", "Tools", 24, BEDS, "One piece of steel, so there's no joint to snap. The narrow one next to it is for bulbs.", "Powder-coated steel", "32 cm long", ["Blade", ["Wide", "Narrow"]]),
     p("Garden snips", "snips", "Tools", 32, POTS, "For herbs, string and dead flowers. The loops are big enough for gloves.", "Carbon steel, coated grips", "18 cm long"),
@@ -39,36 +39,63 @@ export const HADDON: Recipe = {
     p("Wide sun hat, mustard", "sunhat", "Hats", 48, BEDS, "The brim has a wire in it, so you can bend it out of your eyes. A cord goes under the chin.", "Cotton canvas", "Brim 10 cm", ["Size", ["S/M", "L/XL"]]),
     p("Straw hat", "straw-hat", "Hats", 44, BEDS, "Light and stiff, with a cotton ribbon. Don't leave it on the grass overnight.", "Paper straw", "Brim 9 cm"),
   ],
+  // Sold as any shop: its own drawings beside other starters', in four plain categories.
+  mix: [
+    ["starter-toolroom", "Wide sun hat, mustard", "Just in"], ["aurel-editorial", "Mini bag, orange", "Just in"], ["juniper-catalogue", "Large notebook, blue", "Just in"], ["starter-toolroom", "Enamel jug, green", "Just in"],
+    ["starter-toolroom", "Terracotta pot", "For home"], ["starter-toolroom", "Seagrass basket", "For home"], ["juniper-slow-season", "Wooden wick bowl", "For home"], ["aurel-editorial", "Faceted mug, blue", "For home"],
+    ["starter-toolroom", "Garden snips", "Everyday"], ["starter-toolroom", "Bypass secateurs", "Everyday"], ["starter-toolroom", "Green steel trowel", "Everyday"], ["juniper-catalogue", "Pencils, pack of 6", "Everyday"], ["starter-salon", "Everyday shampoo", "Everyday"],
+    ["starter-toolroom", "Kalanchoe, orange", "Gifts"], ["starter-toolroom", "Echeveria", "Gifts"], ["starter-toolroom", "Blue salvia", "Gifts"], ["starter-toolroom", "White asters", "Gifts"], ["starter-salon", "Gift card, $50", "Gifts"],
+  ],
   pages: {
     heroPage: [
-      { type: "PhotoOpeningSection", settings: { layout: "card", eyebrow: "", title: "Tools, pots and plants for small gardens", body: "Everything here is something we use on our own balcony or allotment.", linkStyle: "buttons", ctaText: "Shop everything", ctaUrl: "/collections/all", secondaryCtaText: "See the plants", secondaryCtaUrl: "/collections/plants", captionLeft: "", captionRight: "", imageUrl: at("opening"), phoneImageUrl: at("opening-phone"), imageAlt: "A drawing of a gardener holding a potted plant among other plants" } },
-      plainRow("Pots and baskets", "All pots and baskets", "/collections/pots-and-baskets", { headingSize: 34, productSource: "category", productCategory: "Pots and baskets", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
-      { type: "ShoppablePhotoSection", settings: { containerWidth: "full", headingSize: 34, title: "The tools we'd buy first", body: "Pick a dot to see what it is and what it costs.", layout: "words-above", aspect: "wide", imageUrl: at("bench"), imageAlt: "A drawing of a trowel, a fork, secateurs, a basket and a terracotta pot on a wooden board", items: [{ productSlug: "terracotta-pot", x: 11, y: 62 }, { productSlug: "garden-snips", x: 34, y: 64 }, { productSlug: "bypass-secateurs", x: 48, y: 52 }, { productSlug: "green-steel-trowel", x: 66, y: 44 }] } },
+      { type: "PhotoOpeningSection", settings: { layout: "card", eyebrow: "", title: "Good things for small spaces", body: "Everything here is something we use ourselves.", linkStyle: "buttons", ctaText: "Shop everything", ctaUrl: "/collections/all", secondaryCtaText: "See the gifts", secondaryCtaUrl: "/collections/gifts", captionLeft: "", captionRight: "", imageUrl: at("opening"), phoneImageUrl: at("opening-phone"), imageAlt: "A drawing of a gardener holding a potted plant among other plants" } },
+      plainRow("For home", "All things for home", "/collections/for-home", { headingSize: 34, productSource: "category", productCategory: "For home", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
+      { type: "ShoppablePhotoSection", settings: { containerWidth: "full", headingSize: 34, title: "What we'd pick first", body: "Pick a dot to see what it is and what it costs.", layout: "words-above", aspect: "wide", imageUrl: at("bench"), imageAlt: "A drawing of a trowel, a fork, secateurs, a basket and a terracotta pot on a wooden board", items: [{ productSlug: "terracotta-pot", x: 11, y: 62 }, { productSlug: "garden-snips", x: 34, y: 64 }, { productSlug: "bypass-secateurs", x: 48, y: 52 }, { productSlug: "green-steel-trowel", x: 66, y: 44 }] } },
       { type: "ImageCollageSection", settings: { layout: "tiles", gap: 0, showCaptions: false, title: "", items: [
-        { title: "Plants from $9, grown nearby", caption: "Shop plants", linkUrl: "/collections/plants", size: "wide" },
+        { title: "Small gifts from $9", caption: "Shop gifts", linkUrl: "/collections/gifts", size: "wide" },
         { imageUrl: at("kalanchoe"), alt: "A drawing of an orange kalanchoe in a coir pot", title: "Kalanchoe", linkUrl: "/books/kalanchoe-orange" },
         { imageUrl: at("echeveria"), alt: "A drawing of a pale green echeveria in a pot", title: "Echeveria", linkUrl: "/books/echeveria" },
         { imageUrl: at("salvia-2"), alt: "A drawing of blue salvia in a terracotta pot", title: "Blue salvia", linkUrl: "/books/blue-salvia" },
         { imageUrl: at("daisies-2"), alt: "A drawing of white asters in a seagrass basket", title: "White asters", linkUrl: "/books/white-asters" },
         { imageUrl: at("path"), alt: "A drawing of a gardener waving among plants", title: "Open on Saturdays", linkUrl: "/page/contact", size: "wide" } ] } },
-      { type: "MulticolumnSection", settings: { title: "Three jobs for May", cardStyle: "plain", columns: 3, align: "left", mobileColumns: 1, headingSize: 34, items: [
-        { imageUrl: at("repot"), imageAlt: "A drawing of two hands repotting a plant", title: "Move seedlings to bigger pots", body: "When roots show at the bottom, go up one size. Two sizes up and the soil stays wet.", linkText: "Shop pots", linkUrl: "/collections/pots-and-baskets" },
-        { imageUrl: at("prune"), imageAlt: "A drawing of a hand cutting a stem with red secateurs", title: "Cut back what winter killed", body: "Scratch the bark. Green underneath means leave it for two more weeks.", linkText: "Shop secateurs", linkUrl: "/books/bypass-secateurs" },
-        { imageUrl: at("weed"), imageAlt: "A drawing of a hand weeding soil with a fork", title: "Weed before it flowers", body: "Ten minutes after rain does more than an hour in dry soil.", linkText: "Shop hand tools", linkUrl: "/collections/tools" } ] } },
+      { type: "MulticolumnSection", settings: { title: "Three things we do", cardStyle: "plain", columns: 3, align: "left", mobileColumns: 1, headingSize: 34, items: [
+        { imageUrl: at("repot"), imageAlt: "A drawing of two hands repotting a plant", title: "We try things first", body: "Everything spends a while with us before it goes on the shelf.", linkText: "Shop for home", linkUrl: "/collections/for-home" },
+        { imageUrl: at("prune"), imageAlt: "A drawing of a hand cutting a stem with red secateurs", title: "We keep it short", body: "When something new comes in, something else usually makes room.", linkText: "See what's new", linkUrl: "/collections/just-in" },
+        { imageUrl: at("weed"), imageAlt: "A drawing of a hand weeding soil with a fork", title: "We put it right", body: "If something isn't as it should be, tell us and we sort it out.", linkText: "Ask us", linkUrl: "/page/contact" } ] } },
     ],
     "page:about": [
-      { type: "PageContentSection", settings: { design: "half", titleOverride: "Two people from an allotment waiting list", showTitle: true, showBody: true, imageUrl: at("repot"), imageAlt: "A drawing of two hands repotting a plant" } },
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Two people and a small shop", showTitle: true, showBody: true, imageUrl: at("repot"), imageAlt: "A drawing of two hands repotting a plant" } },
     ],
     "page:contact": [
       { type: "PageContentSection", settings: { design: "story", titleOverride: "Contact", showTitle: true, showBody: true, titleBeside: true } },
       { type: "ContactFormSection", settings: { layout: "card", eyebrow: "", title: "Ask us something", subtitle: "", buttonLabel: "Send message", showPhone: false, showSubject: false, visitTitle: "Visit the shop", visitAddress: "12 Mill Street", visitHours: "Wednesday to Friday | 10 to 5\nSaturday | 9 to 4\nJanuary | Closed" } },
     ],
     "page:shipping-returns": [
-      { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("seedling-set"), imageAlt: "A drawing of three seedling tools", bodyRows: "lines", rowHeads: "plain" } },
+      { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: at("seedling-set"), imageAlt: "A drawing of three small hand tools", bodyRows: "lines", rowHeads: "plain" } },
     ],
   },
   menus: { footerPhotoUrl: at("path") },
   starterPages: ["about", "shipping", "contact"],
+  bookings: {
+    notice: "Booking is open. Pick a time that suits you",
+    pages: {
+      heroPage: [
+        { type: "PhotoOpeningSection", settings: { layout: "card", eyebrow: "", title: "Book a time with us", body: "Visits, classes and one to one time, at an hour that suits you.", linkStyle: "buttons", ctaText: "Book a time", ctaUrl: "/book", captionLeft: "", captionRight: "", imageUrl: at("opening"), phoneImageUrl: at("opening-phone"), imageAlt: "A drawing of a person in an apron holding a potted plant" } },
+        { type: "ServiceMenuSection", settings: { design: "columns", eyebrow: "", align: "left", showDescription: false, title: "What you can book" } },
+        { type: "BookTimeSection", settings: { design: "photos", eyebrow: "", align: "left" } },
+        { type: "MulticolumnSection", settings: { title: "How booking works", cardStyle: "plain", columns: 3, align: "left", mobileColumns: 1, headingSize: 34, items: [
+          { imageUrl: at("repot"), imageAlt: "A drawing of two hands repotting a plant", title: "Pick what you'd like", body: "Each one shows how long it takes and what it costs." },
+          { imageUrl: at("prune"), imageAlt: "A drawing of a hand cutting a stem with red secateurs", title: "Choose a time", body: "Only free times are shown, so nothing gets booked twice." },
+          { imageUrl: at("weed"), imageAlt: "A drawing of a hand weeding soil with a fork", title: "Come along", body: "We send a reminder the day before." } ] } },
+        { type: "BookingHoursSection", settings: { design: "plain", eyebrow: "", align: "left" } },
+        { type: "FAQSection", settings: { layout: "ruled", headingSize: 34, title: "Before you book", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
+          { question: "Can I change my time?", answer: "Yes. Use the link in your confirmation, up to a day before." }, { question: "Do I need to bring anything?", answer: "No. Just yourself." }, { question: "Can I sign someone else up?", answer: "Yes. Put their name in the notes." } ] } },
+      ],
+      "page:about": [
+        { type: "PageContentSection", settings: { design: "half", titleOverride: "Two people with time for you", showTitle: true, showBody: true, imageUrl: at("path"), imageAlt: "A drawing of a person waving among plants" } },
+      ],
+    },
+  },
   extra: { ...POLISHED, cartDrawerDesign: "tiles", pageTitleUppercase: false, blockColor: "#c5b3f2", linkColorHover: "#14281c", hideNewsletter: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: false, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "600", cardPriceSize: 16, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "600", navLinkOpacity: 1, pdpTitleSize: 42, pdpPriceSize: 22, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 56, pageTitleSizePxMobile: 36, catalogHeadingSize: 56, catalogHeadingSizeMobile: 36, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.1, wordmarkWeight: "800", announcementBg: "#c5b3f2", announcementColor: "#14281c", buttonRadius: 6,
     pageGridSide: 36, pageGridSpace: 104, bandColor1: "#c5b3f2", bandColor2: "#f1f3ef", bandColor3: "#c5b3f2", bandColor4: "#f1f3ef" },
 };
