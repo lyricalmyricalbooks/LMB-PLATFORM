@@ -43,6 +43,18 @@ describe("the GST/HST return", () => {
     expect(q3({ ...input(one, rows, sent), inPerson: inPersonTaxInUse(one, sent, "CAD") })).toMatchObject({ netCents: 1300, changedCents: 0 });
   });
 
+  it("counts a kind's own rate in a shop that has no rate for everything else", () => {
+    const books = ontario(); books.taxes.rates = books.taxes.rates.slice(1, 2);
+    const i = input(books, [row("novel", "b", 21), row("mug", "a", 113), row("loose", "d", 50)]);
+    expect(lines(q3(i))).toMatchObject({ 101: 2000 + 11300 + 5000, 103: 100 });
+    const checks = taxPeriodModel({ orders: [], ledgerRows: i.ledgerRows, states: hist, period, currency: "CAD", inPerson: i.inPerson }).checks.map((c) => c.text);
+    expect(checks).toContain("1 till or fair sale counted with GST at 5% on books, in the prices");
+    expect(checks.find((t) => t.includes("not matched"))).toMatch(/so no tax is counted$/);
+    const sale = { sheetsId: "b", id: "b", num: "b", chan: "In Person", qty: 1, price: 21, date: "2026-08-12", cur: "CAD" };
+    const base = { books: [{ id: "novel", title: "Novel" }], states: { novel: { hist: [sale] } }, taxCenter: { settings: { baseCurrency: "CAD" } }, fxRateCache: {} } as any;
+    expect(taxSeasonFile(withTaxInUse(base, books, "CAD", items), "2026", { pressName: "Shop", today: "2026-12-05" }, "CAD").text).toContain("Tax: GST at 5% on books, included in the prices.");
+  });
+
   it("counts an item nobody matched to a product at the full rate, and says so", () => {
     const i = input(ontario(), [row("loose", "d", 113)]);
     expect(lines(q3(i))).toMatchObject({ 103: 1300 });

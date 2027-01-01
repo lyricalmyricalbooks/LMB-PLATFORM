@@ -21,7 +21,7 @@ export function taxSeasonFile(input, year, { pressName, today }, base) {
     // The shop knows each item's own rate (books at 5% beside mugs at 13%); this app has the one setting.
     .map(r => ({ date: r.date, amount: r.baseAmount, ...(input.saleTax ? { tax: input.saleTax(r) } : {}) }));
   lines.push('', "--- FAIR & IN-PERSON SALES BY DAY (same lines as the shop's bookkeeping file) ---",
-    tax ? esc(`Tax: ${input.saleTaxWords || `${tax.name} at ${tax.rate}%`}, ${tax.included ? 'included in the prices' : 'added on top of the prices'}.`)
+    tax || input.saleTaxWords ? esc(`Tax: ${input.saleTaxWords || `${tax.name} at ${tax.rate}%`}, ${(input.saleTaxIncluded ?? tax?.included) ? 'included in the prices' : 'added on top of the prices'}.`)
       : esc('No tax on in-person sales set. All sales are shown before tax.'));
   for (const row of dayLineRows(inPersonDailyLines(sales, { tax, currency: base }))) lines.push(csvRow(row));
 

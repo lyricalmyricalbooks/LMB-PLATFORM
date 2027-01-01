@@ -9,7 +9,7 @@ import { MEMBERSHIP_SOURCE, OTHER_SALES, SERVICE_SOURCE } from "./serviceSales";
 import { addTaxed, taxedMoney, type TaxedMoney } from "./taxOffices";
 import { toCents } from "@stockroom/cents.js";
 import { inPersonParts } from "@stockroom/bookkeeping-days.js";
-import { inPersonWords, needsItems, saleTaxOf, type InPersonTax } from "./inPersonTax";
+import { inPersonRateFor, inPersonWords, needsItems, saleTaxOf, type InPersonTax } from "./inPersonTax";
 
 type Row = Record<string, any>;
 
@@ -262,7 +262,7 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency, i
   ];
   const sale = (n: number) => `${n} till or fair ${n === 1 ? "sale" : "sales"}`;
   if (faceToFace.length) checks.push({ id: "in-person-tax", text: `${sale(faceToFace.length)} counted with ${inPersonWords(inPersonTax!.rule)}, ${inPersonTax!.rule.included ? "in the prices" : "on top"}`, done: true });
-  if (unmatched) checks.push({ id: "in-person-match", text: `${sale(unmatched)} ${unmatched === 1 ? "is" : "are"} of items not matched to a product on your website, so the full rate is used`, done: false });
+  if (unmatched) checks.push({ id: "in-person-match", text: `${sale(unmatched)} ${unmatched === 1 ? "is" : "are"} of items not matched to a product on your website, so ${inPersonRateFor(inPersonTax!.rule) ? "the full rate is used" : "no tax is counted"}`, done: false });
   if (elsewhere) checks.push({ id: "in-person-abroad", text: `${sale(elsewhere)} in another currency ${elsewhere === 1 ? "has" : "have"} no tax counted`, done: false });
   if (!inPersonTax) { if (inPerson.length) checks.push({ id: "in-person", text: "Fair and stockist sales have no tax recorded", done: false }); }
   else if (channels.stockists.sales || channels.other.sales) checks.push({ id: "in-person", text: `${[channels.stockists.sales && "Stockist sales", channels.other.sales && "Other sales"].filter(Boolean).join(" and ").replace("and Other", "and other")} have no tax recorded`, done: false });

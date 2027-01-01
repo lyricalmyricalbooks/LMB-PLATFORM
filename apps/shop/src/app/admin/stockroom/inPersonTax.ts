@@ -5,7 +5,7 @@ import { productKind } from "../../../shared/productOptions";
 import type { InventoryLinks } from "../inventoryLink";
 import { chargesTax, productTaxGroup, ratesForKind, ratesUseKinds, TAX_GROUPS } from "../../../shared/taxByKind";
 import { suggestedTaxBookName } from "../../../shared/taxBooks";
-import { matchTaxRate } from "../../features/site/taxRate";
+import { matchTaxRate, taxCollectionOn } from "../../features/site/taxRate";
 import { US_SHOP } from "../moneySign";
 import { inPersonTaxFrom } from "./invoiceTax";
 import { officeName } from "./taxOffices";
@@ -60,14 +60,15 @@ const same = (a: unknown, b: unknown) => String(a || "").trim().toLowerCase() ==
 
 /** The rule in use now, or null when in-person sales carry no tax. */
 export function inPersonRule(settings: Row | null, taxCenter: Row | null, currency: string): InPersonRule | null {
-  const { from, tax } = inPersonTaxNow(settings, taxCenter);
-  if (!from || !tax) return null;
+  const { from, tax } = inPersonTaxNow(settings, taxCenter), own = !!from && !from.fromAnswers;
+  if (own && !tax) return null;
   const country = String(settings?.location?.country || "").trim() || (US_SHOP ? "United States" : "Canada"), state = String(settings?.location?.state || "").trim();
-  const base = { included: tax.included, currency, country, state };
-  if (!from.fromAnswers) return { ...base, flat: true, rates: [{ country, region: state, rate: String(tax.rate), bookName: tax.name }] };
-  const all = (settings?.taxes?.rates || []) as Row[];
+  const base = { included: tax?.included ?? true, currency, country, state };
+  if (own && tax) return { ...base, flat: true, rates: [{ country, region: state, rate: String(tax.rate), bookName: tax.name }] };
+  // A shop can have rates for some kinds of product and none for the rest (13% on clothing alone), so no general rate is needed.
+  const all = (settings?.taxes?.setup?.registered !== false && taxCollectionOn(settings) ? settings?.taxes?.rates || [] : []) as Row[];
   const rates = all.filter((r) => matchTaxRate([r], country, state)).map((r) => ({ country: String(r.country || ""), region: String(r.region || ""), rate: String(r.rate ?? ""), bookName: String(r.bookName || ""), ...(r.kinds?.length ? { kinds: [...r.kinds] } : {}) }));
-  return { ...base, flat: false, rates };
+  return rates.some((r) => Number(r.rate) > 0) ? { ...base, flat: false, rates } : null;
 }
 
 export function inPersonTaxInUse(settings: Row | null, taxCenter: Row | null, currency: string, items?: ItemTax): InPersonTax | null {
@@ -122,7 +123,7 @@ export function withTaxInUse(input: TaxSeasonInput, settings: Row | null, curren
   const inUse = inPersonTaxInUse(settings, input.taxCenter as Row | null, currency, items);
   const { from } = inPersonTaxNow(settings, input.taxCenter as Row | null);
   // Each sale at its own rate, so this file and the return agree.
-  const own = inUse ? { saleTax: (row: Row) => { const t = saleTaxOf(inUse, row); return t === "elsewhere" ? null : t; }, saleTaxWords: inPersonWords(inUse.rule) } : {};
+  const own = inUse ? { saleTax: (row: Row) => { const t = saleTaxOf(inUse, row); return t === "elsewhere" ? null : t; }, saleTaxWords: inPersonWords(inUse.rule), saleTaxIncluded: inUse.rule.included } : {};
   if (from && !from.fromAnswers) return { ...input, ...own };
   return { ...input, ...own, taxCenter: withInPersonTax(input.taxCenter as Row | null, from || { rate: "", bookName: "", included: true }) };
 }

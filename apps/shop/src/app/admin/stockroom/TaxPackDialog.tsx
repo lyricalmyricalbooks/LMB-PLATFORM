@@ -6,7 +6,7 @@ import { useState } from "react";
 import { RowPic } from "../riso/board";
 import { Dialog, PrimaryButton, SecondaryButton } from "../riso/components";
 import { CheckLine } from "./MoneyOverview";
-import { inPersonTaxNow } from "./inPersonTax";
+import { inPersonRule, inPersonTaxNow, inPersonWords } from "./inPersonTax";
 import { InPersonTaxDialog } from "./InPersonTaxDialog";
 import type { SaveNote } from "./saveTaxCenter";
 
@@ -16,7 +16,7 @@ export function TaxPackDialog({ year, taxCenter, settings, missing, ready, runni
   year: string; taxCenter: Row | null; settings: Row | null; /** Costs with no receipt kept. */ missing: number; /** Orders are in, so the sales tax is right. */ ready: boolean; /** The year isn't over. */ running: boolean;
   onTaxCenter?: (tc: Row) => void; onReceipts?: () => void; onDownload: (say: (text: string) => void) => Promise<SaveNote>; onClose: () => void;
 }) {
-  const { from, tax } = inPersonTaxNow(settings, taxCenter);
+  const { from } = inPersonTaxNow(settings, taxCenter), rule = inPersonRule(settings, taxCenter, "");
   const [editing, setEditing] = useState(false), [note, setNote] = useState<SaveNote | null>(null), [busy, setBusy] = useState(false);
   const say = note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>;
 
@@ -39,7 +39,7 @@ export function TaxPackDialog({ year, taxCenter, settings, missing, ready, runni
           {running && <CheckLine ok={false} text={`${year} isn’t over, so this is the year so far`} />}
           <CheckLine ok={!missing} text={missing ? `${missing} ${missing === 1 ? "cost has" : "costs have"} no receipt` : "No receipts missing"} action={missing && onReceipts ? <SecondaryButton size="sm" onClick={onReceipts}>Add them</SecondaryButton> : undefined} />
           {!ready && <CheckLine ok={false} text="Website orders haven’t loaded, so sales tax would be empty" />}
-          <CheckLine ok text={tax ? `In-person sales: ${tax.name} ${tax.rate}%, ${tax.included ? "in the prices" : "on top"}${from?.fromAnswers ? ", from your Sales tax answers" : ""}` : "In-person sales: no tax in them"}
+          <CheckLine ok text={rule ? `In-person sales: ${inPersonWords(rule)}, ${rule.included ? "in the prices" : "on top"}${!from || from.fromAnswers ? ", from your Sales tax answers" : ""}` : "In-person sales: no tax in them"}
             action={onTaxCenter ? <SecondaryButton size="sm" onClick={() => { setNote(null); setEditing(true); }}>Change</SecondaryButton> : undefined} />
         </ul>
         {say}
