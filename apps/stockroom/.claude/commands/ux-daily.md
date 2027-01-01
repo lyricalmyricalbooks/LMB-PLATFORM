@@ -18,7 +18,7 @@ Read these first, every run:
 
 - [CLAUDE.md](../../CLAUDE.md)
 - [.agents/UX_PATTERNS.md](../../.agents/UX_PATTERNS.md)
-- [.agents/skills/ux-designer/SKILL.md](../../.agents/skills/ux-designer/SKILL.md)
+- [docs/design-rules.md](../../docs/design-rules.md)
 
 In `UX_PATTERNS.md`, read two sections closely before you choose anything: the **"Decisions on
 record"** table and **§8 "Deliberately *not* adopting yet"**. Both are binding. They exist because
@@ -26,7 +26,7 @@ several of the choices in this codebase look like bugs if you don't know the his
 scheduled run that "fixes" one of them is doing damage, not polish.
 
 > [!IMPORTANT]
-> **Precedence.** The repo root `CLAUDE.md` wins, then `apps/stockroom/CLAUDE.md` and the `ux-designer` skill for how things
+> **Precedence.** The repo root `CLAUDE.md` wins, then `apps/stockroom/CLAUDE.md` and `docs/design-rules.md` for how things
 > look (Colophon; Riso Press is retired). `UX_PATTERNS.md` decides which class to reuse, and its "Decisions on record" stand.
 > Reopening one of those is a product decision to raise with the user, never something a run decides for itself.
 

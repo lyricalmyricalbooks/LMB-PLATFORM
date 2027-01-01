@@ -1,11 +1,6 @@
----
-name: ux-designer
-description: UX/UI design reference for the stockroom: the Colophon look it shares with the shop admin, plus the platform primitives, interaction and accessibility patterns that hold up here. Read before building, auditing or restyling any screen.
----
+# UX/UI design rules
 
-# UX/UI Design Reference (/ux-designer)
-
-Reach for this when building, auditing, polishing, or refactoring user interfaces in this project. The app has ONE look, **Colophon**, shared with the shop admin, and every screen follows it. The rest of this file is a toolbox of patterns that have worked well here.
+Read this when building, auditing, polishing, or refactoring user interfaces in this project. The app has ONE look, **Colophon**, shared with the shop admin, and every screen follows it. The rest of this file is a toolbox of patterns that have worked well here.
 
 A few things below are real constraints rather than style preferences (marked), because getting them wrong causes an actual bug or harms someone's ability to use the app, not just a visual inconsistency.
 
@@ -23,7 +18,7 @@ A few things below are real constraints rather than style preferences (marked), 
    - Money, quantities and timestamps are DM Mono with tabular figures, right-aligned — but the number itself must come from the existing calculation, never recomputed for display.
    - Don't rewrite or simplify the data-assembly functions (`buildOrderTimeline`, `deriveOnHand`, `inventoryBreakdown`, etc.) during a styling pass — style the output, leave the pipeline alone.
    - Wrap dynamic template output defensively (`${row.after ?? row._after ?? '—'}`) so a missing field renders a dash, not `undefined`.
-   - Customer-paid shipping is natively CAD and never goes through FX conversion — see the ledger-auditor skill.
+   - Customer-paid shipping is natively CAD and never goes through FX conversion — see `docs/money-rules.md`.
 
 5. **Touch targets.** Recovery and checkout actions pressed on a phone get a full 44px target (`.sys-target`, `btn lg`, `--target-min`). Plain `.btn` deliberately stays ~33px — a settled decision in `UX_PATTERNS.md` → Decisions on record; do not add `min-height` to `.btn`.
 

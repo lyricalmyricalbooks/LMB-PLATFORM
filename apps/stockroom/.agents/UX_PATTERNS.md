@@ -2,11 +2,11 @@
 
 > [!IMPORTANT]
 > **The look described here (Riso Press: square corners, ink outlines, offset shadows, capitals) is retired.** The look is
-> Colophon: `.agents/skills/ux-designer/SKILL.md` §1. Use this file for which class to reuse, how it behaves and the
+> Colophon: `docs/design-rules.md` §1. Use this file for which class to reuse, how it behaves and the
 > "Decisions on record"; take shape, colour and type from Colophon. It is long: search it, don't read it whole.
 
 > [!NOTE]
-> This is the concrete companion to `.agents/skills/ux-designer/SKILL.md`. That file sets
+> This is the concrete companion to `docs/design-rules.md`. That file sets
 > the *principles* (shadows, motion curves, Fitts's/Hick's law, mandatory checklist). This
 > file maps those principles to the **actual classes and snippets already proven in this
 > codebase**, so new UI converges on one system instead of drifting toward one-off CSS every
