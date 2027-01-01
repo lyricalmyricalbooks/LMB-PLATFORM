@@ -19,5 +19,6 @@ https://claude.ai/artifact/NspSkbVwgTG91C6FRbrC3A
 - **An open website** shows the computer and the phone side by side; under 861px of room the phone goes and the window's own
   Computer / Phone switch comes back.
 - Checked by `StarterLive.test.tsx`, `liveQueue.test.ts` and `pnpm run test:online-store`.
-- **Left:** the card pictures are 720 px wide and the 12 shared colours have no phone picture (the phone shows the computer's,
-  cropped, until the shop wakes). A full retake at double size follows once the starters' new drawings are in.
+- **Pictures retaken on 1 January 2027**, all at double size: a computer one (1440 × 1800) and a phone one (780 × 1386) for every
+  starter in every colour, the 12 shared colours too. They are WebP, which keeps one at about the weight of the old, half as sharp
+  JPEG. `scripts/starter-thumbs.mjs` still compares at the old size, so its check is as strict as before.

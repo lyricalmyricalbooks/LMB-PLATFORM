@@ -8,9 +8,9 @@
 //   PICTURES_SHARD=2/4 …                            only that part of them (CI splits them over machines)
 //   CHROMIUM_PATH=/path/to/chrome …                   use an installed Chromium
 //
-// Writes public/starters/thumbs/<starter>-<style>.jpg (720×900: the home page's first two screens on a computer) and
-// <starter>-<style>-phone.jpg (450×800, on a phone), and
-// public/starters/phones/<starter>.jpg (390×1000, its own colours, for Home). websiteChoice.test.ts fails when one is missing.
+// Writes public/starters/thumbs/<starter>-<style>.webp (1440×1800, double size: the home page's first two screens on a computer) and
+// <starter>-<style>-phone.webp (780×1386, on a phone), and
+// public/starters/phones/<starter>.webp (390×1000, its own colours, for Home). websiteChoice.test.ts fails when one is missing.
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -27,10 +27,10 @@ const only = (process.env.STARTERS || "").split(",").filter(Boolean);
 // missing heading is about 0.005.
 const CHANGED = Number(process.env.CHANGED || 0.003);
 const SIZES = [
-  { tag: "", view: { width: 1440, height: 900 }, scale: 0.5, tall: 1800 },
-  { tag: "-phone", view: { width: 390, height: 693 }, scale: 450 / 390, tall: 693 },
+  { tag: "", view: { width: 1440, height: 900 }, scale: 1, tall: 1800, compare: 720 },
+  { tag: "-phone", view: { width: 390, height: 693 }, scale: 2, tall: 693, compare: 390 },
   // Home's "Choose your website": the starter's own colours on a tall phone.
-  { tag: "", folder: "phones", first: true, view: { width: 390, height: 1000 }, scale: 1, tall: 1000 },
+  { tag: "", folder: "phones", first: true, view: { width: 390, height: 1000 }, scale: 1, tall: 1000, compare: 390 },
 ];
 
 const server = await createServer({ server: { port: 0, strictPort: false, hmr: false }, logLevel: "error" });
@@ -95,7 +95,7 @@ async function take(starter, style, size) {
     // a white strip no shopper ever sees.
     await page.evaluate(() => { const h = document.querySelector('header[data-hdr-layout="rail"]'); if (h && getComputedStyle(h).position === "fixed") h.style.boxShadow = `0 ${innerHeight}px 0 0 ${getComputedStyle(h).backgroundColor}`; });
     // The picture is taken when two in a row are the same.
-    const click = () => page.screenshot({ type: "jpeg", quality: 74, fullPage: true, clip: { x: 0, y: 0, width: size.view.width, height: size.tall } });
+    const click = () => page.screenshot({ type: "png", fullPage: true, clip: { x: 0, y: 0, width: size.view.width, height: size.tall } });
     let shot = await click();
     for (let i = 0; i < 8; i++) {
       await page.waitForTimeout(400);
@@ -103,17 +103,25 @@ async function take(starter, style, size) {
       if (next.equals(shot)) break;
       shot = next;
     }
-    return shot;
+    return await webp(shot);
   } finally { await page.close(); }
 }
 
+/** As WebP: at double size it weighs about what the old, half as sharp JPEG did. */
+const webp = async (png) => Buffer.from(await table.evaluate(async (data) => {
+  const img = new Image(); img.src = `data:image/png;base64,${data}`; await img.decode();
+  const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+  c.getContext("2d").drawImage(img, 0, 0);
+  return c.toDataURL("image/webp", 0.82).split(",")[1];
+}, png.toString("base64")), "base64");
+
 /** The share of the picture that changed, square by square (18 × 18 points), so one new word counts and grain doesn't.
  * Browser versions round a line of letters one point up or down, so a square also matches when it has moved by one. */
-const difference = (a, b) => table.evaluate(async ([one, two]) => {
+const difference = (a, b, width) => table.evaluate(async ([one, two, width]) => {
   const read = async (data) => {
-    const img = new Image(); img.src = `data:image/jpeg;base64,${data}`; await img.decode();
-    const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
-    const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+    const img = new Image(); img.src = `data:image/webp;base64,${data}`; await img.decode();
+    const c = document.createElement("canvas"); c.width = width; c.height = Math.round(img.height * width / img.width);
+    const g = c.getContext("2d"); g.drawImage(img, 0, 0, c.width, c.height);
     return g.getImageData(0, 0, c.width, c.height);
   };
   const [p, q] = [await read(one), await read(two)];
@@ -133,24 +141,24 @@ const difference = (a, b) => table.evaluate(async ([one, two]) => {
     if (![0, -1, 1].some((dy) => [0, -1, 1].some((dx) => same(x, y, dx, dy)))) changed++;
   }
   return changed / squares;
-}, [a.toString("base64"), b.toString("base64")]);
+}, [a.toString("base64"), b.toString("base64"), width]);
 
 if (process.env.PICTURES_OUT) for (const f of ["thumbs", "phones"]) mkdirSync(`${process.env.PICTURES_OUT}/${f}`, { recursive: true });
-// The colour themes every starter comes in have a computer picture only, taken with the starter's own. The check looks at its
+// The colour themes every starter comes in are pictured with the starter's own. The check looks at its
 // own four: a theme draws the same page, and starterVersions.test.ts says when a theme's colours change.
-const jobs = STARTERS.filter((s) => !only.length || only.includes(s.id)).flatMap((s) => s.styles.filter((style) => !(check && style.shared)).flatMap((style) => SIZES.filter((size) => (style.shared ? size === SIZES[0] : !size.first || style === s.styles[0])).map((size) => [s.id, style.id, size])))
+const jobs = STARTERS.filter((s) => !only.length || only.includes(s.id)).flatMap((s) => s.styles.filter((style) => !(check && style.shared)).flatMap((style) => SIZES.filter((size) => !size.first || style === s.styles[0]).map((size) => [s.id, style.id, size])))
   .filter((_, i) => i % parts === part - 1);
 const old = [];
 await Promise.all(Array.from({ length: Number(process.env.WORKERS || 3) }, async () => {
   for (let job; (job = jobs.shift());) {
-    const [starter, style, size] = job, name = size.folder ? `${size.folder}/${starter}.jpg` : `thumbs/${starter}-${style}${size.tag}.jpg`;
+    const [starter, style, size] = job, name = size.folder ? `${size.folder}/${starter}.webp` : `thumbs/${starter}-${style}${size.tag}.webp`;
     // A slow machine gets a second go before it counts as a failure.
     const again = () => take(starter, style, size);
     let shot = await again().catch(again);
     const stored = existsSync(out + name) ? readFileSync(out + name) : null;
-    let changed = stored ? await difference(stored, shot) : 1;
+    let changed = stored ? await difference(stored, shot, size.compare) : 1;
     // Changed: look twice more, so a part that came in late is never mistaken for a new design.
-    for (let i = 0; stored && changed > CHANGED && i < 2; i++) { shot = await again(); changed = await difference(stored, shot); }
+    for (let i = 0; stored && changed > CHANGED && i < 2; i++) { shot = await again(); changed = await difference(stored, shot, size.compare); }
     if (process.env.PICTURES_VERBOSE) console.log(name, changed.toFixed(4));
     if (changed <= CHANGED) continue;
     old.push(name);
@@ -163,7 +171,7 @@ const covered = !check || listCovers("starters", server);
 await browser.close();
 await server.close();
 if (check && old.length) {
-  const ids = STARTERS.map((s) => s.id).filter((id) => old.some((n) => n.includes(`/${id}-`) || n.endsWith(`/${id}.jpg`)));
+  const ids = STARTERS.map((s) => s.id).filter((id) => old.some((n) => n.includes(`/${id}-`) || n.endsWith(`/${id}.webp`)));
   console.error(`\n${old.length} picture${old.length === 1 ? "" : "s"} no longer show the website owners get. Retake and commit them:\n  STARTERS=${ids.join(",")} node scripts/starter-thumbs.mjs`);
   process.exit(1);
 }

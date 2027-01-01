@@ -318,7 +318,7 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
         if (!row || shopEnded(row) || row.status !== "live" || !storyIsTheirs(story, row)) continue;
         const url = String((await quietly(() => registry.getProfile(story.id)))?.siteUrl ?? "").replace(/\/+$/, "");
         const { picture, name } = storyFor(row, story);
-        out.push({ name, words: story.words, person: story.person, place: story.place, picture: picture ?? (row.website?.starter && starterOf(row.website.starter) ? `/control/pictures/${row.website.starter}-${row.website.style ?? starterOf(row.website.starter).styles[0].id}.jpg` : null), ...(HTTPS.test(url) ? { url } : {}) });
+        out.push({ name, words: story.words, person: story.person, place: story.place, picture: picture ?? (row.website?.starter && starterOf(row.website.starter) ? `/control/pictures/${row.website.starter}-${row.website.style ?? starterOf(row.website.starter).styles[0].id}.webp` : null), ...(HTTPS.test(url) ? { url } : {}) });
       }
       return { stories: out };
     },

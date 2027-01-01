@@ -44,7 +44,7 @@ test("a check's own script or stored numbers run it", () => {
 });
 
 test("whatever changes a sample shop checks the website cards' pictures", () => {
-  for (const file of ["apps/shop/src/app/features/site/BookDetail.tsx", "apps/shop/src/app/admin/studio/themeLibrary.ts", "apps/shop/scripts/starter-thumbs.mjs", "apps/shop/public/starters/thumbs/aurel-editorial-ivory.jpg", "control-room/starterSites.js"]) assert.ok(on(file).includes("pictures"), file);
+  for (const file of ["apps/shop/src/app/features/site/BookDetail.tsx", "apps/shop/src/app/admin/studio/themeLibrary.ts", "apps/shop/scripts/starter-thumbs.mjs", "apps/shop/public/starters/thumbs/aurel-editorial-ivory.webp", "control-room/starterSites.js"]) assert.ok(on(file).includes("pictures"), file);
   assert.ok(!on("apps/shop/src/app/admin/OrdersDesk.tsx").includes("pictures"));
 });
 

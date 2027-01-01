@@ -50,7 +50,7 @@ export function pictureOf(website) {
   if (!styles) return null;
   const style = Object.hasOwn(styles, website.style ?? "") ? website.style : Object.keys(styles)[0];
   const paper = styles[style];
-  return { src: `/control/pictures/${website.starter}-${style}.jpg`, paper, ink: isDark(paper) ? PALE_INK : DARK_INK };
+  return { src: `/control/pictures/${website.starter}-${style}.webp`, paper, ink: isDark(paper) ? PALE_INK : DARK_INK };
 }
 
 /** The letter on a plain tile: "The Paper Bird" is a P. */

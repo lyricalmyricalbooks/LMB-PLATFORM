@@ -137,7 +137,7 @@ function starterView(root: HTMLElement, entries: LibraryEntry[], entry: LibraryE
         h("ul", {}, ...words.strengths.map((text) => h("li", { text })))),
       h("div", { className: "more" }, h("h2", { text: t("More websites", "D’autres sites") }), h("a", { className: "lk", href: websites, text: t("See them all", "Tout voir") })),
       h("div", { className: "next" }, ...next.map((e) => h("a", { href: `${BASE}starters/${e.id}${french ? "?lang=fr" : ""}` },
-        h("img", { src: `${BASE}starters/thumbs/${e.id}-${e.styles[0]?.id}.jpg`, alt: "", width: 720, height: 900, loading: "lazy" }), h("span", { text: e.name })))))));
+        h("img", { src: `${BASE}starters/thumbs/${e.id}-${e.styles[0]?.id}.webp`, alt: "", width: 720, height: 900, loading: "lazy" }), h("span", { text: e.name })))))));
   document.title = `${entry.name} · ${t("Websites to pick from", "Des sites à choisir")} · Colophon`;
   fit(root);
 }

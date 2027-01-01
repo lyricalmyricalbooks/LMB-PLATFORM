@@ -95,12 +95,10 @@ export function starterTheme(id: string, style?: string | null): any {
 /** The colour versions a shop is offered for a starter (the control room can hide some; the starter's own always shows). */
 export const coloursOf = (id: string, choice?: StarterChoice) => offeredStyles(id, choice);
 
-/** A real screenshot of the starter in that colour version: its home page on a computer (720 × 900) or a phone (450 × 800). */
+/** A real screenshot of the starter in that colour version: its home page on a computer (1440 × 1800) or a phone (780 × 1386). */
 export function thumbUrl(id: string, style: string | null | undefined, base: string = import.meta.env.BASE_URL || "/", screen: "computer" | "phone" = "computer"): string {
   const s = style || stylesFor(id)[0]?.id || "";
-  // A colour theme every starter comes in has the computer's picture only.
-  const phone = screen === "phone" && !stylesFor(id).find((x) => x.id === s)?.shared;
-  return `${base.replace(/\/?$/, "/")}starters/thumbs/${id}-${s}${phone ? "-phone" : ""}.jpg`;
+  return `${base.replace(/\/?$/, "/")}starters/thumbs/${id}-${s}${screen === "phone" ? "-phone" : ""}.webp`;
 }
 
 /** "Slow Season in Terracotta": the website and its colour version, as a title. */

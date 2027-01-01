@@ -362,7 +362,7 @@ export async function seedRoom(world) {
   // The pictures themselves, for the emails that carry a shop's own website (control-room/letters.js).
   for (const [shopId, file] of [["kestrel", "juniper-slow-season-night"], ["fieldnote", "juniper-catalogue-acid"]]) {
     const row = await world.registry.getShop(shopId);
-    const src = `data:image/jpeg;base64,${(await readFile(new URL(`../apps/shop/public/starters/thumbs/${file}.jpg`, import.meta.url))).toString("base64")}`;
+    const src = `data:image/webp;base64,${(await readFile(new URL(`../apps/shop/public/starters/thumbs/${file}.webp`, import.meta.url))).toString("base64")}`;
     if (row) for (const [id, picture] of [[row.sitePictures.id, { home: src }], [`${row.sitePictures.id}-small`, { src }]]) await world.registry.savePicture(shopId, id, picture);
   }
 
