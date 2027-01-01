@@ -1,6 +1,6 @@
 # Cloud Functions, payments, email and server rules
 
-Server side: Stripe/PayPal, webhooks, refunds, stock holds, gift cards, discounts, email, privacy and the anonymous-abuse limits. Never weaken payment, inventory or webhook authority. The shop-wide rules are in `apps/shop/CLAUDE.md`.
+Server side: Stripe/PayPal, webhooks, refunds, stock holds, gift cards, discounts, email, privacy and the anonymous-abuse limits. Never weaken payment, inventory or webhook authority.
 
 ## Standing rules
 
@@ -34,6 +34,7 @@ Server side: Stripe/PayPal, webhooks, refunds, stock holds, gift cards, discount
 - Shared rules (shipping, discounts, promotions, pre-orders, addresses, shop identity, booking times, event tickets, digital files…) live in `src/shared/`; edit there and run `pnpm run build:shared`.
 
 ### Email
+- A shop's mail goes out through its own Gmail when connected, then the platform's shared sender, then its own Resend key (`functions/email/index.js`).
 - `functions/email/` is the one door: no other file opens a transport, makes a Resend client or writes `emailLog` (`email/email.test.js`). Keep `sendEmail` as the thin wrapper tests reassign.
 - Every anonymous-triggered email claims the shop-wide budget (`claimEmailSend`; new path = `CONTACT_LIMITS` purpose). One plain recipient per send.
 - Bulk mail (newsletters, fundraiser updates, digital updates, yearly summaries) uses `bulk: true` with a `kind`, never Gmail and never the outbox `queue`; claim each address in a `sent/{id}` doc first, skip `marketing-optout`, add the signed unsubscribe link, run under a lease from `unpaidPaymentSweep`. Mail/count only `mayMail` subscribers.
@@ -70,57 +71,4 @@ Server side: Stripe/PayPal, webhooks, refunds, stock holds, gift cards, discount
 
 ## Feature notes
 
-Details of each feature live in [`docs/agent-notes/functions.md`](../docs/agent-notes/functions.md) (read the section before changing that feature; Grep its heading). Newer notes are dated files in `docs/agent-notes/functions/`: list that folder too, and add new notes there, with no line here. Older sections:
-- One server for every shop (10 November 2026, the shared system)
-- Cloud Functions (`functions/index.js`)
-- Shipping engine
-- Discount codes: start date and one-use-per-customer (6 October 2026)
-- Customer bug sweep (6 October 2026)
-- Bug sweep #2 (6 October 2026)
-- Paid-but-unpaid recovery + Riso order tracking (6 October 2026)
-- Stripe ↔ shop payment sync hardening (6 October 2026)
-- Payments & shipping panel repair (7 October 2026)
-- reCAPTCHA / App Check
-- Bug sweep #3 — ready for sales (7 October 2026)
-- Email abuse budget and proof of owner (10 October 2026)
-- Anonymous-abuse hardening (9 October 2026)
-- Bug sweep #4 (7 October 2026)
-- Readiness fixes from the 5-agent audit (7 October 2026)
-- Commerce access, navigation and merchandising (7 October 2026)
-- Cart estimates, returns and catalog review (7 October 2026)
-- Bug sweep #5 (8 October 2026)
-- Bug sweep #6 + shop filters (8 October 2026)
-- Bug sweep #7 (8 October 2026)
-- Pre-orders (8 October 2026)
-- Gift cards, box sets, automatic discounts, add-ons and scheduled sales (9 October 2026)
-- Shop errors (25 October 2026)
-- Payment-integrity audit fixes (9 October 2026)
-- Round-2 payment fixes (10 October 2026)
-- Orders, returns and Shippo labels (round 2, PR 8, 10 October 2026)
-- Privacy and newsletter (10 October 2026)
-- Round-2 security: private book fields, public endpoints, rules (10 October 2026)
-- Round-2 digital downloads (10 October 2026)
-- Payments module (27 October 2026, code plans 1.11–1.12)
-- Email module (27 October 2026, code plan 1.13)
-- Data changes (28 October 2026, platform plan 4.2)
-- Platform support visits (28 October 2026, code plan 2.8)
-- Swap for another size (plan 10.22)
-- Your data in the shopper's account (2 November 2026, platform plan 14.7)
-- Payment links: orders the owner makes (3 November 2026, platform plan 21.1-21.5)
-- Two-step backup codes (3 November 2026, platform plan 22.9)
-- Newsletter sending (3 November 2026)
-- Running low in the 8am email (3 November 2026)
-- Ship part of an order now (3 November 2026, platform plan 24.5)
-- Social posts (4 November 2026, platform plan 27.4)
-- Receipts by email (beta, 12 November 2026)
-- Bank feed (beta, a paid add-on, 13 November 2026)
-- Licence keys (13 November 2026, gap list 38)
-- Bookings (beta, 14 November 2026)
-- Events and tickets (beta, 17 November 2026)
-- Classes (beta, 17 November 2026)
-- Donations & tips (beta, 18 November 2026)
-- Memberships on Square (M4, 18 November 2026)
-- Gift memberships (M5a, 18 November 2026)
-- Rentals (beta, R1, 18 November 2026)
-- Live carrier choices (moved from the root guide)
-- Shop helper actions (22 December 2026)
+Before changing a feature, read its notes. `grep -n '^## ' docs/agent-notes/functions.md` lists the older ones (it is long: read only your section); the newer ones are one file each in `docs/agent-notes/functions/`. A new note is a new file there.

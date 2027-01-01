@@ -1,6 +1,6 @@
 # Studio (the theme editor)
 
-Studio is the only designer. `docs/THEME_EDITOR.md` is long: read its "Architecture map", "The section/block contract" and "Persistence model", then `grep` it for the feature you are changing (don't load it whole). The shop-wide rules are in `apps/shop/CLAUDE.md`.
+Studio is the only designer. `docs/THEME_EDITOR.md` is long: read its "Architecture map", "The section/block contract" and "Persistence model", then `grep` it for the feature you are changing (don't load it whole).
 
 ## Standing rules
 
@@ -21,7 +21,9 @@ Studio is the only designer. `docs/THEME_EDITOR.md` is long: read its "Architect
 - Presets, brand kit and starters may only set keys with a Studio control. `themeCheck.test.ts` runs `themeProblems` on every `THEME_LIBRARY` entry; `themeLibrary.test.ts`, `brandKit.test.ts`. Add the control with the key; never allowlist around a test.
 - Every theme stays readable: `themeReadability.test.tsx` checks every look, section and buy-box block. Fix the colour, never loosen the check. A look's fonts must be `FONT_CHOICES` families in listed weights (`themeFonts.test.ts`).
 - Templates (`features/site/templateStyles.ts`): read `var(--tpl-…, own look)`, write no colour, font or words, answer every knob, and use `template*` keys, never the Riso ones (`templateCoverage.test.ts`). To add one: `TEMPLATE_STYLES` + `TEMPLATE_CSS`/`lookCss`, `PALETTES`, a `THEME_LIBRARY` look, a home layout, a `lookFeel`.
-- Changing a shipped theme offers an update to every shop using it: change themes on purpose. The website is chosen and changed only on Online store (`WebsitePicker.tsx`); Studio has no Designs workspace, My themes or theme import since 26 November 2026 and must not get one back. Starters apply whole only to new shops; each is a finished sample shop for its own made-up brand (`content.sampleBrand`, real words, products with a shelf, two sentences and options; never "Your headline" or "Example …": `sampleShops.test.ts`, owner's yes 26 November 2026). A real shop keeps its own name and products, the starter's sections arrive `sample: true`, and its sample banner is swapped for the shop's own (`withOwnBanner`). `starterDesign.test.ts` applies each twice.
+- Changing a shipped theme offers an update to every shop using it: change themes on purpose.
+- The website is chosen and changed only on Online store (`WebsitePicker.tsx`). Studio itself has no Designs workspace, My themes screen or theme import, and must not get one back.
+- Starters apply whole only to new shops; each is a finished sample shop for its own made-up brand (`content.sampleBrand`, real words, products with a shelf, two sentences and options; never "Your headline" or "Example …": `sampleShops.test.ts`). A real shop keeps its own name and products, the starter's sections arrive `sample: true`, and its sample banner is swapped for the shop's own (`withOwnBanner`). `starterDesign.test.ts` applies each twice.
 - Looks without their own sample shop take content from sample sets (`admin/starterSamples.ts`, chosen by `sampleSetFor(sells)`): neutral "Example …" words, no made-up makers or reviews, photos in `public/samples/<set>/` from Unsplash's free licence only, each listed in `public/samples/LICENSE.md` (`starterSamples.test.ts`). A new kind of shop needs only a new set.
 - Starters fill empty pictures from the shop's sample set (`studio/starterPhotos.ts`) and never replace a photo the starter brings; example products are never sold (`comingSoon.ts` `notForSale`, server `purchaseProblem`). Services shops get `starterForShop(theme, sells)`; booking sections are never re-worded (`SERVICES_WORDED`).
 - A new structural design key goes in `DESIGN_STRUCTURE_KEYS` (`themeImportCheck.test.ts`) and, if it has its own editor, `designDiff.ts` `STRUCTURAL`.
@@ -42,9 +44,9 @@ Studio is the only designer. `docs/THEME_EDITOR.md` is long: read its "Architect
 - Preview pages never write (`inEditorPreview()`); Pay does nothing; Studio Health only reads. New page kinds go in `healthRoutes`. Custom code runs on public pages only.
 
 ### Data, saving and resolution
-- Drafts in admin-only `themes/workspace`, My themes in `savedThemes/{id}`, all through `admin/themeStore.ts` (revision-checked). Never put draft, theme or schedule data in public `settings/website`. Outside Studio use `draftFieldUpdate`; shopper code reads `getPublicSettings()`.
+- Drafts in admin-only `themes/workspace`, saved websites in `savedThemes/{id}`, all through `admin/themeStore.ts` (revision-checked). Never put draft, theme or schedule data in public `settings/website`. Outside Studio use `draftFieldUpdate`; shopper code reads `getPublicSettings()`.
 - Resolve designs only through `features/site/designModel.ts`; "All pages" writes via `writeDesignValue`; book sections via `bookTemplateSurface`/`sectionsSurface`.
-- Never auto-overwrite unsaved edits; a conflict during Publish never publishes. Schedules apply only on the server (`functions/themeSchedule.js`), Toronto time stored as UTC.
+- Never auto-overwrite unsaved edits; a conflict during Publish never publishes. Schedules apply only on the server (`functions/themeSchedule.js`), entered in the shop's own time zone and stored as UTC.
 - Changing the shape of saved designs = a new step in `features/site/designFormat.ts` (`designFormat`, notes: stage one), never a silent rewrite.
 - Compare with `designEqual`, never `JSON.stringify`; keep normalisers identity-preserving. Tolerate `$dyn` values; show them via `displayValue()`.
 
@@ -69,46 +71,4 @@ Studio is the only designer. `docs/THEME_EDITOR.md` is long: read its "Architect
 
 ## Feature notes
 
-Details of each feature live in [`docs/agent-notes/studio.md`](../../../../docs/agent-notes/studio.md) (read the section before changing that feature; Grep its heading). Newer notes are dated files in `docs/agent-notes/studio/`: list that folder too, and add new notes there, with no line here. Older sections:
-- Theme editor
-- Studio organization
-- Public designer coverage (2 October 2026)
-- Template designer coverage (4 November 2026)
-- Responsive public element editing (4 October 2026)
-- Studio look and phone top bar (13 November 2026)
-- Starter websites (23 November 2026, plan "Editable starter websites", step 1)
-- Starters and Studio rethink, step 1: sample sets (24 November 2026)
-- Starters and Studio rethink, step 2: starters arrive with samples (24 November 2026)
-- Starters and Studio rethink, step 4: Show with (24 November 2026)
-- Starters and Studio rethink, step 5: Try this starter (24 November 2026)
-- Make it yours (25 November 2026, round three phase 3)
-- Calmer Studio (25 November 2026, round three phase 4)
-- Site styles, Shoppable photo and Lookbook (25 November 2026, round three phase 5)
-- Starters in three kinds, and nine distinct openings (26 November 2026, one website picker plan step 1)
-- Calmer Studio: no Designs (26 November 2026, one website picker plan step 3)
-- Starter sample shops (26 November 2026, plan "Starters vs Shopify and Squarespace", step 2)
-- Starter photo sets (26 November 2026, plan "Starters vs Shopify and Squarespace", step 3)
-- Starter phone header and photo first (26 November 2026, plan "Starters vs Shopify and Squarespace", step 4)
-- Starter product pages (26 November 2026, plan "Starters vs Shopify and Squarespace", step 5)
-- Starter fonts and "Good for" (26 November 2026, plan "Starters vs Shopify and Squarespace", step 6)
-- Starter page fixes (26 November 2026, plan "Starters on par", step 1)
-- Starter About, Contact and services (26 November 2026, plan "Starters on par", step 2)
-- Starter menus: Shop link and full-screen phone menu (26 November 2026, plan "Starters on par", step 3)
-- Starter shop page: intro line, chips and one Filter button (26 November 2026, plan "Starters on par", step 4)
-- Starter bag: free-shipping bar, estimate behind a link (26 November 2026, plan "Starters on par", step 5)
-- Starter product pages, finished (26 November 2026, plan "Starters on par", step 6)
-- Starter footers and the missing page (27 November 2026, plan "Starters on par", step 7)
-- Starter fade-in and more home sections (27 November 2026, plan "Starters on par", step 8)
-- Starter check, page by page (27 November 2026, plan "Starters on par", step 9)
-- Website preview walks every page (27 November 2026)
-- Salon and Workshop sample products (27 November 2026)
-- Larder Berry Market and Build a box (30 November 2026, plan https://claude.ai/artifact/3D32EVnrXFtXZwETGBEaCM)
-- Starter screen list and full check (1 December 2026, starter playbook part 1)
-- Edit on the page (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 1)
-- Editing on a phone (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 2)
-- Blog posts (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 3)
-- Reusable lists (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 3)
-- Blog comments (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 3)
-- Your own product details (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 4)
-- App blocks (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 4.5)
-- Forms (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 5)
+Before changing a feature, read its notes. `grep -n '^## ' docs/agent-notes/studio.md` lists the older ones (it is long: read only your section); the newer ones are one file each in `docs/agent-notes/studio/`. Starters: `add-a-starter.md`, `starter-maker.md` and `studio-starters-rethink.md` in `docs/agent-notes/`. A new note is a new file there.
