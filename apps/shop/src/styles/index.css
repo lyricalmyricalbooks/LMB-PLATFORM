@@ -130,7 +130,7 @@
 .fm-split.fm-split-flip .fm-split-copy { order: 2; }
 .fm-split-copy { display: flex; flex-direction: column; align-items: flex-start; padding: clamp(54px, 8vw, 120px) 6vw 45px; }
 .fm-split-eyebrow { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
-.fm-split-title { margin: 24px 0; font-family: var(--heading-font); font-weight: var(--rp-heading-weight, 500); font-size: var(--fm-split-title, min(clamp(74px, 9vw, 142px), calc(34vw / (var(--fit-chars, 6) * .5)))); line-height: .82; letter-spacing: -.06em; text-transform: none; }
+.fm-split-title { margin: 24px 0; font-family: var(--heading-font); font-weight: var(--rp-heading-weight, 500); font-size: var(--fm-split-title, min(clamp(74px, 9vw, 142px), calc(34vw / (var(--fit-chars, 6) * .5)))); line-height: .82; letter-spacing: -.06em; text-transform: none; white-space: pre-line; }
 .fm-split-accent { color: var(--fm-split-accent); font-style: italic; font-weight: inherit; }
 .fm-split-foot { margin-top: auto; width: min(390px, 95%); }
 .fm-split-body { margin-bottom: 36px; font-size: 13px; line-height: 1.65; color: rgba(var(--fg-rgb), .78); }
