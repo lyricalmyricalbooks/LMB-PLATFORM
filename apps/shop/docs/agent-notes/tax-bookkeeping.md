@@ -69,7 +69,7 @@ Julian's mockups ("Tax Centre and Bookkeeping UI", project files) rebuilt in the
   person's place (shop's country when blank); `InvoiceEditor` fills the Tax box from it until the owner types, without
   marking the form changed. No setup, or not registered: the box hint says "You don't collect sales tax."
 - Till and fairs: `inPersonTaxFrom(settings, own)` — the owner's own saved in-person tax wins; otherwise the home rate
-  (`settings.location`) with tax included in the price (choice D). `TaxSeasonCard` shows "(from your Sales tax answers)".
+  (`settings.location`) with tax included in the price (choice D). On returns since 1 January 2027: admin/2027-01-01-till-tax-on-returns.md. `TaxSeasonCard` shows "(from your Sales tax answers)".
 - Memberships: `membershipActions({ shopTax })` (index.js passes `serviceTax`). Join and gift pages charge
   price + tax in ONE line (Square's subscription page reads only the first line), name ending "(includes sales tax)";
   the record keeps `plan.taxMinor` / `taxLines` (gifts: `taxMinor` / `taxLines`, and the gift's payment row counts it).

@@ -18,6 +18,7 @@ import type { NexusLine } from "../../../shared/usNexus";
 import { nexusAmount } from "../../../shared/usNexus";
 export { NEXUS_DEFAULT_CENTS, US_NEXUS_CENTS, US_NEXUS_ORDERS, nexusAmount, permitWatch, type NexusLine } from "../../../shared/usNexus";
 import { taxPeriodModel, type TaxPeriodModel } from "./taxPeriods";
+import type { InPersonRule, InPersonTax } from "./inPersonTax";
 import { splitRateLine, stateOfLine } from "./taxOffices";
 export { HST_RATE, splitRateLine, stateOfLine } from "./taxOffices";
 
@@ -58,7 +59,8 @@ const ONE_PERCENT_ON_CENTS = 30_000_00;
 export type ReturnLine = { id: string; label: string; line?: string; cents: number; hint?: string };
 export type ReturnState = "upcoming" | "due" | "overdue" | "filed" | "paid" | "refund" | "nothing";
 export type Payment = { at: string; cents: number };
-export type SavedReturn = { filedAt?: string; confirmation?: string; netCents?: number; carried?: Record<string, number>; payments?: Payment[]; correctedAt?: string };
+export type SavedReturn = { filedAt?: string; confirmation?: string; netCents?: number; carried?: Record<string, number>; payments?: Payment[]; correctedAt?: string;
+  /** How till and fair tax was counted when it was sent. null or missing: it wasn't. */ inPersonTax?: InPersonRule | null };
 
 export type OfficeReturn = {
   key: string; office: { id: string; name: string; tax: string }; period: ReturnPeriod & { /** The day the rule names, before a weekend or holiday moved it. */ named?: string };
@@ -66,6 +68,8 @@ export type OfficeReturn = {
   saved: SavedReturn; paidCents: number; changedCents: number; quick: boolean;
   /** Earlier returns' changes this one takes in (CRA only), by their key. */
   carriedFrom: Record<string, number>;
+  /** How till and fair tax is counted on this one: the shop's own now, or what it was sent with. */ inPersonTax: InPersonRule | null;
+  /** Sent without the tax on till and fair sales: about how much that was. It is said, never added to a later return. */ missedInPersonCents?: number;
   /** A yearly CRA filer owing $3,000 or more last year pays a quarter of it each quarter (instalments). */
   instalments?: { due: string; cents: number }[];
 };
@@ -121,6 +125,7 @@ type Inputs = {
   setup: SalesTaxSetup; home: string; services: boolean; orders: BookkeepingOrder[]; ledgerRows: Row[]; states: Record<string, Row>;
   taxCenter: Row | null; currency: string; now: number;
   /** Count nothing after this day (a balance sheet for a past date). */ until?: string;
+  /** Tax on till and fair sales (inPersonTax.ts inPersonTaxInUse); left out, they have none. */ inPerson?: InPersonTax | null;
 };
 
 function stateFor(net: number, saved: SavedReturn, period: ReturnPeriod, today: string, nothing: boolean): ReturnState {
@@ -134,11 +139,11 @@ function stateFor(net: number, saved: SavedReturn, period: ReturnPeriod, today: 
   return today > period.due ? "overdue" : "due";
 }
 
-function finish(key: string, office: OfficeReturn["office"], period: ReturnPeriod, lines: ReturnLine[], salesCents: number, quick: boolean, saved: SavedReturn, today: string, carriedFrom: Record<string, number> = {}): OfficeReturn {
+function finish(key: string, office: OfficeReturn["office"], period: ReturnPeriod, lines: ReturnLine[], salesCents: number, quick: boolean, saved: SavedReturn, today: string, inPersonTax: InPersonRule | null, carriedFrom: Record<string, number> = {}): OfficeReturn {
   const netCents = lines.find((l) => l.id === "net")?.cents ?? 0;
   const changedCents = saved.filedAt && typeof saved.netCents === "number" ? netCents - saved.netCents : 0;
   return {
-    key, office, period, lines, netCents, salesCents, quick, saved, paidCents: paidOf(saved), changedCents, carriedFrom,
+    key, office, period, lines, netCents, salesCents, quick, saved, paidCents: paidOf(saved), changedCents, carriedFrom, inPersonTax,
     state: stateFor(saved.filedAt && typeof saved.netCents === "number" ? saved.netCents : netCents, saved, period, today, netCents === 0 && salesCents === 0),
     daysLeft: Math.round((dayMs(period.due) - dayMs(today)) / 86_400_000),
   };
@@ -232,9 +237,17 @@ export function salesTaxReturns(input: Inputs, count = 6): OfficeReturn[] {
   const saved = savedReturns(input.taxCenter);
   const out: OfficeReturn[] = [];
   const cut = <P extends { end: string }>(p: P): P => (input.until && p.end > input.until ? { ...p, end: input.until } : p);
-  const modelFor = (whole: { start: string; end: string; id: string }) => {
+  // A return that went in keeps the in-person tax it was sent with, or none, so nothing already sent changes by itself.
+  const ruleOf = (s: SavedReturn): InPersonRule | null => (s.filedAt ? s.inPersonTax : input.inPerson?.rule) || null;
+  const modelFor = (whole: { start: string; end: string; id: string }, rule: InPersonRule | null) => {
     const p = cut(whole);
-    return taxPeriodModel({ orders: input.orders, ledgerRows: input.ledgerRows, states: input.states, period: { ...p, label: "", open: false, quarter: false }, currency: input.currency });
+    return taxPeriodModel({ inPerson: rule ? { rule, items: input.inPerson?.items } : null, orders: input.orders, ledgerRows: input.ledgerRows, states: input.states, period: { ...p, label: "", open: false, quarter: false }, currency: input.currency });
+  };
+
+  const missed = (s: SavedReturn, period: ReturnPeriod, share: (r: { name: string; taxCents: number }) => number) => {
+    if (!s.filedAt || s.inPersonTax || !input.inPerson) return {};
+    const cents = Math.round(sum(modelFor(period, input.inPerson.rule).inPersonTaxed.map(share)));
+    return cents > 0 ? { missedInPersonCents: cents } : {};
   };
 
   for (const office of taxOffices(setup)) {
@@ -252,16 +265,16 @@ export function salesTaxReturns(input: Inputs, count = 6): OfficeReturn[] {
       for (const period of [...periods].reverse()) {
         const key = `${office.id}:${period.id}`;
         const s = saved[key] || {};
-        const model = modelFor(period);
+        const rule = ruleOf(s), model = modelFor(period, rule);
         const yearStart = `${period.start.slice(0, 4)}-${(setup.periodStart || "").slice(5, 7) || "01"}-01`;
         const fiscalStart = yearStart <= period.start ? yearStart : `${Number(period.start.slice(0, 4)) - 1}${yearStart.slice(4)}`;
         const before = setup.method === "quick" && fiscalStart < period.start
-          ? craLines(modelFor({ id: "before", start: fiscalStart, end: prevDay(period.start) }), { ...input, setup: { ...setup, method: "quick" } }, period, ONE_PERCENT_ON_CENTS, 0).salesCents : 0;
+          ? craLines(modelFor({ id: "before", start: fiscalStart, end: prevDay(period.start) }, rule), { ...input, setup: { ...setup, method: "quick" } }, period, ONE_PERCENT_ON_CENTS, 0).salesCents : 0;
         const carried = s.filedAt ? s.carried || {} : carriedInto(saved, changes, waiting, key);
         if (!s.filedAt) for (const [k, cents] of Object.entries(carried)) waiting[k] = (waiting[k] || 0) + cents;
         const carriedIn = sum(Object.values(carried));
         const { lines, salesCents } = craLines(model, input, cut(period), before, carriedIn);
-        const r = finish(key, office, period, lines, salesCents, setup.method === "quick", s, today, carried);
+        const r = { ...finish(key, office, period, lines, salesCents, setup.method === "quick", s, today, rule, carried), ...missed(s, period, (t) => t.taxCents * splitRateLine(t.name).cra) };
         if (s.filedAt) changes[key] = r.changedCents;
         const lastYear = done[done.length - 1];
         if (setup.frequency === "yearly" && r.period.open && lastYear) r.instalments = instalmentsFor(r.period, lastYear.saved.netCents ?? lastYear.netCents);
@@ -272,16 +285,18 @@ export function salesTaxReturns(input: Inputs, count = 6): OfficeReturn[] {
     }
     for (const period of periods) {
       const key = `${office.id}:${period.id}`;
-      const model = modelFor(period);
-      const mine = model.taxed.filter((r) => r.taxCents !== 0 && (us ? `us-${stateOfLine(r.name)}` === office.id : `ca-${splitRateLine(r.name).province}` === office.id));
-      const tax = Math.round(sum(mine.map((r) => us ? r.taxCents : r.taxCents * (1 - splitRateLine(r.name).cra))));
+      const s = saved[key] || {}, rule = ruleOf(s), model = modelFor(period, rule);
+      const ours = (r: { name: string }) => (us ? `us-${stateOfLine(r.name)}` === office.id : `ca-${splitRateLine(r.name).province}` === office.id);
+      const share = (r: { name: string; taxCents: number }) => (!ours(r) ? 0 : us ? r.taxCents : r.taxCents * (1 - splitRateLine(r.name).cra));
+      const mine = model.taxed.filter((r) => r.taxCents !== 0 && ours(r));
+      const tax = Math.round(sum(mine.map(share)));
       const sales = sum(mine.map((r) => r.baseCents));
       const lines: ReturnLine[] = [
         { id: "sales", label: us ? "Taxable sales into the state" : "Taxable sales", cents: sales },
         { id: "collected", label: `${office.tax} you charged`, cents: tax },
         { id: "net", label: `${office.tax} to pay`, cents: tax },
       ];
-      out.push(finish(key, office, period, lines, sales, false, saved[key] || {}, today));
+      out.push({ ...finish(key, office, period, lines, sales, false, s, today, rule), ...missed(s, period, share) });
     }
   }
   return out;
@@ -315,7 +330,7 @@ export function returnText(r: OfficeReturn, numbers: boolean, money: (cents: num
 export function withFiled(taxCenter: Row | null, r: OfficeReturn, confirmation: string, at: string): Row {
   const tc: Row = taxCenter && typeof taxCenter === "object" ? taxCenter : {};
   const all = savedReturns(tc);
-  const entry: SavedReturn = { ...(all[r.key] || {}), filedAt: at, confirmation: confirmation.trim().slice(0, 60), netCents: r.netCents, carried: r.carriedFrom };
+  const entry: SavedReturn = { ...(all[r.key] || {}), filedAt: at, confirmation: confirmation.trim().slice(0, 60), netCents: r.netCents, carried: r.carriedFrom, inPersonTax: r.inPersonTax };
   return { ...tc, salesTaxReturns: { ...all, [r.key]: entry } };
 }
 
@@ -339,7 +354,7 @@ export function withCorrected(taxCenter: Row | null, r: OfficeReturn, at: string
 export function withUnfiled(taxCenter: Row | null, key: string): Row {
   const tc: Row = taxCenter && typeof taxCenter === "object" ? taxCenter : {};
   const all = savedReturns(tc);
-  const { filedAt: _f, confirmation: _c, netCents: _n, carried: _k, correctedAt: _x, ...rest } = all[key] || {};
+  const { filedAt: _f, confirmation: _c, netCents: _n, carried: _k, correctedAt: _x, inPersonTax: _i, ...rest } = all[key] || {};
   return { ...tc, salesTaxReturns: { ...all, [key]: rest } };
 }
 

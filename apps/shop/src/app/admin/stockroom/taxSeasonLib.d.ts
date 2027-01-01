@@ -11,7 +11,10 @@ declare module "@stockroom/bookkeeping-days.js" {
   export function suggestedTaxBookName(rate: { country?: string; region?: string; rate?: string | number } | null): string;
   export function inPersonTaxOf(setting: unknown): InPersonTax | null;
   export function isInPersonSale(row: unknown): boolean;
-  export function inPersonDailyLines(sales: Array<{ date: string; amount: number }>, opts?: { tax?: InPersonTax | null; currency?: string }): DayLine[];
+  export type InPersonSale = { date: string; amount: number; tax?: InPersonTax | null };
+  export type InPersonPart = { date: string; name: string; rate: number; salesCents: number; taxCents: number; count: number };
+  export function inPersonParts(sales: InPersonSale[], tax?: InPersonTax | null): InPersonPart[];
+  export function inPersonDailyLines(sales: InPersonSale[], opts?: { tax?: InPersonTax | null; currency?: string }): DayLine[];
   export function dayLineRows(days: DayLine[]): string[][];
 }
 declare module "@stockroom/csv.js" {

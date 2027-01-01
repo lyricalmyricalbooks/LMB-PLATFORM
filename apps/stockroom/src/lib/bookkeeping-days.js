@@ -89,34 +89,54 @@ export function isInPersonSale(row) {
 }
 
 /**
+ * In-person money by day and rate, in cents, split into the sale and its tax. Rounded once a day for each rate, so the
+ * bookkeeper's day lines and the sales tax return always say the same.
+ *
+ * @param {Array<{date: string, amount: number, tax?: {rate: number, name: string, included: boolean}|null}>} sales
+ *   `tax` is that sale's own (null: none); left out, `tax` below is used.
+ * @param {{rate: number, name: string, included: boolean}|null} [tax]
+ * @returns {Array<{date: string, name: string, rate: number, salesCents: number, taxCents: number, count: number}>}
+ */
+export function inPersonParts(sales, tax = null) {
+  const groups = new Map();
+  for (const sale of sales || []) {
+    const date = String(sale.date || '').slice(0, 10);
+    const cents = toCents(sale.amount);
+    if (!date || !cents) continue;
+    const own = sale.tax === undefined ? tax : sale.tax;
+    const taxed = own && own.rate > 0 ? own : null;
+    const key = `${date}|${taxed ? `${taxed.name}|${taxed.rate}|${taxed.included}` : ''}`;
+    const g = groups.get(key) || { date, tax: taxed, cents: 0, count: 0 };
+    g.cents += cents; g.count += 1;
+    groups.set(key, g);
+  }
+  return [...groups.values()].filter(g => g.cents).sort((a, b) => a.date.localeCompare(b.date) || (a.tax?.name || '').localeCompare(b.tax?.name || '')).map(({ date, tax: t, cents, count }) => {
+    const salesCents = t && t.included ? Math.round(cents / (1 + t.rate / 100)) : cents;
+    const taxCents = !t ? 0 : t.included ? cents - salesCents : Math.round(cents * t.rate / 100);
+    return { date, name: t ? t.name : '', rate: t ? t.rate : 0, salesCents, taxCents, count };
+  });
+}
+
+/**
  * One line per day with in-person sales, oldest first, in the shop's day-line
  * shape (cents). `sales` are { date, amount } in the export's currency, tax
  * included or not as the setting says.
  *
- * @param {Array<{date: string, amount: number}>} sales
+ * @param {Array<{date: string, amount: number, tax?: {rate: number, name: string, included: boolean}|null}>} sales
  * @param {{tax?: {rate: number, name: string, included: boolean}|null, currency?: string}} [opts]
  */
 export function inPersonDailyLines(sales, { tax = null, currency = 'CAD' } = {}) {
-  const gross = new Map();
-  for (const sale of sales || []) {
-    const day = String(sale.date || '').slice(0, 10);
-    const cents = toCents(sale.amount);
-    if (!day || !cents) continue;
-    gross.set(day, (gross.get(day) || 0) + cents);
+  const days = new Map();
+  for (const part of inPersonParts(sales, tax)) {
+    const day = days.get(part.date) || { salesCents: 0, taxes: {} };
+    day.salesCents += part.salesCents;
+    if (part.taxCents) day.taxes[part.name] = (day.taxes[part.name] || 0) + part.taxCents;
+    days.set(part.date, day);
   }
-  return [...gross].sort(([a], [b]) => a.localeCompare(b)).map(([date, cents]) => {
-    let salesCents = cents;
-    let taxCents = 0;
-    if (tax && tax.rate > 0) {
-      if (tax.included) { salesCents = Math.round(cents / (1 + tax.rate / 100)); taxCents = cents - salesCents; }
-      else taxCents = Math.round(cents * tax.rate / 100);
-    }
-    return {
-      date, salesCents, shippingCents: 0, discountsCents: 0, giftCardsSoldCents: 0, giftCardsUsedCents: 0, refundsCents: 0,
-      taxes: tax && taxCents ? { [tax.name]: taxCents } : {},
-      tipsCents: 0, feesCents: 0, netCents: salesCents + taxCents, currency,
-    };
-  });
+  return [...days].map(([date, { salesCents, taxes }]) => ({
+    date, salesCents, shippingCents: 0, discountsCents: 0, giftCardsSoldCents: 0, giftCardsUsedCents: 0, refundsCents: 0,
+    taxes, tipsCents: 0, feesCents: 0, netCents: salesCents + Object.values(taxes).reduce((a, b) => a + b, 0), currency,
+  }));
 }
 
 /** The day lines as CSV rows (header first), the columns the shop's Days sheet uses. */

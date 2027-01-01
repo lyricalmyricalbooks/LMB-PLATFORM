@@ -82,7 +82,7 @@ describe("tax on in-person sales", () => {
     expect(withInPersonTax(tc, { rate: "", bookName: "", included: true }).settings).toEqual({ baseCurrency: "CAD" });
   });
   it("says what the export will do", () => {
-    expect(inPersonTaxHint({ rate: "", bookName: "", included: true })).toMatch(/before tax/);
+    expect(inPersonTaxHint({ rate: "", bookName: "", included: true })).toMatch(/your Sales tax answers decide/);
     expect(inPersonTaxHint({ rate: "5", bookName: "", included: false })).toBe("In-person sales show GST at 5%, added to the prices.");
     expect(inPersonTaxHint({ rate: "200", bookName: "", included: true })).toMatch(/0 to 100/);
   });

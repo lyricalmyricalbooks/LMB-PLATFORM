@@ -10,6 +10,8 @@ vi.mock("../../../lib/firebase", () => ({ auth: { currentUser: null }, app: {}, 
 let kept: Record<string, any> = {};
 vi.mock("./stockroomWrite", async (real) => ({ ...(await real<object>()), stockroomWriteApi: { updateSetting: async (_k: string, change: (v: any) => any) => { kept = change(kept); return { status: "saved", value: kept, conflicts: [], merged: false }; } } }));
 import { TaxCentreView } from "./TaxCentreView";
+import { inPersonTaxInUse } from "./inPersonTax";
+import { salesTaxReturns } from "./salesTaxReturns";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const settle = () => act(async () => { for (let i = 0; i < 15; i += 1) await Promise.resolve(); });
@@ -26,12 +28,13 @@ const order = { id: "o1", orderId: "1001", createdAt: "2026-11-03T15:00:00Z", pa
 const START = () => ({ settings: { baseCurrency: "CAD" }, businessExpenses: [cost(1, "Tape", 113), cost(2, "Boxes", 226), cost(3, "Labels", 56.5, { taxPaid: 6.5 })],
   salesTaxReturns: { "ca-cra:2026-07-01": {} } });
 const settings = { location: { country: "Canada", state: "ON" }, taxes: { setup: { country: "CA", registered: true, method: "regular", frequency: "quarterly", doneAt: "2026-10-05T12:00:00Z" } } };
-const books = [{ id: "mug", title: "Mug", maxPrint: 100, productionCost: 500, listPrice: 20, currency: "CAD" }], states = { mug: { stock: 40, hist: [] } };
+const books = [{ id: "mug", title: "Mug", maxPrint: 100, productionCost: 500, listPrice: 20, currency: "CAD" }], states = { mug: { stock: 40, hist: [] as any[] } };
 
+let sold: any[] = [];
 function Page({ owner, shop }: { owner: boolean; shop: any }) {
   const [tc, setTc] = useState<Record<string, any>>(kept);
   const input = { books, states, taxCenter: tc, fxRateCache: {}, orders: [order] } as any;
-  return <TaxCentreView settings={shop} orders={[order]} ledgerRows={[]} input={input} year="2026" currency="CAD" now={NOW} today="2026-12-24" services={false} onTaxCenter={owner ? setTc : undefined} />;
+  return <TaxCentreView settings={shop} orders={[order]} ledgerRows={sold} input={input} inPerson={inPersonTaxInUse(shop, tc, "CAD")} year="2026" currency="CAD" now={NOW} today="2026-12-24" services={false} onTaxCenter={owner ? setTc : undefined} />;
 }
 async function show(owner = true, shop: any = settings) {
   document.body.innerHTML = "";
@@ -39,7 +42,7 @@ async function show(owner = true, shop: any = settings) {
   await act(async () => { createRoot(host).render(<MemoryRouter><Page owner={owner} shop={shop} /></MemoryRouter>); });
   await settle();
 }
-beforeEach(() => { kept = START(); });
+beforeEach(() => { kept = START(); sold = []; states.mug.hist = []; });
 
 describe("the Tax centre", () => {
   it("leads with the next return in three figures, and typing the tax on costs works it out again", async () => {
@@ -55,6 +58,35 @@ describe("the Tax centre", () => {
     expect(boxes()).toEqual(["26.00", "32.50", "6.50"]);
     expect(text()).toContain("Comes back to you");
     expect(text()).not.toContain("no tax typed in");
+  });
+
+  it("counts the tax on till and fair sales, and the rate can be changed there", async () => {
+    sold = [{ sourceType: "sale", sourceId: "mug", saleKey: "f1", date: "2026-11-20", baseAmount: 113, origCurrency: "CAD" }];
+    states.mug.hist = [{ sheetsId: "f1", chan: "Book Fair" }];
+    const charged = () => document.querySelector(".rp-tc-boxes dd")!.textContent?.replace(/[^\d.]/g, "");
+    await show(true, { ...settings, taxes: { ...settings.taxes, rates: [{ country: "Canada", region: "Ontario", rate: "13", bookName: "HST ON" }] } });
+    expect(charged()).toBe("39.00");
+    expect(text()).toContain("1 till or fair sale counted with HST ON at 13%, in the prices");
+    await click(button("What makes up these figures"));
+    expect(text()).toContain("Till and fair sales, HST ON");
+    await click(button("Close"));
+    await click(button("Change"));
+    await type(document.querySelector('.rp-money-form input[inputmode="decimal"]'), "5");
+    await click(button("Save"));
+    expect(kept.settings.inPersonTax).toMatchObject({ rate: "5", included: true });
+    expect(charged()).toBe("31.38");
+  });
+
+  it("says what an older return left out, and never puts it on the next one", async () => {
+    sold = [{ sourceType: "sale", sourceId: "mug", saleKey: "f1", date: "2026-08-20", baseAmount: 113, origCurrency: "CAD" }];
+    states.mug.hist = [{ sheetsId: "f1", chan: "Book Fair" }];
+    const shop = { ...settings, taxes: { setup: { ...settings.taxes.setup, doneAt: "2026-07-02T12:00:00Z" }, rates: [{ country: "Canada", region: "Ontario", rate: "13", bookName: "HST ON" }] } };
+    const q3 = salesTaxReturns({ setup: shop.taxes.setup as any, home: "ON", services: false, orders: [], ledgerRows: [], states: {}, taxCenter: null, currency: "CAD", now: NOW }).find((r) => r.period.start === "2026-07-01")!;
+    kept.salesTaxReturns = { [q3.key]: { filedAt: "2026-10-20T12:00:00Z", netCents: 0 } };
+    await show(true, shop);
+    expect(document.querySelector(".rp-tc-boxes dd")!.textContent).toContain("26.00");
+    await click([...document.querySelectorAll(".rp-tc-past button")].find((b) => b.textContent!.includes(q3.period.label)));
+    expect(text()).toMatch(/sent before tax on till and fair sales was counted here\. That tax comes to about \D*13\.00/);
   });
 
   it("asks what they run, then puts the income tax dates on the line; one can be ticked and put back", async () => {

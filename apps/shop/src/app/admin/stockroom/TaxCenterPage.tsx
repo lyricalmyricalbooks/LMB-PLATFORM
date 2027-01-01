@@ -62,6 +62,7 @@ import { ReceiptsVaultCard } from "./ReceiptsVault";
 import { ReportsView } from "./ReportsView";
 import { TripsCard, type TripRow } from "./TripsCard";
 import { MileageCard } from "./MileageCard";
+import { inPersonTaxInUse } from "./inPersonTax";
 import { buildStockists } from "./stockists";
 import { GapsCard } from "./GapsCard";
 import { gapTitle } from "./needsYouList";
@@ -172,6 +173,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, onBooks, ord
   const money = (n: number) => fmt(n, cur);
   const stockistNames = useMemo(() => { try { return buildStockists(records).stockists.map((k) => k.name).filter(Boolean); } catch { return []; } }, [records]);
   const tcRec = records.taxCenter as Record<string, any> | null;
+  const inPerson = useMemo(() => inPersonTaxInUse(shopSettings, tcRec, cur, records.itemTax), [shopSettings, tcRec, cur, records.itemTax]);
   const s = model.summary;
   const [categoryName, setCategory] = useState<string | null>(null);
   const openCategory = categoryName ? model.categories.list.find((c) => c.name === categoryName) : undefined;
@@ -232,7 +234,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, onBooks, ord
       <div className="rp-money">
         <PageActions><YearMenu years={years} year={moneyYear} onYear={(y) => { setQuarter(""); setMoneyYear(y); }} /></PageActions>
         {rateNote}
-        <TaxCentreView settings={shopSettings} orders={loaded} ledgerRows={allRows} input={taxInput} year={year} currency={cur} now={nowMs} today={today} services={servicesShop}
+        <TaxCentreView settings={shopSettings} orders={loaded} ledgerRows={allRows} input={taxInput} year={year} currency={cur} now={nowMs} today={today} services={servicesShop} inPerson={inPerson}
           onTaxCenter={onTaxCenter} onOpen={onOpen ? (pg) => onOpen(pg) : undefined} />
       </div>
     );
@@ -247,7 +249,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, onBooks, ord
       const orders = loaded as Record<string, any>[];
       const cents = (c: number) => money(c / 100);
       const returns = setup?.registered ? salesTaxReturns({ setup, home: homeProvince(shopSettings), services: servicesShop, orders, ledgerRows: allRows,
-        states: records.states as Record<string, Record<string, any>>, taxCenter: records.taxCenter as Record<string, any> | null, currency: cur, now: nowMs }) : [];
+        states: records.states as Record<string, Record<string, any>>, taxCenter: records.taxCenter as Record<string, any> | null, currency: cur, now: nowMs, inPerson }) : [];
       const watch = setup?.country === "US" || (!setup && cur === "USD") ? permitWatch(orders, setup, nowMs, (code) => US_STATE_RATES[code] === 0) : [];
       // Stockists' resale certificates that expired or expire within a month (choice E).
       const resale = stockistNames.flatMap((name: string) => {

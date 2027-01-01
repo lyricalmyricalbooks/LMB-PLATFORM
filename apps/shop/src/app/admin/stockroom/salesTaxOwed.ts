@@ -5,14 +5,15 @@ import type { BookkeepingOrder } from "../../../shared/bookkeeping";
 import { homeProvince, salesTaxReturns, savedReturns, type OfficeReturn, type SavedReturn } from "./salesTaxReturns";
 import { salesTaxSetupOf, type SalesTaxSetup } from "../../../shared/salesTaxSetup";
 import { taxPeriodModel } from "./taxPeriods";
+import type { InPersonTax } from "./inPersonTax";
 
 type Row = Record<string, any>;
-export type ShopSalesTax = { setup: SalesTaxSetup; home: string; services: boolean };
+export type ShopSalesTax = { setup: SalesTaxSetup; home: string; services: boolean; /** Tax on till and fair sales (inPersonTax.ts). */ inPerson?: InPersonTax | null };
 
 /** The shop's Sales tax answers in the shape the statements take, or null before it collects any. */
-export function shopSalesTax(settings: Row | null | undefined, services: boolean): ShopSalesTax | null {
+export function shopSalesTax(settings: Row | null | undefined, services: boolean, inPerson: InPersonTax | null): ShopSalesTax | null {
   const setup = salesTaxSetupOf(settings);
-  return setup?.registered ? { setup, home: homeProvince(settings), services } : null;
+  return setup?.registered ? { setup, home: homeProvince(settings), services, inPerson } : null;
 }
 
 const day = (at: unknown) => String(at || "").slice(0, 10);
@@ -31,7 +32,7 @@ export const leftOn = (r: OfficeReturn): number =>
   (r.saved.filedAt && r.office.id === "ca-cra" ? r.saved.netCents ?? r.netCents : r.netCents) - r.paidCents;
 
 export type TaxDue = { day: string; label: string; cents: number };
-export type TaxPosition = { /** Still to send. */ owedCents: number; /** Refunds on their way, and a running return that so far comes back. */ backCents: number; /** Tax charged and not yet paid over. */ heldCents: number; lines: { label: string; cents: number }[]; due: TaxDue[] };
+export type TaxPosition = { /** Still to send. */ owedCents: number; /** Refunds on their way, and a running return that so far comes back. */ backCents: number; /** Tax charged and not yet paid over, on top of the sales the records hold: till prices with tax in them are in there whole. */ heldCents: number; lines: { label: string; cents: number }[]; due: TaxDue[] };
 
 export function taxPosition({ tax, orders, ledgerRows, states, taxCenter, currency, asOf }: {
   tax: ShopSalesTax; orders: BookkeepingOrder[]; ledgerRows: Row[]; states: Record<string, Row>; taxCenter: Row | null; currency: string; asOf: string;
@@ -40,7 +41,7 @@ export function taxPosition({ tax, orders, ledgerRows, states, taxCenter, curren
   const returns = salesTaxReturns({ ...tax, orders, ledgerRows, states, taxCenter: { ...(taxCenter || {}), salesTaxReturns: saved }, currency, now: Date.parse(`${asOf}T17:00:00Z`), until: asOf }, 60);
   if (!returns.length) return { owedCents: 0, backCents: 0, heldCents: 0, lines: [], due: [] };
   const start = returns.map((r) => r.period.start).sort()[0];
-  const charged = taxPeriodModel({ orders, ledgerRows, states, currency, period: { id: "held", label: "", start, end: asOf, open: false, quarter: false } }).taxCents;
+  const all = taxPeriodModel({ orders, ledgerRows, states, currency, inPerson: tax.inPerson, period: { id: "held", label: "", start, end: asOf, open: false, quarter: false } }), charged = all.taxCents - all.taxInsideCents;
   const paid = Object.values(saved).flatMap((s) => s.payments || []).reduce((n, p) => n + Math.round(Number(p.cents) || 0), 0);
   const many = new Set(returns.map((r) => r.office.id)).size > 1;
   const name = (r: OfficeReturn) => (many ? `${r.office.id === "ca-cra" ? r.office.tax : r.office.name} ${r.period.label}` : r.period.label);

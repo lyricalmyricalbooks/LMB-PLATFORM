@@ -46,7 +46,7 @@ const inPeriod = (day: string, period: string) => !period || (/-\d\d$/.test(peri
 const tag = (period: string) => (period ? `-${period.toLowerCase()}` : "");
 
 const books = async () => { const records = await loadMoneyRecords(), sources = sourcesOf(records); return { records, sources, input: { books: records.books as Rec[], states: sources.states, taxCenter: sources.taxCenter, fxRateCache: sources.fxRateCache, serviceSales: sources.serviceSales } }; };
-const statement = async () => { const { records, sources } = await books(); return { records, sources, orders: (await getOrdersCached()) as never, today: today(), salesTax: await salesTaxNow() }; };
+const statement = async () => { const { records, sources } = await books(); return { records, sources, orders: (await getOrdersCached()) as never, today: today(), salesTax: await salesTaxNow(records) }; };
 
 const FILES: Record<string, (period: string) => Promise<Made>> = {
   async orders(period) {
@@ -117,7 +117,8 @@ export const downloadFile: Finisher = card({
   async run({ what, period }) {
     if (what === "tax_pack") {
       const orders = await getOrdersCached().then((o) => o as Rec[], () => null);
-      return (await downloadTaxPack({ records: await loadMoneyRecords(), orders, year: period, today: today(), pressName: shop(), salesTax: await salesTaxNow() })).text;
+      const records = await loadMoneyRecords();
+      return (await downloadTaxPack({ records, orders, year: period, today: today(), pressName: shop(), salesTax: await salesTaxNow(records) })).text;
     }
     const { name, text } = await FILES[what](period);
     downloadCsv(text, name);

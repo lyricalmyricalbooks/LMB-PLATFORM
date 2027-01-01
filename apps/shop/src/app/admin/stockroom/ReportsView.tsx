@@ -17,7 +17,7 @@ import { StockAdjustDialog } from "./StockAdjustDialog";
 import { TaxPackDialog } from "./TaxPackDialog";
 import { saveBookkeeperReports } from "./bookkeeperReports";
 import { incomeTaxReturn } from "./incomeTax";
-import { withTaxInUse } from "./inPersonTax";
+import { inPersonTaxInUse, withTaxInUse } from "./inPersonTax";
 import { drivesCsv, mileageYear } from "./mileage";
 import { categoriesCsv, ledgerCsvFile, type MoneySources, type taxCenterModel } from "./moneyReports";
 import { balanceSheet, balanceSheetCsv, cashForecast, forecastCsv, type StatementInput } from "./moneyStatements";
@@ -57,7 +57,7 @@ export function ReportsView({ records, sources, input, model, allRows, orders, s
   const [packing, setPacking] = useState(false), [adjusting, setAdjusting] = useState(false), [note, setNote] = useState<SaveNote | null>(null);
   const press = shopProfile.name || DEFAULT_SHOP_NAME, stem = fileStart(press), money = (n: number) => fmt(n, currency);
   const ready = Array.isArray(orders), tc = (records.taxCenter || null) as Row | null, states = records.states as Record<string, Row>;
-  const tax = useMemo(() => shopSalesTax(settings, services), [settings, services]);
+  const tax = useMemo(() => shopSalesTax(settings, services, inPersonTaxInUse(settings, tc, currency, records.itemTax)), [settings, services, tc, currency, records.itemTax]);
   const statement = useMemo<StatementInput>(() => ({ records, sources, orders: ready ? (orders as Row[]) : null, today, salesTax: tax }), [records, sources, ready, orders, today, tax]);
   // The day the balance sheet is for: the end of the picked year, or today while it runs.
   const yearEnd = `${year}-12-31` < today ? `${year}-12-31` : today, asOf = day || yearEnd;
@@ -94,7 +94,7 @@ export function ReportsView({ records, sources, input, model, allRows, orders, s
 
   async function pack(say: (text: string) => void): Promise<SaveNote> {
     try {
-      return await downloadTaxPack({ records, orders: statement.orders, year, today, pressName: press, now, salesTax: tax, season: withTaxInUse(input, settings), onReceipt: (at, of) => say(`Adding receipts: ${at} of ${of}…`) });
+      return await downloadTaxPack({ records, orders: statement.orders, year, today, pressName: press, now, salesTax: tax, season: withTaxInUse(input, settings, currency, records.itemTax), onReceipt: (at, of) => say(`Adding receipts: ${at} of ${of}…`) });
     } catch (error) {
       console.error("Tax pack failed", error);
       return { tone: "error", text: "The tax pack couldn't be made. Nothing was downloaded. Try again." };

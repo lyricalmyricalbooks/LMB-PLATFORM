@@ -57,6 +57,8 @@ export function bookkeeperTaxCopy(taxCenter, at = new Date().toISOString()) {
   return {
     baseCurrency: String(taxCenter?.settings?.baseCurrency || HOME_CURRENCY),
     rates: ratesOf(taxCenter),
+    // The owner's own rate on till and fair sales: the sales tax returns count with it.
+    ...(taxCenter?.settings?.inPersonTax && typeof taxCenter.settings.inPersonTax === 'object' ? { inPersonTax: taxCenter.settings.inPersonTax } : {}),
     at,
     ...figuresOf(taxCenter),
     businessExpenses: expenses

@@ -15,6 +15,7 @@ import { distanceText, driveProblem, mileageOf, pricedDrives, removeDrive, saveD
 import { loadMoneyRecords } from "../stockroom/moneyRecords";
 import { sourcesOf, taxCenterModel } from "../stockroom/moneyReports";
 import { shopSalesTax, type ShopSalesTax } from "../stockroom/salesTaxOwed";
+import { inPersonTaxInUse } from "../stockroom/inPersonTax";
 import { homeProvince, salesTaxReturns, withFiled, withPayment, withUnfiled, type OfficeReturn } from "../stockroom/salesTaxReturns";
 import { adjustmentPreview, buildAdjustment, stockValue, withAdjustment, withDisposal, type AdjustmentForm, type AdjustmentMode } from "../stockroom/stockValue";
 import type { StockroomRecords } from "../stockroom/stockroomData";
@@ -311,16 +312,16 @@ const deleteSortRule = books("Deleting…", ({ words }, { tc }) => { const r = r
 // ── Sales tax returns: the owner files and pays, this writes it down ──
 const SERVICES = ["hair", "wellness", "lessons", "fitness", "studio", "services"];
 /** The Sales tax answers the statements need. null: it doesn't collect sales tax. */
-export async function salesTaxNow(): Promise<ShopSalesTax | null> {
+export async function salesTaxNow(records: Pick<StockroomRecords, "taxCenter" | "itemTax">): Promise<ShopSalesTax | null> {
   const [settings, week] = await Promise.all([adminApi.getSettings() as Promise<Rec>, adminApi.getFirstWeek()]);
-  return shopSalesTax(settings, SERVICES.includes(String(currentSells(week as never))));
+  return shopSalesTax(settings, SERVICES.includes(String(currentSells(week as never))), inPersonTaxInUse(settings, records.taxCenter, baseCurrencyOf(records.taxCenter as Rec), records.itemTax));
 }
 /** Every return the shop has, as the Tax centre lists them. null: it doesn't collect sales tax. */
 export async function returnsNow(count = 8): Promise<{ all: OfficeReturn[]; currency: string } | null> {
   const [records, settings, orders, week] = await Promise.all([loadMoneyRecords(), adminApi.getSettings() as Promise<Rec>, getOrdersCached(), adminApi.getFirstWeek()]), setup = salesTaxSetupOf(settings);
   if (!setup?.registered) return null;
   const sources = sourcesOf(records), model = taxCenterModel(sources, "all");
-  return { currency: model.baseCurrency, all: salesTaxReturns({ setup, home: homeProvince(settings), services: SERVICES.includes(String(currentSells(week as never))), orders: orders as Rec[], ledgerRows: model.rows, states: records.states as Rec, taxCenter: records.taxCenter as Rec, currency: model.baseCurrency, now: Date.now() }, count) };
+  return { currency: model.baseCurrency, all: salesTaxReturns({ setup, home: homeProvince(settings), services: SERVICES.includes(String(currentSells(week as never))), orders: orders as Rec[], ledgerRows: model.rows, states: records.states as Rec, taxCenter: records.taxCenter as Rec, currency: model.baseCurrency, now: Date.now(), inPerson: inPersonTaxInUse(settings, records.taxCenter, model.baseCurrency, records.itemTax) }, count) };
 }
 const lastDay = (p: string) => { const m = /-Q(\d)/.exec(p) ? Number(p.at(-1)) * 3 : Number(p.slice(5)) || 12; return `${p.slice(0, 4)}-${String(m).padStart(2, "0")}-${new Date(Number(p.slice(0, 4)), m, 0).getDate()}`; };
 const firstDay = (p: string) => `${p.slice(0, 4)}-${String(/-Q(\d)/.exec(p) ? Number(p.at(-1)) * 3 - 2 : Number(p.slice(5)) || 1).padStart(2, "0")}-01`;

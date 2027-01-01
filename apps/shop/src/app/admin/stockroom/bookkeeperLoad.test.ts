@@ -30,7 +30,8 @@ describe("the accountant's books", () => {
   it("reads the catalogue, each item's records and the key-free Tax centre copy, and nothing else", async () => {
     const asked: string[] = [];
     const records = await loadForBookkeeper(fakeReads(asked));
-    expect(asked.sort()).toEqual(["catalog", "taxCentreForBookkeeper"]);
+    // The reports copy is one the role may read too; here it was never saved, and the books stand without it.
+    expect(asked.sort()).toEqual(["catalog", "reportsForBookkeeper", "taxCentreForBookkeeper"]);
     expect(records.books.map((b) => b.id)).toEqual(["salt-hours"]);
     expect(records.states["salt-hours"]).toEqual({ hist: [{ qty: 2, price: 20, date: "2026-03-01" }] });
     expect(records.taxCenter).toEqual({
@@ -39,6 +40,14 @@ describe("the accountant's books", () => {
     });
     expect(JSON.stringify(records)).not.toContain("secret-gemini");
     expect(JSON.stringify(records)).not.toContain("Dear publisher");
+  });
+
+  it("counts till and fair tax as the owner does: their own rate, and what each item is", async () => {
+    const reads = fakeReads([]), setting = reads.setting, itemTax = { "salt-hours": { kind: "book", group: "group:books", taxed: true } };
+    reads.setting = async (key) => (key === "reportsForBookkeeper" ? JSON.stringify({ day: "2026-05-01", itemTax }) : setting(key));
+    expect((await loadForBookkeeper(reads)).itemTax).toEqual(itemTax);
+    const inPersonTax = { rate: "13", bookName: "HST ON", included: false };
+    expect(taxCenterFromCopy(bookkeeperTaxCopy({ ...TAX_CENTER, settings: { ...TAX_CENTER.settings, inPersonTax } }))).toMatchObject({ settings: { inPersonTax } });
   });
 
   it("an owner who never saved the Tax centre leaves it empty, not broken", () => {

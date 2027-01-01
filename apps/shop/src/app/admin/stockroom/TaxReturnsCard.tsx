@@ -171,6 +171,7 @@ export function ReturnDialog({ r, money, onClose, onTaxCenter }: {
             {!cra && onTaxCenter && <PrimaryButton size="sm" onClick={() => void save((tc) => withCorrected(tc, r, at()), "Correction noted.")}>I sent a correction</PrimaryButton>}
           </div>
         )}
+        {!!r.missedInPersonCents && <p className="rp-tax-sub">This one was sent before tax on till and fair sales was counted here. That tax comes to about {money(r.missedInPersonCents)}. If you didn’t send it another way, ask your accountant how to correct it. It isn’t added to a later return.</p>}
         {r.period.open && <p className="rp-tax-sub">This period is still running. The figures grow as you sell.</p>}
         {r.instalments?.length ? <p className="rp-tax-sub">You owed $3,000 or more last year, so the CRA asks for {money(r.instalments[0].cents)} each quarter: {r.instalments.map((i) => shopDayLabel(i.due)).join(", ")}. {r.paidCents ? `Paid so far ${money(r.paidCents)}. ` : ""}What you pay now comes off this return.</p> : null}
       </>}
