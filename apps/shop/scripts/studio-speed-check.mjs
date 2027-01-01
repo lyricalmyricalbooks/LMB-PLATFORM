@@ -68,7 +68,9 @@ async function measure(browser, base) {
   const part = shop.locator("[data-fm-section]").filter({ has: page.locator("[data-theme-field=title]") }).nth(1);
   await part.scrollIntoViewIfNeeded();
   const box = await part.boundingBox();
-  out.click = await timed(page, () => page.mouse.click(box.x + 8, box.y + 8), () => !!document.querySelector("[data-scheme-tile=yours]"));
+  // A part taller than the screen can start above it, so press its blank side edge at a height that is on screen.
+  const y = Math.min(Math.max(box.y + 8, page.viewportSize().height / 2), box.y + box.height - 8);
+  out.click = await timed(page, () => page.mouse.click(box.x + 8, y), () => !!document.querySelector("[data-scheme-tile=yours]"));
   await page.locator("[data-scheme-tile=yours]").click();
   const code = page.locator(".studio-colour-code input");
   await code.fill("#24423a");
