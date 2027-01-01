@@ -49,6 +49,8 @@ const KIND: Record<ThemeVersion["kind"], { word: string; tone: "success" | "prim
   draft: { word: "Latest saved draft", tone: "neutral" },
 };
 const CHANGE_WORD: Record<DiffItem["change"], string> = { changed: "Changed", added: "Added", removed: "Removed", moved: "Moved" };
+/** A Publish nobody named is called by its day: "Published" stands on its badge already. */
+const dated = (v: ThemeVersion) => v.kind === "published" && !v.name && /^Published\b/.test(v.label || "") && !!when(v.createdAt);
 type Filter = "all" | "published" | "checkpoint";
 const WHEN = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const when = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : WHEN.format(d); };
@@ -143,8 +145,8 @@ export function StudioHistory(p: Props) {
             {shown.map(v => (
               <li key={v.id} className={`studio-history-row${p.previewingId === v.id ? " is-previewing" : ""}`} data-version-id={v.id}>
                 <div className="studio-history-name">
-                  <strong>{v.pinned && <Pin size={12} aria-label="Pinned" />} {versionName(v)}</strong>
-                  <span><StatusBadge tone={KIND[v.kind]?.tone || "neutral"}>{KIND[v.kind]?.word || v.kind}</StatusBadge> {when(v.createdAt)}</span>
+                  <strong>{v.pinned && <Pin size={12} aria-label="Pinned" />} {dated(v) ? when(v.createdAt) : versionName(v)}</strong>
+                  <span><StatusBadge tone={KIND[v.kind]?.tone || "neutral"}>{KIND[v.kind]?.word || v.kind}</StatusBadge>{!dated(v) && ` ${when(v.createdAt)}`}</span>
                 </div>
                 <div className="studio-history-actions">
                   <SecondaryButton size="sm" onClick={() => { setComparing(v.id); setAgainst("draft"); }}><GitCompare size={13} aria-hidden /> Compare</SecondaryButton>

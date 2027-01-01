@@ -504,7 +504,7 @@ await check("page structure lists the header, follows the pointer and opens the 
   await header.hover();
   await frame.locator("[data-studio-overlay]", { hasText: "Header" }).first().waitFor({ state: "visible", timeout: 5000 });
   await panel.locator("summary", { hasText: "Pop-ups" }).click();
-  await panel.getByRole("button", { name: "Open in preview" }).first().click();
+  await panel.getByRole("button", { name: /^Open in preview/ }).first().click();
   await frame.locator("[role=dialog][data-studio-label='Cart drawer']").waitFor({ state: "visible", timeout: 8000 });
   await page.locator("[data-studio-element-inspector][aria-label='Shopping bag settings']").waitFor({ timeout: 8000 });
 });
@@ -3156,7 +3156,7 @@ await check("Pop-ups opens the cookie banner in the preview even after it was an
   if (await frame.getByText("your call.").count()) throw new Error("the answered cookie banner showed before Studio asked for it");
   const panel = page.locator(".studio-structure");
   await panel.locator("summary", { hasText: "Pop-ups" }).click();
-  await panel.locator(".studio-structure-row", { hasText: "Cookie banner" }).getByRole("button", { name: "Open in preview" }).click();
+  await panel.locator(".studio-structure-row", { hasText: "Cookie banner" }).getByRole("button", { name: /^Open in preview/ }).click();
   await frame.getByText("your call.").first().waitFor({ timeout: 8000 });
   // Answering it in the preview never changes this browser's real answer.
   await frame.getByRole("button", { name: /accept/i }).first().click();
@@ -3323,7 +3323,7 @@ await check("a coming-soon page: Pop-ups opens it over a private or an open shop
   const frame = page.frameLocator("iframe").first();
   const panel = page.locator(".studio-structure");
   await panel.locator("summary", { hasText: "Pop-ups" }).click();
-  await panel.locator(".studio-structure-row", { hasText: "Coming-soon page" }).getByRole("button", { name: "Open in preview" }).click();
+  await panel.locator(".studio-structure-row", { hasText: "Coming-soon page" }).getByRole("button", { name: /^Open in preview/ }).click();
   await frame.getByText("construction.").first().waitFor({ timeout: 10000 });
   await findStyleField(page, "Coming-soon page look", "underConstructionLook");
   await choice(page, "underConstructionLook").pick("shop");

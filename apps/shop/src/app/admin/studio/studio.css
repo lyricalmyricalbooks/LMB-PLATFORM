@@ -445,7 +445,7 @@
 .studio-template-card > summary strong { font-size: var(--rp-type-body); }
 .studio-template-card[open] > summary > svg { transform: rotate(180deg); }
 .studio-template-body { display: grid; gap: var(--rp-gap-4); padding: 0 var(--rp-gap-6) var(--rp-gap-6); }
-.studio-template-card select { width: 100%; min-height: 36px; }
+.studio-template-card select { width: 100%; max-width: none; min-height: 36px; }
 .studio-template-card .studio-scheme-actions .studio-link-button { width: auto; min-height: 32px; display: inline-flex; align-items: center; gap: var(--rp-gap-2); font-size: var(--rp-type-small); }
 
 /* Version history 2.0 (3.1): versions list, compare view and per-item restore. */
@@ -1734,9 +1734,11 @@ select.studio-field-input { appearance: none; padding-right: var(--rp-gap-11); b
   .studio-panel-context strong { font-size: var(--rp-type-title); line-height: 1.25; font-weight: 700; letter-spacing: -.01em; }
   .studio-panel-context small { font-size: var(--rp-type-small); color: var(--rp-text-muted); }
   .studio-structure { padding: 0 var(--rp-gap-4) var(--rp-gap-6); }
+  .studio-words-find { margin: 4px var(--rp-gap-9) 14px; }
+  .studio-words-find > input.studio-search { min-height: 40px; }
   .studio-structure-sub { margin: 14px 12px 4px; font-size: var(--rp-type-small); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--rp-text-muted); }
   .studio-structure-group { border-bottom: 0; }
-  .studio-structure-group > summary { gap: var(--rp-gap-5); min-height: 44px; padding: 0 var(--rp-gap-5) 0 var(--rp-gap-6); border-radius: var(--rp-corner-s); font-size: var(--rp-type-body); font-weight: 600; letter-spacing: 0; text-transform: none; list-style: none; }
+  .studio-structure-group > summary { gap: var(--rp-gap-6); min-height: 52px; padding: 0 var(--rp-gap-5) 0 var(--rp-gap-6); border-radius: var(--rp-corner-s); font-size: var(--rp-type-body); font-weight: 600; letter-spacing: 0; text-transform: none; list-style: none; }
   .studio-structure-group > summary::-webkit-details-marker { display: none; }
   .studio-structure-group > summary > svg:first-child { color: var(--rp-text-subtle); }
   .studio-structure-group > summary > span { flex: 1; }
@@ -1744,7 +1746,14 @@ select.studio-field-input { appearance: none; padding-right: var(--rp-gap-11); b
   .studio-structure-group > summary:hover { background: var(--rp-surface-sunken); }
   .studio-structure-group[open] > summary { border-bottom: 0; margin-bottom: 2px; }
   .studio-structure-group[open] > summary > .studio-row-go { transform: rotate(90deg); }
-  .studio-structure-group > :not(summary) { margin-left: 12px; margin-right: 0; }
+  /* Only what opens under "Pop-ups" and "Page options" steps in: the parts themselves line up down the list. */
+  .studio-structure-group > :not(summary) { margin-left: 0; margin-right: 0; }
+  details.studio-structure-group > :not(summary) { margin-left: 12px; margin-right: 12px; }
+  details.studio-structure-group > :is(.studio-structure-switch, .studio-structure-row) { margin-left: 0; margin-right: 0; }
+  details.studio-structure-group > .studio-structure-row { padding-left: var(--rp-gap-6); padding-right: var(--rp-gap-6); }
+  details.studio-structure-group > .studio-structure-row > .studio-tree-label { padding-left: 0; font-weight: 500; }
+  .studio-structure-open { min-height: 32px; padding: 0 var(--rp-gap-6); border: 0; border-radius: 999px !important; background: var(--rp-surface-sunken); font-size: var(--rp-type-small); font-weight: 600; }
+  .studio-structure-open:hover, .studio-structure-row:hover > .studio-structure-open { background: var(--rp-surface); }
   .studio-structure-builtin { border-left: 0; padding-left: 0; }
   .studio-structure-switch { width: auto; border: 0; padding: var(--rp-gap-4) var(--rp-gap-6); font-size: var(--rp-type-small); font-weight: 600; color: var(--rp-text); }
   .studio-outline { padding: 0; }
@@ -1779,6 +1788,7 @@ select.studio-field-input { appearance: none; padding-right: var(--rp-gap-11); b
   .studio-add-section:hover { background: var(--rp-surface-sunken); }
   .studio-add-section > .studio-row-photo { background: var(--rp-primary); color: var(--rp-on-primary); }
   .studio-page-options { margin: 0 8px 20px; }
+  .studio-page-option > input { flex: none; width: 18px; height: 18px; }
   .studio-page-option { display: flex; align-items: center; justify-content: space-between; gap: var(--rp-gap-6); padding: var(--rp-gap-4) 0; font-size: var(--rp-type-body); font-weight: 600; }
 
   /* A picked part. */

@@ -210,7 +210,7 @@ export function navNeedsOwnRow(navWidth: number, fixedWidth: number, availableWi
  * the bar to its own full-width row only when the links would collide with the
  * logo/icons; "inline" keeps them beside the logo until they would really touch (it used to let them run into the
  * search and the bag on tablets); "below" always gives them their own row. "held" is for layouts that place the links
- * themselves (the side menu, Split, HeaderShapes.tsx): nothing is measured and they never move.
+ * themselves (the side menu, HeaderShapes.tsx): nothing is measured and they never move.
  * Mark the logo and right-hand controls with `data-hdr-fixed`; pass the nav ref. `row` names what the row is made of:
  * another name measures again (a different layout draws a different row).
  */

@@ -51,7 +51,7 @@ export function StudioTemplateCard(p: Props) {
       <div className="studio-template-body">
       <label className="studio-scheme-field">{kind} template
         <select value={p.templateId} onChange={e => p.onSwitch(e.target.value)} aria-label={`${kind} template to edit`}>
-          <option value={alt || base === "productPage" ? (base === "collectionPage" ? "storefront" : base) : p.templateId}>Default ({base === "collectionPage" ? "the shop page and every" : "every"} {noun} unless chosen otherwise)</option>
+          <option value={alt || base === "productPage" ? (base === "collectionPage" ? "storefront" : base) : p.templateId}>{base === "collectionPage" ? "Shop and every" : "Every"} {noun} (default)</option>
           {list.map(t => <option key={t.id} value={altSurface(base, t.id)}>{t.name}</option>)}
         </select>
       </label>

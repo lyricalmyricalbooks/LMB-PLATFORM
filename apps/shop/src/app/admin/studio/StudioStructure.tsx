@@ -152,7 +152,7 @@ export function StudioStructure(p: Props) {
       {STUDIO_OVERLAYS.filter(o => !p.hiddenOverlays?.includes(o.id)).map(o => <div key={o.id} className="studio-tree-row studio-structure-row">
         <button className="studio-tree-label" onClick={() => o.id === "cart" ? p.onOverlay("cart") : p.onOpenTarget(o.target.split("|")[0], o.label)}>{o.label}</button>
         {actions(o.label, o.target)}
-        <button className="studio-structure-open" onClick={() => p.onOverlay(o.id)}>Open in preview</button>
+        <button className="studio-structure-open" aria-label={`Open in preview: ${o.label}`} title="Open in preview" onClick={() => p.onOverlay(o.id)}>Open</button>
       </div>)}
       {s && s.overlay.length > 0 && <><p className="studio-structure-sub">Open in the preview now</p>{s.overlay.map(i => row(i))}</>}
       <button className="studio-structure-switch" onClick={() => p.onOverlay("close")}>Close pop-ups</button>

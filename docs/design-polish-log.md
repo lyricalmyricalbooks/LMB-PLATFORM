@@ -772,3 +772,29 @@ Customers, Invoices, SEO, Shipping.
 **Noticed, left for later**
 - Plan & billing: "7 cents an order so far this month, across 23 orders" ends on a lone word. Stock and sales: the status line under the title holds four facts in a row.
 - Shipping's own tabs are smaller than the tabs on other Settings pages. Policies: a wide gap above "On your website".
+
+## 1 January 2027 (daily pass, desktop only)
+
+**Screens reviewed** (1440, checked at 1280 and at night): the website designer's panels, windows and menus (parts list,
+Text & labels, Pages, Photos, version history, Look, header layouts, sharing, plan changes), and about 39 pop-ups, side
+panels and menus of the shop admin.
+
+**Fixed** (one PR)
+- Parts list: pop-up names are no longer cut ("Shopping …", "Cookie ba…"); "Open" is a small pill and every row lines up.
+- Text & labels: the search was a tiny plain box; it is now the designer's own search field.
+- Version history: an unnamed published version is titled by its date, said once.
+- "Logo in the middle" header: a long menu drops to a centred row below instead of running over the logo.
+- "Which products use this page": the default choice is no longer cut off.
+- The bar above a selected part no longer shows two dividers with nothing between them.
+- Yes/no questions: the close button sits level with the picture, with room between the coloured top and the words.
+- Gift card panel: name and email on their own lines, no half-empty row of tiles, amounts no longer in typewriter type.
+- Member panel: a long note goes under "Payments" instead of wrapping beside it.
+- Menus that mix rows with and without a picture: every name starts on the same line.
+
+**Noticed, left for later**
+- Phone, "Big name" header: the bag's total overlaps the shop name. "One bar" on a tablet: the logo runs into the icons
+  when many ways to sell are on.
+- The designer says "section" in some menus and "part" in others; the bag's words are titled "Cart" while the list says
+  "Shopping bag"; "Words for Pop-up" opens the general words.
+- The designer's width, zoom and template pickers show the browser's own arrow; the visibility tools show a raw time zone.
+- Pages panel: "Pages" is said twice, and addresses are in typewriter type.

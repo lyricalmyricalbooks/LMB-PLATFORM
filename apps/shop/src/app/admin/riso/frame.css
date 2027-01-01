@@ -271,6 +271,9 @@
 .rp-dialog-head .rp-dialog-mark svg { width: 24px; height: 24px; }
 .rp-dialog-head .rp-icon-btn { flex: none; background: var(--rp-surface); color: var(--rp-text); }
 :root[data-admin-look="colophon"] .rp-dialog-body { padding-top: var(--rp-gap-9); }
+/* A yes/no question: the close button level with the picture, and room between the coloured header and the words. */
+:root[data-admin-look="colophon"] .rp-dialog-head:has(> .rp-dialog-headline[data-mark="above"]) { align-items: flex-start; }
+:root[data-admin-look="colophon"] .rp-dialog[data-size="sm"] > .rp-dialog-head + .rp-dialog-body { padding-top: var(--rp-gap-8); }
 @media (max-width: 640px) { :root[data-admin-look="colophon"] .rp-dialog-head { margin: 8px 8px 0; padding: var(--rp-gap-8); border-radius: var(--rp-corner-m); } .rp-dialog-head .rp-dialog-mark { width: 44px; height: 44px; border-radius: var(--rp-corner-m); } }
 
 /* The picture before a card's title in the long forms. */

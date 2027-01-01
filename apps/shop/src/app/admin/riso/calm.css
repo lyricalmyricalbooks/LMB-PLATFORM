@@ -76,7 +76,10 @@
 /* A menu low on the page opens upwards, and a long one scrolls inside itself (pickers/menuRoom.ts). */
 .rp-menu-fit { max-height: min(560px, var(--rp-menu-room, 70vh)); overflow-y: auto; overscroll-behavior: contain; }
 .rp-menu-fit[data-up] { top: auto; bottom: calc(100% + 8px); }
-.rp-menu-hint { font: 400 var(--rp-text-xs)/1 var(--rp-font-mono, monospace); color: var(--rp-text-subtle); font-variant-numeric: tabular-nums; }
+/* Some rows with a picture, some without: every name starts on the same line. */
+.rp-menu-fit > .rp-menu-item > svg:first-child { flex: none; width: 18px; height: 18px; }
+.rp-menu-fit:has(> .rp-menu-item > svg:first-child) > .rp-menu-item:not([aria-checked]):not(:has(> svg:first-child))::before { content: ""; flex: none; width: 18px; }
+.rp-menu-hint { font: 400 var(--rp-type-small)/1 var(--rp-font-body); color: var(--rp-text-subtle); font-variant-numeric: tabular-nums; }
 .rp-menu-item[aria-checked="true"] { font-weight: 700; }
 .rp-menu-item[aria-checked="true"]::after { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .rp-menu-pill { gap: var(--rp-gap-3); }

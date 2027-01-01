@@ -8,7 +8,7 @@
 .rp-facts dd { margin: 6px 0 0; font: 600 var(--rp-type-heading)/1.1 var(--rp-font-body); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
 .rp-facts small { display: block; margin-top: 6px; font: 400 var(--rp-type-small)/1.35 var(--rp-font-body); letter-spacing: 0; color: var(--rp-text-muted); }
 .rp-facts [data-lead] :is(dt, small) { color: inherit; }
-.rp-storypart > header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--rp-gap-6); margin-bottom: 14px; }
+.rp-storypart > header { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: var(--rp-gap-2) var(--rp-gap-6); margin-bottom: 14px; }
 .rp:not(.studio-editor) .rp-storypart h3 { margin: 0; font: 600 var(--rp-type-lead)/1.3 var(--rp-font-body); letter-spacing: -0.01em; text-transform: none; color: var(--rp-text); }
 .rp-storypart > header > span { font-size: var(--rp-type-small); color: var(--rp-text-muted); }
 .rp-storylines { margin: 0; padding: 0; list-style: none; }

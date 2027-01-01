@@ -3,7 +3,7 @@
 // resend) goes through the server's giftCardAdmin action, which keeps balances and history right.
 import { useAdminFeatures } from "./featuresApi";
 import { recordMoveStep } from "./moveProgress";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Palette, Plus, Upload } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
@@ -306,7 +306,7 @@ function CardDrawer({ card, onClose, onChanged }: { card: any; onClose: () => vo
   const facts: Array<[string, React.ReactNode]> = [
     ["Balance", <strong key="b">{formatMinor(card.balanceMinor)} <span className="rp-hint">of {formatMinor(card.initialMinor)}</span></strong>],
     ["Status", <StatusBadge key="s" tone={status.tone}>{status.label}</StatusBadge>],
-    ["Recipient", [card.recipientName, card.recipientEmail].filter(Boolean).join(", ") || "—"],
+    ["Recipient", card.recipientName && card.recipientEmail ? <Fragment key="r">{card.recipientName}<small>{card.recipientEmail}</small></Fragment> : card.recipientName || card.recipientEmail || "—"],
     ...(card.senderName || card.purchaserEmail ? [["From", card.senderName || card.purchaserEmail] as [string, React.ReactNode]] : []),
     ["Source", <Source key="src" card={card} />],
     ["Expires", card.expiresOn ? day(card.expiresOn) : "Never"],
@@ -360,7 +360,7 @@ function CardDrawer({ card, onClose, onChanged }: { card: any; onClose: () => vo
                   <li key={i} style={{ borderTop: "1px solid var(--rp-divider)", paddingTop: 8 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
                       <strong>{historyLabelOf(h)}</strong>
-                      {historyAmount(h) ? <span className="rp-mono">{historyAmount(h)}</span> : null}
+                      {historyAmount(h) ? <strong style={{ fontVariantNumeric: "tabular-nums" }}>{historyAmount(h)}</strong> : null}
                     </div>
                     <div className="rp-hint">
                       {when(historyTime(h))}
