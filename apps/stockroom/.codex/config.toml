@@ -1,4 +1,8 @@
 sandbox_mode = "workspace-write"
-approval_policy = "never"
+# The sandbox keeps .git read-only, so Codex has to ask before it can commit. "never" refuses it outright.
+approval_policy = "on-request"
+# Pushing and opening a pull request need the internet.
+[sandbox_workspace_write]
+network_access = true
 [shell_environment_policy]
 inherit = "core"

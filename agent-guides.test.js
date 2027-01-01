@@ -12,6 +12,13 @@ for (const folder of ["", "apps/shop/", "apps/stockroom/"]) {
   });
 }
 
+test("Codex and Antigravity get the guide, and every AI tool opens a pull request after each change (owner, 1 January 2027)", () => {
+  assert.ok(readFileSync(".codex/config.toml", "utf8").includes('project_doc_fallback_filenames = ["CLAUDE.md"]'));
+  assert.doesNotMatch(readFileSync("apps/stockroom/.codex/config.toml", "utf8"), /^approval_policy = "never"/m, 'with "never", Codex cannot commit');
+  assert.ok(readFileSync("GEMINI.md", "utf8").includes("@[CLAUDE.md](CLAUDE.md)"));
+  assert.ok(readFileSync("CLAUDE.md", "utf8").includes("Every finished change gets a pull request, without being asked"));
+});
+
 // Threads used to append to the same notes files and clashed on every merge, so each new note is its own dated file.
 const notes = "apps/shop/docs/agent-notes";
 const areas = ["admin", "studio", "site", "functions"];

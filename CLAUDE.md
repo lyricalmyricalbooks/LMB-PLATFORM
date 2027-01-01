@@ -95,6 +95,7 @@ affect, a newer push cancels the older run, and a push to main runs only the qui
 
 ## Pull requests
 
+- **Every finished change gets a pull request, without being asked** (every AI tool; unless the owner wants it kept local). If your tool can't, say so in the reply.
 - **Codex cloud sessions:** For completed code changes, use the GitHub connector to check open work and create the pull request after pushing a task branch. Use authenticated Git or the GitHub CLI for steps the connector cannot perform. Follow the merge rule below. After merge, verify the platform and test shop workflows for the merged commit and report the PR and deployment links. Keep customer shop rollouts separate. Respect requests for local-only work, drafts or review before merging.
 
 - Run `npm test` before pushing, plus the checks of any app copy you changed, from its folder.
