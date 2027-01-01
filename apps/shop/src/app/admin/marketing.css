@@ -176,6 +176,9 @@
 /* A gift card opened: what is left on it, large, then its facts. */
 :root[data-admin-look="colophon"] .rp-dialog-body dl.gc-facts:not([class*="rp-skd"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rp-gap-5); margin: 0; padding: 0; background: none; }
 :root[data-admin-look="colophon"] .rp-dialog-body dl.gc-facts:not([class*="rp-skd"]) > div { display: grid; align-content: start; gap: var(--rp-gap-2); min-width: 0; padding: var(--rp-gap-7) var(--rp-gap-8); border: 0; border-radius: var(--rp-corner-m); background: var(--rp-surface-2); }
+/* An odd tile at the end fills its row. */
+:root[data-admin-look="colophon"] .rp-dialog-body dl.gc-facts:not([class*="rp-skd"]) > div:last-child:nth-child(even) { grid-column: 1 / -1; }
+.gc-facts dd small { display: block; margin-top: 2px; font-size: var(--rp-type-small); font-weight: 400; color: var(--rp-text-muted); }
 .gc-facts dt { font-size: var(--rp-type-small); color: var(--rp-text-muted); }
 .gc-facts dd { margin: 0; font-size: var(--rp-type-body); font-weight: 600; overflow-wrap: anywhere; }
 :root[data-admin-look="colophon"] .rp-dialog-body dl.gc-facts:not([class*="rp-skd"]) > div[data-lead] { grid-column: 1 / -1; padding: var(--rp-gap-9); background: var(--rp-tile-mint); color: var(--rp-on-tile); }

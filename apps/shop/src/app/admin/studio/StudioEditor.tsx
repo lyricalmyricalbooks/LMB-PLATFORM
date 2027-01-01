@@ -69,6 +69,7 @@ import { StudioLook } from "./StudioLook";
 import { nextFour, starterOf, stillSample } from "./makeItYours";
 import { StudioOutline, blockLabel } from "./StudioOutline";
 import { StudioStructure } from "./StudioStructure";
+import { StudioSearchInput } from "./StudioSearchInput";
 import { StudioElementInspector } from "./StudioElementInspector";
 import { elementTabs, type ElementRef } from "./elementCatalog";
 import { headerLook, headerViewOf, LABELS_OF, type HeaderView } from "./headerPanel";
@@ -3517,13 +3518,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
 
             {leftTab === "text" && (
               <div className="studio-words">
-                <div className="studio-words-search" hidden={insideCategory}>
-                  <div className="studio-library-search">
-                    <Search size={15} aria-hidden="true" />
-                    <input value={copyFilter} onChange={(e) => setCopyFilter(e.target.value)} placeholder="Search any label or message…" aria-label="Search text" />
-                    {copyFilter && <button type="button" className="studio-search-clear" aria-label="Clear search" onClick={() => setCopyFilter("")}><X size={14} aria-hidden="true" /></button>}
-                  </div>
-                </div>
+                {!insideCategory && <StudioSearchInput className="studio-words-find" ariaLabel="Search text" placeholder="Search any label or message…" value={copyFilter} onChange={setCopyFilter} />}
                 {!q && !textCategory && <SettingsHome headings={textHome} onOpen={(id) => { turnToShow("copy", id); setTextCategory(id); }}
                   changedTotal={textChangedTotal} changedNoun="label" onOpenChanged={() => setTextCategory(CHANGED_CATEGORY)} />}
                 {!q && !textCategory && (

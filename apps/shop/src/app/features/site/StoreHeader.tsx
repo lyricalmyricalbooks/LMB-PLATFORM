@@ -626,7 +626,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   // The side menu is an ordinary bar under 1024px (RAIL_HEADER_CSS), where its links need room like any other bar's.
   const railAside = useWideScreen(`(max-width:${RAIL_MIN_WIDTH - 0.02}px)`);
   const navBelow = useNavBelow(centered || market || own?.below.includes("links") ? { ...sf, navPlacement: "below" } : own ? { ...sf, navPlacement: "auto" }
-    : layout === "rail" ? { ...sf, navPlacement: railAside ? "held" : "inline" } : splitInline || layout === "split" || shape ? { ...sf, navPlacement: "held" } : sf, headerRowRef, navRef, placed ? JSON.stringify(placed) : "");
+    : layout === "rail" ? { ...sf, navPlacement: railAside ? "held" : "inline" } : layout === "split" ? { ...sf, navPlacement: "inline" } : splitInline || shape ? { ...sf, navPlacement: "held" } : sf, headerRowRef, navRef, placed ? JSON.stringify(placed) : "");
   // The side menu always starts with the logo at the top of the rail; the search bar keeps it on the left; Split centres it.
   const logoPosition = centered || layout === "split" ? "center" : layout === "rail" || market ? "left" : own ? phoneLogoSide(own) : shop.logoPosition;
   const navFit = useNavFit(sf, navRef, navBelow);
@@ -1009,7 +1009,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
         )}
         {!shape && !placed && !isReferenceCatalog && navBelow && !minimal && (
           <div className={`border-t${phoneMenu ? " max-md:hidden" : ""}`} style={{ borderColor: headerBorderColor }}>
-            <div className={`fm-hdr-in mx-auto px-6${centered ? " flex justify-center" : ""}`} style={{ maxWidth }}>{navBar}</div>
+            <div className={`fm-hdr-in mx-auto px-6${centered || layout === "split" ? " flex justify-center" : ""}`} style={{ maxWidth }}>{navBar}</div>
           </div>
         )}
         {!shape && dotRow}
