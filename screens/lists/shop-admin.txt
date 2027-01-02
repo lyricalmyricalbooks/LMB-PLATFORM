@@ -904,7 +904,7 @@ popup:src/app/admin/stockroom/BillsPage.tsx#BillsBoard/Dialog[Mark the bill from
 popup:src/app/admin/stockroom/CustomersPage.tsx#CustomersList/Drawer[Customer]
 popup:src/app/admin/stockroom/EditDetailsButton.tsx#EditDetailsButton/Dialog[Edit details]
 popup:src/app/admin/stockroom/EmailReceipts.tsx#HowItWorks/Dialog[How receipts by email works]
-popup:src/app/admin/stockroom/ExpensesTop.tsx#GoThrough/Dialog[Receipts to find]
+popup:src/app/admin/stockroom/ExpensesTop.tsx#GoThrough/Dialog[Receipts to look at or Receipts to find]
 popup:src/app/admin/stockroom/ExpensesTop.tsx#LimitsDialog/Dialog[Limits for *]
 popup:src/app/admin/stockroom/ExpensesView.tsx#ExpensesView/Drawer[Costs that may be missing]
 popup:src/app/admin/stockroom/ExpensesView.tsx#ExpensesView/Drawer[Costs to come]

@@ -1,12 +1,12 @@
 // Sell in person › End of day: today's money, who sold it, how they paid, what sold, tips and the drawer count.
 import { useMemo, useState } from "react";
-import { ChevronDown, Moon } from "lucide-react";
+import { ChevronDown, Moon, ShoppingBag } from "lucide-react";
 import { fairDaySummary, registerSalesForDay } from "@stockroom/fair-mode.js";
 
 import { dateFormat } from "../../../shared/dateFormats";
 import { SHOP_CURRENCY } from "../moneySign";
 import { Initials } from "../riso/board";
-import { Dialog, PrimaryButton } from "../riso/components";
+import { Dialog, EmptyState, PrimaryButton } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import { CashCount } from "./CashCount";
 import type { StockroomRecords } from "./stockroomData";
@@ -66,7 +66,7 @@ export function EndOfDay({ open, onClose, records, states, day, fair, waiting }:
     <Dialog open={open} onClose={onClose} title="End of day" mark={{ icon: <Moon size={20} aria-hidden />, tone: "lilac" }} footer={<PrimaryButton onClick={onClose}>Done</PrimaryButton>}>
       {sum && (sum.sales === 0
         // Till-only items never reach the stock history, so say nothing here if the drawer or tips show they sold.
-        ? (tookMoney(readTillDay(day)) ? null : <p className="rp-till-none">No till sales stored today yet.</p>)
+        ? (tookMoney(readTillDay(day)) ? null : <EmptyState inline icon={<ShoppingBag size={20} />} title="Nothing sold today yet" description="What you sell at the till today adds up here." />)
         : <div className="rp-till-day">
           <div className="rp-till-dayhero">
             <span>{date}{fair ? ` · ${fair}` : ""}</span>

@@ -4,7 +4,8 @@
 // (InvoiceDialogs.tsx): make, edit, send, delete and print invoices, and the invoice details they print with.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { LEDGER_TYPE_FILTERS } from "@stockroom/consignment-ledger-filter.js";
-import { fmt, fmtD } from "@stockroom/money.js";
+import { fmt } from "@stockroom/money.js";
+import { shopShortDay } from "../shopMoments";
 
 import { shopProfile } from "../../../lib/shopProfile";
 import { dayOf } from "../../../shared/bookingTimes";
@@ -53,7 +54,7 @@ function InvoiceRows({ invoices, onPay }: { invoices: StockistInvoice[]; onPay?:
     <ul className="rp-sk-list">
       {invoices.map((i) => (
         <li key={i.id} className="rp-sk-row">
-          <div className="rp-sk-row-main"><strong>{i.num || "Invoice"}</strong><span className="rp-sk-meta">{i.dueDate ? `Due ${fmtD(i.dueDate)}` : "No due date"}{i.chased ? ` · reminded ${i.chased === 1 ? "once" : `${i.chased} times`}` : ""}{i.promisedUntil ? ` · promised by ${fmtD(i.promisedUntil)}` : ""}{i.reminderFailed ? " · last reminder didn't send" : ""}</span></div>
+          <div className="rp-sk-row-main"><strong>{i.num || "Invoice"}</strong><span className="rp-sk-meta">{i.dueDate ? `Due ${shopShortDay(i.dueDate)}` : "No due date"}{i.chased ? ` · reminded ${i.chased === 1 ? "once" : `${i.chased} times`}` : ""}{i.promisedUntil ? ` · promised by ${shopShortDay(i.promisedUntil)}` : ""}{i.reminderFailed ? " · last reminder didn't send" : ""}</span></div>
           <div className="rp-sk-row-end"><span className="rp-sk-amount">{fmt(i.total, i.code)}</span>
             {i.overdue ? <StatusBadge tone="danger">{i.daysLate ?? 0} days overdue</StatusBadge> : <StatusBadge tone={i.status === "paid" ? "success" : "neutral"} glyph={false}>{i.status[0].toUpperCase() + i.status.slice(1)}</StatusBadge>}
             {onPay && i.payable && <SecondaryButton size="sm" className="rp-skd-btn" onClick={() => onPay(i)} aria-label={`Mark ${i.num || "this invoice"} paid`}>Mark paid</SecondaryButton>}</div>
@@ -86,7 +87,7 @@ function Ledger({ rows }: { rows: StockistLedgerRow[] }) {
           {shown.map((r) => (
             <li key={r.key} className="rp-sk-row" data-voided={r.voided || undefined}>
               <div className="rp-sk-row-main"><strong>{r.type === "Shipment" ? "Sent out" : r.type === "Sale" ? "Sold" : r.type === "Return" ? "Returned" : r.type} · {r.qty} {copyWord(w, r.qty)}</strong>
-                <span className="rp-sk-meta">{[fmtD(r.date), r.bookTitle, r.rate != null ? `${r.rate}% to the stockist` : "", r.invoiceNum, r.notes].filter(Boolean).join(" · ")}</span></div>
+                <span className="rp-sk-meta">{[shopShortDay(r.date), r.bookTitle, r.rate != null ? `${r.rate}% to the stockist` : "", r.invoiceNum, r.notes].filter(Boolean).join(" · ")}</span></div>
               <div className="rp-sk-row-end"><span className="rp-sk-amount">{r.amountDue > 0 ? fmt(r.amountDue, r.code) : "Nothing to pay"}</span>{ledgerBadge(r)}</div>
             </li>
           ))}
@@ -232,7 +233,7 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states, page
   }, [view]);
   const shown = [...owing, ...view.stockists.filter((s) => !s.owed.length)].filter((s) => (show === "all" || (show === "owes" ? s.owed.length > 0 : s.overdue.length > 0)) && `${s.name} ${where(s)}`.toLowerCase().includes(query.trim().toLowerCase()));
   const openShop = (s: Stockist) => { setNotice(null); setOpen(s.key); };
-  const settledOn = (s: Stockist) => summary.lastSettled[s.key] ? `Last settled ${fmtD(new Date(summary.lastSettled[s.key]!).toISOString().slice(0, 10))}` : "Never settled";
+  const settledOn = (s: Stockist) => summary.lastSettled[s.key] ? `Last settled ${shopShortDay(summary.lastSettled[s.key]!)}` : "Never settled";
   // v4: Add a stockist and Edit details are their own page (Back returns to the list).
   if (details && onSaved && books && (details === "add" || current)) return (
     <StockistDetailsDialog books={books} shop={details === "edit" ? current!.name : undefined}

@@ -3,7 +3,7 @@
 // (a card pay link made with the invoice, and the owner's own way), and sending it. The steps behind the main button
 // are in invoiceSend.ts, the rules in invoiceMake.ts.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, CreditCard, Landmark, Mail } from "lucide-react";
+import { ChevronDown, CreditCard, Landmark, Mail, X } from "lucide-react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
 import { shopProfile } from "../../../lib/shopProfile";
@@ -336,7 +336,7 @@ export function InvoiceEditor({ unsaved, records, settings, start, onClose, onSa
                       <label><span aria-hidden>Price</span><input aria-label={`Item ${i + 1} price`} inputMode="decimal" placeholder="0.00" value={it.unitPrice} onChange={(e) => setLine(i, { unitPrice: e.target.value })} /></label>
                       {showSums && <label><span aria-hidden>Off %</span><input aria-label={`Item ${i + 1} discount percent`} inputMode="decimal" placeholder="0" value={it.discountPct} onChange={(e) => setLine(i, { discountPct: e.target.value })} /></label>}
                       <b>{fmt(lineTotal(it), code)}</b>
-                      <IconButton label={`Remove item ${i + 1}`} type="button" disabled={form.items.length === 1} onClick={() => set({ items: form.items.filter((_, j) => j !== i) })}>×</IconButton>
+                      <IconButton label={`Remove item ${i + 1}`} type="button" disabled={form.items.length === 1} onClick={() => set({ items: form.items.filter((_, j) => j !== i) })}><X size={16} aria-hidden /></IconButton>
                     </div>
                   );
                 })}
