@@ -5,6 +5,7 @@ import { isMarketplaceOrder } from "../../shared/marketplaceSale";
 import { deskQueue } from "./ordersDesk";
 import { attentionReason, inListFilter, stationQueue } from "./shipStation";
 import { listDate, orderDate, orderTime } from "./orderListHelpers";
+import { shopNearDay } from "./shopMoments";
 import { orderNextStep } from "./orderNextStep";
 import { addDays, orderDay, shopDayKey } from "../lib/shopDay";
 
@@ -30,7 +31,7 @@ export function orderProgress(o: any): OrderProgress {
   if (q === "Ready to ship") return { step: 2, text: `${o?.labelUrl ? "Has a label, hand it over" : "Packed, needs a label"}${part}`, strong: true };
   if (q === "Ready for pickup") return { step: 2, text: `Ready to be picked up${part}`, strong: true };
   if (q === "Ready for local delivery") return { step: 2, text: `Ready to deliver${part}`, strong: true };
-  if (q === "In transit") { const on = listDate(o?.shippedAt || o?.outForDeliveryAt); return { step: 3, text: `On the way${on ? `, sent ${on}` : ""}${part}` }; }
+  if (q === "In transit") { const on = shopNearDay(o?.shippedAt || o?.outForDeliveryAt); return { step: 3, text: `On the way${on ? `, sent ${on}` : ""}${part}` }; }
   if (o?.status === "cancelled") return { step: 0, text: "Cancelled" };
   const on = listDate(o?.deliveredAt);
   const how = o?.fulfillmentStatus === "collected" ? "Picked up" : o?.fulfillmentStatus === "delivered" ? "Delivered" : "Done";

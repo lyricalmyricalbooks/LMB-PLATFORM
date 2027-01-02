@@ -26,7 +26,7 @@ describe("what the page works out", () => {
   it("adds up each shop, leaves out called-off orders, and puts the one that buys most first", () => {
     expect(rows.map((r) => [r.name, r.orders, r.minor, r.owedMinor, r.lateDays])).toEqual([["b", 2, 38000, 30000, 6], ["a", 1, 10000, 0, 0], ["c", 0, 0, 0, 0]]);
     expect(standing(rows[0], money)).toEqual({ text: "Invoice 6 days late", warn: true });
-    expect(standing(rows[1], money).text).toMatch(/^1 order, last on December/);
+    expect(standing(rows[1], money).text).toMatch(/^1 order, last on Dec /);
   });
   it("keeps shops that asked out of the main list, and finds by name or email", () => {
     expect(shownTrade(rows, "shops", "").map((r) => r.name)).toEqual(["b", "a"]);

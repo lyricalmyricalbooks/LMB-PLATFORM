@@ -30,7 +30,7 @@
 .rp-ex-dropbtn > span { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--rp-corner-m); background: var(--rp-surface); color: var(--rp-text); }
 .rp-ex-dropbtn b { font-size: var(--rp-type-lead); font-weight: 600; letter-spacing: -0.015em; }
 .rp-ex-dropbtn:hover b { text-decoration: underline; text-underline-offset: 3px; }
-.rp-ex-drop p { margin: 0; font-size: var(--rp-type-body); line-height: 1.45; overflow-wrap: anywhere; }
+.rp-ex-drop p { margin: 0; text-wrap: balance; font-size: var(--rp-type-body); line-height: 1.45; overflow-wrap: anywhere; }
 .rp:not(.studio-editor) .rp-ex-drop .rp-ex-find { margin-top: 8px; border-color: transparent; background: var(--rp-surface); }
 .rp-ex-drop .rp-mo-link { display: inline; min-height: 0; font-size: var(--rp-type-body); text-align: center; }
 .rp-ex-drop[data-over] { box-shadow: inset 0 0 0 3px var(--rp-chart-sky); }
@@ -74,6 +74,8 @@
 .rp-ex-slip[data-none] i { background: var(--rp-surface-inset); }
 /* More of the same behind it: only the edges that show. */
 .rp-ex-slip[data-pile]::before { content: ""; position: absolute; top: -6px; right: -6px; width: 28px; height: 34px; border: solid var(--rp-border); border-width: 2px 2px 0 0; border-radius: 0 6px 0 0; }
+.rp-ex-slip[data-big]:not([data-missing]) { border-color: color-mix(in srgb, var(--rp-chart-mint) 62%, var(--rp-surface)); background: var(--rp-tile-mint); }
+.rp-ex-slip[data-big]:not([data-missing]) i { background: color-mix(in srgb, var(--rp-chart-mint) 45%, var(--rp-tile-mint)); }
 .rp-ex-slip[data-big] { width: 74px; height: 92px; padding: var(--rp-gap-8) var(--rp-gap-7) 0; gap: var(--rp-gap-4); }
 .rp-ex-slip[data-big] i { height: 5px; }
 .rp-ex-sliplink { display: block; border-radius: 6px; }

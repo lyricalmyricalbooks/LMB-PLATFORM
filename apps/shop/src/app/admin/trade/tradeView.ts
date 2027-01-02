@@ -4,6 +4,7 @@ import type { TradeRules, TradeStep } from "../../../shared/tradeRules";
 import { cleanTradeRules, countsAsTradeOrder, tradeLadder } from "../../../shared/tradeRules";
 import { invoiceOpen, invoiceOverdue } from "../invoices";
 import { bookTakings } from "../salesList";
+import { shopNearDay, shopShortDay } from "../shopMoments";
 import type { Bar } from "../riso/board";
 import { monthBars } from "../riso/monthBars";
 
@@ -42,15 +43,14 @@ export function shownTrade(rows: TradeRow[], tab: TradeTab, search: string): Tra
   return rows.filter((r) => inTab(r, tab) && (!words || `${r.name} ${r.id}`.toLowerCase().includes(words)));
 }
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { month: "long", day: "numeric", ...(new Date(iso).getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) });
 export const termsWords = (days: number): string => (days > 0 ? `Pays in ${days} days` : "Pays by card");
 /** The line that says how a shop is doing: a late invoice first, then money owed, then its orders. */
 export function standing(r: TradeRow, money: (minor: number) => string): { text: string; warn?: boolean } {
-  if (r.status === "asked") return { text: Number.isFinite(Date.parse(r.createdAt)) ? `Asked on ${day(r.createdAt)}` : "Asked to join" };
+  if (r.status === "asked") return { text: Number.isFinite(Date.parse(r.createdAt)) ? `Asked on ${shopShortDay(r.createdAt)}` : "Asked to join" };
   if (r.lateDays) return { text: `Invoice ${r.lateDays} ${r.lateDays === 1 ? "day" : "days"} late`, warn: true };
   if (r.status === "paused") return { text: "Paused, pays your normal prices" };
   if (r.owedMinor) return { text: `Owes you ${money(r.owedMinor)}` };
-  return { text: r.orders ? `${r.orders} ${r.orders === 1 ? "order" : "orders"}, last on ${day(r.lastAt)}` : "No orders yet" };
+  return { text: r.orders ? `${r.orders} ${r.orders === 1 ? "order" : "orders"}, last on ${shopNearDay(r.lastAt)}` : "No orders yet" };
 }
 
 /** The last six months of trade orders; empty until two months hold something. */

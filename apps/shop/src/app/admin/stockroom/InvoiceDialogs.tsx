@@ -4,6 +4,7 @@
 import { US_SHOP } from "../moneySign";
 import { useEffect, useMemo, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
+import { shopShortDay } from "../shopMoments";
 
 import { MoreMenu } from "../riso/calm";
 import { BigFigure, Board, BoardTile, FilterTabs, Initials, InitialsStack, ListCard, TileList, TileRow } from "../riso/board";
@@ -205,7 +206,7 @@ export function InvoiceView({ said, row, rows = [], settings, onOpenOther, onClo
       {open && <PayLinkPanel row={row} busy={busy} setBusy={setBusy} onNote={setNote} onSaved={onSaved} code={setCode} />}
       {row.status === "sent" && (
         <div className="rp-inv-head">
-          <p className="rp-hint">{chase.count ? `Reminded ${chase.count === 1 ? "once" : `${chase.count} times`}${chase.lastAt ? `, last ${fmtD(new Date(chase.lastAt).toLocaleDateString("en-CA"))}` : ""}.` : "Not reminded yet."}{chase.lastStatus === "failed" ? " The last reminder didn't go out." : ""}</p>
+          <p className="rp-hint">{chase.count ? `Reminded ${chase.count === 1 ? "once" : `${chase.count} times`}${chase.lastAt ? `, last ${shopShortDay(chase.lastAt)}` : ""}.` : "Not reminded yet."}{chase.lastStatus === "failed" ? " The last reminder didn't go out." : ""}</p>
           <TextField label="Promised to pay by" hint="No reminder before this date" type="date" value={promise} onChange={(e) => setPromise(e.target.value)} />
           {promise !== String(row.inv.remindAfter || "") && <SecondaryButton size="sm" onClick={savePromise} disabled={busy}>Save date</SecondaryButton>}
         </div>
@@ -215,7 +216,7 @@ export function InvoiceView({ said, row, rows = [], settings, onOpenOther, onClo
         <details className="rp-inv-past">
           <summary><Initials name={row.billedTo} size={40} /><span><strong>{past.usualDays === null ? `${past.others.length} other ${past.others.length === 1 ? "invoice" : "invoices"}` : past.usualDays === 0 ? "Usually pays the same day" : `Usually pays in ${past.usualDays} ${past.usualDays === 1 ? "day" : "days"}`}</strong>
             <span>{[past.paidCount ? `${moneyText(past.paid)} paid before` : "", past.owedCount ? `${moneyText(past.owed)} more still owed` : ""].filter(Boolean).join(", ") || "Nothing paid yet"}</span></span></summary>
-          <ul className="rp-storylines">{past.others.slice(0, 8).map((r) => <li key={r.id}><span className="rp-storyline-main">{onOpenOther ? <button type="button" className="rp-openname" disabled={busy} onClick={() => onOpenOther(r.id)}><strong>{r.num || "Invoice"}</strong></button> : <strong>{r.num || "Invoice"}</strong>}<small>{r.date ? fmtD(r.date) : ""}</small></span>{statusBadge(r)}<b>{fmt(r.total, r.code)}</b></li>)}</ul>
+          <ul className="rp-storylines">{past.others.slice(0, 8).map((r) => <li key={r.id}><span className="rp-storyline-main">{onOpenOther ? <button type="button" className="rp-openname" disabled={busy} onClick={() => onOpenOther(r.id)}><strong>{r.num || "Invoice"}</strong></button> : <strong>{r.num || "Invoice"}</strong>}<small>{shopShortDay(r.date)}</small></span>{statusBadge(r)}<b>{fmt(r.total, r.code)}</b></li>)}</ul>
         </details>
       )}
       <iframe className="rp-inv-paper" title={`Invoice ${row.num}`} srcDoc={invoicePage(row.inv, settings, today, { code })} />
@@ -411,7 +412,7 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
                   <td className="ls-pic"><Initials name={r.billedTo} /></td>
                   <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); openRow(r); }} aria-label={`Open ${r.num || "invoice"} for ${r.billedTo}`}>{r.billedTo}</button>
                     <span className="rp-row-sub">{r.num || "Invoice"}{!r.person && <span className="rp-wide-only">, stockist</span>}</span></td>
-                  <td className="rp-wide">{r.date ? fmtD(r.date) : "—"}</td>
+                  <td className="rp-wide">{shopShortDay(r.date) || "—"}</td>
                   <td className="rp-wide">{statusBadge(r)}{dueWords(r) && <span className="rp-row-sub">{dueWords(r)}</span>}</td>
                   <td className="rp-num">{fmt(r.total, r.code)}<span className="rp-narrow"><span className="rp-row-sub">{r.status === "sent" ? dueWords(r) || "Sent" : r.status[0].toUpperCase() + r.status.slice(1)}</span></span></td>
                   {writable && <td className="rp-wide ls-acts" onClick={(e) => e.stopPropagation()}>{action(r)}</td>}

@@ -2,7 +2,8 @@
 // page opens (the stockroom's own schedule rules, idempotent through the posted-month marker).
 import { useEffect, useRef, useState } from "react";
 import { currentAmount, frequencyLabel, nextRecurringDate, normalizeRecurring, recurringStatus, relativeDayLabel, summarizeRecurring } from "@stockroom/recurring.js";
-import { fmt, fmtD } from "@stockroom/money.js";
+import { fmt } from "@stockroom/money.js";
+import { shopShortDay } from "../shopMoments";
 
 import { ActionMenu, ConfirmDialog, Dialog, EmptyState, GhostButton, PrimaryButton, SecondaryButton, SectionCard, SelectField, StatusBadge, TextArea, TextField } from "../riso/components";
 import { RowPic } from "../riso/board";
@@ -115,7 +116,7 @@ export function RecurringSubscriptionsCard({ taxCenter, onSaved: saved, autoPost
               <li key={s.id || s.desc} className="rp-ex-row" data-tall="">
                 <RowPic icon={costIcon(s.cat)} tone="apricot" />
                 <div className="rp-ex-what"><b>{s.desc}</b><small>{[s.vendor, s.cat].filter(Boolean).join(", ")}</small></div>
-                <div className="rp-ex-mid">{status === "active" ? next && <span>Next {fmtD(next)}</span> : <StatusBadge tone={TONE[status]} glyph={false}>{WORD[status]}</StatusBadge>}</div>
+                <div className="rp-ex-mid">{status === "active" ? next && <span>Next {shopShortDay(next)}</span> : <StatusBadge tone={TONE[status]} glyph={false}>{WORD[status]}</StatusBadge>}</div>
                 <div className="rp-ex-sum"><b>{fmt(currentAmount(raw, at), s.currency)}</b><small>{frequencyLabel(s.frequency).toLowerCase()}</small></div>
                 {saved ? <ActionMenu label={`More for ${s.desc}`} actions={[
                   { label: "Edit", onSelect: () => open(raw) },
@@ -144,7 +145,7 @@ export function RecurringSubscriptionsCard({ taxCenter, onSaved: saved, autoPost
                   <RowPic icon={costIcon(s.cat)} tone="sky" />
                   <div className="rp-money-pending-main">
                     <strong>{s.desc}</strong>{status !== "active" && <> <StatusBadge tone={TONE[status]}>{WORD[status]}</StatusBadge></>}
-                    <p className="rp-money-sub">{[s.vendor, s.cat, next && status !== "ended" ? `next ${relativeDayLabel(next, at).toLowerCase()} (${fmtD(next)})` : ""].filter(Boolean).join(" · ")}</p>
+                    <p className="rp-money-sub">{[s.vendor, s.cat, next && status !== "ended" ? `next ${relativeDayLabel(next, at).toLowerCase()} (${shopShortDay(next)})` : ""].filter(Boolean).join(" · ")}</p>
                   </div>
                   <span className="rp-money-pending-amt"><strong>{fmt(currentAmount(raw, at), s.currency)}</strong> {frequencyLabel(s.frequency).toLowerCase()}</span>
                   <div className="rp-money-pending-acts">

@@ -6,9 +6,9 @@ import { fmt } from "@stockroom/money.js";
 
 import { BoardTile } from "../riso/board";
 import { Dialog, GhostButton, PrimaryButton, SecondaryButton, SelectField, TextField } from "../riso/components";
+import { shopShortDay } from "../shopMoments";
 import { limitsOf, saveLimits, shownBars, tidyLimit, type CategoryBar, type CostLine, type Limits } from "./costLines";
 import { receiptTitle, senderName, type InboxView, type WaitingReceipt } from "./receiptInboxApi";
-import { dayText } from "./CostsList";
 import { EXPENSE_CATEGORIES } from "./taxExpense";
 import { AmountInput } from "../riso/AmountInput";
 
@@ -31,7 +31,7 @@ export function MoneyGoes({ bars, total, spanText, money, limited, picked, onPic
         {shown.map((b) => (
           <li key={b.name}><button type="button" aria-pressed={picked === b.name} onClick={() => onPick(picked === b.name ? "" : b.name)}>
             <span>{b.name}{b.over > 0 ? <small data-over="">{b.over < 1 ? "just" : whole(b.over)} over</small> : b.near ? <small>nearly there</small> : null}</span><b>{whole(b.spent)}</b>
-            <span className="rp-ex-track" data-over={b.over > 0 ? "" : undefined}><i style={{ width: `${(b.spent / top) * 100}%` }} />{b.limit > 0 && <u style={{ left: `${Math.min(99.4, (b.limit / top) * 100)}%` }}><span className="rp-sr-only">Limit {money(b.limit)}</span></u>}</span>
+            <span className="rp-ex-track" data-over={b.over > 0 ? "" : undefined}>{b.spent > 0 && <i style={{ width: `${(b.spent / top) * 100}%` }} />}{b.limit > 0 && <u style={{ left: `${Math.min(99.4, (b.limit / top) * 100)}%` }}><span className="rp-sr-only">Limit {money(b.limit)}</span></u>}</span>
           </button></li>
         ))}
         {rest && <li><div><span>{rest.count} more</span><b>{whole(rest.spent)}</b><span className="rp-ex-track"><i style={{ width: `${(rest.spent / top) * 100}%` }} /></span></div></li>}
@@ -115,7 +115,7 @@ export function GoThrough({ emails, missing, busy, base, itemWord, onCheck, onNo
   const now = deck[0], line = now?.line, mail = now?.mail;
   const skip = () => setSkipped((s) => new Set(s).add(now.key));
   return (
-    <Dialog open onClose={onClose} title="Receipts to find" description={deck.length ? `${deck.length} to go` : undefined} footer={<SecondaryButton onClick={onClose}>{now ? "Stop here" : "Done"}</SecondaryButton>}
+    <Dialog open onClose={onClose} title={emails.length ? "Receipts to look at" : "Receipts to find"} description={deck.length ? `${deck.length} to go` : undefined} footer={<SecondaryButton onClick={onClose}>{now ? "Stop here" : "Done"}</SecondaryButton>}
       footerStart={now ? <GhostButton onClick={skip}>Skip for now</GhostButton> : undefined}>
       <div className="rp-ex-go">
         {emails.length + missing.length > 8 && <TextField label="Find one" hideLabel placeholder="Find one by name" value={query} onChange={(e) => setQuery(e.target.value)} />}
@@ -123,7 +123,7 @@ export function GoThrough({ emails, missing, busy, base, itemWord, onCheck, onNo
           <span className="rp-ex-slip" data-missing={line ? "" : undefined} data-big="" aria-hidden><i /><i /><i /></span>
           <strong>{line ? fmt(line.amount, line.currency || base) : Number(mail!.facts?.total) > 0 ? fmt(Number(mail!.facts!.total), /^[A-Z]{3}$/.test(String(mail!.facts?.currency || "")) ? String(mail!.facts!.currency) : base) : "No amount read"}</strong>
           <b>{line ? line.desc : receiptTitle(mail!)}</b>
-          <small>{line ? [line.vendor, dayText(line.date, true), line.itemTitle].filter(Boolean).join(", ") : `Emailed by ${senderName(mail!.from) || "you"}, ${dayText(mail!.receivedAt.slice(0, 10), true)}`}</small>
+          <small>{line ? [line.vendor, shopShortDay(line.date), line.itemTitle].filter(Boolean).join(", ") : `Emailed by ${senderName(mail!.from) || "you"}, ${shopShortDay(mail!.receivedAt)}`}</small>
           {mail ? <div className="rp-ex-goacts"><PrimaryButton disabled={busy} onClick={() => onCheck(mail)}>Check it and add it</PrimaryButton><SecondaryButton disabled={busy} onClick={() => onNotReceipt(mail)}>Not a receipt</SecondaryButton></div>
             : line!.scope === "item" ? <div className="rp-ex-goacts">{onProduct && <PrimaryButton onClick={() => onProduct(line!)}>Open the {itemWord}</PrimaryButton>}<p>This cost is kept with the {itemWord}, so its receipt goes there.</p></div>
               : <div className="rp-ex-goacts"><PrimaryButton disabled={busy} onClick={() => picker.current?.click()}><FileUp size={16} aria-hidden /> {busy ? "Saving…" : "Add its receipt"}</PrimaryButton><SecondaryButton disabled={busy} onClick={() => onNotNeeded(line!)}>It needs none</SecondaryButton></div>}

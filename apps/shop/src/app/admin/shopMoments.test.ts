@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { setShopTimeZoneSource } from "../../shared/shopTimeZone";
 import { acquisitionRows } from "./orderAcquisition";
-import { shopDay, shopMoment, shopShortDay } from "./shopMoments";
+import { shopDay, shopMoment, shopNearDay, shopShortDay } from "./shopMoments";
 
 beforeEach(() => setShopTimeZoneSource(() => "America/Los_Angeles"));
 afterEach(() => setShopTimeZoneSource());
@@ -18,6 +18,12 @@ test("the year shows only when it isn't this one, by the shop's own New Year", (
   const now = new Date("2027-01-01T03:00:00Z"); // still 31 December 2026 in Los Angeles
   expect(shopShortDay("2026-12-26T20:00:00Z", now)).toBe("Dec 26");
   expect(shopShortDay("2025-12-26T20:00:00Z", now)).toBe("Dec 26, 2025");
+});
+test("a narrow list leaves the year out within half a year, so January stays short", () => {
+  const now = new Date("2027-01-02T20:00:00Z");
+  expect(shopNearDay("2026-12-30T20:00:00Z", now)).toBe("Dec 30");
+  expect(shopNearDay("2026-03-01T20:00:00Z", now)).toBe("Mar 1, 2026");
+  expect(shopNearDay(undefined, now)).toBe("");
 });
 test("nothing, or not a date, shows nothing", () => {
   expect([shopMoment(""), shopMoment(null), shopDay("soon"), shopShortDay(undefined)]).toEqual(["", "", "", ""]);

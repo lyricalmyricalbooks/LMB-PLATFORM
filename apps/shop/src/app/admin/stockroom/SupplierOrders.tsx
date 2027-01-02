@@ -2,6 +2,7 @@
 // item 32). The rules are supplierOrders.ts; ReorderPanel.tsx opens these three views.
 import { useMemo, useRef, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
+import { shopShortDay } from "../shopMoments";
 
 import { shopProfile } from "../../../lib/shopProfile";
 import { inventoryApi } from "../inventoryApi";
@@ -64,7 +65,7 @@ export function OnTheWayTile({ desk, photoOf, onOpen }: { desk: SupplierDesk; ph
           const first = o.lines.find((l) => left(l) > 0) || o.lines[0];
           const late = !!o.dueBy && o.dueBy < today;
           return <TileRow key={o.id} media={<Photo src={photoOf(first)} name={first.title} size={48} />} name={waitingWords(o, w)} warn={late}
-            note={`From ${o.supplier}${o.dueBy ? `, ${late ? "was due" : "due"} ${fmtD(o.dueBy)}` : ""}`} onOpen={() => onOpen(o)} />;
+            note={`From ${o.supplier}${o.dueBy ? `, ${late ? "was due" : "due"} ${shopShortDay(o.dueBy)}` : ""}`} onOpen={() => onOpen(o)} />;
         })}
       </TileList>
       <p className="rp-btile-note so-tip">Press one when it arrives.</p>
@@ -312,7 +313,7 @@ export function OrderArrived({ order: opened, records, photoOf, onDesk, onStock,
           <p className="rp-btile-big">{total} <small>of {expected}</small></p>
           <Meter value={total} of={expected} label={`${total} of ${expected} came`} />
           <p className="rp-btile-line">{short.length ? `${expected - total > 0 ? expected - total : short.length} still to come.` : "Everything you ordered is here."}</p>
-          <p className="rp-btile-note">Ordered {fmtD(dayOf(order.sentAt))}</p>
+          <p className="rp-btile-note">Ordered {shopShortDay(dayOf(order.sentAt))}</p>
         </BoardTile>
       </div>)}
       {problem && <p className="so-problem" role="alert">{problem}</p>}
@@ -362,7 +363,7 @@ function BillDialog({ order, lines, onClose, onSaved }: { order: SupplierOrder; 
 export function PastOrders({ desk, records, onArrived, onAgain, onBack }: { desk: SupplierDesk; records: StockroomRecords | null; onArrived: (o: SupplierOrder) => void; onAgain: (o: SupplierOrder) => void; onBack: () => void }) {
   const settings = cleanInvoiceSettings(records?.invoiceSettings, shopProfile.name || "");
   const w = useShopWords();
-  const said = (o: SupplierOrder) => (o.status === "cancelled" ? "Cancelled" : o.status === "arrived" ? `Arrived ${fmtD(dayOf(o.closedAt || o.sentAt))}` : o.deliveries.length ? "Some arrived" : "On the way");
+  const said = (o: SupplierOrder) => (o.status === "cancelled" ? "Cancelled" : o.status === "arrived" ? `Arrived ${shopShortDay(dayOf(o.closedAt || o.sentAt))}` : o.deliveries.length ? "Some arrived" : "On the way");
   const coming = desk.orders.filter((o) => o.status === "sent");
   return (
     <div className="so">
@@ -390,7 +391,7 @@ export function PastOrders({ desk, records, onArrived, onAgain, onBack }: { desk
             const t = orderTotal(o.lines);
             return (
               <tr key={o.id}>
-                <td><span className="so-who"><Initials name={o.supplier} /><span><span className="rp-row-name">{o.supplier}</span><span className="rp-row-sub">Order {o.number}, {fmtD(dayOf(o.sentAt))}</span></span></span></td>
+                <td><span className="so-who"><Initials name={o.supplier} /><span><span className="rp-row-name">{o.supplier}</span><span className="rp-row-sub">Order {o.number}, {shopShortDay(dayOf(o.sentAt))}</span></span></span></td>
                 <td><StatusBadge tone={o.status === "sent" ? "info" : o.status === "arrived" ? "success" : "neutral"}>{said(o)}</StatusBadge></td>
                 <td className="rp-num rp-wide">{t.complete ? fmt(t.total, o.currency) : ""}</td>
                 <td className="ls-acts"><ActionMenu label={`More for order ${o.number}`} actions={[

@@ -87,7 +87,7 @@ export function MarkPaidDialog({ invoice, others, onClose, onSaved }: {
             {receipt && <TextArea label="Add a line of your own (optional)" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />}
           </Pan>
         ) : <p className="rp-hint" style={{ margin: 0 }}>There is no email on this invoice, so no receipt can go out.</p>}
-        <p className="rp-hint" style={{ margin: 0 }}>{!invoice.person && w("Its sales are cleared from what they owe. ")}{w("Paid in another currency? Use the stockroom, which asks for the rate.")}</p>
+        {!invoice.person && <p className="rp-hint" style={{ margin: 0 }}>{w("Its sales are cleared from what they owe.")}</p>}
       </div>
     </Dialog>
   );

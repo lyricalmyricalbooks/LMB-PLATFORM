@@ -22,3 +22,6 @@ export const shopDay = (at: When) => shown(at, { month: "short", day: "numeric",
 /** "Dec 26", with the year only when it isn't this one. */
 export const shopShortDay = (at: When, now: Date = new Date()) =>
   shown(at, { year: "numeric" }) === shown(now, { year: "numeric" }) ? shown(at, { month: "short", day: "numeric" }) : shopDay(at);
+/** "Dec 26" within half a year either side, so a narrow column stays on one line in January; older days keep their year. */
+export const shopNearDay = (at: When, now: Date = new Date()) =>
+  Math.abs(new Date(at || NaN).getTime() - now.getTime()) < 182 * 86_400_000 ? shown(at, { month: "short", day: "numeric" }) : shopShortDay(at, now);

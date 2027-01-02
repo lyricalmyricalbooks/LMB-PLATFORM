@@ -798,3 +798,24 @@ panels and menus of the shop admin.
   "Shopping bag"; "Words for Pop-up" opens the general words.
 - The designer's width, zoom and template pickers show the browser's own arrow; the visibility tools show a raw time zone.
 - Pages panel: "Pages" is said twice, and addresses are in typewriter type.
+
+## 2 January 2027 (daily pass, desktop only)
+
+**Screens reviewed** (1440, some checked at 1280): 47 shop admin pages at night (24 stockroom, 23 website side), with the contrast
+of every word measured, and about 50 stockroom pop-ups, side panels and tabs by day. Night mode had nothing to fix.
+
+**Fixed** (one PR)
+- Expenses: a kind of cost with nothing spent still showed a sliver of orange. Its bar is empty now.
+- Expenses: the address to forward receipts to no longer leaves its last word alone on a line.
+- Going through emailed receipts was titled "Receipts to find". It says "Receipts to look at", and the drawing is mint instead of pale grey.
+- Mark paid told owners to "use the stockroom, which asks for the rate". That screen is gone, so the line is too.
+- End of day with no sales: a proper empty state instead of one grey line.
+- Invoices, stockists, repeating costs and supplier orders leave the year out while it is this year (`shopShortDay`), like the other lists.
+- Orders ("On the way, sent Dec 30") and Trade accounts ("last on Dec 18") stay on one line in January: `shopNearDay` drops the year within half a year.
+- Home, "Also needs you": no more last word alone on a line. New invoice: the remove button has the kit's cross.
+
+**Noticed, left for later**
+- Mark paid has no way to record an invoice paid in another currency.
+- Shares and royalties in January: the year-end slips tile speaks of the new year, while the slips due are for the year just ended.
+- The year menus offer next year first. Everything to do: every row has its own black button.
+- Payments: "On its way CA$0.00" and "Nothing on its way" say one thing twice.
