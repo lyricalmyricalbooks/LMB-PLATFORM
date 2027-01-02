@@ -816,6 +816,6 @@ of every word measured, and about 50 stockroom pop-ups, side panels and tabs by 
 
 **Noticed, left for later**
 - Mark paid has no way to record an invoice paid in another currency.
-- Shares and royalties in January: the year-end slips tile speaks of the new year, while the slips due are for the year just ended.
+- Shares and royalties in January: the year-end slips tile speaks of the new year, while the slips due are for the year just ended. Fixed the same day (`slipsYear`).
 - The year menus offer next year first. Everything to do: every row has its own black button.
 - Payments: "On its way CA$0.00" and "Nothing on its way" say one thing twice.

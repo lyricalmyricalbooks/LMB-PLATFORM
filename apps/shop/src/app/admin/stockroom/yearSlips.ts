@@ -14,7 +14,7 @@ import { roundCents } from "@stockroom/money.js";
 
 import { makerKey } from "./makerView";
 import { makerList, type Maker } from "./makers";
-import type { TaxCountry } from "../../../shared/taxDates";
+import { slipsDue, type TaxCountry } from "../../../shared/taxDates";
 
 type Row = Record<string, any>;
 export type PayKind = "royalty" | "work" | "goods" | "other";
@@ -88,6 +88,12 @@ export const paysForSlips = (slips: Slip[]): boolean => slips.some((s) => s.stat
 export const slipsComing = (records: { books: Row[]; states: Record<string, Row>; taxCenter: Row | null | undefined }, country: TaxCountry, thisYear: number): boolean => {
   const makers = makerList({ books: records.books, states: records.states } as any);
   return [thisYear - 1, thisYear].some((y) => paysForSlips(yearSlips({ makers, taxCenter: records.taxCenter, books: records.books, year: String(y), country })));
+};
+
+/** The year whose slips the page shows: the one picked, but last year's while this year is open and those are still due. */
+export const slipsYear = (makers: Maker[], country: TaxCountry, picked: string, today: string): string => {
+  const last = String(Number(picked) - 1);
+  return today.startsWith(picked) && today <= slipsDue(country, Number(last)) && makers.some((m) => m.payments.some((p) => p.date.startsWith(last) && p.pay > 0)) ? last : picked;
 };
 
 export function slipsCsv(slips: Slip[], year: string, currency: string): { name: string; text: string } {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { amountSteps, makerList, makerStatement, owedTotals, paySteps, progressWords, shareWords, undoPayment, withShares } from "./makers";
-import { slipsComing, slipsCsv, withMakerDetails, yearSlips } from "./yearSlips";
+import { slipsComing, slipsCsv, slipsYear, withMakerDetails, yearSlips } from "./yearSlips";
 import { slipsDue } from "../../../shared/taxDates";
 
 type Row = Record<string, any>;
@@ -90,5 +90,15 @@ describe("year-end slips", () => {
     expect(slipsComing({ ...shop(), taxCenter: null }, "CA", 2026)).toBe(false);
     expect(slipsComing({ ...paid(80), taxCenter: null }, "CA", 2026)).toBe(true);
     expect([slipsDue("CA", 2026), slipsDue("US", 2026)]).toEqual(["2027-03-01", "2027-02-01"]);
+  });
+  it("shows last year's slips until the day they are due, then the year picked", () => {
+    const makers = list(paid(80));
+    expect(slipsYear(makers, "CA", "2027", "2027-01-02")).toBe("2026");
+    expect(slipsYear(makers, "CA", "2027", "2027-03-01")).toBe("2026");
+    expect(slipsYear(makers, "CA", "2027", "2027-03-02")).toBe("2027");
+    expect(slipsYear(makers, "US", "2027", "2027-02-02")).toBe("2027");
+    expect(slipsYear(makers, "CA", "2026", "2027-01-02")).toBe("2026");
+    expect(slipsYear(makers, "CA", "2026", "2026-12-28")).toBe("2026");
+    expect(slipsYear(list(), "CA", "2027", "2027-01-02")).toBe("2027");
   });
 });

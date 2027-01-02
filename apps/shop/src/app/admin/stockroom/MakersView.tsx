@@ -20,7 +20,7 @@ import { saveTaxCenter, type SaveNote } from "./saveTaxCenter";
 import { stockistReceiptApi } from "./stockistReceipt";
 import type { StockroomRecords } from "./stockroomData";
 import { describeResult, stockroomWriteApi } from "./stockroomWrite";
-import { EMAIL, makerDetailsOf, withMakerDetails, yearSlips, type MakerDetails } from "./yearSlips";
+import { EMAIL, makerDetailsOf, withMakerDetails, slipsYear, yearSlips, type MakerDetails } from "./yearSlips";
 import "./moneyInOut.css";
 import "./expenses.css";
 import "./taxCentre.css";
@@ -31,7 +31,7 @@ type Tab = "all" | "owed" | "back";
 type Win = null | { kind: "pay" | "back"; makers: Maker[] } | { kind: "statements" } | { kind: "slips" } | { kind: "add"; to?: Maker };
 const COUNT = ["", "", "both", "all three", "all four", "all five"];
 
-export function MakersView({ records, year, today, currency, country, shop, toHome, onTaxCenter, onState, onBooks, onOpenBook, notes }: {
+export function MakersView({ records, year: picked, today, currency, country, shop, toHome, onTaxCenter, onState, onBooks, onOpenBook, notes }: {
   records: StockroomRecords; year: string; today: string; currency: string; country: TaxCountry; /** The shop's name, for what makers are sent. */ shop: string;
   /** A payment in the shop's own currency, as the ledger counts it. */ toHome: (payment: { bookId: string; id: string }, currency: string, amount: number) => number;
   onTaxCenter?: (taxCenter: Row) => void; onState?: SaveState; onBooks?: (changes: Record<string, Row>) => void; onOpenBook?: (bookId: string) => void; notes?: React.ReactNode;
@@ -40,6 +40,7 @@ export function MakersView({ records, year, today, currency, country, shop, toHo
   const canChange = !!(onTaxCenter && onState);
   const books = records.books as Row[], tc = (records.taxCenter || null) as Row | null;
   const makers = useMemo(() => makerList(records), [records]);
+  const year = slipsYear(makers, country, picked, today);
   const slips = useMemo(() => yearSlips({ makers, taxCenter: tc, books, year, country, toHome }), [makers, tc, books, year, country, toHome]);
   const [tab, setTab] = useState<Tab>("all"), [query, setQuery] = useState(""), [win, setWin] = useState<Win>(null), [open, setOpen] = useState<{ id: string; tab: DrawerTab } | null>(null);
   const [note, setNote] = useState<SaveNote | null>(null), [busy, setBusy] = useState(false);
